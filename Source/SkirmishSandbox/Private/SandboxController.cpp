@@ -16,11 +16,14 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAxis(TEXT("MoveRight"), this, &ASandboxController::MoveRight);
     InputComponent->BindAxis(TEXT("LookYaw"), this, &ASandboxController::LookYaw);
     InputComponent->BindAxis(TEXT("LookPitch"), this, &ASandboxController::LookPitch);
+    InputComponent->BindAxis(TEXT("LookYawRate"), this, &ASandboxController::LookYawRate);
+    InputComponent->BindAxis(TEXT("LookPitchRate"), this, &ASandboxController::LookPitchRate);
     InputComponent->BindAction(TEXT("Select1"), IE_Pressed, this, &ASandboxController::SelectFirst);
     InputComponent->BindAction(TEXT("Select2"), IE_Pressed, this, &ASandboxController::SelectSecond);
     InputComponent->BindAction(TEXT("Select3"), IE_Pressed, this, &ASandboxController::SelectThird);
     InputComponent->BindAction(TEXT("Select4"), IE_Pressed, this, &ASandboxController::SelectFourth);
     InputComponent->BindAction(TEXT("SelectNext"), IE_Pressed, this, &ASandboxController::SelectNext);
+    InputComponent->BindAction(TEXT("SelectPrevious"), IE_Pressed, this, &ASandboxController::SelectPrevious);
     InputComponent->BindAction(TEXT("StanceIdle"), IE_Pressed, this, &ASandboxController::SetStanceIdle);
     InputComponent->BindAction(TEXT("StanceDefend"), IE_Pressed, this, &ASandboxController::SetStanceDefend);
     InputComponent->BindAction(TEXT("StanceAttack"), IE_Pressed, this, &ASandboxController::SetStanceAttack);
@@ -43,6 +46,8 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASandboxController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, this, &ASandboxController::BuilderRemoveLast);
     InputComponent->BindKey(EKeys::B, IE_Pressed, this, &ASandboxController::ReturnToTeamBuilder);
+    // Gamepad Menu (Start): starts the match from the builder, returns to the builder from a match. One handler, so a single press never does both.
+    InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ASandboxController::GamepadMenuPressed);
 }
 
 void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
@@ -171,6 +176,18 @@ void ASandboxController::MoveRight(float Value)
 
 void ASandboxController::LookYaw(float Value) { AddYawInput(Value); }
 void ASandboxController::LookPitch(float Value) { AddPitchInput(Value); }
+
+// AddYawInput/AddPitchInput multiply by the legacy input scale (2.5), so divide it out to get a clean degrees-per-second rate.
+void ASandboxController::LookYawRate(float Value)
+{
+    constexpr float DegreesPerSecond = 140.f, LegacyInputScale = 2.5f;
+    if (Value != 0.f && GetWorld()) { AddYawInput(Value * DegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale); }
+}
+void ASandboxController::LookPitchRate(float Value)
+{
+    constexpr float DegreesPerSecond = 100.f, LegacyInputScale = 2.5f;
+    if (Value != 0.f && GetWorld()) { AddPitchInput(Value * DegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale); }
+}
 void ASandboxController::SelectFirst() { NumberKey(0); }
 void ASandboxController::SelectSecond() { NumberKey(1); }
 void ASandboxController::SelectThird() { NumberKey(2); }
@@ -210,6 +227,11 @@ void ASandboxController::SelectAllForCommand()
     for (int32 Group = 0; Group < GroupIds.Num() && Group < 32; ++Group) { ToggleCommandGroup(Group); }
 }
 void ASandboxController::SelectNext() { if (GroupIds.Num() > 0) { SelectGroup((GetActiveGroup() + 1) % GroupIds.Num()); } }
+void ASandboxController::SelectPrevious()
+{
+    const int32 Count = GroupIds.Num();
+    if (Count > 0) { SelectGroup((GetActiveGroup() - 1 + Count) % Count); }
+}
 
 // Who an order reaches: the Shift-selected groups, or just the group you control when none are selected.
 bool ASandboxController::IsCommandTarget(int32 Group) const
@@ -396,6 +418,12 @@ bool ASandboxController::BuilderStart()
 void ASandboxController::ReturnToTeamBuilder()
 {
     if (!bInBuilder) { EnterTeamBuilder(); }
+}
+
+void ASandboxController::GamepadMenuPressed()
+{
+    if (bInBuilder) { BuilderStartPressed(); }
+    else { EnterTeamBuilder(); }
 }
 
 void ASandboxController::BuilderClick()

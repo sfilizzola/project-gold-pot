@@ -123,6 +123,13 @@ bool FSandboxSwitchTest::RunTest(const FString&)
         TestEqual(FString::Printf(TEXT("active slot after SelectNext toward %d"), Expected), Sandbox.Controller->GetActiveSlot(), Expected);
         TestTrue(TEXT("possessed pawn follows the cycle"), Sandbox.Controller->GetPawn() == Squad[Expected]);
     }
+    // Cycling backwards from slot 0 wraps to the last group, then walks down.
+    for (int32 Expected : {3, 2, 1, 0})
+    {
+        Sandbox.Controller->SelectPrevious();
+        TestEqual(FString::Printf(TEXT("active slot after SelectPrevious toward %d"), Expected), Sandbox.Controller->GetActiveSlot(), Expected);
+        TestTrue(TEXT("possessed pawn follows the backwards cycle"), Sandbox.Controller->GetPawn() == Squad[Expected]);
+    }
     return true;
 }
 

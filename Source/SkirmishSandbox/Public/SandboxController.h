@@ -22,6 +22,8 @@ public:
     void SelectGroup(int32 Group);
     // Next group in team order.
     void SelectNext();
+    // Previous group in team order (wraps). Left bumper / right bumper cycle the groups like a carousel.
+    void SelectPrevious();
     // Groups are the command selections. A group's anchor is its first living character.
     int32 GetGroupCount() const { return GroupIds.Num(); }
     int32 GetActiveGroup() const;
@@ -61,6 +63,7 @@ public:
     bool BuilderStart();
     // Back from a match to the builder (keeps the team so it can be edited). Does nothing in the builder.
     void ReturnToTeamBuilder();
+    void GamepadMenuPressed();
     // Frames the active group: orbit its centre, and sit further back the more room the formation takes.
     // A Commander or a single unit gets a close camera, so it feels like steering one body.
     void UpdateGroupCamera(float DeltaTime);
@@ -96,6 +99,9 @@ private:
     void MoveRight(float Value);
     void LookYaw(float Value);
     void LookPitch(float Value);
+    // Gamepad right stick: Value is a stick deflection (-1..1) turned into a turn rate, so look speed is frame-rate independent.
+    void LookYawRate(float Value);
+    void LookPitchRate(float Value);
     void SelectFirst();
     void SelectSecond();
     void SelectThird();

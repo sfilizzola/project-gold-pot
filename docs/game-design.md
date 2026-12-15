@@ -27,7 +27,7 @@ Opposing players build squads using the same points budget. Matches take place i
 
 You control a whole group, not a character: the third-person camera follows the centre of the group, further back for a group and close for a Commander or single unit and the other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
-Gamepad: A jump, B crouch, X move order.
+Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X move order, Y toggle follow, LB / RB previous / next group (a carousel that wraps), D-pad Up / Left / Down attack / defend / idle stance, Menu (Start) starts the match from the builder and returns to the builder from a match. Shift-selecting groups for a command has no gamepad binding yet.
 
 ## Team creation
 

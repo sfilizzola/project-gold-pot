@@ -95,3 +95,7 @@ A group moves as one body: every member's walk speed is capped at the slowest me
 ## Stances persist (2026-12-15)
 
 A stance is set by an order and stays until another order replaces it, whether or not the player is controlling that group. Taking control of a group no longer resets it to Idle; it only cancels a move order in progress. With no groups Shift-selected, the stance keys act on the group the player controls (so "control unit 2, press Attack, switch to unit 5" leaves unit 2 attacking); with a selection they act on the selected groups only. Follow and move orders still need other groups selected. A Defend group the player is walking keeps its members standing, so the group keeps pace, and they crouch again when released. The HUD card of the controlled group shows its stance.
+
+## Gamepad bindings
+
+The Xbox layout is in `Config/DefaultInput.ini`. LB and RB cycle groups through `SelectPrevious` / `SelectNext`, which wrap like a carousel. The right stick uses separate `LookYawRate` / `LookPitchRate` axes (140 and 100 deg/s at full deflection, times delta time) instead of the mouse `LookYaw` / `LookPitch`, because a mouse sends per-frame deltas and a stick sends a held deflection. Menu is one handler (`GamepadMenuPressed`) that starts the match in the builder and returns to it in a match: two separate bindings on one key would fire both in a single press. Builder button clicks and the Shift command selection stay keyboard and mouse only.
