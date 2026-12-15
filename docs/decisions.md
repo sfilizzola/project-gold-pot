@@ -63,6 +63,16 @@ Supersedes the first version (per-character team, Small/Medium/Large at 50/100/2
 - Stat values are first guesses from the design brief and need playtesting. Stat meanings for combat are undecided.
 - The sandbox keeps controlling characters individually: the builder and `-SandboxTeam=` (now selection syntax, e.g. `C1,S3,M2,L2`) expand selections into characters through `BuildRoster`. Group control, formations and following cameras are not built. The sandbox no longer requires a complete team.
 
+## Group control (2026-12-15)
+
+The player controls a whole selection, not a character. Implemented as: the group's anchor (first living member) is the possessed pawn and carries the camera; every other member follows the anchor at an offset from `SkirmishFormationOffsets` (square for 4, triangle for 3). Orders (stances, Follow, move) are given to the anchors of commanded groups and members follow them, so the existing order code stayed; command-group membership is now per group.
+
+- Reason for anchor-as-pawn instead of a new group actor: smallest change that gives group movement with the existing character movement, camera and tests. A dedicated formation-anchor actor can replace it when the camera should sit behind the group centre; `UpdateFollow` and the group accessors are the seam.
+- Formation shape follows the *current* member count, so survivors re-form after a loss; nothing removes members yet (no combat).
+- Colours, card numbers and the 1-8 keys follow groups (command slots). Characters in a group share the group's colour.
+- The no-builder default (and most pre-existing tests) still spawns four independent Medium dummies, each a group of one.
+- Known limits: members use simple follow-the-spot movement (no collision avoidance or rotation to the group heading), the anchor stands at the front corner of its formation, the camera is not centred on the group, and a loss of the anchor has no hand-over because nothing can die yet.
+
 ## Team builder screen and sized spawning (2026-12-15)
 
 - The builder is a HUD-drawn screen (canvas rectangles and text, mouse hit boxes stored per frame, plus keyboard shortcuts), matching the existing HUD. No UMG widgets: simpler to read and test, can be replaced when a designed UI is wanted.

@@ -45,6 +45,10 @@ public:
     void SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset = FVector2D::ZeroVector);
     bool IsFollowing() const { return FollowTarget != nullptr; }
     int32 GetSlot() const { return Slot; }
+    // Which group (command selection) this character belongs to. Dummies without one are a group of their own.
+    // The player controls the group's anchor; the other members follow it in formation.
+    void SetGroupId(int32 InGroupId) { GroupId = InGroupId; }
+    int32 GetGroupId() const { return GroupId >= 0 ? GroupId : Slot; }
     // Eight colours, repeating for larger squads.
     static FLinearColor SlotColor(int32 InSlot);
     void SetStance(EDummyStance NewStance);
@@ -69,6 +73,8 @@ private:
     // Which squad slot (0-based) this character fills. Set it on dummies placed in a level; it also picks the color.
     UPROPERTY(EditAnywhere, meta = (ClampMin = 0))
     int32 Slot = 0;
+
+    int32 GroupId = -1;
 
     ESkirmishSize SizeClass = ESkirmishSize::Medium;
     FSkirmishCharacterStats Stats;

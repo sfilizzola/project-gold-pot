@@ -53,6 +53,7 @@ void SandboxDebug::DumpState(UWorld* World)
     TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
     const ASandboxController* Controller = Cast<ASandboxController>(World->GetFirstPlayerController());
     Root->SetNumberField(TEXT("activeSlot"), Controller ? Controller->GetActiveSlot() : -1);
+    Root->SetNumberField(TEXT("activeGroup"), Controller ? Controller->GetActiveGroup() : -1);
 
     Root->SetBoolField(TEXT("following"), Controller && Controller->IsFollowing());
     Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->IsInTeamBuilder());
@@ -72,6 +73,7 @@ void SandboxDebug::DumpState(UWorld* World)
             if (!IsValid(Dummy)) { continue; }
             TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
             Entry->SetNumberField(TEXT("slot"), Dummy->GetSlot());
+            Entry->SetNumberField(TEXT("group"), Controller->GroupIndexOf(Dummy));
             Entry->SetStringField(TEXT("size"), ASandboxDummy::SizeLetter(Dummy->GetSize()));
             Entry->SetNumberField(TEXT("scale"), Dummy->GetBodyScale());
             Entry->SetNumberField(TEXT("hp"), Dummy->GetHitPoints());

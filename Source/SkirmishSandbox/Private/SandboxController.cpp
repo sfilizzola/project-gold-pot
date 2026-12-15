@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "Math/RotationMatrix.h"
+#include "SkirmishFormation.h"
 
 void ASandboxController::SetupInputComponent()
 {
@@ -47,13 +48,63 @@ void ASandboxController::SetupInputComponent()
 void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
 {
     Squad.Reset();
-    for (ASandboxDummy* Dummy : InSquad) { Squad.Add(Dummy); }
+    GroupIds.Reset();
+    for (ASandboxDummy* Dummy : InSquad)
+    {
+        Squad.Add(Dummy);
+        if (IsValid(Dummy)) { GroupIds.AddUnique(Dummy->GetGroupId()); }
+    }
     SelectSlot(0);
+}
+
+int32 ASandboxController::GroupIndexOf(const ASandboxDummy* Dummy) const
+{
+    return IsValid(Dummy) ? GroupIds.Find(Dummy->GetGroupId()) : INDEX_NONE;
+}
+
+int32 ASandboxController::GetActiveGroup() const
+{
+    return Squad.IsValidIndex(ActiveSlot) ? GroupIndexOf(Squad[ActiveSlot]) : INDEX_NONE;
+}
+
+bool ASandboxController::IsInActiveGroup(const ASandboxDummy* Dummy) const
+{
+    const int32 Active = GetActiveGroup();
+    return Active != INDEX_NONE && GroupIndexOf(Dummy) == Active;
+}
+
+TArray<ASandboxDummy*> ASandboxController::GetGroupMembers(int32 Group) const
+{
+    TArray<ASandboxDummy*> Members;
+    if (!GroupIds.IsValidIndex(Group)) { return Members; }
+    for (ASandboxDummy* Dummy : Squad)
+    {
+        if (IsValid(Dummy) && Dummy->GetGroupId() == GroupIds[Group]) { Members.Add(Dummy); }
+    }
+    return Members;
+}
+
+ASandboxDummy* ASandboxController::GetGroupAnchor(int32 Group) const
+{
+    const TArray<ASandboxDummy*> Members = GetGroupMembers(Group);
+    return Members.Num() > 0 ? Members[0] : nullptr;
 }
 
 void ASandboxController::SelectSlot(int32 Slot)
 {
-    if (!Squad.IsValidIndex(Slot) || !IsValid(Squad[Slot]) || Slot == ActiveSlot) { return; }
+    if (Squad.IsValidIndex(Slot)) { SelectGroup(GroupIndexOf(Squad[Slot])); }
+}
+
+void ASandboxController::SelectGroup(int32 Group)
+{
+    ASandboxDummy* Anchor = GetGroupAnchor(Group);
+    const int32 Slot = Anchor ? Squad.Find(Anchor) : INDEX_NONE;
+    if (Slot == INDEX_NONE || Slot == ActiveSlot) { return; }
+    PossessSlot(Slot);
+}
+
+void ASandboxController::PossessSlot(int32 Slot)
+{
     const FRotator ViewRotation = GetControlRotation();
     // Do not leave the previous dummy stuck crouching or jumping when the key is still down.
     StopCrouch();
@@ -61,6 +112,12 @@ void ASandboxController::SelectSlot(int32 Slot)
     Possess(Squad[Slot]);
     ActiveSlot = Slot;
     SetControlRotation(ViewRotation);
+    // The group the player takes over stops following orders: it moves with the player now.
+    for (ASandboxDummy* Member : GetGroupMembers(GetActiveGroup()))
+    {
+        Member->ClearMoveOrder();
+        Member->SetStance(EDummyStance::Idle);
+    }
     UpdateFollow();
     RefreshPostures();
 }
@@ -95,7 +152,7 @@ void ASandboxController::SelectSeventh() { NumberKey(6); }
 void ASandboxController::SelectEighth() { NumberKey(7); }
 void ASandboxController::SelectNinth() { NumberKey(8); }
 
-// Plain number keys switch dummies. With Shift held they edit the command group instead.
+// Plain number keys switch groups. With Shift held they edit the command group instead.
 // In the team builder keys 1-4 add a Small Group, Medium Group, Large Unit, Commander (Shift removes one).
 void ASandboxController::NumberKey(int32 Slot)
 {
@@ -110,20 +167,20 @@ void ASandboxController::NumberKey(int32 Slot)
         return;
     }
     if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { ToggleCommandGroup(Slot); }
-    else { SelectSlot(Slot); }
+    else { SelectGroup(Slot); }
 }
 
-void ASandboxController::ToggleCommandGroup(int32 Slot)
+void ASandboxController::ToggleCommandGroup(int32 Group)
 {
-    if (Slot >= 0 && Slot < 32 && Squad.IsValidIndex(Slot)) { CommandMask ^= (1u << Slot); }
+    if (Group >= 0 && Group < 32 && GroupIds.IsValidIndex(Group)) { CommandMask ^= (1u << Group); }
 }
-void ASandboxController::SelectNext() { if (Squad.Num() > 0) { SelectSlot((ActiveSlot + 1) % Squad.Num()); } }
+void ASandboxController::SelectNext() { if (GroupIds.Num() > 0) { SelectGroup((GetActiveGroup() + 1) % GroupIds.Num()); } }
 
 void ASandboxController::SetStance(EDummyStance NewStance)
 {
     for (ASandboxDummy* Dummy : Squad)
     {
-        if (IsValid(Dummy) && Dummy != GetPawn() && IsInCommandGroup(Dummy->GetSlot()))
+        if (IsValid(Dummy) && !IsInActiveGroup(Dummy) && IsInCommandGroup(GroupIndexOf(Dummy)))
         {
             Dummy->ClearMoveOrder();   // a new stance order cancels any walk in progress
             Dummy->SetStance(NewStance);
@@ -136,7 +193,7 @@ bool ASandboxController::IsFollowing() const
 {
     for (const ASandboxDummy* Dummy : Squad)
     {
-        if (IsValid(Dummy) && Dummy != GetPawn() && Dummy->GetStance() == EDummyStance::Follow) { return true; }
+        if (IsValid(Dummy) && !IsInActiveGroup(Dummy) && Dummy->GetStance() == EDummyStance::Follow) { return true; }
     }
     return false;
 }
@@ -147,30 +204,39 @@ void ASandboxController::ToggleFollow()
     bool bAny = false;
     for (const ASandboxDummy* Dummy : Squad)
     {
-        if (!IsValid(Dummy) || Dummy == GetPawn() || !IsInCommandGroup(Dummy->GetSlot())) { continue; }
+        if (!IsValid(Dummy) || IsInActiveGroup(Dummy) || !IsInCommandGroup(GroupIndexOf(Dummy))) { continue; }
         bAny = true;
         bAllFollow &= Dummy->GetStance() == EDummyStance::Follow;
     }
     SetStance(bAny && bAllFollow ? EDummyStance::Idle : EDummyStance::Follow);
 }
 
-// The active dummy leads. Dummies with the Follow stance hold formation spots behind it.
+// Every group's members hold formation around their anchor (the player's for the active group). Groups with
+// the Follow stance walk behind the active anchor; other groups stay where their orders leave them.
 void ASandboxController::UpdateFollow()
 {
-    static const FVector2D Spots[] = { FVector2D(-180, -130), FVector2D(-180, 130), FVector2D(-360, 0) };
     ASandboxDummy* Leader = Squad.IsValidIndex(ActiveSlot) ? Squad[ActiveSlot].Get() : nullptr;
+    const int32 ActiveGroup = GetActiveGroup();
     int32 Rank = 0;
-    for (ASandboxDummy* Dummy : Squad)
+    for (int32 Group = 0; Group < GroupIds.Num(); ++Group)
     {
-        if (!IsValid(Dummy)) { continue; }
-        if (Leader && Dummy != Leader && Dummy->GetStance() == EDummyStance::Follow)
+        const TArray<ASandboxDummy*> Members = GetGroupMembers(Group);
+        if (Members.Num() == 0) { continue; }
+        ASandboxDummy* Anchor = Members[0];
+        const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f * Anchor->GetBodyScale());
+        for (int32 i = 1; i < Members.Num(); ++i) { Members[i]->SetFollowTarget(Anchor, Offsets[i]); }
+
+        if (Group != ActiveGroup && Leader && Anchor->GetStance() == EDummyStance::Follow)
         {
-            Dummy->SetFollowTarget(Leader, Spots[Rank % UE_ARRAY_COUNT(Spots)]);
+            // Following groups line up behind the leader, alternating left and right; bigger groups keep further back.
+            const float Room = 1.f + 0.4f * (Members.Num() - 1);
+            const float Back = (-180.f - 180.f * (Rank / 2)) * Room;
+            Anchor->SetFollowTarget(Leader, FVector2D(Back, (Rank % 2 == 0 ? -130.f : 130.f) * Room));
             ++Rank;
         }
         else
         {
-            Dummy->SetFollowTarget(nullptr);
+            Anchor->SetFollowTarget(nullptr);
         }
     }
 }
@@ -192,19 +258,25 @@ void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(
 
 int32 ASandboxController::OrderMoveTo(const FVector& Goal)
 {
+    // Orders go to a group's anchor; its members follow it in formation.
     TArray<ASandboxDummy*> Targets;
-    for (ASandboxDummy* Dummy : Squad)
+    int32 Largest = 1;
+    for (int32 Group = 0; Group < GroupIds.Num(); ++Group)
     {
-        if (IsValid(Dummy) && Dummy != GetPawn() && IsInCommandGroup(Dummy->GetSlot())) { Targets.Add(Dummy); }
+        ASandboxDummy* Anchor = GetGroupAnchor(Group);
+        if (!Anchor || Group == GetActiveGroup() || !IsInCommandGroup(Group)) { continue; }
+        Targets.Add(Anchor);
+        Largest = FMath::Max(Largest, GetGroupMembers(Group).Num());
     }
-    // One dummy goes to the point itself; more spread evenly on a 120 cm ring around it.
+    // One group goes to the point itself; more spread evenly on a ring around it, wider for bigger groups.
+    const float Radius = 120.f + 100.f * (Largest - 1);
     for (int32 Index = 0; Index < Targets.Num(); ++Index)
     {
         FVector Spot = Goal;
         if (Targets.Num() > 1)
         {
             const float Angle = 2.f * PI * Index / Targets.Num();
-            Spot += FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * 120.f;
+            Spot += FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * Radius;
         }
         Targets[Index]->SetMoveOrder(Spot);
     }
@@ -235,6 +307,7 @@ void ASandboxController::EnterTeamBuilder()
         Mode->FocusBuilderCamera(this);
     }
     Squad.Reset();
+    GroupIds.Reset();
     ActiveSlot = INDEX_NONE;
     CommandMask = ~0u;
     UnPossess();

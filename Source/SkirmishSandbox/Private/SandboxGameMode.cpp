@@ -4,6 +4,7 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxHUD.h"
+#include "SkirmishFormation.h"
 #include "SkirmishTeamSettings.h"
 #include "Camera/CameraActor.h"
 #include "Engine/World.h"
@@ -103,11 +104,22 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
     FSkirmishTeam Team;
     if (ReadCommandLineTeam(Team)) { SpawnTeam(Controller, Team); return; }
     if (bTeamBuilderEnabled) { Controller->EnterTeamBuilder(); return; }
-    // No builder: four Mediums, the original sandbox squad.
-    // A Medium Group plus the Commander: four Medium characters, as before.
-    Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSelectionType::Commander);
-    Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSelectionType::MediumGroup);
-    SpawnTeam(Controller, Team);
+    // No builder: the original sandbox squad, four independent Medium dummies (each its own group of one).
+    ClearDummies();
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    const FSkirmishCharacterStats& Medium = USkirmishTeamSettings::GetRules().MediumGroup.Stats;
+    TArray<ASandboxDummy*> Squad;
+    for (int32 Index = 0; Index < 4; ++Index)
+    {
+        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(FormationSpot(Index, 4), FRotator::ZeroRotator, Params);
+        if (!Dummy) { continue; }
+        Dummy->SetSlot(Index);
+        Dummy->ApplySize(Medium.Size, Medium);
+        Squad.Add(Dummy);
+    }
+    Controller->SetControlRotation(FRotator(-10, 0, 0));
+    Controller->SetSquad(Squad);
 }
 
 void ASandboxGameMode::ClearDummies()
@@ -123,10 +135,10 @@ FVector ASandboxGameMode::FormationSpot(int32 Index, int32 Count)
     const int32 PerRow = 8;
     const int32 Row = Index / PerRow;
     const int32 InRow = FMath::Min(Count - Row * PerRow, PerRow);
-    const float Spacing = 220.f;
+    const float Spacing = 320.f;   // room for a group's formation beside its neighbour
     const float Y = (Index % PerRow - (InRow - 1) * 0.5f) * Spacing;
     // Rows step back toward -X from the front line, so the whole team stays inside the 40 m arena.
-    return FVector(-1000.f - Row * 260.f, Y, 200.f);
+    return FVector(-1000.f - Row * 400.f, Y, 200.f);
 }
 
 void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmishTeam& Team)
@@ -137,13 +149,23 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     TArray<ASandboxDummy*> Squad;
-    // The sandbox still controls characters one by one: each selection is expanded into its characters.
+    // Each selection is expanded into its characters, which form one group: they stand in the group's formation
+    // around the group's anchor (its first character) and the player controls them together.
     const TArray<FSkirmishRosterEntry> Roster = Team.BuildRoster(Rules);
+    TArray<int32> MemberIndex;   // each character's position within its group
+    MemberIndex.Init(0, Roster.Num());
+    TArray<int32> GroupSizes;
+    GroupSizes.Init(0, Team.Num());
+    for (int32 Index = 0; Index < Roster.Num(); ++Index) { MemberIndex[Index] = GroupSizes[Roster[Index].SelectionIndex]++; }
     for (int32 Index = 0; Index < Roster.Num(); ++Index)
     {
-        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(FormationSpot(Index, Roster.Num()), FRotator::ZeroRotator, Params);
+        const int32 Group = Roster[Index].SelectionIndex;
+        const TArray<FVector2D> Offsets = SkirmishFormationOffsets(GroupSizes[Group], 240.f * ASandboxDummy::ScaleForSize(Roster[Index].Stats.Size));
+        const FVector Spot = FormationSpot(Group, Team.Num()) + FVector(Offsets[MemberIndex[Index]].X, Offsets[MemberIndex[Index]].Y, 0.f);
+        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(Spot, FRotator::ZeroRotator, Params);
         if (!Dummy) { continue; }
-        Dummy->SetSlot(Index);
+        Dummy->SetSlot(Group);   // colour and number follow the group
+        Dummy->SetGroupId(Group);
         Dummy->ApplySize(Roster[Index].Stats.Size, Roster[Index].Stats);
         Squad.Add(Dummy);
     }

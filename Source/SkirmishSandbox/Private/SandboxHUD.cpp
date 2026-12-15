@@ -33,34 +33,36 @@ void ASandboxHUD::DrawHUD()
     DrawHints();
 }
 
-// Bottom-left: one card per dummy with its colour, number, size and stance. The active card is brighter and says YOU.
-// Big squads get narrow cards (number, size letter, stance letter) so 24 fit across the screen.
+// Bottom-left: one card per group (command selection) with its colour, number, size, headcount, total HP and stance.
+// The active card is brighter and says YOU.
 void ASandboxHUD::DrawSquadStrip(const ASandboxController& Controller)
 {
-    const auto& Squad = Controller.GetSquad();
     const float Gap = 6.f, Left = 24.f, CardH = 64.f, Top = Canvas->SizeY - 120.f;
-    const int32 Count = FMath::Max(Squad.Num(), 1);
+    const int32 Count = FMath::Max(Controller.GetGroupCount(), 1);
     const float Available = Canvas->SizeX - 2.f * Left;
-    const float CardW = FMath::Clamp((Available - Gap * (Count - 1)) / Count, 40.f, 150.f);
+    const float CardW = FMath::Clamp((Available - Gap * (Count - 1)) / Count, 40.f, 190.f);
     const bool bWide = CardW >= 120.f;
-    for (int32 Index = 0; Index < Squad.Num(); ++Index)
+    for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
     {
-        const ASandboxDummy* Dummy = Squad[Index];
-        if (!IsValid(Dummy)) { continue; }
-        const bool bActive = Index == Controller.GetActiveSlot();
-        const float X = Left + Index * (CardW + Gap);
+        const TArray<ASandboxDummy*> Members = Controller.GetGroupMembers(Group);
+        if (Members.Num() == 0) { continue; }
+        const ASandboxDummy* Anchor = Members[0];
+        int32 TotalHp = 0;
+        for (const ASandboxDummy* Member : Members) { TotalHp += Member->GetHitPoints(); }
+        const bool bActive = Group == Controller.GetActiveGroup();
+        const float X = Left + Group * (CardW + Gap);
         DrawRect(FLinearColor(0.f, 0.f, 0.f, bActive ? 0.8f : 0.5f), X, Top, CardW, CardH);
-        DrawRect(ASandboxDummy::SlotColor(Dummy->GetSlot()), X, Top, 6.f, CardH);
-        DrawText(FString::Printf(TEXT("%d"), Index + 1), FLinearColor::White, X + 10.f, Top + 4.f, GEngine->GetMediumFont());
-        DrawText(ASandboxDummy::SizeLetter(Dummy->GetSize()), FLinearColor(1.f, 1.f, 1.f, 0.7f), X + 10.f, Top + 24.f, GEngine->GetMediumFont());
-        const FString StanceText = bActive ? FString(TEXT("YOU")) : FString(ASandboxDummy::StanceName(Dummy->GetStance()));
-        const FLinearColor StanceTint = bActive ? FLinearColor::White : StanceColor(Dummy->GetStance());
+        DrawRect(ASandboxDummy::SlotColor(Anchor->GetSlot()), X, Top, 6.f, CardH);
+        DrawText(FString::Printf(TEXT("%d"), Group + 1), FLinearColor::White, X + 10.f, Top + 4.f, GEngine->GetMediumFont());
+        DrawText(FString::Printf(TEXT("%s x%d"), ASandboxDummy::SizeLetter(Anchor->GetSize()), Members.Num()), FLinearColor(1.f, 1.f, 1.f, 0.7f), X + 10.f, Top + 24.f, GEngine->GetMediumFont());
+        const FString StanceText = bActive ? FString(TEXT("YOU")) : FString(ASandboxDummy::StanceName(Anchor->GetStance()));
+        const FLinearColor StanceTint = bActive ? FLinearColor::White : StanceColor(Anchor->GetStance());
         if (bWide)
         {
-            DrawText(StanceText, StanceTint, X + 52.f, Top + 8.f, GEngine->GetMediumFont());
-            DrawText(FString::Printf(TEXT("HP %d  Spd %.1f"), Dummy->GetHitPoints(), Dummy->GetStats().GetSpeedMetersPerSecond()),
-                FLinearColor(1.f, 1.f, 1.f, 0.8f), X + 52.f, Top + 28.f, GEngine->GetSmallFont());
-            if (!bActive && !Controller.IsInCommandGroup(Dummy->GetSlot()))
+            DrawText(StanceText, StanceTint, X + 70.f, Top + 8.f, GEngine->GetMediumFont());
+            DrawText(FString::Printf(TEXT("HP %d  Spd %.1f"), TotalHp, Anchor->GetStats().GetSpeedMetersPerSecond()),
+                FLinearColor(1.f, 1.f, 1.f, 0.8f), X + 70.f, Top + 28.f, GEngine->GetSmallFont());
+            if (!bActive && !Controller.IsInCommandGroup(Group))
             {
                 DrawText(TEXT("not commanded"), FLinearColor(1.f, 1.f, 1.f, 0.5f), X + 10.f, Top + 46.f, GEngine->GetSmallFont());
             }
@@ -69,7 +71,7 @@ void ASandboxHUD::DrawSquadStrip(const ASandboxController& Controller)
         {
             const FString Letter = bActive ? FString(TEXT("*")) : StanceText.Left(1);
             DrawText(Letter, StanceTint, X + 26.f, Top + 24.f, GEngine->GetMediumFont());
-            if (!bActive && !Controller.IsInCommandGroup(Dummy->GetSlot()))
+            if (!bActive && !Controller.IsInCommandGroup(Group))
             {
                 DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), X + 6.f, Top, CardW - 6.f, CardH);
             }
@@ -78,17 +80,18 @@ void ASandboxHUD::DrawSquadStrip(const ASandboxController& Controller)
     }
 }
 
-// A stance tag floats above each dummy the player is not controlling.
+// A stance tag floats above the anchor of each group the player is not controlling.
 void ASandboxHUD::DrawOverheadLabels(const ASandboxController& Controller)
 {
-    for (const ASandboxDummy* Dummy : Controller.GetSquad())
+    for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
     {
-        if (!IsValid(Dummy) || Dummy == Controller.GetPawn()) { continue; }
-        const FVector2D Screen = FVector2D(Project(Dummy->GetActorLocation() + FVector(0, 0, 150)));
-        const FString Label = ASandboxDummy::StanceName(Dummy->GetStance());
+        const ASandboxDummy* Anchor = Controller.GetGroupAnchor(Group);
+        if (!Anchor || Group == Controller.GetActiveGroup()) { continue; }
+        const FVector2D Screen = FVector2D(Project(Anchor->GetActorLocation() + FVector(0, 0, 150)));
+        const FString Label = FString::Printf(TEXT("%d %s"), Group + 1, ASandboxDummy::StanceName(Anchor->GetStance()));
         float W = 0.f, H = 0.f;
         GetTextSize(Label, W, H, GEngine->GetSmallFont());
-        DrawText(Label, StanceColor(Dummy->GetStance()), Screen.X - W * 0.5f, Screen.Y, GEngine->GetSmallFont());
+        DrawText(Label, StanceColor(Anchor->GetStance()), Screen.X - W * 0.5f, Screen.Y, GEngine->GetSmallFont());
     }
 }
 
@@ -118,7 +121,7 @@ void ASandboxHUD::DrawCrosshair()
 
 void ASandboxHUD::DrawHints()
 {
-    DrawText(TEXT("WASD move   Mouse look   Space jump   Ctrl crouch   1-9 switch   Tab next   Shift+1-9 command group   B new team"),
+    DrawText(TEXT("WASD move   Mouse look   Space jump   Ctrl crouch   1-8 select group   Tab next group   Shift+1-8 command group   B new team"),
         FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 44.f, GEngine->GetSmallFont());
     DrawText(TEXT("Z idle   X defend   C attack   F follow   G send group to crosshair"),
         FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 26.f, GEngine->GetSmallFont());

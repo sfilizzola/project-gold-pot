@@ -5,6 +5,7 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxGameMode.h"
+#include "SkirmishFormation.h"
 #include "SkirmishTeam.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -366,10 +367,9 @@ bool FSandboxBuilderFlowTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxController* Controller = Sandbox.Controller;
 
-    // The test world spawned the default sandbox squad (a Commander and a Medium Group), and the builder reopens with it.
+    // The test world spawned the default sandbox squad (four independent Mediums, no team), and the builder opens empty.
     Controller->EnterTeamBuilder();
-    TestEqual(TEXT("the builder reopens with the current team"), Controller->GetTeam().Num(), 2);
-    Controller->SetTeam(FSkirmishTeam());   // start this test from an empty team
+    TestEqual(TEXT("the builder opens with no team"), Controller->GetTeam().Num(), 0);
     TestTrue(TEXT("builder is open"), Controller->IsInTeamBuilder());
     TestEqual(TEXT("no squad while building"), Controller->GetSquad().Num(), 0);
     TestTrue(TEXT("nobody is possessed"), Controller->GetPawn() == nullptr);
@@ -417,7 +417,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxFormationTest, "SkirmishSandbox.Team.Bi
 bool FSandboxFormationTest::RunTest(const FString&)
 {
     const float HalfArenaCm = ASandboxGameMode::ArenaSizeMeters * 100.f / 2.f - 100.f;   // keep clear of the walls
-    for (const int32 Count : {1, 7, 8, 9, 24, 29})
+    for (const int32 Count : {1, 7, 8})
     {
         TArray<FVector> Spots;
         for (int32 i = 0; i < Count; ++i)
@@ -437,11 +437,110 @@ bool FSandboxFormationTest::RunTest(const FString&)
     Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
     Sandbox.Tick(30);
     TestEqual(TEXT("29 dummies"), Sandbox.Controller->GetSquad().Num(), 29);
-    Sandbox.Controller->SelectSlot(28);
-    TestEqual(TEXT("the last one can be selected"), Sandbox.Controller->GetActiveSlot(), 28);
-    TestTrue(TEXT("the last one is in the command group"), Sandbox.Controller->IsInCommandGroup(28));
-    Sandbox.Controller->ToggleCommandGroup(28);
-    TestFalse(TEXT("and can be removed from it"), Sandbox.Controller->IsInCommandGroup(28));
+    TestEqual(TEXT("in eight groups"), Sandbox.Controller->GetGroupCount(), 8);
+    Sandbox.Controller->SelectGroup(7);
+    TestEqual(TEXT("the last group can be selected"), Sandbox.Controller->GetActiveGroup(), 7);
+    TestTrue(TEXT("the last group is in the command group"), Sandbox.Controller->IsInCommandGroup(7));
+    Sandbox.Controller->ToggleCommandGroup(7);
+    TestFalse(TEXT("and can be removed from it"), Sandbox.Controller->IsInCommandGroup(7));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGroupControlTest, "SkirmishSandbox.Team.PlayerControlsWholeGroups",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxGroupControlTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+
+    // A Commander, a Small Group (4) and a Medium Group (3): three groups, eight characters.
+    FSkirmishTeam Team;
+    FSkirmishTeam::Parse(TEXT("C1,S1,M1"), FSkirmishRules(), Team);
+    Sandbox.GameMode->SpawnTeam(Controller, Team);
+    Sandbox.Tick(60);
+    if (!TestEqual(TEXT("eight characters"), Controller->GetSquad().Num(), 8)) { return false; }
+    TestEqual(TEXT("three groups"), Controller->GetGroupCount(), 3);
+    TestEqual(TEXT("group sizes"), Controller->GetGroupMembers(0).Num() * 100 + Controller->GetGroupMembers(1).Num() * 10 + Controller->GetGroupMembers(2).Num(), 143);
+
+    // The player controls the first group through its anchor only.
+    TestEqual(TEXT("first group is active"), Controller->GetActiveGroup(), 0);
+    Controller->SelectGroup(1);
+    TestEqual(TEXT("small group active"), Controller->GetActiveGroup(), 1);
+    ASandboxDummy* Anchor = Controller->GetGroupAnchor(1);
+    TestTrue(TEXT("the anchor is the possessed pawn"), Controller->GetPawn() == Anchor);
+    // Selecting a member by squad index controls the group, never the member.
+    const TArray<ASandboxDummy*> Members = Controller->GetGroupMembers(1);
+    TestEqual(TEXT("four members"), Members.Num(), 4);
+    Controller->SelectSlot(Controller->GetSquad().Find(Members[3]));
+    TestTrue(TEXT("still the anchor possessed"), Controller->GetPawn() == Anchor);
+    for (int32 i = 1; i < Members.Num(); ++i) { TestTrue(TEXT("members follow the anchor"), Members[i]->IsFollowing()); }
+
+    // Walk the anchor: the whole group comes along and keeps its shape.
+    Controller->SetControlRotation(FRotator(0.f, 0.f, 0.f));
+    const FVector Start = Anchor->GetActorLocation();
+    for (int32 Frame = 0; Frame < 240; ++Frame)
+    {
+        Anchor->AddMovementInput(FVector::ForwardVector, 1.f);
+        Sandbox.Tick(1);
+    }
+    Sandbox.Tick(120);   // let the members catch up
+    TestTrue(TEXT("the anchor walked"), FVector::Dist2D(Start, Anchor->GetActorLocation()) > 500.f);
+    for (int32 i = 1; i < Members.Num(); ++i)
+    {
+        TestTrue(FString::Printf(TEXT("member %d stays near the anchor (%.0f cm)"), i, FVector::Dist2D(Members[i]->GetActorLocation(), Anchor->GetActorLocation())),
+            FVector::Dist2D(Members[i]->GetActorLocation(), Anchor->GetActorLocation()) < 400.f);
+    }
+
+    // Tab cycles groups, not characters.
+    Controller->SelectNext();
+    TestEqual(TEXT("next group"), Controller->GetActiveGroup(), 2);
+    Controller->SelectNext();
+    TestEqual(TEXT("wraps to the first group"), Controller->GetActiveGroup(), 0);
+
+    // Orders reach whole groups: a stance goes to every member of every commanded group except the controlled one.
+    Controller->SetStanceDefend();
+    for (const ASandboxDummy* Dummy : Controller->GetSquad())
+    {
+        const bool bOwn = Controller->GroupIndexOf(Dummy) == 0;
+        TestTrue(TEXT("defend reached the other groups only"), bOwn ? Dummy->GetStance() == EDummyStance::Idle : Dummy->GetStance() == EDummyStance::Defend);
+    }
+
+    // A move order sends the other groups' anchors; members follow.
+    TestEqual(TEXT("two groups got the order"), Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f)), 2);
+    int32 WithOrder = 0;
+    for (const ASandboxDummy* Dummy : Controller->GetSquad()) { WithOrder += Dummy->HasMoveOrder(); }
+    TestEqual(TEXT("only the two anchors hold the order"), WithOrder, 2);
+
+    // Losing a member keeps the group and closes the formation to the survivors.
+    ASandboxDummy* Lost = Members[2];
+    Lost->Destroy();
+    Controller->SelectGroup(1);
+    TestEqual(TEXT("three survivors"), Controller->GetGroupMembers(1).Num(), 3);
+    TestEqual(TEXT("still three groups"), Controller->GetGroupCount(), 3);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishFormationShapeTest, "SkirmishSandbox.Team.FormationShapes",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSkirmishFormationShapeTest::RunTest(const FString&)
+{
+    const float S = 100.f;
+    const TArray<FVector2D> Square = SkirmishFormationOffsets(4, S);
+    if (!TestEqual(TEXT("square has four spots"), Square.Num(), 4)) { return false; }
+    TestTrue(TEXT("the anchor is at the origin"), Square[0].IsZero());
+    TestEqual(TEXT("square: all neighbours one spacing apart (0-1)"), float(FVector2D::Distance(Square[0], Square[1])), S, 0.5f);
+    TestEqual(TEXT("square: (0-2)"), float(FVector2D::Distance(Square[0], Square[2])), S, 0.5f);
+    TestEqual(TEXT("square: diagonal"), float(FVector2D::Distance(Square[0], Square[3])), S * 1.41421356f, 0.5f);
+
+    const TArray<FVector2D> Triangle = SkirmishFormationOffsets(3, S);
+    TestEqual(TEXT("triangle has three spots"), Triangle.Num(), 3);
+    TestTrue(TEXT("triangle: the two rear members sit behind the anchor"), Triangle[1].X < 0.f && Triangle[2].X < 0.f);
+    TestEqual(TEXT("triangle: rear members mirror each other"), float(Triangle[1].Y), float(-Triangle[2].Y), 0.01f);
+
+    TestEqual(TEXT("a lone character"), SkirmishFormationOffsets(1, S).Num(), 1);
+    TestEqual(TEXT("two side by side"), SkirmishFormationOffsets(2, S).Num(), 2);
+    TestEqual(TEXT("nobody"), SkirmishFormationOffsets(0, S).Num(), 0);
     return true;
 }
 

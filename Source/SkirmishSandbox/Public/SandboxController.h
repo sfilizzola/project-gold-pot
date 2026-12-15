@@ -15,8 +15,19 @@ public:
     void SetSquad(const TArray<ASandboxDummy*>& InSquad);
     int32 GetActiveSlot() const { return ActiveSlot; }
     const TArray<TObjectPtr<ASandboxDummy>>& GetSquad() const { return Squad; }
+    // Controls the group the character at this squad index belongs to (the player never controls a member:
+    // the group's anchor is possessed and the rest follow it in formation).
     void SelectSlot(int32 Slot);
+    // Controls group number Group (0-based, in team order).
+    void SelectGroup(int32 Group);
+    // Next group in team order.
     void SelectNext();
+    // Groups are the command selections. A group's anchor is its first living character.
+    int32 GetGroupCount() const { return GroupIds.Num(); }
+    int32 GetActiveGroup() const;
+    int32 GroupIndexOf(const ASandboxDummy* Dummy) const;
+    ASandboxDummy* GetGroupAnchor(int32 Group) const;
+    TArray<ASandboxDummy*> GetGroupMembers(int32 Group) const;
     // F toggles Follow for the command group: all following becomes Idle, otherwise all become Follow.
     void ToggleFollow();
     bool IsFollowing() const;
@@ -25,9 +36,9 @@ public:
     void SetStanceIdle() { SetStance(EDummyStance::Idle); }
     void SetStanceDefend() { SetStance(EDummyStance::Defend); }
     void SetStanceAttack() { SetStance(EDummyStance::Attack); }
-    // The command group is the set of dummies that stance orders reach. Shift + 1-9 toggles a slot. It starts as everyone.
-    bool IsInCommandGroup(int32 Slot) const { return Slot >= 0 && Slot < 32 && (CommandMask & (1u << Slot)) != 0; }
-    void ToggleCommandGroup(int32 Slot);
+    // The command group is the set of groups that orders reach. Shift + 1-8 toggles a group. It starts as everyone.
+    bool IsInCommandGroup(int32 Group) const { return Group >= 0 && Group < 32 && (CommandMask & (1u << Group)) != 0; }
+    void ToggleCommandGroup(int32 Group);
     // Sends the command group (minus the controlled dummy) to a point, spread in a small ring so they do not stack.
     // Returns how many dummies got the order.
     int32 OrderMoveTo(const FVector& Goal);
@@ -57,6 +68,9 @@ private:
     UPROPERTY()
     TArray<TObjectPtr<ASandboxDummy>> Squad;
     int32 ActiveSlot = INDEX_NONE;
+    TArray<int32> GroupIds;   // distinct group ids in squad order; a group's number is its index here
+    bool IsInActiveGroup(const ASandboxDummy* Dummy) const;
+    void PossessSlot(int32 Slot);
     uint32 CommandMask = ~0u;
     FSkirmishTeam Team;
     bool bInBuilder = false;
