@@ -53,7 +53,9 @@ Live commands talk to a small bridge that starts with the editor (Content/Python
 3. Press 1, 2, 3 or 4 to control each dummy. Tab cycles through them.
 4. Press F, then walk the active dummy around the arena. The other three should follow. Press F again to stop them. Switch dummies with follow on: the new active one leads.
 4. Confirm the HUD slot changes and the previous dummy stays where you left it.
-5. Stop Play and report any build errors or unexpected behavior.
+5. Press Space to jump and hold Left Ctrl to crouch. Press Z, X, C: the other three dummies show IDLE, DEFEND (crouched) and ATTACK tags. Hold Shift and press 2 to drop dummy 2 from the group; its card says "not commanded" and orders skip it.
+6. Aim the crosshair at the floor and press G. The group walks there; flags and lines show in the dummies' colours. Press Z mid-walk to cancel.
+7. Stop Play and report any build errors or unexpected behavior.
 
 ## Source control
 

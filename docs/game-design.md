@@ -13,6 +13,19 @@ Opposing players build squads using the same points budget. Matches take place i
 - Switch directly among the four dummies or cycle to the next one.
 - Leave unselected dummies in place.
 
+## Controls (implemented)
+
+| Key | Action |
+| --- | --- |
+| WASD, mouse | Move, look |
+| Space / Left Ctrl (hold) | Jump / crouch |
+| 1-4, Tab | Switch dummy |
+| Z / X / C / F | Idle / Defend / Attack / Follow for the command group |
+| Shift + 1-4 | Add or remove a dummy from the command group |
+| G | Send the command group to the point under the crosshair |
+
+Gamepad: A jump, B crouch, X move order.
+
 ## Open design questions
 
 - What orders should unselected units accept, and how should they execute them?

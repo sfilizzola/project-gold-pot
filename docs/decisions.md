@@ -35,3 +35,15 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 ## Follow mode (2026-12-15)
 
 F toggles a follow mode in the controller. The active dummy leads; the others walk to formation spots behind it using plain movement input from `ASandboxDummy::Tick`, with `bRunPhysicsWithNoController` so unpossessed dummies move. No AI controller or navmesh yet, so followers do not path around obstacles. The arena was enlarged from 20 m to 40 m for longer test walks.
+
+## Controls, stances and move orders (2026-12-15)
+
+Chosen after a HUD/controls discussion; all implemented in source.
+
+- Jump is Space (gamepad A); crouch is hold Left Ctrl (gamepad B). The Stickman has no crouch animation, so crouching shrinks the capsule (96 to 60 cm half height) and squashes the mesh to 65% height. Replace with a real animation later.
+- Dummies the player is not controlling have one of four stances: Idle, Defend (holds position, crouched), Attack, Follow. Hotkeys Z, X, C and F (F toggles Follow). Attack has no behaviour beyond standing yet because no enemies exist; the stance and HUD are in place for when they do.
+- Orders reach the "command group": everyone but the controlled dummy by default. Shift + 1-4 toggles a slot in or out, so two dummies can be given different jobs.
+- G sends the command group to the point under the crosshair (floor only, normal.Z >= 0.7), spread on a 120 cm ring. A move order overrides the stance until arrival, then the stance resumes. A new stance order cancels a walk in progress. Dummies walk straight toward the goal; there is no navmesh, so they do not path around obstacles.
+- Taking control of a dummy pauses its stance; it keeps the stance and resumes it when released. The Follow stance replaced the old separate follow flag.
+- HUD: squad strip bottom-left (colour, slot, stance, YOU, "not commanded"), stance tag over each AI dummy, flags with lines for move goals, a crosshair and key hints.
+- Not built: the Q radial order wheel from the proposal (hotkeys cover it for now) and a ground ring preview while aiming.

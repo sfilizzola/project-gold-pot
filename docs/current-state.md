@@ -12,12 +12,16 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 - The runtime game mode creates a 40 × 40 meter enclosed arena (enlarged from 20 × 20 for longer walks; the placed SandboxArena actor in the map picks the size up from the class) and spawns four dummies.
 - The controller supports WASD movement, mouse look, direct selection with 1–4 and cycling with Tab. F toggles follow mode: the other three dummies walk after the active one and hold spots behind it (the HUD shows F: follow ON/OFF); switching the active dummy re-targets them.
 - Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed.
-- The HUD shows the active slot and input hints.
+- Space jumps and hold Left Ctrl crouches (capsule shrinks, mesh squashes; Defend dummies crouch on their own).
+- Dummies the player is not controlling take a stance: Z idle, X defend, C attack, F follow. Shift + 1-4 toggles which dummies the orders reach (default all). G sends that group to the point under the crosshair; a move order beats the stance until arrival. Attack has no enemy to act on yet. See docs/decisions.md.
+- The HUD shows a squad strip (slot colour, stance, YOU), stance tags over AI dummies, move-order flags and lines, a crosshair and key hints.
 - The default and editor startup map is Content/Maps/SandboxArena.umap. It holds a placed SandboxArena actor (floor, walls, sun, sky light) and four SandboxDummy actors with Slot 0–3, all visible in the editor viewport. Play uses the placed actors; if a level has none, the game mode spawns them as before.
 - An older editor preview level exists at Content/Maps/SandboxPreview.umap.
 - scripts/create_sandbox_preview.py can create the preview through Unreal's Python plugin when the level does not already exist. It does not overwrite an existing level.
 
 ## Verification
+
+Added 2026-12-15 in worktree jump-crouch-orders: `scripts/ue build` BUILD PASS and `scripts/ue test` TESTS PASS: 7 passed (new: Move.JumpAndCrouch, Stance.GroupOrdersAndPosture, Orders.MoveToPoint). A `scripts/ue shot` shows the new squad strip and hint lines. Not observed: a person pressing Space, Ctrl, Z/X/C, Shift+number or G; the camera-aim trace in `OrderMoveToAim` and the move-order flags in the HUD (tests call `OrderMoveTo` with a fixed point); the look of the squashed crouch.
 
 | Check | Status |
 | --- | --- |
@@ -43,7 +47,7 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 - The Entry map is still empty by design. Use SandboxArena.
 - SandboxPreview is a separate editable inspection map. The current game mode still creates its own arena and dummies during Play, so playing the preview can produce duplicates. Use Entry for the current gameplay test.
 - Preview dummies have default materials. Runtime colors are assigned by SetSlot.
-- There is no tactical order system, opponent, points system or network replication yet.
+- Stances and move orders exist, but there is no opponent, points system or network replication yet. Dummies do not path around obstacles.
 
 ## Next work
 
