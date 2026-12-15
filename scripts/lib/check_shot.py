@@ -23,7 +23,7 @@ def main(argv):
         return 2
     log, image = argv[1], argv[2]
 
-    run = subprocess.run([sys.executable, os.path.join(HERE, "check_run.py"), log], capture_output=True, text=True)
+    run = subprocess.run([sys.executable, os.path.join(HERE, "check_run.py"), log, "--dummies", "8"], capture_output=True, text=True)
     if run.returncode != 0:
         print(run.stdout.strip())
         return fail("the arena was not up (no valid state dump), so a screenshot would not show the game")
