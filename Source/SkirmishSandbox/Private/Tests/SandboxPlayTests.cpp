@@ -66,6 +66,7 @@ namespace
             for (int32 Frame = 0; Frame < Frames; ++Frame)
             {
                 World->Tick(LEVELTICK_All, DeltaSeconds);
+                Controller->UpdateGroupCamera(DeltaSeconds);   // PlayerTick does not run here either
                 // In this bare test world the engine scheduler never ticks the actors' components
                 // (measured: pending input is never consumed), so tick the movement explicitly.
                 for (ASandboxDummy* Dummy : Controller->GetSquad())
