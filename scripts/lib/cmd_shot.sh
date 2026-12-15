@@ -1,0 +1,30 @@
+# scripts/ue shot [out.png] — launch the game, capture a screenshot once the arena is up.
+OUT="${1:-$LOG_DIR/shot.png}"
+MAX_SECONDS=40
+if editor_running; then
+  echo "SHOT REFUSED: an editor has this project open; close it or use 'scripts/ue live shot'."; exit 3
+fi
+LOG="$LOG_DIR/shot.log"
+MARK="$LOG_DIR/.shot_start"
+rm -f "$LOG" "$OUT"          # never let a stale image pass
+mkdir -p "$(dirname "$OUT")"
+touch "$MARK"
+"$EDITOR_APP" "$UPROJECT" -game -windowed -ResX=1280 -ResY=720 -log -unattended -nosplash \
+  -SandboxDumpAfter=3 -SandboxShotAfter=5 -abslog="$LOG" >/dev/null 2>&1 &
+PID=$!
+FOUND=""
+DEADLINE=$((SECONDS + MAX_SECONDS))
+while [ "$SECONDS" -lt "$DEADLINE" ]; do
+  kill -0 "$PID" 2>/dev/null || break
+  FOUND="$(find "$PROJECT_DIR/Saved/Screenshots" -name '*.png' -newer "$MARK" -size +0 2>/dev/null | head -1)"
+  [ -n "$FOUND" ] && break
+  sleep 1
+done
+sleep 1   # let the file finish writing
+if kill -0 "$PID" 2>/dev/null; then kill "$PID"; wait "$PID" 2>/dev/null; fi
+[ -n "$FOUND" ] && cp "$FOUND" "$OUT"
+[ -f "$LOG" ] || { echo "SHOT FAIL: game produced no log (did it launch?)"; exit 1; }
+python3 "$LIB_DIR/check_shot.py" "$LOG" "$OUT"
+RC=$?
+echo "(full log: $LOG)"
+exit "$RC"

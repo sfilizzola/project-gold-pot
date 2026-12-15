@@ -22,4 +22,5 @@ protected:
 private:
     void CreateArena();
     FTimerHandle DebugDumpTimer;
+    FTimerHandle DebugShotTimer;
 };

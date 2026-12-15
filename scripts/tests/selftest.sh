@@ -32,4 +32,12 @@ run_report "$FX/test_report_pass.json";   check "report: all success passes" 0 $
 run_report "$FX/test_report_empty.json";  check "report: zero tests ran is a failure" 1 $rc "no tests ran" "$out"
 run_report "$FX/does_not_exist.json";     check "report: missing report is a failure" 1 $rc "TESTS FAIL" "$out"
 
+run_shot() { out=$(python3 "$LIB/check_shot.py" "$@" 2>&1); rc=$?; }
+: > "$FX/empty.png"
+run_shot "$FX/run_ok.log" "$FX/tiny.png";       check "shot: ready log + valid png passes" 0 $rc "SHOT PASS" "$out"
+run_shot "$FX/run_no_dump.log" "$FX/tiny.png";  check "shot: arena never ready fails" 1 $rc "arena" "$out"
+run_shot "$FX/run_ok.log" "$FX/missing.png";    check "shot: missing image fails" 1 $rc "SHOT FAIL" "$out"
+run_shot "$FX/run_ok.log" "$FX/empty.png";      check "shot: empty image fails" 1 $rc "SHOT FAIL" "$out"
+rm -f "$FX/empty.png"
+
 [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

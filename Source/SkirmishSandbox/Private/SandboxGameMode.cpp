@@ -37,6 +37,18 @@ void ASandboxGameMode::BeginPlay()
             SandboxDebug::DumpState(GetWorld());
         }), DumpAfterSeconds, false);
     }
+    // -SandboxShotAfter=<seconds> requests a screenshot (saved under Saved/Screenshots).
+    float ShotAfterSeconds = 0.f;
+    if (FParse::Value(FCommandLine::Get(), TEXT("SandboxShotAfter="), ShotAfterSeconds) && ShotAfterSeconds > 0.f)
+    {
+        GetWorldTimerManager().SetTimer(DebugShotTimer, FTimerDelegate::CreateLambda([this]()
+        {
+            if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+            {
+                Player->ConsoleCommand(TEXT("HighResShot 1280x720"));
+            }
+        }), ShotAfterSeconds, false);
+    }
 #endif
 }
 
