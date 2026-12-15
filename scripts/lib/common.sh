@@ -11,7 +11,7 @@ mkdir -p "$LOG_DIR"
 
 # Returns 0 if an Unreal editor process has THIS project's .uproject in its arguments.
 editor_running() {
-  pgrep -f "UnrealEditor.*$UPROJECT" >/dev/null 2>&1
+  pgrep -f "[U]nrealEditor.*$UPROJECT" >/dev/null 2>&1
 }
 
 # Runs filter_log.py with the allowlist. Prints its summary, returns its exit code.

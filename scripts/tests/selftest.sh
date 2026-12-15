@@ -40,4 +40,16 @@ run_shot "$FX/run_ok.log" "$FX/missing.png";    check "shot: missing image fails
 run_shot "$FX/run_ok.log" "$FX/empty.png";      check "shot: empty image fails" 1 $rc "SHOT FAIL" "$out"
 rm -f "$FX/empty.png"
 
+# live bridge: node selection and the no-editor path
+out=$(cd "$LIB" && python3 -c "
+import live_client as l
+nodes=[{'node_id':'a','project_root':'/other/Proj/'},{'node_id':'b','project_root':'/x/mine/'}]
+print(l.find_node(nodes,'/x/mine')['node_id'], l.find_node(nodes,'/nope'))" 2>&1); rc=$?
+check "live: picks the node for this project only" 0 $rc "^b None" "$out"
+if pgrep -f "[U]nrealEditor.*SkirmishSandbox.uproject" >/dev/null; then echo "skip: live no-editor test (an editor is open)"; else
+  SECONDS=0; out=$(python3 "$LIB/live_client.py" status 2>&1); rc=$?
+  check "live: no editor gives exit 4 with a clear message" 4 $rc "no editor reachable" "$out"
+  [ "$SECONDS" -le 15 ] || { echo "FAIL: live status took ${SECONDS}s (must not hang)"; FAILS=$((FAILS+1)); }
+fi
+
 [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }
