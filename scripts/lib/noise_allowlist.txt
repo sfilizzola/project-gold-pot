@@ -1,0 +1,2 @@
+# Substrings of log lines that are known engine noise and must not count as errors.
+# One per line. Add entries only with a comment saying why.

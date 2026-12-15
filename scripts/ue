@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# scripts/ue — agent verification entry point. Run `scripts/ue help`.
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$HERE/lib/common.sh"
+
+usage() {
+  cat <<'USAGE'
+usage: scripts/ue <command> [args]
+  build                 build the editor target (refuses if the editor is open)
+  log [n]               errors/warnings from the newest project log
+  run [seconds]         launch the game, dump state, report errors
+  test [filter]         run automation tests headlessly
+  shot [out.png]        screenshot of the running game
+  py <script.py>        run Python in a headless editor
+  live status|py|shot|dump   talk to the open editor
+USAGE
+}
+
+CMD="${1:-help}"; shift || true
+case "$CMD" in
+  help|-h|--help) usage; exit 0 ;;
+esac
+SCRIPT="$HERE/lib/cmd_$CMD.sh"
+if [ ! -f "$SCRIPT" ]; then echo "unknown command: $CMD" >&2; usage >&2; exit 2; fi
+source "$SCRIPT"
