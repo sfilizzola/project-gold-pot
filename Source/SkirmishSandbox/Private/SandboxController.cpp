@@ -96,16 +96,16 @@ void ASandboxController::SelectEighth() { NumberKey(7); }
 void ASandboxController::SelectNinth() { NumberKey(8); }
 
 // Plain number keys switch dummies. With Shift held they edit the command group instead.
-// In the team builder keys 1, 2, 3 add a Small, Medium, Large (Shift removes one).
+// In the team builder keys 1-4 add a Small Group, Medium Group, Large Unit, Commander (Shift removes one).
 void ASandboxController::NumberKey(int32 Slot)
 {
     if (bInBuilder)
     {
-        if (Slot < SkirmishSizeCount)
+        if (Slot < SkirmishSelectionTypeCount)
         {
-            const ESkirmishSize Size = static_cast<ESkirmishSize>(Slot);
-            if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { BuilderRemove(Size); }
-            else { BuilderAdd(Size); }
+            const ESkirmishSelectionType Type = static_cast<ESkirmishSelectionType>(Slot);
+            if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { BuilderRemove(Type); }
+            else { BuilderAdd(Type); }
         }
         return;
     }
@@ -245,19 +245,19 @@ void ASandboxController::EnterTeamBuilder()
     SetInputMode(Mode);
 }
 
-bool ASandboxController::BuilderAdd(ESkirmishSize Size)
+bool ASandboxController::BuilderAdd(ESkirmishSelectionType Type)
 {
-    return bInBuilder && Team.TryAdd(USkirmishTeamSettings::GetRules(), Size);
+    return bInBuilder && Team.TryAdd(USkirmishTeamSettings::GetRules(), Type);
 }
 
-bool ASandboxController::BuilderRemove(ESkirmishSize Size)
+bool ASandboxController::BuilderRemove(ESkirmishSelectionType Type)
 {
-    return bInBuilder && Team.Remove(Size);
+    return bInBuilder && Team.Remove(Type);
 }
 
 void ASandboxController::BuilderRemoveLast()
 {
-    if (bInBuilder && Team.Num() > 0) { Team.Remove(Team.Members.Last()); }
+    if (bInBuilder && Team.Num() > 0) { Team.Remove(Team.Selections.Last()); }
 }
 
 bool ASandboxController::BuilderStart()

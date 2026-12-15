@@ -48,14 +48,20 @@ Chosen after a HUD/controls discussion; all implemented in source.
 - HUD: squad strip bottom-left (colour, slot, stance, YOU, "not commanded"), stance tag over each AI dummy, flags with lines for move goals, a crosshair and key hints.
 - Not built: the Q radial order wheel from the proposal (hotkeys cover it for now) and a ground ring preview while aiming.
 
-## Team creation rules (2026-12-15)
+## Team creation rules (2026-12-15, revised: command slots and selections)
 
-Both players get 1,200 points; sizes Small/Medium/Large cost 50/100/200 and have fixed stats (see game-design.md). Maximum per size is derived from budget and cost. Characters of a size are identical, so a team is a list of sizes with no per-character data.
+Supersedes the first version (per-character team, Small/Medium/Large at 50/100/200 points). Players now buy up to 8 selections (command slots) with 1,200 points: exactly one Commander plus groups and units, each 150 points. A selection spawns several characters (Small Group 4, Medium Group 3, Large Unit 1, Commander 1) because the player commands whole formations, not individuals; character count per team varies (8 to 29) while controllable selections stay at 8. See game-design.md.
 
-- The presets and the budget live in a `UDeveloperSettings` class (Project Settings, saved as text in Config/DefaultGame.ini) rather than a Data Asset. Reason: no binary asset to merge or track in LFS, and it is the budget's natural home. Switch to a Data Asset if different rulesets per match are needed.
+- A selection holds one size only; mixed-size groups are impossible by construction. Each selection type carries one character stat preset. The Commander has its own preset (Large numbers, Medium size, 4.5 m/s) so customization can replace it later without changing the structure.
+- The Commander is its own selection type, so it is never an ordinary Medium; at most one per team is enforced in `TryAdd`.
+- Editing allows incomplete teams (`Validate`); `IsReadyForCompetitivePlay` additionally needs one Commander, all slots filled and the whole budget spent, compared with the configured `MaxCommandSlots` and `PointBudget` rather than literal 8 and 1200.
+- Add rejection order: invalid selection, second Commander, no free slot, over budget.
+- The presets and the budget live in a `UDeveloperSettings` class (Project Settings, saved as text in Config/DefaultGame.ini) rather than a Data Asset. Reason: no binary asset to merge or track in LFS. Switch to a Data Asset if different rulesets per match are needed.
 - Rules are passed into each `FSkirmishTeam` call instead of read from a global, so tests and future match code can use any budget.
+- Configuration is validated by `FSkirmishRules::Validate` (positive budget, slots, costs, counts, HP, speed; Commander is one Medium character; size matches the type). It is checked in team validation and logged when edited in Project Settings. An invalid add is refused rather than clamped.
 - Speed is stored in cm/s (Unreal's unit); `GetSpeedMetersPerSecond()` converts.
 - Stat values are first guesses from the design brief and need playtesting. Stat meanings for combat are undecided.
+- The sandbox keeps controlling characters individually: the builder and `-SandboxTeam=` (now selection syntax, e.g. `C1,S3,M2,L2`) expand selections into characters through `BuildRoster`. Group control, formations and following cameras are not built. The sandbox no longer requires a complete team.
 
 ## Team builder screen and sized spawning (2026-12-15)
 

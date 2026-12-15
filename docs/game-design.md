@@ -29,28 +29,42 @@ Gamepad: A jump, B crouch, X move order.
 
 ## Team creation
 
-The model is chess-like: both players get the same budget and every character of a size has identical stats, so results should come from positioning, movement and coordination, not from build tricks.
+The model is chess-like: both players get the same budget and fixed stat presets, so results should come from positioning, movement and coordination, not from build tricks.
 
-Each player has 1,200 points (configurable). Sizes can be mixed freely, unused points are allowed. The maximum per size is derived (budget / cost, rounded down), not stored.
+### Why a selection holds several characters
 
-| Size | Cost | Max per team | Ranged | Melee | Defense | Speed | HP |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Small | 50 | 24 | 2 | 3 | 5 | 6.0 m/s | 12 |
-| Medium | 100 | 12 | 4 | 6 | 12 | 4.5 m/s | 27 |
-| Large | 200 | 6 | 8 | 12 | 18 | 3.0 m/s | 54 |
+The player commands tactical selections, not individual characters. A Small Group (4 characters, square) or Medium Group (3, triangle) is seen from behind and moved as one formation; the player never possesses or switches between its members. A Large Unit and the Commander are single characters. A team therefore has up to 8 *command slots* (controllable selections) but a varying number of characters (8 to 29). Each character has its own HP; a group shares nothing and, when it loses a member, keeps its command slot (survivors will later close the gaps).
 
-These are starting values for balancing. They have not been validated through play. Not part of this version: stat upgrades or custom allocation, equipment, progression, random stats, combat resolution.
+### Rules
 
-### Flow in the game
+- 1,200 points and 8 command slots per player (both configurable).
+- Exactly 1 Commander (mandatory, occupies a slot) plus up to 7 groups or units.
+- Every selection costs 150 points and uses 1 slot. A selection holds one size only: no mixed groups.
+- The Commander is the only Medium character outside a group, and cannot be added as an ordinary Medium.
+- Incomplete teams are allowed while editing. A team is ready for competitive play only with exactly 1 Commander, every slot filled and the whole budget spent (compared with the configured values, 8 and 1,200 by default).
 
-1. Play starts on the team builder screen: a points bar, one row per size with its stats, − and + buttons (or keys 1/2/3 to add S/M/L, Shift+1/2/3 to remove, Backspace to undo) and START MATCH (or Enter). Buttons that would break the budget are greyed out.
-2. Start spawns the team in rows of up to eight at the -X end of the arena, facing +X. Character 1 is controlled.
-3. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5 (capsule, mesh, camera distance and jump height scale with it), walk speed from the Speed stat (S 6.0, M 4.5, L 3.0 m/s; followers get no speed bonus) and HP from the HP stat. Attack and Defense are stored on the character but nothing uses them until combat exists.
-4. B returns to the builder with the same team to edit.
+| Selection | Characters | Size | Cost | Slots | Ranged | Melee | Defense | Speed | HP each |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Small Group | 4 | S | 150 | 1 | 2 | 3 | 5 | 6.0 m/s | 12 |
+| Medium Group | 3 | M | 150 | 1 | 3 | 4 | 12 | 4.5 m/s | 18 |
+| Large Unit | 1 | L | 150 | 1 | 8 | 12 | 18 | 3.0 m/s | 54 |
+| Commander | 1 | M | 150 | 1 | 8 | 12 | 18 | 4.5 m/s | 54 |
 
-Up to 24 characters: 1-9 select characters 1-9 and Tab cycles through all; Shift+1-9 edits the command group (characters 10 and up are in the group by default but can only be removed from it by code for now). Combat will have to define how Defense reduces Ranged and Melee damage, and what the attack numbers mean (damage per hit, rate of fire, range); none of that is decided.
+The Commander row is a placeholder (the Large Unit's numbers at Medium size and 4.5 m/s), editable now and the future home of hero customization. Combined starting stats: 4 Small = 48 HP, 3 Medium = 54 HP, 1 Large = 54 HP; ranged 8 / 9 / 8; melee 12 / 12 / 12. All values are provisional and unplayed.
 
-Speed is stored in Unreal's unit, cm/s (6.0 m/s = 600). The values live in Project Settings > Game > Skirmish Team Rules and are saved to Config/DefaultGame.ini.
+Example complete teams (Commander + 7): Swarm 7 Small Groups (29 characters), Balanced 7 Medium Groups (22), Heavy 7 Large Units (8), Mixed 3S/2M/2L (21), Mobile 5S/1M/1L (25), Defensive 1S/2M/4L (15). Not part of this version: stat upgrades, hero customization, equipment, progression, random stats, combat, abilities.
+
+### Flow in the sandbox (temporary)
+
+The sandbox still controls characters one by one, so the builder expands selections into characters.
+
+1. Play starts on the team builder: points bar, command slots, one row per selection type with its stats, - and + buttons (keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undo) and START MATCH (or Enter). Refused additions are greyed out. Starting needs at least one selection; competitive readiness is not required in the sandbox.
+2. Start spawns every character in rows of up to eight at the -X end of the arena. Character 1 is controlled.
+3. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5, walk speed and HP from its stats. Attack and Defense are stored but unused until combat exists.
+4. B returns to the builder with the same team. Up to 29 characters: 1-9 select, Tab cycles.
+5. `-SandboxTeam=C1,S3,M2,L2` skips the builder (S Small Group, M Medium Group, L Large Unit, C Commander, each with a count).
+
+Speed is stored in cm/s (6.0 m/s = 600). Values live in Project Settings > Game > Skirmish Team Rules (Config/DefaultGame.ini).
 
 ## Open design questions
 

@@ -18,7 +18,7 @@ ASandboxDummy::ASandboxDummy()
     GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
     // Medium baseline. ApplySize replaces these with the size's real stats.
     GetCharacterMovement()->MaxWalkSpeed = 450.f;
-    Stats = FSkirmishRules().Medium;
+    Stats = FSkirmishRules().MediumGroup.Stats;
     HitPoints = Stats.HitPoints;
     // Dummies the player is not possessing still need to fall, settle and walk (follow mode).
     GetCharacterMovement()->bRunPhysicsWithNoController = true;
@@ -137,7 +137,7 @@ const TCHAR* ASandboxDummy::SizeLetter(ESkirmishSize InSize)
     }
 }
 
-void ASandboxDummy::ApplySize(ESkirmishSize InSize, const FSkirmishSizeStats& InStats)
+void ASandboxDummy::ApplySize(ESkirmishSize InSize, const FSkirmishCharacterStats& InStats)
 {
     SizeClass = InSize;
     Stats = InStats;

@@ -9,234 +9,343 @@
 
 namespace
 {
-    constexpr ESkirmishSize S = ESkirmishSize::Small;
-    constexpr ESkirmishSize M = ESkirmishSize::Medium;
-    constexpr ESkirmishSize L = ESkirmishSize::Large;
+    constexpr ESkirmishSelectionType SG = ESkirmishSelectionType::SmallGroup;
+    constexpr ESkirmishSelectionType MG = ESkirmishSelectionType::MediumGroup;
+    constexpr ESkirmishSelectionType LU = ESkirmishSelectionType::LargeUnit;
+    constexpr ESkirmishSelectionType CMD = ESkirmishSelectionType::Commander;
 
-    // Adds as many as fit, up to Count. Returns how many were added.
-    int32 AddMany(FSkirmishTeam& Team, const FSkirmishRules& Rules, ESkirmishSize Size, int32 Count)
+    // A Commander plus Count selections of Type, all added through TryAdd. Returns false if any was rejected.
+    bool BuildTeam(FSkirmishTeam& Team, const FSkirmishRules& Rules, ESkirmishSelectionType Type, int32 Count)
     {
-        int32 Added = 0;
-        for (int32 i = 0; i < Count; ++i)
-        {
-            if (Team.TryAdd(Rules, Size)) { ++Added; }
-        }
-        return Added;
+        bool bAll = Team.TryAdd(Rules, CMD);
+        for (int32 i = 0; i < Count; ++i) { bAll &= Team.TryAdd(Rules, Type); }
+        return bAll;
     }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishCostsTest, "SkirmishSandbox.Team.CostsAndDerivedMaximums",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
-bool FSkirmishCostsTest::RunTest(const FString& Parameters)
+#define SKIRMISH_TEST(Class, Name) \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Team." Name, \
+        EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+SKIRMISH_TEST(FSkirmishDefaultsTest, "DefaultRulesMatchTheBrief")
+bool FSkirmishDefaultsTest::RunTest(const FString&)
 {
     const FSkirmishRules Rules;
+    TestTrue(TEXT("default rules are valid"), Rules.Validate());
     TestEqual(TEXT("budget"), Rules.PointBudget, 1200);
-    TestEqual(TEXT("small cost"), Rules.GetCost(S), 50);
-    TestEqual(TEXT("medium cost"), Rules.GetCost(M), 100);
-    TestEqual(TEXT("large cost"), Rules.GetCost(L), 200);
-    TestEqual(TEXT("small max"), Rules.GetMaxPerTeam(S), 24);
-    TestEqual(TEXT("medium max"), Rules.GetMaxPerTeam(M), 12);
-    TestEqual(TEXT("large max"), Rules.GetMaxPerTeam(L), 6);
+    TestEqual(TEXT("slots"), Rules.MaxCommandSlots, 8);
+    for (const ESkirmishSelectionType Type : { SG, MG, LU, CMD })
+    {
+        TestEqual(FString::Printf(TEXT("%s cost"), LexToString(Type)), Rules.GetDefinition(Type).Cost, 150);
+        TestEqual(FString::Printf(TEXT("%s slots"), LexToString(Type)), Rules.GetDefinition(Type).CommandSlots, 1);
+    }
+    TestEqual(TEXT("small group size"), Rules.SmallGroup.CharacterCount, 4);
+    TestEqual(TEXT("medium group size"), Rules.MediumGroup.CharacterCount, 3);
+    TestEqual(TEXT("large unit size"), Rules.LargeUnit.CharacterCount, 1);
+    TestEqual(TEXT("commander size"), Rules.Commander.CharacterCount, 1);
 
-    // Brief stats, spot-checked per size.
-    TestEqual(TEXT("small hp"), Rules.Small.HitPoints, 12);
-    TestEqual(TEXT("medium defense"), Rules.Medium.Defense, 12);
-    TestEqual(TEXT("large melee"), Rules.Large.MeleeAttack, 12);
-    TestEqual(TEXT("large ranged"), Rules.Large.RangedAttack, 8);
-    TestEqual(TEXT("small speed in cm/s"), Rules.Small.SpeedCmPerSecond, 600.f);
-    TestEqual(TEXT("medium speed in m/s"), Rules.Medium.GetSpeedMetersPerSecond(), 4.5f);
-    TestEqual(TEXT("large speed in m/s"), Rules.Large.GetSpeedMetersPerSecond(), 3.0f);
+    TestTrue(TEXT("small is Small"), Rules.SmallGroup.Stats.Size == ESkirmishSize::Small);
+    TestEqual(TEXT("small hp"), Rules.SmallGroup.Stats.HitPoints, 12);
+    TestEqual(TEXT("medium hp"), Rules.MediumGroup.Stats.HitPoints, 18);
+    TestEqual(TEXT("large hp"), Rules.LargeUnit.Stats.HitPoints, 54);
+    TestEqual(TEXT("small speed in cm/s"), Rules.SmallGroup.Stats.SpeedCmPerSecond, 600.f);
+    TestEqual(TEXT("medium speed in m/s"), Rules.MediumGroup.Stats.GetSpeedMetersPerSecond(), 4.5f);
+    TestEqual(TEXT("large defense"), Rules.LargeUnit.Stats.Defense, 18);
+    // Combined stats from the brief: 4 Small = 48 HP, 3 Medium = 54 HP, ranged 8 / 9 / 8.
+    TestEqual(TEXT("4 small total hp"), Rules.SmallGroup.Stats.HitPoints * Rules.SmallGroup.CharacterCount, 48);
+    TestEqual(TEXT("3 medium total hp"), Rules.MediumGroup.Stats.HitPoints * Rules.MediumGroup.CharacterCount, 54);
+    TestEqual(TEXT("3 medium combined ranged"), Rules.MediumGroup.Stats.RangedAttack * Rules.MediumGroup.CharacterCount, 9);
+    TestEqual(TEXT("4 small combined melee"), Rules.SmallGroup.Stats.MeleeAttack * Rules.SmallGroup.CharacterCount, 12);
 
-    // Maximums follow the budget and the costs; they are not stored.
-    FSkirmishRules Tuned;
-    Tuned.PointBudget = 1000;
-    Tuned.Medium.Cost = 150;
-    TestEqual(TEXT("small max at 1000"), Tuned.GetMaxPerTeam(S), 20);
-    TestEqual(TEXT("medium max rounds down"), Tuned.GetMaxPerTeam(M), 6);
+    // Commander placeholder: Large numbers, Medium size, 4.5 m/s.
+    TestTrue(TEXT("commander is Medium"), Rules.Commander.Stats.Size == ESkirmishSize::Medium);
+    TestEqual(TEXT("commander hp is the Large Unit's"), Rules.Commander.Stats.HitPoints, Rules.LargeUnit.Stats.HitPoints);
+    TestEqual(TEXT("commander melee is the Large Unit's"), Rules.Commander.Stats.MeleeAttack, Rules.LargeUnit.Stats.MeleeAttack);
+    TestEqual(TEXT("commander speed"), Rules.Commander.Stats.SpeedCmPerSecond, 450.f);
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishFullTeamsTest, "SkirmishSandbox.Team.SingleSizeTeamsFillTheBudget",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
-bool FSkirmishFullTeamsTest::RunTest(const FString& Parameters)
-{
-    const FSkirmishRules Rules;
-    for (const ESkirmishSize Size : { S, M, L })
-    {
-        FSkirmishTeam Team;
-        const int32 Max = Rules.GetMaxPerTeam(Size);
-        TestEqual(FString::Printf(TEXT("%s: all up to the maximum are accepted"), LexToString(Size)), AddMany(Team, Rules, Size, Max), Max);
-        TestEqual(FString::Printf(TEXT("%s: budget fully spent"), LexToString(Size)), Team.SpentPoints(Rules), 1200);
-        TestFalse(FString::Printf(TEXT("%s: one more is rejected"), LexToString(Size)), Team.TryAdd(Rules, Size));
-        TestEqual(FString::Printf(TEXT("%s: rejected add changed nothing"), LexToString(Size)), Team.Num(), Max);
-        TestTrue(FString::Printf(TEXT("%s: team is valid"), LexToString(Size)), Team.Validate(Rules));
-    }
-    return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishMixedTeamsTest, "SkirmishSandbox.Team.MixedTeams",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
-bool FSkirmishMixedTeamsTest::RunTest(const FString& Parameters)
-{
-    const FSkirmishRules Rules;
-
-    // 4 S + 4 M + 3 L = 200 + 400 + 600 = 1200.
-    {
-        FSkirmishTeam Team;
-        AddMany(Team, Rules, S, 4);
-        AddMany(Team, Rules, M, 4);
-        AddMany(Team, Rules, L, 3);
-        TestEqual(TEXT("4S+4M+3L spent"), Team.SpentPoints(Rules), 1200);
-        TestEqual(TEXT("4S+4M+3L remaining"), Team.RemainingPoints(Rules), 0);
-        TestEqual(TEXT("4S+4M+3L size"), Team.Num(), 11);
-        TestTrue(TEXT("4S+4M+3L valid"), Team.Validate(Rules));
-    }
-
-    // 12 S + 4 M + 1 L = 600 + 400 + 200 = 1200.
-    {
-        FSkirmishTeam Team;
-        AddMany(Team, Rules, S, 12);
-        AddMany(Team, Rules, M, 4);
-        AddMany(Team, Rules, L, 1);
-        TestEqual(TEXT("12S+4M+1L spent"), Team.SpentPoints(Rules), 1200);
-        TestEqual(TEXT("12S+4M+1L small count"), Team.CountOf(S), 12);
-        TestTrue(TEXT("12S+4M+1L valid"), Team.Validate(Rules));
-    }
-
-    // Unused points are allowed.
-    {
-        FSkirmishTeam Team;
-        AddMany(Team, Rules, M, 2);
-        TestEqual(TEXT("2M spent"), Team.SpentPoints(Rules), 200);
-        TestEqual(TEXT("2M remaining"), Team.RemainingPoints(Rules), 1000);
-        TestTrue(TEXT("a mostly empty team is valid"), Team.Validate(Rules));
-        TestTrue(TEXT("an empty team is valid"), FSkirmishTeam().Validate(Rules));
-    }
-    return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishBudgetLimitTest, "SkirmishSandbox.Team.RejectsAdditionsOverBudget",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
-bool FSkirmishBudgetLimitTest::RunTest(const FString& Parameters)
-{
-    const FSkirmishRules Rules;
-
-    // 5 L = 1000 leaves 200: one more L or M fits, then nothing larger than the rest.
-    FSkirmishTeam Team;
-    AddMany(Team, Rules, L, 5);
-    TestEqual(TEXT("remaining after 5L"), Team.RemainingPoints(Rules), 200);
-    TestTrue(TEXT("a medium fits"), Team.CanAdd(Rules, M));
-    TestTrue(TEXT("a medium is added"), Team.TryAdd(Rules, M));
-    TestEqual(TEXT("remaining after the medium"), Team.RemainingPoints(Rules), 100);
-    TestFalse(TEXT("a large no longer fits"), Team.CanAdd(Rules, L));
-    TestFalse(TEXT("a large is rejected"), Team.TryAdd(Rules, L));
-    TestEqual(TEXT("rejection left the team alone"), Team.Num(), 6);
-    TestEqual(TEXT("rejection left the points alone"), Team.SpentPoints(Rules), 1100);
-    TestTrue(TEXT("a medium still fits"), Team.TryAdd(Rules, M));
-    TestFalse(TEXT("a small does not fit at 0 remaining"), Team.TryAdd(Rules, S));
-
-    // A mixed team can never beat the budget, whatever the order of adds.
-    FSkirmishTeam Greedy;
-    for (int32 i = 0; i < 100; ++i)
-    {
-        Greedy.TryAdd(Rules, (i % 2) ? M : L);
-        Greedy.TryAdd(Rules, S);
-    }
-    TestTrue(TEXT("greedy team stays within budget"), Greedy.SpentPoints(Rules) <= Rules.PointBudget);
-    TestTrue(TEXT("greedy team is valid"), Greedy.Validate(Rules));
-
-    // A smaller configured budget is respected.
-    FSkirmishRules Small;
-    Small.PointBudget = 250;
-    FSkirmishTeam Tiny;
-    TestTrue(TEXT("L fits 250"), Tiny.TryAdd(Small, L));
-    TestFalse(TEXT("second L does not"), Tiny.TryAdd(Small, L));
-    TestTrue(TEXT("S fits the last 50"), Tiny.TryAdd(Small, S));
-    TestFalse(TEXT("nothing fits at 0"), Tiny.TryAdd(Small, S));
-    return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishRemoveTest, "SkirmishSandbox.Team.RemovingFreesPoints",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
-bool FSkirmishRemoveTest::RunTest(const FString& Parameters)
+SKIRMISH_TEST(FSkirmishSwarmTest, "ValidTeamCommanderAndSevenSmallGroups")
+bool FSkirmishSwarmTest::RunTest(const FString&)
 {
     const FSkirmishRules Rules;
     FSkirmishTeam Team;
-    AddMany(Team, Rules, L, 6);
-    TestFalse(TEXT("full team rejects an add"), Team.TryAdd(Rules, L));
-
-    TestTrue(TEXT("remove a large"), Team.Remove(L));
-    TestEqual(TEXT("5 large left"), Team.CountOf(L), 5);
-    TestEqual(TEXT("200 points freed"), Team.RemainingPoints(Rules), 200);
-    TestTrue(TEXT("two smalls now fit"), Team.TryAdd(Rules, S) && Team.TryAdd(Rules, S));
-    TestEqual(TEXT("two smalls added"), Team.CountOf(S), 2);
-
-    TestFalse(TEXT("cannot remove a medium that is not there"), Team.Remove(M));
-    TestEqual(TEXT("failed remove changed nothing"), Team.Num(), 7);
-
-    while (Team.Remove(L)) {}
-    while (Team.Remove(S)) {}
-    TestEqual(TEXT("emptied"), Team.Num(), 0);
-    TestEqual(TEXT("all points back"), Team.RemainingPoints(Rules), 1200);
+    TestTrue(TEXT("all additions accepted"), BuildTeam(Team, Rules, SG, 7));
+    TestEqual(TEXT("characters"), Team.TotalCharacters(Rules), 29);
+    TestEqual(TEXT("points"), Team.SpentPoints(Rules), 1200);
+    TestEqual(TEXT("remaining"), Team.RemainingPoints(Rules), 0);
+    TestEqual(TEXT("slots used"), Team.OccupiedSlots(Rules), 8);
+    TestEqual(TEXT("slots free"), Team.AvailableSlots(Rules), 0);
+    TestTrue(TEXT("one commander"), Team.HasExactlyOneCommander());
+    TestTrue(TEXT("valid"), Team.Validate(Rules));
+    TestTrue(TEXT("competitive ready"), Team.IsReadyForCompetitivePlay(Rules));
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishValidateTest, "SkirmishSandbox.Team.ValidationReportsProblems",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
-bool FSkirmishValidateTest::RunTest(const FString& Parameters)
+SKIRMISH_TEST(FSkirmishBalancedTest, "ValidTeamCommanderAndSevenMediumGroups")
+bool FSkirmishBalancedTest::RunTest(const FString&)
 {
     const FSkirmishRules Rules;
-
-    // A team made under looser rules fails when the budget is tightened.
-    FSkirmishRules Loose;
-    Loose.PointBudget = 2000;
     FSkirmishTeam Team;
-    AddMany(Team, Loose, L, 10);
-    TestTrue(TEXT("valid under the loose rules"), Team.Validate(Loose));
+    TestTrue(TEXT("all additions accepted"), BuildTeam(Team, Rules, MG, 7));
+    TestEqual(TEXT("characters"), Team.TotalCharacters(Rules), 22);
+    TestEqual(TEXT("points"), Team.SpentPoints(Rules), 1200);
+    TestTrue(TEXT("competitive ready"), Team.IsReadyForCompetitivePlay(Rules));
+    return true;
+}
 
-    TArray<FString> Problems;
-    TestFalse(TEXT("invalid under the normal budget"), Team.Validate(Rules, &Problems));
-    TestTrue(TEXT("the problems are listed"), Problems.Num() > 0);
-    TestEqual(TEXT("remaining goes negative"), Team.RemainingPoints(Rules), -800);
-    TestFalse(TEXT("an over-budget team accepts nothing"), Team.CanAdd(Rules, S));
+SKIRMISH_TEST(FSkirmishHeavyTest, "ValidTeamCommanderAndSevenLargeUnits")
+bool FSkirmishHeavyTest::RunTest(const FString&)
+{
+    const FSkirmishRules Rules;
+    FSkirmishTeam Team;
+    TestTrue(TEXT("all additions accepted"), BuildTeam(Team, Rules, LU, 7));
+    TestEqual(TEXT("characters"), Team.TotalCharacters(Rules), 8);
+    TestEqual(TEXT("points"), Team.SpentPoints(Rules), 1200);
+    TestTrue(TEXT("competitive ready"), Team.IsReadyForCompetitivePlay(Rules));
+    return true;
+}
 
-    // Passing no output array still answers.
-    TestFalse(TEXT("validate without an output array"), Team.Validate(Rules));
+SKIRMISH_TEST(FSkirmishMixedTest, "ValidMixedTeams")
+bool FSkirmishMixedTest::RunTest(const FString&)
+{
+    const FSkirmishRules Rules;
+    struct FCase { const TCHAR* Text; int32 Characters; };
+    // The Mixed, Mobile and Defensive examples from the brief.
+    const FCase Cases[] = { { TEXT("C1,S3,M2,L2"), 21 }, { TEXT("C1,S5,M1,L1"), 25 }, { TEXT("C1,S1,M2,L4"), 15 } };
+    for (const FCase& Case : Cases)
+    {
+        FSkirmishTeam Team;
+        if (!TestTrue(FString::Printf(TEXT("%s parses"), Case.Text), FSkirmishTeam::Parse(Case.Text, Rules, Team))) { continue; }
+        TestEqual(FString::Printf(TEXT("%s characters"), Case.Text), Team.TotalCharacters(Rules), Case.Characters);
+        TestEqual(FString::Printf(TEXT("%s points"), Case.Text), Team.SpentPoints(Rules), 1200);
+        TestTrue(FString::Printf(TEXT("%s ready"), Case.Text), Team.IsReadyForCompetitivePlay(Rules));
+        TestEqual(FString::Printf(TEXT("%s round trips"), Case.Text), Team.ToString(), FString(Case.Text));
+        TestEqual(TEXT("roster size matches the character count"), Team.BuildRoster(Rules).Num(), Case.Characters);
+    }
+    return true;
+}
 
-    // A zero cost would divide by zero and give away free characters; it is rejected, not trusted.
+SKIRMISH_TEST(FSkirmishSecondCommanderTest, "RejectsASecondCommander")
+bool FSkirmishSecondCommanderTest::RunTest(const FString&)
+{
+    const FSkirmishRules Rules;
+    FSkirmishTeam Team;
+    TestTrue(TEXT("first commander"), Team.TryAdd(Rules, CMD));
+    ESkirmishAddResult Result = ESkirmishAddResult::Ok;
+    TestFalse(TEXT("second commander is rejected"), Team.TryAdd(Rules, CMD, &Result));
+    TestTrue(TEXT("for the right reason"), Result == ESkirmishAddResult::SecondCommander);
+    TestFalse(TEXT("CanAdd agrees"), Team.CanAdd(Rules, CMD));
+    TestEqual(TEXT("team unchanged"), Team.Num(), 1);
+    // A Commander is not an ordinary Medium: a Medium Group does not count as one.
+    TestTrue(TEXT("a medium group is fine"), Team.TryAdd(Rules, MG));
+    TestEqual(TEXT("still one commander"), Team.CommanderCount(), 1);
+
+    // A hand-built team with two Commanders fails validation.
+    FSkirmishTeam Bad;
+    Bad.Selections = { CMD, CMD };
+    TestFalse(TEXT("two commanders fail validation"), Bad.Validate(Rules));
+    return true;
+}
+
+SKIRMISH_TEST(FSkirmishNinthSelectionTest, "RejectsANinthSelection")
+bool FSkirmishNinthSelectionTest::RunTest(const FString&)
+{
+    // Default rules: the budget also stops a ninth selection, so check the slot limit alone with a big budget.
+    FSkirmishRules Rules;
+    Rules.PointBudget = 5000;
+    FSkirmishTeam Team;
+    TestTrue(TEXT("eight selections fit"), BuildTeam(Team, Rules, SG, 7));
+    TestEqual(TEXT("no free slots"), Team.AvailableSlots(Rules), 0);
+    ESkirmishAddResult Result = ESkirmishAddResult::Ok;
+    TestFalse(TEXT("a ninth is rejected"), Team.TryAdd(Rules, LU, &Result));
+    TestTrue(TEXT("because no slot is free"), Result == ESkirmishAddResult::NoFreeSlot);
+    TestEqual(TEXT("still eight"), Team.Num(), 8);
+
+    // Under default rules a ninth is rejected too (by slots first).
+    const FSkirmishRules Defaults;
+    FSkirmishTeam Full;
+    BuildTeam(Full, Defaults, LU, 7);
+    TestFalse(TEXT("default rules reject a ninth"), Full.TryAdd(Defaults, SG));
+    return true;
+}
+
+SKIRMISH_TEST(FSkirmishBudgetTest, "RejectsAdditionsOverBudget")
+bool FSkirmishBudgetTest::RunTest(const FString&)
+{
+    // Slots to spare, little budget: 1000 points is 6 selections of 150, with 100 left over.
+    FSkirmishRules Rules;
+    Rules.PointBudget = 1000;
+    FSkirmishTeam Team;
+    TestTrue(TEXT("six fit"), BuildTeam(Team, Rules, MG, 5));
+    TestEqual(TEXT("remaining"), Team.RemainingPoints(Rules), 100);
+    ESkirmishAddResult Result = ESkirmishAddResult::Ok;
+    TestFalse(TEXT("a seventh is over budget"), Team.TryAdd(Rules, MG, &Result));
+    TestTrue(TEXT("reason is the budget"), Result == ESkirmishAddResult::OverBudget);
+    TestEqual(TEXT("team unchanged"), Team.Num(), 6);
+    TestEqual(TEXT("points unchanged"), Team.SpentPoints(Rules), 900);
+
+    // A costlier selection type can also overshoot while a cheaper one still fits.
+    Rules.LargeUnit.Cost = 200;
+    Rules.PointBudget = 1250;
+    FSkirmishTeam Other;
+    Other.TryAdd(Rules, CMD);
+    Other.TryAdd(Rules, SG);
+    Other.TryAdd(Rules, SG);
+    Other.TryAdd(Rules, SG);
+    Other.TryAdd(Rules, SG);   // 750
+    Other.TryAdd(Rules, LU);   // 950
+    TestFalse(TEXT("another large unit would cost 1150 plus"), Other.TryAdd(Rules, LU) && Other.TryAdd(Rules, LU) && Other.TryAdd(Rules, LU));
+    TestTrue(TEXT("never above the budget"), Other.SpentPoints(Rules) <= Rules.PointBudget);
+    return true;
+}
+
+SKIRMISH_TEST(FSkirmishInvalidSelectionTest, "RejectsInvalidSelectionTypes")
+bool FSkirmishInvalidSelectionTest::RunTest(const FString&)
+{
+    const FSkirmishRules Rules;
+    FSkirmishTeam Team;
+    const ESkirmishSelectionType Bogus = static_cast<ESkirmishSelectionType>(9);
+    ESkirmishAddResult Result = ESkirmishAddResult::Ok;
+    TestFalse(TEXT("an out-of-range type is rejected"), Team.TryAdd(Rules, Bogus, &Result));
+    TestTrue(TEXT("as invalid"), Result == ESkirmishAddResult::InvalidSelection);
+    TestEqual(TEXT("nothing added"), Team.Num(), 0);
+
+    // A selection with a broken definition is also unusable.
     FSkirmishRules Broken;
-    Broken.Small.Cost = 0;
-    FSkirmishTeam Empty;
-    TestEqual(TEXT("max for a zero cost is 0"), Broken.GetMaxPerTeam(S), 0);
-    TestFalse(TEXT("a zero-cost character cannot be added"), Empty.TryAdd(Broken, S));
-    TestFalse(TEXT("zero costs fail validation"), Empty.Validate(Broken));
+    Broken.SmallGroup.Cost = 0;
+    TestFalse(TEXT("zero cost group is rejected"), Team.TryAdd(Broken, SG, &Result));
+    TestTrue(TEXT("as invalid"), Result == ESkirmishAddResult::InvalidSelection);
+
+    // Bad data inside a team is reported rather than crashing.
+    FSkirmishTeam Corrupt;
+    Corrupt.Selections = { CMD, Bogus };
+    TestFalse(TEXT("validation reports it"), Corrupt.Validate(Rules));
+    TestFalse(TEXT("and it is not competitive ready"), Corrupt.IsReadyForCompetitivePlay(Rules));
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishParseTest, "SkirmishSandbox.Team.ParsesAndPrintsTeamText",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
-bool FSkirmishParseTest::RunTest(const FString& Parameters)
+SKIRMISH_TEST(FSkirmishRemoveTest, "RemovingASelectionRecalculates")
+bool FSkirmishRemoveTest::RunTest(const FString&)
 {
     const FSkirmishRules Rules;
     FSkirmishTeam Team;
-    TestTrue(TEXT("parses S4,M4,L3"), FSkirmishTeam::Parse(TEXT("S4,M4,L3"), Rules, Team));
-    TestEqual(TEXT("small"), Team.CountOf(S), 4);
-    TestEqual(TEXT("medium"), Team.CountOf(M), 4);
-    TestEqual(TEXT("large"), Team.CountOf(L), 3);
-    TestEqual(TEXT("round trip"), Team.ToString(), FString(TEXT("S4,M4,L3")));
-
-    TestTrue(TEXT("lowercase, spaces and any order"), FSkirmishTeam::Parse(TEXT(" l1 , s2"), Rules, Team));
-    TestEqual(TEXT("reordered text prints in size order"), Team.ToString(), FString(TEXT("S2,L1")));
-
-    for (const TCHAR* Bad : { TEXT("X3"), TEXT("S"), TEXT("S-1"), TEXT("S1.5"), TEXT("L7"), TEXT("L6,S1") })
-    {
-        FSkirmishTeam Out;
-        Out.Members.Add(S);
-        TestFalse(FString::Printf(TEXT("rejects '%s'"), Bad), FSkirmishTeam::Parse(Bad, Rules, Out));
-        TestEqual(FString::Printf(TEXT("'%s' leaves an empty team"), Bad), Out.Num(), 0);
-    }
-    TestTrue(TEXT("empty text is an empty team"), FSkirmishTeam::Parse(TEXT(""), Rules, Team) && Team.Num() == 0);
+    BuildTeam(Team, Rules, SG, 7);   // 29 characters, 1200 points
+    TestTrue(TEXT("remove a small group"), Team.Remove(SG));
+    TestEqual(TEXT("characters"), Team.TotalCharacters(Rules), 25);
+    TestEqual(TEXT("points"), Team.SpentPoints(Rules), 1050);
+    TestEqual(TEXT("remaining"), Team.RemainingPoints(Rules), 150);
+    TestEqual(TEXT("slots"), Team.OccupiedSlots(Rules), 7);
+    TestEqual(TEXT("free slots"), Team.AvailableSlots(Rules), 1);
+    TestFalse(TEXT("no longer competitive ready"), Team.IsReadyForCompetitivePlay(Rules));
+    TestTrue(TEXT("but still valid while editing"), Team.Validate(Rules));
+    TestTrue(TEXT("the freed slot takes a large unit"), Team.TryAdd(Rules, LU));
+    TestEqual(TEXT("characters after swap"), Team.TotalCharacters(Rules), 26);
+    TestTrue(TEXT("remove the commander"), Team.Remove(CMD));
+    TestFalse(TEXT("cannot remove what is not there"), Team.Remove(CMD));
+    TestFalse(TEXT("no commander now"), Team.HasExactlyOneCommander());
     return true;
 }
 
-#endif
+SKIRMISH_TEST(FSkirmishIncompleteTest, "IncompleteTeamIsNotCompetitiveReady")
+bool FSkirmishIncompleteTest::RunTest(const FString&)
+{
+    const FSkirmishRules Rules;
+    FSkirmishTeam Team;
+    TestTrue(TEXT("an empty team is valid for editing"), Team.Validate(Rules));
+    TestFalse(TEXT("an empty team is not ready"), Team.IsReadyForCompetitivePlay(Rules));
+    BuildTeam(Team, Rules, MG, 3);   // Commander + 3 groups
+    TArray<FString> Problems;
+    TestTrue(TEXT("a partial team is valid for editing"), Team.Validate(Rules));
+    TestFalse(TEXT("a partial team is not ready"), Team.IsReadyForCompetitivePlay(Rules, &Problems));
+    TestTrue(TEXT("with reasons (slots and points)"), Problems.Num() >= 2);
+    TestTrue(TEXT("it has a commander"), Team.HasExactlyOneCommander());
+    return true;
+}
+
+SKIRMISH_TEST(FSkirmishNoCommanderTest, "TeamWithoutCommanderIsNotCompetitiveReady")
+bool FSkirmishNoCommanderTest::RunTest(const FString&)
+{
+    const FSkirmishRules Rules;
+    FSkirmishTeam Team;
+    for (int32 i = 0; i < 8; ++i) { TestTrue(TEXT("add group"), Team.TryAdd(Rules, LU)); }
+    TestEqual(TEXT("all slots used"), Team.OccupiedSlots(Rules), 8);
+    TestEqual(TEXT("all points spent"), Team.SpentPoints(Rules), 1200);
+    TestFalse(TEXT("no commander"), Team.HasExactlyOneCommander());
+    TArray<FString> Problems;
+    TestFalse(TEXT("not ready without a commander"), Team.IsReadyForCompetitivePlay(Rules, &Problems));
+    TestEqual(TEXT("the only problem is the commander"), Problems.Num(), 1);
+    return true;
+}
+
+SKIRMISH_TEST(FSkirmishRulesFollowConfigTest, "ReadinessFollowsConfiguredRules")
+bool FSkirmishRulesFollowConfigTest::RunTest(const FString&)
+{
+    // Readiness is derived from the rules, not hard-coded to 8 slots and 1200 points.
+    FSkirmishRules Rules;
+    Rules.MaxCommandSlots = 4;
+    Rules.PointBudget = 600;
+    FSkirmishTeam Team;
+    BuildTeam(Team, Rules, LU, 3);
+    TestTrue(TEXT("4 slots and 600 points is ready under those rules"), Team.IsReadyForCompetitivePlay(Rules));
+    TestFalse(TEXT("but not under the defaults"), Team.IsReadyForCompetitivePlay(FSkirmishRules()));
+    return true;
+}
+
+SKIRMISH_TEST(FSkirmishConfigValidationTest, "InvalidConfigurationIsReported")
+bool FSkirmishConfigValidationTest::RunTest(const FString&)
+{
+    auto Invalid = [this](const TCHAR* What, TFunctionRef<void(FSkirmishRules&)> Break)
+    {
+        FSkirmishRules Rules;
+        Break(Rules);
+        TArray<FString> Problems;
+        TestFalse(FString::Printf(TEXT("%s is invalid"), What), Rules.Validate(&Problems));
+        TestTrue(FString::Printf(TEXT("%s is explained"), What), Problems.Num() > 0);
+    };
+    Invalid(TEXT("zero budget"), [](FSkirmishRules& R) { R.PointBudget = 0; });
+    Invalid(TEXT("zero slots"), [](FSkirmishRules& R) { R.MaxCommandSlots = 0; });
+    Invalid(TEXT("negative cost"), [](FSkirmishRules& R) { R.LargeUnit.Cost = -5; });
+    Invalid(TEXT("empty group"), [](FSkirmishRules& R) { R.SmallGroup.CharacterCount = 0; });
+    Invalid(TEXT("two-character Commander"), [](FSkirmishRules& R) { R.Commander.CharacterCount = 2; });
+    Invalid(TEXT("Large Commander"), [](FSkirmishRules& R) { R.Commander.Stats.Size = ESkirmishSize::Large; });
+    Invalid(TEXT("mixed-size group"), [](FSkirmishRules& R) { R.MediumGroup.Stats.Size = ESkirmishSize::Small; });
+    Invalid(TEXT("zero hit points"), [](FSkirmishRules& R) { R.LargeUnit.Stats.HitPoints = 0; });
+    Invalid(TEXT("zero speed"), [](FSkirmishRules& R) { R.SmallGroup.Stats.SpeedCmPerSecond = 0.f; });
+
+    // Team validation also surfaces a bad configuration.
+    FSkirmishRules Bad;
+    Bad.PointBudget = 0;
+    TestFalse(TEXT("team validation reports bad rules"), FSkirmishTeam().Validate(Bad));
+    return true;
+}
+
+SKIRMISH_TEST(FSkirmishRosterTest, "RosterExpandsSelectionsIntoCharacters")
+bool FSkirmishRosterTest::RunTest(const FString&)
+{
+    const FSkirmishRules Rules;
+    FSkirmishTeam Team;
+    FSkirmishTeam::Parse(TEXT("C1,S1,M1,L1"), Rules, Team);
+    const TArray<FSkirmishRosterEntry> Roster = Team.BuildRoster(Rules);
+    if (!TestEqual(TEXT("1 + 4 + 3 + 1 characters"), Roster.Num(), 9)) { return false; }
+    int32 PerSize[SkirmishSizeCount] = {};
+    for (const FSkirmishRosterEntry& Entry : Roster)
+    {
+        ++PerSize[static_cast<int32>(Entry.Stats.Size)];
+        TestTrue(TEXT("every character has its selection's size"), Entry.Stats.Size == FSkirmishRules::RequiredSize(Entry.Type));
+    }
+    TestEqual(TEXT("4 small"), PerSize[0], 4);
+    TestEqual(TEXT("4 medium (commander + 3)"), PerSize[1], 4);
+    TestEqual(TEXT("1 large"), PerSize[2], 1);
+    // Characters of one selection share a selection index; groups stay together.
+    TestEqual(TEXT("first selection is the commander's"), Roster[0].SelectionIndex, 0);
+    TestEqual(TEXT("small group members share an index"), Roster[1].SelectionIndex, Roster[4].SelectionIndex);
+
+    FSkirmishTeam Bad;
+    TestFalse(TEXT("malformed text is rejected"), FSkirmishTeam::Parse(TEXT("X3"), Rules, Bad));
+    TestFalse(TEXT("two commanders in text are rejected"), FSkirmishTeam::Parse(TEXT("C2"), Rules, Bad));
+    TestFalse(TEXT("nine selections in text are rejected"), FSkirmishTeam::Parse(TEXT("S9"), Rules, Bad));
+    return true;
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

@@ -10,7 +10,7 @@ rm -f "$LOG" "$OUT"          # never let a stale image pass
 mkdir -p "$(dirname "$OUT")"
 touch "$MARK"
 "$EDITOR_APP" "$UPROJECT" -game -windowed -ResX=1280 -ResY=720 -log -unattended -nosplash \
-  -SandboxTeam=S2,M1,L1 -SandboxDumpAfter=3 -SandboxShotAfter=5 -abslog="$LOG" >/dev/null 2>&1 &
+  -SandboxTeam=S1,M1,L1 -SandboxDumpAfter=3 -SandboxShotAfter=5 -abslog="$LOG" >/dev/null 2>&1 &
 PID=$!
 FOUND=""
 DEADLINE=$((SECONDS + MAX_SECONDS))

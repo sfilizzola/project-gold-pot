@@ -104,7 +104,9 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
     if (ReadCommandLineTeam(Team)) { SpawnTeam(Controller, Team); return; }
     if (bTeamBuilderEnabled) { Controller->EnterTeamBuilder(); return; }
     // No builder: four Mediums, the original sandbox squad.
-    for (int32 i = 0; i < 4; ++i) { Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSize::Medium); }
+    // A Medium Group plus the Commander: four Medium characters, as before.
+    Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSelectionType::Commander);
+    Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSelectionType::MediumGroup);
     SpawnTeam(Controller, Team);
 }
 
@@ -135,12 +137,14 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     TArray<ASandboxDummy*> Squad;
-    for (int32 Index = 0; Index < Team.Num(); ++Index)
+    // The sandbox still controls characters one by one: each selection is expanded into its characters.
+    const TArray<FSkirmishRosterEntry> Roster = Team.BuildRoster(Rules);
+    for (int32 Index = 0; Index < Roster.Num(); ++Index)
     {
-        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(FormationSpot(Index, Team.Num()), FRotator::ZeroRotator, Params);
+        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(FormationSpot(Index, Roster.Num()), FRotator::ZeroRotator, Params);
         if (!Dummy) { continue; }
         Dummy->SetSlot(Index);
-        Dummy->ApplySize(Team.Members[Index], Rules.GetStats(Team.Members[Index]));
+        Dummy->ApplySize(Roster[Index].Stats.Size, Roster[Index].Stats);
         Squad.Add(Dummy);
     }
     Controller->SetTeam(Team);

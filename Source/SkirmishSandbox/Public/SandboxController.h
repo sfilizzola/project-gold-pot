@@ -39,8 +39,8 @@ public:
     const FSkirmishTeam& GetTeam() const { return Team; }
     void SetTeam(const FSkirmishTeam& InTeam) { Team = InTeam; }
     void EnterTeamBuilder();
-    bool BuilderAdd(ESkirmishSize Size);
-    bool BuilderRemove(ESkirmishSize Size);
+    bool BuilderAdd(ESkirmishSelectionType Type);
+    bool BuilderRemove(ESkirmishSelectionType Type);
     // Starts the match with the current team. False if the builder is closed or the team is empty or invalid.
     bool BuilderStart();
     // Back from a match to the builder (keeps the team so it can be edited). Does nothing in the builder.

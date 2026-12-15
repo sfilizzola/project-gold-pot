@@ -34,9 +34,9 @@ public:
     void SetSlot(int32 InSlot);
     // Gives this dummy a size: the body scale (S half, M normal, L 50% larger), the walk speed and the other stats.
     // Without a call a dummy is a Medium with the default rules.
-    void ApplySize(ESkirmishSize InSize, const FSkirmishSizeStats& InStats);
+    void ApplySize(ESkirmishSize InSize, const FSkirmishCharacterStats& InStats);
     ESkirmishSize GetSize() const { return SizeClass; }
-    const FSkirmishSizeStats& GetStats() const { return Stats; }
+    const FSkirmishCharacterStats& GetStats() const { return Stats; }
     int32 GetHitPoints() const { return HitPoints; }
     float GetBodyScale() const { return BodyScale; }
     static float ScaleForSize(ESkirmishSize InSize);
@@ -71,7 +71,7 @@ private:
     int32 Slot = 0;
 
     ESkirmishSize SizeClass = ESkirmishSize::Medium;
-    FSkirmishSizeStats Stats;
+    FSkirmishCharacterStats Stats;
     int32 HitPoints = 0;
     float BodyScale = 1.f;
 

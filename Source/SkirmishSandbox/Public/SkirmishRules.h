@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "SkirmishRules.generated.h"
 
-// Character size. Every character of a size has identical base stats.
+// Character size. Every character of a size shares the stats of its selection's preset.
 UENUM(BlueprintType)
 enum class ESkirmishSize : uint8
 {
@@ -14,11 +14,28 @@ enum class ESkirmishSize : uint8
 
 constexpr int32 SkirmishSizeCount = 3;
 
-// Base stats of one size. These are starting values for balancing, not validated by play.
+// What a player buys with command slots and points. A selection can hold several characters
+// (a Small Group has 4) but is controlled as one unit and occupies one command slot.
+UENUM(BlueprintType)
+enum class ESkirmishSelectionType : uint8
+{
+    SmallGroup,
+    MediumGroup,
+    LargeUnit,
+    Commander
+};
+
+constexpr int32 SkirmishSelectionTypeCount = 4;
+
+// Stats of one individual character. Provisional values, not validated by play.
+// Each character has its own HP; a group never shares a pool.
 USTRUCT(BlueprintType)
-struct SKIRMISHSANDBOX_API FSkirmishSizeStats
+struct SKIRMISHSANDBOX_API FSkirmishCharacterStats
 {
     GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats")
+    ESkirmishSize Size = ESkirmishSize::Medium;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats", meta = (ClampMin = "0"))
     int32 RangedAttack = 0;
@@ -29,46 +46,78 @@ struct SKIRMISHSANDBOX_API FSkirmishSizeStats
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats", meta = (ClampMin = "0"))
     int32 Defense = 0;
 
-    // Unreal's unit: centimetres per second. Designers think in metres per second, so
-    // 6.0 m/s is entered here as 600. Use GetSpeedMetersPerSecond() to read it back in m/s.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats", meta = (ClampMin = "0", Units = "cm/s"))
-    float SpeedCmPerSecond = 0.f;
+    // Unreal's unit: centimetres per second. 6.0 m/s is entered as 600.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats", meta = (ClampMin = "1", Units = "cm/s"))
+    float SpeedCmPerSecond = 450.f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats", meta = (ClampMin = "1"))
     int32 HitPoints = 1;
 
-    // Points this character costs against the team budget.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats", meta = (ClampMin = "1"))
-    int32 Cost = 1;
-
     float GetSpeedMetersPerSecond() const { return SpeedCmPerSecond / 100.f; }
 };
 
-// The numbers team building runs on: the budget and the per-size stats.
+// What one selection of a type is: how many characters it spawns, what it costs, how many command
+// slots it takes and the stats of each character in it. A selection holds one size only, so a
+// group can never mix sizes.
+USTRUCT(BlueprintType)
+struct SKIRMISHSANDBOX_API FSkirmishSelectionDefinition
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection", meta = (ClampMin = "1"))
+    int32 CharacterCount = 1;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection", meta = (ClampMin = "1"))
+    int32 Cost = 150;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection", meta = (ClampMin = "1"))
+    int32 CommandSlots = 1;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection")
+    FSkirmishCharacterStats Stats;
+};
+
+// The numbers team building runs on. Defaults come from the design brief (docs/game-design.md).
 USTRUCT(BlueprintType)
 struct SKIRMISHSANDBOX_API FSkirmishRules
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "0"))
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "1"))
     int32 PointBudget = 1200;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
-    FSkirmishSizeStats Small;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules", meta = (ClampMin = "1"))
+    int32 MaxCommandSlots = 8;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
-    FSkirmishSizeStats Medium;
+    FSkirmishSelectionDefinition SmallGroup;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
-    FSkirmishSizeStats Large;
+    FSkirmishSelectionDefinition MediumGroup;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
+    FSkirmishSelectionDefinition LargeUnit;
+
+    // Placeholder preset: the Large Unit's numbers at Medium size and 4.5 m/s. Editable now;
+    // future Commander customization replaces these values, not the structure.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
+    FSkirmishSelectionDefinition Commander;
 
     FSkirmishRules();
 
-    const FSkirmishSizeStats& GetStats(ESkirmishSize Size) const;
-    int32 GetCost(ESkirmishSize Size) const { return GetStats(Size).Cost; }
+    // The definition for a type. Only call with a valid type (see IsValidSelection).
+    const FSkirmishSelectionDefinition& GetDefinition(ESkirmishSelectionType Type) const;
 
-    // Most characters of this size one team can hold: the budget divided by the cost, rounded down.
-    int32 GetMaxPerTeam(ESkirmishSize Size) const;
+    // The size every character of this type must have.
+    static ESkirmishSize RequiredSize(ESkirmishSelectionType Type);
+
+    // True if the numeric value names one of the four selection types.
+    static bool IsValidSelection(ESkirmishSelectionType Type) { return static_cast<uint8>(Type) < SkirmishSelectionTypeCount; }
+
+    // Checks the configuration itself (positive budget, costs, counts, sizes, Commander = 1 Medium).
+    // Returns true when usable; OutProblems (when given) lists every problem found.
+    bool Validate(TArray<FString>* OutProblems = nullptr) const;
 };
 
 SKIRMISHSANDBOX_API const TCHAR* LexToString(ESkirmishSize Size);
+SKIRMISHSANDBOX_API const TCHAR* LexToString(ESkirmishSelectionType Type);

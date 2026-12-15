@@ -19,4 +19,9 @@ public:
     FSkirmishRules Rules;
 
     static const FSkirmishRules& GetRules();
+
+#if WITH_EDITOR
+    // Logs a warning for each invalid value so a bad edit is noticed straight away.
+    virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
 };

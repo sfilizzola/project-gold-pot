@@ -16,16 +16,19 @@ Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive mes
 | Type | Responsibility |
 | --- | --- |
 | ESkirmishSize | Small, Medium, Large. |
-| FSkirmishSizeStats | Ranged, Melee, Defense, Speed (cm/s), HP and Cost for one size. |
-| FSkirmishRules | Point budget (default 1200) plus the three size presets; derives the maximum per team. Defaults come from its constructor. |
-| USkirmishTeamSettings | Project Settings page (UDeveloperSettings, Config/DefaultGame.ini) holding one FSkirmishRules. `GetRules()` is how runtime code reads it. |
-| FSkirmishTeam | A list of sizes with `TryAdd`, `Remove`, `SpentPoints`, `RemainingPoints`, `CanAdd` and `Validate`. Every call takes the rules as an argument. No actors, no world. |
+| ESkirmishSelectionType | SmallGroup, MediumGroup, LargeUnit, Commander. |
+| FSkirmishCharacterStats | Size, Ranged, Melee, Defense, Speed (cm/s) and HP of one character. |
+| FSkirmishSelectionDefinition | Character count, cost, command slots and the character stats of one selection type. |
+| FSkirmishRules | Point budget (1200), max command slots (8) and one definition per selection type (the Commander's is its own preset). `GetDefinition`, `Validate` (configuration check). Defaults come from its constructor. |
+| USkirmishTeamSettings | Project Settings page (UDeveloperSettings, Config/DefaultGame.ini) holding one FSkirmishRules. `GetRules()` reads it; editing an invalid value logs a warning. |
+| FSkirmishTeam | A list of selection types. `TryAdd`/`CheckAdd` (reasons: invalid selection, second Commander, no free slot, over budget), `Remove`, `SpentPoints`, `RemainingPoints`, `TotalCharacters`, `OccupiedSlots`, `AvailableSlots`, `HasExactlyOneCommander`, `Validate` (editing validity), `IsReadyForCompetitivePlay`, `BuildRoster`. Every call takes the rules as an argument. No actors, no world. |
+| FSkirmishRosterEntry | One character a team will field (selection index, type, stats). `BuildRoster` is the only place a selection turns into characters, so future spawning and formations start there. |
 
 The sandbox uses them like this:
 
 - `ASandboxController` holds the player's `FSkirmishTeam` and a builder phase (`EnterTeamBuilder`, `BuilderAdd`, `BuilderRemove`, `BuilderStart`, `ReturnToTeamBuilder`). While the builder is open there is no squad, no pawn and a visible mouse cursor.
 - `ASandboxHUD` draws the builder screen and hit-tests clicks on the buttons it drew that frame (`HandleBuilderClick`).
-- `ASandboxGameMode::RestartPlayer` opens the builder, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives four Mediums). `SpawnTeam` clears every dummy (including ones placed in the level), spawns the team in `FormationSpot` positions and calls `ASandboxDummy::ApplySize`.
+- `ASandboxGameMode::RestartPlayer` opens the builder, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives a Commander and a Medium Group: four Mediums). `SpawnTeam` clears every dummy, expands the team with `BuildRoster`, spawns each character in `FormationSpot` positions and calls `ASandboxDummy::ApplySize`. Dummies are still controlled one by one; group control and formations are future work.
 - `ASandboxDummy::ApplySize` sets actor scale (S 0.5, M 1, L 1.5), `MaxWalkSpeed` (the stat in cm/s), crouch speed, jump speed and camera arm length, and stores the stats and HP.
 
 Rules are validated in `FSkirmishTeam`; nothing in play re-implements them. Tests: Private/Tests/SkirmishTeamTests.cpp (pure rules) and SandboxPlayTests.cpp (`Team.*` in a test world).
