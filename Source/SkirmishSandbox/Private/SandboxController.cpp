@@ -1,5 +1,8 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
+#include "SandboxGameMode.h"
+#include "SandboxHUD.h"
+#include "SkirmishTeamSettings.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
@@ -26,6 +29,19 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &ASandboxController::StartCrouch);
     InputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &ASandboxController::StopCrouch);
     InputComponent->BindAction(TEXT("ToggleFollow"), IE_Pressed, this, &ASandboxController::ToggleFollow);
+
+    // Keys 5-9 select (or, with Shift, toggle) slots 5-9. Keys 1-4 come from the Select1-4 actions above.
+    InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &ASandboxController::SelectFifth);
+    InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &ASandboxController::SelectSixth);
+    InputComponent->BindKey(EKeys::Seven, IE_Pressed, this, &ASandboxController::SelectSeventh);
+    InputComponent->BindKey(EKeys::Eight, IE_Pressed, this, &ASandboxController::SelectEighth);
+    InputComponent->BindKey(EKeys::Nine, IE_Pressed, this, &ASandboxController::SelectNinth);
+    // Team builder: click the buttons, or Enter starts the match and Backspace removes the last character.
+    // B returns to the builder from a match.
+    InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ASandboxController::BuilderClick);
+    InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASandboxController::BuilderStartPressed);
+    InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, this, &ASandboxController::BuilderRemoveLast);
+    InputComponent->BindKey(EKeys::B, IE_Pressed, this, &ASandboxController::ReturnToTeamBuilder);
 }
 
 void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
@@ -73,17 +89,33 @@ void ASandboxController::SelectFirst() { NumberKey(0); }
 void ASandboxController::SelectSecond() { NumberKey(1); }
 void ASandboxController::SelectThird() { NumberKey(2); }
 void ASandboxController::SelectFourth() { NumberKey(3); }
+void ASandboxController::SelectFifth() { NumberKey(4); }
+void ASandboxController::SelectSixth() { NumberKey(5); }
+void ASandboxController::SelectSeventh() { NumberKey(6); }
+void ASandboxController::SelectEighth() { NumberKey(7); }
+void ASandboxController::SelectNinth() { NumberKey(8); }
 
 // Plain number keys switch dummies. With Shift held they edit the command group instead.
+// In the team builder keys 1, 2, 3 add a Small, Medium, Large (Shift removes one).
 void ASandboxController::NumberKey(int32 Slot)
 {
+    if (bInBuilder)
+    {
+        if (Slot < SkirmishSizeCount)
+        {
+            const ESkirmishSize Size = static_cast<ESkirmishSize>(Slot);
+            if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { BuilderRemove(Size); }
+            else { BuilderAdd(Size); }
+        }
+        return;
+    }
     if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { ToggleCommandGroup(Slot); }
     else { SelectSlot(Slot); }
 }
 
 void ASandboxController::ToggleCommandGroup(int32 Slot)
 {
-    if (Slot >= 0 && Slot < 4) { CommandMask ^= (1 << Slot); }
+    if (Slot >= 0 && Slot < 32 && Squad.IsValidIndex(Slot)) { CommandMask ^= (1u << Slot); }
 }
 void ASandboxController::SelectNext() { if (Squad.Num() > 0) { SelectSlot((ActiveSlot + 1) % Squad.Num()); } }
 
@@ -193,3 +225,63 @@ bool ASandboxController::OrderMoveToAim()
 }
 
 void ASandboxController::MoveOrderPressed() { OrderMoveToAim(); }
+
+void ASandboxController::EnterTeamBuilder()
+{
+    bInBuilder = true;
+    if (ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr)
+    {
+        Mode->ClearDummies();
+        Mode->FocusBuilderCamera(this);
+    }
+    Squad.Reset();
+    ActiveSlot = INDEX_NONE;
+    CommandMask = ~0u;
+    UnPossess();
+    SetIgnoreLookInput(true);
+    bShowMouseCursor = true;
+    FInputModeGameAndUI Mode;
+    Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+    SetInputMode(Mode);
+}
+
+bool ASandboxController::BuilderAdd(ESkirmishSize Size)
+{
+    return bInBuilder && Team.TryAdd(USkirmishTeamSettings::GetRules(), Size);
+}
+
+bool ASandboxController::BuilderRemove(ESkirmishSize Size)
+{
+    return bInBuilder && Team.Remove(Size);
+}
+
+void ASandboxController::BuilderRemoveLast()
+{
+    if (bInBuilder && Team.Num() > 0) { Team.Remove(Team.Members.Last()); }
+}
+
+bool ASandboxController::BuilderStart()
+{
+    if (!bInBuilder || Team.Num() == 0 || !Team.Validate(USkirmishTeamSettings::GetRules())) { return false; }
+    ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
+    if (!Mode) { return false; }
+    bInBuilder = false;
+    SetIgnoreLookInput(false);
+    bShowMouseCursor = false;
+    SetInputMode(FInputModeGameOnly());
+    Mode->SpawnTeam(this, Team);
+    return true;
+}
+
+void ASandboxController::ReturnToTeamBuilder()
+{
+    if (!bInBuilder) { EnterTeamBuilder(); }
+}
+
+void ASandboxController::BuilderClick()
+{
+    if (!bInBuilder) { return; }
+    float X = 0.f, Y = 0.f;
+    if (!GetMousePosition(X, Y)) { return; }
+    if (ASandboxHUD* Hud = Cast<ASandboxHUD>(GetHUD())) { Hud->HandleBuilderClick(*this, FVector2D(X, Y)); }
+}

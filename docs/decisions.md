@@ -56,3 +56,12 @@ Both players get 1,200 points; sizes Small/Medium/Large cost 50/100/200 and have
 - Rules are passed into each `FSkirmishTeam` call instead of read from a global, so tests and future match code can use any budget.
 - Speed is stored in cm/s (Unreal's unit); `GetSpeedMetersPerSecond()` converts.
 - Stat values are first guesses from the design brief and need playtesting. Stat meanings for combat are undecided.
+
+## Team builder screen and sized spawning (2026-12-15)
+
+- The builder is a HUD-drawn screen (canvas rectangles and text, mouse hit boxes stored per frame, plus keyboard shortcuts), matching the existing HUD. No UMG widgets: simpler to read and test, can be replaced when a designed UI is wanted.
+- Size scale is S 0.5, M 1.0, L 1.5, from the request. A Medium is the old dummy (450 cm/s, 96 cm half-height), so the old sandbox is "four Mediums".
+- A stat is the real speed: `MaxWalkSpeed` equals the stat in cm/s, and the old follower speed bonus (520 vs 450) was removed. A Large leader will outrun nobody and a Small follower can outrun a Large leader.
+- Jump velocity scales with the square root of body scale so jump height follows size; camera arm length scales linearly. These are presentation calls, easy to change in `ApplySize`.
+- Characters are numbered by team order (slot = index); colours cycle through eight. Placed-in-level dummies are removed at match start so the team is the whole squad.
+- Not built: a live 3D preview while building, a second team, saving teams.

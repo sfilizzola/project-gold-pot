@@ -16,7 +16,10 @@ ASandboxDummy::ASandboxDummy()
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
+    // Medium baseline. ApplySize replaces these with the size's real stats.
     GetCharacterMovement()->MaxWalkSpeed = 450.f;
+    Stats = FSkirmishRules().Medium;
+    HitPoints = Stats.HitPoints;
     // Dummies the player is not possessing still need to fall, settle and walk (follow mode).
     GetCharacterMovement()->bRunPhysicsWithNoController = true;
     // Jump peaks at about 1.3 m (v^2 / 2g with g = 980). Crouching shrinks the capsule from 96 to 60 cm half height.
@@ -89,8 +92,9 @@ void ASandboxDummy::Tick(float DeltaSeconds)
             AddMovementInput(ToSpot / Distance, FMath::Clamp(Distance / 200.f, 0.25f, 1.f));
         }
     }
-    // The walk cycle is one stride per second at full speed.
-    if (bWalking) { Body->SetPlayRate(FMath::Clamp(Speed / 450.f, 0.3f, 1.5f)); }
+    // The walk cycle is one stride per second for a Medium at 450 cm/s. A bigger body takes longer strides,
+    // so the same speed needs fewer of them.
+    if (bWalking) { Body->SetPlayRate(FMath::Clamp(Speed / (450.f * BodyScale), 0.3f, 3.f)); }
 }
 
 // The Stickman has no crouch animation, so a crouch squashes the mesh toward the feet.
@@ -110,8 +114,45 @@ void ASandboxDummy::SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offs
 {
     FollowTarget = Target == this ? nullptr : Target;
     FollowOffset = Offset;
-    // Followers are a little faster than the leader so they can catch up.
-    GetCharacterMovement()->MaxWalkSpeed = FollowTarget ? 520.f : 450.f;
+    // Followers keep their own size's speed: a stat is the real speed, with no catch-up bonus.
+}
+
+float ASandboxDummy::ScaleForSize(ESkirmishSize InSize)
+{
+    switch (InSize)
+    {
+    case ESkirmishSize::Small: return 0.5f;
+    case ESkirmishSize::Large: return 1.5f;
+    default: return 1.f;
+    }
+}
+
+const TCHAR* ASandboxDummy::SizeLetter(ESkirmishSize InSize)
+{
+    switch (InSize)
+    {
+    case ESkirmishSize::Small: return TEXT("S");
+    case ESkirmishSize::Large: return TEXT("L");
+    default: return TEXT("M");
+    }
+}
+
+void ASandboxDummy::ApplySize(ESkirmishSize InSize, const FSkirmishSizeStats& InStats)
+{
+    SizeClass = InSize;
+    Stats = InStats;
+    HitPoints = InStats.HitPoints;
+    BodyScale = ScaleForSize(InSize);
+    SetActorScale3D(FVector(BodyScale));
+
+    UCharacterMovementComponent* Movement = GetCharacterMovement();
+    // The stat is the real speed in the arena (cm/s). Crouching is slower, in the same proportion as before (200 of 450).
+    Movement->MaxWalkSpeed = InStats.SpeedCmPerSecond;
+    Movement->MaxWalkSpeedCrouched = InStats.SpeedCmPerSecond * (200.f / 450.f);
+    // Jump height follows body size (a Medium peaks near 1.3 m): v^2 scales with the scale.
+    Movement->JumpZVelocity = 500.f * FMath::Sqrt(BodyScale);
+    // Keep the camera framing the same share of the body.
+    if (CameraArm) { CameraArm->TargetArmLength = 400.f * BodyScale; }
 }
 
 void ASandboxDummy::OnConstruction(const FTransform& Transform)
@@ -141,7 +182,7 @@ void ASandboxDummy::SetSlot(int32 InSlot)
 void ASandboxDummy::ApplySlotColor()
 {
     USkeletalMeshComponent* Body = GetMesh();
-    if (Body && Body->GetSkeletalMeshAsset() && Slot >= 0 && Slot < 4)
+    if (Body && Body->GetSkeletalMeshAsset() && Slot >= 0)
     {
         // The pack material takes its tint from BaseColorFactor.
         UMaterialInstanceDynamic* Tint = Body->CreateAndSetMaterialInstanceDynamic(0);
@@ -153,9 +194,11 @@ FLinearColor ASandboxDummy::SlotColor(int32 InSlot)
 {
     static const FLinearColor Colors[] = {
         FLinearColor(.8f, .52f, .12f), FLinearColor(.85f, .22f, .08f),
-        FLinearColor(.12f, .55f, .35f), FLinearColor(.12f, .4f, .85f)
+        FLinearColor(.12f, .55f, .35f), FLinearColor(.12f, .4f, .85f),
+        FLinearColor(.6f, .2f, .75f), FLinearColor(.1f, .7f, .75f),
+        FLinearColor(.85f, .8f, .15f), FLinearColor(.85f, .45f, .65f)
     };
-    return Colors[FMath::Clamp(InSlot, 0, 3)];
+    return Colors[FMath::Max(InSlot, 0) % UE_ARRAY_COUNT(Colors)];
 }
 
 const TCHAR* ASandboxDummy::StanceName(EDummyStance InStance)

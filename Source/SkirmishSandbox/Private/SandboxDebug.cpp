@@ -5,6 +5,7 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxGameMode.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
@@ -54,6 +55,8 @@ void SandboxDebug::DumpState(UWorld* World)
     Root->SetNumberField(TEXT("activeSlot"), Controller ? Controller->GetActiveSlot() : -1);
 
     Root->SetBoolField(TEXT("following"), Controller && Controller->IsFollowing());
+    Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->IsInTeamBuilder());
+    if (Controller) { Root->SetStringField(TEXT("team"), Controller->GetTeam().ToString()); }
 
     TSharedRef<FJsonObject> Arena = MakeShared<FJsonObject>();
     Arena->SetArrayField(TEXT("sizeMeters"), {
@@ -69,6 +72,13 @@ void SandboxDebug::DumpState(UWorld* World)
             if (!IsValid(Dummy)) { continue; }
             TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
             Entry->SetNumberField(TEXT("slot"), Dummy->GetSlot());
+            Entry->SetStringField(TEXT("size"), ASandboxDummy::SizeLetter(Dummy->GetSize()));
+            Entry->SetNumberField(TEXT("scale"), Dummy->GetBodyScale());
+            Entry->SetNumberField(TEXT("hp"), Dummy->GetHitPoints());
+            Entry->SetNumberField(TEXT("maxWalkSpeed"), Dummy->GetCharacterMovement()->MaxWalkSpeed);
+            Entry->SetNumberField(TEXT("ranged"), Dummy->GetStats().RangedAttack);
+            Entry->SetNumberField(TEXT("melee"), Dummy->GetStats().MeleeAttack);
+            Entry->SetNumberField(TEXT("defense"), Dummy->GetStats().Defense);
             Entry->SetField(TEXT("location"), Vec3(Dummy->GetActorLocation()));
             Entry->SetNumberField(TEXT("yaw"), Dummy->GetActorRotation().Yaw);
             Entry->SetNumberField(TEXT("speed"), Dummy->GetVelocity().Size2D());

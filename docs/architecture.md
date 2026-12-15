@@ -21,7 +21,14 @@ Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive mes
 | USkirmishTeamSettings | Project Settings page (UDeveloperSettings, Config/DefaultGame.ini) holding one FSkirmishRules. `GetRules()` is how runtime code reads it. |
 | FSkirmishTeam | A list of sizes with `TryAdd`, `Remove`, `SpentPoints`, `RemainingPoints`, `CanAdd` and `Validate`. Every call takes the rules as an argument. No actors, no world. |
 
-Nothing in the sandbox uses these yet. Match setup and UI should call `FSkirmishTeam::Validate` with `USkirmishTeamSettings::GetRules()`. Tests: Private/Tests/SkirmishTeamTests.cpp.
+The sandbox uses them like this:
+
+- `ASandboxController` holds the player's `FSkirmishTeam` and a builder phase (`EnterTeamBuilder`, `BuilderAdd`, `BuilderRemove`, `BuilderStart`, `ReturnToTeamBuilder`). While the builder is open there is no squad, no pawn and a visible mouse cursor.
+- `ASandboxHUD` draws the builder screen and hit-tests clicks on the buttons it drew that frame (`HandleBuilderClick`).
+- `ASandboxGameMode::RestartPlayer` opens the builder, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives four Mediums). `SpawnTeam` clears every dummy (including ones placed in the level), spawns the team in `FormationSpot` positions and calls `ASandboxDummy::ApplySize`.
+- `ASandboxDummy::ApplySize` sets actor scale (S 0.5, M 1, L 1.5), `MaxWalkSpeed` (the stat in cm/s), crouch speed, jump speed and camera arm length, and stores the stats and HP.
+
+Rules are validated in `FSkirmishTeam`; nothing in play re-implements them. Tests: Private/Tests/SkirmishTeamTests.cpp (pure rules) and SandboxPlayTests.cpp (`Team.*` in a test world).
 
 Non-shipping debug support lives in SandboxDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags handled by ASandboxGameMode. Automation tests are under Source/SkirmishSandbox/Private/Tests. See [development workflow](development-workflow.md#agent-verification-tools).
 

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "SandboxDummy.h"
+#include "SkirmishTeam.h"
 #include "SandboxController.generated.h"
 
 UCLASS()
@@ -24,14 +25,26 @@ public:
     void SetStanceIdle() { SetStance(EDummyStance::Idle); }
     void SetStanceDefend() { SetStance(EDummyStance::Defend); }
     void SetStanceAttack() { SetStance(EDummyStance::Attack); }
-    // The command group is the set of dummies that stance orders reach. Shift + 1-4 toggles a slot. It starts as everyone.
-    bool IsInCommandGroup(int32 Slot) const { return (CommandMask & (1 << Slot)) != 0; }
+    // The command group is the set of dummies that stance orders reach. Shift + 1-9 toggles a slot. It starts as everyone.
+    bool IsInCommandGroup(int32 Slot) const { return Slot >= 0 && Slot < 32 && (CommandMask & (1u << Slot)) != 0; }
     void ToggleCommandGroup(int32 Slot);
     // Sends the command group (minus the controlled dummy) to a point, spread in a small ring so they do not stack.
     // Returns how many dummies got the order.
     int32 OrderMoveTo(const FVector& Goal);
     // Traces from the camera through the crosshair to the floor and orders a move there. False if the aim hits no floor.
     bool OrderMoveToAim();
+    // Team builder: before a match the player picks a team within the points budget, then starts the match.
+    // The squad is empty and nobody is possessed while the builder is open.
+    bool IsInTeamBuilder() const { return bInBuilder; }
+    const FSkirmishTeam& GetTeam() const { return Team; }
+    void SetTeam(const FSkirmishTeam& InTeam) { Team = InTeam; }
+    void EnterTeamBuilder();
+    bool BuilderAdd(ESkirmishSize Size);
+    bool BuilderRemove(ESkirmishSize Size);
+    // Starts the match with the current team. False if the builder is closed or the team is empty or invalid.
+    bool BuilderStart();
+    // Back from a match to the builder (keeps the team so it can be edited). Does nothing in the builder.
+    void ReturnToTeamBuilder();
     void StartJump();
     void StopJump();
     void StartCrouch();
@@ -44,7 +57,12 @@ private:
     UPROPERTY()
     TArray<TObjectPtr<ASandboxDummy>> Squad;
     int32 ActiveSlot = INDEX_NONE;
-    int32 CommandMask = 0xF;
+    uint32 CommandMask = ~0u;
+    FSkirmishTeam Team;
+    bool bInBuilder = false;
+    void BuilderClick();
+    void BuilderStartPressed() { BuilderStart(); }
+    void BuilderRemoveLast();
     void UpdateFollow();
     void RefreshPostures();
     void NumberKey(int32 Slot);
@@ -58,4 +76,9 @@ private:
     void SelectSecond();
     void SelectThird();
     void SelectFourth();
+    void SelectFifth();
+    void SelectSixth();
+    void SelectSeventh();
+    void SelectEighth();
+    void SelectNinth();
 };

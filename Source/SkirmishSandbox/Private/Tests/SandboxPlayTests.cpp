@@ -5,6 +5,7 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxGameMode.h"
+#include "SkirmishTeam.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Engine/EngineBaseTypes.h"
@@ -38,6 +39,7 @@ namespace
             World->SetGameInstance(GameInstance);
             World->SetGameMode(FURL());
             GameMode = Cast<ASandboxGameMode>(World->GetAuthGameMode());
+            if (GameMode) { GameMode->SetTeamBuilderEnabled(false); }   // the squad spawns at once (four Mediums)
             World->InitializeActorsForPlay(FURL());
             World->BeginPlay();
             if (!GameMode) { return; }
@@ -295,6 +297,143 @@ bool FSandboxMoveOrderTest::RunTest(const FString&)
     Sandbox.Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f));
     Sandbox.Controller->SetStanceIdle();
     for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("stance order cleared the move order"), Dummy->HasMoveOrder()); }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTeamSpawnTest, "SkirmishSandbox.Team.SpawnsSizedDummiesWithRealStats",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxTeamSpawnTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+
+    FSkirmishTeam Team;
+    if (!TestTrue(TEXT("team parses"), FSkirmishTeam::Parse(TEXT("S2,M1,L1"), FSkirmishRules(), Team))) { return false; }
+    Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+    Sandbox.Tick(60);   // settle onto the floor
+
+    const auto& Squad = Sandbox.Controller->GetSquad();
+    if (!TestEqual(TEXT("the old squad was replaced by the team"), Squad.Num(), 4)) { return false; }
+    int32 DummyCount = 0;
+    for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { ++DummyCount; }
+    TestEqual(TEXT("no leftover dummies in the world"), DummyCount, 4);
+
+    const FSkirmishRules Rules;
+    const ESkirmishSize Expected[] = { ESkirmishSize::Small, ESkirmishSize::Small, ESkirmishSize::Medium, ESkirmishSize::Large };
+    const float Scales[] = { 0.5f, 0.5f, 1.f, 1.5f };
+    for (int32 i = 0; i < 4; ++i)
+    {
+        const ASandboxDummy* Dummy = Squad[i];
+        const FSkirmishSizeStats& Stats = Rules.GetStats(Expected[i]);
+        TestTrue(FString::Printf(TEXT("slot %d size"), i), Dummy->GetSize() == Expected[i]);
+        TestEqual(FString::Printf(TEXT("slot %d body scale"), i), float(Dummy->GetActorScale3D().X), Scales[i]);
+        TestEqual(FString::Printf(TEXT("slot %d capsule height follows scale"), i),
+            Dummy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(), 96.f * Scales[i], 1.f);
+        TestEqual(FString::Printf(TEXT("slot %d hit points"), i), Dummy->GetHitPoints(), Stats.HitPoints);
+        TestEqual(FString::Printf(TEXT("slot %d defense"), i), Dummy->GetStats().Defense, Stats.Defense);
+        TestEqual(FString::Printf(TEXT("slot %d melee"), i), Dummy->GetStats().MeleeAttack, Stats.MeleeAttack);
+        TestEqual(FString::Printf(TEXT("slot %d ranged"), i), Dummy->GetStats().RangedAttack, Stats.RangedAttack);
+        TestEqual(FString::Printf(TEXT("slot %d walk speed setting"), i), Dummy->GetCharacterMovement()->MaxWalkSpeed, Stats.SpeedCmPerSecond);
+        TestTrue(FString::Printf(TEXT("slot %d stands on the floor"), i), Dummy->GetActorLocation().Z < 96.f * Scales[i] + 15.f);
+    }
+
+    // Real speed: walk each size flat out and measure how fast it actually goes.
+    for (int32 Slot : {0, 2, 3})
+    {
+        Sandbox.Controller->SelectSlot(Slot);
+        ASandboxDummy* Walker = Squad[Slot];
+        for (int32 Frame = 0; Frame < 90; ++Frame)
+        {
+            Walker->AddMovementInput(FVector::ForwardVector, 1.f);
+            Sandbox.Tick(1);
+        }
+        const float Measured = Walker->GetVelocity().Size2D();
+        const float Wanted = Rules.GetStats(Walker->GetSize()).SpeedCmPerSecond;
+        TestTrue(FString::Printf(TEXT("%s walks at its stat speed (wanted %.0f cm/s, measured %.0f)"), LexToString(Walker->GetSize()), Wanted, Measured),
+            FMath::Abs(Measured - Wanted) < Wanted * 0.05f);
+        Sandbox.Tick(30);
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxBuilderFlowTest, "SkirmishSandbox.Team.BuilderFlowAndBudget",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxBuilderFlowTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+
+    Controller->EnterTeamBuilder();
+    TestTrue(TEXT("builder is open"), Controller->IsInTeamBuilder());
+    TestEqual(TEXT("no squad while building"), Controller->GetSquad().Num(), 0);
+    TestTrue(TEXT("nobody is possessed"), Controller->GetPawn() == nullptr);
+    int32 DummyCount = 0;
+    for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { ++DummyCount; }
+    TestEqual(TEXT("no dummies in the arena while building"), DummyCount, 0);
+    TestFalse(TEXT("an empty team cannot start"), Controller->BuilderStart());
+    TestTrue(TEXT("still in the builder"), Controller->IsInTeamBuilder());
+
+    for (int32 i = 0; i < 6; ++i) { TestTrue(TEXT("large fits"), Controller->BuilderAdd(ESkirmishSize::Large)); }
+    TestFalse(TEXT("a seventh large is over budget"), Controller->BuilderAdd(ESkirmishSize::Large));
+    TestFalse(TEXT("so is a small"), Controller->BuilderAdd(ESkirmishSize::Small));
+    TestTrue(TEXT("remove one large"), Controller->BuilderRemove(ESkirmishSize::Large));
+    TestTrue(TEXT("a medium and two smalls fit in the freed 200"), Controller->BuilderAdd(ESkirmishSize::Medium)
+        && Controller->BuilderAdd(ESkirmishSize::Small) && Controller->BuilderAdd(ESkirmishSize::Small));
+    TestEqual(TEXT("team size"), Controller->GetTeam().Num(), 8);
+    TestEqual(TEXT("budget is spent"), Controller->GetTeam().RemainingPoints(FSkirmishRules()), 0);
+
+    TestTrue(TEXT("start the match"), Controller->BuilderStart());
+    TestFalse(TEXT("builder closed"), Controller->IsInTeamBuilder());
+    TestEqual(TEXT("the team is the squad"), Controller->GetSquad().Num(), 8);
+    TestTrue(TEXT("first dummy is possessed"), Controller->GetPawn() == Controller->GetSquad()[0]);
+    int32 Larges = 0, Smalls = 0;
+    for (const ASandboxDummy* Dummy : Controller->GetSquad())
+    {
+        Larges += Dummy->GetSize() == ESkirmishSize::Large;
+        Smalls += Dummy->GetSize() == ESkirmishSize::Small;
+    }
+    TestEqual(TEXT("5 larges spawned"), Larges, 5);
+    TestEqual(TEXT("2 smalls spawned"), Smalls, 2);
+    TestFalse(TEXT("builder edits are ignored during a match"), Controller->BuilderAdd(ESkirmishSize::Small));
+
+    Controller->ReturnToTeamBuilder();
+    TestTrue(TEXT("back in the builder"), Controller->IsInTeamBuilder());
+    TestEqual(TEXT("the team is kept for editing"), Controller->GetTeam().Num(), 8);
+    TestEqual(TEXT("the squad is gone"), Controller->GetSquad().Num(), 0);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxFormationTest, "SkirmishSandbox.Team.BiggestTeamsFitTheArena",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxFormationTest::RunTest(const FString&)
+{
+    const float HalfArenaCm = ASandboxGameMode::ArenaSizeMeters * 100.f / 2.f - 100.f;   // keep clear of the walls
+    for (const int32 Count : {1, 7, 8, 9, 24})
+    {
+        TArray<FVector> Spots;
+        for (int32 i = 0; i < Count; ++i)
+        {
+            const FVector Spot = ASandboxGameMode::FormationSpot(i, Count);
+            TestTrue(FString::Printf(TEXT("spot %d of %d is inside the arena"), i, Count), FMath::Abs(Spot.X) < HalfArenaCm && FMath::Abs(Spot.Y) < HalfArenaCm);
+            for (const FVector& Other : Spots) { TestTrue(TEXT("no two spots closer than 200 cm"), FVector::Dist2D(Spot, Other) >= 200.f); }
+            Spots.Add(Spot);
+        }
+    }
+
+    // 24 Smalls really spawn, and every one is selectable and in the command group.
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    FSkirmishTeam Team;
+    FSkirmishTeam::Parse(TEXT("S24"), FSkirmishRules(), Team);
+    Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+    Sandbox.Tick(30);
+    TestEqual(TEXT("24 dummies"), Sandbox.Controller->GetSquad().Num(), 24);
+    Sandbox.Controller->SelectSlot(23);
+    TestEqual(TEXT("the last one can be selected"), Sandbox.Controller->GetActiveSlot(), 23);
+    TestTrue(TEXT("the last one is in the command group"), Sandbox.Controller->IsInCommandGroup(23));
+    Sandbox.Controller->ToggleCommandGroup(23);
+    TestFalse(TEXT("and can be removed from it"), Sandbox.Controller->IsInCommandGroup(23));
     return true;
 }
 

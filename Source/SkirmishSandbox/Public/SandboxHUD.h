@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "SkirmishRules.h"
 #include "SandboxHUD.generated.h"
 
 UCLASS()
@@ -12,7 +13,22 @@ class SKIRMISHSANDBOX_API ASandboxHUD : public AHUD
 public:
     virtual void DrawHUD() override;
 
+    // A click at Position (viewport pixels) while the team builder is open. Returns true if it hit a button.
+    bool HandleBuilderClick(class ASandboxController& Controller, const FVector2D& Position);
+
 private:
+    enum class EBuilderAction : uint8 { Add, Remove, Start };
+    struct FBuilderButton
+    {
+        FVector2D Position;
+        FVector2D Size;
+        EBuilderAction Action;
+        ESkirmishSize BuilderSize;
+    };
+    // Rebuilt every frame by DrawTeamBuilder; HandleBuilderClick tests against it.
+    TArray<FBuilderButton> BuilderButtons;
+    void DrawTeamBuilder(const ASandboxController& Controller);
+    void DrawButton(const FVector2D& Position, const FVector2D& Size, const FString& Label, bool bEnabled, EBuilderAction Action, ESkirmishSize BuilderSize);
     void DrawSquadStrip(const class ASandboxController& Controller);
     void DrawOverheadLabels(const ASandboxController& Controller);
     void DrawMoveMarkers(const ASandboxController& Controller);

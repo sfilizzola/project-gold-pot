@@ -4,6 +4,8 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxHUD.h"
+#include "SkirmishTeamSettings.h"
+#include "Camera/CameraActor.h"
 #include "Engine/World.h"
 #include "SandboxDebug.h"
 #include "TimerManager.h"
@@ -51,6 +53,15 @@ void ASandboxGameMode::BeginPlay()
             return true;
         }));
     }
+    // -SandboxOverview views the squad from the fixed builder camera (screenshots of sizes side by side).
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxOverview")))
+    {
+        FTimerHandle Unused;
+        GetWorldTimerManager().SetTimer(Unused, FTimerDelegate::CreateWeakLambda(this, [this]()
+        {
+            FocusBuilderCamera(Cast<ASandboxController>(GetWorld()->GetFirstPlayerController()));
+        }), 1.5f, false);
+    }
     // -SandboxShotAfter=<seconds> requests a screenshot (saved under Saved/Screenshots).
     float ShotAfterSeconds = 0.f;
     if (FParse::Value(FCommandLine::Get(), TEXT("SandboxShotAfter="), ShotAfterSeconds) && ShotAfterSeconds > 0.f)
@@ -77,36 +88,74 @@ void ASandboxGameMode::CreateArena()
     World->SpawnActor<ASandboxArena>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 }
 
+bool ASandboxGameMode::ReadCommandLineTeam(FSkirmishTeam& OutTeam) const
+{
+    FString Text;
+    return FParse::Value(FCommandLine::Get(), TEXT("SandboxTeam="), Text, /*bShouldStopOnSeparator=*/ false)
+        && FSkirmishTeam::Parse(Text, USkirmishTeamSettings::GetRules(), OutTeam) && OutTeam.Num() > 0;
+}
+
 void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
 {
     ASandboxController* Controller = Cast<ASandboxController>(NewPlayer);
-    if (!Controller || Controller->GetPawn()) { return; }
+    if (!Controller || Controller->GetPawn() || Controller->IsInTeamBuilder()) { return; }
 
-    const FVector Positions[] = {
-        FVector(-350, -250, 110), FVector(-350, 250, 110),
-        FVector(150, -250, 110), FVector(150, 250, 110)
-    };
-    TArray<ASandboxDummy*> Squad;
-    // Dummies placed in the level take priority, ordered by their Slot property.
-    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It) { Squad.Add(*It); }
-    if (Squad.Num() > 0)
-    {
-        Squad.Sort([](const ASandboxDummy& A, const ASandboxDummy& B) { return A.GetSlot() < B.GetSlot(); });
-        Controller->SetControlRotation(FRotator(-10, 0, 0));
-        Controller->SetSquad(Squad);
-        return;
-    }
+    FSkirmishTeam Team;
+    if (ReadCommandLineTeam(Team)) { SpawnTeam(Controller, Team); return; }
+    if (bTeamBuilderEnabled) { Controller->EnterTeamBuilder(); return; }
+    // No builder: four Mediums, the original sandbox squad.
+    for (int32 i = 0; i < 4; ++i) { Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSize::Medium); }
+    SpawnTeam(Controller, Team);
+}
+
+void ASandboxGameMode::ClearDummies()
+{
+    if (!GetWorld()) { return; }
+    TArray<ASandboxDummy*> All;
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It) { All.Add(*It); }
+    for (ASandboxDummy* Dummy : All) { Dummy->Destroy(); }
+}
+
+FVector ASandboxGameMode::FormationSpot(int32 Index, int32 Count)
+{
+    const int32 PerRow = 8;
+    const int32 Row = Index / PerRow;
+    const int32 InRow = FMath::Min(Count - Row * PerRow, PerRow);
+    const float Spacing = 220.f;
+    const float Y = (Index % PerRow - (InRow - 1) * 0.5f) * Spacing;
+    // Rows step back toward -X from the front line, so the whole team stays inside the 40 m arena.
+    return FVector(-1000.f - Row * 260.f, Y, 200.f);
+}
+
+void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmishTeam& Team)
+{
+    if (!Controller || !GetWorld()) { return; }
+    ClearDummies();
+    const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    for (int32 Index = 0; Index < UE_ARRAY_COUNT(Positions); ++Index)
+    TArray<ASandboxDummy*> Squad;
+    for (int32 Index = 0; Index < Team.Num(); ++Index)
     {
-        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(Positions[Index], FRotator::ZeroRotator, Params);
-        if (Dummy)
-        {
-            Dummy->SetSlot(Index);
-            Squad.Add(Dummy);
-        }
+        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(FormationSpot(Index, Team.Num()), FRotator::ZeroRotator, Params);
+        if (!Dummy) { continue; }
+        Dummy->SetSlot(Index);
+        Dummy->ApplySize(Team.Members[Index], Rules.GetStats(Team.Members[Index]));
+        Squad.Add(Dummy);
     }
+    Controller->SetTeam(Team);
     Controller->SetControlRotation(FRotator(-10, 0, 0));
     Controller->SetSquad(Squad);
+}
+
+void ASandboxGameMode::FocusBuilderCamera(ASandboxController* Controller)
+{
+    if (!Controller || !GetWorld()) { return; }
+    if (!BuilderCamera)
+    {
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        BuilderCamera = GetWorld()->SpawnActor<ACameraActor>(FVector(-1900.f, 0.f, 650.f), FRotator(-22.f, 0.f, 0.f), Params);
+    }
+    if (BuilderCamera) { Controller->SetViewTarget(BuilderCamera); }
 }

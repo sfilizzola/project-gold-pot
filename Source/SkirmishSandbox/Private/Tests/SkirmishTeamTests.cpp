@@ -213,4 +213,30 @@ bool FSkirmishValidateTest::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishParseTest, "SkirmishSandbox.Team.ParsesAndPrintsTeamText",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FSkirmishParseTest::RunTest(const FString& Parameters)
+{
+    const FSkirmishRules Rules;
+    FSkirmishTeam Team;
+    TestTrue(TEXT("parses S4,M4,L3"), FSkirmishTeam::Parse(TEXT("S4,M4,L3"), Rules, Team));
+    TestEqual(TEXT("small"), Team.CountOf(S), 4);
+    TestEqual(TEXT("medium"), Team.CountOf(M), 4);
+    TestEqual(TEXT("large"), Team.CountOf(L), 3);
+    TestEqual(TEXT("round trip"), Team.ToString(), FString(TEXT("S4,M4,L3")));
+
+    TestTrue(TEXT("lowercase, spaces and any order"), FSkirmishTeam::Parse(TEXT(" l1 , s2"), Rules, Team));
+    TestEqual(TEXT("reordered text prints in size order"), Team.ToString(), FString(TEXT("S2,L1")));
+
+    for (const TCHAR* Bad : { TEXT("X3"), TEXT("S"), TEXT("S-1"), TEXT("S1.5"), TEXT("L7"), TEXT("L6,S1") })
+    {
+        FSkirmishTeam Out;
+        Out.Members.Add(S);
+        TestFalse(FString::Printf(TEXT("rejects '%s'"), Bad), FSkirmishTeam::Parse(Bad, Rules, Out));
+        TestEqual(FString::Printf(TEXT("'%s' leaves an empty team"), Bad), Out.Num(), 0);
+    }
+    TestTrue(TEXT("empty text is an empty team"), FSkirmishTeam::Parse(TEXT(""), Rules, Team) && Team.Num() == 0);
+    return true;
+}
+
 #endif

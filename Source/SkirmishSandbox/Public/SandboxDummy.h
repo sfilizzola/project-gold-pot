@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "SkirmishRules.h"
 #include "SandboxDummy.generated.h"
 
 class UAnimSequence;
@@ -31,10 +32,20 @@ public:
     virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
     virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
     void SetSlot(int32 InSlot);
+    // Gives this dummy a size: the body scale (S half, M normal, L 50% larger), the walk speed and the other stats.
+    // Without a call a dummy is a Medium with the default rules.
+    void ApplySize(ESkirmishSize InSize, const FSkirmishSizeStats& InStats);
+    ESkirmishSize GetSize() const { return SizeClass; }
+    const FSkirmishSizeStats& GetStats() const { return Stats; }
+    int32 GetHitPoints() const { return HitPoints; }
+    float GetBodyScale() const { return BodyScale; }
+    static float ScaleForSize(ESkirmishSize InSize);
+    static const TCHAR* SizeLetter(ESkirmishSize InSize);
     // Makes this dummy walk after Target, holding Offset (cm, in Target's facing frame). Pass nullptr to stop.
     void SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset = FVector2D::ZeroVector);
     bool IsFollowing() const { return FollowTarget != nullptr; }
     int32 GetSlot() const { return Slot; }
+    // Eight colours, repeating for larger squads.
     static FLinearColor SlotColor(int32 InSlot);
     void SetStance(EDummyStance NewStance);
     EDummyStance GetStance() const { return Stance; }
@@ -55,9 +66,14 @@ protected:
     TObjectPtr<UCameraComponent> FollowCamera;
 
 private:
-    // Which squad slot (0-3) this character fills. Set it on dummies placed in a level; it also picks the color.
-    UPROPERTY(EditAnywhere, meta = (ClampMin = 0, ClampMax = 3))
+    // Which squad slot (0-based) this character fills. Set it on dummies placed in a level; it also picks the color.
+    UPROPERTY(EditAnywhere, meta = (ClampMin = 0))
     int32 Slot = 0;
+
+    ESkirmishSize SizeClass = ESkirmishSize::Medium;
+    FSkirmishSizeStats Stats;
+    int32 HitPoints = 0;
+    float BodyScale = 1.f;
 
     void ApplySlotColor();
 

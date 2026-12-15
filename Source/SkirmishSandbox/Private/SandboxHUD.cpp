@@ -1,6 +1,7 @@
 #include "SandboxHUD.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
+#include "SkirmishTeamSettings.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 
@@ -23,6 +24,8 @@ void ASandboxHUD::DrawHUD()
     Super::DrawHUD();
     const ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayerController());
     if (!Controller || !GEngine || !Canvas) { return; }
+    if (Controller->IsInTeamBuilder()) { DrawTeamBuilder(*Controller); return; }
+    BuilderButtons.Reset();
     DrawSquadStrip(*Controller);
     DrawOverheadLabels(*Controller);
     DrawMoveMarkers(*Controller);
@@ -30,12 +33,16 @@ void ASandboxHUD::DrawHUD()
     DrawHints();
 }
 
-// Bottom-left: one card per dummy with its colour, slot key and stance. The active card is brighter and says YOU.
+// Bottom-left: one card per dummy with its colour, number, size and stance. The active card is brighter and says YOU.
+// Big squads get narrow cards (number, size letter, stance letter) so 24 fit across the screen.
 void ASandboxHUD::DrawSquadStrip(const ASandboxController& Controller)
 {
-    const float CardW = 150.f, CardH = 64.f, Gap = 8.f;
-    const float Left = 24.f, Top = Canvas->SizeY - 120.f;
     const auto& Squad = Controller.GetSquad();
+    const float Gap = 6.f, Left = 24.f, CardH = 64.f, Top = Canvas->SizeY - 120.f;
+    const int32 Count = FMath::Max(Squad.Num(), 1);
+    const float Available = Canvas->SizeX - 2.f * Left;
+    const float CardW = FMath::Clamp((Available - Gap * (Count - 1)) / Count, 40.f, 150.f);
+    const bool bWide = CardW >= 120.f;
     for (int32 Index = 0; Index < Squad.Num(); ++Index)
     {
         const ASandboxDummy* Dummy = Squad[Index];
@@ -43,21 +50,31 @@ void ASandboxHUD::DrawSquadStrip(const ASandboxController& Controller)
         const bool bActive = Index == Controller.GetActiveSlot();
         const float X = Left + Index * (CardW + Gap);
         DrawRect(FLinearColor(0.f, 0.f, 0.f, bActive ? 0.8f : 0.5f), X, Top, CardW, CardH);
-        DrawRect(ASandboxDummy::SlotColor(Dummy->GetSlot()), X, Top, 8.f, CardH);
-        DrawText(FString::Printf(TEXT("%d"), Index + 1), FLinearColor::White, X + 16.f, Top + 6.f, GEngine->GetLargeFont());
-        if (bActive)
+        DrawRect(ASandboxDummy::SlotColor(Dummy->GetSlot()), X, Top, 6.f, CardH);
+        DrawText(FString::Printf(TEXT("%d"), Index + 1), FLinearColor::White, X + 10.f, Top + 4.f, GEngine->GetMediumFont());
+        DrawText(ASandboxDummy::SizeLetter(Dummy->GetSize()), FLinearColor(1.f, 1.f, 1.f, 0.7f), X + 10.f, Top + 24.f, GEngine->GetMediumFont());
+        const FString StanceText = bActive ? FString(TEXT("YOU")) : FString(ASandboxDummy::StanceName(Dummy->GetStance()));
+        const FLinearColor StanceTint = bActive ? FLinearColor::White : StanceColor(Dummy->GetStance());
+        if (bWide)
         {
-            DrawText(TEXT("YOU"), FLinearColor::White, X + 52.f, Top + 10.f, GEngine->GetMediumFont());
-            DrawRect(FLinearColor::White, X, Top + CardH - 3.f, CardW, 3.f);
+            DrawText(StanceText, StanceTint, X + 52.f, Top + 8.f, GEngine->GetMediumFont());
+            DrawText(FString::Printf(TEXT("HP %d  Spd %.1f"), Dummy->GetHitPoints(), Dummy->GetStats().GetSpeedMetersPerSecond()),
+                FLinearColor(1.f, 1.f, 1.f, 0.8f), X + 52.f, Top + 28.f, GEngine->GetSmallFont());
+            if (!bActive && !Controller.IsInCommandGroup(Dummy->GetSlot()))
+            {
+                DrawText(TEXT("not commanded"), FLinearColor(1.f, 1.f, 1.f, 0.5f), X + 10.f, Top + 46.f, GEngine->GetSmallFont());
+            }
         }
         else
         {
-            DrawText(ASandboxDummy::StanceName(Dummy->GetStance()), StanceColor(Dummy->GetStance()), X + 52.f, Top + 10.f, GEngine->GetMediumFont());
-            if (!Controller.IsInCommandGroup(Dummy->GetSlot()))
+            const FString Letter = bActive ? FString(TEXT("*")) : StanceText.Left(1);
+            DrawText(Letter, StanceTint, X + 26.f, Top + 24.f, GEngine->GetMediumFont());
+            if (!bActive && !Controller.IsInCommandGroup(Dummy->GetSlot()))
             {
-                DrawText(TEXT("not commanded"), FLinearColor(1.f, 1.f, 1.f, 0.5f), X + 16.f, Top + 42.f, GEngine->GetSmallFont());
+                DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), X + 6.f, Top, CardW - 6.f, CardH);
             }
         }
+        if (bActive) { DrawRect(FLinearColor::White, X, Top + CardH - 3.f, CardW, 3.f); }
     }
 }
 
@@ -101,8 +118,91 @@ void ASandboxHUD::DrawCrosshair()
 
 void ASandboxHUD::DrawHints()
 {
-    DrawText(TEXT("WASD move   Mouse look   Space jump   Ctrl crouch   1-4 switch   Tab next   Shift+1-4 command group"),
+    DrawText(TEXT("WASD move   Mouse look   Space jump   Ctrl crouch   1-9 switch   Tab next   Shift+1-9 command group   B new team"),
         FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 44.f, GEngine->GetSmallFont());
     DrawText(TEXT("Z idle   X defend   C attack   F follow   G send group to crosshair"),
         FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 26.f, GEngine->GetSmallFont());
+}
+
+void ASandboxHUD::DrawButton(const FVector2D& Position, const FVector2D& Size, const FString& Label, bool bEnabled, EBuilderAction Action, ESkirmishSize BuilderSize)
+{
+    const FLinearColor Fill = bEnabled ? FLinearColor(.18f, .32f, .55f, 1.f) : FLinearColor(.15f, .15f, .15f, 1.f);
+    DrawRect(Fill, Position.X, Position.Y, Size.X, Size.Y);
+    float W = 0.f, H = 0.f;
+    GetTextSize(Label, W, H, GEngine->GetMediumFont(), 1.2f);
+    DrawText(Label, bEnabled ? FLinearColor::White : FLinearColor(1.f, 1.f, 1.f, 0.3f),
+        Position.X + (Size.X - W) * 0.5f, Position.Y + (Size.Y - H) * 0.5f, GEngine->GetMediumFont(), 1.2f);
+    if (bEnabled) { BuilderButtons.Add({ Position, Size, Action, BuilderSize }); }
+}
+
+// The pre-match screen: a points budget, one row per size with - and + buttons, and a Start button.
+void ASandboxHUD::DrawTeamBuilder(const ASandboxController& Controller)
+{
+    BuilderButtons.Reset();
+    const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
+    const FSkirmishTeam& Team = Controller.GetTeam();
+
+    const float PanelW = 860.f, PanelH = 470.f;
+    const float X = (Canvas->SizeX - PanelW) * 0.5f, Y = FMath::Max(20.f, (Canvas->SizeY - PanelH) * 0.5f);
+    DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.78f), X, Y, PanelW, PanelH);
+    DrawText(TEXT("BUILD YOUR TEAM"), FLinearColor::White, X + 28.f, Y + 18.f, GEngine->GetLargeFont(), 1.6f);
+
+    // Budget bar.
+    const int32 Spent = Team.SpentPoints(Rules);
+    const int32 Remaining = Team.RemainingPoints(Rules);
+    DrawText(FString::Printf(TEXT("Points  %d / %d      remaining %d"), Spent, Rules.PointBudget, Remaining),
+        FLinearColor(1.f, .9f, .5f), X + 28.f, Y + 70.f, GEngine->GetMediumFont(), 1.2f);
+    const float BarW = PanelW - 56.f;
+    DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.15f), X + 28.f, Y + 100.f, BarW, 10.f);
+    if (Rules.PointBudget > 0)
+    {
+        DrawRect(FLinearColor(1.f, .75f, .2f), X + 28.f, Y + 100.f, BarW * FMath::Clamp(float(Spent) / Rules.PointBudget, 0.f, 1.f), 10.f);
+    }
+
+    // One row per size.
+    const TCHAR* Names[SkirmishSizeCount] = { TEXT("SMALL"), TEXT("MEDIUM"), TEXT("LARGE") };
+    for (int32 i = 0; i < SkirmishSizeCount; ++i)
+    {
+        const ESkirmishSize Size = static_cast<ESkirmishSize>(i);
+        const FSkirmishSizeStats& S = Rules.GetStats(Size);
+        const float RowY = Y + 130.f + i * 78.f;
+        DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.06f), X + 20.f, RowY, PanelW - 40.f, 70.f);
+        DrawText(FString::Printf(TEXT("%s  (%d)"), Names[i], i + 1), FLinearColor::White, X + 34.f, RowY + 8.f, GEngine->GetLargeFont(), 1.2f);
+        DrawText(FString::Printf(TEXT("Cost %d   Max %d   Body x%.1f"), S.Cost, Rules.GetMaxPerTeam(Size), ASandboxDummy::ScaleForSize(Size)),
+            FLinearColor(1.f, 1.f, 1.f, 0.85f), X + 34.f, RowY + 38.f, GEngine->GetSmallFont());
+        DrawText(FString::Printf(TEXT("HP %d    Ranged %d    Melee %d    Defense %d    Speed %.1f m/s"),
+            S.HitPoints, S.RangedAttack, S.MeleeAttack, S.Defense, S.GetSpeedMetersPerSecond()),
+            FLinearColor(1.f, 1.f, 1.f, 0.85f), X + 34.f, RowY + 52.f, GEngine->GetSmallFont());
+        const float ButtonsX = X + PanelW - 230.f;
+        DrawButton(FVector2D(ButtonsX, RowY + 12.f), FVector2D(46.f, 46.f), TEXT("-"), Team.CountOf(Size) > 0, EBuilderAction::Remove, Size);
+        DrawText(FString::Printf(TEXT("%d"), Team.CountOf(Size)), FLinearColor::White, ButtonsX + 70.f, RowY + 16.f, GEngine->GetLargeFont(), 1.6f);
+        DrawButton(FVector2D(ButtonsX + 134.f, RowY + 12.f), FVector2D(46.f, 46.f), TEXT("+"), Team.CanAdd(Rules, Size), EBuilderAction::Add, Size);
+    }
+
+    // Summary and Start.
+    const FString Summary = Team.Num() > 0
+        ? FString::Printf(TEXT("Team: %s   (%d characters)"), *Team.ToString(), Team.Num())
+        : FString(TEXT("Team is empty. Add characters with + or keys 1 / 2 / 3."));
+    DrawText(Summary, FLinearColor::White, X + 28.f, Y + PanelH - 74.f, GEngine->GetMediumFont(), 1.1f);
+    DrawText(TEXT("1/2/3 add S/M/L   Shift+1/2/3 remove   Backspace undo   Enter start"),
+        FLinearColor(1.f, 1.f, 1.f, 0.6f), X + 28.f, Y + PanelH - 40.f, GEngine->GetSmallFont());
+    DrawButton(FVector2D(X + PanelW - 250.f, Y + PanelH - 70.f), FVector2D(222.f, 52.f), TEXT("START MATCH"), Team.Num() > 0, EBuilderAction::Start, ESkirmishSize::Small);
+}
+
+bool ASandboxHUD::HandleBuilderClick(ASandboxController& Controller, const FVector2D& Position)
+{
+    for (const FBuilderButton& Button : BuilderButtons)
+    {
+        const bool bInside = Position.X >= Button.Position.X && Position.X <= Button.Position.X + Button.Size.X
+            && Position.Y >= Button.Position.Y && Position.Y <= Button.Position.Y + Button.Size.Y;
+        if (!bInside) { continue; }
+        switch (Button.Action)
+        {
+        case EBuilderAction::Add: Controller.BuilderAdd(Button.BuilderSize); break;
+        case EBuilderAction::Remove: Controller.BuilderRemove(Button.BuilderSize); break;
+        case EBuilderAction::Start: Controller.BuilderStart(); break;
+        }
+        return true;
+    }
+    return false;
 }

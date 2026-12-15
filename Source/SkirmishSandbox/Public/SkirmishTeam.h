@@ -35,4 +35,11 @@ struct SKIRMISHSANDBOX_API FSkirmishTeam
     // True if the team fits the rules. If it does not, OutProblems (when given) says why.
     // Meant for match setup and UI to call before a team is accepted.
     bool Validate(const FSkirmishRules& Rules, TArray<FString>* OutProblems = nullptr) const;
+
+    // Builds a team from text like "S4,M4,L3" (a size letter and a count, comma separated, any order).
+    // Returns false and leaves OutTeam empty if the text is malformed or the team does not fit the rules.
+    static bool Parse(const FString& Text, const FSkirmishRules& Rules, FSkirmishTeam& OutTeam);
+
+    // The reverse: "S4,M4,L3" (sizes with a zero count are left out).
+    FString ToString() const;
 };

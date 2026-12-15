@@ -81,3 +81,46 @@ bool FSkirmishTeam::Validate(const FSkirmishRules& Rules, TArray<FString>* OutPr
     if (OutProblems) { *OutProblems = MoveTemp(Problems); }
     return bValid;
 }
+
+bool FSkirmishTeam::Parse(const FString& Text, const FSkirmishRules& Rules, FSkirmishTeam& OutTeam)
+{
+    OutTeam = FSkirmishTeam();
+    FSkirmishTeam Result;
+    TArray<FString> Parts;
+    Text.ParseIntoArray(Parts, TEXT(","), true);
+    for (const FString& Raw : Parts)
+    {
+        const FString Part = Raw.TrimStartAndEnd();
+        if (Part.Len() < 2) { return false; }
+        ESkirmishSize Size;
+        switch (FChar::ToUpper(Part[0]))
+        {
+        case TEXT('S'): Size = ESkirmishSize::Small; break;
+        case TEXT('M'): Size = ESkirmishSize::Medium; break;
+        case TEXT('L'): Size = ESkirmishSize::Large; break;
+        default: return false;
+        }
+        const FString Number = Part.Mid(1);
+        if (!Number.IsNumeric() || Number.Contains(TEXT("."))) { return false; }
+        const int32 Count = FCString::Atoi(*Number);
+        if (Count < 0) { return false; }
+        for (int32 i = 0; i < Count; ++i)
+        {
+            if (!Result.TryAdd(Rules, Size)) { return false; }
+        }
+    }
+    OutTeam = MoveTemp(Result);
+    return true;
+}
+
+FString FSkirmishTeam::ToString() const
+{
+    const TCHAR Letters[SkirmishSizeCount] = { TEXT('S'), TEXT('M'), TEXT('L') };
+    TArray<FString> Parts;
+    for (int32 i = 0; i < SkirmishSizeCount; ++i)
+    {
+        const int32 Count = CountOf(static_cast<ESkirmishSize>(i));
+        if (Count > 0) { Parts.Add(FString::Printf(TEXT("%c%d"), Letters[i], Count)); }
+    }
+    return FString::Join(Parts, TEXT(","));
+}
