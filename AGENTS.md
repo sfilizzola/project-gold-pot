@@ -13,6 +13,10 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 - Verify changes with an editor build and the manual play check in docs/development-workflow.md when possible. Report checks that could not run.
 - Do not claim a build or play test passed without observing it. Use `scripts/ue` to observe (see docs/development-workflow.md#agent-verification-tools).
 
+## Git
+
+- Always commit finished work and merge it into `dev` without asking, so the user can see it in the editor. Never push to or merge into `main`.
+
 ## Handoff
 
 Update the relevant wiki page and docs/current-state.md when implementation or verification status changes. Record consequential decisions in docs/decisions.md. Keep tool-specific instructions short and point them here.
