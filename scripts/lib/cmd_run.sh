@@ -16,7 +16,7 @@ while [ "$SECONDS" -lt "$DEADLINE" ]; do
 done
 if kill -0 "$PID" 2>/dev/null; then kill "$PID"; wait "$PID" 2>/dev/null; fi
 [ -f "$LOG" ] || { echo "RUN FAIL: game produced no log (did it launch?)"; exit 1; }
-python3 "$LIB_DIR/check_run.py" "$LOG"
+python3 "$LIB_DIR/check_run.py" "$LOG" --dummies 8   # -SandboxTeam=S1,M1,L1 is 4 + 3 + 1 characters
 RC=$?
 echo "(full log: $LOG)"
 exit "$RC"
