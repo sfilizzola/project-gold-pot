@@ -25,4 +25,11 @@ run_check "$FX/run_no_dump.log";      check "run fails without dump markers" 1 $
 run_check "$FX/run_two_dummies.log";  check "run fails with wrong dummy count" 1 $rc "expected 4 dummies" "$out"
 run_check "$FX/editor_crash.log";     check "run fails on crash" 1 $rc "RUN FAIL" "$out"
 
+run_report() { out=$(python3 "$LIB/parse_test_report.py" "$@" 2>&1); rc=$?; }
+run_report "$FX/test_report_fail.json"
+check "report: failures fail and name the test" 1 $rc "FAIL.*SkirmishSandbox.Move.OnlyPossessedMoves" "$out"
+run_report "$FX/test_report_pass.json";   check "report: all success passes" 0 $rc "TESTS PASS: 3 passed" "$out"
+run_report "$FX/test_report_empty.json";  check "report: zero tests ran is a failure" 1 $rc "no tests ran" "$out"
+run_report "$FX/does_not_exist.json";     check "report: missing report is a failure" 1 $rc "TESTS FAIL" "$out"
+
 [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

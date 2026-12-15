@@ -1,0 +1,113 @@
+﻿{
+	"devices": [
+		{
+			"deviceName": "MACM-L17W1KPVTG",
+			"instance": "C422D254D14367F35BBE39A7D026DA94",
+			"instanceName": "MACM-L17W1KPVTG-45464",
+			"platform": "MacEditor",
+			"oSVersion": "macOS 27.2.1 26B131",
+			"model": "Default",
+			"gPU": "Apple M4 Pro",
+			"cPUModel": "Apple M4 Pro",
+			"rAMInGB": 48,
+			"renderMode": "SM6",
+			"rHI": "",
+			"appInstanceLog": ""
+		}
+	],
+	"reportCreatedOn": "2026.12.15-10.39.10",
+	"succeeded": 0,
+	"succeededWithWarnings": 3,
+	"failed": 0,
+	"notRun": 0,
+	"inProcess": 0,
+	"totalDuration": 0.033856373280286789,
+	"comparisonExported": false,
+	"comparisonExportDirectory": "",
+	"tests": [
+		{
+			"testDisplayName": "OnlyPossessedMoves",
+			"fullTestPath": "SkirmishSandbox.Move.OnlyPossessedMoves",
+			"tags": [],
+			"state": "Success",
+			"deviceInstance": [
+				"C422D254D14367F35BBE39A7D026DA94"
+			],
+			"duration": 0.013882748782634735,
+			"dateTime": "2026.12.15-10.39.10",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogWorld: UWorld::CleanupWorld called on a world that has begun play, missing call to EndPlay (SandboxTestWorld)",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.12.15-10.39.10"
+				}
+			],
+			"warnings": 1,
+			"errors": 0,
+			"artifacts": []
+		},
+		{
+			"testDisplayName": "FourDummiesInsideArena",
+			"fullTestPath": "SkirmishSandbox.Spawn.FourDummiesInsideArena",
+			"tags": [],
+			"state": "Success",
+			"deviceInstance": [
+				"C422D254D14367F35BBE39A7D026DA94"
+			],
+			"duration": 0.010027457028627396,
+			"dateTime": "2026.12.15-10.39.10",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogWorld: UWorld::CleanupWorld called on a world that has begun play, missing call to EndPlay (SandboxTestWorld)",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.12.15-10.39.10"
+				}
+			],
+			"warnings": 1,
+			"errors": 0,
+			"artifacts": []
+		},
+		{
+			"testDisplayName": "SelectByIndexAndCycle",
+			"fullTestPath": "SkirmishSandbox.Switch.SelectByIndexAndCycle",
+			"tags": [],
+			"state": "Success",
+			"deviceInstance": [
+				"C422D254D14367F35BBE39A7D026DA94"
+			],
+			"duration": 0.0099461674690246582,
+			"dateTime": "2026.12.15-10.39.10",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogWorld: UWorld::CleanupWorld called on a world that has begun play, missing call to EndPlay (SandboxTestWorld)",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.12.15-10.39.10"
+				}
+			],
+			"warnings": 1,
+			"errors": 0,
+			"artifacts": []
+		}
+	]
+}

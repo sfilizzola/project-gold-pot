@@ -1,0 +1,151 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "SandboxController.h"
+#include "SandboxDummy.h"
+#include "SandboxGameMode.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Engine/EngineBaseTypes.h"
+#include "Engine/GameInstance.h"
+#include "Engine/Level.h"
+#include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/GameModeBase.h"
+
+namespace
+{
+    // A throwaway game world running the real ASandboxGameMode with one controller and its squad.
+    struct FSandboxTestWorld
+    {
+        UWorld* World = nullptr;
+        UGameInstance* GameInstance = nullptr;
+        ASandboxGameMode* GameMode = nullptr;
+        ASandboxController* Controller = nullptr;
+
+        FSandboxTestWorld()
+        {
+            World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("SandboxTestWorld"));
+            if (!World) { return; }
+            FWorldContext& Context = GEngine->CreateNewWorldContext(EWorldType::Game);
+            GameInstance = NewObject<UGameInstance>(GEngine);
+            GameInstance->AddToRoot();
+            Context.OwningGameInstance = GameInstance;
+            Context.SetCurrentWorld(World);
+            World->SetGameInstance(GameInstance);
+            World->SetGameMode(FURL());
+            GameMode = Cast<ASandboxGameMode>(World->GetAuthGameMode());
+            World->InitializeActorsForPlay(FURL());
+            World->BeginPlay();
+            if (!GameMode) { return; }
+            Controller = World->SpawnActor<ASandboxController>();
+            if (!Controller) { return; }
+            // No ULocalPlayer exists here, so mark the controller local or CharacterMovement ignores its input.
+            Controller->SetAsLocalPlayerController();
+            GameMode->RestartPlayer(Controller);
+        }
+
+        ~FSandboxTestWorld()
+        {
+            if (!World) { return; }
+            GEngine->DestroyWorldContext(World);
+            for (TActorIterator<AActor> It(World); It; ++It) { It->RouteEndPlay(EEndPlayReason::EndPlayInEditor); }
+            World->DestroyWorld(false);
+            if (GameInstance) { GameInstance->RemoveFromRoot(); }
+        }
+
+        bool IsReady() const { return World && GameMode && Controller && Controller->GetSquad().Num() > 0; }
+        void Tick(int32 Frames, float DeltaSeconds = 1.f / 60.f)
+        {
+            for (int32 Frame = 0; Frame < Frames; ++Frame)
+            {
+                World->Tick(LEVELTICK_All, DeltaSeconds);
+                // In this bare test world the engine scheduler never ticks the actors' components
+                // (measured: pending input is never consumed), so tick the movement explicitly.
+                for (ASandboxDummy* Dummy : Controller->GetSquad())
+                {
+                    Dummy->GetCharacterMovement()->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
+                }
+            }
+        }
+    };
+
+    FVector2D XY(const FVector& V) { return FVector2D(V.X, V.Y); }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSpawnTest, "SkirmishSandbox.Spawn.FourDummiesInsideArena",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxSpawnTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.Tick(30);
+
+    const auto& Squad = Sandbox.Controller->GetSquad();
+    TestEqual(TEXT("dummy count"), Squad.Num(), 4);
+    const float HalfArenaCm = ASandboxGameMode::ArenaSizeMeters * 100.f / 2.f;
+    for (const ASandboxDummy* Dummy : Squad)
+    {
+        const FVector Location = Dummy->GetActorLocation();
+        TestTrue(FString::Printf(TEXT("slot %d inside arena"), Dummy->GetSlot()),
+            FMath::Abs(Location.X) < HalfArenaCm && FMath::Abs(Location.Y) < HalfArenaCm);
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchTest, "SkirmishSandbox.Switch.SelectByIndexAndCycle",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxSwitchTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.Tick(5);
+
+    const auto& Squad = Sandbox.Controller->GetSquad();
+    for (int32 Slot : {1, 3, 2, 0})
+    {
+        Sandbox.Controller->SelectSlot(Slot);
+        TestEqual(FString::Printf(TEXT("active slot after SelectSlot(%d)"), Slot), Sandbox.Controller->GetActiveSlot(), Slot);
+        TestTrue(FString::Printf(TEXT("possessed pawn is slot %d"), Slot), Sandbox.Controller->GetPawn() == Squad[Slot]);
+    }
+    // Cycling from slot 0 visits 1, 2, 3 and wraps to 0.
+    for (int32 Expected : {1, 2, 3, 0})
+    {
+        Sandbox.Controller->SelectNext();
+        TestEqual(FString::Printf(TEXT("active slot after SelectNext toward %d"), Expected), Sandbox.Controller->GetActiveSlot(), Expected);
+        TestTrue(TEXT("possessed pawn follows the cycle"), Sandbox.Controller->GetPawn() == Squad[Expected]);
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxMoveTest, "SkirmishSandbox.Move.OnlyPossessedMoves",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxMoveTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.Tick(30);
+
+    const auto& Squad = Sandbox.Controller->GetSquad();
+    TArray<FVector2D> Start;
+    for (const ASandboxDummy* Dummy : Squad) { Start.Add(XY(Dummy->GetActorLocation())); }
+
+    APawn* Possessed = Sandbox.Controller->GetPawn();
+    for (int32 Frame = 0; Frame < 60; ++Frame)
+    {
+        Possessed->AddMovementInput(FVector::ForwardVector, 1.f);
+        Sandbox.Tick(1);
+    }
+
+    for (int32 Slot = 0; Slot < Squad.Num(); ++Slot)
+    {
+        const float Moved = FVector2D::Distance(Start[Slot], XY(Squad[Slot]->GetActorLocation()));
+        if (Squad[Slot] == Possessed) { TestTrue(TEXT("possessed dummy moved more than 10 cm"), Moved > 10.f); }
+        else { TestTrue(FString::Printf(TEXT("slot %d stayed put"), Slot), Moved < 0.1f); }
+    }
+    return true;
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

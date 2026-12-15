@@ -15,6 +15,8 @@ public:
     void SetSquad(const TArray<ASandboxDummy*>& InSquad);
     int32 GetActiveSlot() const { return ActiveSlot; }
     const TArray<TObjectPtr<ASandboxDummy>>& GetSquad() const { return Squad; }
+    void SelectSlot(int32 Slot);
+    void SelectNext();
 
 protected:
     virtual void SetupInputComponent() override;
@@ -32,6 +34,4 @@ private:
     void SelectSecond();
     void SelectThird();
     void SelectFourth();
-    void SelectNext();
-    void SelectSlot(int32 Slot);
 };

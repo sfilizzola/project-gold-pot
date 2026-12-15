@@ -1,0 +1,113 @@
+﻿{
+	"devices": [
+		{
+			"deviceName": "MACM-L17W1KPVTG",
+			"instance": "E7622453A04C851AAAED7594E15CBB41",
+			"instanceName": "MACM-L17W1KPVTG-40149",
+			"platform": "MacEditor",
+			"oSVersion": "macOS 27.2.1 26B131",
+			"model": "Default",
+			"gPU": "Apple M4 Pro",
+			"cPUModel": "Apple M4 Pro",
+			"rAMInGB": 48,
+			"renderMode": "SM6",
+			"rHI": "",
+			"appInstanceLog": ""
+		}
+	],
+	"reportCreatedOn": "2026.12.15-10.30.55",
+	"succeeded": 0,
+	"succeededWithWarnings": 0,
+	"failed": 3,
+	"notRun": 0,
+	"inProcess": 0,
+	"totalDuration": 0.023279916495084763,
+	"comparisonExported": false,
+	"comparisonExportDirectory": "",
+	"tests": [
+		{
+			"testDisplayName": "OnlyPossessedMoves",
+			"fullTestPath": "SkirmishSandbox.Move.OnlyPossessedMoves",
+			"tags": [],
+			"state": "Fail",
+			"deviceInstance": [
+				"E7622453A04C851AAAED7594E15CBB41"
+			],
+			"duration": 0.0071776658296585083,
+			"dateTime": "2026.12.15-10.30.55",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "Expected 'test world is ready' to be true.",
+						"context": "",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "Unknown",
+					"lineNumber": 0,
+					"timestamp": "2026.12.15-10.30.55"
+				}
+			],
+			"warnings": 0,
+			"errors": 1,
+			"artifacts": []
+		},
+		{
+			"testDisplayName": "FourDummiesInsideArena",
+			"fullTestPath": "SkirmishSandbox.Spawn.FourDummiesInsideArena",
+			"tags": [],
+			"state": "Fail",
+			"deviceInstance": [
+				"E7622453A04C851AAAED7594E15CBB41"
+			],
+			"duration": 0.0079346261918544769,
+			"dateTime": "2026.12.15-10.30.55",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "Expected 'test world is ready' to be true.",
+						"context": "",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "Unknown",
+					"lineNumber": 0,
+					"timestamp": "2026.12.15-10.30.55"
+				}
+			],
+			"warnings": 0,
+			"errors": 1,
+			"artifacts": []
+		},
+		{
+			"testDisplayName": "SelectByIndexAndCycle",
+			"fullTestPath": "SkirmishSandbox.Switch.SelectByIndexAndCycle",
+			"tags": [],
+			"state": "Fail",
+			"deviceInstance": [
+				"E7622453A04C851AAAED7594E15CBB41"
+			],
+			"duration": 0.0081676244735717773,
+			"dateTime": "2026.12.15-10.30.55",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "Expected 'test world is ready' to be true.",
+						"context": "",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "Unknown",
+					"lineNumber": 0,
+					"timestamp": "2026.12.15-10.30.55"
+				}
+			],
+			"warnings": 0,
+			"errors": 1,
+			"artifacts": []
+		}
+	]
+}
