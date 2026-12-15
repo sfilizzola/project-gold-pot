@@ -34,7 +34,7 @@ Added 2026-12-15 in worktree jump-crouch-orders: `scripts/ue build` BUILD PASS a
 | Manual play check | Not done by a person. Colors, the walk cycle, mouse look and real keyboard input have not been judged. |
 | Preview level | The .umap file exists in the workspace. Its appearance and contents have not been independently verified in this review. |
 | Preview script | Python syntax was checked. `scripts/ue py` shows headless Python runs in this project, but the preview script itself has not been executed. |
-| Live editor bridge | Code and handler self-tests are in place. Not yet verified against a real open editor. |
+| Live editor bridge | Verified 2026-12-15 against a real open editor (UE 5.9, pid from bridge.json): `live status` reachable; `live py` ran Python on the game thread and reported a raised exception with traceback and exit 1; wrong token and malformed requests were rejected; `live dump` returned an empty state outside Play and 4 dummies during Play (started via `LevelEditorSubsystem.editor_request_begin_play`); `live shot` failed outside Play ("no screenshot appeared", expected) and saved a correct screenshot during Play. `scripts/tests/selftest.sh` returned ALL PASS (live no-editor test skipped because an editor was open). |
 
 ## Observed during verification
 
