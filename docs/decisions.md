@@ -31,3 +31,7 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 - What are the match objectives and victory conditions?
 - What multiplayer modes and authority model should the game support?
 - When should hand-authored animations and an animation Blueprint replace the generated walk and idle sequences?
+
+## Follow mode (2026-12-15)
+
+F toggles a follow mode in the controller. The active dummy leads; the others walk to formation spots behind it using plain movement input from `ASandboxDummy::Tick`, with `bRunPhysicsWithNoController` so unpossessed dummies move. No AI controller or navmesh yet, so followers do not path around obstacles. The arena was enlarged from 20 m to 40 m for longer test walks.

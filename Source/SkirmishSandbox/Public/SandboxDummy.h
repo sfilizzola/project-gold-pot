@@ -19,6 +19,9 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void OnConstruction(const FTransform& Transform) override;
     void SetSlot(int32 InSlot);
+    // Makes this dummy walk after Target, holding Offset (cm, in Target's facing frame). Pass nullptr to stop.
+    void SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset = FVector2D::ZeroVector);
+    bool IsFollowing() const { return FollowTarget != nullptr; }
     int32 GetSlot() const { return Slot; }
 
 protected:
@@ -42,4 +45,8 @@ private:
     TObjectPtr<UAnimSequence> IdleAnim;
 
     bool bWalking = false;
+
+    UPROPERTY()
+    TObjectPtr<ASandboxDummy> FollowTarget;
+    FVector2D FollowOffset = FVector2D::ZeroVector;
 };

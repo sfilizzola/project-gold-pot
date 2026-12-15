@@ -25,11 +25,11 @@ ASandboxArena::ASandboxArena()
         Block->SetRelativeScale3D(Scale);
         Block->SetMobility(EComponentMobility::Movable);
     };
-    AddBlock(TEXT("Floor"), FVector(0, 0, -50), FVector(20, 20, 1));
-    AddBlock(TEXT("WallNorth"), FVector(0, 1000, 75), FVector(20, 0.5, 1.5));
-    AddBlock(TEXT("WallSouth"), FVector(0, -1000, 75), FVector(20, 0.5, 1.5));
-    AddBlock(TEXT("WallEast"), FVector(1000, 0, 75), FVector(0.5, 20, 1.5));
-    AddBlock(TEXT("WallWest"), FVector(-1000, 0, 75), FVector(0.5, 20, 1.5));
+    AddBlock(TEXT("Floor"), FVector(0, 0, -50), FVector(40, 40, 1));
+    AddBlock(TEXT("WallNorth"), FVector(0, 2000, 75), FVector(40, 0.5, 1.5));
+    AddBlock(TEXT("WallSouth"), FVector(0, -2000, 75), FVector(40, 0.5, 1.5));
+    AddBlock(TEXT("WallEast"), FVector(2000, 0, 75), FVector(0.5, 40, 1.5));
+    AddBlock(TEXT("WallWest"), FVector(-2000, 0, 75), FVector(0.5, 40, 1.5));
 
     UDirectionalLightComponent* Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
     Sun->SetupAttachment(Root);

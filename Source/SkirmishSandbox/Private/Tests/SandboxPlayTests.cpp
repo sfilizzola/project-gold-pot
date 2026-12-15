@@ -66,6 +66,7 @@ namespace
                 // (measured: pending input is never consumed), so tick the movement explicitly.
                 for (ASandboxDummy* Dummy : Controller->GetSquad())
                 {
+                    if (Dummy->IsFollowing()) { Dummy->Tick(DeltaSeconds); }   // queues the follow input
                     Dummy->GetCharacterMovement()->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
                 }
             }
@@ -145,6 +146,41 @@ bool FSandboxMoveTest::RunTest(const FString&)
         if (Squad[Slot] == Possessed) { TestTrue(TEXT("possessed dummy moved more than 10 cm"), Moved > 10.f); }
         else { TestTrue(FString::Printf(TEXT("slot %d stayed put"), Slot), Moved < 0.1f); }
     }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxFollowTest, "SkirmishSandbox.Follow.FollowersTrackTheActiveDummy",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxFollowTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.Tick(30);
+    const auto& Squad = Sandbox.Controller->GetSquad();
+    APawn* Leader = Sandbox.Controller->GetPawn();
+
+    // Followers need the leader to be moving away from them, so walk it along -X for two seconds.
+    Sandbox.Controller->ToggleFollow();
+    TestTrue(TEXT("follow is on"), Sandbox.Controller->IsFollowing());
+    TArray<float> StartDistance;
+    for (const ASandboxDummy* Dummy : Squad) { StartDistance.Add(FVector2D::Distance(XY(Dummy->GetActorLocation()), XY(Leader->GetActorLocation()))); }
+    for (int32 Frame = 0; Frame < 120; ++Frame)
+    {
+        Leader->AddMovementInput(-FVector::ForwardVector, 1.f);
+        Sandbox.Tick(1);
+    }
+    // Let the followers catch up once the leader stops.
+    Sandbox.Tick(240);
+    for (int32 Slot = 0; Slot < Squad.Num(); ++Slot)
+    {
+        if (Squad[Slot] == Leader) { continue; }
+        const float Now = FVector2D::Distance(XY(Squad[Slot]->GetActorLocation()), XY(Leader->GetActorLocation()));
+        TestTrue(FString::Printf(TEXT("slot %d is following"), Slot), Squad[Slot]->IsFollowing());
+        TestTrue(FString::Printf(TEXT("slot %d ended within 450 cm of the leader (was %.0f, now %.0f)"), Slot, StartDistance[Slot], Now), Now < 450.f);
+    }
+
+    Sandbox.Controller->ToggleFollow();
+    for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("nobody follows after toggling off"), Dummy->IsFollowing()); }
     return true;
 }
 

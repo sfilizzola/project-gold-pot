@@ -17,6 +17,8 @@ ASandboxDummy::ASandboxDummy()
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
     GetCharacterMovement()->MaxWalkSpeed = 450.f;
+    // Dummies the player is not possessing still need to fall, settle and walk (follow mode).
+    GetCharacterMovement()->bRunPhysicsWithNoController = true;
 
     // The Stickman is about 180 cm tall, stands on Z = 0 and faces +Y, so it is turned to face the actor's +X.
     static ConstructorHelpers::FObjectFinder<USkeletalMesh> Stickman(TEXT(
@@ -62,8 +64,28 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         bWalking = bShouldWalk;
         if (UAnimSequence* Next = bWalking ? WalkAnim.Get() : IdleAnim.Get()) { Body->PlayAnimation(Next, true); }
     }
+    if (FollowTarget)
+    {
+        // Walk to a spot beside and behind the leader; slow down as the spot gets close.
+        const FVector Spot = FollowTarget->GetActorLocation()
+            + FRotator(0.f, FollowTarget->GetActorRotation().Yaw, 0.f).RotateVector(FVector(FollowOffset.X, FollowOffset.Y, 0.f));
+        const FVector ToSpot = FVector(Spot.X - GetActorLocation().X, Spot.Y - GetActorLocation().Y, 0.f);
+        const float Distance = ToSpot.Size();
+        if (Distance > 40.f)
+        {
+            AddMovementInput(ToSpot / Distance, FMath::Clamp(Distance / 200.f, 0.25f, 1.f));
+        }
+    }
     // The walk cycle is one stride per second at full speed.
     if (bWalking) { Body->SetPlayRate(FMath::Clamp(Speed / 450.f, 0.3f, 1.5f)); }
+}
+
+void ASandboxDummy::SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset)
+{
+    FollowTarget = Target == this ? nullptr : Target;
+    FollowOffset = Offset;
+    // Followers are a little faster than the leader so they can catch up.
+    GetCharacterMovement()->MaxWalkSpeed = FollowTarget ? 520.f : 450.f;
 }
 
 void ASandboxDummy::OnConstruction(const FTransform& Transform)

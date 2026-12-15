@@ -53,6 +53,8 @@ void SandboxDebug::DumpState(UWorld* World)
     const ASandboxController* Controller = Cast<ASandboxController>(World->GetFirstPlayerController());
     Root->SetNumberField(TEXT("activeSlot"), Controller ? Controller->GetActiveSlot() : -1);
 
+    Root->SetBoolField(TEXT("following"), Controller && Controller->IsFollowing());
+
     TSharedRef<FJsonObject> Arena = MakeShared<FJsonObject>();
     Arena->SetArrayField(TEXT("sizeMeters"), {
         MakeShared<FJsonValueNumber>(ASandboxGameMode::ArenaSizeMeters),

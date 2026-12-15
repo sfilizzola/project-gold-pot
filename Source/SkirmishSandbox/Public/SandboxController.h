@@ -17,6 +17,8 @@ public:
     const TArray<TObjectPtr<ASandboxDummy>>& GetSquad() const { return Squad; }
     void SelectSlot(int32 Slot);
     void SelectNext();
+    void ToggleFollow();
+    bool IsFollowing() const { return bFollowing; }
 
 protected:
     virtual void SetupInputComponent() override;
@@ -25,6 +27,8 @@ private:
     UPROPERTY()
     TArray<TObjectPtr<ASandboxDummy>> Squad;
     int32 ActiveSlot = INDEX_NONE;
+    bool bFollowing = false;
+    void UpdateFollow();
 
     void MoveForward(float Value);
     void MoveRight(float Value);

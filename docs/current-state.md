@@ -9,8 +9,8 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 ## Implemented in source
 
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.
-- The runtime game mode creates a 20 × 20 meter enclosed arena and spawns four dummies.
-- The controller supports WASD movement, mouse look, direct selection with 1–4 and cycling with Tab.
+- The runtime game mode creates a 40 × 40 meter enclosed arena (enlarged from 20 × 20 for longer walks; the placed SandboxArena actor in the map picks the size up from the class) and spawns four dummies.
+- The controller supports WASD movement, mouse look, direct selection with 1–4 and cycling with Tab. F toggles follow mode: the other three dummies walk after the active one and hold spots behind it (the HUD shows F: follow ON/OFF); switching the active dummy re-targets them.
 - Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed.
 - The HUD shows the active slot and input hints.
 - The default and editor startup map is Content/Maps/SandboxArena.umap. It holds a placed SandboxArena actor (floor, walls, sun, sky light) and four SandboxDummy actors with Slot 0–3, all visible in the editor viewport. Play uses the placed actors; if a level has none, the game mode spawns them as before.
@@ -23,7 +23,7 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 | --- | --- |
 | Editor target build | `scripts/ue build` returned `BUILD PASS` (0 errors, 0 warnings) with the current source, Xcode 27.3, UE 5.9. |
 | Game launch and spawn | `scripts/ue run` returned `RUN PASS`: 4 dummies spawned inside the arena and slot 0 was possessed. |
-| Automated play checks | `scripts/ue test` returned `TESTS PASS: 3 passed` (spawn inside arena, switching by index and Tab-cycle, only the possessed dummy moves). The tests tick the movement components explicitly, because the bare test world did not run the engine's actor ticks. They verify the movement setup, not the engine scheduler. |
+| Automated play checks | `scripts/ue test` returned `TESTS PASS: 4 passed` (spawn inside arena, switching by index and Tab-cycle, only the possessed dummy moves, followers end within 450 cm of the leader and stop after toggling off). A `-SandboxAutoWalk -SandboxFollow` screenshot shows the three followers walking beside the leader with HUD "F: follow ON". The F key itself was not pressed by a person. The tests tick the movement components explicitly, because the bare test world did not run the engine's actor ticks. They verify the movement setup, not the engine scheduler. |
 | Screenshot | `scripts/ue shot` captured the running game: HUD reads "Sandbox \| Active dummy 1 / 4" and a dummy stands on the checkered floor. |
 | Stickman walk cycle | Verified 2026-12-15 with `-SandboxAutoWalk` screenshots (side-on, mid-walk): legs stride with the knee flexing, arms hang and swing against the legs, the idle pose has arms down. Foot and hand shape, stride length and speed match have not been tuned. A person has not judged it. |
 | Manual play check | Not done by a person. Colors, the walk cycle, mouse look and real keyboard input have not been judged. |

@@ -15,6 +15,7 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAction(TEXT("Select3"), IE_Pressed, this, &ASandboxController::SelectThird);
     InputComponent->BindAction(TEXT("Select4"), IE_Pressed, this, &ASandboxController::SelectFourth);
     InputComponent->BindAction(TEXT("SelectNext"), IE_Pressed, this, &ASandboxController::SelectNext);
+    InputComponent->BindAction(TEXT("ToggleFollow"), IE_Pressed, this, &ASandboxController::ToggleFollow);
 }
 
 void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
@@ -31,6 +32,7 @@ void ASandboxController::SelectSlot(int32 Slot)
     Possess(Squad[Slot]);
     ActiveSlot = Slot;
     SetControlRotation(ViewRotation);
+    UpdateFollow();
 }
 
 void ASandboxController::MoveForward(float Value)
@@ -58,3 +60,30 @@ void ASandboxController::SelectSecond() { SelectSlot(1); }
 void ASandboxController::SelectThird() { SelectSlot(2); }
 void ASandboxController::SelectFourth() { SelectSlot(3); }
 void ASandboxController::SelectNext() { if (Squad.Num() > 0) { SelectSlot((ActiveSlot + 1) % Squad.Num()); } }
+
+void ASandboxController::ToggleFollow()
+{
+    bFollowing = !bFollowing;
+    UpdateFollow();
+}
+
+// The active dummy leads. While following, the others hold formation spots behind it.
+void ASandboxController::UpdateFollow()
+{
+    static const FVector2D Spots[] = { FVector2D(-180, -130), FVector2D(-180, 130), FVector2D(-360, 0) };
+    ASandboxDummy* Leader = Squad.IsValidIndex(ActiveSlot) ? Squad[ActiveSlot].Get() : nullptr;
+    int32 Rank = 0;
+    for (ASandboxDummy* Dummy : Squad)
+    {
+        if (!IsValid(Dummy)) { continue; }
+        if (bFollowing && Leader && Dummy != Leader)
+        {
+            Dummy->SetFollowTarget(Leader, Spots[Rank % UE_ARRAY_COUNT(Spots)]);
+            ++Rank;
+        }
+        else
+        {
+            Dummy->SetFollowTarget(nullptr);
+        }
+    }
+}

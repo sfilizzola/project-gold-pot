@@ -40,6 +40,11 @@ void ASandboxGameMode::BeginPlay()
             APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
             if (Player && Player->GetPawn() && GetWorld()->GetTimeSeconds() > 1.f)
             {
+                if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFollow")))
+                {
+                    ASandboxController* Sandbox = Cast<ASandboxController>(Player);
+                    if (Sandbox && !Sandbox->IsFollowing() && !bFollowRequested) { bFollowRequested = true; Sandbox->ToggleFollow(); }
+                }
                 Player->SetControlRotation(FRotator(-5.f, 90.f, 0.f));
                 Player->GetPawn()->AddMovementInput(-FVector::XAxisVector, 1.f);
             }
