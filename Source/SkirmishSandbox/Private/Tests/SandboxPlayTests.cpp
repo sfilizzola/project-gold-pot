@@ -364,7 +364,10 @@ bool FSandboxBuilderFlowTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxController* Controller = Sandbox.Controller;
 
+    // The test world spawned four default Mediums, and the builder reopens with the current team so it can be edited.
     Controller->EnterTeamBuilder();
+    TestEqual(TEXT("the builder reopens with the current team"), Controller->GetTeam().Num(), 4);
+    Controller->SetTeam(FSkirmishTeam());   // start this test from an empty team
     TestTrue(TEXT("builder is open"), Controller->IsInTeamBuilder());
     TestEqual(TEXT("no squad while building"), Controller->GetSquad().Num(), 0);
     TestTrue(TEXT("nobody is possessed"), Controller->GetPawn() == nullptr);
