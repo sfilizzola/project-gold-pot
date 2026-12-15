@@ -53,7 +53,13 @@ def create_preview():
         unreal.Rotator(pitch=-55, yaw=-35, roll=0)
     )
     sky = actors.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 1300))
+    atmosphere = actors.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0))
+    if atmosphere:
+        atmosphere.set_actor_label("Preview Sky Atmosphere")
     if sun:
+        sun.get_component_by_class(unreal.DirectionalLightComponent).set_editor_property(
+            "atmosphere_sun_light", True
+        )
         sun.set_actor_label("Preview Sun")
     if sky:
         sky.set_actor_label("Preview Sky")

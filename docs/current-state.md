@@ -56,3 +56,5 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 - The project is a Git repository. Git attributes for Unreal asset LFS are present. Config/DefaultEngine.ini carries an uncommitted local Android File Server section with a security token; keep it out of commits.
 - Binaries, Intermediate, Saved and DerivedDataCache are generated locally and ignored.
+
+- Sky: `ASandboxArena` now has a SkyAtmosphere component and flags its Sun as the atmosphere sun light, so the real-time-captured SkyLight has a sky source (fixes the "skylight requires a skyatmosphere, volumetric cloud or isSky mesh" editor warning). Build passes; the warning was not observed in the editor.

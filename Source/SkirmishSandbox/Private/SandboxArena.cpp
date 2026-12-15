@@ -1,6 +1,7 @@
 #include "SandboxArena.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -37,6 +38,11 @@ ASandboxArena::ASandboxArena()
     Sun->SetRelativeRotation(FRotator(-55, -35, 0));
     Sun->SetMobility(EComponentMobility::Movable);
     Sun->SetIntensity(5.f);
+    Sun->SetAtmosphereSunLight(true);
+
+    // Sky source for the real-time-captured SkyLight below.
+    USkyAtmosphereComponent* Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
+    Atmosphere->SetupAttachment(Root);
 
     USkyLightComponent* Sky = CreateDefaultSubobject<USkyLightComponent>(TEXT("Sky"));
     Sky->SetupAttachment(Root);
