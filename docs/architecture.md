@@ -2,13 +2,13 @@
 
 ## Current prototype
 
-Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive meshes and creates its arena at runtime. The dummies are articulated figures assembled from shapes in C++. Their joints animate from movement speed. No authored character assets are required. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
+Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive meshes and creates its arena at runtime. The dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, with a procedural bob and lean driven by movement speed. The pack has no animation assets. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
 
 | Class | Responsibility |
 | --- | --- |
 | ASandboxGameMode | Creates the arena and spawns four dummies for the local player. |
 | ASandboxController | Handles input, camera rotation and possession of the selected dummy. |
-| ASandboxDummy | Character movement, collision, articulated dummy visuals and follow camera. |
+| ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
 | ASandboxHUD | Displays the active slot and input hints. |
 
 Non-shipping debug support lives in SandboxDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags handled by ASandboxGameMode. Automation tests are under Source/SkirmishSandbox/Private/Tests. See [development workflow](development-workflow.md#agent-verification-tools).

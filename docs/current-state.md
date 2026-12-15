@@ -11,7 +11,7 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.
 - The runtime game mode creates a 20 × 20 meter enclosed arena and spawns four dummies.
 - The controller supports WASD movement, mouse look, direct selection with 1–4 and cycling with Tab.
-- Each dummy is assembled from engine shapes with articulated limbs. A procedural walk cycle responds to movement speed.
+- Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so movement shows as a procedural bob, lean and sway of the whole mesh; limbs do not swing yet. Verified 2026-12-15: `scripts/ue build` PASS, `scripts/ue test` 3 passed, and a game screenshot shows the Stickman on the floor. Which way the mesh faces is not verified.
 - The HUD shows the active slot and input hints.
 - The default and editor startup map is Content/Maps/SandboxArena.umap. It holds a placed SandboxArena actor (floor, walls, sun, sky light) and four SandboxDummy actors with Slot 0–3, all visible in the editor viewport. Play uses the placed actors; if a level has none, the game mode spawns them as before.
 - An older editor preview level exists at Content/Maps/SandboxPreview.umap.

@@ -10,7 +10,7 @@ Target PC initially. Keep future consoles in mind while deferring platform-speci
 
 ## C++ foundation with room for Blueprints
 
-Use a native C++ runtime module for the prototype's movement, possession and game rules. Introduce Blueprints when visual tuning or authored presentation becomes useful. The present figures use engine primitives and procedural joint movement.
+Use a native C++ runtime module for the prototype's movement, possession and game rules. Introduce Blueprints when visual tuning or authored presentation becomes useful. The figures now use the Fab Stickman skeletal mesh (replacing the engine-shape figures) with a procedural whole-body bob, because the pack ships no animations.
 
 ## Shared agent context
 
@@ -30,4 +30,4 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 - How should points, unit roles and squad composition work?
 - What are the match objectives and victory conditions?
 - What multiplayer modes and authority model should the game support?
-- When should authored skeletal meshes and animation assets replace the procedural figures?
+- When should authored animation assets (walk and idle) replace the procedural bob? The skeletal mesh itself is in place.
