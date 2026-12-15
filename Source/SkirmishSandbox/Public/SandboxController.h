@@ -31,13 +31,15 @@ public:
     // F toggles Follow for the command group: all following becomes Idle, otherwise all become Follow.
     void ToggleFollow();
     bool IsFollowing() const;
-    // Sets the stance of every dummy in the command group except the one the player controls.
+    // Sets the stance of the Shift-selected groups, or of the controlled group when none are selected. A stance stays
+    // until another order replaces it, whether or not the player is controlling that group.
     void SetStance(EDummyStance NewStance);
     void SetStanceIdle() { SetStance(EDummyStance::Idle); }
     void SetStanceDefend() { SetStance(EDummyStance::Defend); }
     void SetStanceAttack() { SetStance(EDummyStance::Attack); }
     // The command group is the set of groups that orders reach. Shift + 1-8 toggles a group. It starts empty (orders
     // reach nobody until groups are selected) and is cleared whenever the player switches group.
+    bool IsCommandTarget(int32 Group) const;
     bool IsInCommandGroup(int32 Group) const { return Group >= 0 && Group < 32 && (CommandMask & (1u << Group)) != 0; }
     void ToggleCommandGroup(int32 Group);
     // Selects every group except the controlled one (used by launch flags and tests).

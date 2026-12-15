@@ -42,7 +42,7 @@ Chosen after a HUD/controls discussion; all implemented in source.
 
 - Jump is Space (gamepad A); crouch is hold Left Ctrl (gamepad B). The Stickman has no crouch animation, so crouching shrinks the capsule (96 to 60 cm half height) and squashes the mesh to 65% height. Replace with a real animation later.
 - Dummies the player is not controlling have one of four stances: Idle, Defend (holds position, crouched), Attack, Follow. Hotkeys Z, X, C and F (F toggles Follow). Attack has no behaviour beyond standing yet because no enemies exist; the stance and HUD are in place for when they do.
-- Orders reach the "command group", revised 2026-12-15: it starts empty and Shift + 1-8 adds or removes a group, so Z/X/C/F/G reach only the selected groups (never the controlled one). Choosing a group with a plain number key or Tab clears the selection. Before this, it defaulted to everyone and Shift removed a group, which made Shift-selecting do the opposite of what players expect.
+- Orders reach the "command group", revised 2026-12-15: it starts empty and Shift + 1-8 adds or removes a group, so F/G reach only the selected groups (never the controlled one), and Z/X/C reach the selected groups or, with none selected, the controlled group. Choosing a group with a plain number key or Tab clears the selection. Before this, it defaulted to everyone and Shift removed a group, which made Shift-selecting do the opposite of what players expect.
 - G sends the command group to the point under the crosshair (floor only, normal.Z >= 0.7), spread on a 120 cm ring. A move order overrides the stance until arrival, then the stance resumes. A new stance order cancels a walk in progress. Dummies walk straight toward the goal; there is no navmesh, so they do not path around obstacles.
 - Taking control of a dummy pauses its stance; it keeps the stance and resumes it when released. The Follow stance replaced the old separate follow flag.
 - HUD: squad strip bottom-left (colour, slot, stance, YOU, "not commanded"), stance tag over each AI dummy, flags with lines for move goals, a crosshair and key hints.
@@ -90,3 +90,8 @@ The camera orbits the centre of the controlled group, not the anchor, and its di
 ## Group cohesion (2026-12-15)
 
 A group moves as one body: every member's walk speed is capped at the slowest member's (`SetGroupSpeedCap`, refreshed every controller tick so a lost member updates it). Followers steer by the anchor's velocity plus a correction toward their formation spot, so they match its pace with no steady-state lag, and get a 30% catch-up boost when more than 1.2 m off the spot. Previously members followed at their own speed with distance-proportional input, so they trailed about 2 m behind and faster ones outran slower ones.
+
+
+## Stances persist (2026-12-15)
+
+A stance is set by an order and stays until another order replaces it, whether or not the player is controlling that group. Taking control of a group no longer resets it to Idle; it only cancels a move order in progress. With no groups Shift-selected, the stance keys act on the group the player controls (so "control unit 2, press Attack, switch to unit 5" leaves unit 2 attacking); with a selection they act on the selected groups only. Follow and move orders still need other groups selected. A Defend group the player is walking keeps its members standing, so the group keeps pace, and they crouch again when released. The HUD card of the controlled group shows its stance.

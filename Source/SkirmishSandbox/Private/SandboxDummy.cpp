@@ -258,6 +258,8 @@ void ASandboxDummy::SetStance(EDummyStance NewStance)
 void ASandboxDummy::RefreshPosture()
 {
     if (IsPlayerControlled()) { return; }
+    // Members of the group the player is walking stay on their feet so the group keeps pace; they crouch again on release.
+    if (FollowTarget && FollowTarget->IsPlayerControlled()) { UnCrouch(); return; }
     if (Stance == EDummyStance::Defend) { Crouch(); } else { UnCrouch(); }
 }
 

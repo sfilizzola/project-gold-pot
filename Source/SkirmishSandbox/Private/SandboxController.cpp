@@ -113,12 +113,8 @@ void ASandboxController::PossessSlot(int32 Slot)
     Possess(Squad[Slot]);
     ActiveSlot = Slot;
     SetControlRotation(ViewRotation);
-    // The group the player takes over stops following orders: it moves with the player now.
-    for (ASandboxDummy* Member : GetGroupMembers(GetActiveGroup()))
-    {
-        Member->ClearMoveOrder();
-        Member->SetStance(EDummyStance::Idle);
-    }
+    // The group the player takes over stops walking to a move order: it moves with the player now. Its stance is kept.
+    for (ASandboxDummy* Member : GetGroupMembers(GetActiveGroup())) { Member->ClearMoveOrder(); }
     UpdateFollow();
     RefreshPostures();
 }
@@ -215,11 +211,18 @@ void ASandboxController::SelectAllForCommand()
 }
 void ASandboxController::SelectNext() { if (GroupIds.Num() > 0) { SelectGroup((GetActiveGroup() + 1) % GroupIds.Num()); } }
 
+// Who an order reaches: the Shift-selected groups, or just the group you control when none are selected.
+bool ASandboxController::IsCommandTarget(int32 Group) const
+{
+    if (Group < 0) { return false; }
+    return CommandMask == 0 ? Group == GetActiveGroup() : IsInCommandGroup(Group);
+}
+
 void ASandboxController::SetStance(EDummyStance NewStance)
 {
     for (ASandboxDummy* Dummy : Squad)
     {
-        if (IsValid(Dummy) && !IsInActiveGroup(Dummy) && IsInCommandGroup(GroupIndexOf(Dummy)))
+        if (IsValid(Dummy) && IsCommandTarget(GroupIndexOf(Dummy)))
         {
             Dummy->ClearMoveOrder();   // a new stance order cancels any walk in progress
             Dummy->SetStance(NewStance);
@@ -247,6 +250,7 @@ void ASandboxController::ToggleFollow()
         bAny = true;
         bAllFollow &= Dummy->GetStance() == EDummyStance::Follow;
     }
+    if (!bAny) { return; }   // following needs other groups selected: the group you control is the one they follow
     SetStance(bAny && bAllFollow ? EDummyStance::Idle : EDummyStance::Follow);
 }
 

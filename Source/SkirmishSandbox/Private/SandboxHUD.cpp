@@ -62,14 +62,18 @@ void ASandboxHUD::DrawSquadStrip(const ASandboxController& Controller)
             DrawText(StanceText, StanceTint, X + 70.f, Top + 8.f, GEngine->GetMediumFont());
             DrawText(FString::Printf(TEXT("HP %d  Spd %.1f"), TotalHp, Anchor->GetStats().GetSpeedMetersPerSecond()),
                 FLinearColor(1.f, 1.f, 1.f, 0.8f), X + 70.f, Top + 28.f, GEngine->GetSmallFont());
-            if (!bActive && Controller.IsInCommandGroup(Group))
+            if (bActive)
+            {
+                DrawText(ASandboxDummy::StanceName(Anchor->GetStance()), StanceColor(Anchor->GetStance()), X + 10.f, Top + 46.f, GEngine->GetSmallFont());
+            }
+            else if (Controller.IsInCommandGroup(Group))
             {
                 DrawText(TEXT("SELECTED"), FLinearColor(1.f, .9f, .3f), X + 10.f, Top + 46.f, GEngine->GetSmallFont());
             }
         }
         else
         {
-            const FString Letter = bActive ? FString(TEXT("*")) : StanceText.Left(1);
+            const FString Letter = FString(ASandboxDummy::StanceName(Anchor->GetStance())).Left(1);
             DrawText(Letter, StanceTint, X + 26.f, Top + 24.f, GEngine->GetMediumFont());
             if (!bActive && Controller.IsInCommandGroup(Group))
             {

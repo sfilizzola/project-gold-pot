@@ -234,9 +234,24 @@ bool FSandboxStanceTest::RunTest(const FString&)
     Sandbox.Tick(30);
     const auto& Squad = Sandbox.Controller->GetSquad();
 
-    // With nothing selected for command, a stance key reaches nobody.
+    // With nothing selected, a stance key acts on the controlled group only, and the stance stays when control moves on.
+    Sandbox.Controller->SetStanceAttack();
+    TestEqual(TEXT("the controlled unit took Attack"), Squad[0]->GetStance(), EDummyStance::Attack);
+    for (int32 Slot = 1; Slot < Squad.Num(); ++Slot) { TestEqual(TEXT("others untouched"), Squad[Slot]->GetStance(), EDummyStance::Idle); }
+    Sandbox.Controller->SelectSlot(1);
+    Sandbox.Tick(10);
+    TestEqual(TEXT("unit 1 keeps Attack after leaving it"), Squad[0]->GetStance(), EDummyStance::Attack);
     Sandbox.Controller->SetStanceDefend();
-    for (const ASandboxDummy* Dummy : Squad) { TestEqual(TEXT("no selection: no stance change"), Dummy->GetStance(), EDummyStance::Idle); }
+    Sandbox.Controller->SelectSlot(0);
+    Sandbox.Tick(10);
+    TestEqual(TEXT("unit 1 still attacks when taken over again"), Squad[0]->GetStance(), EDummyStance::Attack);
+    TestEqual(TEXT("unit 2 still defends after being released"), Squad[1]->GetStance(), EDummyStance::Defend);
+    TestTrue(TEXT("a released defender crouches"), Squad[1]->bIsCrouched);
+    Sandbox.Controller->SetStanceIdle();   // back to a clean slate for the group-order checks below
+    Sandbox.Controller->SelectSlot(1);
+    Sandbox.Controller->SetStanceIdle();
+    Sandbox.Controller->SelectSlot(0);
+    Sandbox.Tick(10);   // let the un-crouch finish before the next order
 
     Sandbox.Controller->SelectAllForCommand();
     Sandbox.Controller->SetStanceDefend();
