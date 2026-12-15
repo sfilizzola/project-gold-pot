@@ -19,7 +19,11 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 - An older editor preview level exists at Content/Maps/SandboxPreview.umap.
 - scripts/create_sandbox_preview.py can create the preview through Unreal's Python plugin when the level does not already exist. It does not overwrite an existing level.
 
+- Team creation rules (C++, no UI, not used by the sandbox yet): sizes S/M/L with fixed stats, a 1,200-point budget, derived per-size maximums, and `FSkirmishTeam` to add, remove, count and validate. Presets are editable in Project Settings > Game > Skirmish Team Rules (Config/DefaultGame.ini). See game-design.md and architecture.md.
+
 ## Verification
+
+Added 2026-12-15 in worktree team-creation: `scripts/ue build` BUILD PASS (0 errors, 0 warnings) and `scripts/ue test` TESTS PASS: 13 passed (6 new `SkirmishSandbox.Team.*`: costs and derived maximums, single-size teams filling the budget, mixed teams including 4S+4M+3L and 12S+4M+1L, rejection over budget, removal, validation). A headless `scripts/ue py` read the settings default object and printed budget 1200 and HP/cost/speed for the three sizes (12/50/600, 27/100/450, 54/200/300); that script's exit still reported PY FAIL because the Stickman mesh is an unfetched Git LFS pointer in the worktree (SandboxDummy CDO load errors), unrelated to this change. Not observed: the Project Settings page in the editor UI, and a save of edited values to DefaultGame.ini. The stat values are untested design guesses.
 
 Added 2026-12-15 in worktree jump-crouch-orders: `scripts/ue build` BUILD PASS and `scripts/ue test` TESTS PASS: 7 passed (new: Move.JumpAndCrouch, Stance.GroupOrdersAndPosture, Orders.MoveToPoint). A `scripts/ue shot` shows the new squad strip and hint lines. Not observed: a person pressing Space, Ctrl, Z/X/C, Shift+number or G; the camera-aim trace in `OrderMoveToAim` and the move-order flags in the HUD (tests call `OrderMoveTo` with a fixed point); the look of the squashed crouch.
 
