@@ -27,6 +27,11 @@ public:
     // The command group is the set of dummies that stance orders reach. Shift + 1-4 toggles a slot. It starts as everyone.
     bool IsInCommandGroup(int32 Slot) const { return (CommandMask & (1 << Slot)) != 0; }
     void ToggleCommandGroup(int32 Slot);
+    // Sends the command group (minus the controlled dummy) to a point, spread in a small ring so they do not stack.
+    // Returns how many dummies got the order.
+    int32 OrderMoveTo(const FVector& Goal);
+    // Traces from the camera through the crosshair to the floor and orders a move there. False if the aim hits no floor.
+    bool OrderMoveToAim();
     void StartJump();
     void StopJump();
     void StartCrouch();
@@ -43,6 +48,7 @@ private:
     void UpdateFollow();
     void RefreshPostures();
     void NumberKey(int32 Slot);
+    void MoveOrderPressed();
 
     void MoveForward(float Value);
     void MoveRight(float Value);

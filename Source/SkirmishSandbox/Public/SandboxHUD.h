@@ -15,5 +15,7 @@ public:
 private:
     void DrawSquadStrip(const class ASandboxController& Controller);
     void DrawOverheadLabels(const ASandboxController& Controller);
+    void DrawMoveMarkers(const ASandboxController& Controller);
+    void DrawCrosshair();
     void DrawHints();
 };

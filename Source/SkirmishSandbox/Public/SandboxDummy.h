@@ -41,6 +41,11 @@ public:
     static const TCHAR* StanceName(EDummyStance InStance);
     // Crouches a Defend dummy and stands the rest up. Does nothing while the player controls this dummy.
     void RefreshPosture();
+    // A move order beats the stance until the dummy arrives (or the order is cleared). Goal is a world location; Z is ignored.
+    void SetMoveOrder(const FVector& Goal);
+    void ClearMoveOrder();
+    bool HasMoveOrder() const { return bHasMoveOrder; }
+    const FVector& GetMoveGoal() const { return MoveGoal; }
 
 protected:
     UPROPERTY(VisibleAnywhere)
@@ -64,6 +69,8 @@ private:
 
     bool bWalking = false;
     EDummyStance Stance = EDummyStance::Idle;
+    bool bHasMoveOrder = false;
+    FVector MoveGoal = FVector::ZeroVector;
 
     UPROPERTY()
     TObjectPtr<ASandboxDummy> FollowTarget;

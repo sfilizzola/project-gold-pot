@@ -67,7 +67,7 @@ namespace
                 // (measured: pending input is never consumed), so tick the movement explicitly.
                 for (ASandboxDummy* Dummy : Controller->GetSquad())
                 {
-                    if (Dummy->IsFollowing()) { Dummy->Tick(DeltaSeconds); }   // queues the follow input
+                    if (Dummy->IsFollowing() || Dummy->HasMoveOrder()) { Dummy->Tick(DeltaSeconds); }   // queues the follow input
                     Dummy->GetCharacterMovement()->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
                 }
             }
@@ -261,6 +261,40 @@ bool FSandboxStanceTest::RunTest(const FString&)
     TestTrue(TEXT("follow turns on for the group"), Sandbox.Controller->IsFollowing());
     Sandbox.Controller->ToggleFollow();
     TestFalse(TEXT("follow turns off again"), Sandbox.Controller->IsFollowing());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxMoveOrderTest, "SkirmishSandbox.Orders.MoveToPoint",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxMoveOrderTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.Tick(30);
+    const auto& Squad = Sandbox.Controller->GetSquad();
+    const ASandboxDummy* Active = Cast<ASandboxDummy>(Sandbox.Controller->GetPawn());
+    const FVector ActiveStart = Active->GetActorLocation();
+
+    Sandbox.Controller->SetStanceDefend();   // defenders crouch; a move order must stand them up
+    Sandbox.Tick(10);
+    const FVector Goal(-800.f, 0.f, 0.f);
+    TestEqual(TEXT("three dummies got the order"), Sandbox.Controller->OrderMoveTo(Goal), 3);
+    for (const ASandboxDummy* Dummy : Squad) { TestEqual(TEXT("only the three AI dummies have orders"), Dummy->HasMoveOrder(), Dummy != Active); }
+    Sandbox.Tick(480);   // 8 s at 450 cm/s covers any spawn point in the arena
+    for (const ASandboxDummy* Dummy : Squad)
+    {
+        if (Dummy == Active) { continue; }
+        const float Left = FVector2D::Distance(XY(Dummy->GetActorLocation()), XY(Goal));
+        TestFalse(FString::Printf(TEXT("slot %d finished its order"), Dummy->GetSlot()), Dummy->HasMoveOrder());
+        TestTrue(FString::Printf(TEXT("slot %d is within 200 cm of the goal (%.0f)"), Dummy->GetSlot(), Left), Left < 200.f);
+        TestTrue(FString::Printf(TEXT("slot %d crouches again after arriving (Defend)"), Dummy->GetSlot()), Dummy->bIsCrouched);
+    }
+    TestTrue(TEXT("the controlled dummy did not move"), FVector::Dist2D(ActiveStart, Active->GetActorLocation()) < 1.f);
+
+    // A stance order cancels a walk in progress.
+    Sandbox.Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f));
+    Sandbox.Controller->SetStanceIdle();
+    for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("stance order cleared the move order"), Dummy->HasMoveOrder()); }
     return true;
 }
 

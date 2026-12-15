@@ -25,6 +25,8 @@ void ASandboxHUD::DrawHUD()
     if (!Controller || !GEngine || !Canvas) { return; }
     DrawSquadStrip(*Controller);
     DrawOverheadLabels(*Controller);
+    DrawMoveMarkers(*Controller);
+    DrawCrosshair();
     DrawHints();
 }
 
@@ -73,10 +75,34 @@ void ASandboxHUD::DrawOverheadLabels(const ASandboxController& Controller)
     }
 }
 
+// A flag in the dummy's colour where it is heading, joined to the dummy by a thin line.
+void ASandboxHUD::DrawMoveMarkers(const ASandboxController& Controller)
+{
+    for (const ASandboxDummy* Dummy : Controller.GetSquad())
+    {
+        if (!IsValid(Dummy) || !Dummy->HasMoveOrder()) { continue; }
+        const FVector From = Project(Dummy->GetActorLocation());
+        const FVector To = Project(Dummy->GetMoveGoal());
+        if (To.Z <= 0.f) { continue; }   // behind the camera
+        const FLinearColor Color = ASandboxDummy::SlotColor(Dummy->GetSlot());
+        if (From.Z > 0.f) { DrawLine(From.X, From.Y, To.X, To.Y, FLinearColor(Color.R, Color.G, Color.B, 0.6f), 2.f); }
+        DrawRect(Color, To.X - 7.f, To.Y - 7.f, 14.f, 14.f);
+        DrawText(FString::Printf(TEXT("%d"), Dummy->GetSlot() + 1), FLinearColor::White, To.X - 4.f, To.Y - 28.f, GEngine->GetSmallFont());
+    }
+}
+
+void ASandboxHUD::DrawCrosshair()
+{
+    const float X = Canvas->SizeX * 0.5f, Y = Canvas->SizeY * 0.5f;
+    const FLinearColor Color(1.f, 1.f, 1.f, 0.7f);
+    DrawLine(X - 8.f, Y, X + 8.f, Y, Color, 1.f);
+    DrawLine(X, Y - 8.f, X, Y + 8.f, Color, 1.f);
+}
+
 void ASandboxHUD::DrawHints()
 {
     DrawText(TEXT("WASD move   Mouse look   Space jump   Ctrl crouch   1-4 switch   Tab next   Shift+1-4 command group"),
         FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 44.f, GEngine->GetSmallFont());
-    DrawText(TEXT("Z idle   X defend   C attack   F follow"),
+    DrawText(TEXT("Z idle   X defend   C attack   F follow   G send group to crosshair"),
         FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 26.f, GEngine->GetSmallFont());
 }

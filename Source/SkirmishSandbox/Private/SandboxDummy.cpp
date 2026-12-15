@@ -70,7 +70,14 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         bWalking = bShouldWalk;
         if (UAnimSequence* Next = bWalking ? WalkAnim.Get() : IdleAnim.Get()) { Body->PlayAnimation(Next, true); }
     }
-    if (FollowTarget)
+    if (bHasMoveOrder)
+    {
+        const FVector ToGoal = FVector(MoveGoal.X - GetActorLocation().X, MoveGoal.Y - GetActorLocation().Y, 0.f);
+        const float Distance = ToGoal.Size();
+        if (Distance > 50.f) { AddMovementInput(ToGoal / Distance, FMath::Clamp(Distance / 150.f, 0.25f, 1.f)); }
+        else { ClearMoveOrder(); }
+    }
+    else if (FollowTarget)
     {
         // Walk to a spot beside and behind the leader; slow down as the spot gets close.
         const FVector Spot = FollowTarget->GetActorLocation()
@@ -172,4 +179,18 @@ void ASandboxDummy::RefreshPosture()
 {
     if (IsPlayerControlled()) { return; }
     if (Stance == EDummyStance::Defend) { Crouch(); } else { UnCrouch(); }
+}
+
+void ASandboxDummy::SetMoveOrder(const FVector& Goal)
+{
+    bHasMoveOrder = true;
+    MoveGoal = Goal;
+    UnCrouch();   // a Defend dummy stands up to walk; RefreshPosture crouches it again on arrival
+}
+
+void ASandboxDummy::ClearMoveOrder()
+{
+    if (!bHasMoveOrder) { return; }
+    bHasMoveOrder = false;
+    RefreshPosture();
 }

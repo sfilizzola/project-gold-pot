@@ -1,6 +1,7 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "Components/InputComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "Math/RotationMatrix.h"
 
@@ -19,6 +20,7 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAction(TEXT("StanceIdle"), IE_Pressed, this, &ASandboxController::SetStanceIdle);
     InputComponent->BindAction(TEXT("StanceDefend"), IE_Pressed, this, &ASandboxController::SetStanceDefend);
     InputComponent->BindAction(TEXT("StanceAttack"), IE_Pressed, this, &ASandboxController::SetStanceAttack);
+    InputComponent->BindAction(TEXT("MoveOrder"), IE_Pressed, this, &ASandboxController::MoveOrderPressed);
     InputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ASandboxController::StartJump);
     InputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ASandboxController::StopJump);
     InputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &ASandboxController::StartCrouch);
@@ -89,7 +91,11 @@ void ASandboxController::SetStance(EDummyStance NewStance)
 {
     for (ASandboxDummy* Dummy : Squad)
     {
-        if (IsValid(Dummy) && Dummy != GetPawn() && IsInCommandGroup(Dummy->GetSlot())) { Dummy->SetStance(NewStance); }
+        if (IsValid(Dummy) && Dummy != GetPawn() && IsInCommandGroup(Dummy->GetSlot()))
+        {
+            Dummy->ClearMoveOrder();   // a new stance order cancels any walk in progress
+            Dummy->SetStance(NewStance);
+        }
     }
     UpdateFollow();
 }
@@ -151,3 +157,39 @@ void ASandboxController::StartJump() { if (ACharacter* Body = Cast<ACharacter>(G
 void ASandboxController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->StopJumping(); } }
 void ASandboxController::StartCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
+
+int32 ASandboxController::OrderMoveTo(const FVector& Goal)
+{
+    TArray<ASandboxDummy*> Targets;
+    for (ASandboxDummy* Dummy : Squad)
+    {
+        if (IsValid(Dummy) && Dummy != GetPawn() && IsInCommandGroup(Dummy->GetSlot())) { Targets.Add(Dummy); }
+    }
+    // One dummy goes to the point itself; more spread evenly on a 120 cm ring around it.
+    for (int32 Index = 0; Index < Targets.Num(); ++Index)
+    {
+        FVector Spot = Goal;
+        if (Targets.Num() > 1)
+        {
+            const float Angle = 2.f * PI * Index / Targets.Num();
+            Spot += FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * 120.f;
+        }
+        Targets[Index]->SetMoveOrder(Spot);
+    }
+    return Targets.Num();
+}
+
+bool ASandboxController::OrderMoveToAim()
+{
+    FVector Eye;
+    FRotator Look;
+    GetPlayerViewPoint(Eye, Look);
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxMoveOrder), false);
+    for (const ASandboxDummy* Dummy : Squad) { Params.AddIgnoredActor(Dummy); }
+    FHitResult Hit;
+    if (!GetWorld() || !GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 50000.f, ECC_Visibility, Params)) { return false; }
+    if (Hit.ImpactNormal.Z < 0.7f) { return false; }   // walls and ceilings are not valid destinations
+    return OrderMoveTo(Hit.ImpactPoint) > 0;
+}
+
+void ASandboxController::MoveOrderPressed() { OrderMoveToAim(); }
