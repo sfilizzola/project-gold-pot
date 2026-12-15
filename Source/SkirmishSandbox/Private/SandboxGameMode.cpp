@@ -11,6 +11,10 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "SandboxDebug.h"
+#include "TimerManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 ASandboxGameMode::ASandboxGameMode()
 {
@@ -23,6 +27,17 @@ void ASandboxGameMode::BeginPlay()
 {
     Super::BeginPlay();
     CreateArena();
+#if !UE_BUILD_SHIPPING
+    // Agent tooling: -SandboxDumpAfter=<seconds> logs the game state once the squad has spawned.
+    float DumpAfterSeconds = 0.f;
+    if (FParse::Value(FCommandLine::Get(), TEXT("SandboxDumpAfter="), DumpAfterSeconds) && DumpAfterSeconds > 0.f)
+    {
+        GetWorldTimerManager().SetTimer(DebugDumpTimer, FTimerDelegate::CreateLambda([this]()
+        {
+            SandboxDebug::DumpState(GetWorld());
+        }), DumpAfterSeconds, false);
+    }
+#endif
 }
 
 void ASandboxGameMode::CreateArena()

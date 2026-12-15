@@ -1,0 +1,102 @@
+#include "SandboxDebug.h"
+
+#if !UE_BUILD_SHIPPING
+
+#include "SandboxController.h"
+#include "SandboxDummy.h"
+#include "SandboxGameMode.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogSandbox, Log, All);
+
+namespace
+{
+    UWorld* FindPlayWorld()
+    {
+        if (!GEngine) { return nullptr; }
+        for (const FWorldContext& Context : GEngine->GetWorldContexts())
+        {
+            if (Context.World() && (Context.WorldType == EWorldType::Game || Context.WorldType == EWorldType::PIE))
+            {
+                return Context.World();
+            }
+        }
+        return nullptr;
+    }
+
+    TSharedRef<FJsonValue> Vec3(const FVector& V)
+    {
+        return MakeShared<FJsonValueArray>(TArray<TSharedPtr<FJsonValue>>{
+            MakeShared<FJsonValueNumber>(V.X), MakeShared<FJsonValueNumber>(V.Y), MakeShared<FJsonValueNumber>(V.Z)});
+    }
+}
+
+void SandboxDebug::DumpState(UWorld* World)
+{
+    if (!World) { World = FindPlayWorld(); }
+    if (!World)
+    {
+        UE_LOG(LogSandbox, Warning, TEXT("Sandbox.Dump: no game or PIE world is running."));
+        return;
+    }
+
+    TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+    const ASandboxController* Controller = Cast<ASandboxController>(World->GetFirstPlayerController());
+    Root->SetNumberField(TEXT("activeSlot"), Controller ? Controller->GetActiveSlot() : -1);
+
+    TSharedRef<FJsonObject> Arena = MakeShared<FJsonObject>();
+    Arena->SetArrayField(TEXT("sizeMeters"), {
+        MakeShared<FJsonValueNumber>(ASandboxGameMode::ArenaSizeMeters),
+        MakeShared<FJsonValueNumber>(ASandboxGameMode::ArenaSizeMeters)});
+    Root->SetObjectField(TEXT("arena"), Arena);
+
+    TArray<TSharedPtr<FJsonValue>> Dummies;
+    if (Controller)
+    {
+        for (const ASandboxDummy* Dummy : Controller->GetSquad())
+        {
+            if (!IsValid(Dummy)) { continue; }
+            TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+            Entry->SetNumberField(TEXT("slot"), Dummy->GetSlot());
+            Entry->SetField(TEXT("location"), Vec3(Dummy->GetActorLocation()));
+            Entry->SetNumberField(TEXT("yaw"), Dummy->GetActorRotation().Yaw);
+            Entry->SetNumberField(TEXT("speed"), Dummy->GetVelocity().Size2D());
+            Entry->SetBoolField(TEXT("possessed"), Controller->GetPawn() == Dummy);
+            Dummies.Add(MakeShared<FJsonValueObject>(Entry));
+        }
+    }
+    Root->SetArrayField(TEXT("dummies"), Dummies);
+
+    FString Json;
+    TSharedRef<TJsonWriter<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>> Writer =
+        TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json);
+    FJsonSerializer::Serialize(Root, Writer);
+
+    UE_LOG(LogSandbox, Display, TEXT("SANDBOX_DUMP_BEGIN"));
+    UE_LOG(LogSandbox, Display, TEXT("%s"), *Json);
+    UE_LOG(LogSandbox, Display, TEXT("SANDBOX_DUMP_END"));
+    FFileHelper::SaveStringToFile(Json, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AgentLogs/state.json")));
+}
+
+static FAutoConsoleCommandWithWorldAndArgs GSandboxDumpCommand(
+    TEXT("Sandbox.Dump"),
+    TEXT("Log the sandbox game state as JSON (agent tooling)."),
+    FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World)
+    {
+        SandboxDebug::DumpState(World);
+    }));
+
+#else
+
+void SandboxDebug::DumpState(UWorld*) {}
+
+#endif

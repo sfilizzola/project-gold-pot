@@ -14,6 +14,7 @@ class SKIRMISHSANDBOX_API ASandboxController : public APlayerController
 public:
     void SetSquad(const TArray<ASandboxDummy*>& InSquad);
     int32 GetActiveSlot() const { return ActiveSlot; }
+    const TArray<TObjectPtr<ASandboxDummy>>& GetSquad() const { return Squad; }
 
 protected:
     virtual void SetupInputComponent() override;

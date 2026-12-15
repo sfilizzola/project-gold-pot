@@ -10,6 +10,9 @@ class SKIRMISHSANDBOX_API ASandboxGameMode : public AGameModeBase
     GENERATED_BODY()
 
 public:
+    // Side length of the square arena floor, in meters.
+    static constexpr float ArenaSizeMeters = 20.f;
+
     ASandboxGameMode();
     virtual void RestartPlayer(AController* NewPlayer) override;
 
@@ -18,4 +21,5 @@ protected:
 
 private:
     void CreateArena();
+    FTimerHandle DebugDumpTimer;
 };
