@@ -91,6 +91,15 @@ void ASandboxDummy::SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offs
 void ASandboxDummy::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);
+    // Dummies placed in the editor show the idle pose instead of the raw T-pose.
+    if (IdleAnim && GetMesh())
+    {
+        GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+        GetMesh()->SetAnimation(IdleAnim);
+        // Nothing ticks the pose outside play, so evaluate it once now.
+        GetMesh()->TickAnimation(0.f, false);
+        GetMesh()->RefreshBoneTransforms();
+    }
     ApplySlotColor();
 }
 
