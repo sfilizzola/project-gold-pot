@@ -27,7 +27,7 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 ## Open decisions
 
 - Which tactical order should be implemented first and how should units respond?
-- How should points, unit roles and squad composition work?
+- How do combat numbers (Attack, Defense, HP) turn into outcomes? Points, sizes and squad composition are decided (see below).
 - What are the match objectives and victory conditions?
 - What multiplayer modes and authority model should the game support?
 - When should hand-authored animations and an animation Blueprint replace the generated walk and idle sequences?
@@ -47,3 +47,12 @@ Chosen after a HUD/controls discussion; all implemented in source.
 - Taking control of a dummy pauses its stance; it keeps the stance and resumes it when released. The Follow stance replaced the old separate follow flag.
 - HUD: squad strip bottom-left (colour, slot, stance, YOU, "not commanded"), stance tag over each AI dummy, flags with lines for move goals, a crosshair and key hints.
 - Not built: the Q radial order wheel from the proposal (hotkeys cover it for now) and a ground ring preview while aiming.
+
+## Team creation rules (2026-12-15)
+
+Both players get 1,200 points; sizes Small/Medium/Large cost 50/100/200 and have fixed stats (see game-design.md). Maximum per size is derived from budget and cost. Characters of a size are identical, so a team is a list of sizes with no per-character data.
+
+- The presets and the budget live in a `UDeveloperSettings` class (Project Settings, saved as text in Config/DefaultGame.ini) rather than a Data Asset. Reason: no binary asset to merge or track in LFS, and it is the budget's natural home. Switch to a Data Asset if different rulesets per match are needed.
+- Rules are passed into each `FSkirmishTeam` call instead of read from a global, so tests and future match code can use any budget.
+- Speed is stored in cm/s (Unreal's unit); `GetSpeedMetersPerSecond()` converts.
+- Stat values are first guesses from the design brief and need playtesting. Stat meanings for combat are undecided.
