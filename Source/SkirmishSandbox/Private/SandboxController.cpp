@@ -16,6 +16,9 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAction(TEXT("Select3"), IE_Pressed, this, &ASandboxController::SelectThird);
     InputComponent->BindAction(TEXT("Select4"), IE_Pressed, this, &ASandboxController::SelectFourth);
     InputComponent->BindAction(TEXT("SelectNext"), IE_Pressed, this, &ASandboxController::SelectNext);
+    InputComponent->BindAction(TEXT("StanceIdle"), IE_Pressed, this, &ASandboxController::SetStanceIdle);
+    InputComponent->BindAction(TEXT("StanceDefend"), IE_Pressed, this, &ASandboxController::SetStanceDefend);
+    InputComponent->BindAction(TEXT("StanceAttack"), IE_Pressed, this, &ASandboxController::SetStanceAttack);
     InputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ASandboxController::StartJump);
     InputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ASandboxController::StopJump);
     InputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &ASandboxController::StartCrouch);
@@ -41,6 +44,7 @@ void ASandboxController::SelectSlot(int32 Slot)
     ActiveSlot = Slot;
     SetControlRotation(ViewRotation);
     UpdateFollow();
+    RefreshPostures();
 }
 
 void ASandboxController::MoveForward(float Value)
@@ -63,19 +67,56 @@ void ASandboxController::MoveRight(float Value)
 
 void ASandboxController::LookYaw(float Value) { AddYawInput(Value); }
 void ASandboxController::LookPitch(float Value) { AddPitchInput(Value); }
-void ASandboxController::SelectFirst() { SelectSlot(0); }
-void ASandboxController::SelectSecond() { SelectSlot(1); }
-void ASandboxController::SelectThird() { SelectSlot(2); }
-void ASandboxController::SelectFourth() { SelectSlot(3); }
+void ASandboxController::SelectFirst() { NumberKey(0); }
+void ASandboxController::SelectSecond() { NumberKey(1); }
+void ASandboxController::SelectThird() { NumberKey(2); }
+void ASandboxController::SelectFourth() { NumberKey(3); }
+
+// Plain number keys switch dummies. With Shift held they edit the command group instead.
+void ASandboxController::NumberKey(int32 Slot)
+{
+    if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { ToggleCommandGroup(Slot); }
+    else { SelectSlot(Slot); }
+}
+
+void ASandboxController::ToggleCommandGroup(int32 Slot)
+{
+    if (Slot >= 0 && Slot < 4) { CommandMask ^= (1 << Slot); }
+}
 void ASandboxController::SelectNext() { if (Squad.Num() > 0) { SelectSlot((ActiveSlot + 1) % Squad.Num()); } }
 
-void ASandboxController::ToggleFollow()
+void ASandboxController::SetStance(EDummyStance NewStance)
 {
-    bFollowing = !bFollowing;
+    for (ASandboxDummy* Dummy : Squad)
+    {
+        if (IsValid(Dummy) && Dummy != GetPawn() && IsInCommandGroup(Dummy->GetSlot())) { Dummy->SetStance(NewStance); }
+    }
     UpdateFollow();
 }
 
-// The active dummy leads. While following, the others hold formation spots behind it.
+bool ASandboxController::IsFollowing() const
+{
+    for (const ASandboxDummy* Dummy : Squad)
+    {
+        if (IsValid(Dummy) && Dummy != GetPawn() && Dummy->GetStance() == EDummyStance::Follow) { return true; }
+    }
+    return false;
+}
+
+void ASandboxController::ToggleFollow()
+{
+    bool bAllFollow = true;
+    bool bAny = false;
+    for (const ASandboxDummy* Dummy : Squad)
+    {
+        if (!IsValid(Dummy) || Dummy == GetPawn() || !IsInCommandGroup(Dummy->GetSlot())) { continue; }
+        bAny = true;
+        bAllFollow &= Dummy->GetStance() == EDummyStance::Follow;
+    }
+    SetStance(bAny && bAllFollow ? EDummyStance::Idle : EDummyStance::Follow);
+}
+
+// The active dummy leads. Dummies with the Follow stance hold formation spots behind it.
 void ASandboxController::UpdateFollow()
 {
     static const FVector2D Spots[] = { FVector2D(-180, -130), FVector2D(-180, 130), FVector2D(-360, 0) };
@@ -84,7 +125,7 @@ void ASandboxController::UpdateFollow()
     for (ASandboxDummy* Dummy : Squad)
     {
         if (!IsValid(Dummy)) { continue; }
-        if (bFollowing && Leader && Dummy != Leader)
+        if (Leader && Dummy != Leader && Dummy->GetStance() == EDummyStance::Follow)
         {
             Dummy->SetFollowTarget(Leader, Spots[Rank % UE_ARRAY_COUNT(Spots)]);
             ++Rank;
@@ -93,6 +134,16 @@ void ASandboxController::UpdateFollow()
         {
             Dummy->SetFollowTarget(nullptr);
         }
+    }
+}
+
+void ASandboxController::RefreshPostures()
+{
+    for (ASandboxDummy* Dummy : Squad)
+    {
+        if (!IsValid(Dummy)) { continue; }
+        if (Dummy == GetPawn()) { Dummy->UnCrouch(); }   // the player starts standing; Ctrl crouches again
+        else { Dummy->RefreshPosture(); }
     }
 }
 

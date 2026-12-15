@@ -11,4 +11,9 @@ class SKIRMISHSANDBOX_API ASandboxHUD : public AHUD
 
 public:
     virtual void DrawHUD() override;
+
+private:
+    void DrawSquadStrip(const class ASandboxController& Controller);
+    void DrawOverheadLabels(const ASandboxController& Controller);
+    void DrawHints();
 };

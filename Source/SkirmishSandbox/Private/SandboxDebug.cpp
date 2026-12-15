@@ -72,6 +72,8 @@ void SandboxDebug::DumpState(UWorld* World)
             Entry->SetField(TEXT("location"), Vec3(Dummy->GetActorLocation()));
             Entry->SetNumberField(TEXT("yaw"), Dummy->GetActorRotation().Yaw);
             Entry->SetNumberField(TEXT("speed"), Dummy->GetVelocity().Size2D());
+            Entry->SetStringField(TEXT("stance"), ASandboxDummy::StanceName(Dummy->GetStance()));
+            Entry->SetBoolField(TEXT("crouched"), Dummy->bIsCrouched);
             Entry->SetBoolField(TEXT("possessed"), Controller->GetPawn() == Dummy);
             Dummies.Add(MakeShared<FJsonValueObject>(Entry));
         }

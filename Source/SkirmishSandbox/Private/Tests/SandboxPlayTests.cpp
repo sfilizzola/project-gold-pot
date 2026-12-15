@@ -220,4 +220,48 @@ bool FSandboxJumpCrouchTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxStanceTest, "SkirmishSandbox.Stance.GroupOrdersAndPosture",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxStanceTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.Tick(30);
+    const auto& Squad = Sandbox.Controller->GetSquad();
+
+    Sandbox.Controller->SetStanceDefend();
+    Sandbox.Tick(10);
+    for (int32 Slot = 0; Slot < Squad.Num(); ++Slot)
+    {
+        if (Squad[Slot] == Sandbox.Controller->GetPawn())
+        {
+            TestEqual(TEXT("the controlled dummy keeps its own stance"), Squad[Slot]->GetStance(), EDummyStance::Idle);
+            TestFalse(TEXT("the controlled dummy is not crouched"), Squad[Slot]->bIsCrouched);
+        }
+        else
+        {
+            TestEqual(FString::Printf(TEXT("slot %d is defending"), Slot), Squad[Slot]->GetStance(), EDummyStance::Defend);
+            TestTrue(FString::Printf(TEXT("slot %d crouches while defending"), Slot), Squad[Slot]->bIsCrouched);
+        }
+    }
+
+    // Take slot 1 out of the command group: an attack order must not reach it.
+    Sandbox.Controller->ToggleCommandGroup(1);
+    Sandbox.Controller->SetStanceAttack();
+    TestEqual(TEXT("slot 1 kept Defend"), Squad[1]->GetStance(), EDummyStance::Defend);
+    TestEqual(TEXT("slot 2 now attacks"), Squad[2]->GetStance(), EDummyStance::Attack);
+    Sandbox.Tick(10);
+    TestFalse(TEXT("an attacking dummy stands up"), Squad[2]->bIsCrouched);
+
+    // Switching to a defending dummy stands it up; the previously controlled one picks its stance back up.
+    Sandbox.Controller->SelectSlot(1);
+    Sandbox.Tick(10);
+    TestFalse(TEXT("the newly controlled dummy stands"), Squad[1]->bIsCrouched);
+    Sandbox.Controller->ToggleFollow();
+    TestTrue(TEXT("follow turns on for the group"), Sandbox.Controller->IsFollowing());
+    Sandbox.Controller->ToggleFollow();
+    TestFalse(TEXT("follow turns off again"), Sandbox.Controller->IsFollowing());
+    return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

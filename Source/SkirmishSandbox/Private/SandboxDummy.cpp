@@ -133,15 +133,43 @@ void ASandboxDummy::SetSlot(int32 InSlot)
 
 void ASandboxDummy::ApplySlotColor()
 {
+    USkeletalMeshComponent* Body = GetMesh();
+    if (Body && Body->GetSkeletalMeshAsset() && Slot >= 0 && Slot < 4)
+    {
+        // The pack material takes its tint from BaseColorFactor.
+        UMaterialInstanceDynamic* Tint = Body->CreateAndSetMaterialInstanceDynamic(0);
+        if (Tint) { Tint->SetVectorParameterValue(TEXT("BaseColorFactor"), SlotColor(Slot)); }
+    }
+}
+
+FLinearColor ASandboxDummy::SlotColor(int32 InSlot)
+{
     static const FLinearColor Colors[] = {
         FLinearColor(.8f, .52f, .12f), FLinearColor(.85f, .22f, .08f),
         FLinearColor(.12f, .55f, .35f), FLinearColor(.12f, .4f, .85f)
     };
-    USkeletalMeshComponent* Body = GetMesh();
-    if (Body && Body->GetSkeletalMeshAsset() && Slot >= 0 && Slot < UE_ARRAY_COUNT(Colors))
+    return Colors[FMath::Clamp(InSlot, 0, 3)];
+}
+
+const TCHAR* ASandboxDummy::StanceName(EDummyStance InStance)
+{
+    switch (InStance)
     {
-        // The pack material takes its tint from BaseColorFactor.
-        UMaterialInstanceDynamic* Tint = Body->CreateAndSetMaterialInstanceDynamic(0);
-        if (Tint) { Tint->SetVectorParameterValue(TEXT("BaseColorFactor"), Colors[Slot]); }
+    case EDummyStance::Defend: return TEXT("DEFEND");
+    case EDummyStance::Attack: return TEXT("ATTACK");
+    case EDummyStance::Follow: return TEXT("FOLLOW");
+    default: return TEXT("IDLE");
     }
+}
+
+void ASandboxDummy::SetStance(EDummyStance NewStance)
+{
+    Stance = NewStance;
+    RefreshPosture();
+}
+
+void ASandboxDummy::RefreshPosture()
+{
+    if (IsPlayerControlled()) { return; }
+    if (Stance == EDummyStance::Defend) { Crouch(); } else { UnCrouch(); }
 }

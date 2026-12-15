@@ -8,6 +8,16 @@ class UAnimSequence;
 class UCameraComponent;
 class USpringArmComponent;
 
+// What a dummy does on its own while the player controls someone else.
+UENUM()
+enum class EDummyStance : uint8
+{
+    Idle,    // stand still
+    Defend,  // hold position, crouched
+    Attack,  // advance on threats (no enemies exist yet, so it holds position)
+    Follow   // trail the dummy the player controls
+};
+
 UCLASS()
 class SKIRMISHSANDBOX_API ASandboxDummy : public ACharacter
 {
@@ -25,6 +35,12 @@ public:
     void SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset = FVector2D::ZeroVector);
     bool IsFollowing() const { return FollowTarget != nullptr; }
     int32 GetSlot() const { return Slot; }
+    static FLinearColor SlotColor(int32 InSlot);
+    void SetStance(EDummyStance NewStance);
+    EDummyStance GetStance() const { return Stance; }
+    static const TCHAR* StanceName(EDummyStance InStance);
+    // Crouches a Defend dummy and stands the rest up. Does nothing while the player controls this dummy.
+    void RefreshPosture();
 
 protected:
     UPROPERTY(VisibleAnywhere)
@@ -47,6 +63,7 @@ private:
     TObjectPtr<UAnimSequence> IdleAnim;
 
     bool bWalking = false;
+    EDummyStance Stance = EDummyStance::Idle;
 
     UPROPERTY()
     TObjectPtr<ASandboxDummy> FollowTarget;
