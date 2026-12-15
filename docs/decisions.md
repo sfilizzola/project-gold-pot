@@ -81,3 +81,7 @@ The player controls a whole selection, not a character. Implemented as: the grou
 - Jump velocity scales with the square root of body scale so jump height follows size; camera arm length scales linearly. These are presentation calls, easy to change in `ApplySize`.
 - Characters are numbered by team order (slot = index); colours cycle through eight. Placed-in-level dummies are removed at match start so the team is the whole squad.
 - Not built: a live 3D preview while building, a second team, saving teams.
+
+## Group third-person camera (2026-12-15)
+
+The camera orbits the centre of the controlled group, not the anchor, and its distance depends on the group: Commander and single units close (300 cm x scale), groups further back (440 cm x scale + 1.6 x formation radius). Camera lag gives it body-like weight. The numbers live in `ASandboxController::UpdateGroupCamera` and are untested by feel.

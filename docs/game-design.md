@@ -25,7 +25,7 @@ Opposing players build squads using the same points budget. Matches take place i
 | B | Back to the team builder |
 | G | Send the command group to the point under the crosshair |
 
-You control a whole group, not a character: the camera follows the group's anchor (its first character) and the other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
+You control a whole group, not a character: the third-person camera follows the centre of the group, further back for a group and close for a Commander or single unit and the other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
 Gamepad: A jump, B crouch, X move order.
 

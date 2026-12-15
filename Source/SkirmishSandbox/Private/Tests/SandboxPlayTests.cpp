@@ -492,6 +492,16 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
             FVector::Dist2D(Members[i]->GetActorLocation(), Anchor->GetActorLocation()) < 400.f);
     }
 
+    // The camera sits close behind a lone Commander and further back for a group, centred on the group.
+    Controller->SelectGroup(0);
+    Sandbox.Tick(300);
+    ASandboxDummy* CommanderAnchor = Controller->GetGroupAnchor(0);
+    const float CommanderArm = CommanderAnchor->GetCameraArmLength();
+    Controller->SelectGroup(2);
+    Sandbox.Tick(300);
+    const float GroupArm = Controller->GetGroupAnchor(2)->GetCameraArmLength();
+    TestTrue(FString::Printf(TEXT("a group camera (%.0f) sits further back than a Commander's (%.0f)"), GroupArm, CommanderArm), GroupArm > CommanderArm * 1.3f);
+
     // Tab cycles groups, not characters.
     Controller->SelectNext();
     TestEqual(TEXT("next group"), Controller->GetActiveGroup(), 2);

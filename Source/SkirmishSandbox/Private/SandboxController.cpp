@@ -122,6 +122,36 @@ void ASandboxController::PossessSlot(int32 Slot)
     RefreshPostures();
 }
 
+void ASandboxController::PlayerTick(float DeltaTime)
+{
+    Super::PlayerTick(DeltaTime);
+    UpdateGroupCamera(DeltaTime);
+}
+
+void ASandboxController::UpdateGroupCamera(float DeltaTime)
+{
+    if (bInBuilder) { return; }
+    ASandboxDummy* Anchor = Cast<ASandboxDummy>(GetPawn());
+    if (!Anchor) { return; }
+    const TArray<ASandboxDummy*> Members = GetGroupMembers(GetActiveGroup());
+    FVector Centre = FVector::ZeroVector;
+    for (const ASandboxDummy* Member : Members) { Centre += Member->GetActorLocation(); }
+    Centre = Members.Num() > 0 ? Centre / Members.Num() : Anchor->GetActorLocation();
+    float Radius = 0.f;
+    for (const ASandboxDummy* Member : Members)
+    {
+        Radius = FMath::Max(Radius, FVector::Dist2D(Member->GetActorLocation(), Centre));
+    }
+
+    const float Scale = Anchor->GetBodyScale();
+    // Single characters: close over-the-shoulder. Groups: further back, widening with the formation.
+    const float Target = Members.Num() <= 1 ? 300.f * Scale : 440.f * Scale + Radius * 1.6f;
+    CameraArm = CameraArm <= 0.f ? Target : FMath::FInterpTo(CameraArm, Target, DeltaTime, 3.f);
+    FVector Focus = Members.Num() <= 1 ? FVector::ZeroVector : Centre - Anchor->GetActorLocation();
+    Focus.Z = 0.f;
+    Anchor->SetCameraFraming(CameraArm, Focus);
+}
+
 void ASandboxController::MoveForward(float Value)
 {
     if (APawn* Pawn = GetPawn())

@@ -63,6 +63,7 @@ public:
 
 protected:
     virtual void SetupInputComponent() override;
+    virtual void PlayerTick(float DeltaTime) override;
 
 private:
     UPROPERTY()
@@ -78,6 +79,10 @@ private:
     void BuilderStartPressed() { BuilderStart(); }
     void BuilderRemoveLast();
     void UpdateFollow();
+    // Frames the active group: orbit its centre, and sit further back the more room the formation takes.
+    // A Commander or a single unit gets a close camera, so it feels like steering one body.
+    void UpdateGroupCamera(float DeltaTime);
+    float CameraArm = 0.f;
     void RefreshPostures();
     void NumberKey(int32 Slot);
     void MoveOrderPressed();

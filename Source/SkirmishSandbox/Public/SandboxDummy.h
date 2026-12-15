@@ -61,6 +61,9 @@ public:
     void ClearMoveOrder();
     bool HasMoveOrder() const { return bHasMoveOrder; }
     const FVector& GetMoveGoal() const { return MoveGoal; }
+    // Third-person framing: ArmLength is the camera distance (cm); FocusOffset moves the point the camera orbits (world cm).
+    void SetCameraFraming(float ArmLength, const FVector& FocusOffset);
+    float GetCameraArmLength() const;
 
 protected:
     UPROPERTY(VisibleAnywhere)

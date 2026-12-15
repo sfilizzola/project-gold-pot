@@ -50,6 +50,12 @@ ASandboxDummy::ASandboxDummy()
     CameraArm->SetRelativeLocation(FVector(0, 0, 60));
     CameraArm->TargetArmLength = 400.f;
     CameraArm->bUsePawnControlRotation = true;
+    // A little lag makes the camera trail the group, so it moves like a body rather than a rail.
+    CameraArm->bEnableCameraLag = true;
+    CameraArm->CameraLagSpeed = 7.f;
+    CameraArm->CameraLagMaxDistance = 250.f;
+    CameraArm->bDoCollisionTest = true;
+    CameraArm->ProbeSize = 12.f;
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
     FollowCamera->bUsePawnControlRotation = false;
@@ -154,6 +160,15 @@ void ASandboxDummy::ApplySize(ESkirmishSize InSize, const FSkirmishCharacterStat
     // Keep the camera framing the same share of the body.
     if (CameraArm) { CameraArm->TargetArmLength = 400.f * BodyScale; }
 }
+
+void ASandboxDummy::SetCameraFraming(float ArmLength, const FVector& FocusOffset)
+{
+    if (!CameraArm) { return; }
+    CameraArm->TargetArmLength = ArmLength;
+    CameraArm->TargetOffset = FocusOffset;
+}
+
+float ASandboxDummy::GetCameraArmLength() const { return CameraArm ? CameraArm->TargetArmLength : 0.f; }
 
 void ASandboxDummy::OnConstruction(const FTransform& Transform)
 {
