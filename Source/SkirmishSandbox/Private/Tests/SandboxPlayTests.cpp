@@ -11,6 +11,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/Level.h"
 #include "EngineUtils.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
@@ -181,6 +182,41 @@ bool FSandboxFollowTest::RunTest(const FString&)
 
     Sandbox.Controller->ToggleFollow();
     for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("nobody follows after toggling off"), Dummy->IsFollowing()); }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxJumpCrouchTest, "SkirmishSandbox.Move.JumpAndCrouch",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxJumpCrouchTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.Tick(60);   // settle onto the floor
+    ACharacter* Body = Cast<ACharacter>(Sandbox.Controller->GetPawn());
+    if (!TestNotNull(TEXT("possessed character"), Body)) { return false; }
+
+    const float StandingHalfHeight = Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    const float RestZ = Body->GetActorLocation().Z;
+    Sandbox.Controller->StartJump();
+    float PeakZ = RestZ;
+    for (int32 Frame = 0; Frame < 60; ++Frame)
+    {
+        Sandbox.Tick(1);
+        PeakZ = FMath::Max(PeakZ, Body->GetActorLocation().Z);
+        Sandbox.Controller->StopJump();
+    }
+    TestTrue(FString::Printf(TEXT("jump rose more than 50 cm (peak %.0f above rest)"), PeakZ - RestZ), PeakZ - RestZ > 50.f);
+    Sandbox.Tick(90);
+    TestTrue(TEXT("landed again"), FMath::Abs(Body->GetActorLocation().Z - RestZ) < 5.f);
+
+    Sandbox.Controller->StartCrouch();
+    Sandbox.Tick(10);
+    TestTrue(TEXT("is crouched"), Body->bIsCrouched);
+    TestTrue(TEXT("capsule shrank"), Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() < StandingHalfHeight - 20.f);
+    Sandbox.Controller->StopCrouch();
+    Sandbox.Tick(10);
+    TestFalse(TEXT("stood up again"), Body->bIsCrouched);
+    TestTrue(TEXT("capsule restored"), FMath::IsNearlyEqual(Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(), StandingHalfHeight, 1.f));
     return true;
 }
 

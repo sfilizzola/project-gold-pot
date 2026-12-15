@@ -1,6 +1,7 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "Components/InputComponent.h"
+#include "GameFramework/Character.h"
 #include "Math/RotationMatrix.h"
 
 void ASandboxController::SetupInputComponent()
@@ -15,6 +16,10 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAction(TEXT("Select3"), IE_Pressed, this, &ASandboxController::SelectThird);
     InputComponent->BindAction(TEXT("Select4"), IE_Pressed, this, &ASandboxController::SelectFourth);
     InputComponent->BindAction(TEXT("SelectNext"), IE_Pressed, this, &ASandboxController::SelectNext);
+    InputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ASandboxController::StartJump);
+    InputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ASandboxController::StopJump);
+    InputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &ASandboxController::StartCrouch);
+    InputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &ASandboxController::StopCrouch);
     InputComponent->BindAction(TEXT("ToggleFollow"), IE_Pressed, this, &ASandboxController::ToggleFollow);
 }
 
@@ -29,6 +34,9 @@ void ASandboxController::SelectSlot(int32 Slot)
 {
     if (!Squad.IsValidIndex(Slot) || !IsValid(Squad[Slot]) || Slot == ActiveSlot) { return; }
     const FRotator ViewRotation = GetControlRotation();
+    // Do not leave the previous dummy stuck crouching or jumping when the key is still down.
+    StopCrouch();
+    StopJump();
     Possess(Squad[Slot]);
     ActiveSlot = Slot;
     SetControlRotation(ViewRotation);
@@ -87,3 +95,8 @@ void ASandboxController::UpdateFollow()
         }
     }
 }
+
+void ASandboxController::StartJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Jump(); } }
+void ASandboxController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->StopJumping(); } }
+void ASandboxController::StartCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
+void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }

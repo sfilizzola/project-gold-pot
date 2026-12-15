@@ -19,6 +19,10 @@ public:
     void SelectNext();
     void ToggleFollow();
     bool IsFollowing() const { return bFollowing; }
+    void StartJump();
+    void StopJump();
+    void StartCrouch();
+    void StopCrouch();
 
 protected:
     virtual void SetupInputComponent() override;

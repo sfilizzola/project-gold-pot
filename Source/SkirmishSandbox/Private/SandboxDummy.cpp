@@ -19,6 +19,12 @@ ASandboxDummy::ASandboxDummy()
     GetCharacterMovement()->MaxWalkSpeed = 450.f;
     // Dummies the player is not possessing still need to fall, settle and walk (follow mode).
     GetCharacterMovement()->bRunPhysicsWithNoController = true;
+    // Jump peaks at about 1.3 m (v^2 / 2g with g = 980). Crouching shrinks the capsule from 96 to 60 cm half height.
+    GetCharacterMovement()->JumpZVelocity = 500.f;
+    GetCharacterMovement()->AirControl = 0.3f;
+    GetCharacterMovement()->NavAgentProps.bCanCrouch = true;
+    GetCharacterMovement()->SetCrouchedHalfHeight(60.f);
+    GetCharacterMovement()->MaxWalkSpeedCrouched = 200.f;
 
     // The Stickman is about 180 cm tall, stands on Z = 0 and faces +Y, so it is turned to face the actor's +X.
     static ConstructorHelpers::FObjectFinder<USkeletalMesh> Stickman(TEXT(
@@ -78,6 +84,19 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     }
     // The walk cycle is one stride per second at full speed.
     if (bWalking) { Body->SetPlayRate(FMath::Clamp(Speed / 450.f, 0.3f, 1.5f)); }
+}
+
+// The Stickman has no crouch animation, so a crouch squashes the mesh toward the feet.
+void ASandboxDummy::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+    Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+    GetMesh()->SetRelativeScale3D(FVector(1.f, 1.f, 0.65f));
+}
+
+void ASandboxDummy::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+    Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+    GetMesh()->SetRelativeScale3D(FVector::OneVector);
 }
 
 void ASandboxDummy::SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset)
