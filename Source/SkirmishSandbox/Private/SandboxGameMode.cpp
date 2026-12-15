@@ -1,15 +1,9 @@
 #include "SandboxGameMode.h"
+#include "EngineUtils.h"
+#include "SandboxArena.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxHUD.h"
-#include "Components/DirectionalLightComponent.h"
-#include "Components/LightComponent.h"
-#include "Components/SkyLightComponent.h"
-#include "Components/StaticMeshComponent.h"
-#include "Engine/DirectionalLight.h"
-#include "Engine/SkyLight.h"
-#include "Engine/StaticMeshActor.h"
-#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "SandboxDebug.h"
 #include "TimerManager.h"
@@ -55,39 +49,12 @@ void ASandboxGameMode::BeginPlay()
 void ASandboxGameMode::CreateArena()
 {
     UWorld* World = GetWorld();
-    UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-    if (!World || !Cube) { return; }
-
-    auto AddBlock = [World, Cube](const FVector& Location, const FVector& Scale)
-    {
-        AStaticMeshActor* Block = World->SpawnActor<AStaticMeshActor>(Location, FRotator::ZeroRotator);
-        if (!Block) { return; }
-        UStaticMeshComponent* Mesh = Block->GetStaticMeshComponent();
-        Mesh->SetMobility(EComponentMobility::Movable);
-        Mesh->SetStaticMesh(Cube);
-        Block->SetActorScale3D(Scale);
-    };
-
-    // The engine cube is 100 cm wide. The top of the floor is at Z = 0.
-    AddBlock(FVector(0, 0, -50), FVector(20, 20, 1));
-    AddBlock(FVector(0, 1000, 75), FVector(20, 0.5, 1.5));
-    AddBlock(FVector(0, -1000, 75), FVector(20, 0.5, 1.5));
-    AddBlock(FVector(1000, 0, 75), FVector(0.5, 20, 1.5));
-    AddBlock(FVector(-1000, 0, 75), FVector(0.5, 20, 1.5));
-
-    FActorSpawnParameters LightParams;
-    LightParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0, 0, 1200), FRotator(-55, -35, 0), LightParams))
-    {
-        Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-        Sun->GetLightComponent()->SetIntensity(5.f);
-    }
-    if (ASkyLight* Sky = World->SpawnActor<ASkyLight>(FVector(0, 0, 1300), FRotator::ZeroRotator, LightParams))
-    {
-        Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-        Sky->GetLightComponent()->SetRealTimeCapture(true);
-        Sky->GetLightComponent()->SetIntensity(1.f);
-    }
+    if (!World) { return; }
+    // A level that already contains an arena (placed in the editor) is used as is.
+    if (TActorIterator<ASandboxArena>(World)) { return; }
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    World->SpawnActor<ASandboxArena>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 }
 
 void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
@@ -100,6 +67,15 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
         FVector(150, -250, 110), FVector(150, 250, 110)
     };
     TArray<ASandboxDummy*> Squad;
+    // Dummies placed in the level take priority, ordered by their Slot property.
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It) { Squad.Add(*It); }
+    if (Squad.Num() > 0)
+    {
+        Squad.Sort([](const ASandboxDummy& A, const ASandboxDummy& B) { return A.GetSlot() < B.GetSlot(); });
+        Controller->SetControlRotation(FRotator(-10, 0, 0));
+        Controller->SetSquad(Squad);
+        return;
+    }
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     for (int32 Index = 0; Index < UE_ARRAY_COUNT(Positions); ++Index)

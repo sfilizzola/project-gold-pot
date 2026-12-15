@@ -60,15 +60,9 @@ Initialize Git when ready and install Git LFS before adding binary assets. The a
 
 ## View the sandbox in the editor
 
-The `Entry` level is empty apart from its PlayerStart. The red BADsize badge belongs to that PlayerStart. The playable arena is generated during Play.
+Open Content/Maps/SandboxArena.umap (it is also the startup map). The arena, lights and four colored dummies are real actors, so they show in the viewport. Select a dummy to change its `Slot` (0–3), which sets its color and selection key. To recreate the map in a fresh checkout, build the editor target and run `scripts/ue py scripts/create_sandbox_map.py`; an existing map is left untouched.
 
-Open Content/Maps/SandboxPreview.umap from the Content Browser to inspect the existing preview. To create it in a fresh checkout where it is missing, build and restart the editor with the Python Script Plugin enabled in the project. Save any open work first. In the editor console, run
-
-```text
-py "/Users/sfilizzola/Gitprojects/project-gold-pot/scripts/create_sandbox_preview.py"
-```
-
-The script creates and saves `/Game/Maps/SandboxPreview` with the arena dimensions and four stationary dummy actors. It leaves an existing level of that name untouched. The preview is for inspecting geometry and scale. The runtime sandbox still generates its own arena in `Entry`, so open `Entry` for the current Play test. The preview actors use their default materials until runtime colors are assigned.
+The older SandboxPreview level has no SandboxArena actor, so Play there adds a second arena. Prefer SandboxArena.
 
 ## Initialize local Git
 

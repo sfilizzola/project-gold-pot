@@ -13,7 +13,8 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 - The controller supports WASD movement, mouse look, direct selection with 1–4 and cycling with Tab.
 - Each dummy is assembled from engine shapes with articulated limbs. A procedural walk cycle responds to movement speed.
 - The HUD shows the active slot and input hints.
-- A separate editor preview level exists at Content/Maps/SandboxPreview.umap.
+- The default and editor startup map is Content/Maps/SandboxArena.umap. It holds a placed SandboxArena actor (floor, walls, sun, sky light) and four SandboxDummy actors with Slot 0–3, all visible in the editor viewport. Play uses the placed actors; if a level has none, the game mode spawns them as before.
+- An older editor preview level exists at Content/Maps/SandboxPreview.umap.
 - scripts/create_sandbox_preview.py can create the preview through Unreal's Python plugin when the level does not already exist. It does not overwrite an existing level.
 
 ## Verification
@@ -36,7 +37,8 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 ## Important distinctions
 
-- The default map remains the engine Entry map. Its editor viewport can look empty and show a BADsize badge on PlayerStart. The runtime arena appears during Play.
+- Verified 2026-12-15 in a separate worktree: `scripts/ue build` PASS, `scripts/ue py scripts/create_sandbox_map.py` PASS, `scripts/ue test` 3 passed, and `scripts/ue run` loaded /Game/Maps/SandboxArena with the four placed dummies at z=98 (its only errors were port 8000 held by an open editor). The editor viewport itself was not screenshotted.
+- The Entry map is still empty by design. Use SandboxArena.
 - SandboxPreview is a separate editable inspection map. The current game mode still creates its own arena and dummies during Play, so playing the preview can produce duplicates. Use Entry for the current gameplay test.
 - Preview dummies have default materials. Runtime colors are assigned by SetSlot.
 - There is no tactical order system, opponent, points system or network replication yet.

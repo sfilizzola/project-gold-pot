@@ -114,9 +114,24 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     }
 }
 
+void ASandboxDummy::OnConstruction(const FTransform& Transform)
+{
+    Super::OnConstruction(Transform);
+    ApplySlotColor();
+}
+
 void ASandboxDummy::SetSlot(int32 InSlot)
 {
     Slot = InSlot;
+    ApplySlotColor();
+#if WITH_EDITOR
+    SetActorLabel(FString::Printf(TEXT("Dummy %d"), Slot + 1));
+#endif
+}
+
+void ASandboxDummy::ApplySlotColor()
+{
+    const int32 InSlot = Slot;
     static const FLinearColor Colors[] = {
         FLinearColor(.8f, .52f, .12f), FLinearColor(.85f, .22f, .08f),
         FLinearColor(.12f, .55f, .35f), FLinearColor(.12f, .4f, .85f)
@@ -132,7 +147,4 @@ void ASandboxDummy::SetSlot(int32 InSlot)
         for (UStaticMeshComponent* Part : ShellParts) { Part->SetMaterial(0, ShellMaterial); }
         for (UStaticMeshComponent* Part : JointParts) { Part->SetMaterial(0, JointMaterial); }
     }
-#if WITH_EDITOR
-    SetActorLabel(FString::Printf(TEXT("Dummy %d"), Slot + 1));
-#endif
 }
