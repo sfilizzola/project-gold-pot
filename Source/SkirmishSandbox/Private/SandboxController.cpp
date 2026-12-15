@@ -97,6 +97,7 @@ void ASandboxController::SelectSlot(int32 Slot)
 
 void ASandboxController::SelectGroup(int32 Group)
 {
+    CommandMask = 0;   // choosing who you control starts a fresh command selection
     ASandboxDummy* Anchor = GetGroupAnchor(Group);
     const int32 Slot = Anchor ? Squad.Find(Anchor) : INDEX_NONE;
     if (Slot == INDEX_NONE || Slot == ActiveSlot) { return; }
@@ -125,6 +126,8 @@ void ASandboxController::PossessSlot(int32 Slot)
 void ASandboxController::PlayerTick(float DeltaTime)
 {
     Super::PlayerTick(DeltaTime);
+    // Keep formations and group speed caps current (members can be lost at any time).
+    if (!bInBuilder && Squad.Num() > 0) { UpdateFollow(); }
     UpdateGroupCamera(DeltaTime);
 }
 
@@ -202,7 +205,13 @@ void ASandboxController::NumberKey(int32 Slot)
 
 void ASandboxController::ToggleCommandGroup(int32 Group)
 {
-    if (Group >= 0 && Group < 32 && GroupIds.IsValidIndex(Group)) { CommandMask ^= (1u << Group); }
+    // The group the player controls is never in the selection: it moves with the player.
+    if (Group >= 0 && Group < 32 && GroupIds.IsValidIndex(Group) && Group != GetActiveGroup()) { CommandMask ^= (1u << Group); }
+}
+void ASandboxController::SelectAllForCommand()
+{
+    CommandMask = 0;
+    for (int32 Group = 0; Group < GroupIds.Num() && Group < 32; ++Group) { ToggleCommandGroup(Group); }
 }
 void ASandboxController::SelectNext() { if (GroupIds.Num() > 0) { SelectGroup((GetActiveGroup() + 1) % GroupIds.Num()); } }
 
@@ -254,6 +263,10 @@ void ASandboxController::UpdateFollow()
         if (Members.Num() == 0) { continue; }
         ASandboxDummy* Anchor = Members[0];
         const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f * Anchor->GetBodyScale());
+        // One pace for the whole group: its slowest member sets it, so nobody runs ahead or falls behind.
+        float Slowest = TNumericLimits<float>::Max();
+        for (const ASandboxDummy* Member : Members) { Slowest = FMath::Min(Slowest, Member->GetStats().SpeedCmPerSecond); }
+        for (ASandboxDummy* Member : Members) { Member->SetGroupSpeedCap(Slowest); }
         for (int32 i = 1; i < Members.Num(); ++i) { Members[i]->SetFollowTarget(Anchor, Offsets[i]); }
 
         if (Group != ActiveGroup && Leader && Anchor->GetStance() == EDummyStance::Follow)
@@ -339,7 +352,7 @@ void ASandboxController::EnterTeamBuilder()
     Squad.Reset();
     GroupIds.Reset();
     ActiveSlot = INDEX_NONE;
-    CommandMask = ~0u;
+    CommandMask = 0;
     UnPossess();
     SetIgnoreLookInput(true);
     bShowMouseCursor = true;

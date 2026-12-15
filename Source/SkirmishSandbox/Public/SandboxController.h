@@ -36,9 +36,12 @@ public:
     void SetStanceIdle() { SetStance(EDummyStance::Idle); }
     void SetStanceDefend() { SetStance(EDummyStance::Defend); }
     void SetStanceAttack() { SetStance(EDummyStance::Attack); }
-    // The command group is the set of groups that orders reach. Shift + 1-8 toggles a group. It starts as everyone.
+    // The command group is the set of groups that orders reach. Shift + 1-8 toggles a group. It starts empty (orders
+    // reach nobody until groups are selected) and is cleared whenever the player switches group.
     bool IsInCommandGroup(int32 Group) const { return Group >= 0 && Group < 32 && (CommandMask & (1u << Group)) != 0; }
     void ToggleCommandGroup(int32 Group);
+    // Selects every group except the controlled one (used by launch flags and tests).
+    void SelectAllForCommand();
     // Sends the command group (minus the controlled dummy) to a point, spread in a small ring so they do not stack.
     // Returns how many dummies got the order.
     int32 OrderMoveTo(const FVector& Goal);
@@ -72,7 +75,7 @@ private:
     TArray<int32> GroupIds;   // distinct group ids in squad order; a group's number is its index here
     bool IsInActiveGroup(const ASandboxDummy* Dummy) const;
     void PossessSlot(int32 Slot);
-    uint32 CommandMask = ~0u;
+    uint32 CommandMask = 0;
     FSkirmishTeam Team;
     bool bInBuilder = false;
     void BuilderClick();

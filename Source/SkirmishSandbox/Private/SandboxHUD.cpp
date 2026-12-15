@@ -62,18 +62,18 @@ void ASandboxHUD::DrawSquadStrip(const ASandboxController& Controller)
             DrawText(StanceText, StanceTint, X + 70.f, Top + 8.f, GEngine->GetMediumFont());
             DrawText(FString::Printf(TEXT("HP %d  Spd %.1f"), TotalHp, Anchor->GetStats().GetSpeedMetersPerSecond()),
                 FLinearColor(1.f, 1.f, 1.f, 0.8f), X + 70.f, Top + 28.f, GEngine->GetSmallFont());
-            if (!bActive && !Controller.IsInCommandGroup(Group))
+            if (!bActive && Controller.IsInCommandGroup(Group))
             {
-                DrawText(TEXT("not commanded"), FLinearColor(1.f, 1.f, 1.f, 0.5f), X + 10.f, Top + 46.f, GEngine->GetSmallFont());
+                DrawText(TEXT("SELECTED"), FLinearColor(1.f, .9f, .3f), X + 10.f, Top + 46.f, GEngine->GetSmallFont());
             }
         }
         else
         {
             const FString Letter = bActive ? FString(TEXT("*")) : StanceText.Left(1);
             DrawText(Letter, StanceTint, X + 26.f, Top + 24.f, GEngine->GetMediumFont());
-            if (!bActive && !Controller.IsInCommandGroup(Group))
+            if (!bActive && Controller.IsInCommandGroup(Group))
             {
-                DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), X + 6.f, Top, CardW - 6.f, CardH);
+                DrawRect(FLinearColor(1.f, .9f, .3f), X + 6.f, Top, CardW - 6.f, 3.f);
             }
         }
         if (bActive) { DrawRect(FLinearColor::White, X, Top + CardH - 3.f, CardW, 3.f); }
@@ -121,7 +121,7 @@ void ASandboxHUD::DrawCrosshair()
 
 void ASandboxHUD::DrawHints()
 {
-    DrawText(TEXT("WASD move   Mouse look   Space jump   Ctrl crouch   1-8 select group   Tab next group   Shift+1-8 command group   B new team"),
+    DrawText(TEXT("WASD move   Mouse look   Space jump   Ctrl crouch   1-8 select group   Tab next group   Shift+1-8 select groups to command (Z/X/C/F/G reach only those)   B new team"),
         FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 44.f, GEngine->GetSmallFont());
     DrawText(TEXT("Z idle   X defend   C attack   F follow   G send group to crosshair"),
         FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 26.f, GEngine->GetSmallFont());

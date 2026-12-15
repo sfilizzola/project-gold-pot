@@ -79,6 +79,7 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         bWalking = bShouldWalk;
         if (UAnimSequence* Next = bWalking ? WalkAnim.Get() : IdleAnim.Get()) { Body->PlayAnimation(Next, true); }
     }
+    if (!FollowTarget && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
     if (bHasMoveOrder)
     {
         const FVector ToGoal = FVector(MoveGoal.X - GetActorLocation().X, MoveGoal.Y - GetActorLocation().Y, 0.f);
@@ -88,15 +89,20 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     }
     else if (FollowTarget)
     {
-        // Walk to a spot beside and behind the leader; slow down as the spot gets close.
+        // Hold a spot beside and behind the leader. The desired velocity is the leader's own velocity (feed-forward, so
+        // matching its pace takes no lag) plus a correction toward the spot; a catch-up boost covers a big gap.
         const FVector Spot = FollowTarget->GetActorLocation()
             + FRotator(0.f, FollowTarget->GetActorRotation().Yaw, 0.f).RotateVector(FVector(FollowOffset.X, FollowOffset.Y, 0.f));
         const FVector ToSpot = FVector(Spot.X - GetActorLocation().X, Spot.Y - GetActorLocation().Y, 0.f);
         const float Distance = ToSpot.Size();
-        if (Distance > 40.f)
-        {
-            AddMovementInput(ToSpot / Distance, FMath::Clamp(Distance / 200.f, 0.25f, 1.f));
-        }
+        const FVector LeaderVelocity = FVector(FollowTarget->GetVelocity().X, FollowTarget->GetVelocity().Y, 0.f);
+        const float Boost = Distance > 120.f ? 1.3f : 1.f;
+        if (Boost != SpeedBoost) { SpeedBoost = Boost; ApplyWalkSpeed(); }
+        const float MaxSpeed = FMath::Max(GetCharacterMovement()->MaxWalkSpeed, 1.f);
+        FVector Desired = LeaderVelocity + (Distance > 20.f ? ToSpot * 3.f : FVector::ZeroVector);
+        if (Distance <= 20.f && LeaderVelocity.SizeSquared() < 25.f) { Desired = FVector::ZeroVector; }
+        const float DesiredSpeed = Desired.Size();
+        if (DesiredSpeed > 5.f) { AddMovementInput(Desired / DesiredSpeed, FMath::Min(DesiredSpeed / MaxSpeed, 1.f)); }
     }
     // The walk cycle is one stride per second for a Medium at 450 cm/s. A bigger body takes longer strides,
     // so the same speed needs fewer of them.
@@ -114,6 +120,23 @@ void ASandboxDummy::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAd
 {
     Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
     GetMesh()->SetRelativeScale3D(FVector::OneVector);
+}
+
+// Own speed, held to the group's cap, times the catch-up boost. Crouching keeps its old proportion (200 of 450).
+void ASandboxDummy::ApplyWalkSpeed()
+{
+    const float Own = Stats.SpeedCmPerSecond;
+    const float Base = GroupSpeedCap > 0.f ? FMath::Min(Own, GroupSpeedCap) : Own;
+    UCharacterMovementComponent* Movement = GetCharacterMovement();
+    Movement->MaxWalkSpeed = Base * SpeedBoost;
+    Movement->MaxWalkSpeedCrouched = Base * SpeedBoost * (200.f / 450.f);
+}
+
+void ASandboxDummy::SetGroupSpeedCap(float CmPerSecond)
+{
+    if (FMath::IsNearlyEqual(GroupSpeedCap, CmPerSecond)) { return; }
+    GroupSpeedCap = CmPerSecond;
+    ApplyWalkSpeed();
 }
 
 void ASandboxDummy::SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset)
@@ -153,8 +176,7 @@ void ASandboxDummy::ApplySize(ESkirmishSize InSize, const FSkirmishCharacterStat
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     // The stat is the real speed in the arena (cm/s). Crouching is slower, in the same proportion as before (200 of 450).
-    Movement->MaxWalkSpeed = InStats.SpeedCmPerSecond;
-    Movement->MaxWalkSpeedCrouched = InStats.SpeedCmPerSecond * (200.f / 450.f);
+    ApplyWalkSpeed();
     // Jump height follows body size (a Medium peaks near 1.3 m): v^2 scales with the scale.
     Movement->JumpZVelocity = 500.f * FMath::Sqrt(BodyScale);
     // Keep the camera framing the same share of the body.

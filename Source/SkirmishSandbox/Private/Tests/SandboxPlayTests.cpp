@@ -164,6 +164,7 @@ bool FSandboxFollowTest::RunTest(const FString&)
     APawn* Leader = Sandbox.Controller->GetPawn();
 
     // Followers need the leader to be moving away from them, so walk it along -X for two seconds.
+    Sandbox.Controller->SelectAllForCommand();
     Sandbox.Controller->ToggleFollow();
     TestTrue(TEXT("follow is on"), Sandbox.Controller->IsFollowing());
     TArray<float> StartDistance;
@@ -232,6 +233,11 @@ bool FSandboxStanceTest::RunTest(const FString&)
     Sandbox.Tick(30);
     const auto& Squad = Sandbox.Controller->GetSquad();
 
+    // With nothing selected for command, a stance key reaches nobody.
+    Sandbox.Controller->SetStanceDefend();
+    for (const ASandboxDummy* Dummy : Squad) { TestEqual(TEXT("no selection: no stance change"), Dummy->GetStance(), EDummyStance::Idle); }
+
+    Sandbox.Controller->SelectAllForCommand();
     Sandbox.Controller->SetStanceDefend();
     Sandbox.Tick(10);
     for (int32 Slot = 0; Slot < Squad.Num(); ++Slot)
@@ -248,7 +254,7 @@ bool FSandboxStanceTest::RunTest(const FString&)
         }
     }
 
-    // Take slot 1 out of the command group: an attack order must not reach it.
+    // Take slot 1 out of the selection: an attack order must not reach it.
     Sandbox.Controller->ToggleCommandGroup(1);
     Sandbox.Controller->SetStanceAttack();
     TestEqual(TEXT("slot 1 kept Defend"), Squad[1]->GetStance(), EDummyStance::Defend);
@@ -256,10 +262,19 @@ bool FSandboxStanceTest::RunTest(const FString&)
     Sandbox.Tick(10);
     TestFalse(TEXT("an attacking dummy stands up"), Squad[2]->bIsCrouched);
 
+    // Select only slot 2 (Shift+3 style): a later stance reaches it and nobody else.
+    Sandbox.Controller->SelectSlot(0);
+    TestFalse(TEXT("switching group clears the selection"), Sandbox.Controller->IsInCommandGroup(2));
+    Sandbox.Controller->ToggleCommandGroup(2);
+    Sandbox.Controller->SetStanceIdle();
+    TestEqual(TEXT("the selected unit obeys"), Squad[2]->GetStance(), EDummyStance::Idle);
+    TestEqual(TEXT("an unselected unit keeps its stance"), Squad[3]->GetStance(), EDummyStance::Attack);
+
     // Switching to a defending dummy stands it up; the previously controlled one picks its stance back up.
     Sandbox.Controller->SelectSlot(1);
     Sandbox.Tick(10);
     TestFalse(TEXT("the newly controlled dummy stands"), Squad[1]->bIsCrouched);
+    Sandbox.Controller->SelectAllForCommand();
     Sandbox.Controller->ToggleFollow();
     TestTrue(TEXT("follow turns on for the group"), Sandbox.Controller->IsFollowing());
     Sandbox.Controller->ToggleFollow();
@@ -278,6 +293,8 @@ bool FSandboxMoveOrderTest::RunTest(const FString&)
     const ASandboxDummy* Active = Cast<ASandboxDummy>(Sandbox.Controller->GetPawn());
     const FVector ActiveStart = Active->GetActorLocation();
 
+    TestEqual(TEXT("with nothing selected a move order reaches nobody"), Sandbox.Controller->OrderMoveTo(FVector(-800.f, 0.f, 0.f)), 0);
+    Sandbox.Controller->SelectAllForCommand();
     Sandbox.Controller->SetStanceDefend();   // defenders crouch; a move order must stand them up
     Sandbox.Tick(10);
     const FVector Goal(-800.f, 0.f, 0.f);
@@ -440,9 +457,11 @@ bool FSandboxFormationTest::RunTest(const FString&)
     TestEqual(TEXT("in eight groups"), Sandbox.Controller->GetGroupCount(), 8);
     Sandbox.Controller->SelectGroup(7);
     TestEqual(TEXT("the last group can be selected"), Sandbox.Controller->GetActiveGroup(), 7);
-    TestTrue(TEXT("the last group is in the command group"), Sandbox.Controller->IsInCommandGroup(7));
-    Sandbox.Controller->ToggleCommandGroup(7);
-    TestFalse(TEXT("and can be removed from it"), Sandbox.Controller->IsInCommandGroup(7));
+    TestFalse(TEXT("the controlled group is never in the command selection"), Sandbox.Controller->IsInCommandGroup(7));
+    Sandbox.Controller->ToggleCommandGroup(3);
+    TestTrue(TEXT("another group can be selected for command"), Sandbox.Controller->IsInCommandGroup(3));
+    Sandbox.Controller->ToggleCommandGroup(3);
+    TestFalse(TEXT("and deselected"), Sandbox.Controller->IsInCommandGroup(3));
     return true;
 }
 
@@ -479,11 +498,17 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
     // Walk the anchor: the whole group comes along and keeps its shape.
     Controller->SetControlRotation(FRotator(0.f, 0.f, 0.f));
     const FVector Start = Anchor->GetActorLocation();
+    float WorstSpread = 0.f;   // while walking, nobody may stray from the anchor by more than the formation plus a little
     for (int32 Frame = 0; Frame < 240; ++Frame)
     {
         Anchor->AddMovementInput(FVector::ForwardVector, 1.f);
         Sandbox.Tick(1);
+        if (Frame > 90)
+        {
+            for (int32 i = 1; i < Members.Num(); ++i) { WorstSpread = FMath::Max(WorstSpread, FVector::Dist2D(Members[i]->GetActorLocation(), Anchor->GetActorLocation())); }
+        }
     }
+    TestTrue(FString::Printf(TEXT("the group walks as one body (worst spread %.0f cm)"), WorstSpread), WorstSpread < 320.f);
     Sandbox.Tick(120);   // let the members catch up
     TestTrue(TEXT("the anchor walked"), FVector::Dist2D(Start, Anchor->GetActorLocation()) > 500.f);
     for (int32 i = 1; i < Members.Num(); ++i)
@@ -492,23 +517,36 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
             FVector::Dist2D(Members[i]->GetActorLocation(), Anchor->GetActorLocation()) < 400.f);
     }
 
+    // One pace: every member walks no faster than the group's slowest.
+    float Slowest = 1e9f;
+    for (const ASandboxDummy* Member : Members) { Slowest = FMath::Min(Slowest, Member->GetStats().SpeedCmPerSecond); }
+    for (const ASandboxDummy* Member : Members)
+    {
+        TestTrue(TEXT("member speed is capped to the group's slowest (plus the catch-up boost)"),
+            Member->GetCharacterMovement()->MaxWalkSpeed <= Slowest * 1.31f);
+    }
+
     // The camera sits close behind a lone Commander and further back for a group, centred on the group.
     Controller->SelectGroup(0);
+    TestEqual(TEXT("group 0 active"), Controller->GetActiveGroup(), 0);
     Sandbox.Tick(300);
     ASandboxDummy* CommanderAnchor = Controller->GetGroupAnchor(0);
     const float CommanderArm = CommanderAnchor->GetCameraArmLength();
     Controller->SelectGroup(2);
+    TestEqual(TEXT("group 2 active"), Controller->GetActiveGroup(), 2);
     Sandbox.Tick(300);
     const float GroupArm = Controller->GetGroupAnchor(2)->GetCameraArmLength();
     TestTrue(FString::Printf(TEXT("a group camera (%.0f) sits further back than a Commander's (%.0f)"), GroupArm, CommanderArm), GroupArm > CommanderArm * 1.3f);
 
     // Tab cycles groups, not characters.
+    Controller->SelectGroup(1);
     Controller->SelectNext();
     TestEqual(TEXT("next group"), Controller->GetActiveGroup(), 2);
     Controller->SelectNext();
     TestEqual(TEXT("wraps to the first group"), Controller->GetActiveGroup(), 0);
 
-    // Orders reach whole groups: a stance goes to every member of every commanded group except the controlled one.
+    // Orders reach whole groups: a stance goes to every member of every selected group except the controlled one.
+    Controller->SelectAllForCommand();
     Controller->SetStanceDefend();
     for (const ASandboxDummy* Dummy : Controller->GetSquad())
     {

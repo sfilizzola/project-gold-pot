@@ -44,6 +44,9 @@ public:
     // Makes this dummy walk after Target, holding Offset (cm, in Target's facing frame). Pass nullptr to stop.
     void SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset = FVector2D::ZeroVector);
     bool IsFollowing() const { return FollowTarget != nullptr; }
+    // Group cohesion: a member never walks faster than the slowest member of its group (cm/s, 0 = no cap), so the
+    // group moves as one body. Followers may exceed it briefly (up to 30%) to catch up with their formation spot.
+    void SetGroupSpeedCap(float CmPerSecond);
     int32 GetSlot() const { return Slot; }
     // Which group (command selection) this character belongs to. Dummies without one are a group of their own.
     // The player controls the group's anchor; the other members follow it in formation.
@@ -100,4 +103,7 @@ private:
     UPROPERTY()
     TObjectPtr<ASandboxDummy> FollowTarget;
     FVector2D FollowOffset = FVector2D::ZeroVector;
+    float GroupSpeedCap = 0.f;
+    float SpeedBoost = 1.f;
+    void ApplyWalkSpeed();
 };
