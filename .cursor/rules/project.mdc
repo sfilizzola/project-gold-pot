@@ -1,0 +1,6 @@
+---
+description: Shared Unreal project instructions
+alwaysApply: true
+---
+
+Read AGENTS.md and docs/index.md at the start of work. Follow the project documents linked there. Keep shared decisions and verification status in docs/.

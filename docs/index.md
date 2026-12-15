@@ -1,0 +1,20 @@
+# Project wiki
+
+Start here when joining the project. This wiki is the shared source of project context for people, Codex, Claude Code and Cursor.
+
+## Read first
+
+1. [Current state](current-state.md) — what exists, what has been verified and what remains.
+2. [Game design](game-design.md) — intended experience and open design questions.
+3. [Architecture](architecture.md) — runtime classes, configuration and editor preview.
+4. [Development workflow](development-workflow.md) — build, open, play and inspect on macOS.
+5. [Roadmap](roadmap.md) — milestone order and next work.
+6. [Decisions](decisions.md) — choices made so far and their rationale.
+
+## Keeping the wiki current
+
+- Update the relevant page when behavior, architecture or workflow changes.
+- Update current-state.md after meaningful implementation or verification work. Record the command or test and its actual outcome.
+- Record consequential decisions and unresolved alternatives in decisions.md.
+- Keep plans distinct from implemented behavior. Do not mark a build or play test as passed without evidence.
+- Keep AGENTS.md as the short entry point and link to this wiki for detail.
