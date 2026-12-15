@@ -75,6 +75,8 @@ public:
 protected:
     virtual void SetupInputComponent() override;
     virtual void PlayerTick(float DeltaTime) override;
+    // With the -SandboxLogInput launch flag, logs every gamepad key and axis event that reaches the game (debugging aid).
+    virtual bool InputKey(const FInputKeyEventArgs& Params) override;
 
 private:
     UPROPERTY()

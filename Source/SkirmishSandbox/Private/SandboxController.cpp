@@ -5,6 +5,9 @@
 #include "SkirmishTeamSettings.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerInput.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "GameFramework/Character.h"
 #include "Math/RotationMatrix.h"
 #include "SkirmishFormation.h"
@@ -48,6 +51,32 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindKey(EKeys::B, IE_Pressed, this, &ASandboxController::ReturnToTeamBuilder);
     // Gamepad Menu (Start): starts the match from the builder, returns to the builder from a match. One handler, so a single press never does both.
     InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ASandboxController::GamepadMenuPressed);
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxLogInput")) && PlayerInput)
+    {
+        for (const TCHAR* Name : { TEXT("SelectNext"), TEXT("SelectPrevious"), TEXT("Jump") })
+        {
+            FString Keys;
+            for (const FInputActionKeyMapping& M : PlayerInput->GetKeysForAction(Name)) { Keys += M.Key.ToString() + TEXT(" "); }
+            UE_LOG(LogTemp, Display, TEXT("SANDBOX_INPUT action %s keys: %s"), Name, *Keys);
+        }
+        for (const TCHAR* Name : { TEXT("MoveForward"), TEXT("MoveRight"), TEXT("LookYawRate"), TEXT("LookPitchRate") })
+        {
+            FString Keys;
+            for (const FInputAxisKeyMapping& M : PlayerInput->AxisMappings) { if (M.AxisName == Name) { Keys += M.Key.ToString() + TEXT(" "); } }
+            UE_LOG(LogTemp, Display, TEXT("SANDBOX_INPUT axis %s keys: %s"), Name, *Keys);
+        }
+    }
+}
+
+bool ASandboxController::InputKey(const FInputKeyEventArgs& Params)
+{
+    static const bool bLogInput = FParse::Param(FCommandLine::Get(), TEXT("SandboxLogInput"));
+    if (bLogInput && Params.Key.IsGamepadKey())
+    {
+        UE_LOG(LogTemp, Display, TEXT("SANDBOX_INPUT key %s event %d amount %.2f"), *Params.Key.ToString(), static_cast<int32>(Params.Event), Params.AmountDepressed);
+    }
+    return Super::InputKey(Params);
 }
 
 void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
@@ -117,6 +146,7 @@ void ASandboxController::PossessSlot(int32 Slot)
     StopJump();
     Possess(Squad[Slot]);
     ActiveSlot = Slot;
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_SELECT now controlling slot %d (group %d)"), Slot, GetActiveGroup());
     SetControlRotation(ViewRotation);
     // The group the player takes over stops walking to a move order: it moves with the player now. Its stance is kept.
     for (ASandboxDummy* Member : GetGroupMembers(GetActiveGroup())) { Member->ClearMoveOrder(); }
