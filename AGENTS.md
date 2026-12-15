@@ -11,7 +11,7 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 - Keep generated Unreal folders out of source control. Use Unreal Editor for binary assets and Git LFS for tracked Unreal assets.
 - Explain editor actions in small steps suitable for an experienced software developer learning Unreal.
 - Verify changes with an editor build and the manual play check in docs/development-workflow.md when possible. Report checks that could not run.
-- Do not claim a build or play test passed without observing it.
+- Do not claim a build or play test passed without observing it. Use `scripts/ue` to observe (see docs/development-workflow.md#agent-verification-tools).
 
 ## Handoff
 

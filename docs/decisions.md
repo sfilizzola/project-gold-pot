@@ -20,6 +20,10 @@ AGENTS.md is the shared entry point. CLAUDE.md and the Cursor project rule direc
 
 Keep the runtime sandbox usable in Entry and provide SandboxPreview for viewing geometry in the editor. The preview is currently intended for inspection. Integrating placed actors with runtime spawning remains future work if we want to play that map directly.
 
+## Agent verification tooling
+
+On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, screenshot, headless Python) plus a live bridge to the open editor. The bridge is our own loopback-only server started by a Content/Python script, with a per-session token. Engine Python remote execution was tried and rejected on 2026-12-15: its multicast discovery only works on macOS when the editor binds 0.0.0.0, exposing code execution to the local network. A third-party Unreal MCP server was rejected: it is a large unvetted dependency, likely behind UE 5.9, and it would hide how Unreal works from a developer who is learning it. A visible game window during `run` and `shot` is acceptable. Design: docs/superpowers/specs/2026-12-15-agent-verification-tooling-design.md.
+
 ## Open decisions
 
 - Which tactical order should be implemented first and how should units respond?

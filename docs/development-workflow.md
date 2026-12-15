@@ -23,6 +23,29 @@ After a successful build, open the editor with
 
 If the editor asks to rebuild the module, allow it. Use the Play button and click the viewport to capture input. Escape ends Play.
 
+## Agent verification tools
+
+`scripts/ue` lets an agent observe the game instead of assuming. Every command prints a short result and keeps the full output in `Saved/AgentLogs/`. Unknown results count as failures.
+
+| Command | What it does | Editor must be |
+| --- | --- | --- |
+| `scripts/ue build` | Builds SkirmishSandboxEditor. Prints errors only, then `BUILD PASS` or `BUILD FAIL`. | closed |
+| `scripts/ue run [seconds]` | Launches the game, waits for the state dump, reports errors and dummy positions. | closed |
+| `scripts/ue test [filter]` | Runs the automation tests (`SkirmishSandbox.*`) headlessly. | closed |
+| `scripts/ue shot [out.png]` | Launches the game and saves a screenshot. | closed |
+| `scripts/ue py <script.py>` | Runs a Python script in a headless editor and prints its output. | closed |
+| `scripts/ue log [n]` | Shows errors and warnings from the newest project log. | either |
+| `scripts/ue live status` | Reports whether the open editor is reachable. | open |
+| `scripts/ue live py <script.py or -c CODE>` | Runs Python in the open editor. | open |
+| `scripts/ue live dump` | Prints the game state during a Play session. | open, playing |
+| `scripts/ue live shot [out.png]` | Screenshot of the Play session. | open, playing |
+
+`run` and `shot` open a visible game window for a few seconds. `build` refuses to run while an editor has this project open, because Mac C++ rebuilds need the editor closed. Quit the editor first.
+
+The game module has a non-shipping `Sandbox.Dump` console command that logs the state as JSON between `SANDBOX_DUMP_BEGIN` and `SANDBOX_DUMP_END` and writes `Saved/AgentLogs/state.json`. The launch flags `-SandboxDumpAfter=<seconds>` and `-SandboxShotAfter=<seconds>` trigger a dump or a screenshot after the squad has spawned. Unreal's own process exit code is not trusted: the scripts judge the log or the test report.
+
+Live commands talk to a small bridge that starts with the editor (Content/Python/init_unreal.py and agent_bridge.py). It listens on 127.0.0.1 only, on a random port, and requires a random token stored in `Saved/AgentLogs/bridge.json`. Anything running as your user can read that file, so the bridge is local code execution. Restart the editor once after pulling it. Unreal's built-in Python remote execution was not used: on macOS it only works if the editor listens on all network interfaces, which would expose the editor to your network. Script self-tests: `bash scripts/tests/selftest.sh`.
+
 ## Manual play check
 
 1. Start Play and confirm four colored, full-body dummies appear in an enclosed arena.

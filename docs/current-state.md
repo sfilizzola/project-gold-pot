@@ -1,6 +1,6 @@
 # Current state
 
-Last reviewed 2026-12-15.
+Last reviewed 2026-12-15. Verification below was observed with `scripts/ue` on this date.
 
 ## Goal
 
@@ -20,11 +20,19 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 | Check | Status |
 | --- | --- |
-| Initial editor target build | A successful build was reported in the project conversation before the articulated-dummy changes, using Xcode 27.3. |
-| Current articulated dummy build | A local editor module binary exists with a timestamp after the source change. A successful build log for this revision has not been captured here. |
-| Current gameplay play test | Not confirmed. Check movement, switching, camera, colors and the walk cycle in the editor. |
+| Editor target build | `scripts/ue build` returned `BUILD PASS` (0 errors, 0 warnings) with the current source, Xcode 27.3, UE 5.9. |
+| Game launch and spawn | `scripts/ue run` returned `RUN PASS`: 4 dummies spawned inside the arena and slot 0 was possessed. |
+| Automated play checks | `scripts/ue test` returned `TESTS PASS: 3 passed` (spawn inside arena, switching by index and Tab-cycle, only the possessed dummy moves). The tests tick the movement components explicitly, because the bare test world did not run the engine's actor ticks. They verify the movement setup, not the engine scheduler. |
+| Screenshot | `scripts/ue shot` captured the running game: HUD reads "Sandbox \| Active dummy 1 / 4" and a dummy stands on the checkered floor. |
+| Manual play check | Not done by a person. Colors, the walk cycle, mouse look and real keyboard input have not been judged. |
 | Preview level | The .umap file exists in the workspace. Its appearance and contents have not been independently verified in this review. |
-| Preview script | Python syntax was checked. Execution inside Unreal has not been independently verified in this review. |
+| Preview script | Python syntax was checked. `scripts/ue py` shows headless Python runs in this project, but the preview script itself has not been executed. |
+| Live editor bridge | Code and handler self-tests are in place. Not yet verified against a real open editor. |
+
+## Observed during verification
+
+- The first screenshot shows the camera looking almost straight down at the dummy, not over the shoulder. Not investigated yet.
+- In the state dump, the possessed dummy rests at z = 98 while unpossessed dummies stay at their spawn height z = 110. Unpossessed characters appear not to settle onto the floor, likely because movement does not tick without a controller. Not investigated yet.
 
 ## Important distinctions
 
@@ -42,5 +50,5 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 ## Workspace notes
 
-- The project directory was not a Git repository when reviewed. Git attributes for Unreal asset LFS are present. Initialize Git and Git LFS when ready.
+- The project is a Git repository. Git attributes for Unreal asset LFS are present. Config/DefaultEngine.ini carries an uncommitted local Android File Server section with a security token; keep it out of commits.
 - Binaries, Intermediate, Saved and DerivedDataCache are generated locally and ignored.

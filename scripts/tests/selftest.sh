@@ -40,12 +40,37 @@ run_shot "$FX/run_ok.log" "$FX/missing.png";    check "shot: missing image fails
 run_shot "$FX/run_ok.log" "$FX/empty.png";      check "shot: empty image fails" 1 $rc "SHOT FAIL" "$out"
 rm -f "$FX/empty.png"
 
-# live bridge: node selection and the no-editor path
-out=$(cd "$LIB" && python3 -c "
-import live_client as l
-nodes=[{'node_id':'a','project_root':'/other/Proj/'},{'node_id':'b','project_root':'/x/mine/'}]
-print(l.find_node(nodes,'/x/mine')['node_id'], l.find_node(nodes,'/nope'))" 2>&1); rc=$?
-check "live: picks the node for this project only" 0 $rc "^b None" "$out"
+# live bridge: editor-side request handler (pure, runs outside Unreal)
+PYDIR="$HERE/../../Content/Python"
+bridge() { out=$(cd "$PYDIR" && python3 -c "$1" 2>&1); rc=$?; }
+bridge "import agent_bridge as b, json
+r=json.loads(b.handle(json.dumps({'token':'t0k','code':'print(1+1)'}), 't0k'))
+print(r['success'], r['output'].strip())"
+check "bridge: runs code with the right token and captures output" 0 $rc "^True 2" "$out"
+bridge "import agent_bridge as b, json
+r=json.loads(b.handle(json.dumps({'token':'WRONG','code':'print(1)'}), 't0k'))
+print(r['success'], r['error'])"
+check "bridge: wrong token is rejected" 0 $rc "^False bad token" "$out"
+bridge "import agent_bridge as b, json
+r=json.loads(b.handle('not json', 't0k')); print(r['success'], r['error'])"
+check "bridge: malformed request is rejected" 0 $rc "^False bad request" "$out"
+bridge "import agent_bridge as b, json
+r=json.loads(b.handle(json.dumps({'token':'t0k','code':'raise ValueError(\"boom\")'}), 't0k'))
+print(r['success'], 'boom' in r['output'])"
+check "bridge: a raising script reports failure with the traceback" 0 $rc "^False True" "$out"
+
+# live client: reading the bridge file
+cl() { out=$(cd "$LIB" && python3 -c "$1" 2>&1); rc=$?; }
+cl "import live_client as l; print(l.read_bridge('/nonexistent/bridge.json'))"
+check "client: missing bridge file means no editor" 0 $rc "^None" "$out"
+printf 'garbage' > "$FX/bridge_bad.json"
+cl "import live_client as l; print(l.read_bridge('$FX/bridge_bad.json'))"
+check "client: malformed bridge file means no editor" 0 $rc "^None" "$out"
+rm -f "$FX/bridge_bad.json"
+echo '{"port": 1, "token": "x", "pid": 999999}' > "$FX/bridge_stale.json"
+cl "import live_client as l; print(l.read_bridge('$FX/bridge_stale.json'))"
+check "client: bridge file of a dead editor means no editor" 0 $rc "^None" "$out"
+rm -f "$FX/bridge_stale.json"
 if pgrep -f "[U]nrealEditor.*SkirmishSandbox.uproject" >/dev/null; then echo "skip: live no-editor test (an editor is open)"; else
   SECONDS=0; out=$(python3 "$LIB/live_client.py" status 2>&1); rc=$?
   check "live: no editor gives exit 4 with a clear message" 4 $rc "no editor reachable" "$out"

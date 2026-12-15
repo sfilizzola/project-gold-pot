@@ -11,6 +11,8 @@ Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive mes
 | ASandboxDummy | Character movement, collision, articulated dummy visuals and follow camera. |
 | ASandboxHUD | Displays the active slot and input hints. |
 
+Non-shipping debug support lives in SandboxDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags handled by ASandboxGameMode. Automation tests are under Source/SkirmishSandbox/Private/Tests. See [development workflow](development-workflow.md#agent-verification-tools).
+
 Input mappings live in Config/DefaultInput.ini. The engine entry map is a minimal starting world. The runtime arena exists only during play. The preview level contains separate editor actors and is not yet integrated with runtime spawning.
 
 ## Boundaries
