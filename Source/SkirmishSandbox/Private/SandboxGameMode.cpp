@@ -9,6 +9,7 @@
 #include "TimerManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Containers/Ticker.h"
 
 ASandboxGameMode::ASandboxGameMode()
 {
@@ -30,6 +31,20 @@ void ASandboxGameMode::BeginPlay()
         {
             SandboxDebug::DumpState(GetWorld());
         }), DumpAfterSeconds, false);
+    }
+    // -SandboxAutoWalk makes the possessed dummy walk along -X (clear of the other dummies) with a side-on camera, so a screenshot shows the walk cycle.
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxAutoWalk")))
+    {
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float)
+        {
+            APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+            if (Player && Player->GetPawn() && GetWorld()->GetTimeSeconds() > 1.f)
+            {
+                Player->SetControlRotation(FRotator(-5.f, 90.f, 0.f));
+                Player->GetPawn()->AddMovementInput(-FVector::XAxisVector, 1.f);
+            }
+            return true;
+        }));
     }
     // -SandboxShotAfter=<seconds> requests a screenshot (saved under Saved/Screenshots).
     float ShotAfterSeconds = 0.f;

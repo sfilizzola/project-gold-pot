@@ -1,4 +1,5 @@
 #include "SandboxDummy.h"
+#include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -26,6 +27,12 @@ ASandboxDummy::ASandboxDummy()
     Body->SetRelativeRotation(FRotator(0, -90, 0));
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetGenerateOverlapEvents(false);
+    // Walk and idle sequences come from scripts/create_stickman_anims.py. They play in single-node mode, so no AnimBP is needed.
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Walk(TEXT("/Game/Characters/Stickman/A_Stickman_Walk.A_Stickman_Walk"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(TEXT("/Game/Characters/Stickman/A_Stickman_Idle.A_Stickman_Idle"));
+    if (Walk.Succeeded()) { WalkAnim = Walk.Object; }
+    if (Idle.Succeeded()) { IdleAnim = Idle.Object; }
+    Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
     CameraArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraArm"));
     CameraArm->SetupAttachment(GetCapsuleComponent());
@@ -37,20 +44,26 @@ ASandboxDummy::ASandboxDummy()
     FollowCamera->bUsePawnControlRotation = false;
 }
 
+void ASandboxDummy::BeginPlay()
+{
+    Super::BeginPlay();
+    bWalking = false;
+    if (IdleAnim) { GetMesh()->PlayAnimation(IdleAnim, true); }
+}
+
 void ASandboxDummy::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     const float Speed = GetVelocity().Size2D();
-    const float TargetBlend = FMath::Clamp(Speed / 450.f, 0.f, 1.f);
-    WalkBlend = FMath::FInterpTo(WalkBlend, TargetBlend, DeltaSeconds, 10.f);
-    WalkPhase = FMath::Fmod(WalkPhase + DeltaSeconds * 9.f * TargetBlend, 2.f * PI);
-
-    // Bob twice per stride and lean forward a little while moving.
+    const bool bShouldWalk = Speed > 10.f;
     USkeletalMeshComponent* Body = GetMesh();
-    Body->SetRelativeLocation(FVector(0, 0, -96.f + 3.f * FMath::Abs(FMath::Sin(WalkPhase)) * WalkBlend));
-    const float Lean = -4.f * WalkBlend;
-    const float Sway = 3.f * FMath::Sin(WalkPhase) * WalkBlend;
-    Body->SetRelativeRotation(FQuat(FRotator(Lean, 0, Sway)) * FQuat(FRotator(0, -90, 0)));
+    if (bShouldWalk != bWalking)
+    {
+        bWalking = bShouldWalk;
+        if (UAnimSequence* Next = bWalking ? WalkAnim.Get() : IdleAnim.Get()) { Body->PlayAnimation(Next, true); }
+    }
+    // The walk cycle is one stride per second at full speed.
+    if (bWalking) { Body->SetPlayRate(FMath::Clamp(Speed / 450.f, 0.3f, 1.5f)); }
 }
 
 void ASandboxDummy::OnConstruction(const FTransform& Transform)

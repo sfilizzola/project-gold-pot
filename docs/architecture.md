@@ -2,7 +2,7 @@
 
 ## Current prototype
 
-Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive meshes and creates its arena at runtime. The dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, with a procedural bob and lean driven by movement speed. The pack has no animation assets. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
+Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive meshes and creates its arena at runtime. The dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, playing generated walk and idle animation sequences (single-node, no AnimBP). The pack itself has no animation assets; scripts/create_stickman_anims.py builds them. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
 
 | Class | Responsibility |
 | --- | --- |

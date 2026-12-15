@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "SandboxDummy.generated.h"
 
+class UAnimSequence;
 class UCameraComponent;
 class USpringArmComponent;
 
@@ -14,6 +15,7 @@ class SKIRMISHSANDBOX_API ASandboxDummy : public ACharacter
 
 public:
     ASandboxDummy();
+    virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void OnConstruction(const FTransform& Transform) override;
     void SetSlot(int32 InSlot);
@@ -33,7 +35,11 @@ private:
 
     void ApplySlotColor();
 
-    // The Stickman pack ships no animations, so walking is a procedural bob and lean of the whole mesh.
-    float WalkPhase = 0.f;
-    float WalkBlend = 0.f;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> WalkAnim;
+
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> IdleAnim;
+
+    bool bWalking = false;
 };
