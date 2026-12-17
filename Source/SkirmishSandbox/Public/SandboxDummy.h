@@ -74,6 +74,8 @@ public:
     // Fires one projectile at the enemy and restarts the attack timer.
     void FireAt(ASandboxEnemy* Target);
     float GetAttackCooldown() const { return AttackCooldown; }
+    // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
+    FString GetAnimName() const;
 
     // Third-person framing: ArmLength is the camera distance (cm); FocusOffset moves the point the camera orbits (world cm).
     void SetCameraFraming(float ArmLength, const FVector& FocusOffset);
@@ -105,6 +107,22 @@ private:
 
     UPROPERTY()
     TObjectPtr<UAnimSequence> IdleAnim;
+
+    // One-shot attack poses and the looping guard pose (scripts/create_stickman_anims.py).
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> MeleeAnim;
+
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> ShootAnim;
+
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> DefendAnim;
+
+    // Picks the sequence that shows what the dummy is doing: an attack in progress, walking, guarding, or idle.
+    void UpdateAnimation();
+    void PlayAttackAnim(UAnimSequence* Anim);
+    TObjectPtr<UAnimSequence> CurrentAnim;
+    float AttackAnimRemaining = 0.f;
 
     bool bWalking = false;
     float AttackCooldown = 0.f;

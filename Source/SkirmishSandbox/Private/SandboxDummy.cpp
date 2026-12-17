@@ -48,6 +48,12 @@ ASandboxDummy::ASandboxDummy()
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(TEXT("/Game/Characters/Stickman/A_Stickman_Idle.A_Stickman_Idle"));
     if (Walk.Succeeded()) { WalkAnim = Walk.Object; }
     if (Idle.Succeeded()) { IdleAnim = Idle.Object; }
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Melee(TEXT("/Game/Characters/Stickman/A_Stickman_Melee.A_Stickman_Melee"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Shoot(TEXT("/Game/Characters/Stickman/A_Stickman_Shoot.A_Stickman_Shoot"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Defend(TEXT("/Game/Characters/Stickman/A_Stickman_Defend.A_Stickman_Defend"));
+    if (Melee.Succeeded()) { MeleeAnim = Melee.Object; }
+    if (Shoot.Succeeded()) { ShootAnim = Shoot.Object; }
+    if (Defend.Succeeded()) { DefendAnim = Defend.Object; }
     Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
     CameraArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraArm"));
@@ -70,7 +76,33 @@ void ASandboxDummy::BeginPlay()
 {
     Super::BeginPlay();
     bWalking = false;
-    if (IdleAnim) { GetMesh()->PlayAnimation(IdleAnim, true); }
+    UpdateAnimation();
+}
+
+// Priority: an attack in progress, then walking, then the guard (Defend stance, not player controlled), then idle.
+void ASandboxDummy::UpdateAnimation()
+{
+    UAnimSequence* Wanted = IdleAnim.Get();
+    if (AttackAnimRemaining > 0.f && CurrentAnim && (CurrentAnim == MeleeAnim || CurrentAnim == ShootAnim))
+    {
+        return;   // let the swing or shot play out
+    }
+    if (bWalking) { Wanted = WalkAnim.Get(); }
+    else if (Stance == EDummyStance::Defend && !IsPlayerControlled() && DefendAnim) { Wanted = DefendAnim.Get(); }
+    if (!Wanted || Wanted == CurrentAnim.Get()) { return; }
+    CurrentAnim = Wanted;
+    GetMesh()->PlayAnimation(Wanted, true);
+    GetMesh()->SetPlayRate(1.f);
+}
+
+FString ASandboxDummy::GetAnimName() const
+{
+    if (!CurrentAnim) { return TEXT("None"); }
+    if (CurrentAnim == WalkAnim) { return TEXT("Walk"); }
+    if (CurrentAnim == MeleeAnim) { return TEXT("Melee"); }
+    if (CurrentAnim == ShootAnim) { return TEXT("Shoot"); }
+    if (CurrentAnim == DefendAnim) { return TEXT("Defend"); }
+    return TEXT("Idle");
 }
 
 void ASandboxDummy::Tick(float DeltaSeconds)
@@ -79,11 +111,9 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     const float Speed = GetVelocity().Size2D();
     const bool bShouldWalk = Speed > 10.f;
     USkeletalMeshComponent* Body = GetMesh();
-    if (bShouldWalk != bWalking)
-    {
-        bWalking = bShouldWalk;
-        if (UAnimSequence* Next = bWalking ? WalkAnim.Get() : IdleAnim.Get()) { Body->PlayAnimation(Next, true); }
-    }
+    bWalking = bShouldWalk;
+    if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
+    UpdateAnimation();
     if (!FollowTarget && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
     if (bHasMoveOrder)
     {
@@ -115,7 +145,7 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     }
     // The walk cycle is one stride per second for a Medium at 450 cm/s. A bigger body takes longer strides,
     // so the same speed needs fewer of them.
-    if (bWalking) { Body->SetPlayRate(FMath::Clamp(Speed / (450.f * BodyScale), 0.3f, 3.f)); }
+    if (bWalking && CurrentAnim == WalkAnim) { Body->SetPlayRate(FMath::Clamp(Speed / (450.f * BodyScale), 0.3f, 3.f)); }
 }
 
 ASandboxEnemy* ASandboxDummy::FindClosestEnemy() const
@@ -154,7 +184,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         if (AttackCooldown <= 0.f)
         {
             if (bCanShoot) { FireAt(Target); }
-            else { Target->ApplyHit(Stats.MeleeDamage); }
+            else { Target->ApplyHit(Stats.MeleeDamage); PlayAttackAnim(MeleeAnim); }
             AttackCooldown = Stats.AttackIntervalSeconds;
         }
         return bMayMove;
@@ -165,10 +195,21 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     return true;
 }
 
+// Plays a one-shot attack pose once; UpdateAnimation returns to walk, guard or idle when it ends.
+void ASandboxDummy::PlayAttackAnim(UAnimSequence* Anim)
+{
+    if (!Anim) { return; }
+    CurrentAnim = Anim;
+    AttackAnimRemaining = Anim->GetPlayLength();
+    GetMesh()->PlayAnimation(Anim, false);
+    GetMesh()->SetPlayRate(1.f);
+}
+
 void ASandboxDummy::FireAt(ASandboxEnemy* Target)
 {
     UWorld* World = GetWorld();
     if (!World || !Target) { return; }
+    PlayAttackAnim(ShootAnim);
     const FVector Direction = (Target->GetActorLocation() - GetActorLocation()).GetSafeNormal();
     const FVector Muzzle = GetActorLocation() + FVector(Direction.X, Direction.Y, 0.f).GetSafeNormal() * (GetCapsuleComponent()->GetScaledCapsuleRadius() + 20.f);
     FActorSpawnParameters Params;

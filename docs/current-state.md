@@ -1,6 +1,6 @@
 # Current state
 
-Last reviewed 2026-12-15. Verification below was observed with `scripts/ue` on this date.
+Last reviewed 2026-12-17. Verification below was observed with `scripts/ue` on this date.
 
 ## Goal
 
@@ -11,7 +11,7 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.
 - The runtime game mode creates a 40 × 40 meter enclosed arena (enlarged from 20 × 20 for longer walks; the placed SandboxArena actor in the map picks the size up from the class) and spawns four dummies.
 - The controller supports WASD movement, mouse look, direct selection with 1–4 and cycling with Tab. F toggles follow mode: the other three dummies walk after the active one and hold spots behind it (the HUD shows F: follow ON/OFF); switching the active dummy re-targets them.
-- Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed.
+- Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed. The same script generates A_Stickman_Melee (right arm winds up overhead and chops, 0.6 s), A_Stickman_Shoot (both arms point forward with a recoil kick, 0.5 s) and A_Stickman_Defend (forearms folded up in a guard, looping). The dummy picks the sequence in `UpdateAnimation`: an attack in progress (played once when the hit lands or the shot leaves), then walk, then the guard for an AI dummy in the Defend stance, then idle. The state dump reports each dummy's `anim`; `-SandboxDefend` puts the AI groups in Defend like `-SandboxAttack` does for Attack.
 - Space jumps and hold Left Ctrl crouches (capsule shrinks, mesh squashes; Defend dummies crouch on their own).
 - Dummies the player is not controlling take a stance: Z idle, X defend, C attack, F follow. Shift + 1-8 selects which groups the orders reach (default none; a plain group switch clears it). G sends that group to the point under the crosshair; a move order beats the stance until arrival. Attack has no enemy to act on yet. See docs/decisions.md.
 - The HUD shows a squad strip (slot colour, stance, YOU), stance tags over AI dummies, move-order flags and lines, a crosshair and key hints.

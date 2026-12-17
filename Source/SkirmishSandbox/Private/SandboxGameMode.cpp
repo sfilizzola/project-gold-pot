@@ -69,6 +69,19 @@ void ASandboxGameMode::BeginPlay()
             }
         }), 1.5f, false);
     }
+    // -SandboxDefend does the same for the Defend stance (guard pose check).
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxDefend")))
+    {
+        FTimerHandle Unused;
+        GetWorldTimerManager().SetTimer(Unused, FTimerDelegate::CreateWeakLambda(this, [this]()
+        {
+            if (ASandboxController* Sandbox = Cast<ASandboxController>(GetWorld()->GetFirstPlayerController()))
+            {
+                Sandbox->SelectAllForCommand();
+                Sandbox->SetStanceDefend();
+            }
+        }), 1.5f, false);
+    }
     // -SandboxOverview views the squad from the fixed builder camera (screenshots of sizes side by side).
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxOverview")))
     {

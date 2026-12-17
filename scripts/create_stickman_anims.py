@@ -1,4 +1,4 @@
-"""Creates the Stickman walk and idle animation sequences (run with scripts/ue py).
+"""Creates the Stickman animation sequences (run with scripts/ue py): walk, idle, melee, shoot and defend.
 
 The Fab Stickman pack ships a skeleton and no animations. This builds /Game/Characters/Stickman/A_Stickman_Walk
 and A_Stickman_Idle from the skeleton's reference pose by adding rotations in component space (the T-pose's
@@ -101,7 +101,77 @@ def pose_deltas(t, walking):
     return deltas
 
 
-def build(name, bones, order, frames, walking, skeleton, tools):
+def smooth(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
+def arm_deltas(side, sign, swing, bend, drop_deg=75.0):
+    """An arm hangs down from the T-pose, swings forward by `swing` degrees and bends the elbow by `bend` degrees."""
+    arm = "LeftArm_08" if sign > 0 else "RightArm_012"
+    forearm = "LeftForeArm_09" if sign > 0 else "RightForeArm_013"
+    drop = qaxis(Y, -sign * DROP_SIGN * drop_deg)
+    return {arm: qmul(qaxis(X, SWING_SIGN * swing), drop), forearm: qaxis(X, SWING_SIGN * bend)}
+
+
+def shoot_deltas(t):
+    """Ranged attack: both arms come up and point forward, the shot kicks them up, then they lower again."""
+    aim = smooth(t / 0.25) * (1.0 - smooth((t - 0.7) / 0.3))
+    kick = max(0.0, 1.0 - t / 0.2) * (1.0 if t > 0.12 else t / 0.12)   # recoil right after the shot at t ~ 0.12
+    raise_deg = 85.0 * aim + 12.0 * kick
+    deltas = {}
+    for side, sign in (("Left", 1.0), ("Right", -1.0)):
+        deltas.update(arm_deltas(side, sign, raise_deg, 8.0 * aim + 10.0 * (1.0 - aim)))
+    deltas["Spine2_03"] = qaxis(X, -6.0 * kick)           # lean back with the recoil
+    deltas["Head_05"] = qaxis(X, 4.0 * aim)
+    return deltas
+
+
+def melee_deltas(t):
+    """Melee attack: the right arm winds up overhead, chops down and forward, the body twists into it."""
+    wind = smooth(t / 0.35)                                # 0 to 0.35 s of the cycle: raise the arm
+    chop = smooth((t - 0.35) / 0.2)                        # 0.35 to 0.55: slam it down
+    recover = smooth((t - 0.7) / 0.3)
+    # Arm angle: back (-30) -> overhead (170) -> forward and down (40) -> hanging (0).
+    arm_swing = (-30.0 + 200.0 * wind - 130.0 * chop) * (1.0 - recover) + 0.0 * recover
+    arm_swing = arm_swing if recover == 0.0 else 40.0 * (1.0 - recover)
+    deltas = arm_deltas("Right", -1.0, arm_swing, 20.0 + 40.0 * wind * (1.0 - chop))
+    deltas.update(arm_deltas("Left", 1.0, 25.0 * wind * (1.0 - recover), 20.0))
+    twist = (-18.0 * wind + 38.0 * chop) * (1.0 - recover)
+    deltas["Spine_01"] = qaxis(Z, 0.5 * twist)
+    deltas["Spine2_03"] = qaxis(Z, 0.5 * twist)
+    deltas["Spine2_03"] = qmul(qaxis(X, 14.0 * chop * (1.0 - recover)), deltas["Spine2_03"])   # lean into the blow
+    return deltas
+
+
+def defend_deltas(t):
+    """Defend: both forearms raised and crossed in front of the chest in a guard, with a slow breathing sway."""
+    sway = math.sin(2.0 * math.pi * t)
+    deltas = {}
+    for side, sign in (("Left", 1.0), ("Right", -1.0)):
+        # Upper arms hang almost straight and a little forward; the forearms fold up in front of the chest.
+        deltas.update(arm_deltas(side, sign, 35.0 + 2.0 * sway, 110.0 + 3.0 * sway, drop_deg=80.0))
+        # Turn the upper arms in so the fists meet in front of the chest.
+        arm = "LeftArm_08" if sign > 0 else "RightArm_012"
+        deltas[arm] = qmul(qaxis(Z, sign * 15.0), deltas[arm])
+    deltas["Spine2_03"] = qaxis(X, 8.0 + sway)             # hunch forward behind the guard
+    deltas["Head_05"] = qaxis(X, -4.0)
+    return deltas
+
+
+POSES = {
+    "walk": lambda t: pose_deltas(t, True),
+    "idle": lambda t: pose_deltas(t, False),
+    "shoot": shoot_deltas,
+    "melee": melee_deltas,
+    "defend": defend_deltas,
+}
+
+
+def build(name, bones, order, frames, pose, skeleton, tools):
+    """pose is a POSES key. walk, defend and idle loop (the last key repeats the first); shoot and melee play once."""
+    walking = pose == "walk"
+    loops = pose in ("walk", "defend", "idle")
     path = OUT_DIR + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         unreal.EditorAssetLibrary.delete_asset(path)
@@ -117,8 +187,8 @@ def build(name, bones, order, frames, walking, skeleton, tools):
         ref = bones[bone]
         positions, rotations, scales = [], [], []
         for k in range(keys):
-            t = (k % frames) / float(frames)
-            delta = pose_deltas(t, walking).get(bone)
+            t = (k % frames) / float(frames) if loops else k / float(frames)
+            delta = POSES[pose](t).get(bone)
             rot = ref["rot"]
             if delta and ref["parent"]:
                 p = bones[ref["parent"]]["comp_rot"]
@@ -141,8 +211,11 @@ def main():
     check_conventions(bones, order)
     skeleton = mesh.get_editor_property("skeleton")
     tools = unreal.AssetToolsHelpers.get_asset_tools()
-    build("A_Stickman_Walk", bones, order, WALK_FRAMES, True, skeleton, tools)
-    build("A_Stickman_Idle", bones, order, 1, False, skeleton, tools)
+    build("A_Stickman_Walk", bones, order, WALK_FRAMES, "walk", skeleton, tools)
+    build("A_Stickman_Idle", bones, order, 1, "idle", skeleton, tools)
+    build("A_Stickman_Shoot", bones, order, 15, "shoot", skeleton, tools)      # 0.5 s, plays once
+    build("A_Stickman_Melee", bones, order, 18, "melee", skeleton, tools)      # 0.6 s, plays once
+    build("A_Stickman_Defend", bones, order, 30, "defend", skeleton, tools)    # 1 s guard loop
 
 
 main()

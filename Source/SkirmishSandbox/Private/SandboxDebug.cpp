@@ -87,6 +87,7 @@ void SandboxDebug::DumpState(UWorld* World)
             Entry->SetNumberField(TEXT("yaw"), Dummy->GetActorRotation().Yaw);
             Entry->SetNumberField(TEXT("speed"), Dummy->GetVelocity().Size2D());
             Entry->SetStringField(TEXT("stance"), ASandboxDummy::StanceName(Dummy->GetStance()));
+            Entry->SetStringField(TEXT("anim"), Dummy->GetAnimName());
             if (Dummy->HasMoveOrder()) { Entry->SetField(TEXT("moveGoal"), Vec3(Dummy->GetMoveGoal())); }
             Entry->SetBoolField(TEXT("crouched"), Dummy->bIsCrouched);
             Entry->SetBoolField(TEXT("possessed"), Controller->GetPawn() == Dummy);
