@@ -1,0 +1,50 @@
+#include "SandboxProjectile.h"
+#include "Components/SphereComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/ProjectileMovementComponent.h"
+#include "SandboxEnemy.h"
+#include "UObject/ConstructorHelpers.h"
+
+ASandboxProjectile::ASandboxProjectile()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    InitialLifeSpan = 4.f;
+
+    Collision = CreateDefaultSubobject<USphereComponent>(TEXT("Collision"));
+    Collision->InitSphereRadius(8.f);
+    Collision->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+    // Units are pawns; a bullet flies past its own side.
+    Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+    Collision->SetNotifyRigidBodyCollision(true);
+    Collision->OnComponentHit.AddDynamic(this, &ASandboxProjectile::OnProjectileHit);
+    SetRootComponent(Collision);
+
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    UStaticMeshComponent* Visual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Visual"));
+    Visual->SetupAttachment(Collision);
+    if (Sphere.Succeeded()) { Visual->SetStaticMesh(Sphere.Object); }
+    Visual->SetRelativeScale3D(FVector(0.16f));
+    Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+    Movement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("Movement"));
+    Movement->ProjectileGravityScale = 0.f;
+    Movement->bRotationFollowsVelocity = false;
+    Movement->InitialSpeed = 0.f;
+    Movement->MaxSpeed = 0.f;
+}
+
+void ASandboxProjectile::Launch(const FVector& Direction, float Speed, int32 InDamage, AActor* Shooter)
+{
+    Damage = InDamage;
+    if (Shooter) { Collision->IgnoreActorWhenMoving(Shooter, true); }
+    Movement->MaxSpeed = Speed;
+    Movement->Velocity = Direction.GetSafeNormal() * Speed;
+    Movement->UpdateComponentVelocity();
+}
+
+void ASandboxProjectile::OnProjectileHit(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent*, FVector, const FHitResult&)
+{
+    if (ASandboxEnemy* Enemy = Cast<ASandboxEnemy>(Other)) { Enemy->ApplyHit(Damage); }
+    Destroy();
+}

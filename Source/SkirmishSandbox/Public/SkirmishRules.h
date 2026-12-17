@@ -53,6 +53,32 @@ struct SKIRMISHSANDBOX_API FSkirmishCharacterStats
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats", meta = (ClampMin = "1"))
     int32 HitPoints = 1;
 
+    // Combat. A unit with Ranged enabled fires projectiles at the closest enemy within RangedRangeCm; a unit with Melee
+    // enabled walks up to the closest enemy and hits it when adjacent. Editable in Project Settings > Skirmish Team Rules.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+    bool bRangedEnabled = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+    bool bMeleeEnabled = false;
+
+    // Reach of the ranged attack, in cm (1000 = 10 m).
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "0", Units = "cm"))
+    float RangedRangeCm = 1000.f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "0"))
+    int32 RangedDamage = 10;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "0"))
+    int32 MeleeDamage = 10;
+
+    // Seconds between two attacks.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "0.05", Units = "s"))
+    float AttackIntervalSeconds = 1.f;
+
+    // How close (cm, between the body and the target's surface) a melee unit must be to hit.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "0", Units = "cm"))
+    float MeleeReachCm = 30.f;
+
     float GetSpeedMetersPerSecond() const { return SpeedCmPerSecond / 100.f; }
 };
 
@@ -102,6 +128,17 @@ struct SKIRMISHSANDBOX_API FSkirmishRules
     // future Commander customization replaces these values, not the structure.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
     FSkirmishSelectionDefinition Commander;
+
+    // Enemy training blocks placed at the arena's far edge (see ASandboxEnemy).
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies", meta = (ClampMin = "0"))
+    int32 EnemyCount = 10;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies", meta = (ClampMin = "1"))
+    int32 EnemyHitPoints = 100;
+
+    // Speed of ranged projectiles, cm/s.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "1", Units = "cm/s"))
+    float ProjectileSpeedCmPerSecond = 2500.f;
 
     FSkirmishRules();
 

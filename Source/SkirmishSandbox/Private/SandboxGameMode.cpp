@@ -2,6 +2,7 @@
 #include "EngineUtils.h"
 #include "SandboxArena.h"
 #include "SandboxController.h"
+#include "SandboxEnemy.h"
 #include "SandboxDummy.h"
 #include "SandboxHUD.h"
 #include "SkirmishFormation.h"
@@ -25,6 +26,7 @@ void ASandboxGameMode::BeginPlay()
 {
     Super::BeginPlay();
     CreateArena();
+    SpawnEnemies();
 #if !UE_BUILD_SHIPPING
     // Agent tooling: -SandboxDumpAfter=<seconds> logs the game state once the squad has spawned.
     float DumpAfterSeconds = 0.f;
@@ -87,6 +89,28 @@ void ASandboxGameMode::CreateArena()
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     World->SpawnActor<ASandboxArena>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+}
+
+void ASandboxGameMode::SpawnEnemies()
+{
+    UWorld* World = GetWorld();
+    if (!World || TActorIterator<ASandboxEnemy>(World)) { return; }
+    const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
+    const int32 Count = Rules.EnemyCount;
+    constexpr float Edge = ArenaSizeMeters * 50.f;   // half the arena, cm
+    // Inner face of the +X wall is 25 cm inside the edge; leave a small gap in front of it.
+    const float X = Edge - 25.f - ASandboxEnemy::BlockSizeCm * 0.5f - 15.f;
+    const float Spacing = FMath::Min(400.f, (2.f * (Edge - 100.f)) / FMath::Max(Count, 1));
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        const float Y = (Index - (Count - 1) * 0.5f) * Spacing;
+        if (ASandboxEnemy* Enemy = World->SpawnActor<ASandboxEnemy>(FVector(X, Y, ASandboxEnemy::BlockSizeCm * 0.5f), FRotator::ZeroRotator, Params))
+        {
+            Enemy->SetHitPoints(Rules.EnemyHitPoints);
+        }
+    }
 }
 
 bool ASandboxGameMode::ReadCommandLineTeam(FSkirmishTeam& OutTeam) const

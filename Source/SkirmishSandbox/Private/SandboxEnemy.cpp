@@ -1,0 +1,47 @@
+#include "SandboxEnemy.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "SkirmishTeamSettings.h"
+#include "UObject/ConstructorHelpers.h"
+
+ASandboxEnemy::ASandboxEnemy()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
+    SetRootComponent(Body);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (Cube.Succeeded()) { Body->SetStaticMesh(Cube.Object); }
+    Body->SetMobility(EComponentMobility::Movable);
+    Body->SetWorldScale3D(FVector(BlockSizeCm / 100.f));
+    Body->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+    HitPoints = MaxHitPoints = FSkirmishRules().EnemyHitPoints;
+}
+
+void ASandboxEnemy::BeginPlay()
+{
+    Super::BeginPlay();
+    // Red, so the blocks read as enemies against the checkered floor.
+    if (UMaterialInstanceDynamic* Tint = Body->CreateAndSetMaterialInstanceDynamic(0))
+    {
+        Tint->SetVectorParameterValue(TEXT("Color"), FLinearColor(.9f, .1f, .1f));
+    }
+}
+
+int32 ASandboxEnemy::ApplyHit(int32 Damage)
+{
+    if (IsDead() || Damage <= 0) { return 0; }
+    const int32 Dealt = FMath::Min(Damage, HitPoints);
+    HitPoints -= Dealt;
+    if (HitPoints <= 0) { Destroy(); }
+    return Dealt;
+}
+
+float ASandboxEnemy::DistanceToSurface2D(const FVector& From) const
+{
+    const FVector Local = From - GetActorLocation();
+    const float Half = BlockSizeCm * 0.5f;
+    const float Dx = FMath::Max(FMath::Abs(Local.X) - Half, 0.f);
+    const float Dy = FMath::Max(FMath::Abs(Local.Y) - Half, 0.f);
+    return FMath::Sqrt(Dx * Dx + Dy * Dy);
+}

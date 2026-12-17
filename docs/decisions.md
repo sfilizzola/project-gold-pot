@@ -99,3 +99,8 @@ A stance is set by an order and stays until another order replaces it, whether o
 ## Gamepad bindings
 
 The Xbox layout is in `Config/DefaultInput.ini`. LB and RB cycle groups through `SelectPrevious` / `SelectNext`, which wrap like a carousel. The right stick uses separate `LookYawRate` / `LookPitchRate` axes (140 and 100 deg/s at full deflection, times delta time) instead of the mouse `LookYaw` / `LookPitch`, because a mouse sends per-frame deltas and a stick sends a held deflection. Menu is one handler (`GamepadMenuPressed`) that starts the match in the builder and returns to it in a match: two separate bindings on one key would fire both in a single press. Builder button clicks and the Shift command selection stay keyboard and mouse only.
+
+
+## Combat v1 (2026-12-17)
+
+Attack stance now does something. Enemies are static `ASandboxEnemy` blocks spawned by the game mode (not combatants). Ranged attacks are real projectiles (`ASandboxProjectile`), as requested; ranged units walk into range, then stand and fire; melee units walk until adjacent. Per-size damage, range and attack toggles live in `FSkirmishCharacterStats` so they can be tuned in Project Settings without code. Only AI-driven units attack; the unit the player controls does not. Group anchors steer, members shoot from their formation spot. Projectiles fly straight at the target's position at fire time and ignore pawns.

@@ -1,4 +1,9 @@
 #include "SandboxDummy.h"
+#include "EngineUtils.h"
+#include "SandboxEnemy.h"
+#include "SandboxProjectile.h"
+#include "SkirmishTeamSettings.h"
+#include "Engine/World.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -87,6 +92,10 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         if (Distance > 50.f) { AddMovementInput(ToGoal / Distance, FMath::Clamp(Distance / 150.f, 0.25f, 1.f)); }
         else { ClearMoveOrder(); }
     }
+    else if (Stance == EDummyStance::Attack && !IsPlayerControlled() && TickAttack(DeltaSeconds, FollowTarget == nullptr))
+    {
+        // Steering toward (or standing at) an enemy: the attack logic has the body.
+    }
     else if (FollowTarget)
     {
         // Hold a spot beside and behind the leader. The desired velocity is the leader's own velocity (feed-forward, so
@@ -107,6 +116,68 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     // The walk cycle is one stride per second for a Medium at 450 cm/s. A bigger body takes longer strides,
     // so the same speed needs fewer of them.
     if (bWalking) { Body->SetPlayRate(FMath::Clamp(Speed / (450.f * BodyScale), 0.3f, 3.f)); }
+}
+
+ASandboxEnemy* ASandboxDummy::FindClosestEnemy() const
+{
+    UWorld* World = GetWorld();
+    if (!World) { return nullptr; }
+    ASandboxEnemy* Best = nullptr;
+    float BestDistance = TNumericLimits<float>::Max();
+    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    {
+        if (!IsValid(*It) || It->IsDead()) { continue; }
+        const float Distance = It->DistanceToSurface2D(GetActorLocation());
+        if (Distance < BestDistance) { BestDistance = Distance; Best = *It; }
+    }
+    return Best;
+}
+
+bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
+{
+    AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
+    ASandboxEnemy* Target = FindClosestEnemy();
+    if (!Target || (!Stats.bRangedEnabled && !Stats.bMeleeEnabled)) { return false; }
+
+    // Gap between the edge of this body and the edge of the block.
+    const float Gap = FMath::Max(0.f, Target->DistanceToSurface2D(GetActorLocation()) - GetCapsuleComponent()->GetScaledCapsuleRadius());
+    const FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
+    const bool bCanShoot = Stats.bRangedEnabled && Gap <= Stats.RangedRangeCm;
+    const bool bCanHit = Stats.bMeleeEnabled && Gap <= Stats.MeleeReachCm;
+
+    if (bCanShoot || bCanHit)
+    {
+        // In reach: stop, face the block and attack on the timer.
+        FRotator Facing = GetActorRotation();
+        Facing.Yaw = FMath::RInterpConstantTo(Facing, FRotator(0.f, ToTarget.Rotation().Yaw, 0.f), DeltaSeconds, 540.f).Yaw;
+        SetActorRotation(Facing);
+        if (AttackCooldown <= 0.f)
+        {
+            if (bCanShoot) { FireAt(Target); }
+            else { Target->ApplyHit(Stats.MeleeDamage); }
+            AttackCooldown = Stats.AttackIntervalSeconds;
+        }
+        return bMayMove;
+    }
+    if (!bMayMove) { return false; }
+    // Out of reach: walk toward the block. A ranged unit stops as soon as it is in range, a melee unit when adjacent.
+    AddMovementInput(FVector(ToTarget.X, ToTarget.Y, 0.f).GetSafeNormal(), 1.f);
+    return true;
+}
+
+void ASandboxDummy::FireAt(ASandboxEnemy* Target)
+{
+    UWorld* World = GetWorld();
+    if (!World || !Target) { return; }
+    const FVector Direction = (Target->GetActorLocation() - GetActorLocation()).GetSafeNormal();
+    const FVector Muzzle = GetActorLocation() + FVector(Direction.X, Direction.Y, 0.f).GetSafeNormal() * (GetCapsuleComponent()->GetScaledCapsuleRadius() + 20.f);
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    Params.Owner = this;
+    if (ASandboxProjectile* Bullet = World->SpawnActor<ASandboxProjectile>(Muzzle, Direction.Rotation(), Params))
+    {
+        Bullet->Launch(Direction, USkirmishTeamSettings::GetRules().ProjectileSpeedCmPerSecond, Stats.RangedDamage, this);
+    }
 }
 
 // The Stickman has no crouch animation, so a crouch squashes the mesh toward the feet.

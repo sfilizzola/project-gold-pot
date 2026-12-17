@@ -33,6 +33,10 @@ protected:
 
 private:
     void CreateArena();
+public:
+    // Places the enemy blocks along the +X wall, stopped and facing the team. Levels that already hold enemies keep them.
+    void SpawnEnemies();
+private:
     // Team from the -SandboxTeam=S4,M4,L3 launch flag, if given and valid.
     bool ReadCommandLineTeam(FSkirmishTeam& OutTeam) const;
     bool bTeamBuilderEnabled = true;

@@ -1,6 +1,8 @@
 #include "SandboxHUD.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
+#include "SandboxEnemy.h"
+#include "EngineUtils.h"
 #include "SkirmishTeamSettings.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -84,9 +86,26 @@ void ASandboxHUD::DrawSquadStrip(const ASandboxController& Controller)
     }
 }
 
+// Each enemy block shows its hit points above it.
+static void DrawEnemyLabels(ASandboxHUD& Hud)
+{
+    UWorld* World = Hud.GetWorld();
+    if (!World) { return; }
+    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    {
+        const FVector Screen = Hud.Project(It->GetActorLocation() + FVector(0, 0, 100));
+        if (Screen.Z <= 0.f) { continue; }
+        const FString Label = FString::Printf(TEXT("%d / %d"), It->GetHitPoints(), It->GetMaxHitPoints());
+        float W = 0.f, H = 0.f;
+        Hud.GetTextSize(Label, W, H, GEngine->GetSmallFont());
+        Hud.DrawText(Label, FLinearColor(1.f, .5f, .5f), Screen.X - W * 0.5f, Screen.Y, GEngine->GetSmallFont());
+    }
+}
+
 // A stance tag floats above the anchor of each group the player is not controlling.
 void ASandboxHUD::DrawOverheadLabels(const ASandboxController& Controller)
 {
+    DrawEnemyLabels(*this);
     for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
     {
         const ASandboxDummy* Anchor = Controller.GetGroupAnchor(Group);

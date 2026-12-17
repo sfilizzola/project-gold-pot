@@ -2,7 +2,8 @@
 
 namespace
 {
-    FSkirmishSelectionDefinition MakeDefinition(int32 Count, ESkirmishSize Size, int32 Ranged, int32 Melee, int32 Defense, float SpeedMetersPerSecond, int32 HitPoints)
+    FSkirmishSelectionDefinition MakeDefinition(int32 Count, ESkirmishSize Size, int32 Ranged, int32 Melee, int32 Defense, float SpeedMetersPerSecond, int32 HitPoints,
+        bool bRanged, int32 Damage)
     {
         FSkirmishSelectionDefinition Def;
         Def.CharacterCount = Count;
@@ -14,15 +15,20 @@ namespace
         Def.Stats.Defense = Defense;
         Def.Stats.SpeedCmPerSecond = SpeedMetersPerSecond * 100.f;
         Def.Stats.HitPoints = HitPoints;
+        // Small, Medium and Commander start ranged only; Large starts melee only.
+        Def.Stats.bRangedEnabled = bRanged;
+        Def.Stats.bMeleeEnabled = !bRanged;
+        Def.Stats.RangedDamage = Damage;
+        Def.Stats.MeleeDamage = Damage;
         return Def;
     }
 }
 
 FSkirmishRules::FSkirmishRules()
-    : SmallGroup(MakeDefinition(4, ESkirmishSize::Small, 2, 3, 5, 6.0f, 12))
-    , MediumGroup(MakeDefinition(3, ESkirmishSize::Medium, 3, 4, 12, 4.5f, 18))
-    , LargeUnit(MakeDefinition(1, ESkirmishSize::Large, 8, 12, 18, 3.0f, 54))
-    , Commander(MakeDefinition(1, ESkirmishSize::Medium, 8, 12, 18, 4.5f, 54))
+    : SmallGroup(MakeDefinition(4, ESkirmishSize::Small, 2, 3, 5, 6.0f, 12, true, 5))
+    , MediumGroup(MakeDefinition(3, ESkirmishSize::Medium, 3, 4, 12, 4.5f, 18, true, 10))
+    , LargeUnit(MakeDefinition(1, ESkirmishSize::Large, 8, 12, 18, 3.0f, 54, false, 25))
+    , Commander(MakeDefinition(1, ESkirmishSize::Medium, 8, 12, 18, 4.5f, 54, true, 10))
 {
 }
 
@@ -72,6 +78,9 @@ bool FSkirmishRules::Validate(TArray<FString>* OutProblems) const
             Problems.Add(FString::Printf(TEXT("%s characters must be %s size, not %s."), Name, LexToString(RequiredSize(Type)), LexToString(Def.Stats.Size)));
         }
     }
+    if (EnemyCount < 0) { Problems.Add(TEXT("Enemy count cannot be negative.")); }
+    if (EnemyHitPoints <= 0) { Problems.Add(TEXT("Enemy hit points must be positive.")); }
+    if (ProjectileSpeedCmPerSecond <= 0.f) { Problems.Add(TEXT("Projectile speed must be positive.")); }
     if (Commander.CharacterCount != 1) { Problems.Add(TEXT("The Commander is a single character; its character count must be 1.")); }
 
     const bool bValid = Problems.Num() == 0;

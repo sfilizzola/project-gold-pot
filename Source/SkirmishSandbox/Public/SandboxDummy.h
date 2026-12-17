@@ -5,6 +5,7 @@
 #include "SkirmishRules.h"
 #include "SandboxDummy.generated.h"
 
+class ASandboxEnemy;
 class UAnimSequence;
 class UCameraComponent;
 class USpringArmComponent;
@@ -15,7 +16,7 @@ enum class EDummyStance : uint8
 {
     Idle,    // stand still
     Defend,  // hold position, crouched
-    Attack,  // advance on threats (no enemies exist yet, so it holds position)
+    Attack,  // ranged units walk into range and shoot the closest enemy; melee units walk up to it and hit it
     Follow   // trail the dummy the player controls
 };
 
@@ -64,6 +65,16 @@ public:
     void ClearMoveOrder();
     bool HasMoveOrder() const { return bHasMoveOrder; }
     const FVector& GetMoveGoal() const { return MoveGoal; }
+    // The enemy block closest to this dummy (by distance to its surface), or nullptr when none is left.
+    ASandboxEnemy* FindClosestEnemy() const;
+    // One step of the Attack stance: pick the closest enemy, then shoot it (ranged), hit it (melee, when adjacent) or
+    // walk toward it. bMayMove is false for group members, which keep their formation spot instead of steering.
+    // Returns true when the dummy is steering itself toward a target.
+    bool TickAttack(float DeltaSeconds, bool bMayMove);
+    // Fires one projectile at the enemy and restarts the attack timer.
+    void FireAt(ASandboxEnemy* Target);
+    float GetAttackCooldown() const { return AttackCooldown; }
+
     // Third-person framing: ArmLength is the camera distance (cm); FocusOffset moves the point the camera orbits (world cm).
     void SetCameraFraming(float ArmLength, const FVector& FocusOffset);
     float GetCameraArmLength() const;
@@ -96,6 +107,7 @@ private:
     TObjectPtr<UAnimSequence> IdleAnim;
 
     bool bWalking = false;
+    float AttackCooldown = 0.f;
     EDummyStance Stance = EDummyStance::Idle;
     bool bHasMoveOrder = false;
     FVector MoveGoal = FVector::ZeroVector;
