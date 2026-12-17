@@ -3,6 +3,8 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "SkirmishTeamSettings.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
 ASandboxEnemy::ASandboxEnemy()
@@ -22,10 +24,13 @@ void ASandboxEnemy::BeginPlay()
 {
     Super::BeginPlay();
     // Red, so the blocks read as enemies against the checkered floor.
-    if (UMaterialInstanceDynamic* Tint = Body->CreateAndSetMaterialInstanceDynamic(0))
-    {
-        Tint->SetVectorParameterValue(TEXT("Color"), FLinearColor(.9f, .1f, .1f));
-    }
+    Tint = Body->CreateAndSetMaterialInstanceDynamic(0);
+    SetTint(FLinearColor(.9f, .1f, .1f));
+}
+
+void ASandboxEnemy::SetTint(const FLinearColor& Color)
+{
+    if (Tint) { Tint->SetVectorParameterValue(TEXT("Color"), Color); }
 }
 
 int32 ASandboxEnemy::ApplyHit(int32 Damage)
@@ -33,7 +38,10 @@ int32 ASandboxEnemy::ApplyHit(int32 Damage)
     if (IsDead() || Damage <= 0) { return 0; }
     const int32 Dealt = FMath::Min(Damage, HitPoints);
     HitPoints -= Dealt;
-    if (HitPoints <= 0) { Destroy(); }
+    if (HitPoints <= 0) { Destroy(); return Dealt; }
+    // Flash white so every hit, melee included, is visible.
+    SetTint(FLinearColor::White);
+    GetWorldTimerManager().SetTimer(FlashTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { SetTint(FLinearColor(.9f, .1f, .1f)); }), 0.15f, false);
     return Dealt;
 }
 

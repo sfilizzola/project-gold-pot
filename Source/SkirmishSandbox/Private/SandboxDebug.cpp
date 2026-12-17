@@ -4,6 +4,8 @@
 
 #include "SandboxController.h"
 #include "SandboxDummy.h"
+#include "SandboxEnemy.h"
+#include "EngineUtils.h"
 #include "SandboxGameMode.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Dom/JsonObject.h"
@@ -92,6 +94,19 @@ void SandboxDebug::DumpState(UWorld* World)
         }
     }
     Root->SetArrayField(TEXT("dummies"), Dummies);
+
+    TArray<TSharedPtr<FJsonValue>> Enemies;
+    if (World)
+    {
+        for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+        {
+            TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+            Entry->SetNumberField(TEXT("hp"), It->GetHitPoints());
+            Entry->SetField(TEXT("location"), Vec3(It->GetActorLocation()));
+            Enemies.Add(MakeShared<FJsonValueObject>(Entry));
+        }
+    }
+    Root->SetArrayField(TEXT("enemies"), Enemies);
 
     FString Json;
     TSharedRef<TJsonWriter<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>> Writer =

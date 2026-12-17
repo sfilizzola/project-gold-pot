@@ -56,6 +56,19 @@ void ASandboxGameMode::BeginPlay()
             return true;
         }));
     }
+    // -SandboxAttack puts every AI group in the Attack stance after a second (combat checks without keyboard input).
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxAttack")))
+    {
+        FTimerHandle Unused;
+        GetWorldTimerManager().SetTimer(Unused, FTimerDelegate::CreateWeakLambda(this, [this]()
+        {
+            if (ASandboxController* Sandbox = Cast<ASandboxController>(GetWorld()->GetFirstPlayerController()))
+            {
+                Sandbox->SelectAllForCommand();
+                Sandbox->SetStanceAttack();
+            }
+        }), 1.5f, false);
+    }
     // -SandboxOverview views the squad from the fixed builder camera (screenshots of sizes side by side).
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxOverview")))
     {

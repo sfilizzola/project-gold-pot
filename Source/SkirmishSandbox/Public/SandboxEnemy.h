@@ -35,6 +35,11 @@ private:
     UPROPERTY(VisibleAnywhere)
     TObjectPtr<UStaticMeshComponent> Body;
 
+    UPROPERTY()
+    TObjectPtr<class UMaterialInstanceDynamic> Tint;
+    FTimerHandle FlashTimer;
+    void SetTint(const FLinearColor& Color);
+
     int32 MaxHitPoints = 100;
     int32 HitPoints = 100;
 };
