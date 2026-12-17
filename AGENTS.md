@@ -17,6 +17,12 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 
 - Always commit finished work and merge it into `dev` without asking, so the user can see it in the editor. Never push to or merge into `main`.
 
+## Git workflow
+
+- Never use git worktrees: no `EnterWorktree`, no `isolation: "worktree"` on agents, no `superpowers:using-git-worktrees`.
+- Work directly in the main checkout, either on `dev` or on a branch created from it (`git switch -c <name> dev`). Merge back into `dev`.
+
+
 ## Handoff
 
 Update the relevant wiki page and docs/current-state.md when implementation or verification status changes. Record consequential decisions in docs/decisions.md. Keep tool-specific instructions short and point them here.
