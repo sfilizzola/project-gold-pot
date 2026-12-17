@@ -13,6 +13,11 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 - Verify changes with an editor build and the manual play check in docs/development-workflow.md when possible. Report checks that could not run.
 - Do not claim a build or play test passed without observing it. Use `scripts/ue` to observe (see docs/development-workflow.md#agent-verification-tools).
 
+## Running the game
+
+- "Run the game" means launch it with no launch flags at all (no `-SandboxTeam=`, `-SandboxAttack` or other `-Sandbox*` options), so the player sees the normal flow, starting at the team builder. Do not add resolution or log flags beyond what is needed to open a window.
+- Use the flags only when the user says "run sandbox with X, Y and Z": pass exactly the parameters they list and nothing else.
+
 ## Git
 
 - Always commit finished work and merge it into `dev` without asking, so the user can see it in the editor. Never push to or merge into `main`.
