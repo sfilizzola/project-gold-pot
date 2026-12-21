@@ -4,7 +4,7 @@
 
 A third-person tactical skirmish game. Each player controls one small squad and can switch the directly controlled unit. The intended experience combines an over-the-shoulder perspective with the ability to issue tactical orders to other squad members.
 
-Opposing players build squads using the same points budget. Matches take place in an arena. The reference is tabletop skirmish play with a small number of units and meaningful positioning. The setting and visual theme remain undecided.
+Opposing players build squads using the same points budget. Matches take place in an arena. The reference is tabletop skirmish play with a small number of units and meaningful positioning. See [art direction](art-direction.md) for the low-poly fantasy concept. The specific setting remains open.
 
 ## First playable milestone
 

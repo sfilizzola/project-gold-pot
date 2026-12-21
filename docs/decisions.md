@@ -2,7 +2,9 @@
 
 ## Gameplay before theme
 
-The user wants a small tactical skirmish game inspired by tabletop skirmish play and third-person squad games. Establish the movement and command loop before choosing a setting, art style or final name.
+The user wants a small tactical skirmish game inspired by tabletop skirmish play and third-person squad games. Keep movement and command rules independent of the setting and final name.
+
+The user chose the [low-poly fantasy concept](art-direction.md) as the visual target on 2026-12-21. Its camera framing and distinct group markings help players read formations from ground level.
 
 ## PC first
 

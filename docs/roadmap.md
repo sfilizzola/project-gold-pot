@@ -4,6 +4,6 @@
 2. **Tactical orders** — choose a first order and define how unselected units respond.
 3. **Squad setup** — points budget, three sizes and the team model are implemented in C++ with tests (see [game design](game-design.md#team-creation)), a builder screen and sized spawning. Still to do: a second team and match rules, combat use of Attack/Defense/HP.
 4. **Match prototype** — decide objectives and multiplayer architecture, then validate two players in an arena.
-5. **Presentation** — choose a theme and replace temporary shapes with authored assets.
+5. **Presentation** — replace placeholders with authored assets following the [visual concept](art-direction.md).
 
 Each milestone can be revised after playtesting.

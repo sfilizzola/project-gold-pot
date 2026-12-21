@@ -4,7 +4,7 @@ Last reviewed 2026-12-17. Verification below was observed with `scripts/ue` on t
 
 ## Goal
 
-Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. Theme and final name remain open.
+Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. The prototype still uses placeholder art. The final name remains open.
 
 ## Implemented in source
 
