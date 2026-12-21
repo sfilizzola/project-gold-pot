@@ -22,6 +22,8 @@ These first sketches explore different group sizes for each faction. The prototy
 
 ### Dwarves
 
+Commander modeling reference — [Tripo image](images/dwarf-commander.png) and [prompt](dwarf-commander-tripo.txt).
+
 Blue enamel, gold trim and angular axe blades tie the roster together. The berserkers carry the same blue on their bare shoulders as the warriors wear on their armor.
 
 ![Three shirtless berserkers with throwing axes, four armored warriors with waraxes, a hammer-wielding war boar rider and a commander with belt handaxes and a double-bladed greataxe.](images/dwarves.png)
