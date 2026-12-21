@@ -15,3 +15,19 @@ The target is a sunlit, low-poly fantasy skirmish seen over the controlled chara
 - **HUD** — Use dark panels, narrow bronze borders and light lettering. Keep numbered portraits on the left and match information at the top. Check that the roster still fits with all eight command slots filled.
 
 The image guides presentation. The factions, shrine objective, abilities, minimap and example values are illustrative. [Game design](game-design.md) defines the rules and controls.
+
+## Faction concepts
+
+These first sketches explore different group sizes for each faction. The prototype still uses four characters per Small Group and three per Medium Group. The battle orcs use that medium default provisionally.
+
+### Dwarves
+
+Blue enamel, gold trim and angular axe blades tie the roster together. The berserkers carry the same blue on their bare shoulders as the warriors wear on their armor.
+
+![Three shirtless berserkers with throwing axes, four armored warriors with waraxes, a hammer-wielding war boar rider and a commander with belt handaxes and a double-bladed greataxe.](images/dwarves.png)
+
+### Orcs & Goblins
+
+Red cloth and dark iron run through the ranks. The troll’s long arms and heavy club give it a hunched silhouette distinct from the commander’s low, charging worg.
+
+![Six goblins with short spears, three battle orcs with axes, a troll with a wooden club and an orc commander riding a worg with a battlehammer raised.](images/orcs-goblins.png)
