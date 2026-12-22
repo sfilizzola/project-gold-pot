@@ -20,6 +20,7 @@ void ASandboxHUD::DrawHUD()
     ShowHudWidget(*Controller);
     if (Controller->IsInTeamBuilder()) { DrawTeamBuilder(*Controller); return; }
     BuilderButtons.Reset();
+    if (Controller->GetStep() != ESandboxStep::Match) { return; }   // the menus are widgets
     DrawOrderMarks(*Controller);
     DrawPlacement(*Controller);
     DrawMoveMarkers(*Controller);
@@ -56,7 +57,7 @@ void ASandboxHUD::ShowHudWidget(const ASandboxController& Controller)
         else { UE_LOG(LogTemp, Warning, TEXT("SANDBOX_HUD /Game/UI/WBP_Hud is missing: run scripts/ue py scripts/create_hud_assets.py")); }
     }
     if (!HudWidget) { return; }
-    const bool bShow = !Controller.IsInTeamBuilder();
+    const bool bShow = Controller.GetStep() == ESandboxStep::Match;
     HudWidget->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
     if (bShow && Player) { HudWidget->Refresh(BuildHudState(Controller), *Player); }
 }
@@ -298,6 +299,8 @@ void ASandboxHUD::DrawTeamBuilder(const ASandboxController& Controller)
     DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.78f), X, Y, PanelW, PanelH);
     DrawText(TEXT("BUILD YOUR TEAM"), FLinearColor::White, X + 28.f, Y + 18.f, GEngine->GetLargeFont(), 1.6f);
 
+    DrawButton(FVector2D(X + PanelW - 250.f, Y + 18.f), FVector2D(222.f, 44.f), TEXT("BACK"), true, EBuilderAction::Back, ESkirmishSelectionType::SmallGroup);
+
     // Budget bar.
     const int32 Spent = Team.SpentPoints(Rules);
     const int32 Remaining = Team.RemainingPoints(Rules);
@@ -339,7 +342,7 @@ void ASandboxHUD::DrawTeamBuilder(const ASandboxController& Controller)
         ? FString::Printf(TEXT("Team: %s   (%d characters)"), *Team.ToString(), Team.TotalCharacters(Rules))
         : FString(TEXT("Team is empty. Add selections with + or keys 1-4."));
     DrawText(Summary, FLinearColor::White, X + 28.f, Y + PanelH - 74.f, GEngine->GetMediumFont(), 1.1f);
-    DrawText(TEXT("1-4 add Small/Medium/Large/Commander   Shift+1-4 remove   Backspace undo   Enter start"),
+    DrawText(TEXT("1-4 add Small/Medium/Large/Commander   Shift+1-4 remove   Backspace undo   Enter start   Esc back"),
         FLinearColor(1.f, 1.f, 1.f, 0.6f), X + 28.f, Y + PanelH - 40.f, GEngine->GetSmallFont());
     DrawButton(FVector2D(X + PanelW - 250.f, Y + PanelH - 70.f), FVector2D(222.f, 52.f), TEXT("START MATCH"), Team.Num() > 0, EBuilderAction::Start, ESkirmishSelectionType::SmallGroup);
 }
@@ -356,6 +359,7 @@ bool ASandboxHUD::HandleBuilderClick(ASandboxController& Controller, const FVect
         case EBuilderAction::Add: Controller.BuilderAdd(Button.BuilderType); break;
         case EBuilderAction::Remove: Controller.BuilderRemove(Button.BuilderType); break;
         case EBuilderAction::Start: Controller.BuilderStart(); break;
+        case EBuilderAction::Back: Controller.MenuBack(); break;
         }
         return true;
     }

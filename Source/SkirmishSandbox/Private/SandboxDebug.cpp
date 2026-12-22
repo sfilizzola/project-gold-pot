@@ -60,6 +60,12 @@ void SandboxDebug::DumpState(UWorld* World)
 
     Root->SetBoolField(TEXT("following"), Controller && Controller->IsFollowing());
     Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->IsInTeamBuilder());
+    static const TCHAR* Steps[] = { TEXT("mainMenu"), TEXT("newGame"), TEXT("builder"), TEXT("match") };
+    if (Controller)
+    {
+        Root->SetStringField(TEXT("step"), Steps[static_cast<int32>(Controller->GetStep())]);
+        Root->SetStringField(TEXT("army"), Controller->GetArmy() == ESandboxArmy::Dwarves ? TEXT("dwarves") : TEXT("orcsAndGoblins"));
+    }
     if (Controller) { Root->SetStringField(TEXT("team"), Controller->GetTeam().ToString()); }
     if (Controller && Controller->PlayerCameraManager)
     {

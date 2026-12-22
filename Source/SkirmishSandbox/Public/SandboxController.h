@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "SandboxDummy.h"
+#include "SandboxMenu.h"
 #include "SkirmishPlacement.h"
 #include "SkirmishTeam.h"
 #include "SandboxController.generated.h"
@@ -143,7 +144,17 @@ public:
     bool OrderMoveToAim();
     // Team builder: before a match the player picks a team within the points budget, then starts the match.
     // The squad is empty and nobody is possessed while the builder is open.
-    bool IsInTeamBuilder() const { return bInBuilder; }
+    bool IsInTeamBuilder() const { return CurrentStep == ESandboxStep::Builder; }
+    // Menus before the builder (SandboxMenu.cpp). Match input is ignored outside a match.
+    ESandboxStep GetStep() const { return CurrentStep; }
+    ESandboxArmy GetArmy() const { return CurrentArmy; }
+    void SetArmy(ESandboxArmy InArmy) { CurrentArmy = InArmy; }
+    void EnterMainMenu();
+    void EnterNewGame();
+    // From New game to the team builder.
+    void ContinueToBuilder();
+    // One screen back: New game to the main menu, the builder to New game. Elsewhere nothing.
+    void MenuBack();
     const FSkirmishTeam& GetTeam() const { return Team; }
     void SetTeam(const FSkirmishTeam& InTeam) { Team = InTeam; }
     void EnterTeamBuilder();
@@ -227,7 +238,10 @@ private:
     bool OrderFollow(int32 Leader);
     bool OrderPriorityAttack(ASandboxEnemy* Enemy);
     FSkirmishTeam Team;
-    bool bInBuilder = false;
+    ESandboxStep CurrentStep = ESandboxStep::Match;
+    ESandboxArmy CurrentArmy = ESandboxArmy::Dwarves;
+    // Clears the squad and view and looks at the map behind a menu or the builder.
+    void LeaveMatch();
     void BuilderClick();
     void BuilderStartPressed() { BuilderStart(); }
     void BuilderRemoveLast();

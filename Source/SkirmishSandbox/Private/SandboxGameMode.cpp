@@ -311,7 +311,7 @@ bool ASandboxGameMode::ReadCommandLineTeam(FSkirmishTeam& OutTeam) const
 void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
 {
     ASandboxController* Controller = Cast<ASandboxController>(NewPlayer);
-    if (!Controller || Controller->GetPawn() || Controller->IsInTeamBuilder()) { return; }
+    if (!Controller || Controller->GetPawn() || Controller->GetStep() != ESandboxStep::Match) { return; }
 
     FSkirmishTeam Team;
     if (ReadCommandLineTeam(Team)) { SpawnTeam(Controller, Team); return; }

@@ -75,7 +75,12 @@ TArray<int32> ASandboxController::GroupsInBox(const FBox2D& Box, TFunctionRef<bo
 
 void ASandboxController::CancelPressed()
 {
-    if (bInBuilder) { return; }
+    if (CurrentStep != ESandboxStep::Match)
+    {
+        MenuBack();
+        return;
+    }
+    if (CurrentStep != ESandboxStep::Match) { return; }
     if (bSelecting || bMiddleDown || bOrdering)
     {
         bSelecting = false;
@@ -224,7 +229,7 @@ bool ASandboxController::OrderPriorityAttack(ASandboxEnemy* Enemy)
 
 bool ASandboxController::OrderContext(const FSandboxAim& Aim)
 {
-    if (bInBuilder || Aim.Kind == ESandboxAim::None) { return false; }
+    if (CurrentStep != ESandboxStep::Match || Aim.Kind == ESandboxAim::None) { return false; }
     if (GetRecipients().Num() == 0)
     {
         Notify(*SelectHint());
@@ -288,11 +293,12 @@ bool ASandboxController::BoxTo(const FVector2D& End, FBox2D& OutBox) const
 
 void ASandboxController::SelectPressed()
 {
-    if (bInBuilder)
+    if (CurrentStep == ESandboxStep::Builder)
     {
         BuilderClick();
         return;
     }
+    if (CurrentStep != ESandboxStep::Match) { return; }
     // In action view the left button is left free.
     if (bTactical)
     {
@@ -438,7 +444,7 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw)
 
 void ASandboxController::BeginOrder(const FSandboxAim& Aim)
 {
-    if (bInBuilder || Aim.Kind == ESandboxAim::None) { return; }
+    if (CurrentStep != ESandboxStep::Match || Aim.Kind == ESandboxAim::None) { return; }
     bOrdering = true;
     bPressedOnPad = bUsingGamepad;
     PressAim = Aim;
@@ -477,7 +483,7 @@ bool ASandboxController::EndOrder()
 void ASandboxController::UpdateOrderPreview()
 {
     // A button held on an enemy or a group previews no destination.
-    if (bInBuilder || GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
+    if (CurrentStep != ESandboxStep::Match || GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
     {
         bHasPreview = false;
         return;
@@ -504,7 +510,7 @@ void ASandboxController::UpdateOrderPreview()
 void ASandboxController::ContextPressed()
 {
     FVector Start, Direction;
-    if (bInBuilder) { return; }
+    if (CurrentStep != ESandboxStep::Match) { return; }
     // In tactical view, where the button went down; the cursor may have moved since.
     const bool bRay = bTactical && !bUsingGamepad ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
     if (bRay) { BeginOrder(ResolveAim(Start, Direction)); }

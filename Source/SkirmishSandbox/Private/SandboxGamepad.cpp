@@ -48,7 +48,12 @@ void ASandboxController::ForgetCursor()
 
 bool ASandboxController::HandleGamepadKey(const FKey& Key, bool bPressed)
 {
-    if (bInBuilder) { return false; }
+    if (CurrentStep == ESandboxStep::Builder && bPressed && Key == EKeys::Gamepad_FaceButton_Right)
+    {
+        MenuBack();
+        return true;
+    }
+    if (CurrentStep != ESandboxStep::Match) { return false; }
     if (!bPressed)
     {
         // Releases always get through, so that nothing stays held.
@@ -82,7 +87,7 @@ void ASandboxController::ToggleWheel()
         bWheel = false;
         return;
     }
-    if (bInBuilder || !GetPawn()) { return; }
+    if (CurrentStep != ESandboxStep::Match || !GetPawn()) { return; }
     bWheel = true;
     WheelHighlight = INDEX_NONE;
     WheelStick = FVector2D::ZeroVector;

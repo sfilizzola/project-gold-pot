@@ -237,15 +237,15 @@ void ASandboxController::PlayerTick(float DeltaTime)
     Super::PlayerTick(DeltaTime);
     HandleLosses();
     // Keep formations and group speed caps current (members can be lost at any time).
-    if (!bInBuilder && Squad.Num() > 0) { UpdateFollow(); }
+    if (CurrentStep == ESandboxStep::Match && Squad.Num() > 0) { UpdateFollow(); }
     UpdateGroupCamera(DeltaTime);
     UpdateOrderPreview();
     CursorQuietSeconds = FMath::Max(0.f, CursorQuietSeconds - DeltaTime);
     FVector2D Cursor;
-    if ((bTactical || bInBuilder) && CursorQuietSeconds <= 0.f && GetMousePosition(Cursor.X, Cursor.Y)) { NoteCursor(Cursor); }
+    if ((bTactical || CurrentStep != ESandboxStep::Match) && CursorQuietSeconds <= 0.f && GetMousePosition(Cursor.X, Cursor.Y)) { NoteCursor(Cursor); }
     // No cursor during a drag, however the mouse came to be captured.
     // None for a controller either: it aims with the screen centre.
-    if (!bInBuilder) { CurrentMouseCursor = bUsingGamepad || (bMiddleDown && bMiddleDragged) ? EMouseCursor::None : EMouseCursor::Default; }
+    if (CurrentStep == ESandboxStep::Match) { CurrentMouseCursor = bUsingGamepad || (bMiddleDown && bMiddleDragged) ? EMouseCursor::None : EMouseCursor::Default; }
 }
 
 void ASandboxController::SettleMouse()
@@ -267,7 +267,7 @@ void ASandboxController::TickMouseSettle(float DeltaTime, bool bCaptured)
 
 void ASandboxController::UpdateGroupCamera(float DeltaTime)
 {
-    if (bInBuilder) { return; }
+    if (CurrentStep != ESandboxStep::Match) { return; }
     ASandboxDummy* Anchor = Cast<ASandboxDummy>(GetPawn());
     UWorld* World = GetWorld();
     if (!Anchor || !World) { return; }
@@ -404,7 +404,7 @@ void ASandboxController::TacticalReleased()
 
 void ASandboxController::EnterTacticalView()
 {
-    if (bTactical || bInBuilder || !Cast<ASandboxDummy>(GetPawn())) { return; }
+    if (bTactical || CurrentStep != ESandboxStep::Match || !Cast<ASandboxDummy>(GetPawn())) { return; }
     // Turning back half way down keeps the pitch from before the first entry.
     if (!bViewOwnsPitch) { ActionPitch = FRotator::NormalizeAxis(GetControlRotation().Pitch); }
     bTactical = true;
@@ -503,7 +503,7 @@ bool ASandboxController::OrbitTravel(float Value)
 
 void ASandboxController::RecenterCamera()
 {
-    if (bInBuilder || !Cast<ASandboxDummy>(GetPawn())) { return; }
+    if (CurrentStep != ESandboxStep::Match || !Cast<ASandboxDummy>(GetPawn())) { return; }
     bRecentering = true;
     RecenterElapsed = 0.f;
     RecenterFrom = GetControlRotation();
@@ -514,7 +514,7 @@ void ASandboxController::RecenterCamera()
 
 void ASandboxController::HandleLosses()
 {
-    if (bInBuilder || ActiveGroupNumber == INDEX_NONE) { return; }
+    if (CurrentStep != ESandboxStep::Match || ActiveGroupNumber == INDEX_NONE) { return; }
     for (int32 Group = 0; Group < GroupIds.Num() && Group < 32; ++Group)
     {
         if (!GetGroupAnchor(Group)) { CommandMask &= ~(1u << Group); }
@@ -639,7 +639,7 @@ void ASandboxController::SelectNinth() { NumberKey(8); }
 // In the team builder keys 1-4 add a Small Group, Medium Group, Large Unit, Commander (Shift removes one).
 void ASandboxController::NumberKey(int32 Slot)
 {
-    if (bInBuilder)
+    if (CurrentStep == ESandboxStep::Builder)
     {
         if (Slot < SkirmishSelectionTypeCount)
         {
@@ -649,6 +649,7 @@ void ASandboxController::NumberKey(int32 Slot)
         }
         return;
     }
+    if (CurrentStep != ESandboxStep::Match) { return; }
     if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { ToggleCommandGroup(Slot); }
     else { SelectGroup(Slot); }
 }
@@ -822,31 +823,10 @@ void ASandboxController::MoveOrderPressed() { OrderMoveToAim(); }
 
 void ASandboxController::EnterTeamBuilder()
 {
-    bInBuilder = true;
+    CurrentStep = ESandboxStep::Builder;
     // A new army starts with its Commander already picked.
     if (Team.Num() == 0) { Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSelectionType::Commander); }
-    CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
-    ForgetCursor();
-    if (ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr)
-    {
-        Mode->ClearDummies();
-        Mode->EnsureBackdrop();
-        Mode->FocusBuilderCamera(this);
-    }
-    Squad.Reset();
-    GroupIds.Reset();
-    FollowLeaders.Reset();
-    bWheel = false;
-    bOrdering = false;
-    bHasPreview = false;
-    ActiveSlot = INDEX_NONE;
-    ActiveGroupNumber = INDEX_NONE;
-    CommandMask = 0;
-    bRecentering = false;
-    ResetViewMode();
-    UnPossess();
-    SetIgnoreLookInput(true);
-    bShowMouseCursor = true;
+    LeaveMatch();
     FInputModeGameAndUI Mode;
     Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     SetInputMode(Mode);
@@ -854,25 +834,25 @@ void ASandboxController::EnterTeamBuilder()
 
 bool ASandboxController::BuilderAdd(ESkirmishSelectionType Type)
 {
-    return bInBuilder && Team.TryAdd(USkirmishTeamSettings::GetRules(), Type);
+    return CurrentStep == ESandboxStep::Builder && Team.TryAdd(USkirmishTeamSettings::GetRules(), Type);
 }
 
 bool ASandboxController::BuilderRemove(ESkirmishSelectionType Type)
 {
-    return bInBuilder && Team.Remove(Type);
+    return CurrentStep == ESandboxStep::Builder && Team.Remove(Type);
 }
 
 void ASandboxController::BuilderRemoveLast()
 {
-    if (bInBuilder && Team.Num() > 0) { Team.Remove(Team.Selections.Last()); }
+    if (CurrentStep == ESandboxStep::Builder && Team.Num() > 0) { Team.Remove(Team.Selections.Last()); }
 }
 
 bool ASandboxController::BuilderStart()
 {
-    if (!bInBuilder || Team.Num() == 0 || !Team.Validate(USkirmishTeamSettings::GetRules())) { return false; }
+    if (CurrentStep != ESandboxStep::Builder || Team.Num() == 0 || !Team.Validate(USkirmishTeamSettings::GetRules())) { return false; }
     ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
     if (!Mode) { return false; }
-    bInBuilder = false;
+    CurrentStep = ESandboxStep::Match;
     SetIgnoreLookInput(false);
     bShowMouseCursor = false;
     SetInputMode(FInputModeGameOnly());
@@ -882,18 +862,18 @@ bool ASandboxController::BuilderStart()
 
 void ASandboxController::ReturnToTeamBuilder()
 {
-    if (!bInBuilder) { EnterTeamBuilder(); }
+    if (CurrentStep == ESandboxStep::Match) { EnterTeamBuilder(); }
 }
 
 void ASandboxController::GamepadMenuPressed()
 {
-    if (bInBuilder) { BuilderStartPressed(); }
-    else { EnterTeamBuilder(); }
+    if (CurrentStep == ESandboxStep::Builder) { BuilderStartPressed(); }
+    else { ReturnToTeamBuilder(); }
 }
 
 void ASandboxController::BuilderClick()
 {
-    if (!bInBuilder) { return; }
+    if (CurrentStep != ESandboxStep::Builder) { return; }
     float X = 0.f, Y = 0.f;
     if (!GetMousePosition(X, Y)) { return; }
     if (ASandboxHUD* Hud = Cast<ASandboxHUD>(GetHUD())) { Hud->HandleBuilderClick(*this, FVector2D(X, Y)); }

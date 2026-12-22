@@ -19,7 +19,7 @@ public:
     bool HandleBuilderClick(class ASandboxController& Controller, const FVector2D& Position);
 
 private:
-    enum class EBuilderAction : uint8 { Add, Remove, Start };
+    enum class EBuilderAction : uint8 { Add, Remove, Start, Back };
     struct FBuilderButton
     {
         FVector2D Position;
