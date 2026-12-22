@@ -12,6 +12,26 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 The [design](controls-and-camera.md) and [five-phase implementation plan](controls-and-camera-plan.md) are ready for handoff. Start with action camera framing and switching. This documentation change leaves the [existing controls](game-design.md#controls-implemented) and verification results unchanged. No new gameplay or playtest results are claimed.
 
+## Action camera and switching, phase 1 (2026-12-22)
+
+Phase 1 of the [controls and camera plan](controls-and-camera-plan.md). Not yet played by a person.
+
+**Straight-down camera, fixed.** On the first frame the window captures the mouse, it reports the cursor being moved as a look delta. Logged on every launch: about (75, -60) on frame 1; in the first measured launch (54, -13) turned pitch -10 into -43 and it stayed there. Mouse look is now ignored for 0.2 s (and at least two frames) after capture and at match start. With the fix, launches with no mouse movement end at exactly the default pitch.
+
+**Framing.** Before: -10 degrees always; lone Commander 300 cm, Medium triangle about 705 cm, Small square about 355 cm. Now (`SandboxCamera.h`, Project Settings > Game > Skirmish Camera): lone 420 cm (Large 483) at 15 degrees over the shoulder; formations 650 cm plus 0.9 x the formation radius (triangle 798, square 726) at 24 degrees, centred. Wheel limits 350-500 lone, 600-900 formation. Field of view 90.
+
+**Also new:** wheel zoom, middle-click recentre, Shift + Tab; cycling skips wiped-out groups; a switch within 15 m with nothing in between travels for 0.3 s, otherwise it cuts with a short fade; a fallen anchor passes to the next member, a fallen group to the next living slot, and with nobody left the view holds. Stragglers count no farther than their formation spot plus 150 cm. Walls pull the camera in at once and it eases back out. Character capsules no longer block the camera (before, a follower behind the player could push it in).
+
+Checks: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 94 passed (new: `Camera.*`, `Switch.NearBlendsFarCuts`, `Switch.CycleSkipsEmptySlots`, `Switch.LossesHandControlOn`). 1280x720 screenshots of C1, M1, S1, L1 and C1,S7 launches, and of the builder on a plain launch. Real mouse movement reached several capture windows and tilted those shots; they were retaken.
+
+Not observed: any key or wheel input in a real window, the switch travel and cut fade on screen, walking past walls, trees or through a narrow gap, losses in play (nothing can hurt a unit yet), a match started through the builder's Start button.
+
+Fixed after a review of the branch, each with a test that failed first: shots no longer block the camera; a focus stopped by a wall no longer collapses the camera distance to zero; recentre uses the facing at the click instead of chasing the turning body.
+
+Left as is: a near switch made while walking starts with a small jump (about 60 cm by estimate, not observed), because the travel starts from the camera's unlagged position.
+
+Also left: when an AI group's anchor dies, its pending move order is lost with it (older behaviour; phase 4 covers casualties).
+
 ## UMG match HUD (2026-12-22, implemented)
 
 Roster, active group, order buttons, minimap and overhead health and defense bars are UMG widgets in Content/UI (see architecture.md). Verified 2026-12-22: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 81 passed; 1280x720 screenshots showed the three-group and eight-group rosters, portraits, order buttons, minimap dots at both ends and a bar over the controlled group. Not seen: enemy bars at close range, the order highlight changing on a key press, or anything in the widget editor. No person has judged the look. Portraits are white-background crops of the concept art.
@@ -74,7 +94,7 @@ Frame rate, target 60 fps: met on average, and at the 99th percentile in the run
 
 - Average thread times: game 1.1-1.9 ms, GPU 5.8-6.9 ms, RHI 1.2-1.7 ms. The render thread tracks the frame time.
 - Frames over 16.7 ms: at most 4 per run at 1280x720; 18-60 per run full screen (99th percentile 16.5-16.6 ms).
-- All rows were measured with `-SandboxTeam=`, where the follow camera looks almost straight down (see known limits), so those with the follow camera probably showed mostly bare ground.
+- All rows were measured with `-SandboxTeam=` while the follow camera still looked almost straight down (fixed since), so those with the follow camera probably showed mostly bare ground.
 - The reviewer measured the normal view, C1,S7 attacking on seed 1: at 1280x720 average 8.33 ms, 99th percentile 9.4 ms; full screen 1352x849 average 8.62 ms, 99th percentile 17.3 ms.
 - In the attack runs the follow camera stayed at the start end, so most of the fighting was off screen. The view from above covers that case only at a distance. The state dump at 80 s showed the C1,S7 and C1,L7 teams had destroyed all 10 blocks.
 - Not measured: a packaged build, a larger window than 1352x849 (Retina pixels or 4K), another computer, a player moving the camera through the fight, the largest allowed map rules.
@@ -93,7 +113,6 @@ The agent saw screenshots during development. That is not a judgement of look or
 
 Seen or found in review, and left as they are.
 
-- In launches with `-SandboxTeam=` the follow camera looks almost straight down (on the flat arena too). In a match started through the builder the reviewer logged the pitch staying at -10. The cause is unconfirmed, possibly a stray mouse movement when the window captures the mouse.
 - A ranged group's leader stops at the edge of its own range, so members behind it often cannot fire. This rule is older than the map work and was left alone.
 - Units do not path round each other. When six groups were sent to one point in the start zone, some jammed: a group stopped up to about 10 m short, or a member kept pushing. It happens without enemy blocks too.
 - There is nothing beyond the map edge, only a black void.
@@ -143,7 +162,7 @@ Added 2026-12-15 in worktree group-control: `scripts/ue build` BUILD PASS (0 err
 
 Added 2026-12-15 in worktree team-selections (selection-based team rules): `scripts/ue build` BUILD PASS (0 errors, 0 warnings) and `scripts/ue test` TESTS PASS: 25 passed. The 15 `Team.*` pure-rules tests cover the ten requested cases (Commander + seven Small / Medium / Large groups, mixed teams, second Commander, ninth selection, over budget, removal recalculation, incomplete team, team without a Commander) plus default values, invalid selection types, configuration validation, readiness following the configured rules, and the roster. The existing sandbox team tests (spawn with real speed, builder flow, 29-character team) were updated to selections and pass. `scripts/ue run` was run in this worktree and returned RUN FAIL because the Git LFS assets (Stickman, SandboxArena map) are unfetched pointers here; this is the known worktree limitation and not caused by this change, so the in-game run and screenshot of the new four-row builder were NOT observed. Not observed: the Project Settings page in the editor UI and a save to DefaultGame.ini. Stat values are untested design guesses. The earlier verification entries below describe the previous per-character rules.
 
-Added 2026-12-15 in worktree team-spawn: `scripts/ue build` BUILD PASS (0 errors, 0 warnings) and `scripts/ue test` TESTS PASS: 17 passed (new: Team.ParsesAndPrintsTeamText, Team.SpawnsSizedDummiesWithRealStats, Team.BuilderFlowAndBudget, Team.BiggestTeamsFitTheArena). The sized-spawn test measures real speed (walks each size for 1.5 s: within 5% of 600, 450, 300 cm/s). `scripts/ue run` (now with `-SandboxTeam=S2,M1,L1`) RUN PASS: scale 0.5/0.5/1/1.5, HP 12/12/27/54, resting heights 50/50/98/146. Screenshots observed by the agent: the builder screen (empty team, Start greyed) and a six-character overview showing S, M and L heights side by side with HUD cards. Not observed: a person clicking the + / - / Start buttons or pressing the keys in the builder (the click hit-test and cursor mode are untested; the controller calls behind them are tested), the B key, the look of 24 characters on screen, and walking or jumping feel at each size. A later run on merged dev found Team.BuilderFlowAndBudget failing (the test assumed an empty starting team; the builder reopens with the current team). The test was fixed and the full suite re-run: 17 passed. The overview shot was taken with a debug camera; the default follow camera still looks almost straight down in launches with `-SandboxTeam=` (see the known limits).
+Added 2026-12-15 in worktree team-spawn: `scripts/ue build` BUILD PASS (0 errors, 0 warnings) and `scripts/ue test` TESTS PASS: 17 passed (new: Team.ParsesAndPrintsTeamText, Team.SpawnsSizedDummiesWithRealStats, Team.BuilderFlowAndBudget, Team.BiggestTeamsFitTheArena). The sized-spawn test measures real speed (walks each size for 1.5 s: within 5% of 600, 450, 300 cm/s). `scripts/ue run` (now with `-SandboxTeam=S2,M1,L1`) RUN PASS: scale 0.5/0.5/1/1.5, HP 12/12/27/54, resting heights 50/50/98/146. Screenshots observed by the agent: the builder screen (empty team, Start greyed) and a six-character overview showing S, M and L heights side by side with HUD cards. Not observed: a person clicking the + / - / Start buttons or pressing the keys in the builder (the click hit-test and cursor mode are untested; the controller calls behind them are tested), the B key, the look of 24 characters on screen, and walking or jumping feel at each size. A later run on merged dev found Team.BuilderFlowAndBudget failing (the test assumed an empty starting team; the builder reopens with the current team). The test was fixed and the full suite re-run: 17 passed. The overview shot was taken with a debug camera; the default follow camera then looked almost straight down in launches with `-SandboxTeam=` (fixed 2026-12-22, see the phase 1 section).
 
 Added 2026-12-15 in worktree team-creation: `scripts/ue build` BUILD PASS (0 errors, 0 warnings) and `scripts/ue test` TESTS PASS: 13 passed (6 new `SkirmishSandbox.Team.*`: costs and derived maximums, single-size teams filling the budget, mixed teams including 4S+4M+3L and 12S+4M+1L, rejection over budget, removal, validation). A headless `scripts/ue py` read the settings default object and printed budget 1200 and HP/cost/speed for the three sizes (12/50/600, 27/100/450, 54/200/300); that script's exit still reported PY FAIL because the Stickman mesh is an unfetched Git LFS pointer in the worktree (SandboxDummy CDO load errors), unrelated to this change. Not observed: the Project Settings page in the editor UI, and a save of edited values to DefaultGame.ini. The stat values are untested design guesses.
 
@@ -166,7 +185,7 @@ Earlier checks, from 2026-12-15, before the generated map:
 
 ## Observed during verification
 
-- The first screenshot shows the camera looking almost straight down at the dummy, not over the shoulder. This holds for launches with `-SandboxTeam=`; in a match started through the builder the pitch was logged staying at -10 (see the known limits). The cause is unconfirmed.
+- Early screenshots showed the camera looking almost straight down. Cause found and fixed 2026-12-22 (phase 1 section).
 - An early state dump showed unpossessed dummies staying at their spawn height. The 2026-12-22 `run` shows each size resting at one height on the map's flat start zone.
 
 ## Important distinctions
@@ -179,10 +198,11 @@ Earlier checks, from 2026-12-15, before the generated map:
 
 ## Next work
 
-1. A person plays matches on generated maps (manual play check in development-workflow.md) and judges look, feel and fairness.
-2. Fix what that finds and record the results here.
-3. Try a packaged build and measure it.
-4. Decide match rules and a second team (see roadmap.md).
+1. The owner plays phase 1 of the controls plan; phase 2 (tactical view) waits for that.
+2. A person plays matches on generated maps (manual play check in development-workflow.md) and judges look, feel and fairness.
+3. Fix what that finds and record the results here.
+4. Try a packaged build and measure it.
+5. Decide match rules and a second team (see roadmap.md).
 
 ## Workspace notes
 

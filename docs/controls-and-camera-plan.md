@@ -1,6 +1,6 @@
 # Controls and camera implementation plan
 
-**Status — planned.** No phase has been verified against the new design. Existing movement, group framing, switching, orders and HUD are the baseline.
+**Status — phase 1 implemented (2026-12-22), waiting for the owner's playtest.** Do not start phase 2 until the owner has played. Phases 2–5 are planned. Results are in [current state](current-state.md#action-camera-and-switching-phase-1-2026-12-22).
 
 ## Agent handoff
 
@@ -41,14 +41,17 @@ Read against the source on 2026-12-22. Each item is handled by the phase named.
 
 ## 1. Action camera and switching
 
-- [ ] First find and fix why `-SandboxTeam=` launches look almost straight down. Camera screenshots from those launches are unreliable until then.
+- [x] First find and fix why `-SandboxTeam=` launches look almost straight down. Camera screenshots from those launches are unreliable until then.
 
-- [ ] Inspect SandboxController.cpp (`UpdateGroupCamera`, `SelectGroup`, `PossessSlot`) and SandboxDummy.cpp (`SetCameraFraming`, spring arm). Record current single, triangle and square framing before tuning.
-- [ ] Isolate tunable distances, pitch, offset, zoom limits and smoothing. Use expected formation geometry in SkirmishFormation.cpp to bound the influence of a lagging member. Keep collision enabled.
-- [ ] Add wheel zoom, recenter and previous-group input. Ensure Shift + Tab triggers one switch. Preserve view direction, clear recipients on switch and keep existing stance and movement semantics.
-- [ ] Handle near and far switches, loss of a member, loss of the active group and no surviving slots. Test simulated losses without adding new combat mechanics.
+- [x] Inspect SandboxController.cpp (`UpdateGroupCamera`, `SelectGroup`, `PossessSlot`) and SandboxDummy.cpp (`SetCameraFraming`, spring arm). Record current single, triangle and square framing before tuning.
+- [x] Isolate tunable distances, pitch, offset, zoom limits and smoothing. Use expected formation geometry in SkirmishFormation.cpp to bound the influence of a lagging member. Keep collision enabled.
+- [x] Add wheel zoom, recenter and previous-group input. Ensure Shift + Tab triggers one switch. Preserve view direction, clear recipients on switch and keep existing stance and movement semantics.
+- [x] Handle near and far switches, loss of a member, loss of the active group and no surviving slots. Test simulated losses without adding new combat mechanics.
 
 **Pass when** zoom stays bounded, a straggler cannot pull the camera across the map, the reticle stays clear, walls push the camera inward and distant switches reveal no intervening terrain. Test cycling in both directions, including empty slots, in Tests/SandboxPlayTests.cpp. Compare screenshots and play through a narrow gap.
+
+- [x] Automated checks and screenshots.
+- [ ] Owner playtest: input feel, wheel, middle click, Shift + Tab, both switch transitions, walls and a narrow gap.
 
 ## 2. Real-time tactical view
 

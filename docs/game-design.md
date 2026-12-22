@@ -21,13 +21,15 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | --- | --- |
 | WASD, mouse | Move, look |
 | Space / Left Ctrl (hold) | Jump / crouch |
-| 1-8, Tab | Switch group (1-8 direct, Tab cycles groups) |
+| 1-8, Tab / Shift + Tab | Switch group (1-8 direct, Tab next, Shift + Tab previous; wiped-out groups are skipped) |
+| Mouse wheel | Move the camera closer or farther, within limits |
+| Middle mouse | Turn the view back behind the group at the default pitch |
 | Z / X / C / F | Idle / Defend / Attack for selected groups or the controlled group if none selected. Follow requires selected groups. |
 | Shift + 1-8 | Add or remove a group from the command group |
 | B | Back to the team builder |
 | G | Send the command group to the point under the crosshair |
 
-You control a whole group, not a character: the third-person camera follows the centre of the group, further back for a group and close for a Commander or single unit and the other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
+You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
 Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X move order, Y toggle follow, LB / RB previous / next group (a carousel that wraps), D-pad Up / Left / Down attack / defend / idle stance, Menu (Start) starts the match from the builder and returns to the builder from a match. Shift-selecting groups for a command has no gamepad binding yet.
 
@@ -78,7 +80,7 @@ The builder spawns the characters in each selection together. Each selection occ
 1. Play starts on the team builder: points bar, command slots, one row per selection type with its stats, - and + buttons (keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undo) and START MATCH (or Enter). Refused additions are greyed out. Starting needs at least one selection; competitive readiness is not required in the sandbox.
 2. Start builds a new map and spawns each group in its formation, side by side in the start zone at the -X end, facing +X. The first group is controlled.
 3. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5, walk speed and HP from its stats. Attacks use each size's damage and range settings; the Ranged, Melee and Defense ratings are stored but unused.
-4. B returns to the builder with the same team. Keys 1-8 select the group in that command slot and Tab cycles groups (up to 29 characters in 8 groups).
+4. B returns to the builder with the same team. Keys 1-8 select the group in that command slot and Tab / Shift + Tab cycle groups (up to 29 characters in 8 groups).
 5. `-SandboxTeam=C1,S3,M2,L2` skips the builder (S Small Group, M Medium Group, L Large Unit, C Commander, each with a count).
 
 Speed is stored in cm/s (6.0 m/s = 600). Values live in Project Settings > Game > Skirmish Team Rules (Config/DefaultGame.ini).

@@ -4,6 +4,8 @@
 
 #include "SandboxTestWorld.h"
 #include "SandboxCamera.h"
+#include "SandboxProjectile.h"
+#include "Components/SphereComponent.h"
 #include "SkirmishTeam.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -177,6 +179,58 @@ bool FSandboxCameraBodiesTest::RunTest(const FString&)
     {
         TestEqual(TEXT("capsule ignores the camera"), static_cast<int32>(Dummy->GetCapsuleComponent()->GetCollisionResponseToChannel(ECC_Camera)), static_cast<int32>(ECR_Ignore));
     }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraShotsTest, "SkirmishSandbox.Camera.ShotsDoNotBlockTheCamera", CameraTestFlags)
+bool FSandboxCameraShotsTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    // Followers shooting from behind the controlled group must not pump the camera.
+    const ASandboxProjectile* Shot = Sandbox.World->SpawnActor<ASandboxProjectile>();
+    const USphereComponent* Body = Shot ? Shot->FindComponentByClass<USphereComponent>() : nullptr;
+    if (!TestNotNull(TEXT("a shot"), Body)) { return false; }
+    TestEqual(TEXT("a shot ignores the camera"), static_cast<int32>(Body->GetCollisionResponseToChannel(ECC_Camera)), static_cast<int32>(ECR_Ignore));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraClampedTest, "SkirmishSandbox.Camera.FocusAgainstAWallKeepsItsDistance", CameraTestFlags)
+bool FSandboxCameraClampedTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1")))) { return false; }
+    MoveGroup(Sandbox.Controller, 0, FVector2D(0.f, 0.f));
+    // A wall between the anchor and the members behind it stops the focus. Looking into that wall, the camera
+    // is on the anchor's side with open ground behind it.
+    AStaticMeshActor* Wall = Sandbox.World->SpawnActor<AStaticMeshActor>();
+    Wall->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+    Wall->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+    Wall->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
+    Wall->SetActorScale3D(FVector(0.2f, 6.f, 10.f));
+    Wall->SetActorLocation(FVector(-90.f, 0.f, 500.f));
+    Sandbox.Controller->SetControlRotation(FRotator(-24.f, 180.f, 0.f));
+    for (int32 i = 0; i < 5; ++i) { Sandbox.Controller->UpdateGroupCamera(0.5f); }
+    TestTrue(TEXT("the focus is stopped short"), Sandbox.Controller->GetGroupAnchor(0)->GetCameraFocusOffset().X > -80.0);
+    TestTrue(FString::Printf(TEXT("the camera keeps its distance (%.0f)"), ArmOf(Sandbox.Controller)), ArmOf(Sandbox.Controller) > 600.f);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraRecenterMovingTest, "SkirmishSandbox.Camera.RecenterKeepsTheFacingItStartedWith", CameraTestFlags)
+bool FSandboxCameraRecenterMovingTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    APawn* Body = Controller->GetPawn();
+    Body->SetActorRotation(FRotator(0.f, 90.f, 0.f));
+    Controller->SetControlRotation(FRotator(-15.f, 0.f, 0.f));
+    Controller->RecenterCamera();
+    Controller->UpdateGroupCamera(0.1f);
+    // Strafing turns the body with the view; chasing it would swing the camera round.
+    Body->SetActorRotation(FRotator(0.f, 180.f, 0.f));
+    Controller->UpdateGroupCamera(1.f);
+    TestEqual(TEXT("behind where the group faced when asked"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 90.0, 0.5);
     return true;
 }
 

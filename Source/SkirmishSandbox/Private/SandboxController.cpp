@@ -238,7 +238,7 @@ void ASandboxController::UpdateGroupCamera(float DeltaTime)
     {
         RecenterElapsed += DeltaTime;
         const float Alpha = FMath::Clamp(RecenterElapsed / FMath::Max(Rules.RecenterSeconds, KINDA_SMALL_NUMBER), 0.f, 1.f);
-        const FRotator Behind(-Framing.PitchDeg, Anchor->GetActorRotation().Yaw, 0.f);
+        const FRotator Behind(-Framing.PitchDeg, RecenterYaw, 0.f);
         SetControlRotation(FMath::Lerp(RecenterFrom, Behind, FMath::SmoothStep(0.f, 1.f, Alpha)));
         bRecentering = Alpha < 1.f;
     }
@@ -277,7 +277,11 @@ void ASandboxController::UpdateGroupCamera(float DeltaTime)
     const FCollisionShape Probe = FCollisionShape::MakeSphere(12.f);
     FHitResult Hit;
     // The focus itself stays on this side of anything between it and the anchor.
-    if (World->SweepSingleByChannel(Hit, Pivot, Pivot + Offset, FQuat::Identity, ECC_Camera, Probe, Params)) { Offset *= Hit.Time; }
+    if (World->SweepSingleByChannel(Hit, Pivot, Pivot + Offset, FQuat::Identity, ECC_Camera, Probe, Params))
+    {
+        // Short of the contact: a camera sweep that starts touching would pull the camera all the way in.
+        Offset = Offset.GetSafeNormal() * FMath::Max(0.f, Hit.Distance - 2.f);
+    }
     const FRotator View = GetControlRotation();
     const FVector Origin = Pivot + Offset;
     const FVector Eye = Origin - View.Vector() * Distance + FRotationMatrix(View).TransformVector(Socket);
@@ -330,6 +334,7 @@ void ASandboxController::RecenterCamera()
     bRecentering = true;
     RecenterElapsed = 0.f;
     RecenterFrom = GetControlRotation();
+    RecenterYaw = GetPawn()->GetActorRotation().Yaw;   // once: moving turns the body with the view
 }
 
 void ASandboxController::HandleLosses()

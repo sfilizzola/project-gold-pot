@@ -9,7 +9,8 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | ASandboxGameMode | Sets up each match: generated map (or flat arena), team, enemy blocks. |
 | AGeneratedMap | Builds the planned map (`PlanMap`) in the world and owns its pathfinder. |
 | FMapPathfinder | Paths round the planned blockers and the living enemy blocks: pure data, no actors. |
-| ASandboxController | Handles input, camera rotation and possession of the selected dummy. |
+| ASandboxController | Handles input, the action camera (framing, zoom, recentre, switch transition, walls) and possession of the selected dummy, handing control on after losses. |
+| SandboxCamera | Camera tunables (USandboxCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
 | ASandboxHUD | Creates the UMG match HUD and feeds it; draws the team builder, move flags, crosshair, hint and map seed on the canvas. |
 | ASandboxEnemy | A static red block with HP: the placeholder opponent. |
@@ -74,7 +75,7 @@ The sandbox uses them like this:
 - `ASandboxController` holds the player's `FSkirmishTeam` and a builder phase (`EnterTeamBuilder`, `BuilderAdd`, `BuilderRemove`, `BuilderStart`, `ReturnToTeamBuilder`). While the builder is open there is no squad, no pawn and a visible mouse cursor.
 - `ASandboxHUD` draws the builder screen and hit-tests clicks on the buttons it drew that frame (`HandleBuilderClick`).
 - `ASandboxGameMode::RestartPlayer` opens the builder, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives the original four independent Medium dummies). `SpawnTeam` clears every dummy, expands the team with `BuildRoster`, generates a new map (the last match's enemies and projectiles are removed) and spawns each character in the first start zone, rows of groups packed from the front (on the flat arena: `FormationSpot` positions), then calls `ASandboxDummy::ApplySize`. Each selection becomes a group spawned in its formation.
-- `ASandboxDummy::ApplySize` sets actor scale (S 0.5, M 1, L 1.5), `MaxWalkSpeed` (the stat in cm/s), crouch speed, jump speed and camera arm length, and stores the stats and HP.
+- `ASandboxDummy::ApplySize` sets actor scale (S 0.5, M 1, L 1.5), `MaxWalkSpeed` (the stat in cm/s), crouch speed, jump speed and a starting camera arm length (the controller reframes it each frame), and stores the stats and HP.
 
 Rules are validated in `FSkirmishTeam`; nothing in play re-implements them. Tests: Private/Tests/SkirmishTeamTests.cpp (pure rules) and SandboxPlayTests.cpp (`Team.*` in a test world).
 

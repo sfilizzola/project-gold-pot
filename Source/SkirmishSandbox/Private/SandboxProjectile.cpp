@@ -18,6 +18,7 @@ ASandboxProjectile::ASandboxProjectile()
     Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
     // A shot in the air hides nothing.
     Collision->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+    Collision->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);   // fire behind the group must not pull the view in
     Collision->SetNotifyRigidBodyCollision(true);
     Collision->OnComponentHit.AddDynamic(this, &ASandboxProjectile::OnProjectileHit);
     SetRootComponent(Collision);

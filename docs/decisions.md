@@ -164,3 +164,12 @@ How the work was done:
 ## UMG match HUD (2026-12-22)
 
 The owner asked for the in-match HUD to be built with Unreal's widget editor, following the skirmish concept. C++ base classes hold the data and `WBP_*` assets hold the look, so the layout can be restyled without code. This replaces the canvas squad strip; the team builder stays on the canvas for now. Python cannot edit a widget tree, so an editor-only module generates the first version of each asset and never overwrites one. The order buttons show the real orders rather than the concept's abilities, and are key-driven because the mouse steers the camera. Score, timer and objectives are left out until match rules exist.
+
+## Action camera, phase 1 (2026-12-22)
+
+- Framing comes from the expected formation, not from where members are, so a straggler changes nothing but a bounded part of the focus. This replaces the distances in the 2026-12-15 entry.
+- The controller does zoom, switch travel, recentre and wall avoidance itself; each character keeps its own spring arm. A dedicated camera actor was not needed.
+- Near switch: within 15 m and nothing on the camera channel between the two views. Anything else cuts. Both numbers are tunable.
+- Characters ignore the camera channel.
+- Zoom is a position between the default and the limits, so it carries over between groups and never has dead notches. A new match resets it.
+
