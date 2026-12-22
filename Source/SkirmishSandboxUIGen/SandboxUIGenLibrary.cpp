@@ -247,6 +247,61 @@ namespace
         return Edge;
     }
 
+    bool NewGameAsset(UClass* ButtonClass, FString& Report)
+    {
+        const FString MapPath = TEXT("/Game/UI/WBP_Minimap.WBP_Minimap_C");
+        UClass* MapClass = LoadClass<USandboxMinimapWidget>(nullptr, *MapPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+        if (!MapClass) { Report += TEXT("FAILED: WBP_Minimap is missing\n"); return false; }
+        return FindOrCreate(TEXT("WBP_NewGame"), USandboxNewGameWidget::StaticClass(), [ButtonClass, MapClass](UWidgetBlueprint& B)
+        {
+            UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+            B.WidgetTree->RootWidget = Root;
+            UBorder* Edge = MenuPanel(B);
+            UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Sized(B, TEXT("PanelSize"), Menu::Px(720.f), 0.f, Edge));
+            PanelSlot->SetAnchors(FAnchors(0.08f, 0.5f));
+            PanelSlot->SetAlignment(FVector2D(0.0, 0.5));
+            PanelSlot->SetAutoSize(true);
+            UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
+            CastChecked<UBorder>(Edge->GetChildAt(0))->AddChild(Column);
+            const auto Fill = [](UHorizontalBox& Row, UWidget* Child, float Gap)
+            {
+                UHorizontalBoxSlot* RowSlot = Row.AddChildToHorizontalBox(Child);
+                RowSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+                RowSlot->SetVerticalAlignment(VAlign_Center);
+                RowSlot->SetPadding(FMargin(Gap, 0.f));
+            };
+            Stack(*Column, MenuText(B, TEXT("HeadingText"), TEXT("New game"), 36.f, Menu::Cream()), Menu::Px(4.f));
+            Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(8.f));
+            Stack(*Column, MenuText(B, TEXT("ArmyText"), TEXT("Army"), 22.f, Menu::Cream()), Menu::Px(4.f));
+            UHorizontalBox* Armies = Make<UHorizontalBox>(B, TEXT("Armies"));
+            for (const TCHAR* Name : { TEXT("DwarfButton"), TEXT("OrcButton"), TEXT("ElfButton") })
+            {
+                Fill(*Armies, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(2.f));
+            }
+            Stack(*Column, Armies, Menu::Px(16.f));
+            // The map on the left; its seed and the button for another on the right.
+            UHorizontalBox* MapRow = Make<UHorizontalBox>(B, TEXT("MapRow"));
+            USizeBox* MapSize = Sized(B, TEXT("MapSize"), Menu::Px(264.f), Menu::Px(264.f),
+                Make<USandboxMinimapWidget>(B, TEXT("Minimap"), MapClass));
+            MapRow->AddChildToHorizontalBox(MapSize)->SetPadding(FMargin(0.f, 0.f, Menu::Px(24.f), 0.f));
+            UVerticalBox* Side = Make<UVerticalBox>(B, TEXT("Side"));
+            Stack(*Side, MenuText(B, TEXT("SeedText"), TEXT("Map seed 0"), 22.f, Menu::Cream()), Menu::Px(8.f));
+            Stack(*Side, Sized(B, TEXT("RegenerateSize"), Menu::Px(92.f), 0.f,
+                Make<USandboxButtonWidget>(B, TEXT("RegenerateButton"), ButtonClass)), Menu::Px(8.f), HAlign_Left);
+            UTextBlock* Reason = MenuText(B, TEXT("ReasonText"), TEXT("Reason"), 18.f, Menu::Muted(), true);
+            Reason->SetAutoWrapText(true);
+            Stack(*Side, Reason, 0.f);
+            Fill(*MapRow, Side, 0.f);
+            Stack(*Column, MapRow, Menu::Px(16.f));
+            UHorizontalBox* Actions = Make<UHorizontalBox>(B, TEXT("Actions"));
+            for (const TCHAR* Name : { TEXT("BackButton"), TEXT("ContinueButton") })
+            {
+                Fill(*Actions, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(5.f));
+            }
+            Stack(*Column, Actions, 0.f);
+        }, Report) != nullptr;
+    }
+
     bool MenuAssets(FString& Report)
     {
         BodyFont(Report);
@@ -278,6 +333,7 @@ namespace
             MarkSlot->SetVerticalAlignment(VAlign_Center);
             MarkSlot->SetPadding(FMargin(0.f, 0.f, Menu::Px(10.f), 0.f));
             Row->AddChildToHorizontalBox(MenuText(B, TEXT("Label"), TEXT("Action"), 26.f, Menu::Cream()));
+            Row->AddChildToHorizontalBox(Make<UImage>(B, TEXT("Icon")))->SetVerticalAlignment(VAlign_Center);
         }, Report);
         if (!Button) { return false; }
         UClass* ButtonClass = Button->GeneratedClass;
@@ -351,7 +407,7 @@ namespace
             PopupSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
             PopupSlot->SetOffsets(FMargin(0.f));
         }, Report);
-        return Main != nullptr;
+        return Main != nullptr && NewGameAsset(ButtonClass, Report);
     }
 }
 
@@ -359,7 +415,6 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
 {
     FString Report;
     SerifFont(Report);
-    if (!MenuAssets(Report)) { return Report; }
     UWidgetBlueprint* Bars = FindOrCreate(TEXT("WBP_UnitBars"), USandboxBarsWidget::StaticClass(), [](UWidgetBlueprint& B)
     {
         UBorder* Back = Panel(B, TEXT("Back"), Dark, 2.f);
@@ -482,5 +537,6 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
         Defaults->OverheadClass = Overhead->GeneratedClass;
         Report += Save(*Hud) ? TEXT("set WBP_Hud classes\n") : TEXT("FAILED to save WBP_Hud classes\n");
     }
+    MenuAssets(Report);
     return Report;
 }

@@ -1,6 +1,8 @@
 #include "UI/SandboxMenuWidgets.h"
 #include "UI/SandboxMenuStyle.h"
 #include "SandboxController.h"
+#include "UI/SandboxHudWidgets.h"
+#include "Engine/Texture2D.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
@@ -28,6 +30,7 @@ bool USandboxButtonWidget::Initialize()
         Button->OnClicked.AddDynamic(this, &USandboxButtonWidget::Clicked);
         if (FocusRing) { FocusRing->SetVisibility(ESlateVisibility::Hidden); }
         if (Mark) { Mark->SetVisibility(ESlateVisibility::Collapsed); }
+        if (Icon) { Icon->SetVisibility(ESlateVisibility::Collapsed); }
     }
     return bFirst;
 }
@@ -55,6 +58,17 @@ void USandboxButtonWidget::Setup(const FText& Text, ESandboxButtonKind Kind)
 void USandboxButtonWidget::SetSelected(bool bSelected)
 {
     Mark->SetVisibility(bSelected ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
+void USandboxButtonWidget::SetIcon(UTexture2D* Texture)
+{
+    if (!Texture) { return; }   // the label stays
+    FSlateBrush Brush;
+    Brush.SetResourceObject(Texture);
+    Brush.ImageSize = FVector2D(SandboxMenuStyle::Px(32.f));
+    Icon->SetBrush(Brush);
+    Icon->SetVisibility(ESlateVisibility::HitTestInvisible);
+    Label->SetVisibility(ESlateVisibility::Collapsed);
 }
 
 void USandboxButtonWidget::Focus()
@@ -182,4 +196,76 @@ void USandboxMainMenuWidget::HandleBack()
 USandboxButtonWidget* USandboxMainMenuWidget::DefaultFocus() const
 {
     return Popup->IsOpen() ? Popup->CancelButton.Get() : NewGameButton.Get();
+}
+
+bool USandboxNewGameWidget::Initialize()
+{
+    const bool bFirst = Super::Initialize();
+    if (!bFirst || !ContinueButton) { return bFirst; }
+    HeadingText->SetText(Words(TEXT("New game")));
+    ArmyText->SetText(Words(TEXT("Army")));
+    DwarfButton->Setup(Words(TEXT("Dwarves")), ESandboxButtonKind::Normal);
+    OrcButton->Setup(Words(TEXT("Orcs & Goblins")), ESandboxButtonKind::Normal);
+    ElfButton->Setup(Words(TEXT("Elves")), ESandboxButtonKind::Normal);
+    RegenerateButton->Setup(Words(TEXT("New map")), ESandboxButtonKind::Normal);
+    RegenerateButton->SetIcon(LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Icons/T_Icon_Regenerate.T_Icon_Regenerate"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+    BackButton->Setup(Words(TEXT("Back")), ESandboxButtonKind::Normal);
+    ContinueButton->Setup(Words(TEXT("Continue")), ESandboxButtonKind::Primary);
+    DwarfButton->OnPressed.BindUObject(this, &USandboxNewGameWidget::Choose, ESandboxArmy::Dwarves);
+    OrcButton->OnPressed.BindUObject(this, &USandboxNewGameWidget::Choose, ESandboxArmy::OrcsAndGoblins);
+    ElfButton->OnPressed.BindUObject(this, &USandboxNewGameWidget::Choose, ESandboxArmy::Elves);
+    RegenerateButton->OnPressed.BindWeakLambda(this, [this]()
+    {
+        if (Controller.IsValid()) { Controller->RegenerateMap(); Refresh(); }
+    });
+    BackButton->OnPressed.BindUObject(this, &USandboxNewGameWidget::HandleBack);
+    ContinueButton->OnPressed.BindWeakLambda(this, [this]()
+    {
+        if (Controller.IsValid()) { Controller->ContinueToBuilder(); }
+    });
+    return bFirst;
+}
+
+void USandboxNewGameWidget::SetController(ASandboxController* InController)
+{
+    Controller = InController;
+    Refresh();
+}
+
+void USandboxNewGameWidget::Refresh()
+{
+    if (!Controller.IsValid()) { return; }
+    const ESandboxArmy Army = Controller->GetArmy();
+    DwarfButton->SetSelected(Army == ESandboxArmy::Dwarves);
+    OrcButton->SetSelected(Army == ESandboxArmy::OrcsAndGoblins);
+    ElfButton->SetSelected(Army == ESandboxArmy::Elves);
+
+    const int32 Seed = Controller->GetPreviewSeed();
+    const ESlateVisibility MapShown = Seed != 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
+    Minimap->SetVisibility(MapShown);
+    SeedText->SetVisibility(MapShown);
+    SeedText->SetText(Words(*FString::Printf(TEXT("Map seed %d"), Seed)));
+    if (Seed != 0) { Minimap->ShowMapOnly(); }
+
+    const bool bCan = Controller->CanRegenerate();
+    RegenerateButton->Button->SetIsEnabled(bCan);
+    ReasonText->SetVisibility(bCan ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+    ReasonText->SetText(Words(Seed != 0 ? TEXT("Seed fixed by launch option") : TEXT("No map in the flat arena")));
+}
+
+void USandboxNewGameWidget::Choose(ESandboxArmy Army)
+{
+    if (!Controller.IsValid()) { return; }
+    Controller->SetArmy(Army);
+    Refresh();
+}
+
+void USandboxNewGameWidget::HandleBack()
+{
+    if (Controller.IsValid()) { Controller->MenuBack(); }
+}
+
+USandboxButtonWidget* USandboxNewGameWidget::DefaultFocus() const
+{
+    return ContinueButton;
 }

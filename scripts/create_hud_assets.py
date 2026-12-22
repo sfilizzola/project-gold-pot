@@ -11,6 +11,7 @@ SOURCE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.pr
 # What each name prefix is, and where it goes (docs/hud-assets.md).
 FOLDERS = {
     "T_Order_": "/Game/UI/Icons",
+    "T_Icon_": "/Game/UI/Icons",
     "T_Portrait_": "/Game/UI/Portraits",
     "T_Frame_": "/Game/UI/Frames",
     "T_Emblem_": "/Game/UI/Emblems",

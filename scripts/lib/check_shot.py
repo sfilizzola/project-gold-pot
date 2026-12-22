@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Judge a screenshot run: the arena must have spawned (state dump present, no errors) and the PNG must be real.
 
-Usage: check_shot.py <logfile> <image.png>
+Usage: check_shot.py <logfile> <image.png> [menu]
+With "menu" a menu screen must have opened instead of the arena.
 Prints SHOT PASS or SHOT FAIL: <reason>. Exit 0 only on pass.
 """
 import os
@@ -18,15 +19,22 @@ def fail(reason):
 
 
 def main(argv):
-    if len(argv) != 3:
-        print("usage: check_shot.py <logfile> <image.png>", file=sys.stderr)
+    menu = len(argv) == 4 and argv[3] == "menu"
+    if len(argv) != 3 and not menu:
+        print("usage: check_shot.py <logfile> <image.png> [menu]", file=sys.stderr)
         return 2
     log, image = argv[1], argv[2]
 
-    run = subprocess.run([sys.executable, os.path.join(HERE, "check_run.py"), log, "--dummies", "8"], capture_output=True, text=True)
-    if run.returncode != 0:
-        print(run.stdout.strip())
-        return fail("the arena was not up (no valid state dump), so a screenshot would not show the game")
+    if menu:
+        with open(log, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        if "SANDBOX_MENU WBP_" not in text or "SANDBOX_MENU missing" in text:
+            return fail("no menu screen opened")
+    else:
+        run = subprocess.run([sys.executable, os.path.join(HERE, "check_run.py"), log, "--dummies", "8"], capture_output=True, text=True)
+        if run.returncode != 0:
+            print(run.stdout.strip())
+            return fail("the arena was not up (no valid state dump), so a screenshot would not show the game")
     if not os.path.isfile(image):
         return fail(f"no image was written at {image}")
     if os.path.getsize(image) == 0:

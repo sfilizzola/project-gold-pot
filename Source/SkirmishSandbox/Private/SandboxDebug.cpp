@@ -64,7 +64,8 @@ void SandboxDebug::DumpState(UWorld* World)
     if (Controller)
     {
         Root->SetStringField(TEXT("step"), Steps[static_cast<int32>(Controller->GetStep())]);
-        Root->SetStringField(TEXT("army"), Controller->GetArmy() == ESandboxArmy::Dwarves ? TEXT("dwarves") : TEXT("orcsAndGoblins"));
+        static const TCHAR* Armies[] = { TEXT("dwarves"), TEXT("orcsAndGoblins"), TEXT("elves") };
+        Root->SetStringField(TEXT("army"), Armies[static_cast<int32>(Controller->GetArmy())]);
     }
     if (Controller) { Root->SetStringField(TEXT("team"), Controller->GetTeam().ToString()); }
     if (Controller && Controller->PlayerCameraManager)

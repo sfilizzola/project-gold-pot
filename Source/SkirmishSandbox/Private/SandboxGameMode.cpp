@@ -341,9 +341,13 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
     ASandboxController* Controller = Cast<ASandboxController>(NewPlayer);
     if (!Controller || Controller->GetPawn() || Controller->GetStep() != ESandboxStep::Match) { return; }
 
+#if !UE_BUILD_SHIPPING
+    FString Menu;
+    if (FParse::Value(FCommandLine::Get(), TEXT("SandboxMenu="), Menu)) { Controller->OpenMenuForShot(Menu); return; }
+#endif
     FSkirmishTeam Team;
     if (ReadCommandLineTeam(Team)) { SpawnTeam(Controller, Team); return; }
-    if (bTeamBuilderEnabled) { Controller->EnterTeamBuilder(); return; }
+    if (bTeamBuilderEnabled) { Controller->EnterMainMenu(); return; }
     // No builder: the original sandbox squad, four independent Medium dummies (each its own group of one).
     ClearDummies();
     FActorSpawnParameters Params;

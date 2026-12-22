@@ -110,6 +110,8 @@ class SKIRMISHSANDBOX_API USandboxMinimapWidget : public UUserWidget
 
 public:
     void Refresh(const FSandboxHudState& State);
+    // The plan's picture alone, for choosing a map before a match.
+    void ShowMapOnly();
     const TArray<FSandboxMinimapMarker>& GetMarkers() const { return Markers; }
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> MapImage;
@@ -123,6 +125,7 @@ private:
     UPROPERTY(Transient) TObjectPtr<UTexture2D> MapTexture;
     int32 MapSeed = 0;
     int32 MapAttempt = -1;
+    void UpdatePicture(const class AGeneratedMap* Map);
 };
 
 UCLASS(Abstract)

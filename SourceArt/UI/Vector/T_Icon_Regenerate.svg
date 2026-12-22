@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none" stroke-linecap="butt">
+<path d="M52 112A78 78 0 0 1 190 80" stroke="#201914" stroke-width="42"/>
+<path d="M204 144A78 78 0 0 1 66 176" stroke="#201914" stroke-width="42"/>
+<path d="M52 112A78 78 0 0 1 190 80" stroke="#fff1cb" stroke-width="24"/>
+<path d="M204 144A78 78 0 0 1 66 176" stroke="#fff1cb" stroke-width="24"/>
+<path d="M224 34V118H140Z" fill="#fff1cb" stroke="#201914" stroke-width="10"/>
+<path d="M32 222V138H116Z" fill="#fff1cb" stroke="#201914" stroke-width="10"/>
+</svg>

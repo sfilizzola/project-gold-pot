@@ -151,6 +151,8 @@ public:
     void SetArmy(ESandboxArmy InArmy) { CurrentArmy = InArmy; }
     void EnterMainMenu();
     void EnterNewGame();
+    // For -SandboxMenu=Main|NewGame|Settings|Quit: opens that screen so it can be captured.
+    void OpenMenuForShot(const FString& Name);
     // From New game to the team builder; the next match plays the map shown.
     void ContinueToBuilder();
     // Another map behind the New game screen. Nothing elsewhere, or when the seed is fixed.

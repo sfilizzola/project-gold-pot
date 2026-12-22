@@ -92,6 +92,27 @@ void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
     const AGeneratedMap* Map = AGeneratedMap::Find(World);
     // The flat arena is 40 m across.
     const float SizeCm = Map ? Map->GetPlan().SizeCm : 4000.f;
+    UpdatePicture(Map);
+    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    {
+        Markers.Add({ WorldToMinimap(FVector2D(It->GetActorLocation()), SizeCm), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
+    }
+    for (const FSandboxGroupView& Group : State.Groups)
+    {
+        const FVector2D At = WorldToMinimap(FVector2D(Group.Centre), SizeCm);
+        if (Group.bActive) { Markers.Add({ At, FLinearColor::White, 13.f }); }
+        Markers.Add({ At, FLinearColor(0.05f, 0.3f, 1.f), 9.f });
+    }
+}
+
+void USandboxMinimapWidget::ShowMapOnly()
+{
+    Markers.Reset();
+    UpdatePicture(AGeneratedMap::Find(GetWorld()));
+}
+
+void USandboxMinimapWidget::UpdatePicture(const AGeneratedMap* Map)
+{
     if (Map && (Map->GetPlan().Seed != MapSeed || Map->GetPlan().Attempt != MapAttempt || !MapTexture))
     {
         MapSeed = Map->GetPlan().Seed;
@@ -107,16 +128,6 @@ void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
             MapTexture->UpdateResource();
             MapImage->SetBrushFromTexture(MapTexture);
         }
-    }
-    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
-    {
-        Markers.Add({ WorldToMinimap(FVector2D(It->GetActorLocation()), SizeCm), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
-    }
-    for (const FSandboxGroupView& Group : State.Groups)
-    {
-        const FVector2D At = WorldToMinimap(FVector2D(Group.Centre), SizeCm);
-        if (Group.bActive) { Markers.Add({ At, FLinearColor::White, 13.f }); }
-        Markers.Add({ At, FLinearColor(0.05f, 0.3f, 1.f), 9.f });
     }
 }
 

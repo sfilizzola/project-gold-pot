@@ -4,7 +4,11 @@
 #include "Blueprint/UserWidget.h"
 #include "SandboxMenuWidgets.generated.h"
 
+class ASandboxController;
 class UButton;
+class USandboxMinimapWidget;
+class UTexture2D;
+enum class ESandboxArmy : uint8;
 class UImage;
 class UTextBlock;
 
@@ -22,6 +26,8 @@ public:
     void Setup(const FText& Text, ESandboxButtonKind Kind);
     // The diamond beside the label, independent of focus.
     void SetSelected(bool bSelected);
+    // A picture instead of the label.
+    void SetIcon(UTexture2D* Texture);
     void Focus();
 
     FSimpleDelegate OnPressed;
@@ -30,6 +36,7 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Label;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> FocusRing;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Mark;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Icon;
 
 protected:
     virtual void NativeOnAddedToFocusPath(const FFocusEvent& Event) override;
@@ -102,4 +109,37 @@ private:
     // The button that opened the popup, to return focus to.
     TWeakObjectPtr<USandboxButtonWidget> Opener;
     void SetMenuEnabled(bool bEnabled);
+};
+
+// Army and map, before the team builder.
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxNewGameWidget : public USandboxScreenWidget
+{
+    GENERATED_BODY()
+
+public:
+    virtual bool Initialize() override;
+    virtual void HandleBack() override;
+    // The controller it acts on; also redraws the screen from it.
+    void SetController(ASandboxController* InController);
+    void Refresh();
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HeadingText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ArmyText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> DwarfButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> OrcButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ElfButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxMinimapWidget> Minimap;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SeedText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> RegenerateButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ReasonText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> BackButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ContinueButton;
+
+protected:
+    virtual USandboxButtonWidget* DefaultFocus() const override;
+
+private:
+    TWeakObjectPtr<ASandboxController> Controller;
+    void Choose(ESandboxArmy Army);
 };

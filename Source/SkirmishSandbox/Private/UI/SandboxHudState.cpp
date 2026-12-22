@@ -6,16 +6,17 @@
 
 FString EmblemTextureName(ESandboxArmy PlayerArmy, bool bEnemy)
 {
-    const bool bDwarves = (PlayerArmy == ESandboxArmy::Dwarves) != bEnemy;
-    if (bDwarves) { return bEnemy ? TEXT("T_Emblem_Dwarves_Red") : TEXT("T_Emblem_Dwarves"); }
-    return bEnemy ? TEXT("T_Emblem_Orcs") : TEXT("T_Emblem_Orcs_Blue");
+    // Until there is a second player the enemy is the army you did not take: orcs, or dwarves against orcs.
+    if (bEnemy) { return PlayerArmy == ESandboxArmy::OrcsAndGoblins ? TEXT("T_Emblem_Dwarves_Red") : TEXT("T_Emblem_Orcs"); }
+    static const TCHAR* Yours[] = { TEXT("T_Emblem_Dwarves"), TEXT("T_Emblem_Orcs_Blue"), TEXT("T_Emblem_Elves") };
+    return Yours[static_cast<int32>(PlayerArmy)];
 }
 
 FString PortraitTextureName(ESandboxArmy PlayerArmy, ESandboxPortrait Portrait)
 {
+    static const TCHAR* Armies[] = { TEXT(""), TEXT("Orc_"), TEXT("Elf_") };
     static const TCHAR* Names[] = { TEXT("Small"), TEXT("Medium"), TEXT("Large"), TEXT("Commander") };
-    return FString::Printf(TEXT("T_Portrait_%s%s"), PlayerArmy == ESandboxArmy::Dwarves ? TEXT("") : TEXT("Orc_"),
-        Names[static_cast<int32>(Portrait)]);
+    return FString::Printf(TEXT("T_Portrait_%s%s"), Armies[static_cast<int32>(PlayerArmy)], Names[static_cast<int32>(Portrait)]);
 }
 
 FSandboxHudState BuildHudState(const ASandboxController& Controller)

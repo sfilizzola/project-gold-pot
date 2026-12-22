@@ -10,6 +10,10 @@
 #include "SandboxProjectile.h"
 #include "UI/SandboxHudState.h"
 #include "UI/SandboxHudWidgets.h"
+#include "UI/SandboxMenuWidgets.h"
+#include "Components/Button.h"
+#include "Components/Image.h"
+#include "Components/TextBlock.h"
 #include "EngineUtils.h"
 #include "Misc/CommandLine.h"
 
@@ -213,10 +217,131 @@ MENU_TEST(FMenuArmyArtTest, "ArmyArt")
     TestEqual(TEXT("orc portrait"), PortraitTextureName(ESandboxArmy::OrcsAndGoblins, ESandboxPortrait::Commander),
         FString(TEXT("T_Portrait_Orc_Commander")));
 
+    TestEqual(TEXT("elves, yours"), EmblemTextureName(ESandboxArmy::Elves, false), FString(TEXT("T_Emblem_Elves")));
+    TestEqual(TEXT("elves, theirs"), EmblemTextureName(ESandboxArmy::Elves, true), FString(TEXT("T_Emblem_Orcs")));
+    TestEqual(TEXT("elf portrait"), PortraitTextureName(ESandboxArmy::Elves, ESandboxPortrait::Large), FString(TEXT("T_Portrait_Elf_Large")));
+
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     Sandbox.Controller->SetArmy(ESandboxArmy::OrcsAndGoblins);
     TestTrue(TEXT("the HUD gets the army"), BuildHudState(*Sandbox.Controller).Army == ESandboxArmy::OrcsAndGoblins);
+    return true;
+}
+
+namespace
+{
+    template <class T>
+    T* MakeMenuWidget(UWorld* World, const TCHAR* Asset)
+    {
+        UClass* Class = LoadClass<T>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset));
+        return Class ? CreateWidget<T>(World, Class) : nullptr;
+    }
+}
+
+MENU_TEST(FMenuMainScreenTest, "MainMenuAssets")
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    USandboxMainMenuWidget* Menu = MakeMenuWidget<USandboxMainMenuWidget>(Sandbox.World, TEXT("WBP_MainMenu"));
+    if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Menu)) { return false; }
+    TestEqual(TEXT("title"), Menu->TitleText->GetText().ToString(), FString(TEXT("Fantasy Battles")));
+    TestEqual(TEXT("first"), Menu->NewGameButton->Label->GetText().ToString(), FString(TEXT("New game")));
+    TestEqual(TEXT("second"), Menu->SettingsButton->Label->GetText().ToString(), FString(TEXT("Settings")));
+    TestEqual(TEXT("last"), Menu->ExitButton->Label->GetText().ToString(), FString(TEXT("Exit")));
+    TestFalse(TEXT("no popup"), Menu->Popup->IsOpen());
+
+    Menu->SettingsButton->Button->OnClicked.Broadcast();
+    TestTrue(TEXT("settings open"), Menu->Popup->IsOpen());
+    TestEqual(TEXT("heading"), Menu->Popup->Heading->GetText().ToString(), FString(TEXT("Settings")));
+    TestEqual(TEXT("message"), Menu->Popup->Message->GetText().ToString(), FString(TEXT("There are no settings yet.")));
+    TestTrue(TEXT("one button"), Menu->Popup->ConfirmButton->GetVisibility() == ESlateVisibility::Collapsed);
+    TestFalse(TEXT("the menu behind is off"), Menu->NewGameButton->GetParent()->GetIsEnabled());
+    Menu->HandleBack();
+    TestFalse(TEXT("back closes it"), Menu->Popup->IsOpen());
+    TestTrue(TEXT("the menu is on again"), Menu->NewGameButton->GetParent()->GetIsEnabled());
+
+    Menu->ExitButton->Button->OnClicked.Broadcast();
+    TestEqual(TEXT("asks first"), Menu->Popup->Heading->GetText().ToString(), FString(TEXT("Quit game?")));
+    TestEqual(TEXT("cancel"), Menu->Popup->CancelButton->Label->GetText().ToString(), FString(TEXT("Cancel")));
+    TestEqual(TEXT("named action"), Menu->Popup->ConfirmButton->Label->GetText().ToString(), FString(TEXT("Quit game")));
+    Menu->Popup->CancelButton->Button->OnClicked.Broadcast();
+    TestFalse(TEXT("cancelled"), Menu->Popup->IsOpen());
+    return true;
+}
+
+MENU_TEST(FMenuMapOnlyTest, "MapOnlyMinimap")
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    USandboxMinimapWidget* Map = MakeMenuWidget<USandboxMinimapWidget>(Sandbox.World, TEXT("WBP_Minimap"));
+    if (!TestNotNull(TEXT("minimap"), Map)) { return false; }
+    TestTrue(TEXT("enemies in the world"), MenuActors<ASandboxEnemy>(Sandbox.World).Num() > 0);
+    Map->ShowMapOnly();
+    TestEqual(TEXT("no dots"), Map->GetMarkers().Num(), 0);
+    TestTrue(TEXT("a picture of the plan"), Map->MapImage->GetBrush().GetResourceObject() != nullptr);
+    return true;
+}
+
+MENU_TEST(FMenuNewGameScreenTest, "NewGameAssets")
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->EnterMainMenu();
+    C->EnterNewGame();
+    USandboxNewGameWidget* Screen = MakeMenuWidget<USandboxNewGameWidget>(Sandbox.World, TEXT("WBP_NewGame"));
+    if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Screen)) { return false; }
+    Screen->SetController(C);
+    const auto Seed = [&]() { return Screen->SeedText->GetText().ToString(); };
+    TestEqual(TEXT("seed"), Seed(), FString::Printf(TEXT("Map seed %d"), C->GetPreviewSeed()));
+    TestEqual(TEXT("dwarves"), Screen->DwarfButton->Label->GetText().ToString(), FString(TEXT("Dwarves")));
+    TestEqual(TEXT("orcs"), Screen->OrcButton->Label->GetText().ToString(), FString(TEXT("Orcs & Goblins")));
+    TestTrue(TEXT("dwarves marked"), Screen->DwarfButton->Mark->GetVisibility() != ESlateVisibility::Collapsed);
+    TestTrue(TEXT("orcs not"), Screen->OrcButton->Mark->GetVisibility() == ESlateVisibility::Collapsed);
+    TestTrue(TEXT("regenerate has an icon"), Screen->RegenerateButton->Icon->GetBrush().GetResourceObject() != nullptr);
+
+    Screen->OrcButton->Button->OnClicked.Broadcast();
+    TestTrue(TEXT("orcs chosen"), C->GetArmy() == ESandboxArmy::OrcsAndGoblins);
+    TestTrue(TEXT("orcs marked"), Screen->OrcButton->Mark->GetVisibility() != ESlateVisibility::Collapsed);
+    TestEqual(TEXT("elves"), Screen->ElfButton->Label->GetText().ToString(), FString(TEXT("Elves")));
+    Screen->ElfButton->Button->OnClicked.Broadcast();
+    TestTrue(TEXT("elves chosen"), C->GetArmy() == ESandboxArmy::Elves);
+    TestTrue(TEXT("only elves marked"), Screen->ElfButton->Mark->GetVisibility() != ESlateVisibility::Collapsed
+        && Screen->OrcButton->Mark->GetVisibility() == ESlateVisibility::Collapsed);
+    const FString Before = Seed();
+    Screen->RegenerateButton->Button->OnClicked.Broadcast();
+    TestNotEqual(TEXT("a new seed shown"), Seed(), Before);
+    TestEqual(TEXT("and it is the map's"), Seed(), FString::Printf(TEXT("Map seed %d"), C->GetPreviewSeed()));
+    Screen->ContinueButton->Button->OnClicked.Broadcast();
+    TestTrue(TEXT("builder"), C->GetStep() == ESandboxStep::Builder);
+
+    const FString Launch = FCommandLine::Get();
+    FCommandLine::Set(*(Launch + TEXT(" -SandboxSeed=31")));
+    C->MenuBack();
+    Screen->SetController(C);
+    TestFalse(TEXT("fixed seed disables regenerate"), Screen->RegenerateButton->Button->GetIsEnabled());
+    TestEqual(TEXT("and says why"), Screen->ReasonText->GetText().ToString(), FString(TEXT("Seed fixed by launch option")));
+    FCommandLine::Set(*Launch);
+    Screen->HandleBack();
+    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESandboxStep::MainMenu);
+    return true;
+}
+
+MENU_TEST(FMenuLaunchTest, "LaunchOpensMainMenu")
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    const FString Launch = FCommandLine::Get();
+    Sandbox.GameMode->SetTeamBuilderEnabled(true);
+    FCommandLine::Set(*(Launch + TEXT(" -SandboxTeam=C1")));
+    C->UnPossess();
+    Sandbox.GameMode->RestartPlayer(C);
+    TestTrue(TEXT("a launch team skips the menu"), C->GetStep() == ESandboxStep::Match);
+    FCommandLine::Set(*Launch);
+    C->UnPossess();
+    Sandbox.GameMode->RestartPlayer(C);
+    TestTrue(TEXT("a plain launch opens the main menu"), C->GetStep() == ESandboxStep::MainMenu);
     return true;
 }
 

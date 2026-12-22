@@ -55,6 +55,7 @@ void ASandboxController::ShowScreen()
         EnterTeamBuilder();
         return;
     }
+    if (USandboxNewGameWidget* NewGame = Cast<USandboxNewGameWidget>(MenuScreen)) { NewGame->SetController(this); }
     MenuScreen->AddToViewport(10);
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_MENU %s"), Asset);
 }
@@ -65,6 +66,17 @@ void ASandboxController::EnterMainMenu()
     LeaveMatch();
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
+}
+
+void ASandboxController::OpenMenuForShot(const FString& Name)
+{
+    EnterMainMenu();
+    if (Name == TEXT("NewGame")) { EnterNewGame(); }
+    else if (USandboxMainMenuWidget* Main = Cast<USandboxMainMenuWidget>(MenuScreen))
+    {
+        if (Name == TEXT("Settings")) { Main->OpenSettings(); }
+        else if (Name == TEXT("Quit")) { Main->AskToQuit(); }
+    }
 }
 
 void ASandboxController::EnterNewGame()
