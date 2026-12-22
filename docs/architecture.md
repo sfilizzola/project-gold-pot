@@ -12,6 +12,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | ASandboxController | Handles input, the camera (action framing, tactical view and cursor, zoom, recentre, switch transition, walls) and possession of the selected dummy, handing control on after losses. |
 | SandboxOrders.cpp | The rest of ASandboxController: recipients, selection gestures, aim resolution and contextual orders. |
 | SandboxGamepad.cpp | The rest of ASandboxController for a controller: device in use, the trigger order, the selection wheel and the hint text. |
+| SandboxMenu.cpp | The rest of ASandboxController before a match: the step (`ESandboxStep`: main menu, new game, builder, match), the chosen `ESandboxArmy`, map preview and going back. |
 | SkirmishPlacement | Pure planning of where ordered groups stand: facing, line abreast, adjustment, routes. Used by both the preview and the order. |
 | SandboxCamera | Camera tunables (USandboxCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
@@ -36,6 +37,12 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 Widgets bound with `BindWidget` must keep their names, or the blueprint will not compile. Textures are looked up by name and may be missing: `/Game/UI/Portraits/T_Portrait_{Small,Medium,Large,Commander}`, `/Game/UI/Icons/T_Order_{Idle,Defend,Attack,Follow,Move}` and `/Game/UI/Emblems/T_Emblem_{Dwarves,Orcs}`. The frames and font are set on the assets by the generator.
 
 `scripts/ue py scripts/create_hud_assets.py` imports the PNGs in SourceArt/UI and generates any missing `WBP_*` through the editor-only module SkirmishSandboxUIGen. It never overwrites an asset. The defense bar is the Defense rating over the highest configured one; it does not affect combat. Enemy bars show within `EnemyBarRangeCm` (60 m) of the camera. Tests: Private/Tests/HudTests.cpp.
+
+### Menus (UMG)
+
+The classes in UI/SandboxMenuWidgets.h hold behaviour; the generated `WBP_MainMenu`, `WBP_NewGame`, `WBP_MenuButton` and `WBP_Popup` hold the look. Shared type sizes, colours and the game's title are in UI/SandboxMenuStyle.h. Its sizes are the style guide's reference px x 1.5, because Unreal's DPI curve scales by 2/3 at 720p.
+
+The controller shows one screen per step and holds only that step's input; match input is ignored outside a match. A screen takes focus back if it loses it, and Esc or controller B calls `MenuBack`. If a screen's asset is missing, the game logs `SANDBOX_MENU missing <asset>` and opens the team builder instead. `-SandboxMenu=Main|NewGame|Settings|Quit` opens a screen directly (non-shipping). Tests: Private/Tests/MenuTests.cpp.
 
 ### Map generator
 
@@ -75,14 +82,14 @@ Tests: Private/Tests/MapPlanTests.cpp (the plan alone, including 500 seeds) and 
 The sandbox uses them like this:
 
 - Group control: each `ASandboxDummy` has a group id (the selection index; a dummy without one is a group of its own, which keeps the four-dummy sandbox working). `ASandboxController` derives groups from the squad (`GetGroupCount`, `GetGroupMembers`, `GetGroupAnchor`, `SelectGroup`). The player possesses a group's anchor (its first living member); `UpdateFollow` makes every other member follow the anchor at its formation offset. Stances, Follow and move orders go to the anchors of the commanded groups other than the active one, and members follow them. `SelectSlot` on any member selects its group.
-- `ASandboxController` holds the player's `FSkirmishTeam` and a builder phase (`EnterTeamBuilder`, `BuilderAdd`, `BuilderRemove`, `BuilderStart`, `ReturnToTeamBuilder`). While the builder is open there is no squad, no pawn and a visible mouse cursor.
+- `ASandboxController` holds the player's `FSkirmishTeam` and the current step (`EnterTeamBuilder`, `BuilderAdd`, `BuilderRemove`, `BuilderStart`, `ReturnToTeamBuilder`). While the builder is open there is no squad, no pawn and a visible mouse cursor.
 - `ASandboxHUD` draws the builder screen and hit-tests clicks on the buttons it drew that frame (`HandleBuilderClick`).
-- `ASandboxGameMode::RestartPlayer` opens the builder, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives the original four independent Medium dummies). `SpawnTeam` clears every dummy, expands the team with `BuildRoster`, generates a new map (the last match's enemies and projectiles are removed) and spawns each character in the first start zone, rows of groups packed from the front (on the flat arena: `FormationSpot` positions), then calls `ASandboxDummy::ApplySize`. Each selection becomes a group spawned in its formation.
+- `ASandboxGameMode::RestartPlayer` opens the main menu, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives the original four independent Medium dummies). `SpawnTeam` clears every dummy, expands the team with `BuildRoster`, generates a map from `TakeSeed` (the last match's enemies and projectiles are removed) and spawns each character in the first start zone, rows of groups packed from the front (on the flat arena: `FormationSpot` positions), then calls `ASandboxDummy::ApplySize`. Each selection becomes a group spawned in its formation.
 - `ASandboxDummy::ApplySize` sets actor scale (S 0.5, M 1, L 1.5), `MaxWalkSpeed` (the stat in cm/s), crouch speed, jump speed and a starting camera arm length (the controller reframes it each frame), and stores the stats and HP.
 
 Rules are validated in `FSkirmishTeam`; nothing in play re-implements them. Tests: Private/Tests/SkirmishTeamTests.cpp (pure rules) and SandboxPlayTests.cpp (`Team.*` in a test world).
 
-When the builder first opens, `EnsureBackdrop` generates a map without enemies to look at. Its seed is always random, and Start generates the match's map over it in the same actor. After a match its map stays behind the builder.
+New game entered from the main menu calls `NewPreviewMap`, which clears the last match's actors and builds a map with a random seed (or `-SandboxSeed=`); regenerate calls it again. Continue passes that seed to `SetNextSeed`, so Start builds the previewed map. The menus and builder otherwise keep whatever map is there (`EnsureBackdrop` makes one if none exists).
 
 A player can join before the game mode's `BeginPlay`, so the map actor is created by whoever needs it first (`EnsureMap`), which also removes a placed `ASandboxArena`. The seed of a match is `-SandboxSeed=`, else `SetNextSeed`, else random.
 

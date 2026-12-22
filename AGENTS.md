@@ -15,7 +15,7 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 
 ## Running the game
 
-- "Run the game" means launch it with no launch flags at all (no `-SandboxTeam=`, `-SandboxAttack` or other `-Sandbox*` options), so the player sees the normal flow, starting at the team builder. Do not add resolution or log flags beyond what is needed to open a window.
+- "Run the game" means launch it with no launch flags at all (no `-SandboxTeam=`, `-SandboxAttack` or other `-Sandbox*` options), so the player sees the normal flow, starting at the main menu. Do not add resolution or log flags beyond what is needed to open a window.
 - Use the flags only when the user says "run sandbox with X, Y and Z": pass exactly the parameters they list and nothing else.
 
 ## Git

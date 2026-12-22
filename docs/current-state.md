@@ -8,6 +8,16 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Main menu (2026-12-22)
+
+The game opens on a Fantasy Battles main menu, then army and map selection, then the team builder. See [game design](game-design.md#flow-in-the-sandbox-temporary).
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 133 passed (new: `Menu.*`, each seen to fail first). `scripts/tests/selftest.sh` has one failure that predates this work (the `shot` case expects 8 dummies, its fixture has 4). Screenshots at 1280 x 720 (all four `-SandboxMenu=` screens) and at 1920 x 1080 and 2560 x 1080 (main menu and new game). In a real 1280 x 720 window, with keyboard, gamepad and mouse events injected by a temporary probe that was not committed: focus moved between the menu controls, popups returned it to their opener, B did nothing on the main menu, the builder keys worked after the menus, and matches started for Orcs and Elves with their emblem, portraits and the previewed seed. With `WBP_MainMenu` moved away the game logged the missing asset instead of showing the menu.
+
+Seen and left as is: at 2560 x 1080 the 3D view has black side bars behind the menu.
+
+Not observed: a person playing it; a physical controller; a Dwarf match in a window (covered by tests); Exit actually closing the game; full screen; a packaged build.
+
 ## Default commander (2026-12-22)
 
 The team builder now opens an empty team with the Commander already selected. `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 121 passed (`Team.BuilderFlowAndBudget` updated, and seen to fail before the change). Not observed: the builder screen in a game window.

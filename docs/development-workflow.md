@@ -46,6 +46,8 @@ The game module has a non-shipping `Sandbox.Dump` console command that logs the 
 
 Live commands talk to a small bridge that starts with the editor (Content/Python/init_unreal.py and agent_bridge.py). It listens on 127.0.0.1 only, on a random port, and requires a random token stored in `Saved/AgentLogs/bridge.json`. Anything running as your user can read that file, so the bridge is local code execution. Restart the editor once after pulling it. Unreal's built-in Python remote execution was not used: on macOS it only works if the editor listens on all network interfaces, which would expose the editor to your network. Script self-tests: `bash scripts/tests/selftest.sh`. One of them fails today: `shot: ready log + valid png passes`, because check_shot.py expects 8 dummies and its fixture log has 4.
 
+`-SandboxMenu=Main|NewGame|Settings|Quit` opens that menu screen; `shot` then checks for the menu instead of the arena.
+
 The extra arguments of `run` and `shot` cannot override a built-in flag such as `-SandboxTeam=`: the game reads the first occurrence.
 
 To create missing HUD assets or import new portraits and icons, run `scripts/ue py scripts/create_hud_assets.py` (see [architecture](architecture.md#match-hud-umg)).

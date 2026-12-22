@@ -32,6 +32,7 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | Left click / drag (tactical view) | Select a friendly group / box-select. Shift toggles a click and adds a box. Empty ground clears |
 | Right click | Order the recipients by what is under the crosshair (action view) or cursor (tactical): ground moves, a visible enemy is attacked, a friendly group is followed. Holding and dragging on ground sets the facing; release gives the order |
 | B | Back to the team builder |
+| Esc (menus, builder) | One screen back; on the main menu it does nothing |
 | G | Send the recipients to the point under the crosshair |
 
 Recipients stay selected after an order and across views; only switching control clears them. A priority attack overrides the stance until the target is destroyed or cannot be reached. A group told to follow a named group stays with it, even while you control that group, and goes Idle if it is wiped out. Recipients show a ring underfoot and `> <` round their stance; the controlled group shows a diamond.
@@ -42,13 +43,13 @@ Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X mo
 
 Tactical on a gamepad: hold LT for the tactical view (or toggle, as for Q). Click L3 for the selection wheel, point the right stick at a group or All, A toggles it, B closes; letting the stick go keeps what was lit, and nothing else responds while the wheel is open. RT is the contextual order: press on the target, turn the view or move the reticle to set facing, release to give it; B cancels. R3 recentres. In the tactical view the right stick's left and right turns the view and up and down moves a reticle, because the screen centre is always your own group. The on-screen hints follow whichever device was used last.
 
-A team cannot be composed with a gamepad: the builder needs the keyboard or mouse.
+The main menu and the army and map screen work with mouse, keyboard and gamepad (B goes one screen back). A team cannot be composed with a gamepad: the builder needs the keyboard or mouse.
 
 Ordered groups stand in a line abreast in their left-to-right order, a second row behind when the line passes 20 m. Without a drag each faces the way it walks. A preview shows every member's spot, the facing and the route: green solid `OK`, amber dashed `!` (moved up to 3 m, or slow ground), red crossed `X`. If any group cannot fit, nobody moves and earlier orders stay.
 
 ## Battlefield
 
-Each Start builds a new 200 x 200 m map: rolling hills, ponds or a river, dirt road, boulders, pines, ruins, fences, brush and rubble. The seed is shown top right. The team starts at one end, the placeholder enemy blocks stand at the other.
+Each match is played on a 200 x 200 m map: rolling hills, ponds or a river, dirt road, boulders, pines, ruins, fences, brush and rubble. The first match after New game uses the map previewed there; a rematch from the builder gets a new one. The seed is shown top right. The team starts at one end, the placeholder enemy blocks stand at the other.
 
 - Hills can be walked up everywhere. They hide units and block shots. They give no combat bonus.
 - Water, brush and rubble halve walking speed, the controlled unit's too. A group moves at its slowest member's speed.
@@ -91,11 +92,14 @@ Example complete teams (Commander + 7): Swarm 7 Small Groups (29 characters), Ba
 
 The builder spawns the characters in each selection together. Each selection occupies one controllable group slot.
 
-1. Play starts on the team builder, with the Commander already in an empty team: points bar, command slots, one row per selection type with its stats, - and + buttons (keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undo) and START MATCH (or Enter). Refused additions are greyed out. Starting needs at least one selection; competitive readiness is not required in the sandbox.
-2. Start builds a new map and spawns each group in its formation, side by side in the start zone at the -X end, facing +X. The first group is controlled.
-3. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5, walk speed and HP from its stats. Attacks use each size's damage and range settings; the Ranged, Melee and Defense ratings are stored but unused.
-4. B returns to the builder with the same team. Keys 1-8 select the group in that command slot and Tab / Shift + Tab cycle groups (up to 29 characters in 8 groups).
-5. `-SandboxTeam=C1,S3,M2,L2` skips the builder (S Small Group, M Medium Group, L Large Unit, C Commander, each with a count).
+1. The game, provisionally named **Fantasy Battles**, opens on a main menu: New game, Settings (nothing to set yet) and Exit (asks first).
+   - New game shows the army choice (Dwarves, Orcs & Goblins or Elves; Dwarves first, remembered until the game closes), a minimap of the next map, its seed and a button that makes another map. Continue opens the builder; Back returns to the menu.
+   - The army sets your emblem and portraits only. All armies share the rules, the team and the placeholder figures, and you stay blue against a red enemy. A Dwarf player faces the Orc skull; Orc and Elf players face the Dwarf axes.
+2. The team builder opens with the Commander already in an empty team: points bar, command slots, one row per selection type with its stats, - and + buttons (keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undo) START MATCH (or Enter) and BACK (or Esc). Refused additions are greyed out. Starting needs at least one selection; competitive readiness is not required in the sandbox.
+3. Start spawns each group in its formation, side by side in the start zone at the -X end, facing +X. The first group is controlled.
+4. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5, walk speed and HP from its stats. Attacks use each size's damage and range settings; the Ranged, Melee and Defense ratings are stored but unused.
+5. B returns to the builder with the same team. Keys 1-8 select the group in that command slot and Tab / Shift + Tab cycle groups (up to 29 characters in 8 groups).
+6. `-SandboxTeam=C1,S3,M2,L2` skips the menus and the builder (S Small Group, M Medium Group, L Large Unit, C Commander, each with a count).
 
 Speed is stored in cm/s (6.0 m/s = 600). Values live in Project Settings > Game > Skirmish Team Rules (Config/DefaultGame.ini).
 

@@ -2,7 +2,21 @@
 
 ## Commander selected by default (2026-12-22)
 
-The owner asked that every army start with its Commander selected. The builder adds it whenever it opens on an empty team, so a team being edited is left as it is. It stays removable, because the sandbox still starts incomplete teams. `FSkirmishTeam` itself still begins empty. `-SandboxTeam=` fields exactly what it lists.
+The owner asked that every army start with its Commander selected. The builder adds it whenever it opens on an empty team (now the second step after New game), so a team being edited is left as it is. It stays removable, because the sandbox still starts incomplete teams. `FSkirmishTeam` itself still begins empty. `-SandboxTeam=` fields exactly what it lists.
+
+## Main menu (2026-12-22)
+
+The owner asked for New game, Settings and Exit, an army choice, a minimap with its seed and a regenerate button, under the provisional name Fantasy Battles. The owner picked the flow (army and map, then the existing team builder) and UMG screens over the current level rather than a separate menu level or canvas drawing.
+
+Made by the agent, open to change:
+
+- The army changes emblems and portraits only; you stay blue and the enemy red whatever the army.
+- Elves are the third army. They entered the wiki after the design was approved, and the owner's request named them.
+- Orc and elf portraits are crops of the concept art, placeholders like the dwarf ones.
+- Settings is a panel saying there is nothing to set yet. Exit asks first, with Cancel focused.
+- Esc or controller B goes one screen back; on the main menu it does nothing.
+- The team builder keeps its canvas look and gains only a Back button.
+- Menu sizes are the style guide's reference px x 1.5.
 
 ## Menu and dialog style
 

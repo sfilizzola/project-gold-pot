@@ -1,6 +1,6 @@
 # Main menu design
 
-Status: approved by the owner ("build it") on 2026-12-22.
+Status: approved by the owner ("build it") on 2026-12-22 and built. Changed during the build: Elves are a third army, because they entered the wiki after approval.
 
 ## Intent
 
@@ -24,14 +24,13 @@ FANTASY BATTLES        NEW GAME
 ## Goals
 
 - A launch with no flags opens on the main menu.
-- The armies are Dwarves and Orcs & Goblins, the two in docs/art-direction.md. Dwarves is selected first; the choice is remembered until the game closes.
+- The armies are Dwarves, Orcs & Goblins and Elves, as in docs/art-direction.md. Dwarves is selected first; the choice is remembered until the game closes.
 - The match is played on the map whose minimap and seed were shown.
 - Every menu screen works with mouse, keyboard and controller, and follows the style guide: shared panel, button and popup, type roles, colours, focus and disabled states.
 - The team builder opens with the Commander selected (already implemented, commit 0177208).
 
 ## Non-goals
 
-- Elves or any third army.
 - Different units, stats or models per army. Figures stay placeholders.
 - Real settings (roadmap milestone 7).
 - Restyling the team builder. It keeps its canvas look and gains only a Back control.

@@ -1,6 +1,8 @@
 # Fantasy battle UI
 
-[Open the interactive reference](menu.html) locally in a browser. Try Build team with an empty name, toggle Reduce motion in Settings, then open Quit game. Escape closes a popup. The examples keep changes in memory and never start or quit Unreal. “Skirmish” is a working title.
+[Open the interactive reference](menu.html) locally in a browser. Try Build team with an empty name, toggle Reduce motion in Settings, then open Quit game. Escape closes a popup. The examples keep changes in memory and never start or quit Unreal. The working title in the game is now “Fantasy Battles”; the reference still shows “Skirmish”.
+
+The main menu, army and map screen and both popups are implemented (see [architecture](architecture.md#menus-umg)). The team builder has not been restyled.
 
 ![Main menu with crossed axes and skull pennants above a bronze panel, with the ruined gate visible on the right](images/menu-reference.png)
 

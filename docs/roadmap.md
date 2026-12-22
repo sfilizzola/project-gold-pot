@@ -10,7 +10,7 @@
    - Exercise both sides with local fixtures. Defer server enforcement to multiplayer architecture. Record remaining competitive limitations.
    - **Pass when** raising or rotating the camera reveals no enemy behind a ridge, a friendly scout can reveal it, a blocked shooter still cannot fire and losing the last observer removes live information. Repeat for a ruin and a fence. Compare both perspectives with identical camera limits.
 6. **Presentation** — replace placeholders with authored assets following the [visual concept](art-direction.md).
-7. **Settings screen** — a screen to edit player settings: key and controller remapping with updated prompts, separate axis sensitivity and inversion, FOV, smoothing, reduced motion and hold/toggle. Persist them and offer reset to defaults. Opening it does not pause a match. **Pass when** remapped bindings and their prompts survive a restart.
+7. **Settings screen** — the main menu has a Settings panel with nothing in it yet. Build a screen to edit player settings: key and controller remapping with updated prompts, separate axis sensitivity and inversion, FOV, smoothing, reduced motion and hold/toggle. Persist them and offer reset to defaults. Opening it does not pause a match. **Pass when** remapped bindings and their prompts survive a restart.
 
 Each milestone can be revised after playtesting.
 

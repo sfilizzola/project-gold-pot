@@ -2,7 +2,7 @@
 
 As of 2026-12-22 the order icons, both frames, both emblems and the Alegreya SC Bold font are imported and in use. Editable SVGs live in `SourceArt/UI/Vector/`; the font and its SIL Open Font License are in `SourceArt/UI/Fonts/`. **Still needed: the four portraits**, which are the original white-background crops.
 
-For menus and popups see the [UI style guide](menu-style.md). Alegreya Regular is available as a variable source for the browser example. Only the SC Bold face is imported into Unreal.
+For menus and popups see the [UI style guide](menu-style.md). Alegreya Regular is available as a variable source for the browser example. Both faces are imported into Unreal; the menus use Regular for messages.
 
 ## Style for every asset
 
@@ -61,6 +61,15 @@ Panel art sits on `Edge`, not `Frame`: the code recolours `Frame` to show the ac
 | Alegreya SC Bold | Fantasy-book serif with clear digits. | All widget text, through `Content/UI/Fonts/F_AlegreyaSC`. |
 | `T_Emblem_Dwarves.png`, 128x128 | Two crossed axes in cream on a blue pennant. | Over friendly groups (`Emblem` in `WBP_Overhead`). |
 | `T_Emblem_Orcs.png`, 128x128 | A cream skull on a red pennant. | Over enemy blocks. |
+
+## Menu art (done, placeholders where noted)
+
+| File | Description |
+| --- | --- |
+| `T_Emblem_Dwarves_Red`, `T_Emblem_Orcs_Blue`, `T_Emblem_Elves` | Pennants so each army can stand on your side or the enemy's. |
+| `T_Icon_Regenerate` | Two arrows in a circle, on the new-map button. |
+| `T_Portrait_Orc_*`, `T_Portrait_Elf_*` | Small, Medium, Large and Commander crops from the concept art. Placeholders. |
+| `Alegreya-Variable.ttf` | Imported as the menus' body face. |
 
 ## Rules for agents
 
