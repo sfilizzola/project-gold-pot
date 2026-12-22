@@ -151,8 +151,13 @@ public:
     void SetArmy(ESandboxArmy InArmy) { CurrentArmy = InArmy; }
     void EnterMainMenu();
     void EnterNewGame();
-    // From New game to the team builder.
+    // From New game to the team builder; the next match plays the map shown.
     void ContinueToBuilder();
+    // Another map behind the New game screen. Nothing elsewhere, or when the seed is fixed.
+    void RegenerateMap();
+    bool CanRegenerate() const;
+    // The seed of the generated map behind the screen, 0 when there is none.
+    int32 GetPreviewSeed() const;
     // One screen back: New game to the main menu, the builder to New game. Elsewhere nothing.
     void MenuBack();
     const FSkirmishTeam& GetTeam() const { return Team; }

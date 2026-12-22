@@ -5,6 +5,11 @@
 #include "SandboxTestWorld.h"
 #include "SandboxMenu.h"
 #include "SkirmishTeam.h"
+#include "GeneratedMap.h"
+#include "SandboxEnemy.h"
+#include "SandboxProjectile.h"
+#include "EngineUtils.h"
+#include "Misc/CommandLine.h"
 
 #define MENU_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Menu." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter) \
@@ -74,6 +79,125 @@ MENU_TEST(FMenuInputTest, "MatchInputIgnored")
         TestTrue(TEXT("same screen"), C->GetStep() == Step);
         TestEqual(TEXT("same team"), C->GetTeam().ToString(), Team);
     }
+    return true;
+}
+
+namespace
+{
+    template <class T>
+    TArray<T*> MenuActors(UWorld* World)
+    {
+        TArray<T*> Out;
+        for (TActorIterator<T> It(World); It; ++It) { Out.Add(*It); }
+        return Out;
+    }
+
+    // The seed of the only map in the world, or 0.
+    int32 MapSeed(UWorld* World)
+    {
+        const TArray<AGeneratedMap*> Maps = MenuActors<AGeneratedMap>(World);
+        return Maps.Num() == 1 ? Maps[0]->GetPlan().Seed : 0;
+    }
+}
+
+MENU_TEST(FMenuSeedTest, "PreviewSeedIsPlayed")
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->EnterMainMenu();
+    C->EnterNewGame();
+    const int32 Seed = C->GetPreviewSeed();
+    TestNotEqual(TEXT("a preview"), Seed, 0);
+    TestEqual(TEXT("the preview is the map in the world"), MapSeed(Sandbox.World), Seed);
+    C->ContinueToBuilder();
+    C->ContinueToBuilder();
+    TestTrue(TEXT("start"), C->BuilderStart());
+    TestEqual(TEXT("the match plays the shown seed"), MapSeed(Sandbox.World), Seed);
+    C->ReturnToTeamBuilder();
+    TestTrue(TEXT("rematch"), C->BuilderStart());
+    TestNotEqual(TEXT("a rematch gets a new map"), MapSeed(Sandbox.World), Seed);
+    return true;
+}
+
+MENU_TEST(FMenuRegenerateTest, "Regenerate")
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->EnterMainMenu();
+    C->EnterNewGame();
+    TestTrue(TEXT("can regenerate"), C->CanRegenerate());
+    int32 Last = C->GetPreviewSeed();
+    for (int32 i = 0; i < 2; ++i)
+    {
+        C->RegenerateMap();
+        TestNotEqual(TEXT("a new seed"), C->GetPreviewSeed(), Last);
+        Last = C->GetPreviewSeed();
+        TestEqual(TEXT("one map, of that seed"), MapSeed(Sandbox.World), Last);
+    }
+    TestEqual(TEXT("no enemies"), MenuActors<ASandboxEnemy>(Sandbox.World).Num(), 0);
+    TestEqual(TEXT("no shots"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
+    C->ContinueToBuilder();
+    C->RegenerateMap();
+    TestEqual(TEXT("not from the builder"), C->GetPreviewSeed(), Last);
+    C->MenuBack();
+    TestEqual(TEXT("back keeps the map"), C->GetPreviewSeed(), Last);
+    return true;
+}
+
+MENU_TEST(FMenuFixedSeedTest, "FixedSeed")
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    const FString Launch = FCommandLine::Get();
+    FCommandLine::Set(*(Launch + TEXT(" -SandboxSeed=31")));
+    C->EnterMainMenu();
+    C->EnterNewGame();
+    TestEqual(TEXT("the flag is previewed"), C->GetPreviewSeed(), 31);
+    TestFalse(TEXT("no regenerate"), C->CanRegenerate());
+    C->RegenerateMap();
+    TestEqual(TEXT("kept"), C->GetPreviewSeed(), 31);
+    C->ContinueToBuilder();
+    TestTrue(TEXT("start"), C->BuilderStart());
+    TestEqual(TEXT("and played"), MapSeed(Sandbox.World), 31);
+    FCommandLine::Set(*Launch);
+    return true;
+}
+
+MENU_TEST(FMenuAfterMatchTest, "NewGameAfterMatch")
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->EnterTeamBuilder();
+    TestTrue(TEXT("start"), C->BuilderStart());
+    const int32 Played = MapSeed(Sandbox.World);
+    TestTrue(TEXT("enemies in the match"), MenuActors<ASandboxEnemy>(Sandbox.World).Num() > 0);
+    Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
+    C->ReturnToTeamBuilder();
+    C->MenuBack();
+    TestEqual(TEXT("New game shows the map just played"), C->GetPreviewSeed(), Played);
+    C->MenuBack();
+    C->EnterNewGame();
+    TestNotEqual(TEXT("a new map"), C->GetPreviewSeed(), Played);
+    TestEqual(TEXT("no enemies"), MenuActors<ASandboxEnemy>(Sandbox.World).Num(), 0);
+    TestEqual(TEXT("no shots"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
+    return true;
+}
+
+MENU_TEST(FMenuFlatArenaTest, "FlatArena")
+{
+    FSandboxTestWorld Sandbox(false);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->EnterMainMenu();
+    C->EnterNewGame();
+    TestEqual(TEXT("no map to preview"), C->GetPreviewSeed(), 0);
+    TestFalse(TEXT("no regenerate"), C->CanRegenerate());
+    C->ContinueToBuilder();
+    TestTrue(TEXT("start"), C->BuilderStart());
     return true;
 }
 

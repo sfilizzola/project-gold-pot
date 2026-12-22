@@ -98,6 +98,37 @@ bool ASandboxGameMode::ParseSeed(const TCHAR* CommandLine, int32& Out)
     return true;
 }
 
+bool ASandboxGameMode::HasFixedSeed() const
+{
+#if !UE_BUILD_SHIPPING
+    int32 Unused = 0;
+    return ParseSeed(FCommandLine::Get(), Unused);
+#else
+    return false;
+#endif
+}
+
+int32 ASandboxGameMode::NewPreviewMap()
+{
+    AGeneratedMap* Map = bGeneratedMapEnabled ? EnsureMap() : nullptr;
+    if (!Map) { return 0; }
+    ClearMatchActors();
+    int32 Seed = RandomSeed();
+#if !UE_BUILD_SHIPPING
+    ParseSeed(FCommandLine::Get(), Seed);
+#endif
+    Map->Generate(Seed);
+    return Seed;
+}
+
+void ASandboxGameMode::ClearMatchActors()
+{
+    TArray<AActor*> Old;
+    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It) { Old.Add(*It); }
+    for (TActorIterator<ASandboxProjectile> It(GetWorld()); It; ++It) { Old.Add(*It); }
+    for (AActor* Actor : Old) { Actor->Destroy(); }
+}
+
 int32 ASandboxGameMode::TakeSeed()
 {
 #if !UE_BUILD_SHIPPING
@@ -142,10 +173,7 @@ AGeneratedMap* ASandboxGameMode::StartGeneratedMatch()
 {
     AGeneratedMap* Map = EnsureMap();
     if (!Map) { return nullptr; }
-    TArray<AActor*> Old;
-    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It) { Old.Add(*It); }
-    for (TActorIterator<ASandboxProjectile> It(GetWorld()); It; ++It) { Old.Add(*It); }
-    for (AActor* Actor : Old) { Actor->Destroy(); }
+    ClearMatchActors();
     Map->Generate(TakeSeed());
     SpawnEnemies();
     return Map;

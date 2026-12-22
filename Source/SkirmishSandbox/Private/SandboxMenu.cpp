@@ -1,6 +1,7 @@
 #include "SandboxMenu.h"
 #include "SandboxController.h"
 #include "SandboxGameMode.h"
+#include "GeneratedMap.h"
 
 // The rest of ASandboxController: the steps before a match.
 
@@ -42,14 +43,39 @@ void ASandboxController::EnterMainMenu()
 
 void ASandboxController::EnterNewGame()
 {
+    // From the main menu the map is new; coming back from the builder keeps the one shown.
+    const bool bFresh = CurrentStep == ESandboxStep::MainMenu;
     CurrentStep = ESandboxStep::NewGame;
     LeaveMatch();
+    ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
+    if (bFresh && Mode) { Mode->NewPreviewMap(); }
     SetInputMode(FInputModeUIOnly());
 }
 
 void ASandboxController::ContinueToBuilder()
 {
-    if (CurrentStep == ESandboxStep::NewGame) { EnterTeamBuilder(); }
+    if (CurrentStep != ESandboxStep::NewGame) { return; }
+    ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
+    if (Mode && GetPreviewSeed() != 0) { Mode->SetNextSeed(GetPreviewSeed()); }
+    EnterTeamBuilder();
+}
+
+void ASandboxController::RegenerateMap()
+{
+    if (CurrentStep != ESandboxStep::NewGame || !CanRegenerate()) { return; }
+    GetWorld()->GetAuthGameMode<ASandboxGameMode>()->NewPreviewMap();
+}
+
+bool ASandboxController::CanRegenerate() const
+{
+    const ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
+    return Mode && !Mode->HasFixedSeed() && GetPreviewSeed() != 0;
+}
+
+int32 ASandboxController::GetPreviewSeed() const
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    return Map && Map->GetPlan().SizeCm > 0.f ? Map->GetPlan().Seed : 0;
 }
 
 void ASandboxController::MenuBack()

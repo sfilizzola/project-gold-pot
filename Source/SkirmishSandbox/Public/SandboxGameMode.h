@@ -39,6 +39,11 @@ public:
     // Gives the first team builder of a launch a map to look at. Its seed is always random: SetNextSeed and
     // -SandboxSeed= are for the match, which replaces this map. Does nothing if a map was generated already.
     void EnsureBackdrop();
+    // True when -SandboxSeed= fixes every match's map (never in shipping builds).
+    bool HasFixedSeed() const;
+    // A new map to look at before a match, without enemies or shots: the fixed seed if there is one, else random.
+    // Leaves the next match's seed alone. Returns the map's seed, or 0 when matches use the flat arena.
+    int32 NewPreviewMap();
     // Where the Index-th of Count characters stands: rows of up to eight, facing +X.
     static FVector FormationSpot(int32 Index, int32 Count);
 
@@ -53,6 +58,7 @@ private:
     // Generates the next match's map and replaces the enemies and projectiles of the last one.
     AGeneratedMap* StartGeneratedMatch();
     int32 TakeSeed();
+    void ClearMatchActors();
     static int32 RandomSeed();
 public:
     // Places the enemy blocks in a line, along the +X wall of the flat arena or in the far start zone of a generated map.
