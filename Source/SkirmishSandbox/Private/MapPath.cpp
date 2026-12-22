@@ -5,7 +5,7 @@ namespace
     // A blocked cell this close to a footprint was blocked by it (thin things are widened to a cell's half diagonal).
     constexpr double ExplainedCm = 72.0;
 
-    double PointGap(const FVector2D& P, const FMapFootprint& Print)
+    double PathPointGap(const FVector2D& P, const FMapFootprint& Print)
     {
         const FVector2D Local = (P - Print.Centre).GetRotated(-Print.YawDegrees);
         const FVector2D Outside(FMath::Max(FMath::Abs(Local.X) - Print.HalfExtent.X, 0.0), FMath::Max(FMath::Abs(Local.Y) - Print.HalfExtent.Y, 0.0));
@@ -38,7 +38,7 @@ FMapPathfinder::FMapPathfinder(const FMapPlan& Plan, float SlowSpeedFactor)
         {
             for (int32 Y = Low % Side; Y <= High % Side; ++Y)
             {
-                if (PointGap(CellCentre(X * Side + Y), Print) <= ExplainedCm) { Explained[X * Side + Y] = true; }
+                if (PathPointGap(CellCentre(X * Side + Y), Print) <= ExplainedCm) { Explained[X * Side + Y] = true; }
             }
         }
     }
@@ -66,7 +66,7 @@ float FMapPathfinder::GapCm(FVector2D P) const
     double Gap = Half - FMath::Max(FMath::Abs(P.X), FMath::Abs(P.Y));
     for (const FMapFootprint& Print : Blockers)
     {
-        if (FVector2D::Distance(P, Print.Centre) - Print.HalfExtent.Size() < Gap) { Gap = FMath::Min(Gap, PointGap(P, Print)); }
+        if (FVector2D::Distance(P, Print.Centre) - Print.HalfExtent.Size() < Gap) { Gap = FMath::Min(Gap, PathPointGap(P, Print)); }
     }
     return static_cast<float>(Gap);
 }
@@ -148,7 +148,7 @@ const FMapPathfinder::FGrid& FMapPathfinder::GridFor(int32 Clearance) const
         {
             for (int32 Y = Low % Side; Y <= High % Side; ++Y)
             {
-                const double Gap = PointGap(CellCentre(X * Side + Y), Print);
+                const double Gap = PathPointGap(CellCentre(X * Side + Y), Print);
                 if (Gap < Clearance || Gap <= 0.0) { Grid.Open[X * Side + Y] = false; }
             }
         }
