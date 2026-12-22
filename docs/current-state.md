@@ -12,6 +12,18 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 The [design](controls-and-camera.md) and [five-phase implementation plan](controls-and-camera-plan.md) are ready for handoff. Start with action camera framing and switching. This documentation change leaves the [existing controls](game-design.md#controls-implemented) and verification results unchanged. No new gameplay or playtest results are claimed.
 
+## Tactical view, phase 2 (2026-12-22)
+
+Phase 2 of the [controls and camera plan](controls-and-camera-plan.md). Not yet played by a person.
+
+Hold Q for a higher camera over the controlled group: 15 m (wheel 12-18) at 52 degrees down, centred, reached in 0.3 s. A cursor appears; WASD, switching and the order keys keep working and time runs as before. Middle click recentres; a middle drag orbits, pitch held to 45-60 degrees. Releasing Q restores the action pitch and zoom and keeps any turn made. Each view remembers its own zoom until the next match. A toggle replaces hold with `bTacticalViewToggle` under Project Settings > Game > Skirmish Camera. B, a new match and losing every group return to the action view. The cursor has no click action yet (phase 3), and G still aims at the screen centre.
+
+Checks: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 101 passed (new: `Tactical.*`). Real window (M1,L1, seed 1), with key and mouse events injected into the game's own input by a temporary probe that was not committed: Q showed the cursor and released capture with Q still held; W walked the group; a drag turned the view and its release did not recentre; a click recentred; releasing Q returned to exactly -24 degrees and 798 cm with capture back; losing viewport focus released Q and W and left the view.
+
+A review of the branch found, and each was reproduced before fixing: a second middle press within the double-click time gave no mouse capture, so it did not orbit and its release recentred (fixed, and re-run in the real window); recentring while the view was rising could leave the tactical pitch outside 45-60 degrees; recentring just after releasing Q snapped the pitch; the hint said Hold Q with the toggle on.
+
+Not observed: a person's hand on any of it, the toggle option, the wheel, switching or B while in tactical view in a real window, full screen, the cursor leaving the window.
+
 ## Action camera and switching, phase 1 (2026-12-22)
 
 Phase 1 of the [controls and camera plan](controls-and-camera-plan.md). Not yet played by a person.
@@ -198,7 +210,7 @@ Earlier checks, from 2026-12-15, before the generated map:
 
 ## Next work
 
-1. The owner plays phase 1 of the controls plan; phase 2 (tactical view) waits for that.
+1. The owner plays phase 2 of the controls plan. Phase 3 (recipients and contextual commands) is next and ends with another playtest stop.
 2. A person plays matches on generated maps (manual play check in development-workflow.md) and judges look, feel and fairness.
 3. Fix what that finds and record the results here.
 4. Try a packaged build and measure it.

@@ -24,6 +24,7 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | 1-8, Tab / Shift + Tab | Switch group (1-8 direct, Tab next, Shift + Tab previous; wiped-out groups are skipped) |
 | Mouse wheel | Move the camera closer or farther, within limits |
 | Middle mouse | Turn the view back behind the group at the default pitch |
+| Q (hold) | Tactical view: higher camera with a cursor while play goes on. There, a middle click recentres, a middle drag orbits and the wheel zooms |
 | Z / X / C / F | Idle / Defend / Attack for selected groups or the controlled group if none selected. Follow requires selected groups. |
 | Shift + 1-8 | Add or remove a group from the command group |
 | B | Back to the team builder |

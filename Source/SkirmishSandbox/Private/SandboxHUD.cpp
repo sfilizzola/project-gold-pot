@@ -1,4 +1,5 @@
 #include "SandboxHUD.h"
+#include "SandboxCamera.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "UI/SandboxHudWidgets.h"
@@ -80,7 +81,8 @@ void ASandboxHUD::DrawCrosshair()
 
 void ASandboxHUD::DrawHints()
 {
-    const FString Hint = TEXT("1-8 group   Tab / Shift+Tab cycle   Hold Q tactical view   Wheel zoom   Middle click recentre   Shift+1-8 command   B new team");
+    const FString Hint = FString::Printf(TEXT("1-8 group   Tab / Shift+Tab cycle   %s tactical view   Wheel zoom   Middle click recentre   Shift+1-8 command   B new team"),
+        USandboxCameraSettings::GetRules().bTacticalViewToggle ? TEXT("Q") : TEXT("Hold Q"));
     float W = 0.f, H = 0.f;
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());
     DrawText(Hint, FLinearColor(1.f, 1.f, 1.f, 0.7f), (Canvas->SizeX - W) * 0.5f, 8.f, GEngine->GetSmallFont());

@@ -146,6 +146,8 @@ private:
     bool bRecentering = false;
     float RecenterElapsed = 0.f;
     float RecenterYaw = 0.f;
+    float RecenterFromTactical = 0.f;
+    float RecenterFromAction = 0.f;
     FRotator RecenterFrom = FRotator::ZeroRotator;
     void StartSwitchCamera(const ASandboxDummy& Anchor);
     // Keeps the last view when there is nobody left to control.

@@ -173,3 +173,9 @@ The owner asked for the in-match HUD to be built with Unreal's widget editor, fo
 - Characters ignore the camera channel.
 - Zoom is a position between the default and the limits, so it carries over between groups and never has dead notches. A new match resets it.
 
+## Tactical view, phase 2 (2026-12-22)
+
+- One camera for both views: the tactical view blends distance, framing and pitch on the group's spring arm. No second camera, possession change or time change.
+- Cursor mode is Unreal's "game and UI" input mode, so game keys stay live. The cursor hides only during a drag.
+- Tactical pitch is remembered between entries within a match. Heading is shared by both views.
+

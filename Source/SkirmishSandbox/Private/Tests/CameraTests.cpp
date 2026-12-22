@@ -408,6 +408,41 @@ bool FSandboxTacticalZoomTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalRecenterTest, "SkirmishSandbox.Tactical.RecenterAcrossAModeChange", CameraTestFlags)
+bool FSandboxTacticalRecenterTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+
+    // Recentre while still rising, then let go before it ends: the next entry is still at a tactical pitch.
+    Controller->TacticalPressed();
+    Sandbox.Tick(4);
+    Controller->MiddlePressed();
+    Controller->MiddleReleased();
+    Sandbox.Tick(3);
+    Controller->TacticalReleased();
+    Sandbox.Tick(60);
+    Controller->TacticalPressed();
+    Sandbox.Tick(60);
+    TestEqual(TEXT("tactical pitch kept"), PitchOf(Controller), -52.0, 0.1);
+
+    // Recentre just after letting go: the pitch comes down without a jump.
+    Controller->TacticalReleased();
+    Sandbox.Tick(6);
+    Controller->MiddlePressed();
+    double Last = PitchOf(Controller), Worst = 0.0;
+    for (int32 Frame = 0; Frame < 60; ++Frame)
+    {
+        Sandbox.Tick(1);
+        Worst = FMath::Max(Worst, FMath::Abs(PitchOf(Controller) - Last));
+        Last = PitchOf(Controller);
+    }
+    TestTrue(FString::Printf(TEXT("no jump (largest step %.1f degrees)"), Worst), Worst < 5.0);
+    TestEqual(TEXT("at the action pitch"), PitchOf(Controller), -15.0, 0.5);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalModesTest, "SkirmishSandbox.Tactical.SwitchingLossesAndBuilder", CameraTestFlags)
 bool FSandboxTacticalModesTest::RunTest(const FString&)
 {

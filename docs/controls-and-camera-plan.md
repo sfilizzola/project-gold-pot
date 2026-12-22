@@ -1,6 +1,6 @@
 # Controls and camera implementation plan
 
-**Status — phase 1 implemented (2026-12-22), waiting for the owner's playtest.** Do not start phase 2 until the owner has played. Phases 2–5 are planned. Results are in [current state](current-state.md#action-camera-and-switching-phase-1-2026-12-22).
+**Status — phases 1 and 2 implemented (2026-12-22).** The owner played phase 1 and asked for phase 2. Phases 3–5 are planned. Results are in [current state](current-state.md#tactical-view-phase-2-2026-12-22).
 
 ## Agent handoff
 
@@ -51,15 +51,18 @@ Read against the source on 2026-12-22. Each item is handled by the phase named.
 **Pass when** zoom stays bounded, a straggler cannot pull the camera across the map, the reticle stays clear, walls push the camera inward and distant switches reveal no intervening terrain. Test cycling in both directions, including empty slots, in Tests/SandboxPlayTests.cpp. Compare screenshots and play through a narrow gap.
 
 - [x] Automated checks and screenshots.
-- [ ] Owner playtest: input feel, wheel, middle click, Shift + Tab, both switch transitions, walls and a narrow gap.
+- [x] Owner playtest: the owner played and asked for phase 2 without reporting problems. Which of wheel, middle click, Shift + Tab, the switch transitions, walls and a narrow gap were tried is not recorded.
 
 ## 2. Real-time tactical view
 
-- [ ] Add match-only Q enter/exit with a hold default and toggle option. Store action pitch and zoom separately. Interpolate camera distance and pitch without changing time scale or possession.
-- [ ] Route mouse movement to a visible cursor in tactical view. Distinguish middle click from orbit drag. Restore capture without a sudden look delta. Keep WASD and existing shortcuts active.
-- [ ] Handle switching while Q is held, rapid reversal, focus loss and B back to the builder. Discard pending gestures on exit. Keep the camera attached to the group.
+- [x] Add match-only Q enter/exit with a hold default and toggle option. Store action pitch and zoom separately. Interpolate camera distance and pitch without changing time scale or possession.
+- [x] Route mouse movement to a visible cursor in tactical view. Distinguish middle click from orbit drag. Restore capture without a sudden look delta. Keep WASD and existing shortcuts active.
+- [x] Handle switching while Q is held, rapid reversal, focus loss and B back to the builder. Discard pending gestures on exit. Keep the camera attached to the group.
 
 **Pass when** repeated entry and exit restore framing and cursor ownership, live orders continue during the transition and the builder still accepts clicks after returning. Test mode transitions and verify input in a real window. The existing debug overview camera is unrelated to this feature.
+
+- [x] Automated mode tests and a real-window run with injected input events.
+- [ ] Owner playtest: hold and feel of Q, cursor, drag and click, wheel, switching while Q is held, B from tactical view.
 
 ## 3. Recipients and contextual commands
 

@@ -9,7 +9,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | ASandboxGameMode | Sets up each match: generated map (or flat arena), team, enemy blocks. |
 | AGeneratedMap | Builds the planned map (`PlanMap`) in the world and owns its pathfinder. |
 | FMapPathfinder | Paths round the planned blockers and the living enemy blocks: pure data, no actors. |
-| ASandboxController | Handles input, the action camera (framing, zoom, recentre, switch transition, walls) and possession of the selected dummy, handing control on after losses. |
+| ASandboxController | Handles input, the camera (action framing, tactical view and cursor, zoom, recentre, switch transition, walls) and possession of the selected dummy, handing control on after losses. |
 | SandboxCamera | Camera tunables (USandboxCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
 | ASandboxHUD | Creates the UMG match HUD and feeds it; draws the team builder, move flags, crosshair, hint and map seed on the canvas. |

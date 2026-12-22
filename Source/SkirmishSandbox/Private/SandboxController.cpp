@@ -20,6 +20,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
+#include "Widgets/SViewport.h"
 
 void ASandboxController::SetupInputComponent()
 {
@@ -207,6 +208,8 @@ void ASandboxController::PlayerTick(float DeltaTime)
     // Keep formations and group speed caps current (members can be lost at any time).
     if (!bInBuilder && Squad.Num() > 0) { UpdateFollow(); }
     UpdateGroupCamera(DeltaTime);
+    // No cursor during a drag, however the mouse came to be captured.
+    if (!bInBuilder) { CurrentMouseCursor = bMiddleDown && bMiddleDragged ? EMouseCursor::None : EMouseCursor::Default; }
 }
 
 void ASandboxController::SettleMouse()
@@ -243,10 +246,12 @@ void ASandboxController::UpdateGroupCamera(float DeltaTime)
     {
         RecenterElapsed += DeltaTime;
         const float Alpha = FMath::Clamp(RecenterElapsed / FMath::Max(Rules.RecenterSeconds, KINDA_SMALL_NUMBER), 0.f, 1.f);
+        const float Eased = FMath::SmoothStep(0.f, 1.f, Alpha);
         const FRotator Behind(bTactical ? -Rules.Tactical.PitchDeg : -Framing.PitchDeg, RecenterYaw, 0.f);
-        const FRotator Now = FMath::Lerp(RecenterFrom, Behind, FMath::SmoothStep(0.f, 1.f, Alpha));
-        SetControlRotation(Now);
-        if (bTactical) { TacticalPitch = FRotator::NormalizeAxis(Now.Pitch); }
+        SetControlRotation(FMath::Lerp(RecenterFrom, Behind, Eased));
+        // Its own value, not the camera's: half way up the camera is between the two views.
+        if (bTactical) { TacticalPitch = FMath::Lerp(RecenterFromTactical, -Rules.Tactical.PitchDeg, Eased); }
+        else if (bViewOwnsPitch) { ActionPitch = FMath::Lerp(RecenterFromAction, -Framing.PitchDeg, Eased); }
         bRecentering = Alpha < 1.f;
     }
 
@@ -258,7 +263,7 @@ void ASandboxController::UpdateGroupCamera(float DeltaTime)
         FRotator View = GetControlRotation();
         View.Pitch = FMath::Lerp(ActionPitch, TacticalPitch, Raised);
         SetControlRotation(View);
-        bViewOwnsPitch = bTactical || ViewBlend > 0.f;   // handed back once down
+        bViewOwnsPitch = bTactical || ViewBlend > 0.f || bRecentering;   // handed back once down and still
     }
     const float TacticalTarget = SandboxTacticalDistance(Rules, TacticalZoom);
     ShownTactical = bSnapCamera ? TacticalTarget : FMath::FInterpTo(ShownTactical, TacticalTarget, DeltaTime, Rules.FramingSpeed);
@@ -420,6 +425,14 @@ void ASandboxController::MiddlePressed()
     bMiddleDragged = false;
     MiddleTravel = 0.f;
     MouseSettleFrames = FMath::Max(MouseSettleFrames, 1);   // the capture's first delta is not a drag
+    // A second press within the double-click time arrives without the viewport capturing, and uncaptured movement
+    // gives no deltas. Only while the button is still down, or nothing would release the capture.
+    ULocalPlayer* Local = GetLocalPlayer();
+    const TSharedPtr<SViewport> Widget = Local && Local->ViewportClient ? Local->ViewportClient->GetGameViewportWidget() : nullptr;
+    if (Widget && !Widget->HasMouseCapture() && IsInputKeyDown(EKeys::MiddleMouseButton))
+    {
+        Local->GetSlateOperations().CaptureMouse(Widget.ToSharedRef());
+    }
 }
 
 void ASandboxController::MiddleReleased()
@@ -449,6 +462,8 @@ void ASandboxController::RecenterCamera()
     bRecentering = true;
     RecenterElapsed = 0.f;
     RecenterFrom = GetControlRotation();
+    RecenterFromTactical = TacticalPitch;
+    RecenterFromAction = ActionPitch;
     RecenterYaw = GetPawn()->GetActorRotation().Yaw;   // once: moving turns the body with the view
 }
 
