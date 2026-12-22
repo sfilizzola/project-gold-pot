@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" stroke-linejoin="round">
+<path d="M6 6H250V250H6Z" fill="#1d1a17" stroke="#201914" stroke-width="11"/>
+<path d="M6 6H250V250H6Z" fill="none" stroke="#92663b" stroke-width="7"/>
+<path d="M6 249V6H250" fill="none" stroke="#e7ae50" stroke-width="2"/>
+<g transform="rotate(0 128 128)">
+<path d="M3 3H39L32 11H25L11 25V32L3 39Z" fill="#e7ae50" stroke="#92663b" stroke-width="2"/>
+<path d="M13 7L19 13 13 19 7 13Z" fill="#92663b" stroke="#201914" stroke-width="0"/>
+<path d="M13 8L18 13H8Z" fill="#fff1cb" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(90 128 128)">
+<path d="M3 3H39L32 11H25L11 25V32L3 39Z" fill="#e7ae50" stroke="#92663b" stroke-width="2"/>
+<path d="M13 7L19 13 13 19 7 13Z" fill="#92663b" stroke="#201914" stroke-width="0"/>
+<path d="M13 8L18 13H8Z" fill="#fff1cb" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(180 128 128)">
+<path d="M3 3H39L32 11H25L11 25V32L3 39Z" fill="#e7ae50" stroke="#92663b" stroke-width="2"/>
+<path d="M13 7L19 13 13 19 7 13Z" fill="#92663b" stroke="#201914" stroke-width="0"/>
+<path d="M13 8L18 13H8Z" fill="#fff1cb" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(270 128 128)">
+<path d="M3 3H39L32 11H25L11 25V32L3 39Z" fill="#e7ae50" stroke="#92663b" stroke-width="2"/>
+<path d="M13 7L19 13 13 19 7 13Z" fill="#92663b" stroke="#201914" stroke-width="0"/>
+<path d="M13 8L18 13H8Z" fill="#fff1cb" stroke="#201914" stroke-width="0"/>
+</g>
+</svg>

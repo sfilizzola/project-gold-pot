@@ -10,7 +10,9 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 ## UMG match HUD (2026-12-22, implemented)
 
-Roster, active group, order buttons, minimap and overhead health and defense bars are UMG widgets in Content/UI (see architecture.md). Verified 2026-12-22: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 81 passed; 1280x720 screenshots showed the three-group and eight-group rosters, portraits, order buttons, minimap dots at both ends and a bar over the controlled group. Not seen: enemy bars at close range, the order highlight changing on a key press, or anything in the widget editor. No person has judged the look. Order icons and frame art do not exist yet; portraits are white-background crops of the concept art.
+Roster, active group, order buttons, minimap and overhead health and defense bars are UMG widgets in Content/UI (see architecture.md). Verified 2026-12-22: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 81 passed; 1280x720 screenshots showed the three-group and eight-group rosters, portraits, order buttons, minimap dots at both ends and a bar over the controlled group. Not seen: enemy bars at close range, the order highlight changing on a key press, or anything in the widget editor. No person has judged the look. Portraits are white-background crops of the concept art.
+
+[HUD art](hud-assets.md) imported 2026-12-22. The editor build and three HUD tests passed. A new 1280×720 capture showed all five order icons with key letters overlapping their centres. The frames, emblems and Alegreya SC Bold font face are available in Content/UI and still need widget integration. No manual play check was performed for this art update.
 
 ## Map generator (2026-12-22, implemented)
 

@@ -1,6 +1,8 @@
 # HUD assets
 
-Art the [match HUD](architecture.md#match-hud-umg) still needs, what each piece should look like and where it goes. The HUD runs without any of it. Status as of 2026-12-22.
+As of 2026-12-22, all five order icons, both frames and both emblems are imported. Editable SVGs live in `SourceArt/UI/Vector/`. The four portraits still use the original white-background crops. The descriptions below include the planned portrait replacements.
+
+Alegreya SC Bold is imported as a Font Face. Its TTF and SIL Open Font License are in `SourceArt/UI/Fonts/`. Create a Font using that face before assigning it in UMG. Frame assignment, order button layout and overhead emblem integration remain pending.
 
 ## Style for every asset
 
@@ -30,7 +32,7 @@ Five square icons, 256x256, transparent background. One bold symbol each, fillin
 | `T_Order_Follow.png` | Follow (F) | A war banner on a pole with two boot prints or chevrons trailing it. |
 | `T_Order_Move.png` | Move (G) | A planted flag with a downward arrow marking the destination. |
 
-Also adjust `WBP_OrderButton` once icons exist. The key letter is drawn over the middle of the icon: align `KeyText` to the bottom. The icon area is 84x72, which stretches square art: change `ArtSize` and `ButtonSize` so it is square.
+Adjust `WBP_OrderButton` in the widget editor. The key letter is drawn over the middle of the icon: align `KeyText` to the bottom. The icon area is 84x72, which stretches square art: change `ArtSize` and `ButtonSize` so it is square.
 
 ## Priority 1: unit portraits
 

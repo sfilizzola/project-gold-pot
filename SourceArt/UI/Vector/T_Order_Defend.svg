@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" stroke-linejoin="round">
+<circle cx="128" cy="128" r="104" fill="#fff1cb" stroke="#201914" stroke-width="10"/>
+<path d="M29 128H227A99 99 0 0 1 29 128" fill="#b6b5ad" stroke="#201914" stroke-width="0"/>
+<circle cx="128" cy="128" r="78" fill="#92663b" stroke="#201914" stroke-width="7"/>
+<circle cx="128" cy="128" r="68" fill="#e7ae50" stroke="#201914" stroke-width="0"/>
+<path d="M128 60L196 128 128 196 60 128Z" fill="#201914" stroke="#201914" stroke-width="0"/>
+<path d="M128 66L190 128H128L66 128Z" fill="#92663b" stroke="#201914" stroke-width="0"/>
+<g transform="rotate(0 128 128)">
+<path d="M128 29L137 38 128 47 119 38Z" fill="#64554a" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(45 128 128)">
+<path d="M128 29L137 38 128 47 119 38Z" fill="#64554a" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(90 128 128)">
+<path d="M128 29L137 38 128 47 119 38Z" fill="#64554a" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(135 128 128)">
+<path d="M128 29L137 38 128 47 119 38Z" fill="#64554a" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(180 128 128)">
+<path d="M128 29L137 38 128 47 119 38Z" fill="#64554a" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(225 128 128)">
+<path d="M128 29L137 38 128 47 119 38Z" fill="#64554a" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(270 128 128)">
+<path d="M128 29L137 38 128 47 119 38Z" fill="#64554a" stroke="#201914" stroke-width="0"/>
+</g>
+<g transform="rotate(315 128 128)">
+<path d="M128 29L137 38 128 47 119 38Z" fill="#64554a" stroke="#201914" stroke-width="0"/>
+</g>
+<circle cx="128" cy="128" r="39" fill="#fff1cb" stroke="#201914" stroke-width="8"/>
+<path d="M93 128H163L128 163Z" fill="#b6b5ad" stroke="#201914" stroke-width="0"/>
+<path d="M128 96L158 128 128 160 98 128Z" fill="#e7ae50" stroke="#201914" stroke-width="0"/>
+<path d="M128 96V160L98 128Z" fill="#fff1cb" stroke="#201914" stroke-width="0"/>
+</svg>
