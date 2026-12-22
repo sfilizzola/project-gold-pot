@@ -93,7 +93,7 @@ Taking control cancels that group's pending movement and suspends autonomous loc
 | Right stick click | Recenter |
 | Menu | Retain builder start and return behavior |
 
-In the wheel, highlight a slot with the right stick, toggle with A and offer All. Suppress underlying actions while the wheel owns input. Provide remapping with updated prompts, separate axis sensitivity and inversion, adjustable FOV, smoothing and reduced motion, and hold/toggle alternatives. Offer single-input alternatives to chords. Keep shake and blur optional if introduced.
+In the wheel, highlight a slot with the right stick, toggle with A and offer All. Suppress underlying actions while the wheel owns input. A later [settings screen](roadmap.md) provides remapping with updated prompts, separate axis sensitivity and inversion, adjustable FOV, smoothing and reduced motion, and hold/toggle alternatives. Offer single-input alternatives to chords. Keep shake and blur optional if introduced.
 
 ## Competitive visibility
 

@@ -50,13 +50,17 @@ Runtime paths below are relative to Source/SkirmishSandbox/Private. Inspect corr
 
 **Pass when** a square and triangle fit beside each other at the displayed facing, actual arrival matches the preview within the movement system's arrival tolerance and an invalid drag moves nobody. Test a choke point, slope, water, map edge, casualty during drag and blocked path in Tests/MapPlayTests.cpp. Check arrival before resumed AI moves again.
 
-## 5. Gamepad and accessibility
+## 5. Gamepad
 
 - [ ] Preserve existing controller actions. Add tactical triggers, select-all, recenter and a multi-select wheel. Support placement and facing with stick aim. Prevent simultaneous wheel and gameplay actions.
-- [ ] Support input remapping, updated prompts, alternate single-input selection, hold/toggle, axis sensitivity and inversion, FOV, smoothing and reduced motion. Persist settings and provide reset to defaults.
+- [ ] Show prompts for the device in use and offer single-input alternatives to chorded selection. Keep tunable values such as sensitivity, FOV, smoothing and hold/toggle in configuration, so the [later settings screen](roadmap.md) can expose them.
 - [ ] Verify keyboard, mouse and controller handoff. Test cancel precedence and builder return. Document any remaining builder limitations separately.
 
-**Pass when** a player can select two recipients, order a move, change facing, cancel and switch groups using a controller in a match. Verify remapped prompts after restart. Record physical controller checks separately from simulated input.
+**Pass when** a player can select two recipients, order a move, change facing, cancel and switch groups using a controller in a match. Record physical controller checks separately from simulated input.
+
+## Later: settings screen
+
+Not part of phases 1–5. See the [roadmap](roadmap.md).
 
 ## Verification and handoff after each phase
 
