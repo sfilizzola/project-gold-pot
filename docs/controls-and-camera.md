@@ -56,7 +56,7 @@ Builder input remains independent. Returning to the builder clears pending gestu
 - Exclude the active group from command selection. Tactical click or box replaces recipients. Shift modifies selection. Clicking empty ground clears it. Selecting recipients never switches control.
 - With no recipients, Z/X/C set the controlled group's stance. F, G and contextual group orders require recipients. Show a selection hint when empty. Never silently send everyone.
 - Right click on ground orders movement. A visible enemy sets a priority attack target. A friendly group sets a specific follow leader. F follows whoever is currently controlled. Reject self-follow and cycles.
-- Preserve the stance through a move and resume it on arrival. A new stance cancels movement. Attack stance lets AI choose targets. A priority attack names a specific target.
+- Preserve the stance through a move and resume it on arrival. A new stance cancels movement. Attack stance lets AI choose targets. A priority attack names a specific target. It is an order, like a move: it overrides any stance, and the group resumes that stance where it ended up once the target is destroyed or can no longer be attacked.
 - Keep recipients selected after issuing an order or changing view. Switching control clears them. Cancel an unfinished drag on mode exit, switch or loss of focus. A canceled gesture issues nothing.
 
 ## Placement

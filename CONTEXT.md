@@ -28,6 +28,14 @@ _Avoid_: Active group, selected group
 The **Groups** that will get the player's next order. Never includes the **Controlled group**.
 _Avoid_: Command group, selected groups
 
+**Stance**:
+What a **Group** does when it has no **Order**. It lasts until the player sets another one.
+_Avoid_: Mode
+
+**Order**:
+A one-off job given to **Recipients**, such as moving to a place or attacking one enemy. It overrides the **Stance**, which resumes when the job ends.
+_Avoid_: Command
+
 ## Flagged ambiguities
 
 - "Selection" meant both a bought unit and the picking of recipients. It now means only the act of picking **Recipients**.
