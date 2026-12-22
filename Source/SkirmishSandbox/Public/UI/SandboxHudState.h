@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "SandboxDummy.h"
+#include "SandboxMenu.h"
 
 class ASandboxController;
 struct FMapPlan;
@@ -42,8 +43,12 @@ struct SKIRMISHSANDBOX_API FSandboxHudState
     TArray<FSandboxGroupView> Groups;
     FSandboxOrderView Orders[Order_Count];
     bool bGamepad = false;   // which keys the buttons name
+    ESandboxArmy Army = ESandboxArmy::Dwarves;   // the player's; the enemy is the other one
 };
 
+// Art names in /Game/UI. The emblem's symbol follows the army, its colour the side: blue yours, red the enemy's.
+SKIRMISHSANDBOX_API FString EmblemTextureName(ESandboxArmy PlayerArmy, bool bEnemy);
+SKIRMISHSANDBOX_API FString PortraitTextureName(ESandboxArmy PlayerArmy, ESandboxPortrait Portrait);
 SKIRMISHSANDBOX_API FSandboxHudState BuildHudState(const ASandboxController& Controller);
 // 0..1 across the minimap, +X (the enemy end) up and +Y right, for a square map centred on the origin.
 SKIRMISHSANDBOX_API FVector2D WorldToMinimap(const FVector2D& World, float SizeCm);

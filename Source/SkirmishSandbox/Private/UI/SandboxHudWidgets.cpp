@@ -26,17 +26,6 @@ namespace
         Image.SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
     }
 
-    const TCHAR* PortraitName(ESandboxPortrait Portrait)
-    {
-        switch (Portrait)
-        {
-        case ESandboxPortrait::Small: return TEXT("Small");
-        case ESandboxPortrait::Large: return TEXT("Large");
-        case ESandboxPortrait::Commander: return TEXT("Commander");
-        default: return TEXT("Medium");
-        }
-    }
-
     FString GroupTag(const FSandboxGroupView& Group)
     {
         if (Group.bActive) { return TEXT("YOU"); }
@@ -55,7 +44,7 @@ void USandboxBarsWidget::Show(float HealthFraction, float DefenseFraction, bool 
     DefenseBar->SetVisibility(bEnemy ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 }
 
-void USandboxCardWidget::Show(const FSandboxGroupView& Group)
+void USandboxCardWidget::Show(const FSandboxGroupView& Group, ESandboxArmy Army)
 {
     Frame->SetBrushColor(Group.bActive ? ActiveColor : Group.bCommanded ? CommandedColor : FrameColor);
     NumberText->SetText(FText::AsNumber(Group.Number));
@@ -63,10 +52,11 @@ void USandboxCardWidget::Show(const FSandboxGroupView& Group)
     LabelText->SetText(FText::FromString(FString::Printf(TEXT("%s x%d"), *GroupTag(Group), Group.Members)));
     if (HealthText) { HealthText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Group.HitPoints, Group.MaxHitPoints))); }
     Bars->Show(Group.HealthFraction, Group.DefenseFraction);
-    if (Shown != Group.Portrait)
+    const FString Face = PortraitTextureName(Army, Group.Portrait);
+    if (ShownPortrait != Face)
     {
-        Shown = Group.Portrait;
-        SetOptionalTexture(*Portrait, TEXT("Portraits"), FString::Printf(TEXT("T_Portrait_%s"), PortraitName(Group.Portrait)));
+        ShownPortrait = Face;
+        SetOptionalTexture(*Portrait, TEXT("Portraits"), Face);
     }
 }
 
@@ -86,11 +76,12 @@ void USandboxOrderWidget::Show(ESandboxOrder Order, const FSandboxOrderView& Vie
     SetRenderOpacity(View.bAvailable ? 1.f : 0.4f);
 }
 
-void USandboxOverheadWidget::ShowSide(bool bEnemy)
+void USandboxOverheadWidget::ShowSide(bool bEnemy, ESandboxArmy Army)
 {
-    if (!Emblem || bShownEnemy == bEnemy) { return; }
-    bShownEnemy = bEnemy;
-    SetOptionalTexture(*Emblem, TEXT("Emblems"), bEnemy ? TEXT("T_Emblem_Orcs") : TEXT("T_Emblem_Dwarves"));
+    const FString Name = EmblemTextureName(Army, bEnemy);
+    if (!Emblem || ShownEmblem == Name) { return; }
+    ShownEmblem = Name;
+    SetOptionalTexture(*Emblem, TEXT("Emblems"), Name);
 }
 
 void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
@@ -162,13 +153,13 @@ void USandboxHudWidget::Refresh(const FSandboxHudState& State, APlayerController
     for (int32 i = 0; i < Cards.Num(); ++i)
     {
         Cards[i]->SetVisibility(i < State.Groups.Num() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-        if (i < State.Groups.Num()) { Cards[i]->Show(State.Groups[i]); }
+        if (i < State.Groups.Num()) { Cards[i]->Show(State.Groups[i], State.Army); }
     }
     for (const FSandboxGroupView& Group : State.Groups)
     {
         if (!Group.bActive) { continue; }
         ActiveCard->SetVisibility(ESlateVisibility::HitTestInvisible);
-        ActiveCard->Show(Group);
+        ActiveCard->Show(Group, State.Army);
     }
     USandboxOrderWidget* Orders[Order_Count] = { IdleOrder, DefendOrder, AttackOrder, FollowOrder, MoveOrder };
     for (int32 Order = 0; Order < Order_Count; ++Order)
@@ -207,7 +198,7 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
         {
             Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%d %s"), Group.Number, *GroupTag(Group))));
             Widget->Bars->Show(Group.HealthFraction, Group.DefenseFraction);
-            Widget->ShowSide(false);
+            Widget->ShowSide(false, State.Army);
         }
     }
     FVector Eye;
@@ -222,7 +213,7 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
         {
             Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), It->GetHitPoints(), It->GetMaxHitPoints())));
             Widget->Bars->Show(float(It->GetHitPoints()) / FMath::Max(It->GetMaxHitPoints(), 1), 0.f, true);
-            Widget->ShowSide(true);
+            Widget->ShowSide(true, State.Army);
         }
     }
     for (int32 i = Used; i < Overheads.Num(); ++i) { Overheads[i]->SetVisibility(ESlateVisibility::Collapsed); }

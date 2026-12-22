@@ -4,9 +4,24 @@
 #include "SkirmishTeamSettings.h"
 #include "Components/CapsuleComponent.h"
 
+FString EmblemTextureName(ESandboxArmy PlayerArmy, bool bEnemy)
+{
+    const bool bDwarves = (PlayerArmy == ESandboxArmy::Dwarves) != bEnemy;
+    if (bDwarves) { return bEnemy ? TEXT("T_Emblem_Dwarves_Red") : TEXT("T_Emblem_Dwarves"); }
+    return bEnemy ? TEXT("T_Emblem_Orcs") : TEXT("T_Emblem_Orcs_Blue");
+}
+
+FString PortraitTextureName(ESandboxArmy PlayerArmy, ESandboxPortrait Portrait)
+{
+    static const TCHAR* Names[] = { TEXT("Small"), TEXT("Medium"), TEXT("Large"), TEXT("Commander") };
+    return FString::Printf(TEXT("T_Portrait_%s%s"), PlayerArmy == ESandboxArmy::Dwarves ? TEXT("") : TEXT("Orc_"),
+        Names[static_cast<int32>(Portrait)]);
+}
+
 FSandboxHudState BuildHudState(const ASandboxController& Controller)
 {
     FSandboxHudState State;
+    State.Army = Controller.GetArmy();
     const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
     int32 TopDefense = 1;
     for (int32 i = 0; i < SkirmishSelectionTypeCount; ++i)

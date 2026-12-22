@@ -8,6 +8,8 @@
 #include "GeneratedMap.h"
 #include "SandboxEnemy.h"
 #include "SandboxProjectile.h"
+#include "UI/SandboxHudState.h"
+#include "UI/SandboxHudWidgets.h"
 #include "EngineUtils.h"
 #include "Misc/CommandLine.h"
 
@@ -198,6 +200,23 @@ MENU_TEST(FMenuFlatArenaTest, "FlatArena")
     TestFalse(TEXT("no regenerate"), C->CanRegenerate());
     C->ContinueToBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
+    return true;
+}
+
+MENU_TEST(FMenuArmyArtTest, "ArmyArt")
+{
+    TestEqual(TEXT("dwarves, yours"), EmblemTextureName(ESandboxArmy::Dwarves, false), FString(TEXT("T_Emblem_Dwarves")));
+    TestEqual(TEXT("dwarves, theirs"), EmblemTextureName(ESandboxArmy::Dwarves, true), FString(TEXT("T_Emblem_Orcs")));
+    TestEqual(TEXT("orcs, yours"), EmblemTextureName(ESandboxArmy::OrcsAndGoblins, false), FString(TEXT("T_Emblem_Orcs_Blue")));
+    TestEqual(TEXT("orcs, theirs"), EmblemTextureName(ESandboxArmy::OrcsAndGoblins, true), FString(TEXT("T_Emblem_Dwarves_Red")));
+    TestEqual(TEXT("dwarf portrait"), PortraitTextureName(ESandboxArmy::Dwarves, ESandboxPortrait::Small), FString(TEXT("T_Portrait_Small")));
+    TestEqual(TEXT("orc portrait"), PortraitTextureName(ESandboxArmy::OrcsAndGoblins, ESandboxPortrait::Commander),
+        FString(TEXT("T_Portrait_Orc_Commander")));
+
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.Controller->SetArmy(ESandboxArmy::OrcsAndGoblins);
+    TestTrue(TEXT("the HUD gets the army"), BuildHudState(*Sandbox.Controller).Army == ESandboxArmy::OrcsAndGoblins);
     return true;
 }
 

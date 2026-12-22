@@ -39,7 +39,7 @@ class SKIRMISHSANDBOX_API USandboxCardWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
-    void Show(const FSandboxGroupView& Group);
+    void Show(const FSandboxGroupView& Group, ESandboxArmy Army);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> Frame;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NumberText;
@@ -53,7 +53,7 @@ public:
     UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor CommandedColor = FLinearColor(0.02f, 0.09f, 0.22f, 0.95f);
 
 private:
-    TOptional<ESandboxPortrait> Shown;
+    FString ShownPortrait;
 };
 
 // One order button: its key, its name and an icon from /Game/UI/Icons when there is one.
@@ -84,15 +84,15 @@ class SKIRMISHSANDBOX_API USandboxOverheadWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
-    // Picks the team emblem: dwarves for your groups, orcs for enemies.
-    void ShowSide(bool bEnemy);
+    // Picks the team emblem for a side of a match the player fights as Army.
+    void ShowSide(bool bEnemy, ESandboxArmy Army);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TagText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxBarsWidget> Bars;
     UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UImage> Emblem;
 
 private:
-    TOptional<bool> bShownEnemy;
+    FString ShownEmblem;
 };
 
 struct FSandboxMinimapMarker

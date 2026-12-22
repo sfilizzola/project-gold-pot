@@ -95,10 +95,22 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     TestEqual(TEXT("font"), NameOf(Hud->ActiveCard->NumberText->GetFont().FontObject), FString(TEXT("F_AlegreyaSC")));
     USandboxOverheadWidget* Overhead = CreateWidget<USandboxOverheadWidget>(Sandbox.World, Hud->OverheadClass);
     if (!TestTrue(TEXT("overhead has an emblem"), Overhead && Overhead->Emblem)) { return false; }
-    Overhead->ShowSide(false);
+    Overhead->ShowSide(false, ESandboxArmy::Dwarves);
     TestEqual(TEXT("friendly emblem"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Dwarves")));
-    Overhead->ShowSide(true);
+    Overhead->ShowSide(true, ESandboxArmy::Dwarves);
     TestEqual(TEXT("enemy emblem"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Orcs")));
+    // Another army on a widget that is kept: the art follows.
+    Overhead->ShowSide(true, ESandboxArmy::OrcsAndGoblins);
+    TestEqual(TEXT("enemy of the orcs"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Dwarves_Red")));
+    Overhead->ShowSide(false, ESandboxArmy::OrcsAndGoblins);
+    TestEqual(TEXT("your orcs"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Orcs_Blue")));
+    FSandboxGroupView View = BuildHudState(*Sandbox.Controller).Groups[0];
+    Hud->ActiveCard->Show(View, ESandboxArmy::Dwarves);
+    const FString DwarfFace = NameOf(Hud->ActiveCard->Portrait->GetBrush().GetResourceObject());
+    Hud->ActiveCard->Show(View, ESandboxArmy::OrcsAndGoblins);
+    const FString OrcFace = NameOf(Hud->ActiveCard->Portrait->GetBrush().GetResourceObject());
+    TestTrue(TEXT("dwarf face first"), !DwarfFace.StartsWith(TEXT("T_Portrait_Orc_")));
+    TestTrue(TEXT("then an orc face"), OrcFace.StartsWith(TEXT("T_Portrait_Orc_")));
     return true;
 }
 
