@@ -12,10 +12,12 @@ ASandboxProjectile::ASandboxProjectile()
     InitialLifeSpan = 4.f;
 
     Collision = CreateDefaultSubobject<USphereComponent>(TEXT("Collision"));
-    Collision->InitSphereRadius(8.f);
+    Collision->InitSphereRadius(RadiusCm);
     Collision->SetCollisionProfileName(TEXT("BlockAllDynamic"));
     // Units are pawns; a bullet flies past its own side.
     Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+    // A shot in the air hides nothing.
+    Collision->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
     Collision->SetNotifyRigidBodyCollision(true);
     Collision->OnComponentHit.AddDynamic(this, &ASandboxProjectile::OnProjectileHit);
     SetRootComponent(Collision);

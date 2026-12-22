@@ -16,7 +16,7 @@ enum class EDummyStance : uint8
 {
     Idle,    // stand still
     Defend,  // hold position, crouched
-    Attack,  // ranged units walk into range and shoot the closest enemy; melee units walk up to it and hit it
+    Attack,  // ranged units walk until they can see an enemy in range and shoot it; melee units walk up and hit it
     Follow   // trail the dummy the player controls
 };
 
@@ -78,8 +78,11 @@ public:
     FVector2D GetFollowSpot() const { return FollowSpot; }
     // The enemy block closest to this dummy (by distance to its surface), or nullptr when none is left.
     ASandboxEnemy* FindClosestEnemy() const;
-    // One step of the Attack stance: pick the closest enemy, then shoot it (ranged), hit it (melee, when adjacent) or
-    // walk toward it. bMayMove is false for group members, which keep their formation spot instead of steering.
+    // True if a shot from this dummy's upper body would reach the block: nothing but dummies, enemies and shots between.
+    bool CanSee(const ASandboxEnemy* Enemy) const;
+    // One step of the Attack stance: pick the closest enemy it can see within reach (else the closest), then shoot it
+    // (ranged), hit it (melee, when adjacent) or walk until it can. Nothing is attacked without sight. bMayMove is false
+    // for group members, which keep their formation spot and hold fire while blocked.
     // Returns true when the dummy is steering itself toward a target.
     bool TickAttack(float DeltaSeconds, bool bMayMove);
     // Fires one projectile at the enemy and restarts the attack timer.
@@ -148,6 +151,27 @@ private:
     float SpeedBoost = 1.f;
     float TerrainFactor = 1.f;
     void ApplyWalkSpeed();
+
+    // Where shots and sight start: the upper body.
+    FVector EyeLocation() const;
+    // Sight ignores this dummy and every enemy block (dummy capsules and projectiles ignore the channel anyway).
+    FCollisionQueryParams SightParams() const;
+    // Nothing in the way of a projectile-sized sweep from Eye to the block's centre.
+    bool IsSightClear(const FVector& Eye, const ASandboxEnemy& Enemy, const FCollisionQueryParams& Params) const;
+    // The closest visible enemy within reach (bOutSeen true), else the closest one. Only those in reach are traced.
+    ASandboxEnemy* FindTarget(bool& bOutSeen) const;
+    float AttackReachCm() const;
+    // The nearest spot this unit can get to from which it would see Target within reach.
+    bool FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) const;
+    void ResetApproach();
+    // The walk up to a target: when it gets nowhere, the unit heads for a vantage spot instead.
+    TWeakObjectPtr<ASandboxEnemy> AttackTarget;
+    bool bApproaching = false;
+    bool bHasVantage = false;
+    FVector Vantage = FVector::ZeroVector;
+    TArray<FVector> FailedVantages;
+    FVector StuckFrom = FVector::ZeroVector;
+    float StuckSeconds = 0.f;
 
     TArray<FVector2D> Path;
     FVector2D PathGoal = FVector2D::ZeroVector;

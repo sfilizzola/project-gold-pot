@@ -22,6 +22,8 @@ Pathfinding (2026-12-22): move orders, follow spots and attack approach go round
 
 Slow terrain (2026-12-22): water and slow patches halve walk and crouch speed, the controlled unit too, and a group goes at its slowest member's current speed. `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 62 passed. The test world now ticks every dummy and calls `UpdateFollow` each frame, as the game does. Not observed: a person walking through water or brush, or how it feels.
 
+Line of sight (2026-12-22): Attack units shoot or hit only what they can see; a blocked leader moves until it can, blocked members hold fire in formation. `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 67 passed. Measured in the headless test (editor build, development Mac): about 2.5 microseconds for one `CanSee`; a group behind a ruin wall damaged the enemy after 1.4 simulated seconds. Not observed: the game window, a person watching a fight, or the frame rate with 50 units attacking.
+
 ## Implemented in source
 
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.

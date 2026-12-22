@@ -28,6 +28,12 @@ namespace
     constexpr float GiveUpSeconds = 3.f;
     // Nearer than this there is nothing to gain by going round slow ground, and a path's first waypoint may lie behind.
     constexpr double ShortHopCm = 200.0;
+    // An approach that gets less far than this in this long looks for another way to see.
+    constexpr float StuckCheckSeconds = 0.5f;
+    constexpr double StuckCm = 30.0;
+    constexpr double VantageReachedCm = 30.0;
+    // A spot this near one that did not work out is not tried again.
+    constexpr double FailedVantageCm = 100.0;
 }
 
 ASandboxDummy::ASandboxDummy()
@@ -207,20 +213,154 @@ ASandboxEnemy* ASandboxDummy::FindClosestEnemy() const
     return Best;
 }
 
+FVector ASandboxDummy::EyeLocation() const
+{
+    return GetActorLocation() + FVector(0.f, 0.f, 0.5f * GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+}
+
+FCollisionQueryParams ASandboxDummy::SightParams() const
+{
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxSight), false, this);
+    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It) { Params.AddIgnoredActor(*It); }
+    return Params;
+}
+
+bool ASandboxDummy::IsSightClear(const FVector& Eye, const ASandboxEnemy& Enemy, const FCollisionQueryParams& Params) const
+{
+    // The same segment a shot flies along, as thick as the shot, so it does not clip an edge the trace slipped past.
+    FHitResult Hit;
+    return !GetWorld()->SweepSingleByChannel(Hit, Eye, Enemy.GetActorLocation(), FQuat::Identity, ECC_Visibility,
+        FCollisionShape::MakeSphere(ASandboxProjectile::RadiusCm), Params);
+}
+
+bool ASandboxDummy::CanSee(const ASandboxEnemy* Enemy) const
+{
+    return GetWorld() && Enemy && IsSightClear(EyeLocation(), *Enemy, SightParams());
+}
+
+float ASandboxDummy::AttackReachCm() const
+{
+    return FMath::Max(Stats.bRangedEnabled ? Stats.RangedRangeCm : 0.f, Stats.bMeleeEnabled ? Stats.MeleeReachCm : 0.f);
+}
+
+ASandboxEnemy* ASandboxDummy::FindTarget(bool& bOutSeen) const
+{
+    bOutSeen = false;
+    UWorld* World = GetWorld();
+    if (!World) { return nullptr; }
+    TArray<TPair<float, ASandboxEnemy*>, TInlineAllocator<16>> Enemies;
+    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    {
+        if (IsValid(*It) && !It->IsDead()) { Enemies.Emplace(It->DistanceToSurface2D(GetActorLocation()), *It); }
+    }
+    if (Enemies.Num() == 0) { return nullptr; }
+    Enemies.StableSort([](const TPair<float, ASandboxEnemy*>& A, const TPair<float, ASandboxEnemy*>& B) { return A.Key < B.Key; });
+    const float Reach = AttackReachCm() + GetCapsuleComponent()->GetScaledCapsuleRadius();
+    if (Enemies[0].Key <= Reach)
+    {
+        const FVector Eye = EyeLocation();
+        const FCollisionQueryParams Params = SightParams();
+        for (const TPair<float, ASandboxEnemy*>& Enemy : Enemies)
+        {
+            if (Enemy.Key > Reach) { break; }
+            if (IsSightClear(Eye, *Enemy.Value, Params))
+            {
+                bOutSeen = true;
+                return Enemy.Value;
+            }
+        }
+    }
+    return Enemies[0].Value;
+}
+
+bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) const
+{
+    const UWorld* World = GetWorld();
+    const AGeneratedMap* Map = AGeneratedMap::Find(World);
+    const FVector At = GetActorLocation();
+    const FVector Centre = Target.GetActorLocation();
+    const double Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+    const double HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    // Spots on rings round the block, from touching it out to where it is now or the edge of reach, and round this
+    // unit, for a step aside from whatever it is up against.
+    const double Touching = ASandboxEnemy::BlockSizeCm * 0.5 + Radius + 10.0;
+    const double InReach = FMath::Max(Touching, ASandboxEnemy::BlockSizeCm * 0.5 + Radius + 0.95 * AttackReachCm());
+    const double Farthest = FMath::Clamp(FVector::Dist2D(At, Centre), Touching, InReach);
+
+    TArray<FVector, TInlineAllocator<192>> Spots;
+    for (const double Ring : { 1.0, 0.75, 0.5, 0.25 })
+    {
+        for (int32 i = 0; i < 16; ++i)
+        {
+            const FVector Out = FRotator(0.f, 22.5f * i, 0.f).Vector();
+            Spots.Emplace(Centre.X + Out.X * FMath::Lerp(Touching, Farthest, Ring), Centre.Y + Out.Y * FMath::Lerp(Touching, Farthest, Ring), At.Z);
+        }
+    }
+    for (int32 Ring = 1; Ring <= 8; ++Ring)
+    {
+        for (int32 i = 0; i < 16; ++i)
+        {
+            const FVector Spot = At + FRotator(0.f, 22.5f * i, 0.f).Vector() * (100.0 * Ring);
+            if (FVector::Dist2D(Spot, Centre) <= InReach) { Spots.Add(Spot); }
+        }
+    }
+    Spots.StableSort([At](const FVector& A, const FVector& B) { return FVector::DistSquared2D(A, At) < FVector::DistSquared2D(B, At); });
+
+    const FCollisionQueryParams Sight = SightParams();
+    FCollisionQueryParams Walk = Sight;
+    const FCollisionShape Body = FCollisionShape::MakeCapsule(Radius - 2.0, HalfHeight - 5.0);
+    for (FVector Spot : Spots)
+    {
+        if (FailedVantages.ContainsByPredicate([&Spot](const FVector& Failed) { return FVector::Dist2D(Spot, Failed) < FailedVantageCm; })) { continue; }
+        if (Map)
+        {
+            const FMapPathfinder& Paths = Map->GetPathfinder();
+            const FVector2D P(Spot.X, Spot.Y);
+            if (Paths.GapCm(P) < PathClearance() || !Paths.NearestOpen(P, PathClearance()).Equals(P, 1.0)) { continue; }
+            Spot.Z = Map->GroundPoint(P).Z + HalfHeight;
+        }
+        if (!IsSightClear(Spot + FVector(0.0, 0.0, 0.5 * HalfHeight), Target, Sight)) { continue; }
+        // Without a map there is no path finding, so the way there must be straight.
+        FHitResult Hit;
+        if (!Map && World->SweepSingleByChannel(Hit, At, Spot, FQuat::Identity, ECC_Pawn, Body, Walk)) { continue; }
+        OutSpot = Spot;
+        return true;
+    }
+    return false;
+}
+
+void ASandboxDummy::ResetApproach()
+{
+    bApproaching = false;
+    bHasVantage = false;
+    FailedVantages.Reset();
+}
+
 bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
 {
     AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
-    ASandboxEnemy* Target = FindClosestEnemy();
-    if (!Target || (!Stats.bRangedEnabled && !Stats.bMeleeEnabled)) { return false; }
+    if (!Stats.bRangedEnabled && !Stats.bMeleeEnabled) { return false; }
+    bool bSeen = false;
+    ASandboxEnemy* Target = FindTarget(bSeen);
+    if (!Target) { return false; }
+    if (AttackTarget.Get() != Target)
+    {
+        AttackTarget = Target;
+        bHasVantage = false;
+        FailedVantages.Reset();
+    }
 
     // Gap between the edge of this body and the edge of the block.
     const float Gap = FMath::Max(0.f, Target->DistanceToSurface2D(GetActorLocation()) - GetCapsuleComponent()->GetScaledCapsuleRadius());
     const FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
-    const bool bCanShoot = Stats.bRangedEnabled && Gap <= Stats.RangedRangeCm;
-    const bool bCanHit = Stats.bMeleeEnabled && Gap <= Stats.MeleeReachCm;
+    const bool bCanShoot = bSeen && Stats.bRangedEnabled && Gap <= Stats.RangedRangeCm;
+    const bool bCanHit = bSeen && Stats.bMeleeEnabled && Gap <= Stats.MeleeReachCm;
 
     if (bCanShoot || bCanHit)
     {
+        // Stop where it saw the target: sliding on could put a corner in the way again.
+        if (bApproaching) { GetCharacterMovement()->StopMovementImmediately(); }
+        ResetApproach();
         // In reach: stop, face the block and attack on the timer.
         FRotator Facing = GetActorRotation();
         Facing.Yaw = FMath::RInterpConstantTo(Facing, FRotator(0.f, ToTarget.Rotation().Yaw, 0.f), DeltaSeconds, 540.f).Yaw;
@@ -233,10 +373,33 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         }
         return bMayMove;
     }
-    if (!bMayMove) { return false; }
-    // Out of reach: walk toward the block. A ranged unit stops as soon as it is in range, a melee unit when adjacent.
-    const FVector Steer = SteerPoint(Target->GetActorLocation(), DeltaSeconds);
-    AddMovementInput(FVector(Steer.X - GetActorLocation().X, Steer.Y - GetActorLocation().Y, 0.f).GetSafeNormal(), 1.f);
+    if (!bMayMove)
+    {
+        ResetApproach();
+        return false;
+    }
+
+    // Out of reach or out of sight: walk toward the block.
+    const FVector At = GetActorLocation();
+    bool bSearch = bHasVantage && FVector::Dist2D(At, Vantage) < VantageReachedCm;
+    StuckSeconds += DeltaSeconds;
+    if (!bApproaching || StuckSeconds >= StuckCheckSeconds)
+    {
+        bSearch |= bApproaching && FVector::Dist2D(At, StuckFrom) < StuckCm;
+        bApproaching = true;
+        StuckFrom = At;
+        StuckSeconds = 0.f;
+    }
+    if (bSearch)
+    {
+        if (bHasVantage) { FailedVantages.Add(Vantage); }
+        bHasVantage = FindVantage(*Target, Vantage);
+        // Nowhere left to try: start over next time.
+        if (!bHasVantage) { FailedVantages.Reset(); }
+        RepathIn = 0.f;
+    }
+    const FVector Steer = SteerPoint(bHasVantage ? Vantage : Target->GetActorLocation(), DeltaSeconds);
+    AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), 1.f);
     return true;
 }
 
@@ -337,8 +500,12 @@ void ASandboxDummy::FireAt(ASandboxEnemy* Target)
     UWorld* World = GetWorld();
     if (!World || !Target) { return; }
     PlayAttackAnim(ShootAnim);
-    const FVector Direction = (Target->GetActorLocation() - GetActorLocation()).GetSafeNormal();
-    const FVector Muzzle = GetActorLocation() + FVector(Direction.X, Direction.Y, 0.f).GetSafeNormal() * (GetCapsuleComponent()->GetScaledCapsuleRadius() + 20.f);
+    // Along the segment CanSee sweeps, starting ahead of the body but short of the block.
+    const FVector Eye = EyeLocation();
+    const FVector Direction = (Target->GetActorLocation() - Eye).GetSafeNormal();
+    const float Ahead = FMath::Min(GetCapsuleComponent()->GetScaledCapsuleRadius() + 20.f,
+        FMath::Max(0.f, Target->DistanceToSurface2D(Eye) - ASandboxProjectile::RadiusCm));
+    const FVector Muzzle = Eye + Direction * (Ahead / FMath::Max(Direction.Size2D(), 0.1));
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     Params.Owner = this;
@@ -499,6 +666,7 @@ const TCHAR* ASandboxDummy::StanceName(EDummyStance InStance)
 void ASandboxDummy::SetStance(EDummyStance NewStance)
 {
     Stance = NewStance;
+    ResetApproach();
     RefreshPosture();
 }
 
@@ -513,6 +681,7 @@ void ASandboxDummy::RefreshPosture()
 void ASandboxDummy::SetMoveOrder(const FVector& Goal)
 {
     bHasMoveOrder = true;
+    ResetApproach();
     MoveGoal = Goal;
     ProgressFrom = FVector2D(GetActorLocation().X, GetActorLocation().Y);
     ProgressSeconds = 0.f;

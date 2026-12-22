@@ -13,6 +13,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "GameFramework/ProjectileMovementComponent.h"
 #include "ProceduralMeshComponent.h"
 
 // The planned map built in a world: collision must agree with the plan.
@@ -990,6 +991,222 @@ bool FMapRepathRateTest::RunTest(const FString&)
     Before = Unit->GetPathSearches();
     for (int32 Frame = 0; Frame < 60; ++Frame) { Unit->SteerPoint(Goal, 1.f / 60.f); }
     TestTrue(FString::Printf(TEXT("failing search: %d searches in a second"), Unit->GetPathSearches() - Before), Unit->GetPathSearches() - Before <= 3);
+    return true;
+}
+
+// Line of sight: an Attack unit fires only at what its shot can reach.
+
+#define SIGHT_TEST(Class, Name) \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Combat." Name, \
+        EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+namespace
+{
+    // The flat arena with no enemies and the squad parked out of the way, at its standing height.
+    TArray<ASandboxDummy*> ClearedArena(FSandboxTestWorld& Sandbox)
+    {
+        Sandbox.Tick(30);
+        TArray<ASandboxEnemy*> Enemies;
+        for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { Enemies.Add(*It); }
+        for (ASandboxEnemy* Enemy : Enemies) { Enemy->Destroy(); }
+        TArray<ASandboxDummy*> Squad;
+        for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad())
+        {
+            Dummy->SetActorLocation(FVector(-1500.0, -600.0 + 300.0 * Squad.Num(), Dummy->GetActorLocation().Z));
+            Squad.Add(Dummy);
+        }
+        return Squad;
+    }
+
+    void Put(ASandboxDummy* Dummy, double X, double Y)
+    {
+        Dummy->SetActorLocation(FVector(X, Y, Dummy->GetActorLocation().Z));
+    }
+
+    ASandboxEnemy* EnemyAt(const FSandboxTestWorld& Sandbox, const FVector& Location)
+    {
+        return Sandbox.World->SpawnActor<ASandboxEnemy>(Location, FRotator::ZeroRotator);
+    }
+
+    // A blocking box, as the map's walls and fences are.
+    AActor* Cover(const FSandboxTestWorld& Sandbox, const FVector& Centre, const FVector& Extent)
+    {
+        AActor* Actor = Sandbox.World->SpawnActor<AActor>();
+        UBoxComponent* Box = NewObject<UBoxComponent>(Actor);
+        Actor->SetRootComponent(Box);
+        Box->SetBoxExtent(Extent);
+        Box->SetCollisionProfileName(TEXT("BlockAll"));
+        Box->RegisterComponent();
+        Actor->SetActorLocation(Centre);
+        return Actor;
+    }
+
+    int32 ShotCount(const FSandboxTestWorld& Sandbox)
+    {
+        int32 Count = 0;
+        for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { ++Count; }
+        return Count;
+    }
+
+    // Bare test worlds do not tick components, so shots are flown by hand.
+    void FlyShots(const FSandboxTestWorld& Sandbox, int32 Frames)
+    {
+        TArray<ASandboxProjectile*> Shots;
+        for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { Shots.Add(*It); }
+        for (ASandboxProjectile* Shot : Shots)
+        {
+            UProjectileMovementComponent* Flight = Shot->FindComponentByClass<UProjectileMovementComponent>();
+            for (int32 Frame = 0; Frame < Frames && IsValid(Shot); ++Frame) { Flight->TickComponent(1.f / 60.f, LEVELTICK_All, nullptr); }
+        }
+    }
+}
+
+SIGHT_TEST(FSightCoverTest, "NoShotThroughCover")
+bool FSightCoverTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxDummy* Shooter = ClearedArena(Sandbox)[1];
+    Put(Shooter, 0, 0);
+    const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    Shooter->SetStance(EDummyStance::Attack);
+    AActor* Wall = Cover(Sandbox, FVector(300, 0, 200), FVector(20, 150, 200));
+    TestFalse(TEXT("hidden behind a wall"), Shooter->CanSee(Enemy));
+    Shooter->TickAttack(0.1f, false);
+    Shooter->TickAttack(0.1f, true);
+    TestEqual(TEXT("no projectile"), ShotCount(Sandbox), 0);
+    Wall->Destroy();
+    TestTrue(TEXT("seen without the wall"), Shooter->CanSee(Enemy));
+
+    // A fence blocks only up to its own height: a Medium shoots over it, a Small unit cannot.
+    Cover(Sandbox, FVector(100, 0, 60), FVector(10, 150, 60));
+    TestTrue(TEXT("a Medium sees over a fence"), Shooter->CanSee(Enemy));
+    const double Floor = Shooter->GetActorLocation().Z - Shooter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    Shooter->ApplySize(ESkirmishSize::Small, Shooter->GetStats());
+    Shooter->SetActorLocation(FVector(0, 0, Floor + Shooter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+    TestFalse(TEXT("a Small unit does not"), Shooter->CanSee(Enemy));
+    return true;
+}
+
+SIGHT_TEST(FSightLeaderTest, "LeaderMovesToSee")
+bool FSightLeaderTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxDummy* Leader = ClearedArena(Sandbox)[1];
+    Put(Leader, 0, 0);
+    ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    // Square on to the wall, so walking straight at the enemy gets nowhere.
+    Cover(Sandbox, FVector(300, 0, 200), FVector(20, 150, 200));
+    TestFalse(TEXT("starts without sight"), Leader->CanSee(Enemy));
+    Leader->SetStance(EDummyStance::Attack);
+    int32 Frames = 0;
+    for (; Frames < 15 * 60 && ShotCount(Sandbox) == 0; ++Frames) { Sandbox.Tick(1); }
+    if (!TestTrue(TEXT("moved until it could fire"), ShotCount(Sandbox) > 0)) { return false; }
+    TestTrue(TEXT("sees the enemy"), Leader->CanSee(Enemy));
+    const int32 Before = Enemy->GetHitPoints();
+    FlyShots(Sandbox, 120);
+    TestEqual(TEXT("the shot reached the enemy"), Enemy->GetHitPoints(), Before - Leader->GetStats().RangedDamage);
+    // It stands where it saw: no sliding back and forth across the corner.
+    const FVector At = Leader->GetActorLocation();
+    int32 Lost = 0;
+    for (int32 Frame = 0; Frame < 180; ++Frame) { Sandbox.Tick(1); Lost += Leader->CanSee(Enemy) ? 0 : 1; }
+    TestEqual(TEXT("frames without sight afterwards"), Lost, 0);
+    const double Moved = FVector::Dist2D(At, Leader->GetActorLocation());
+    TestTrue(FString::Printf(TEXT("stays put (moved %.1f cm)"), Moved), Moved <= 5.0);
+    return true;
+}
+
+SIGHT_TEST(FSightMemberTest, "BlockedMemberHoldsFire")
+bool FSightMemberTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    const TArray<ASandboxDummy*> Squad = ClearedArena(Sandbox);
+    ASandboxDummy* Leader = Squad[1];
+    ASandboxDummy* Member = Squad[2];
+    // One group of two: the controller keeps the member at its formation spot, which is put at the origin.
+    const FVector2D Offset = SkirmishFormationOffsets(2, 240.f)[1];
+    Member->SetGroupId(Leader->GetGroupId());
+    Put(Leader, -Offset.X, -Offset.Y);
+    Leader->SetActorRotation(FRotator::ZeroRotator);
+    Put(Member, 0, 0);
+    const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    Cover(Sandbox, FVector(300, 0, 200), FVector(20, 100, 200));
+    TestFalse(TEXT("hidden from the member"), Member->CanSee(Enemy));
+    Member->SetStance(EDummyStance::Attack);
+    Sandbox.Tick(180);
+    TestTrue(TEXT("still following"), Member->IsFollowing());
+    TestEqual(TEXT("no projectile"), ShotCount(Sandbox), 0);
+    const double Off = FVector::Dist2D(Member->GetActorLocation(), FVector::ZeroVector);
+    TestTrue(FString::Printf(TEXT("keeps its formation spot (%.0f cm off)"), Off), Off <= 30.0);
+    return true;
+}
+
+SIGHT_TEST(FSightPreferTest, "PrefersVisibleEnemy")
+bool FSightPreferTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxDummy* Shooter = ClearedArena(Sandbox)[1];
+    Put(Shooter, 0, 0);
+    const ASandboxEnemy* Hidden = EnemyAt(Sandbox, FVector(500, 0, 60));
+    const ASandboxEnemy* Seen = EnemyAt(Sandbox, FVector(0, 800, 60));
+    Cover(Sandbox, FVector(250, 0, 200), FVector(20, 150, 200));
+    Shooter->SetStance(EDummyStance::Attack);
+    TestTrue(TEXT("the hidden one is nearer"), Shooter->FindClosestEnemy() == Hidden);
+    Shooter->TickAttack(0.1f, true);
+    TestEqual(TEXT("one shot"), ShotCount(Sandbox), 1);
+    FlyShots(Sandbox, 120);
+    TestEqual(TEXT("the visible one was hit"), Seen->GetHitPoints(), Seen->GetMaxHitPoints() - Shooter->GetStats().RangedDamage);
+    TestEqual(TEXT("the hidden one was not"), Hidden->GetHitPoints(), Hidden->GetMaxHitPoints());
+    return true;
+}
+
+// On a generated map: a group behind a ruin wall gets to where it sees the enemy and damages it.
+MAP_PLAY_TEST(FMapSightAttackTest, "AttackersFindSight")
+bool FMapSightAttackTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    StartTeam(Sandbox, TEXT("C1,M1"), SeedWithOpenWall(600.0));
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    const FMapObject* Wall = OpenWall(Map->GetPlan(), 600.0);
+    if (!TestNotNull(TEXT("the map has an open wall"), Wall)) { return false; }
+    TArray<ASandboxEnemy*> Enemies;
+    for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { Enemies.Add(*It); }
+    for (ASandboxEnemy* Enemy : Enemies) { Enemy->Destroy(); }
+
+    const FVector2D Across = FVector2D(0, 1).GetRotated(Wall->YawDegrees);
+    ASandboxEnemy* Enemy = EnemyAt(Sandbox, Map->GroundPoint(Wall->Position + Across * 300.0) + FVector(0, 0, 60));
+    const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(1);
+    const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f);
+    const FVector2D Behind = Wall->Position - Across * 350.0;
+    Members[0]->SetActorRotation(FRotator(0, Wall->YawDegrees + 90.f, 0));
+    for (int32 i = 0; i < Members.Num(); ++i)
+    {
+        Place(Map, Members[i], Map->GetPathfinder().NearestOpen(Behind + Offsets[i].GetRotated(Wall->YawDegrees + 90.f), 93.f));
+    }
+    Sandbox.Tick(2);
+    if (!TestFalse(TEXT("the leader starts without sight"), Members[0]->CanSee(Enemy))) { return false; }
+    for (ASandboxDummy* Member : Members) { Member->SetStance(EDummyStance::Attack); }
+
+    const int32 Full = Enemy->GetHitPoints();
+    int32 Frames = 0;
+    for (; Frames < 30 * 60 && IsValid(Enemy) && Enemy->GetHitPoints() == Full; ++Frames)
+    {
+        Sandbox.Tick(1);
+        FlyShots(Sandbox, 1);
+    }
+    TestTrue(TEXT("the enemy took damage"), !IsValid(Enemy) || Enemy->GetHitPoints() < Full);
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_SIGHT damage after simulatedSeconds=%.1f"), Frames / 60.0);
+    if (IsValid(Enemy))
+    {
+        TestTrue(TEXT("the leader sees it"), Members[0]->CanSee(Enemy));
+        const double Start = FPlatformTime::Seconds();
+        for (int32 i = 0; i < 1000; ++i) { Members[0]->CanSee(Enemy); }
+        UE_LOG(LogTemp, Display, TEXT("SANDBOX_SIGHT CanSee microseconds=%.1f"), (FPlatformTime::Seconds() - Start) * 1000.0);
+    }
     return true;
 }
 
