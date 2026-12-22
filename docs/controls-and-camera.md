@@ -69,7 +69,7 @@ Show a live preview while aiming a ground order. Anchor the destination on press
 | Amber dashed outline and warning | Reachable with a terrain penalty or adjusted position |
 | Red crossed footprint | Blocked or unreachable |
 
-Show adjustments before confirmation. Reject invalid placement with a reason and preserve existing orders. Recheck on release if terrain, membership or occupancy changes. Preview describes arrival before autonomous behavior resumes.
+Show adjustments before confirmation. A blocked footprint first moves to the nearest open spot within about 3 m (a playtest value). If any recipient still has no reachable spot, reject the whole order with a reason: nobody moves and existing orders stay. Recheck on release if terrain, membership or occupancy changes. Preview describes arrival before autonomous behavior resumes.
 
 ## Switching and combat
 
