@@ -53,3 +53,18 @@ Reuse the hooded spearman for the six goblins and the axe fighter for the three 
 | Medium · Battle orc | [PNG](tripo/orcs-goblins/battle-orc.png) | [Text](tripo/orcs-goblins/battle-orc.txt) |
 | Large · Troll | [PNG](tripo/orcs-goblins/troll.png) | [Text](tripo/orcs-goblins/troll.txt) |
 | Commander · Worg rider | [PNG](tripo/orcs-goblins/worg-commander.png) | [Text](tripo/orcs-goblins/worg-commander.txt) |
+
+### Elves
+
+The rangers wear muted green cloaks and carry plain wooden bows. Overlapping leaf plates broaden the swordsmen’s shoulders and echo the Ent’s canopy. Ivory armor and a gilded bow distinguish the High Archer from the rangers.
+
+![Five rangers, four woodland swordsmen, an oak Ent and the High Archer commander.](images/elves.png)
+
+Use one model per infantry type for the concept formations. Vary hair and hood placement as shown on the sheet. Check the commander’s bowstring and arrow for unwanted connections to the cape after generation.
+
+| Unit | Reference | Tripo prompt |
+| --- | --- | --- |
+| Small · Ranger | [PNG](tripo/elves/ranger.png) | [Text](tripo/elves/ranger.txt) |
+| Medium · Woodland swordsman | [PNG](tripo/elves/woodland-swordsman.png) | [Text](tripo/elves/woodland-swordsman.txt) |
+| Large · Ent | [PNG](tripo/elves/ent.png) | [Text](tripo/elves/ent.txt) |
+| Commander · High Archer | [PNG](tripo/elves/commander.png) | [Text](tripo/elves/commander.txt) |
