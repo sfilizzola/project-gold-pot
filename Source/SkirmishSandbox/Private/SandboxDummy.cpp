@@ -1,5 +1,7 @@
 #include "SandboxDummy.h"
 #include "EngineUtils.h"
+#include "GeneratedMap.h"
+#include "MapPath.h"
 #include "SandboxEnemy.h"
 #include "SandboxProjectile.h"
 #include "SkirmishTeamSettings.h"
@@ -13,6 +15,18 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+    // Room past the capsule that paths try to keep from blockers.
+    constexpr float PathMarginCm = 30.f;
+    constexpr float RepathSeconds = 0.5f;
+    constexpr double RepathGoalMovedCm = 200.0;
+    constexpr double WaypointReachedCm = 30.0;
+    // A move order that gets less far than this in this long is hopeless.
+    constexpr double ProgressCm = 60.0;
+    constexpr float GiveUpSeconds = 3.f;
+}
 
 ASandboxDummy::ASandboxDummy()
 {
@@ -119,7 +133,24 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     {
         const FVector ToGoal = FVector(MoveGoal.X - GetActorLocation().X, MoveGoal.Y - GetActorLocation().Y, 0.f);
         const float Distance = ToGoal.Size();
-        if (Distance > 50.f) { AddMovementInput(ToGoal / Distance, FMath::Clamp(Distance / 150.f, 0.25f, 1.f)); }
+        if (Distance > 50.f)
+        {
+            const FVector Steer = SteerPoint(MoveGoal, DeltaSeconds);
+            const FVector Direction = FVector(Steer.X - GetActorLocation().X, Steer.Y - GetActorLocation().Y, 0.f).GetSafeNormal();
+            AddMovementInput(Direction, FMath::Clamp(Distance / 150.f, 0.25f, 1.f));
+            // Only a generated map has places a unit cannot get to.
+            if (AGeneratedMap::Find(GetWorld()))
+            {
+                ProgressSeconds += DeltaSeconds;
+                if (ProgressSeconds >= GiveUpSeconds)
+                {
+                    const FVector2D At(GetActorLocation().X, GetActorLocation().Y);
+                    if (FVector2D::Distance(At, ProgressFrom) < ProgressCm) { ClearMoveOrder(); }
+                    ProgressFrom = At;
+                    ProgressSeconds = 0.f;
+                }
+            }
+        }
         else { ClearMoveOrder(); }
     }
     else if (Stance == EDummyStance::Attack && !IsPlayerControlled() && TickAttack(DeltaSeconds, FollowTarget == nullptr))
@@ -130,8 +161,15 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     {
         // Hold a spot beside and behind the leader. The desired velocity is the leader's own velocity (feed-forward, so
         // matching its pace takes no lag) plus a correction toward the spot; a catch-up boost covers a big gap.
-        const FVector Spot = FollowTarget->GetActorLocation()
+        FVector Spot = FollowTarget->GetActorLocation()
             + FRotator(0.f, FollowTarget->GetActorRotation().Yaw, 0.f).RotateVector(FVector(FollowOffset.X, FollowOffset.Y, 0.f));
+        if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))
+        {
+            const FVector2D Open = ResolveFollowSpot(Map->GetPathfinder(), FVector2D(Spot.X, Spot.Y));
+            Spot.X = Open.X;
+            Spot.Y = Open.Y;
+        }
+        const FVector Steer = SteerPoint(Spot, DeltaSeconds);
         const FVector ToSpot = FVector(Spot.X - GetActorLocation().X, Spot.Y - GetActorLocation().Y, 0.f);
         const float Distance = ToSpot.Size();
         const FVector LeaderVelocity = FVector(FollowTarget->GetVelocity().X, FollowTarget->GetVelocity().Y, 0.f);
@@ -139,6 +177,8 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         if (Boost != SpeedBoost) { SpeedBoost = Boost; ApplyWalkSpeed(); }
         const float MaxSpeed = FMath::Max(GetCharacterMovement()->MaxWalkSpeed, 1.f);
         FVector Desired = LeaderVelocity + (Distance > 20.f ? ToSpot * 3.f : FVector::ZeroVector);
+        // Something is in the way: walk to the next waypoint instead.
+        if (FVector::Dist2D(Steer, Spot) > 1.f) { Desired = FVector(Steer.X - GetActorLocation().X, Steer.Y - GetActorLocation().Y, 0.f).GetSafeNormal() * MaxSpeed; }
         if (Distance <= 20.f && LeaderVelocity.SizeSquared() < 25.f) { Desired = FVector::ZeroVector; }
         const float DesiredSpeed = Desired.Size();
         if (DesiredSpeed > 5.f) { AddMovementInput(Desired / DesiredSpeed, FMath::Min(DesiredSpeed / MaxSpeed, 1.f)); }
@@ -191,8 +231,87 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     }
     if (!bMayMove) { return false; }
     // Out of reach: walk toward the block. A ranged unit stops as soon as it is in range, a melee unit when adjacent.
-    AddMovementInput(FVector(ToTarget.X, ToTarget.Y, 0.f).GetSafeNormal(), 1.f);
+    const FVector Steer = SteerPoint(Target->GetActorLocation(), DeltaSeconds);
+    AddMovementInput(FVector(Steer.X - GetActorLocation().X, Steer.Y - GetActorLocation().Y, 0.f).GetSafeNormal(), 1.f);
     return true;
+}
+
+float ASandboxDummy::PathClearance() const
+{
+    return GetCapsuleComponent()->GetScaledCapsuleRadius() + PathMarginCm;
+}
+
+FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds)
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (!Map) { return Goal; }
+    const FMapPathfinder& Paths = Map->GetPathfinder();
+    const float Clearance = PathClearance();
+    const FVector2D At(GetActorLocation().X, GetActorLocation().Y);
+    const FVector2D Open = Paths.NearestOpen(FVector2D(Goal.X, Goal.Y), Clearance);
+    RepathIn -= DeltaSeconds;
+    // The cached path is kept: should the line close again before the next search, it is at most that old.
+    if (Paths.IsLineClear(At, Open, Paths.ClearanceFrom(At, Clearance))) { return FVector(Open.X, Open.Y, Goal.Z); }
+    // A search that found nothing waits for the timer like any other.
+    if (PathSerial != Paths.GetSerial() || RepathIn <= 0.f || FVector2D::Distance(Open, PathGoal) > RepathGoalMovedCm)
+    {
+        Paths.Find(At, Open, Clearance, Path);
+        ++PathSearches;
+        PathSerial = Paths.GetSerial();
+        PathGoal = Open;
+        RepathIn = RepathSeconds;
+    }
+    while (Path.Num() > 1 && (FVector2D::Distance(At, Path[0]) < WaypointReachedCm
+        || Paths.IsLineClear(At, Path[1], Paths.ClearanceFrom(At, Clearance))))
+    {
+        Path.RemoveAt(0);
+    }
+    // On the last leg head for the goal as it is now, not where it was at the last search. Slow ground is no reason
+    // to hold back here: the search has already weighed it.
+    if (Path.Num() <= 1 && Paths.IsWayOpen(At, Open, Paths.ClearanceFrom(At, Clearance))) { return FVector(Open.X, Open.Y, Goal.Z); }
+    const FVector2D Next = Path.Num() > 0 ? Path[0] : Open;
+    return FVector(Next.X, Next.Y, Goal.Z);
+}
+
+// A follower keeps its formation spot wherever a unit can stand on it. Spots inside a blocker's clearance or off the
+// map move, and many would move to the same face, so a moved spot keeps off its leader, off units that are not
+// following anyone, off the spots that stayed, and off moved spots ahead of it in one fixed order (which keeps two
+// from dodging each other in turn).
+FVector2D ASandboxDummy::ResolveFollowSpot(const FMapPathfinder& Paths, const FVector2D& Wanted)
+{
+    bFollowSpotMoved = Paths.GapCm(Wanted) < PathClearance() - 0.5f;
+    bHasFollowSpot = true;
+    FollowSpot = Wanted;
+    if (!bFollowSpotMoved) { return FollowSpot; }
+
+    const double Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+    const auto Apart = [Radius](const ASandboxDummy* Other) { return Radius + Other->GetCapsuleComponent()->GetScaledCapsuleRadius() + 20.0; };
+    const auto Comes = [](const ASandboxDummy* A, const ASandboxDummy* B)
+    {
+        if (A->GetGroupId() != B->GetGroupId()) { return A->GetGroupId() < B->GetGroupId(); }
+        if (A->FollowOffset.X != B->FollowOffset.X) { return A->FollowOffset.X > B->FollowOffset.X; }
+        if (A->FollowOffset.Y != B->FollowOffset.Y) { return A->FollowOffset.Y < B->FollowOffset.Y; }
+        return A->GetUniqueID() < B->GetUniqueID();
+    };
+    TArray<FVector, TInlineAllocator<16>> Taken;
+    const FVector Leader = FollowTarget->GetActorLocation();
+    Taken.Emplace(Leader.X, Leader.Y, Apart(FollowTarget));
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
+    {
+        const ASandboxDummy* Other = *It;
+        if (Other == this || Other == FollowTarget) { continue; }
+        if (!Other->FollowTarget)
+        {
+            const FVector Stands = Other->GetActorLocation();
+            Taken.Emplace(Stands.X, Stands.Y, Apart(Other));
+        }
+        else if (Other->bHasFollowSpot && (!Other->bFollowSpotMoved || Comes(Other, this)))
+        {
+            Taken.Emplace(Other->FollowSpot.X, Other->FollowSpot.Y, Apart(Other));
+        }
+    }
+    FollowSpot = Paths.OpenSpot(Wanted, PathClearance(), Taken);
+    return FollowSpot;
 }
 
 // Plays a one-shot attack pose once; UpdateAnimation returns to walk, guard or idle when it ends.
@@ -253,6 +372,7 @@ void ASandboxDummy::SetGroupSpeedCap(float CmPerSecond)
 
 void ASandboxDummy::SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset)
 {
+    if (Target != FollowTarget) { bHasFollowSpot = false; }
     FollowTarget = Target == this ? nullptr : Target;
     FollowOffset = Offset;
     // Followers keep their own size's speed: a stat is the real speed, with no catch-up bonus.
@@ -379,6 +499,8 @@ void ASandboxDummy::SetMoveOrder(const FVector& Goal)
 {
     bHasMoveOrder = true;
     MoveGoal = Goal;
+    ProgressFrom = FVector2D(GetActorLocation().X, GetActorLocation().Y);
+    ProgressSeconds = 0.f;
     UnCrouch();   // a Defend dummy stands up to walk; RefreshPosture crouches it again on arrival
 }
 

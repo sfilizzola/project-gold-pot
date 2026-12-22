@@ -4,6 +4,8 @@
 
 #include "SandboxTestWorld.h"
 #include "GeneratedMap.h"
+#include "MapPath.h"
+#include "SkirmishFormation.h"
 #include "SandboxArena.h"
 #include "SandboxEnemy.h"
 #include "SandboxProjectile.h"
@@ -177,6 +179,58 @@ namespace
             }
         }
         return Pairs;
+    }
+
+    FVector2D Flat(const FVector& V) { return FVector2D(V.X, V.Y); }
+
+    // True if a body of this radius at P stands off every blocker and inside the map.
+    bool StandsOpen(const FMapPlan& Plan, FVector2D P, double Radius)
+    {
+        return FMath::Max(FMath::Abs(P.X), FMath::Abs(P.Y)) <= 0.5 * Plan.SizeCm - Radius && !NearBlocker(Plan, P, Radius);
+    }
+
+    // The first ruin wall with room on both faces for a Large unit, out to Reach from its middle line.
+    const FMapObject* OpenWall(const FMapPlan& Plan, double Reach)
+    {
+        for (const FMapObject& Object : Plan.Objects)
+        {
+            if (Object.Kind != EMapObjectKind::RuinWall) { continue; }
+            const FVector2D Across = FVector2D(0, 1).GetRotated(Object.YawDegrees);
+            bool bOpen = true;
+            for (const double Side : { -1.0, 1.0 })
+            {
+                for (double Out = 0.5 * Object.Size.Y + 100.0; Out <= Reach; Out += 50.0) { bOpen &= StandsOpen(Plan, Object.Position + Across * (Side * Out), 100.0); }
+            }
+            if (bOpen) { return &Object; }
+        }
+        return nullptr;
+    }
+
+    // The first seed from 5 up whose map has such a wall (not every map has ruins).
+    int32 SeedWithOpenWall(double Reach)
+    {
+        for (int32 Seed = 5; Seed < 60; ++Seed)
+        {
+            if (OpenWall(PlanMap(Seed, UMapGenSettings::GetRules()), Reach)) { return Seed; }
+        }
+        return 5;
+    }
+
+    // A commander the player controls and two groups to order about, on the map of Seed.
+    TArray<ASandboxDummy*> StartTeam(FSandboxTestWorld& Sandbox, const TCHAR* Text, int32 Seed)
+    {
+        Sandbox.Controller->EnterTeamBuilder();
+        Sandbox.GameMode->SetNextSeed(Seed);
+        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, TeamOf(Text));
+        Sandbox.Tick(30);
+        TArray<ASandboxDummy*> Squad;
+        for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad()) { Squad.Add(Dummy); }
+        return Squad;
+    }
+
+    void Place(const AGeneratedMap* Map, ASandboxDummy* Dummy, FVector2D P)
+    {
+        Dummy->SetActorLocation(Map->GroundPoint(P) + FVector(0, 0, Dummy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
     }
 }
 
@@ -503,6 +557,308 @@ bool FMapParseSeedTest::RunTest(const FString&)
     {
         TestFalse(Junk, ASandboxGameMode::ParseSeed(Junk, Seed));
     }
+    return true;
+}
+
+MAP_PLAY_TEST(FMapOrderCrossesTest, "OrderCrossesMap")
+bool FMapOrderCrossesTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    const TArray<ASandboxDummy*> Squad = StartTeam(Sandbox, TEXT("C1,M1"), 5);
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    const FMapPlan& Plan = Map->GetPlan();
+    const FVector2D From = Flat(Sandbox.Controller->GetGroupAnchor(1)->GetActorLocation());
+
+    // How long one path across the whole map takes, first with the grid still to be built.
+    const FMapPathfinder Fresh(Plan, 0.5f);
+    TArray<FVector2D> Points;
+    double Start = FPlatformTime::Seconds();
+    Fresh.Find(From, Plan.StartZones[1].GetCenter(), 72.f, Points);
+    const double Cold = (FPlatformTime::Seconds() - Start) * 1000.0;
+    Start = FPlatformTime::Seconds();
+    for (int32 i = 0; i < 20; ++i) { Fresh.Find(From, Plan.StartZones[1].GetCenter(), 72.f, Points); }
+    const double Warm = (FPlatformTime::Seconds() - Start) * 1000.0 / 20.0;
+    AddInfo(FString::Printf(TEXT("cross-map Find: %.2f ms cold, %.2f ms warm, %d waypoints"), Cold, Warm, Points.Num()));
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_PATH cross-map Find coldMs=%.2f warmMs=%.2f waypoints=%d"), Cold, Warm, Points.Num());
+
+    // And how long the steering of one unit takes in a frame, far goal out of sight.
+    ASandboxDummy* Unit = Sandbox.Controller->GetGroupAnchor(1);
+    const FVector Far = Map->GroundPoint(Plan.StartZones[1].GetCenter());
+    Start = FPlatformTime::Seconds();
+    for (int32 i = 0; i < 1000; ++i) { Unit->SteerPoint(Far, 0.f); }
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_PATH steer microseconds=%.1f"), (FPlatformTime::Seconds() - Start) * 1000.0);
+
+    Sandbox.Controller->ToggleCommandGroup(1);
+    const FVector2D Goal = Map->GetPathfinder().NearestOpen(Plan.StartZones[1].GetCenter() + FVector2D(-600, 0), 72.f);
+    TestEqual(TEXT("one group got the order"), Sandbox.Controller->OrderMoveTo(Map->GroundPoint(Goal)), 1);
+    const ASandboxDummy* Anchor = Sandbox.Controller->GetGroupAnchor(1);
+    int32 Frames = 0;
+    for (; Frames < 90 * 60 && Anchor->HasMoveOrder(); Frames += 60) { Sandbox.Tick(60); }
+    AddInfo(FString::Printf(TEXT("arrived after %d s"), Frames / 60));
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_PATH crossing simulatedSeconds=%d"), Frames / 60);
+    const double Left = FVector2D::Distance(Flat(Anchor->GetActorLocation()), Goal);
+    TestTrue(FString::Printf(TEXT("anchor within 300 cm of the goal (%.0f)"), Left), Left <= 300.0);
+    Sandbox.Tick(240);
+    for (const ASandboxDummy* Member : Sandbox.Controller->GetGroupMembers(1))
+    {
+        const double Gap = FVector2D::Distance(Flat(Member->GetActorLocation()), Goal);
+        TestTrue(FString::Printf(TEXT("members arrived too (%.0f)"), Gap), Gap <= 900.0);
+    }
+    return true;
+}
+
+MAP_PLAY_TEST(FMapOrderBlockedTest, "OrderOntoBlockers")
+bool FMapOrderBlockedTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    const TArray<ASandboxDummy*> Squad = StartTeam(Sandbox, TEXT("C1,S1,M1"), SeedWithOpenWall(600.0));
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    const FMapPlan& Plan = Map->GetPlan();
+    const FMapObject* Boulder = Lonely(Plan, EMapObjectKind::Boulder);
+    const FMapObject* Wall = OpenWall(Plan, 600.0);
+    if (!TestTrue(TEXT("the map has a lone boulder and an open wall"), Boulder && Wall)) { return false; }
+    Sandbox.Controller->SelectAllForCommand();
+
+    const FVector2D Goals[] = { Boulder->Position, Wall->Position, FVector2D(10800, Boulder->Position.Y) };
+    for (const FVector2D& Goal : Goals)
+    {
+        // Start both groups a short walk away, so each case takes seconds.
+        const FVector2D Near = Map->GetPathfinder().NearestOpen(Goal * 0.9, 93.f);
+        TArray<ASandboxDummy*> Anchors = { Sandbox.Controller->GetGroupAnchor(1), Sandbox.Controller->GetGroupAnchor(2) };
+        for (int32 Group = 1; Group <= 2; ++Group)
+        {
+            int32 i = 0;
+            for (ASandboxDummy* Member : Sandbox.Controller->GetGroupMembers(Group))
+            {
+                Place(Map, Member, Map->GetPathfinder().NearestOpen(Near + FVector2D(220.0 * (i % 3), 400.0 * Group + 220.0 * (i / 3)), 93.f));
+                ++i;
+            }
+        }
+        TestEqual(TEXT("two groups got the order"), Sandbox.Controller->OrderMoveTo(Map->GroundPoint(Goal)), 2);
+        for (const ASandboxDummy* Anchor : Anchors)
+        {
+            TestTrue(TEXT("the goal is an open spot"), StandsOpen(Plan, Flat(Anchor->GetMoveGoal()), Anchor->GetCapsuleComponent()->GetScaledCapsuleRadius()));
+            TestTrue(TEXT("near what was asked"), FVector2D::Distance(Flat(Anchor->GetMoveGoal()), Goal) <= 1400.0);
+        }
+        TestTrue(TEXT("the two goals are apart"), FVector::Dist2D(Anchors[0]->GetMoveGoal(), Anchors[1]->GetMoveGoal()) >= 100.0);
+        for (int32 Second = 0; Second < 90 && (Anchors[0]->HasMoveOrder() || Anchors[1]->HasMoveOrder()); ++Second) { Sandbox.Tick(60); }
+        for (const ASandboxDummy* Anchor : Anchors)
+        {
+            const double Left = FVector2D::Distance(Flat(Anchor->GetActorLocation()), Flat(Anchor->GetMoveGoal()));
+            TestFalse(TEXT("the order ended"), Anchor->HasMoveOrder());
+            TestTrue(FString::Printf(TEXT("at the goal (%.0f, %.0f): %.0f left"), Goal.X, Goal.Y, Left), Left <= 100.0);
+        }
+        // Both groups come to rest around their goals without two units wanting one spot.
+        Sandbox.Tick(360);
+        TArray<ASandboxDummy*> Both = Sandbox.Controller->GetGroupMembers(1);
+        Both.Append(Sandbox.Controller->GetGroupMembers(2));
+        TArray<FVector> Before;
+        for (const ASandboxDummy* Member : Both) { Before.Add(Member->GetActorLocation()); }
+        Sandbox.Tick(60);
+        int32 Restless = 0;
+        for (int32 i = 0; i < Both.Num(); ++i) { Restless += FVector::Dist2D(Before[i], Both[i]->GetActorLocation()) > 20.0 ? 1 : 0; }
+        TestEqual(FString::Printf(TEXT("still pushing at (%.0f, %.0f)"), Goal.X, Goal.Y), Restless, 0);
+        TestEqual(TEXT("nobody overlaps"), OverlappingPairs(Both), 0);
+        int32 Pushing = 0;
+        for (const ASandboxDummy* Member : Both) { Pushing += Member->GetCharacterMovement()->GetCurrentAcceleration().Size2D() > 1.0 ? 1 : 0; }
+        TestEqual(FString::Printf(TEXT("units still walking into something at (%.0f, %.0f), of %d"), Goal.X, Goal.Y, Both.Num()), Pushing, 0);
+    }
+    return true;
+}
+
+MAP_PLAY_TEST(FMapPinnedUnitTest, "PinnedUnitGetsOut")
+bool FMapPinnedUnitTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    StartTeam(Sandbox, TEXT("C1,L1"), SeedWithOpenWall(600.0));
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    const FMapPlan& Plan = Map->GetPlan();
+    const FMapObject* Wall = OpenWall(Plan, 600.0);
+    if (!TestNotNull(TEXT("the map has an open wall"), Wall)) { return false; }
+    Sandbox.Controller->ToggleCommandGroup(1);
+    ASandboxDummy* Unit = Sandbox.Controller->GetGroupAnchor(1);
+    const double Radius = Unit->GetCapsuleComponent()->GetScaledCapsuleRadius();
+    const FVector2D Across = FVector2D(0, 1).GetRotated(Wall->YawDegrees);
+    for (const double Side : { -1.0, 1.0 })
+    {
+        // Touching one face of the wall, ordered to the far side.
+        Place(Map, Unit, Wall->Position + Across * (Side * (0.5 * Wall->Size.Y + Radius + 1.0)));
+        Sandbox.Tick(10);
+        const FVector2D Goal = Map->GetPathfinder().NearestOpen(Wall->Position - Across * (Side * 500.0), 93.f);
+        Sandbox.Controller->OrderMoveTo(Map->GroundPoint(Goal));
+        for (int32 Second = 0; Second < 30 && Unit->HasMoveOrder(); ++Second) { Sandbox.Tick(60); }
+        const double Left = FVector2D::Distance(Flat(Unit->GetActorLocation()), Goal);
+        TestTrue(FString::Printf(TEXT("got round the wall (%.0f left)"), Left), Left <= 100.0);
+    }
+
+    // Shut in by something the planner knows nothing of: the order is given up, not walked forever.
+    const FVector Here = Unit->GetActorLocation();
+    for (int32 i = 0; i < 4; ++i)
+    {
+        const FVector Out = FRotator(0, 90 * i, 0).RotateVector(FVector::XAxisVector);
+        AActor* Cage = Sandbox.World->SpawnActor<AActor>();
+        UBoxComponent* Box = NewObject<UBoxComponent>(Cage);
+        Cage->SetRootComponent(Box);
+        Box->SetBoxExtent(FVector(20, 150, 300));
+        Box->SetCollisionProfileName(TEXT("BlockAll"));
+        Box->RegisterComponent();
+        Cage->SetActorLocationAndRotation(Here + Out * 110.0, FRotator(0, 90 * i, 0));
+    }
+    Sandbox.Controller->OrderMoveTo(Map->GroundPoint(Flat(Here) + FVector2D(1500, 0)));
+    for (int32 Second = 0; Second < 15 && Unit->HasMoveOrder(); ++Second) { Sandbox.Tick(60); }
+    TestFalse(TEXT("a hopeless order ends"), Unit->HasMoveOrder());
+    return true;
+}
+
+MAP_PLAY_TEST(FMapFollowersInWallTest, "FollowSpotsStayApart")
+bool FMapFollowersInWallTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    const TArray<ASandboxDummy*> Squad = StartTeam(Sandbox, TEXT("C1,M1"), SeedWithOpenWall(1100.0));
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    const FMapPlan& Plan = Map->GetPlan();
+    const FMapObject* Wall = OpenWall(Plan, 1100.0);
+    if (!TestNotNull(TEXT("the map has an open wall"), Wall)) { return false; }
+    const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(1);
+    ASandboxDummy* Anchor = Members[0];
+
+    // The anchor stands with its back to the wall, so the spots behind it are inside the wall.
+    const FVector2D Across = FVector2D(0, 1).GetRotated(Wall->YawDegrees);
+    Place(Map, Anchor, Wall->Position + Across * (0.5 * Wall->Size.Y + 100.0));
+    Anchor->SetActorRotation(FRotator(0, Wall->YawDegrees + 90.f, 0));
+    for (int32 i = 1; i < Members.Num(); ++i) { Place(Map, Members[i], Map->GetPathfinder().NearestOpen(Wall->Position + Across * (700.0 + 150.0 * i), 72.f)); }
+    Sandbox.Tick(600);
+    TestEqual(TEXT("nobody overlaps"), OverlappingPairs(Members), 0);
+    TArray<FVector> Before;
+    for (const ASandboxDummy* Member : Members) { Before.Add(Member->GetActorLocation()); }
+    Sandbox.Tick(60);
+    for (int32 i = 1; i < Members.Num(); ++i)
+    {
+        const double Moved = FVector::Dist2D(Before[i], Members[i]->GetActorLocation());
+        const double Away = FVector::Dist2D(Anchor->GetActorLocation(), Members[i]->GetActorLocation());
+        TestTrue(FString::Printf(TEXT("member %d has settled (moved %.0f cm in a second)"), i, Moved), Moved <= 20.0);
+        TestTrue(FString::Printf(TEXT("member %d is with its group (%.0f cm)"), i, Away), Away <= 800.0);
+    }
+    return true;
+}
+
+// Another group's leader standing on a formation spot is no reason to move the spot: the ground there is open.
+MAP_PLAY_TEST(FMapSpotKeptTest, "FollowSpotKeptWhenStandable")
+bool FMapSpotKeptTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    StartTeam(Sandbox, TEXT("C1,M2"), 5);
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    const TArray<ASandboxDummy*> First = Sandbox.Controller->GetGroupMembers(1);
+    const TArray<ASandboxDummy*> Second = Sandbox.Controller->GetGroupMembers(2);
+    const TArray<FVector2D> Offsets = SkirmishFormationOffsets(First.Num(), 240.f);
+    const FVector2D At = Map->GetPlan().StartZones[1].GetCenter() + FVector2D(-300, 600);
+    Place(Map, First[0], At);
+    Place(Map, Second[0], At + Offsets[1]);
+    First[0]->SetActorRotation(FRotator::ZeroRotator);
+    for (int32 i = 1; i < First.Num(); ++i) { Place(Map, First[i], At + FVector2D(-900.0 - 200.0 * i, 0)); }
+    for (int32 i = 1; i < Second.Num(); ++i) { Place(Map, Second[i], At + FVector2D(-900.0 - 200.0 * i, 900)); }
+    Sandbox.Tick(5);
+    for (int32 i = 1; i < First.Num(); ++i)
+    {
+        const FVector2D Spot = Flat(First[0]->GetActorLocation()) + Offsets[i].GetRotated(First[0]->GetActorRotation().Yaw);
+        const double Off = FVector2D::Distance(First[i]->GetFollowSpot(), Spot);
+        TestTrue(FString::Printf(TEXT("member %d keeps its formation spot (%.0f cm off)"), i, Off), Off <= 1.0);
+    }
+    return true;
+}
+
+// The player walks a group straight over a slow patch: the others hold their spots and never turn back.
+MAP_PLAY_TEST(FMapSlowFollowTest, "FollowersKeepSpotsOnSlowGround")
+bool FMapSlowFollowTest::RunTest(const FString&)
+{
+    // A slow patch with room to walk 9 m either side of it, on the first seed that has one.
+    int32 Seed = 5;
+    FVector2D Patch = FVector2D::ZeroVector;
+    bool bFound = false;
+    for (; Seed < 60 && !bFound; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, UMapGenSettings::GetRules());
+        for (const FMapObject& Object : Plan.Objects)
+        {
+            if (!IsSlowingKind(Object.Kind) || FMath::Min(Object.Size.X, Object.Size.Y) < 500.0) { continue; }
+            bool bOpen = true;
+            for (double X = -1300.0; X <= 1100.0 && bOpen; X += 100.0)
+            {
+                for (double Y = -500.0; Y <= 500.0 && bOpen; Y += 100.0) { bOpen = StandsOpen(Plan, Object.Position + FVector2D(X, Y), 100.0); }
+            }
+            if (bOpen) { Patch = Object.Position; bFound = true; break; }
+        }
+        if (bFound) { break; }
+    }
+    if (!TestTrue(TEXT("some map has a slow patch in open ground"), bFound)) { return false; }
+
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    StartTeam(Sandbox, TEXT("C1,M1"), Seed);
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    Sandbox.Controller->SelectGroup(1);
+    const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(1);
+    const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f);
+    const FVector2D Start = Patch - FVector2D(900, 0);
+    for (int32 i = 0; i < Members.Num(); ++i)
+    {
+        Place(Map, Members[i], Start + Offsets[i]);
+        Members[i]->SetActorRotation(FRotator::ZeroRotator);
+    }
+
+    int32 Reversing = 0;
+    double Worst = 0.0;
+    for (int32 Frame = 0; Frame < 240; ++Frame)
+    {
+        Members[0]->AddMovementInput(FVector::XAxisVector, 1.f);
+        Sandbox.Tick(1);
+        if (Frame < 60) { continue; }   // time to get going
+        for (int32 i = 1; i < Members.Num(); ++i)
+        {
+            const FVector2D Spot = Flat(Members[0]->GetActorLocation()) + Offsets[i].GetRotated(Members[0]->GetActorRotation().Yaw);
+            Worst = FMath::Max(Worst, FVector2D::Distance(Flat(Members[i]->GetActorLocation()), Spot));
+            Reversing += Members[i]->GetVelocity().X < -20.0 ? 1 : 0;
+        }
+    }
+    TestTrue(TEXT("the leader crossed the patch"), Members[0]->GetActorLocation().X > Patch.X + 400.0);
+    TestEqual(TEXT("frames a follower walked backwards"), Reversing, 0);
+    TestTrue(FString::Printf(TEXT("followers stay at their spots (worst %.0f cm)"), Worst), Worst <= 100.0);
+    return true;
+}
+
+MAP_PLAY_TEST(FMapRepathRateTest, "PathsSearchedTwiceASecondAtMost")
+bool FMapRepathRateTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    StartTeam(Sandbox, TEXT("C1,L1"), SeedWithOpenWall(600.0));
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    const FMapObject* Wall = OpenWall(Map->GetPlan(), 600.0);
+    if (!TestNotNull(TEXT("the map has an open wall"), Wall)) { return false; }
+    ASandboxDummy* Unit = Sandbox.Controller->GetGroupAnchor(1);
+    const FVector2D Across = FVector2D(0, 1).GetRotated(Wall->YawDegrees);
+    const FVector Goal = Map->GroundPoint(Wall->Position + Across * 500.0);
+
+    // The line flickers between clear and blocked.
+    int32 Before = Unit->GetPathSearches();
+    for (int32 Frame = 0; Frame < 60; ++Frame)
+    {
+        Place(Map, Unit, Wall->Position + Across * (Frame % 2 == 0 ? 300.0 : -400.0));
+        Unit->SteerPoint(Goal, 1.f / 60.f);
+    }
+    TestTrue(FString::Printf(TEXT("flickering line: %d searches in a second"), Unit->GetPathSearches() - Before), Unit->GetPathSearches() - Before <= 3);
+
+    // Off the map there is no way anywhere, so every search fails.
+    Place(Map, Unit, FVector2D(10600, 0));
+    Before = Unit->GetPathSearches();
+    for (int32 Frame = 0; Frame < 60; ++Frame) { Unit->SteerPoint(Goal, 1.f / 60.f); }
+    TestTrue(FString::Printf(TEXT("failing search: %d searches in a second"), Unit->GetPathSearches() - Before), Unit->GetPathSearches() - Before <= 3);
     return true;
 }
 

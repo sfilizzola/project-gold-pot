@@ -7,7 +7,8 @@ Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive mes
 | Class | Responsibility |
 | --- | --- |
 | ASandboxGameMode | Sets up each match: generated map (or flat arena), team, enemy blocks. |
-| AGeneratedMap | Builds the planned map (`PlanMap`) in the world. |
+| AGeneratedMap | Builds the planned map (`PlanMap`) in the world and owns its pathfinder. |
+| FMapPathfinder | Paths round the planned blockers: pure data, no actors. |
 | ASandboxController | Handles input, camera rotation and possession of the selected dummy. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
 | ASandboxHUD | Displays the active slot and input hints. |
@@ -37,6 +38,8 @@ The sandbox uses them like this:
 Rules are validated in `FSkirmishTeam`; nothing in play re-implements them. Tests: Private/Tests/SkirmishTeamTests.cpp (pure rules) and SandboxPlayTests.cpp (`Team.*` in a test world).
 
 A player can join before the game mode's `BeginPlay`, so the map actor is created by whoever needs it first (`EnsureMap`), which also removes a placed `ASandboxArena`. The seed is `-SandboxSeed=`, else `SetNextSeed`, else random.
+
+Pathfinding (generated map only; the flat arena walks in straight lines as before): `AGeneratedMap::Generate` rebuilds an `FMapPathfinder` from the plan. It keeps a clearance (capsule radius + 30 cm) from the blockers' true footprints, searches the 1 m cells (8 neighbours, no corner cutting, slow and water cells cost 1 / `SlowSpeedFactor`) and string-pulls the result. If the clearance closes the only way it tries less, down to the planner's blocked cells, for the same goal; a goal moves only when no level reaches it. `ASandboxDummy::SteerPoint` serves move orders, follow spots and the attack approach; `OrderMoveTo` moves each goal to an open spot away from the others, a follow spot stays put unless a unit cannot stand on it (moved spots keep apart), and a move order that gets nowhere for 3 s is dropped.
 
 Non-shipping debug support lives in SandboxDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags handled by ASandboxGameMode. Automation tests are under Source/SkirmishSandbox/Private/Tests. See [development workflow](development-workflow.md#agent-verification-tools).
 

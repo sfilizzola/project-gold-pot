@@ -65,6 +65,14 @@ public:
     void ClearMoveOrder();
     bool HasMoveOrder() const { return bHasMoveOrder; }
     const FVector& GetMoveGoal() const { return MoveGoal; }
+    // How far this body keeps from blockers when it finds its own way.
+    float PathClearance() const;
+    // Where to walk now to get to Goal: the next waypoint round the generated map's blockers, or Goal itself with no
+    // map or a clear line. A goal nobody can stand on is replaced by the nearest open spot.
+    FVector SteerPoint(const FVector& Goal, float DeltaSeconds);
+    // Path searches made so far, and the spot a follower on a generated map is walking to (tests read these).
+    int32 GetPathSearches() const { return PathSearches; }
+    FVector2D GetFollowSpot() const { return FollowSpot; }
     // The enemy block closest to this dummy (by distance to its surface), or nullptr when none is left.
     ASandboxEnemy* FindClosestEnemy() const;
     // One step of the Attack stance: pick the closest enemy, then shoot it (ranged), hit it (melee, when adjacent) or
@@ -136,4 +144,18 @@ private:
     float GroupSpeedCap = 0.f;
     float SpeedBoost = 1.f;
     void ApplyWalkSpeed();
+
+    TArray<FVector2D> Path;
+    FVector2D PathGoal = FVector2D::ZeroVector;
+    uint32 PathSerial = 0;
+    float RepathIn = 0.f;
+    int32 PathSearches = 0;
+    // The open spot this follower is walking to, seen by the others so that no two pick the same.
+    FVector2D FollowSpot = FVector2D::ZeroVector;
+    bool bHasFollowSpot = false;
+    bool bFollowSpotMoved = false;
+    FVector2D ResolveFollowSpot(const class FMapPathfinder& Paths, const FVector2D& Wanted);
+    // A move order that gets nowhere is given up.
+    FVector2D ProgressFrom = FVector2D::ZeroVector;
+    float ProgressSeconds = 0.f;
 };

@@ -1,5 +1,7 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
+#include "GeneratedMap.h"
+#include "MapPath.h"
 #include "SandboxGameMode.h"
 #include "SandboxHUD.h"
 #include "SkirmishTeamSettings.h"
@@ -9,6 +11,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "GameFramework/Character.h"
+#include "Components/CapsuleComponent.h"
 #include "Math/RotationMatrix.h"
 #include "SkirmishFormation.h"
 
@@ -369,6 +372,8 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal)
     }
     // One group goes to the point itself; more spread evenly on a ring around it, wider for bigger groups.
     const float Radius = 120.f + 100.f * (Largest - 1);
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    TArray<FVector> Taken;   // X, Y and the radius standing there
     for (int32 Index = 0; Index < Targets.Num(); ++Index)
     {
         FVector Spot = Goal;
@@ -376,6 +381,17 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal)
         {
             const float Angle = 2.f * PI * Index / Targets.Num();
             Spot += FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * Radius;
+        }
+        if (Map)
+        {
+            // Nobody is sent onto a blocker or off the map, and no two to the same place.
+            const float Radius2D = Targets[Index]->GetCapsuleComponent()->GetScaledCapsuleRadius();
+            TArray<FVector> Keep;
+            for (const FVector& Other : Taken) { Keep.Emplace(Other.X, Other.Y, Other.Z + Radius2D + 20.f); }
+            const FVector2D Open = Map->GetPathfinder().OpenSpot(FVector2D(Spot.X, Spot.Y), Targets[Index]->PathClearance(), Keep);
+            Spot.X = Open.X;
+            Spot.Y = Open.Y;
+            Taken.Emplace(Open.X, Open.Y, Radius2D);
         }
         Targets[Index]->SetMoveOrder(Spot);
     }
@@ -391,7 +407,8 @@ bool ASandboxController::OrderMoveToAim()
     for (const ASandboxDummy* Dummy : Squad) { Params.AddIgnoredActor(Dummy); }
     FHitResult Hit;
     if (!GetWorld() || !GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 50000.f, ECC_Visibility, Params)) { return false; }
-    if (Hit.ImpactNormal.Z < 0.7f) { return false; }   // walls and ceilings are not valid destinations
+    // Walls and ceilings are not valid destinations, except on a generated map, where the order goes to the ground beside them.
+    if (Hit.ImpactNormal.Z < 0.7f && !Cast<AGeneratedMap>(Hit.GetActor())) { return false; }
     return OrderMoveTo(Hit.ImpactPoint) > 0;
 }
 

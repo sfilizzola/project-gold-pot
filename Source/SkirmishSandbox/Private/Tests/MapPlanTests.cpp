@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "MapPlan.h"
+#include "MapPath.h"
 
 // Map plans are pure data, so these tests need no world.
 
@@ -87,6 +88,72 @@ namespace
         }
         return Gap;
     }
+
+    // A flat 40 m map with nothing on it, for the pathfinder.
+    FMapPlan FlatPlan()
+    {
+        FMapPlan Plan;
+        Plan.SizeCm = 4000.f;
+        Plan.HeightCellCm = 200.f;
+        Plan.FlagCellCm = 100.f;
+        Plan.Heights.Init(0.f, Plan.HeightSide() * Plan.HeightSide());
+        Plan.Flags.Init(0, Plan.FlagSide() * Plan.FlagSide());
+        return Plan;
+    }
+
+    void Mark(FMapPlan& Plan, const FMapFootprint& Print, uint8 Flag)
+    {
+        for (int32 X = 0; X < Plan.FlagSide(); ++X)
+        {
+            for (int32 Y = 0; Y < Plan.FlagSide(); ++Y)
+            {
+                const FVector2D Local = (Plan.CellCentre(X, Y) - Print.Centre).GetRotated(-Print.YawDegrees);
+                if (FMath::Abs(Local.X) <= Print.HalfExtent.X && FMath::Abs(Local.Y) <= Print.HalfExtent.Y) { Plan.Flags[X * Plan.FlagSide() + Y] |= Flag; }
+            }
+        }
+    }
+
+    // A ruin wall as the planner records it: the object and its blocked cells.
+    FMapFootprint AddTestWall(FMapPlan& Plan, FVector2D Centre, double Length, double Thick, float Yaw)
+    {
+        Plan.Objects.Add({ EMapObjectKind::RuinWall, Centre, Yaw, FVector(Length, Thick, 200) });
+        const FMapFootprint Print = MapFootprints(Plan.Objects.Last())[0];
+        Mark(Plan, Print, Cell_Blocked);
+        return Print;
+    }
+
+    // The least distance from the walk From, Points... to any blocking footprint.
+    double WalkGap(const FMapPlan& Plan, FVector2D From, const TArray<FVector2D>& Points)
+    {
+        double Gap = TNumericLimits<double>::Max();
+        for (const FVector2D& To : Points)
+        {
+            const FMapFootprint Line = SegmentPrint(From, To);
+            for (const FMapObject& Object : Plan.Objects)
+            {
+                if (!IsBlockingKind(Object.Kind)) { continue; }
+                for (const FMapFootprint& Print : MapFootprints(Object)) { Gap = FMath::Min<double>(Gap, FootprintGapCm(Line, Print)); }
+            }
+            From = To;
+        }
+        return Gap;
+    }
+
+    bool WalksThrough(const FMapPlan& Plan, FVector2D From, const TArray<FVector2D>& Points, uint8 Flag)
+    {
+        for (const FVector2D& To : Points)
+        {
+            for (int32 i = 0; i <= 200; ++i)
+            {
+                if (Plan.FlagsAt(FMath::Lerp(From, To, i / 200.0)) & Flag) { return true; }
+            }
+            From = To;
+        }
+        return false;
+    }
+
+    // Clearances of an S, M and L unit: capsule radius 42 x body scale, plus the margin of 30.
+    constexpr float Clearances[] = { 51.f, 72.f, 93.f };
 }
 
 MAP_TEST(FMapSameSeedTest, "SameSeedSamePlan")
@@ -481,4 +548,205 @@ bool FMapRepairTest::RunTest(const FString&)
     return true;
 }
 
-#endif // WITH_DEV_AUTOMATION_TESTS
+MAP_TEST(FMapPathWallTest, "PathGoesRoundWall")
+bool FMapPathWallTest::RunTest(const FString&)
+{
+    FMapPlan Plan = FlatPlan();
+    AddTestWall(Plan, FVector2D::ZeroVector, 2600, 150, 90.f);
+    const FMapPathfinder Finder(Plan, 0.5f);
+    const FVector2D From(-800, 0), To(800, 0);
+    TestFalse(TEXT("the straight line is blocked"), Finder.IsLineClear(From, To, 72.f));
+    TestTrue(TEXT("a line beside the wall is clear"), Finder.IsLineClear(From, FVector2D(-800, 900), 72.f));
+    for (const float Clearance : Clearances)
+    {
+        TArray<FVector2D> Points;
+        if (!TestTrue(TEXT("found"), Finder.Find(From, To, Clearance, Points) && Points.Num() > 1)) { continue; }
+        TestTrue(TEXT("ends on the goal"), Points.Last().Equals(To, 1.0));
+        FVector2D At = From;
+        for (const FVector2D& Next : Points)
+        {
+            TestTrue(TEXT("every segment is clear"), Finder.IsLineClear(At, Next, Clearance));
+            At = Next;
+        }
+        TestTrue(TEXT("the walk keeps off the wall"), WalkGap(Plan, From, Points) >= Clearance - 0.5);
+        TestTrue(TEXT("string pulled"), Points.Num() <= 8);
+    }
+    return true;
+}
+
+MAP_TEST(FMapPathSlowTest, "PathWeighsSlowGround")
+bool FMapPathSlowTest::RunTest(const FString&)
+{
+    const FVector2D From(-1500, 0), To(1500, 0);
+    // A patch 10 m long and 6 m across: going round costs little.
+    FMapPlan Small = FlatPlan();
+    Mark(Small, { FVector2D::ZeroVector, FVector2D(500, 300), 0.f }, Cell_Slow);
+    TArray<FVector2D> Points;
+    TestFalse(TEXT("slow ground spoils the straight line"), FMapPathfinder(Small, 0.5f).IsLineClear(From, To, 72.f));
+    TestTrue(TEXT("found"), FMapPathfinder(Small, 0.5f).Find(From, To, 72.f, Points));
+    TestFalse(TEXT("a short detour is taken"), WalksThrough(Small, From, Points, Cell_Slow));
+
+    // A band across almost the whole map: the way round is far longer than wading through. Water counts too.
+    for (const uint8 Flag : { uint8(Cell_Slow), uint8(Cell_Water) })
+    {
+        FMapPlan Band = FlatPlan();
+        Mark(Band, { FVector2D(0, -200), FVector2D(200, 1800), 0.f }, Flag);
+        TestTrue(TEXT("found"), FMapPathfinder(Band, 0.5f).Find(From, To, 72.f, Points));
+        TestTrue(TEXT("a long detour is not taken"), WalksThrough(Band, From, Points, Flag));
+        for (const FVector2D& P : Points) { TestTrue(TEXT("stays near the straight line"), FMath::Abs(P.Y) < 300.0); }
+    }
+    return true;
+}
+
+MAP_TEST(FMapPathGoalTest, "PathGoalIsNearestOpen")
+bool FMapPathGoalTest::RunTest(const FString&)
+{
+    FMapPlan Plan = FlatPlan();
+    const FMapFootprint Wall = AddTestWall(Plan, FVector2D::ZeroVector, 1000, 300, 90.f);
+    const FMapPathfinder Finder(Plan, 0.5f);
+    for (const float Clearance : Clearances)
+    {
+        const FVector2D Inside(40, 0);
+        const FVector2D Open = Finder.NearestOpen(Inside, Clearance);
+        TestTrue(TEXT("out of the wall"), FootprintGapCm(Wall, { Open, FVector2D::ZeroVector, 0.f }) >= Clearance - 0.5f);
+        TestTrue(TEXT("and no farther than needed"), FVector2D::Distance(Open, Inside) <= 150.0 + Clearance + 110.0);
+        TArray<FVector2D> Points;
+        TestTrue(TEXT("found"), Finder.Find(FVector2D(-1200, 0), Inside, Clearance, Points) && Points.Num() > 0);
+        TestTrue(TEXT("a goal in the wall ends at the nearest open spot"), Points.Num() > 0 && Points.Last().Equals(Open, 1.0));
+
+        for (const FVector2D Outside : { FVector2D(9000, 300), FVector2D(-9000, -9000), FVector2D(0, 2500) })
+        {
+            TestTrue(TEXT("found"), Finder.Find(FVector2D(-1200, 0), Outside, Clearance, Points) && Points.Num() > 0);
+            const FVector2D End = Points.Num() > 0 ? Points.Last() : Outside;
+            TestTrue(TEXT("a goal past the edge ends inside"), FMath::Max(FMath::Abs(End.X), FMath::Abs(End.Y)) <= 2000.0 - Clearance + 0.5);
+            TestTrue(TEXT("and near the edge"), FMath::Max(FMath::Abs(End.X), FMath::Abs(End.Y)) >= 1800.0);
+        }
+        const FVector2D Free(700, 500);
+        TestTrue(TEXT("an open point is left alone"), Finder.NearestOpen(Free, Clearance) == Free);
+    }
+    return true;
+}
+
+MAP_TEST(FMapPathMarginTest, "PathLeavesClearanceMargin")
+bool FMapPathMarginTest::RunTest(const FString&)
+{
+    // Units pressed against either face of a fence and a wall, at several angles, wanting the far side.
+    for (const double Thick : { 40.0, 150.0 })
+    {
+        for (const float Yaw : { 90.f, 45.f, 70.f })
+        {
+            FMapPlan Plan = FlatPlan();
+            AddTestWall(Plan, FVector2D::ZeroVector, 1400, Thick, Yaw);
+            const FMapPathfinder Finder(Plan, 0.5f);
+            const FVector2D Across = FVector2D(0, 1).GetRotated(Yaw);
+            for (const float Clearance : Clearances)
+            {
+                const double Radius = Clearance - 30.0;
+                for (const double Side : { -1.0, 1.0 })
+                {
+                    const FVector2D From = Across * (Side * (0.5 * Thick + Radius));
+                    const FVector2D To = Across * (-Side * 600.0);
+                    TArray<FVector2D> Points;
+                    if (!TestTrue(TEXT("found"), Finder.Find(From, To, Clearance, Points) && Points.Num() > 0)) { continue; }
+                    TestTrue(TEXT("ends on the goal"), Points.Last().Equals(To, 1.0));
+                    // It may start close to the wall but never walks into or through it.
+                    TestTrue(FString::Printf(TEXT("thick %.0f yaw %.0f radius %.0f side %.0f: does not cross (%.1f)"), Thick, Yaw, Radius, Side,
+                        WalkGap(Plan, From, Points)), WalkGap(Plan, From, Points) >= 0.6 * Radius);
+                }
+            }
+        }
+    }
+    return true;
+}
+
+MAP_TEST(FMapPathGapTest, "PathFitsEverySizeThroughGaps")
+bool FMapPathGapTest::RunTest(const FString&)
+{
+    // Two walls across the whole map leave one gap of 400 cm, the least the planner allows.
+    for (float Yaw = 0.f; Yaw < 180.f; Yaw += 7.5f)
+    {
+        for (const double Shift : { 0.0, 33.0, 71.0 })
+        {
+            FMapPlan Plan = FlatPlan();
+            const FVector2D Along = FVector2D(1, 0).GetRotated(Yaw), Across = FVector2D(0, 1).GetRotated(Yaw);
+            for (const double Side : { -1.0, 1.0 }) { AddTestWall(Plan, Across * Shift + Along * (Side * 3200.0), 6000, 150, Yaw); }
+            const FMapPathfinder Finder(Plan, 0.5f);
+            const FVector2D From = Across * (Shift - 700.0), To = Across * (Shift + 700.0);
+            TArray<FVector2D> Points;
+            const bool bFound = Finder.Find(From, To, 93.f, Points);
+            TestTrue(FString::Printf(TEXT("yaw %.1f shift %.0f: a Large unit passes (%.1f)"), Yaw, Shift, WalkGap(Plan, From, Points)),
+                bFound && Points.Num() > 0 && Points.Last().Equals(To, 1.0) && WalkGap(Plan, From, Points) >= 92.5);
+        }
+    }
+
+    // A gap narrower than the clearance on both sides still gives a route rather than none.
+    FMapPlan Narrow = FlatPlan();
+    for (const double Side : { -1.0, 1.0 }) { AddTestWall(Narrow, FVector2D(0, Side * 1075.0), 2000, 150, 90.f); }
+    TArray<FVector2D> Points;
+    TestTrue(TEXT("found"), FMapPathfinder(Narrow, 0.5f).Find(FVector2D(-800, 0), FVector2D(800, 0), 93.f, Points));
+    TestTrue(TEXT("through the narrow gap, not through the walls"), WalkGap(Narrow, FVector2D(-800, 0), Points) > 0.0);
+    TestTrue(TEXT("all the way to the goal asked for"), Points.Num() > 0 && Points.Last().Equals(FVector2D(800, 0), 1.0));
+    return true;
+}
+
+MAP_TEST(FMapPathSeedsTest, "PathsOnPlannedMaps")
+bool FMapPathSeedsTest::RunTest(const FString&)
+{
+    const FMapRules Rules;
+    FRandomStream Stream(3);
+    int32 Tried = 0, Failed = 0, Tight = 0;
+    for (int32 Seed = 0; Seed < 20; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, Rules);
+        const FMapPathfinder Finder(Plan, Rules.SlowSpeedFactor);
+        for (int32 Trip = 0; Trip < 12; ++Trip)
+        {
+            const float Clearance = Clearances[Trip % 3];
+            const auto Anywhere = [&Stream]() { const float X = Stream.FRandRange(-10500.f, 10500.f); const float Y = Stream.FRandRange(-10500.f, 10500.f); return FVector2D(X, Y); };
+            const FVector2D From = Finder.NearestOpen(Trip < 3 ? Plan.StartZones[0].GetCenter() : Anywhere(), Clearance);
+            const FVector2D To = Finder.NearestOpen(Trip < 3 ? Plan.StartZones[1].GetCenter() : Anywhere(), Clearance);
+            TArray<FVector2D> Points;
+            ++Tried;
+            if (!Finder.Find(From, To, Clearance, Points) || Points.Num() == 0 || !Points.Last().Equals(To, 1.0)) { ++Failed; continue; }
+            Tight += WalkGap(Plan, From, Points) < Clearance - 30.0 ? 1 : 0;
+        }
+    }
+    TestEqual(FString::Printf(TEXT("trips without a route, of %d"), Tried), Failed, 0);
+    TestEqual(FString::Printf(TEXT("trips closer to a blocker than the unit's radius, of %d"), Tried), Tight, 0);
+    return true;
+}
+
+MAP_TEST(FMapPathFenceTest, "PathNeverStepsOverAFence")
+bool FMapPathFenceTest::RunTest(const FString&)
+{
+    // A 40 cm fence lying between two rows of cell centres, so no cell of it is closed.
+    for (const float Clearance : Clearances)
+    {
+        FMapPlan Shut = FlatPlan();
+        Shut.Objects.Add({ EMapObjectKind::Fence, FVector2D(500, 0), 90.f, FVector(6000, 40, 120) });
+        const FMapPathfinder Finder(Shut, 0.5f);
+        const FVector2D From(-800, 0), To(1200, 0);
+        TArray<FVector2D> Points;
+        TestTrue(TEXT("found"), Finder.Find(From, To, Clearance, Points) && Points.Num() > 0);
+        TestTrue(FString::Printf(TEXT("radius %.0f: never over the fence"), Clearance - 30.f), WalkGap(Shut, From, Points) > 0.0);
+        TestTrue(TEXT("a goal no route reaches is moved to this side"), Finder.NearestOpen(To, Clearance).X < 500.0);
+
+        // With a 150 cm opening the far side is reached through it, at any angle.
+        for (float Yaw = 0.f; Yaw < 180.f; Yaw += 15.f)
+        {
+            FMapPlan Open = FlatPlan();
+            const FVector2D Along = FVector2D(1, 0).GetRotated(Yaw), Across = FVector2D(0, 1).GetRotated(Yaw);
+            for (const double Side : { -1.0, 1.0 })
+            {
+                Open.Objects.Add({ EMapObjectKind::Fence, Along * (Side * 3075.0), Yaw, FVector(6000, 40, 120) });
+            }
+            const FVector2D Near = Across * -600.0, Far = Across * 600.0;
+            const bool bFound = FMapPathfinder(Open, 0.5f).Find(Near, Far, Clearance, Points);
+            TestTrue(FString::Printf(TEXT("radius %.0f yaw %.0f: through the opening (%.1f)"), Clearance - 30.f, Yaw, WalkGap(Open, Near, Points)),
+                bFound && Points.Num() > 0 && Points.Last().Equals(Far, 1.0) && WalkGap(Open, Near, Points) > 0.0);
+        }
+    }
+    return true;
+}
+
+#endif

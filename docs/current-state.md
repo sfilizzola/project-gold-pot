@@ -16,7 +16,9 @@ The plan step (`PlanMap`) and the build step (`AGeneratedMap`: ground, water, ob
 
 UE 5.9 editor builds gave large procedural meshes each other's cached collision. `UMapMeshComponent` avoids this by naming its mesh after its collision triangles. Use it, not `UProceduralMeshComponent`, for generated geometry with collision.
 
-Play on the map (2026-12-22): every Start generates a new map (seed shown top right; `-SandboxSeed=N` fixes it), removes the placed arena and the last match's enemies and projectiles, places the team in the -X start zone and the enemy blocks in a line in the +X zone. `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 47 passed, `scripts/ue run` RUN PASS. planMs about 2, buildMs 11-40 (editor build, development Mac). The agent saw top-down screenshots of seeds 1-3, an overview and follow-camera shot, the flat arena and the builder. Open: the team builder has no ground behind it before the first Start; the follow camera looks almost straight down (on the flat arena too); units still walk in straight lines. `bash scripts/tests/selftest.sh` has one failure that this work did not touch: check_shot.py expects 8 dummies while its fixture has 4. A person has not played a generated map.
+Play on the map (2026-12-22): every Start generates a new map (seed shown top right; `-SandboxSeed=N` fixes it), removes the placed arena and the last match's enemies and projectiles, places the team in the -X start zone and the enemy blocks in a line in the +X zone. `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 47 passed, `scripts/ue run` RUN PASS. planMs about 2, buildMs 11-40 (editor build, development Mac). The agent saw top-down screenshots of seeds 1-3, an overview and follow-camera shot, the flat arena and the builder. Open: the team builder has no ground behind it before the first Start; the follow camera looks almost straight down (on the flat arena too); units walked in straight lines at that stage. `bash scripts/tests/selftest.sh` has one failure that this work did not touch: check_shot.py expects 8 dummies while its fixture has 4. A person has not played a generated map.
+
+Pathfinding (2026-12-22): move orders, follow spots and attack approach go round blockers (see architecture.md). `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 61 passed. Measured in the headless test on seed 5 (editor build, development Mac): one cross-map `Find` 1.4 ms with the grids still to build, 0.15 ms after; one unit's `SteerPoint` about 2.9 microseconds with a cached path; a group crossed the map in 38 simulated seconds. Not observed: the game window, a person ordering units, or the frame rate with 50 units moving.
 
 ## Implemented in source
 
@@ -79,7 +81,7 @@ Added 2026-12-15 in worktree jump-crouch-orders: `scripts/ue build` BUILD PASS a
 - The Entry map is still empty by design. Use SandboxArena.
 - SandboxPreview is a separate editable inspection map. The current game mode still creates its own arena and dummies during Play, so playing the preview can produce duplicates. Use Entry for the current gameplay test.
 - Preview dummies have default materials. Runtime colors are assigned by SetSlot.
-- Stances and move orders exist, but there is no opponent, points system or network replication yet. Dummies do not path around obstacles.
+- Stances and move orders exist, but there is no opponent, points system or network replication yet. Dummies path around obstacles on the generated map only.
 
 ## Next work
 

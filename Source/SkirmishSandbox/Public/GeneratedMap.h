@@ -11,6 +11,7 @@ class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UProceduralMeshComponent;
 struct FMapMesh;
+class FMapPathfinder;
 
 // A planned map built in the world: ground, water, objects, edge walls and light. Meant to stand at the origin, unturned.
 UCLASS()
@@ -20,12 +21,17 @@ class SKIRMISHSANDBOX_API AGeneratedMap : public AActor
 
 public:
     AGeneratedMap();
+    // Out of line, where FMapPathfinder is complete.
+    AGeneratedMap(FVTableHelper& Helper);
+    virtual ~AGeneratedMap() override;
 
     // Plans and builds the map for Seed; calling again replaces everything.
     void Generate(int32 Seed);
     const FMapPlan& GetPlan() const { return Plan; }
     // P on the ground: Z is the plan height.
     FVector GroundPoint(FVector2D P) const;
+    // Paths over the current plan; rebuilt by every Generate.
+    const FMapPathfinder& GetPathfinder() const;
     float GetPlanMs() const { return PlanMs; }
     float GetBuildMs() const { return BuildMs; }
     // The first generated map in World, or nullptr on the flat arena.
@@ -37,6 +43,7 @@ private:
     void PlaceEdgeWalls();
 
     FMapPlan Plan;
+    TUniquePtr<FMapPathfinder> Pathfinder;
     float PlanMs = 0.f;
     float BuildMs = 0.f;
 

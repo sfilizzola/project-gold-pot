@@ -1,5 +1,6 @@
 #include "GeneratedMap.h"
 #include "MapMeshComponent.h"
+#include "MapPath.h"
 #include "MapShapes.h"
 #include "SandboxSky.h"
 #include "Components/BoxComponent.h"
@@ -11,6 +12,16 @@
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
+
+AGeneratedMap::AGeneratedMap(FVTableHelper& Helper) : Super(Helper) {}
+AGeneratedMap::~AGeneratedMap() = default;
+
+const FMapPathfinder& AGeneratedMap::GetPathfinder() const
+{
+    // Before the first Generate the plan is empty and everywhere is open.
+    static const FMapPathfinder Empty{ FMapPlan(), 1.f };
+    return Pathfinder ? *Pathfinder : Empty;
+}
 
 AGeneratedMap::AGeneratedMap()
 {
@@ -56,6 +67,7 @@ void AGeneratedMap::Generate(int32 Seed)
     const double Start = FPlatformTime::Seconds();
     const FMapRules& Rules = UMapGenSettings::GetRules();
     Plan = PlanMap(Seed, Rules);
+    Pathfinder = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor);
     const double Planned = FPlatformTime::Seconds();
 
     FMapMesh GroundMesh, WaterMesh;
