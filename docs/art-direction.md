@@ -22,7 +22,14 @@ These first sketches explore different group sizes for each faction. The prototy
 
 ### Dwarves
 
-Commander modeling reference — [Tripo image](images/dwarf-commander.png) and [prompt](dwarf-commander-tripo.txt).
+Use one infantry model per type and repeat it for the group. The mounted reference includes both rider and boar.
+
+| Unit | Reference | Tripo prompt |
+| --- | --- | --- |
+| Small · Berserker | [PNG](tripo/dwarves/berserker.png) | [Text](tripo/dwarves/berserker.txt) |
+| Medium · Warrior | [PNG](tripo/dwarves/warrior.png) | [Text](tripo/dwarves/warrior.txt) |
+| Large · Boar rider | [PNG](tripo/dwarves/boar-rider.png) | [Text](tripo/dwarves/boar-rider.txt) |
+| Commander | [PNG](images/dwarf-commander.png) | [Text](dwarf-commander-tripo.txt) |
 
 Blue enamel, gold trim and angular axe blades tie the roster together. The berserkers carry the same blue on their bare shoulders as the warriors wear on their armor.
 
