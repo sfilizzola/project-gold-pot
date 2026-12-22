@@ -31,7 +31,12 @@ namespace
     // An approach that gets less far than this in this long looks for another way to see.
     constexpr float StuckCheckSeconds = 0.5f;
     constexpr double StuckCm = 30.0;
-    constexpr double VantageReachedCm = 30.0;
+    constexpr double VantageReachedCm = 5.0;
+    constexpr float VantageMarginCm = 30.f;
+    constexpr float GaveUpRetrySeconds = 10.f;
+    constexpr double GaveUpMovedCm = 50.0;
+    // A blind target is kept unless another is this much closer.
+    constexpr float SwitchTargetCm = 200.f;
     // A spot this near one that did not work out is not tried again.
     constexpr double FailedVantageCm = 100.0;
 }
@@ -225,12 +230,12 @@ FCollisionQueryParams ASandboxDummy::SightParams() const
     return Params;
 }
 
-bool ASandboxDummy::IsSightClear(const FVector& Eye, const ASandboxEnemy& Enemy, const FCollisionQueryParams& Params) const
+bool ASandboxDummy::IsSightClear(const FVector& Eye, const ASandboxEnemy& Enemy, const FCollisionQueryParams& Params, float MarginCm) const
 {
     // The same segment a shot flies along, as thick as the shot, so it does not clip an edge the trace slipped past.
     FHitResult Hit;
     return !GetWorld()->SweepSingleByChannel(Hit, Eye, Enemy.GetActorLocation(), FQuat::Identity, ECC_Visibility,
-        FCollisionShape::MakeSphere(ASandboxProjectile::RadiusCm), Params);
+        FCollisionShape::MakeSphere(ASandboxProjectile::RadiusCm + MarginCm), Params);
 }
 
 bool ASandboxDummy::CanSee(const ASandboxEnemy* Enemy) const
@@ -307,8 +312,12 @@ bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) c
     Spots.StableSort([At](const FVector& A, const FVector& B) { return FVector::DistSquared2D(A, At) < FVector::DistSquared2D(B, At); });
 
     const FCollisionQueryParams Sight = SightParams();
-    FCollisionQueryParams Walk = Sight;
+    // Enemy blocks stop the walk; teammates move, so they do not.
+    FCollisionQueryParams Walk(SCENE_QUERY_STAT(SandboxVantageWalk), false, this);
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It) { Walk.AddIgnoredActor(*It); }
     const FCollisionShape Body = FCollisionShape::MakeCapsule(Radius - 2.0, HalfHeight - 5.0);
+    // The nearest spot that sees with room to spare, else the nearest that sees at all.
+    bool bNarrow = false;
     for (FVector Spot : Spots)
     {
         if (FailedVantages.ContainsByPredicate([&Spot](const FVector& Failed) { return FVector::Dist2D(Spot, Failed) < FailedVantageCm; })) { continue; }
@@ -319,20 +328,24 @@ bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) c
             if (Paths.GapCm(P) < PathClearance() || !Paths.NearestOpen(P, PathClearance()).Equals(P, 1.0)) { continue; }
             Spot.Z = Map->GroundPoint(P).Z + HalfHeight;
         }
-        if (!IsSightClear(Spot + FVector(0.0, 0.0, 0.5 * HalfHeight), Target, Sight)) { continue; }
+        const FVector Eye = Spot + FVector(0.0, 0.0, 0.5 * HalfHeight);
+        if (!IsSightClear(Eye, Target, Sight)) { continue; }
         // Without a map there is no path finding, so the way there must be straight.
         FHitResult Hit;
         if (!Map && World->SweepSingleByChannel(Hit, At, Spot, FQuat::Identity, ECC_Pawn, Body, Walk)) { continue; }
-        OutSpot = Spot;
-        return true;
+        const bool bRoom = IsSightClear(Eye, Target, Sight, VantageMarginCm);
+        if (bRoom || !bNarrow) { OutSpot = Spot; }
+        if (bRoom) { return true; }
+        bNarrow = true;
     }
-    return false;
+    return bNarrow;
 }
 
 void ASandboxDummy::ResetApproach()
 {
     bApproaching = false;
     bHasVantage = false;
+    bGaveUp = false;
     FailedVantages.Reset();
 }
 
@@ -343,10 +356,18 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     bool bSeen = false;
     ASandboxEnemy* Target = FindTarget(bSeen);
     if (!Target) { return false; }
-    if (AttackTarget.Get() != Target)
+    // Blind, stay with the target picked before: which one is closest changes as the unit moves.
+    ASandboxEnemy* Kept = AttackTarget.Get();
+    if (!bSeen && Kept && !Kept->IsDead()
+        && Kept->DistanceToSurface2D(GetActorLocation()) < Target->DistanceToSurface2D(GetActorLocation()) + SwitchTargetCm)
+    {
+        Target = Kept;
+    }
+    if (Kept != Target)
     {
         AttackTarget = Target;
         bHasVantage = false;
+        bGaveUp = false;
         FailedVantages.Reset();
     }
 
@@ -381,6 +402,16 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
 
     // Out of reach or out of sight: walk toward the block.
     const FVector At = GetActorLocation();
+    if (bGaveUp)
+    {
+        GaveUpSeconds += DeltaSeconds;
+        if (GaveUpSeconds < GaveUpRetrySeconds && FVector::Dist2D(At, GaveUpAt) < GaveUpMovedCm
+            && FVector::Dist2D(Target->GetActorLocation(), GaveUpTargetAt) < GaveUpMovedCm)
+        {
+            return true;
+        }
+        ResetApproach();
+    }
     bool bSearch = bHasVantage && FVector::Dist2D(At, Vantage) < VantageReachedCm;
     StuckSeconds += DeltaSeconds;
     if (!bApproaching || StuckSeconds >= StuckCheckSeconds)
@@ -394,12 +425,22 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     {
         if (bHasVantage) { FailedVantages.Add(Vantage); }
         bHasVantage = FindVantage(*Target, Vantage);
-        // Nowhere left to try: start over next time.
-        if (!bHasVantage) { FailedVantages.Reset(); }
+        ++VantageSearches;
         RepathIn = 0.f;
+        if (!bHasVantage)
+        {
+            bGaveUp = true;
+            GaveUpSeconds = 0.f;
+            GaveUpAt = At;
+            GaveUpTargetAt = Target->GetActorLocation();
+            GetCharacterMovement()->StopMovementImmediately();
+            return true;
+        }
     }
     const FVector Steer = SteerPoint(bHasVantage ? Vantage : Target->GetActorLocation(), DeltaSeconds);
-    AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), 1.f);
+    // Ease in to a vantage spot, so as to stop on it.
+    const float Pace = bHasVantage ? FMath::Clamp(static_cast<float>(FVector::Dist2D(At, Vantage)) / 100.f, 0.5f, 1.f) : 1.f;
+    AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), Pace);
     return true;
 }
 
@@ -666,6 +707,7 @@ const TCHAR* ASandboxDummy::StanceName(EDummyStance InStance)
 void ASandboxDummy::SetStance(EDummyStance NewStance)
 {
     Stance = NewStance;
+    AttackTarget = nullptr;
     ResetApproach();
     RefreshPosture();
 }
@@ -681,6 +723,7 @@ void ASandboxDummy::RefreshPosture()
 void ASandboxDummy::SetMoveOrder(const FVector& Goal)
 {
     bHasMoveOrder = true;
+    AttackTarget = nullptr;
     ResetApproach();
     MoveGoal = Goal;
     ProgressFrom = FVector2D(GetActorLocation().X, GetActorLocation().Y);

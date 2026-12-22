@@ -1163,6 +1163,100 @@ bool FSightPreferTest::RunTest(const FString&)
     return true;
 }
 
+// The first spot that sees lies right at the edge of the cover: it must be walked all the way to, not given up short.
+SIGHT_TEST(FSightCornerTest, "LeaderRoundsACorner")
+bool FSightCornerTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxDummy* Leader = ClearedArena(Sandbox)[1];
+    Put(Leader, 0, 0);
+    const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    Cover(Sandbox, FVector(300, 0, 200), FVector(20, 206, 200));
+    Leader->SetStance(EDummyStance::Attack);
+    for (int32 Frame = 0; Frame < 15 * 60 && ShotCount(Sandbox) == 0; ++Frame) { Sandbox.Tick(1); }
+    if (!TestTrue(TEXT("moved until it could fire"), ShotCount(Sandbox) > 0)) { return false; }
+    TestTrue(TEXT("sees the enemy"), Leader->CanSee(Enemy));
+    TestEqual(TEXT("one search was enough"), Leader->GetVantageSearches(), 1);
+    const FVector At = Leader->GetActorLocation();
+    TestTrue(FString::Printf(TEXT("fires from just past the corner (%.0f, %.0f)"), At.X, At.Y), At.X < 300.0 && FMath::Abs(At.Y) < 450.0);
+    return true;
+}
+
+// Two hidden enemies about as far off as each other: the leader settles on one.
+SIGHT_TEST(FSightKeepTargetTest, "LeaderKeepsBlindTarget")
+bool FSightKeepTargetTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxDummy* Leader = ClearedArena(Sandbox)[1];
+    Put(Leader, 0, 10);
+    const ASandboxEnemy* Upper = EnemyAt(Sandbox, FVector(600, 150, 60));
+    const ASandboxEnemy* Lower = EnemyAt(Sandbox, FVector(600, -150, 60));
+    Cover(Sandbox, FVector(300, 0, 200), FVector(20, 500, 200));
+    Leader->SetStance(EDummyStance::Attack);
+    Leader->TickAttack(0.1f, true);
+    TestTrue(TEXT("first the closest"), Leader->GetAttackTarget() == Upper);
+    Put(Leader, 0, -10);
+    Leader->TickAttack(0.1f, true);
+    TestTrue(TEXT("a little closer is no reason to switch"), Leader->GetAttackTarget() == Upper);
+    Put(Leader, 0, -600);
+    Leader->TickAttack(0.1f, true);
+    TestTrue(TEXT("clearly closer is"), Leader->GetAttackTarget() == Lower);
+    return true;
+}
+
+// An enemy walled in on all sides: the leader gives up, stands, and only now and then looks again.
+SIGHT_TEST(FSightEnclosedTest, "LeaderRestsAtHiddenEnemy")
+bool FSightEnclosedTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxDummy* Leader = ClearedArena(Sandbox)[1];
+    Put(Leader, 0, 0);
+    EnemyAt(Sandbox, FVector(600, 0, 60));
+    for (const double Side : { -1.0, 1.0 })
+    {
+        Cover(Sandbox, FVector(600 + 90 * Side, 0, 200), FVector(10, 100, 200));
+        Cover(Sandbox, FVector(600, 90 * Side, 200), FVector(100, 10, 200));
+    }
+    Leader->SetStance(EDummyStance::Attack);
+    Sandbox.Tick(25 * 60);
+    const FVector At = Leader->GetActorLocation();
+    int32 Pushing = 0;
+    for (int32 Frame = 0; Frame < 3 * 60; ++Frame)
+    {
+        Sandbox.Tick(1);
+        Pushing += Leader->GetCharacterMovement()->GetCurrentAcceleration().Size2D() > 1.0 ? 1 : 0;
+    }
+    TestEqual(TEXT("frames still walking into something"), Pushing, 0);
+    TestTrue(TEXT("at rest"), FVector::Dist2D(At, Leader->GetActorLocation()) <= 5.0);
+    TestTrue(FString::Printf(TEXT("%d searches in 28 s"), Leader->GetVantageSearches()), Leader->GetVantageSearches() <= 4);
+    TestEqual(TEXT("no projectile"), ShotCount(Sandbox), 0);
+    return true;
+}
+
+SIGHT_TEST(FSightMeleeTest, "NoMeleeThroughCover")
+bool FSightMeleeTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxDummy* Brute = ClearedArena(Sandbox)[1];
+    Brute->ApplySize(ESkirmishSize::Large, FSkirmishRules().LargeUnit.Stats);
+    // Within reach of the block, with a thin wall in the gap.
+    Put(Brute, 452, 0);
+    Brute->SetActorLocation(FVector(452, 0, Brute->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
+    const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    AActor* Wall = Cover(Sandbox, FVector(528, 0, 200), FVector(5, 150, 200));
+    Brute->SetStance(EDummyStance::Attack);
+    Brute->TickAttack(0.1f, false);
+    TestEqual(TEXT("no hit through the wall"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints());
+    Wall->Destroy();
+    Brute->TickAttack(0.1f, false);
+    TestEqual(TEXT("hits without it"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints() - Brute->GetStats().MeleeDamage);
+    return true;
+}
+
 // On a generated map: a group behind a ruin wall gets to where it sees the enemy and damages it.
 MAP_PLAY_TEST(FMapSightAttackTest, "AttackersFindSight")
 bool FMapSightAttackTest::RunTest(const FString&)

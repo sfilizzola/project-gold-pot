@@ -87,6 +87,9 @@ public:
     bool TickAttack(float DeltaSeconds, bool bMayMove);
     // Fires one projectile at the enemy and restarts the attack timer.
     void FireAt(ASandboxEnemy* Target);
+    // The enemy the attack is on now, and the vantage searches made so far (tests read these).
+    const ASandboxEnemy* GetAttackTarget() const { return AttackTarget.Get(); }
+    int32 GetVantageSearches() const { return VantageSearches; }
     float GetAttackCooldown() const { return AttackCooldown; }
     // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
     FString GetAnimName() const;
@@ -157,7 +160,8 @@ private:
     // Sight ignores this dummy and every enemy block (dummy capsules and projectiles ignore the channel anyway).
     FCollisionQueryParams SightParams() const;
     // Nothing in the way of a projectile-sized sweep from Eye to the block's centre.
-    bool IsSightClear(const FVector& Eye, const ASandboxEnemy& Enemy, const FCollisionQueryParams& Params) const;
+    // MarginCm widens the sweep, to ask for room past a corner.
+    bool IsSightClear(const FVector& Eye, const ASandboxEnemy& Enemy, const FCollisionQueryParams& Params, float MarginCm = 0.f) const;
     // The closest visible enemy within reach (bOutSeen true), else the closest one. Only those in reach are traced.
     ASandboxEnemy* FindTarget(bool& bOutSeen) const;
     float AttackReachCm() const;
@@ -172,6 +176,12 @@ private:
     TArray<FVector> FailedVantages;
     FVector StuckFrom = FVector::ZeroVector;
     float StuckSeconds = 0.f;
+    // After a search finds nowhere to go the unit stands, until it or the target has moved or a long wait is over.
+    bool bGaveUp = false;
+    float GaveUpSeconds = 0.f;
+    FVector GaveUpAt = FVector::ZeroVector;
+    FVector GaveUpTargetAt = FVector::ZeroVector;
+    int32 VantageSearches = 0;
 
     TArray<FVector2D> Path;
     FVector2D PathGoal = FVector2D::ZeroVector;
