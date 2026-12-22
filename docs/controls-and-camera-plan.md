@@ -4,17 +4,31 @@
 
 ## Agent handoff
 
-> Implement the first unfinished phase in docs/controls-and-camera-plan.md using docs/controls-and-camera.md as the design reference. Follow AGENTS.md. Preserve existing behavior outside that phase. Verify, document results and commit into dev. Report remaining manual checks and the next phase.
+> Implement the first unfinished phase in docs/controls-and-camera-plan.md using docs/controls-and-camera.md as the design reference. Follow AGENTS.md. Build on the existing code. Where current behavior conflicts with the design, the design wins; otherwise preserve it. Verify, document results and commit into dev. Report remaining manual checks and the next phase.
 
 This plan covers phases 1–5. Competitive visibility belongs to the [match prototype milestone](roadmap.md).
 
-Work in phase order. Each phase should leave a playable build. If asked to build the entire plan, repeat the verification and handoff steps after each phase. Record partial progress when a check is unavailable. Leave unchecked work visible.
+Work in phase order. Each phase should leave a playable build. **Stop after phase 1 and after phase 3** for the owner to play, even if asked to build the entire plan. Do not start the next phase until they have. Otherwise, repeat the verification and handoff steps after each phase. Record partial progress when a check is unavailable. Leave unchecked work visible.
 
 Read the [wiki](index.md), [current state](current-state.md), [design](controls-and-camera.md), [game rules](game-design.md), [architecture](architecture.md), [workflow](development-workflow.md), [roadmap](roadmap.md) and [decisions](decisions.md) before editing. Inspect the working tree. Read [HUD assets](hud-assets.md) before adding HUD art. Use Unreal Editor for binary assets.
 
 Runtime paths below are relative to Source/SkirmishSandbox/Private. Inspect corresponding Public headers and Config/DefaultInput.ini. Extend the existing controller and tests incrementally. Keep the builder usable throughout. Leave network transport, match rules, new art, manual attacks and controlled-group combat for separate work.
 
+## Where the current code differs from the design
+
+Read against the source on 2026-12-22. Each item is handled by the phase named.
+
+| Current behavior | Design | Phase |
+| --- | --- | ---: |
+| Launches with `-SandboxTeam=` leave the camera looking almost straight down (cause unconfirmed) | Action pitch in every launch | 1 |
+| A lone Commander's camera is 3 m away (`UpdateGroupCamera`) | 3.5–5 m | 1 |
+| Pressing the controlled group's own number clears recipients (`SelectGroup`) | Only switching control clears them | 3 |
+| G spreads groups on a ring (`OrderMoveTo`) | Line abreast | 4 |
+| A blocked destination moves to open ground at any distance, without notice | At most about 3 m, shown before release | 4 |
+
 ## 1. Action camera and switching
+
+- [ ] First find and fix why `-SandboxTeam=` launches look almost straight down. Camera screenshots from those launches are unreliable until then.
 
 - [ ] Inspect SandboxController.cpp (`UpdateGroupCamera`, `SelectGroup`, `PossessSlot`) and SandboxDummy.cpp (`SetCameraFraming`, spring arm). Record current single, triangle and square framing before tuning.
 - [ ] Isolate tunable distances, pitch, offset, zoom limits and smoothing. Use expected formation geometry in SkirmishFormation.cpp to bound the influence of a lagging member. Keep collision enabled.
@@ -36,7 +50,7 @@ Runtime paths below are relative to Source/SkirmishSandbox/Private. Inspect corr
 - [ ] Reuse `CommandMask`, `ToggleCommandGroup` and `SelectAllForCommand`. Add R, Esc, tactical click, box selection and Shift modification. Resolve members to group slots once. Route builder, UI and world clicks exclusively.
 - [ ] Distinguish control and recipients in UI/ and SandboxHUD.cpp. Show intended action, empty selection and invalid targets. Verify cards in Tests/HudTests.cpp.
 - [ ] Share command resolution across crosshair and cursor rays. Inspect `OrderMoveToAim`, which currently ignores squad actors. Resolve friendly, visible enemy and ground hits separately. Retain G as the ground shortcut.
-- [ ] Extend `UpdateFollow` for named leaders alongside F's dynamic leader. Reject cycles. Give AI Attack an explicit priority target using existing SandboxDummy.cpp combat logic. Revalidate targets before dispatch and on loss. Keep autonomous Attack available.
+- [ ] Extend `UpdateFollow` for named leaders alongside F's dynamic leader. Reject cycles. Give AI an explicit priority target using existing SandboxDummy.cpp combat logic, as a temporary order that works in any stance; the stance resumes afterwards. Following a named group is the Follow stance, and its followers become Idle if that group is wiped out. Revalidate targets before dispatch and on loss. Keep autonomous Attack available.
 - [ ] Until competitive visibility exists, restrict priority targeting to confirmed friendly sight and document remaining sandbox visibility gaps. Avoid disclosing hidden targets through cursor feedback.
 
 **Pass when** driving 1 while ordering 2 and 3 never moves 1 or 4, cancel leaves previous orders intact, stance fallback still works and selecting a new controlled slot clears recipients. Test empty, mixed, dead and self targets, lost leaders, target loss and blocked shots.
@@ -44,7 +58,7 @@ Runtime paths below are relative to Source/SkirmishSandbox/Private. Inspect corr
 ## 4. Formation placement and facing
 
 - [ ] Extract a shared placement calculation from `OrderMoveTo`, SkirmishFormation.cpp and existing generated-map path queries. Return group destinations, member positions, facing, route and validity. Account for the possessed anchor's offset from formation center.
-- [ ] Use the same result for preview and execution. Keep groups apart, project onto terrain and respect clearance, water, obstacles and map bounds. Rotate formation offsets consistently when arriving.
+- [ ] Use the same result for preview and execution. Arrange recipients in a line abreast in their current left-to-right order, wrapping to a second row when too wide; without a drag, face the direction of travel. Adjust a blocked footprint by at most about 3 m, and if any recipient still cannot fit, move nobody. Keep groups apart, project onto terrain and respect clearance, water, obstacles and map bounds. Rotate formation offsets consistently when arriving.
 - [ ] Add press, drag, release and cancel handling in both views. Draw footprints, direction, path and accessible validity cues. Recheck on release. Reject an invalid batch without changing earlier orders.
 - [ ] Reuse preview results when inputs are unchanged. Measure frame cost with seven selected groups. Recompute when the map or membership changes.
 
