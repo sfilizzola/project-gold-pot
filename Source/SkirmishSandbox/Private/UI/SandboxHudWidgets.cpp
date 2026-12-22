@@ -70,14 +70,15 @@ void USandboxCardWidget::Show(const FSandboxGroupView& Group)
     }
 }
 
-void USandboxOrderWidget::Show(ESandboxOrder Order, const FSandboxOrderView& View)
+void USandboxOrderWidget::Show(ESandboxOrder Order, const FSandboxOrderView& View, bool bGamepad)
 {
+    static const TCHAR* Keys[Order_Count] = { TEXT("Z"), TEXT("X"), TEXT("C"), TEXT("F"), TEXT("G") };
+    static const TCHAR* Buttons[Order_Count] = { TEXT("D-down"), TEXT("D-left"), TEXT("D-up"), TEXT("Y"), TEXT("X") };
+    KeyText->SetText(FText::FromString(bGamepad ? Buttons[Order] : Keys[Order]));
     if (!bSetUp)
     {
         bSetUp = true;
-        static const TCHAR* Keys[Order_Count] = { TEXT("Z"), TEXT("X"), TEXT("C"), TEXT("F"), TEXT("G") };
         static const TCHAR* Names[Order_Count] = { TEXT("Idle"), TEXT("Defend"), TEXT("Attack"), TEXT("Follow"), TEXT("Move") };
-        KeyText->SetText(FText::FromString(Keys[Order]));
         NameText->SetText(FText::FromString(Names[Order]));
         SetOptionalTexture(*Icon, TEXT("Icons"), FString::Printf(TEXT("T_Order_%s"), Names[Order]));
     }
@@ -172,7 +173,7 @@ void USandboxHudWidget::Refresh(const FSandboxHudState& State, APlayerController
     USandboxOrderWidget* Orders[Order_Count] = { IdleOrder, DefendOrder, AttackOrder, FollowOrder, MoveOrder };
     for (int32 Order = 0; Order < Order_Count; ++Order)
     {
-        Orders[Order]->Show(static_cast<ESandboxOrder>(Order), State.Orders[Order]);
+        Orders[Order]->Show(static_cast<ESandboxOrder>(Order), State.Orders[Order], State.bGamepad);
     }
     Minimap->Refresh(State);
     RefreshOverheads(State, Player);

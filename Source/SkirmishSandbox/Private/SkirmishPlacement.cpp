@@ -8,6 +8,7 @@ namespace
     constexpr double AdjustStepCm = 50.0;
     constexpr int32 AdjustDirections = 16;
     constexpr double BodyRoomCm = 10.0;   // between bodies of different footprints
+    constexpr double NoTravelCm = 100.0;  // nearer than this there is no direction of travel to face
 
     struct FShape
     {
@@ -20,7 +21,7 @@ namespace
 
     float YawOf(const FVector2D& Way, float Otherwise)
     {
-        return Way.SizeSquared() < 1.0 ? Otherwise : FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
+        return Way.SizeSquared() < FMath::Square(NoTravelCm) ? Otherwise : FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
     }
 
     // The footprint's box in a frame of the line: X along Forward, Y along Right, around the anchor.
@@ -84,49 +85,57 @@ FPlacement PlanPlacement(TConstArrayView<FPlacementGroup> Groups, const FVector2
         FShape& Shape = Shapes.AddDefaulted_GetRef();
         Shape.In = &Group;
         Shape.Offsets = SkirmishFormationOffsets(Group.Members, SkirmishSpacingCm * Group.BodyScale);
-        Shape.Centre = Group.Anchor;
-        From += Group.Anchor / Groups.Num();
+        Shape.Centre = Group.Centre.Get(Group.Anchor);
+        From += Shape.Centre / Groups.Num();
     }
-    const float LineYaw = Yaw.IsSet() ? Yaw.GetValue() : YawOf(Destination - From, 0.f);
+    const float LineYaw = Yaw.IsSet() ? Yaw.GetValue() : YawOf(Destination - From, Groups[0].Yaw);
     const FVector2D Forward = FVector2D(1, 0).GetRotated(LineYaw), Right = FVector2D(0, 1).GetRotated(LineYaw);
     // Keeping the current order from left to right stops paths crossing.
     Shapes.StableSort([&Right](const FShape& A, const FShape& B) { return (A.Centre | Right) < (B.Centre | Right); });
 
-    TArray<FBox2D> Boxes;
+    // Rows no wider than the line, the first centred on the destination and the rest behind it.
+    const auto LayOut = [&]()
+    {
+        TArray<FBox2D> Boxes;
+        for (const FShape& Shape : Shapes) { Boxes.Add(Extent(Shape, Shape.Yaw, Forward, Right)); }
+        double RowAt = 0.0, PreviousDepth = 0.0;
+        for (int32 First = 0; First < Shapes.Num();)
+        {
+            double Width = Boxes[First].GetSize().Y, Depth = Boxes[First].GetSize().X;
+            int32 End = First + 1;
+            while (End < Shapes.Num() && Width + PlacementGapCm + Boxes[End].GetSize().Y <= PlacementLineCm)
+            {
+                Width += PlacementGapCm + Boxes[End].GetSize().Y;
+                Depth = FMath::Max(Depth, Boxes[End].GetSize().X);
+                ++End;
+            }
+            if (First > 0) { RowAt -= 0.5 * (PreviousDepth + Depth) + PlacementGapCm; }
+            PreviousDepth = Depth;
+            double Across = -0.5 * Width;
+            for (int32 i = First; i < End; ++i)
+            {
+                Shapes[i].Slot = Destination + Forward * RowAt + Right * (Across + 0.5 * Boxes[i].GetSize().Y);
+                Across += Boxes[i].GetSize().Y + PlacementGapCm;
+            }
+            First = End;
+        }
+    };
     for (FShape& Shape : Shapes)
     {
-        Shape.Yaw = Yaw.IsSet() ? Yaw.GetValue() : YawOf(Destination - Shape.Centre, LineYaw);
-        Boxes.Add(Extent(Shape, Shape.Yaw, Forward, Right));
+        Shape.Yaw = Yaw.IsSet() ? Yaw.GetValue() : YawOf(Destination - Shape.Centre, Shape.In->Yaw);
     }
-
-    // Rows no wider than the line, the first centred on the destination and the rest behind it.
-    double RowAt = 0.0, PreviousDepth = 0.0;
-    for (int32 First = 0; First < Shapes.Num();)
+    LayOut();
+    if (!Yaw.IsSet())
     {
-        double Width = Boxes[First].GetSize().Y, Depth = Boxes[First].GetSize().X;
-        int32 End = First + 1;
-        while (End < Shapes.Num() && Width + PlacementGapCm + Boxes[End].GetSize().Y <= PlacementLineCm)
-        {
-            Width += PlacementGapCm + Boxes[End].GetSize().Y;
-            Depth = FMath::Max(Depth, Boxes[End].GetSize().X);
-            ++End;
-        }
-        if (First > 0) { RowAt -= 0.5 * (PreviousDepth + Depth) + PlacementGapCm; }
-        PreviousDepth = Depth;
-        double Across = -0.5 * Width;
-        for (int32 i = First; i < End; ++i)
-        {
-            Shapes[i].Slot = Destination + Forward * RowAt + Right * (Across + 0.5 * Boxes[i].GetSize().Y);
-            Across += Boxes[i].GetSize().Y + PlacementGapCm;
-        }
-        First = End;
+        // The facing follows each group's own spot; lay out again so that the room is reserved for that facing.
+        for (FShape& Shape : Shapes) { Shape.Yaw = YawOf(Shape.Slot - Shape.Centre, Shape.In->Yaw); }
+        LayOut();
     }
 
     TArray<FVector> Taken = World.Occupied;
     Out.bValid = true;
     for (FShape& Shape : Shapes)
     {
-        if (!Yaw.IsSet()) { Shape.Yaw = YawOf(Shape.Slot - Shape.Centre, LineYaw); }
         const FVector2D Middle = Extent(Shape, Shape.Yaw, Forward, Right).GetCenter();
         const FVector2D Wanted = Shape.Slot - Forward * Middle.X - Right * Middle.Y;
 

@@ -63,7 +63,7 @@ class SKIRMISHSANDBOX_API USandboxOrderWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
-    void Show(ESandboxOrder Order, const FSandboxOrderView& View);
+    void Show(ESandboxOrder Order, const FSandboxOrderView& View, bool bGamepad = false);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> Frame;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> KeyText;

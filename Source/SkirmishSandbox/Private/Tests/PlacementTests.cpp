@@ -132,6 +132,26 @@ bool FPlacementMapTest::RunTest(const FString&)
     return true;
 }
 
+PLACE_TEST(FPlacementTravelTest, "FacingFollowsTheFormationsCentre")
+bool FPlacementTravelTest::RunTest(const FString&)
+{
+    const FPlacementWorld World;
+    // A square facing +X: its anchor is the front left corner, its middle behind and to the right.
+    FPlacementGroup Square = Group(0, 4, FVector2D(0, 0));
+    Square.Centre = FVector2D(-120, 120);
+    const FPlacement Ahead = PlanPlacement({ Square }, FVector2D(480, 120), TOptional<float>(), World);
+    TestEqual(TEXT("straight ahead faces ahead"), Ahead.Groups[0].Yaw, 0.f, 2.f);
+    Square.Yaw = 30.f;
+    const FPlacement Again = PlanPlacement({ Square }, FVector2D(-120, 120), TOptional<float>(), World);
+    TestEqual(TEXT("ordered to where it is, it keeps its facing"), Again.Groups[0].Yaw, 30.f, 1.f);
+
+    // Two pairs beside each other, clicked between them: the room is reserved for the way they will face.
+    TArray<FPlacementGroup> Pairs = { Group(0, 2, FVector2D(0, -300)), Group(1, 2, FVector2D(0, 300)) };
+    const FPlacement Between = PlanPlacement(Pairs, FVector2D(150, 0), TOptional<float>(), World);
+    TestTrue(TEXT("nobody is displaced"), Between.bValid && Between.Groups[0].State == EPlacementState::Valid && Between.Groups[1].State == EPlacementState::Valid);
+    return true;
+}
+
 PLACE_TEST(FPlacementChokeTest, "ChokePoint")
 bool FPlacementChokeTest::RunTest(const FString&)
 {

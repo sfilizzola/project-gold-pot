@@ -139,6 +139,7 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     const bool bShouldWalk = Speed > 10.f;
     USkeletalMeshComponent* Body = GetMesh();
     bWalking = bShouldWalk;
+    bAiming = false;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
     UpdateAnimation();
     if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
@@ -205,6 +206,8 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         if (FVector::Dist2D(Steer, Spot) > 1.f) { Desired = FVector(Steer.X - GetActorLocation().X, Steer.Y - GetActorLocation().Y, 0.f).GetSafeNormal() * MaxSpeed; }
         if (Distance <= 20.f && LeaderVelocity.SizeSquared() < 25.f) { Desired = FVector::ZeroVector; }
         const float DesiredSpeed = Desired.Size();
+        // A facing held from an order ends when a followed group moves off; a member takes its anchor's.
+        if (DesiredSpeed > 5.f && !IsFormationMember()) { ClearFacing(); }
         if (DesiredSpeed > 5.f) { AddMovementInput(Desired / DesiredSpeed, FMath::Min(DesiredSpeed / MaxSpeed, 1.f)); }
     }
     // The walk cycle is one stride per second for a Medium at 450 cm/s. A bigger body takes longer strides,
@@ -433,6 +436,8 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         // Stop where it saw the target: sliding on could put a corner in the way again.
         if (bApproaching) { GetCharacterMovement()->StopMovementImmediately(); }
         ResetApproach();
+        bAiming = true;
+        ClearFacing();
         // In reach: stop, face the block and attack on the timer.
         FRotator Facing = GetActorRotation();
         Facing.Yaw = FMath::RInterpConstantTo(Facing, FRotator(0.f, ToTarget.Rotation().Yaw, 0.f), DeltaSeconds, 540.f).Yaw;
@@ -452,6 +457,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     }
 
     // Out of reach or out of sight: walk toward the block.
+    ClearFacing();
     const FVector At = GetActorLocation();
     if (bGaveUp)
     {
@@ -832,7 +838,7 @@ bool ASandboxDummy::IsFormationMember() const { return FollowTarget && FollowTar
 // Standing where an order put it: the anchor turns to the ordered way, and members settled beside it turn with it.
 void ASandboxDummy::TurnToFacing(float DeltaSeconds)
 {
-    if (bHasMoveOrder || GetVelocity().Size2D() > 10.f) { return; }
+    if (bAiming || bHasMoveOrder || GetVelocity().Size2D() > 10.f) { return; }
     TOptional<float> Wanted = FacingYaw;
     if (IsFormationMember()) { Wanted = FollowTarget->GetFacingYaw(); }
     if (!Wanted.IsSet()) { return; }

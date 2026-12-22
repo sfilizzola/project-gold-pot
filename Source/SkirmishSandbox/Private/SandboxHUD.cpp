@@ -25,6 +25,7 @@ void ASandboxHUD::DrawHUD()
     DrawMoveMarkers(*Controller);
     DrawCrosshair();
     DrawOrderPrompt(*Controller);
+    DrawWheel(*Controller);
     DrawHints();
     DrawMapSeed();
 }
@@ -122,6 +123,37 @@ void ASandboxHUD::DrawOrderMarks(const ASandboxController& Controller)
     }
 }
 
+// Slots clockwise from the top, then All. Brackets mark recipients, so that it reads without colour.
+void ASandboxHUD::DrawWheel(const ASandboxController& Controller)
+{
+    if (!Controller.IsWheelOpen()) { return; }
+    const FVector2D Centre(Canvas->SizeX * 0.5f, Canvas->SizeY * 0.5f);
+    const TArray<int32> Recipients = Controller.GetRecipients();
+    const auto Text = [this](const FString& Label, const FVector2D& At, const FLinearColor& Color)
+    {
+        float W = 0.f, H = 0.f;
+        GetTextSize(Label, W, H, GEngine->GetMediumFont(), 1.2f);
+        DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.75f), At.X - W * 0.5f - 8.f, At.Y - H * 0.5f - 4.f, W + 16.f, H + 8.f);
+        DrawText(Label, Color, At.X - W * 0.5f, At.Y - H * 0.5f, GEngine->GetMediumFont(), 1.2f);
+    };
+    for (int32 i = 0; i < ASandboxController::WheelEntries; ++i)
+    {
+        const float Angle = 2.f * PI * i / ASandboxController::WheelEntries;
+        const FVector2D At = Centre + FVector2D(FMath::Sin(Angle), -FMath::Cos(Angle)) * 170.f;
+        FString Label = TEXT("All");
+        if (i != ASandboxController::WheelAll)
+        {
+            Label = !Controller.GetGroupAnchor(i) ? FString::Printf(TEXT("%d  -"), i + 1)
+                : i == Controller.GetActiveGroup() ? FString::Printf(TEXT("%d  you"), i + 1)
+                : Recipients.Contains(i) ? FString::Printf(TEXT("> %d <"), i + 1) : FString::FromInt(i + 1);
+        }
+        const bool bLit = i == Controller.GetWheelHighlight();
+        if (bLit) { DrawLine(Centre.X, Centre.Y, FMath::Lerp(Centre.X, At.X, 0.7), FMath::Lerp(Centre.Y, At.Y, 0.7), FLinearColor(1.f, 0.85f, 0.2f), 3.f); }
+        Text(bLit ? FString::Printf(TEXT("[ %s ]"), *Label) : Label, At, bLit ? FLinearColor(1.f, 0.85f, 0.2f) : FLinearColor::White);
+    }
+    Text(TEXT("A toggle   B close"), Centre + FVector2D(0, 60), FLinearColor::White);
+}
+
 void ASandboxHUD::DrawPlacement(const ASandboxController& Controller)
 {
     const FPlacement* Planned = Controller.GetPreview();
@@ -193,14 +225,20 @@ void ASandboxHUD::DrawOrderPrompt(const ASandboxController& Controller)
         return;
     }
     FVector2D At(Canvas->SizeX * 0.5f, Canvas->SizeY * 0.5f);
-    if (Controller.IsTacticalView() && !Controller.GetMousePosition(At.X, At.Y)) { return; }
+    if (Controller.IsTacticalView())
+    {
+        if (Controller.IsUsingGamepad()) { At.Y = Canvas->SizeY * Controller.GetPadAimHeight(); }
+        else if (!Controller.GetMousePosition(At.X, At.Y)) { return; }
+    }
     FString Text = Controller.GetNotice();
     bool bValid = false;
     if (Text.IsEmpty() && Controller.GetRecipients().Num() > 0)
     {
+        // A held button keeps what it went down on.
+        const FSandboxAim* Pressed = Controller.GetPressAim();
         FVector Start, Direction;
-        if (!Controller.GetAimRay(Start, Direction)) { return; }
-        Text = Controller.DescribeOrder(Controller.ResolveAim(Start, Direction), bValid);
+        if (!Pressed && !Controller.GetAimRay(Start, Direction)) { return; }
+        Text = Controller.DescribeOrder(Pressed ? *Pressed : Controller.ResolveAim(Start, Direction), bValid);
         // While placing, or over ground where not everyone fits, say so instead.
         const FPlacement* Planned = Controller.GetPreview();
         if (Planned && !Planned->bValid)
@@ -220,7 +258,9 @@ void ASandboxHUD::DrawOrderPrompt(const ASandboxController& Controller)
 
 void ASandboxHUD::DrawCrosshair()
 {
-    const float X = Canvas->SizeX * 0.5f, Y = Canvas->SizeY * 0.5f;
+    const ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayerController());
+    const bool bPadAim = Controller && Controller->IsTacticalView() && Controller->IsUsingGamepad();
+    const float X = Canvas->SizeX * 0.5f, Y = Canvas->SizeY * (bPadAim ? Controller->GetPadAimHeight() : 0.5f);
     const FLinearColor Color(1.f, 1.f, 1.f, 0.7f);
     DrawLine(X - 8.f, Y, X + 8.f, Y, Color, 1.f);
     DrawLine(X, Y - 8.f, X, Y + 8.f, Color, 1.f);
@@ -228,8 +268,8 @@ void ASandboxHUD::DrawCrosshair()
 
 void ASandboxHUD::DrawHints()
 {
-    const FString Hint = FString::Printf(TEXT("1-8 group   Tab / Shift+Tab cycle   %s tactical view   Wheel zoom   Middle click recentre   Shift+1-8 command   B new team\nR all groups   Esc clear   Right click move / attack / follow (drag to face)   Tactical: click or drag to select"),
-        USandboxCameraSettings::GetRules().bTacticalViewToggle ? TEXT("Q") : TEXT("Hold Q"));
+    const ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayerController());
+    const FString Hint = ASandboxController::ControlHints(Controller && Controller->IsUsingGamepad(), USandboxCameraSettings::GetRules().bTacticalViewToggle);
     float W = 0.f, H = 0.f;
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());
     DrawText(Hint, FLinearColor(1.f, 1.f, 1.f, 0.7f), (Canvas->SizeX - W) * 0.5f, 8.f, GEngine->GetSmallFont());

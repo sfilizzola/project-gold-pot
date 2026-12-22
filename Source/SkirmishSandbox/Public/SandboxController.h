@@ -102,7 +102,36 @@ public:
     // Release: gives the order. False if there was none to give or it was refused.
     bool EndOrder();
     bool IsPlacing() const { return bOrdering && PressAim.Kind == ESandboxAim::Ground; }
+    // What the held order button went down on, else nullptr.
+    const FSandboxAim* GetPressAim() const { return bOrdering ? &PressAim : nullptr; }
     void ContextReleased();
+    // The keys only a controller has: wheel, context order, recentre, select all, and B dropping a gesture.
+    // True if the key is used up. While the wheel is open every other controller button is used up too.
+    bool HandleGamepadKey(const FKey& Key, bool bPressed);
+    // Which device spoke last; prompts and the tactical aim follow it.
+    void NoteInput(const FKey& Key, EInputEvent Event, float Amount);
+    bool IsUsingGamepad() const { return bUsingGamepad; }
+    // The cursor's position, where the mouse is not captured and so reports no movement of its own.
+    void NoteCursor(const FVector2D& Position);
+    TOptional<float> GetDragYaw() const { return DragYaw; }
+    // Where a gamepad aims in tactical view, as a share of the screen's height on its centre line.
+    float GetPadAimHeight() const { return PadAimHeight; }
+    // The multi-select wheel: slots 1-8 clockwise from the top, then All.
+    bool IsWheelOpen() const { return bWheel; }
+    void ToggleWheel();
+    void AimWheel(float X, float Y);   // stick, Y up
+    void ConfirmWheel();
+    int32 GetWheelHighlight() const { return WheelHighlight; }
+    static constexpr int32 WheelEntries = 9;
+    static constexpr int32 WheelAll = 8;
+    // The key hints and the "select first" hint for the device in use.
+    static FString ControlHints(bool bGamepad, bool bTacticalToggle);
+    FString SelectHint() const;
+    // Gamepad right stick: a deflection (-1..1) turned into a turn rate, so look speed is frame-rate independent.
+    void LookYawRate(float Value);
+    void LookPitchRate(float Value);
+    void MoveForward(float Value);
+    void MoveRight(float Value);
     // Where the recipients would stand, planned again only when something it depends on has changed.
     const FPlacement& PreviewPlacement(const FVector& Destination, TOptional<float> Yaw);
     int32 GetPlacementPlans() const { return PlacementPlans; }
@@ -265,11 +294,16 @@ private:
     void NumberKey(int32 Slot);
     void MoveOrderPressed();
 
-    void MoveForward(float Value);
-    void MoveRight(float Value);
-    // Gamepad right stick: Value is a stick deflection (-1..1) turned into a turn rate, so look speed is frame-rate independent.
-    void LookYawRate(float Value);
-    void LookPitchRate(float Value);
+    bool bUsingGamepad = false;
+    TOptional<FVector2D> RestingCursor;
+    float CursorQuietSeconds = 0.f;   // after the cursor mode changes, the position may jump
+    bool bPressedOnPad = false;       // the device holding the order button
+    void ForgetCursor();
+    static constexpr float PadAimStart = 0.3f;   // ahead of the group, which sits at the centre
+    float PadAimHeight = PadAimStart;
+    bool bWheel = false;
+    int32 WheelHighlight = INDEX_NONE;
+    FVector2D WheelStick = FVector2D::ZeroVector;
     void SelectFirst();
     void SelectSecond();
     void SelectThird();

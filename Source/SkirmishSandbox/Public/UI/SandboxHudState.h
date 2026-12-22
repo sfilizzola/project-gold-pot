@@ -41,6 +41,7 @@ struct SKIRMISHSANDBOX_API FSandboxHudState
 {
     TArray<FSandboxGroupView> Groups;
     FSandboxOrderView Orders[Order_Count];
+    bool bGamepad = false;   // which keys the buttons name
 };
 
 SKIRMISHSANDBOX_API FSandboxHudState BuildHudState(const ASandboxController& Controller);

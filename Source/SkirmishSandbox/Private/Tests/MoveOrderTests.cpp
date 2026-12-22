@@ -150,6 +150,32 @@ bool FMoveCasualtyTest::RunTest(const FString&)
     return true;
 }
 
+MOVE_TEST(FMoveFacingReleaseTest, "AttackingAndFollowingDropTheArrivalFacing")
+bool FMoveFacingReleaseTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnRow(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->ClickRecipient(1, false);
+    C->SetStanceAttack();
+    // An enemy to the side of the spot, so that the unit turns to shoot.
+    ASandboxEnemy* Enemy = Sandbox.World->SpawnActor<ASandboxEnemy>(FVector(-200.f, -1600.f, 60.f), FRotator::ZeroRotator);
+    Enemy->SetHitPoints(100000);
+    C->OrderMoveTo(FVector(-200.f, -900.f, 0.f), 0.f);
+    Sandbox.Tick(400);
+    const ASandboxDummy* Anchor = C->GetGroupAnchor(1);
+    TestTrue(TEXT("aims at the enemy"), FMath::Abs(FMath::FindDeltaAngleDegrees(Anchor->GetActorRotation().Yaw,
+        (Enemy->GetActorLocation() - Anchor->GetActorLocation()).Rotation().Yaw)) < 10.0);
+    Enemy->Destroy();
+
+    C->ClickRecipient(2, false);
+    C->ToggleFollow();
+    C->OrderMoveTo(FVector(0.f, 900.f, 0.f), 90.f);
+    Sandbox.Tick(600);
+    TestFalse(TEXT("back to following: no held facing"), C->GetGroupAnchor(2)->GetFacingYaw().IsSet());
+    return true;
+}
+
 // On a real generated map: preview, order, arrive; and seven groups planned within a frame.
 MOVE_TEST(FMoveOnMapTest, "GeneratedMapArrivalAndCost")
 bool FMoveOnMapTest::RunTest(const FString&)
@@ -173,6 +199,19 @@ bool FMoveOnMapTest::RunTest(const FString&)
     AddInfo(FString::Printf(TEXT("seven groups planned in %.2f ms"), Each));
     TestTrue(FString::Printf(TEXT("cheap enough to follow the pointer (%.2f ms)"), Each), Each < 25.0);
     if (!TestTrue(TEXT("valid on open ground"), Planned.bValid)) { AddInfo(Planned.Reason); return false; }
+    // The dearest places: on top of the map's blockers, where many shifts are tried.
+    double Worst = 0.0;
+    int32 Tried = 0;
+    for (const FMapObject& Object : Map->GetPlan().Objects)
+    {
+        if (!IsBlockingKind(Object.Kind) || Tried >= 60) { continue; }
+        ++Tried;
+        const double Before = FPlatformTime::Seconds();
+        C->PreviewPlacement(Map->GroundPoint(Object.Position), 0.f);
+        Worst = FMath::Max(Worst, 1000.0 * (FPlatformTime::Seconds() - Before));
+    }
+    AddInfo(FString::Printf(TEXT("dearest of %d blocked spots planned in %.2f ms"), Tried, Worst));
+    TestTrue(FString::Printf(TEXT("no long stall (%.2f ms)"), Worst), Worst < 100.0);
     TestEqual(TEXT("seven groups ordered"), C->OrderMoveTo(Map->GroundPoint(FVector2D(Here) + FVector2D(2270.0, 0)), 0.f), 7);
     Sandbox.Tick(1500);
     int32 Placed = 0;

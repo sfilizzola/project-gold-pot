@@ -65,6 +65,7 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         State.Orders[Current].bCurrent = !bMoving;
     }
     State.Orders[Order_Move].bCurrent = bMoving;
+    State.bGamepad = Controller.IsUsingGamepad();
     return State;
 }
 

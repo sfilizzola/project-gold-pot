@@ -167,6 +167,7 @@ private:
     TOptional<float> OrderYaw;    // wanted on arrival
     TOptional<float> FacingYaw;   // arrived
     void TurnToFacing(float DeltaSeconds);
+    bool bAiming = false;   // this tick the body is turned on a target
     TWeakObjectPtr<ASandboxEnemy> PriorityTarget;
     bool bHasPriority = false;
     bool IsFormationMember() const;

@@ -110,7 +110,7 @@ A stance is set by an order and stays until another order replaces it, whether o
 
 ## Gamepad bindings
 
-The Xbox layout is in `Config/DefaultInput.ini`. LB and RB cycle groups through `SelectPrevious` / `SelectNext`, which wrap like a carousel. The right stick uses separate `LookYawRate` / `LookPitchRate` axes (140 and 100 deg/s at full deflection, times delta time) instead of the mouse `LookYaw` / `LookPitch`, because a mouse sends per-frame deltas and a stick sends a held deflection. Menu is one handler (`GamepadMenuPressed`) that starts the match in the builder and returns to it in a match: two separate bindings on one key would fire both in a single press. Builder button clicks and the Shift command selection stay keyboard and mouse only.
+The Xbox layout is in `Config/DefaultInput.ini`. LB and RB cycle groups through `SelectPrevious` / `SelectNext`, which wrap like a carousel. The right stick uses separate `LookYawRate` / `LookPitchRate` axes (140 and 100 deg/s at full deflection, times delta time) instead of the mouse `LookYaw` / `LookPitch`, because a mouse sends per-frame deltas and a stick sends a held deflection. Menu is one handler (`GamepadMenuPressed`) that starts the match in the builder and returns to it in a match: two separate bindings on one key would fire both in a single press. Builder button clicks stay mouse only; group selection has the L3 wheel and D-pad Right (see gamepad, phase 5).
 
 
 ## Combat v1 (2026-12-17)
@@ -199,3 +199,14 @@ Sandbox visibility gaps: every enemy block, its health bar and its minimap dot a
 - Arrival tolerance is that of movement: an anchor stops within 50 cm of its spot.
 - G keeps the centre-screen shortcut and has no preview.
 - The flat test arena has no path data: only its edge, units and enemy blocks are checked there.
+
+## Gamepad, phase 5 (2026-12-22)
+
+- In the tactical view the right stick's up and down moves an aim reticle along the screen's centre line, not the camera's tilt: the centre is always the controlled group, so no ground order could be aimed there. Tilt stays on the mouse.
+- Unreal's viewport negates `Gamepad_RightY`, so with the mapping's -1 scale `LookPitchRate` receives +1 for stick up.
+- The wheel is aimed once both stick axes have arrived, so releasing a diagonal keeps the lit entry.
+- A stick or trigger below 0.3 does not count as using the controller.
+- An arrival facing gives way to attacking and to following a group that moves off.
+- Where the mouse is not captured (tactical view, builder), 4 pixels of cursor travel hands control back to the mouse.
+- A held order takes its facing only from the device that pressed it.
+- Travel direction for placement is measured from the formation's middle; under 1 m of travel a group keeps its facing.

@@ -17,7 +17,6 @@ namespace
     constexpr double ClickSlackPixels = 8.0;
     constexpr double NoticeSeconds = 2.5;
     constexpr double FacingDragCm = 100.0;
-    const TCHAR* const SelectHint = TEXT("Select groups first: Shift+1-8 or R");
 
     FString Numbers(const TArray<int32>& Groups)
     {
@@ -155,7 +154,10 @@ FSandboxAim ASandboxController::ResolveAim(const FVector& Start, const FVector& 
 
 bool ASandboxController::GetAimRay(FVector& Start, FVector& Direction) const
 {
-    if (bTactical) { return DeprojectMousePositionToWorld(Start, Direction); }
+    if (bTactical && !bUsingGamepad) { return DeprojectMousePositionToWorld(Start, Direction); }
+    int32 Width = 0, Height = 0;
+    if (bTactical) { GetViewportSize(Width, Height); }
+    if (Width > 0 && Height > 0) { return DeprojectScreenPositionToWorld(0.5f * Width, PadAimHeight * Height, Start, Direction); }
     FRotator Look;
     GetPlayerViewPoint(Start, Look);
     Direction = Look.Vector();
@@ -192,6 +194,7 @@ bool ASandboxController::OrderFollow(int32 Leader)
         for (ASandboxDummy* Member : GetGroupMembers(Group))
         {
             Member->ClearMoveOrder();
+            Member->ClearFacing();
             Member->SetStance(EDummyStance::Follow);
         }
         FollowLeaders[Group] = Leader;
@@ -224,7 +227,7 @@ bool ASandboxController::OrderContext(const FSandboxAim& Aim)
     if (bInBuilder || Aim.Kind == ESandboxAim::None) { return false; }
     if (GetRecipients().Num() == 0)
     {
-        Notify(SelectHint);
+        Notify(*SelectHint());
         return false;
     }
     switch (Aim.Kind)
@@ -239,7 +242,7 @@ FString ASandboxController::DescribeOrder(const FSandboxAim& Aim, bool& bValid) 
 {
     bValid = false;
     const TArray<int32> Recipients = GetRecipients();
-    if (Recipients.Num() == 0) { return SelectHint; }
+    if (Recipients.Num() == 0) { return SelectHint(); }
     switch (Aim.Kind)
     {
     case ESandboxAim::Ground:
@@ -348,6 +351,10 @@ void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPl
             Out.BodyScale = Anchor->GetBodyScale();
             Out.RadiusCm = Anchor->GetCapsuleComponent()->GetScaledCapsuleRadius();
             Out.Anchor = FVector2D(Anchor->GetActorLocation());
+            FVector2D Centre = FVector2D::ZeroVector;
+            for (const ASandboxDummy* Member : Members) { Centre += FVector2D(Member->GetActorLocation()) / Members.Num(); }
+            Out.Centre = Centre;
+            Out.Yaw = Anchor->GetActorRotation().Yaw;
         }
         // Groups that stay where they are take room; the controlled group and groups on the move do not.
         else if (Group != GetActiveGroup() && !Anchor->HasMoveOrder())
@@ -380,11 +387,16 @@ const FPlacement& ASandboxController::PreviewPlacement(const FVector& Destinatio
     Mix(Key, Destination.X, 20.0);
     Mix(Key, Destination.Y, 20.0);
     Mix(Key, Yaw.IsSet() ? Yaw.GetValue() : 1000.0, 3.0);
+    // A death takes a blocker off the map.
+    int32 Enemies = 0;
+    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It) { Enemies += !It->IsDead(); }
+    Mix(Key, Enemies, 1.0);
     for (const FPlacementGroup& Group : Groups)
     {
         Mix(Key, Group.Group * 100 + Group.Members, 1.0);
         Mix(Key, Group.Anchor.X, 100.0);
         Mix(Key, Group.Anchor.Y, 100.0);
+        if (!Yaw.IsSet()) { Mix(Key, Group.Yaw, 15.0); }
     }
     for (const FVector& Other : World.Occupied)
     {
@@ -428,16 +440,24 @@ void ASandboxController::BeginOrder(const FSandboxAim& Aim)
 {
     if (bInBuilder || Aim.Kind == ESandboxAim::None) { return; }
     bOrdering = true;
+    bPressedOnPad = bUsingGamepad;
     PressAim = Aim;
     DragYaw.Reset();
 }
 
 void ASandboxController::DragOrder(const FVector& Pointer)
 {
-    if (!IsPlacing()) { return; }
+    // Another device's pointer is somewhere else altogether.
+    if (!IsPlacing() || bUsingGamepad != bPressedOnPad) { return; }
     const FVector2D Way = FVector2D(Pointer - PressAim.Point);
-    // Short of this it was a click, which leaves the facing to the direction of travel.
-    if (Way.Size() < FacingDragCm) { DragYaw.Reset(); }
+    // Short of this it was a click, which leaves the facing to the direction of travel. In the action view a far spot
+    // moves a long way for a small turn of the mouse, so it takes more there.
+    double Click = FacingDragCm;
+    if (!bTactical && GetLocalPlayer() && PlayerCameraManager)
+    {
+        Click = FMath::Max(Click, 0.05 * FVector::Dist(PlayerCameraManager->GetCameraLocation(), PressAim.Point));
+    }
+    if (Way.Size() < Click) { DragYaw.Reset(); }
     else { DragYaw = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X))); }
 }
 
@@ -448,7 +468,7 @@ bool ASandboxController::EndOrder()
     if (PressAim.Kind != ESandboxAim::Ground) { return OrderContext(PressAim); }
     if (GetRecipients().Num() == 0)
     {
-        Notify(SelectHint);
+        Notify(*SelectHint());
         return false;
     }
     return OrderMoveTo(PressAim.Point, DragYaw) > 0;
@@ -456,7 +476,8 @@ bool ASandboxController::EndOrder()
 
 void ASandboxController::UpdateOrderPreview()
 {
-    if (bInBuilder || GetRecipients().Num() == 0)
+    // A button held on an enemy or a group previews no destination.
+    if (bInBuilder || GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
     {
         bHasPreview = false;
         return;
@@ -485,7 +506,7 @@ void ASandboxController::ContextPressed()
     FVector Start, Direction;
     if (bInBuilder) { return; }
     // In tactical view, where the button went down; the cursor may have moved since.
-    const bool bRay = bTactical ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
+    const bool bRay = bTactical && !bUsingGamepad ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
     if (bRay) { BeginOrder(ResolveAim(Start, Direction)); }
 }
 

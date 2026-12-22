@@ -19,6 +19,8 @@ struct FPlacementGroup
     float BodyScale = 1.f;
     float RadiusCm = 42.f;   // one body
     FVector2D Anchor = FVector2D::ZeroVector;   // where member 0 stands now
+    TOptional<FVector2D> Centre;   // the middle of the members now; the anchor if unset
+    float Yaw = 0.f;               // the way it faces now
 };
 
 enum class EPlacementState : uint8 { Valid, Penalty, Adjusted, Blocked };

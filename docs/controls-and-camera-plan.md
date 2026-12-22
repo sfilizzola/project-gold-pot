@@ -1,6 +1,6 @@
 # Controls and camera implementation plan
 
-**Status — phases 1 to 4 implemented (2026-12-22).** The owner played phase 1 and asked for phase 2, then asked for development to continue without stopping, past the planned stop after phase 3. Phase 5 is planned. Results are in [current state](current-state.md#recipients-and-contextual-orders-phase-3-2026-12-22).
+**Status — phases 1 to 5 implemented (2026-12-22).** The owner played phase 1 and asked for phase 2, then asked for development to continue without stopping, past the planned stop after phase 3. Owner playtests of phases 2 to 5 and a physical controller check remain. Results are in [current state](current-state.md#gamepad-phase-5-2026-12-22).
 
 ## Agent handoff
 
@@ -91,11 +91,14 @@ Read against the source on 2026-12-22. Each item is handled by the phase named.
 
 ## 5. Gamepad
 
-- [ ] Preserve existing controller actions. Add tactical triggers, select-all, recenter and a multi-select wheel. Support placement and facing with stick aim. Prevent simultaneous wheel and gameplay actions.
-- [ ] Show prompts for the device in use and offer single-input alternatives to chorded selection. Keep tunable values such as sensitivity, FOV, smoothing and hold/toggle in configuration, so the [later settings screen](roadmap.md) can expose them.
-- [ ] Verify keyboard, mouse and controller handoff. Test cancel precedence and builder return. Document any remaining builder limitations separately.
+- [x] Preserve existing controller actions. Add tactical triggers, select-all, recenter and a multi-select wheel. Support placement and facing with stick aim. Prevent simultaneous wheel and gameplay actions.
+- [x] Show prompts for the device in use and offer single-input alternatives to chorded selection. Keep tunable values such as sensitivity, FOV, smoothing and hold/toggle in configuration, so the [later settings screen](roadmap.md) can expose them.
+- [x] Verify keyboard, mouse and controller handoff. Test cancel precedence and builder return. Document any remaining builder limitations separately.
 
 **Pass when** a player can select two recipients, order a move, change facing, cancel and switch groups using a controller in a match. Record physical controller checks separately from simulated input.
+
+- [x] The scenario above with simulated input in a real window.
+- [ ] The scenario above on a physical controller.
 
 ## Later: settings screen
 

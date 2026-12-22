@@ -109,6 +109,9 @@ bool ASandboxController::InputKey(const FInputKeyEventArgs& Params)
         const ULocalPlayer* Local = GetLocalPlayer();
         if (Local && Local->ViewportClient) { Local->ViewportClient->SetHideCursorDuringCapture(Params.Key == EKeys::MiddleMouseButton); }
     }
+    NoteInput(Params.Key, Params.Event, Params.AmountDepressed);
+    if (Params.Key.IsGamepadKey() && (Params.Event == IE_Pressed || Params.Event == IE_Released)
+        && HandleGamepadKey(Params.Key, Params.Event == IE_Pressed)) { return true; }
     return Super::InputKey(Params);
 }
 
@@ -128,6 +131,7 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     bSelecting = false;
     bOrdering = false;
     bHasPreview = false;
+    bWheel = false;
     for (const ASandboxDummy* Dummy : Squad)
     {
         if (IsValid(Dummy)) { GroupMaxHitPoints[GroupIndexOf(Dummy)] += Dummy->GetStats().HitPoints; }
@@ -236,8 +240,12 @@ void ASandboxController::PlayerTick(float DeltaTime)
     if (!bInBuilder && Squad.Num() > 0) { UpdateFollow(); }
     UpdateGroupCamera(DeltaTime);
     UpdateOrderPreview();
+    CursorQuietSeconds = FMath::Max(0.f, CursorQuietSeconds - DeltaTime);
+    FVector2D Cursor;
+    if ((bTactical || bInBuilder) && CursorQuietSeconds <= 0.f && GetMousePosition(Cursor.X, Cursor.Y)) { NoteCursor(Cursor); }
     // No cursor during a drag, however the mouse came to be captured.
-    if (!bInBuilder) { CurrentMouseCursor = bMiddleDown && bMiddleDragged ? EMouseCursor::None : EMouseCursor::Default; }
+    // None for a controller either: it aims with the screen centre.
+    if (!bInBuilder) { CurrentMouseCursor = bUsingGamepad || (bMiddleDown && bMiddleDragged) ? EMouseCursor::None : EMouseCursor::Default; }
 }
 
 void ASandboxController::SettleMouse()
@@ -405,6 +413,7 @@ void ASandboxController::EnterTacticalView()
     bMiddleDown = false;
     bSelecting = false;
     bOrdering = false;
+    PadAimHeight = PadAimStart;
     SetCursorMode(true);
 }
 
@@ -442,9 +451,10 @@ void ASandboxController::SetCursorMode(bool bCursor)
     FInputModeGameAndUI Mode;
     Mode.SetHideCursorDuringCapture(false);
     SetInputMode(Mode);
+    ForgetCursor();
     int32 Width = 0, Height = 0;
     GetViewportSize(Width, Height);
-    if (Width > 0 && Height > 0) { SetMouseLocation(Width / 2, Height / 2); }
+    if (Width > 0 && Height > 0 && !bUsingGamepad) { SetMouseLocation(Width / 2, Height / 2); }
 }
 
 void ASandboxController::MiddlePressed()
@@ -545,7 +555,8 @@ void ASandboxController::HoldView()
 
 void ASandboxController::MoveForward(float Value)
 {
-    if (APawn* Pawn = GetPawn())
+    APawn* Pawn = bWheel ? nullptr : GetPawn();
+    if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
         Pawn->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X), Value);
@@ -554,7 +565,8 @@ void ASandboxController::MoveForward(float Value)
 
 void ASandboxController::MoveRight(float Value)
 {
-    if (APawn* Pawn = GetPawn())
+    APawn* Pawn = bWheel ? nullptr : GetPawn();
+    if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
         Pawn->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), Value);
@@ -582,15 +594,36 @@ void ASandboxController::LookPitch(float Value)
 }
 
 // AddYawInput/AddPitchInput multiply by the legacy input scale (2.5), so divide it out to get a clean degrees-per-second rate.
+namespace { constexpr float LegacyInputScale = 2.5f; }
+
 void ASandboxController::LookYawRate(float Value)
 {
-    constexpr float DegreesPerSecond = 140.f, LegacyInputScale = 2.5f;
-    if (Value != 0.f && GetWorld()) { bRecentering = false; AddYawInput(Value * DegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale); }
+    // Under the wheel the right stick points at its entries.
+    if (bWheel)
+    {
+        WheelStick.X = Value;   // aimed once the pitch axis, bound after this one, has its value too
+        return;
+    }
+    if (Value == 0.f || !GetWorld()) { return; }
+    bRecentering = false;
+    AddYawInput(Value * USandboxCameraSettings::GetRules().GamepadYawDegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale);
 }
+
 void ASandboxController::LookPitchRate(float Value)
 {
-    constexpr float DegreesPerSecond = 100.f, LegacyInputScale = 2.5f;
-    if (Value != 0.f && GetWorld()) { bRecentering = false; AddPitchInput(Value * DegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale); }
+    if (bWheel)
+    {
+        WheelStick.Y = Value;   // up is positive here: the viewport negates the right stick's Y, the mapping negates it back
+        AimWheel(WheelStick.X, WheelStick.Y);
+        return;
+    }
+    if (Value == 0.f || !GetWorld()) { return; }
+    bRecentering = false;
+    const FSandboxCameraRules& Rules = USandboxCameraSettings::GetRules();
+    const float Degrees = Value * Rules.GamepadPitchDegreesPerSecond * GetWorld()->GetDeltaSeconds();
+    // In tactical view the stick moves the aim instead: the screen centre is always the own group.
+    if (bTactical) { PadAimHeight = FMath::Clamp(PadAimHeight - Value * Rules.GamepadAimScreensPerSecond * GetWorld()->GetDeltaSeconds(), 0.1f, 0.9f); }
+    else { AddPitchInput(Degrees / LegacyInputScale); }
 }
 void ASandboxController::SelectFirst() { NumberKey(0); }
 void ASandboxController::SelectSecond() { NumberKey(1); }
@@ -770,13 +803,16 @@ void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(
 
 bool ASandboxController::OrderMoveToAim()
 {
-    FVector Eye;
+    FVector Eye, Way;
     FRotator Look;
     GetPlayerViewPoint(Eye, Look);
+    Way = Look.Vector();
+    // On a controller in tactical view the order goes where the reticle is, like the trigger's.
+    if (bTactical && bUsingGamepad) { GetAimRay(Eye, Way); }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxMoveOrder), false);
     for (const ASandboxDummy* Dummy : Squad) { Params.AddIgnoredActor(Dummy); }
     FHitResult Hit;
-    if (!GetWorld() || !GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 50000.f, ECC_Visibility, Params)) { return false; }
+    if (!GetWorld() || !GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Way * 50000.f, ECC_Visibility, Params)) { return false; }
     // Walls and ceilings are not valid destinations, except on a generated map, where the order goes to the ground beside them.
     if (Hit.ImpactNormal.Z < 0.7f && !Cast<AGeneratedMap>(Hit.GetActor())) { return false; }
     return OrderMoveTo(Hit.ImpactPoint) > 0;
@@ -787,6 +823,8 @@ void ASandboxController::MoveOrderPressed() { OrderMoveToAim(); }
 void ASandboxController::EnterTeamBuilder()
 {
     bInBuilder = true;
+    CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
+    ForgetCursor();
     if (ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr)
     {
         Mode->ClearDummies();
@@ -796,6 +834,7 @@ void ASandboxController::EnterTeamBuilder()
     Squad.Reset();
     GroupIds.Reset();
     FollowLeaders.Reset();
+    bWheel = false;
     bOrdering = false;
     bHasPreview = false;
     ActiveSlot = INDEX_NONE;

@@ -38,7 +38,11 @@ Recipients stay selected after an order and across views; only switching control
 
 You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
-Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X move order, Y toggle follow, LB / RB previous / next group (a carousel that wraps), D-pad Up / Left / Down attack / defend / idle stance, Menu (Start) starts the match from the builder and returns to the builder from a match. Shift-selecting groups for a command has no gamepad binding yet.
+Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X move order to the screen centre, Y toggle follow, LB / RB previous / next group (a carousel that wraps), D-pad Up / Left / Down attack / defend / idle stance, D-pad Right select all, Menu (Start) starts the match from the builder and returns to the builder from a match.
+
+Tactical on a gamepad: hold LT for the tactical view (or toggle, as for Q). Click L3 for the selection wheel, point the right stick at a group or All, A toggles it, B closes; letting the stick go keeps what was lit, and nothing else responds while the wheel is open. RT is the contextual order: press on the target, turn the view or move the reticle to set facing, release to give it; B cancels. R3 recentres. In the tactical view the right stick's left and right turns the view and up and down moves a reticle, because the screen centre is always your own group. The on-screen hints follow whichever device was used last.
+
+A team cannot be composed with a gamepad: the builder needs the keyboard or mouse.
 
 Ordered groups stand in a line abreast in their left-to-right order, a second row behind when the line passes 20 m. Without a drag each faces the way it walks. A preview shows every member's spot, the facing and the route: green solid `OK`, amber dashed `!` (moved up to 3 m, or slow ground), red crossed `X`. If any group cannot fit, nobody moves and earlier orders stay.
 

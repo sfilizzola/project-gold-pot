@@ -55,6 +55,12 @@ struct FSandboxCameraRules
     UPROPERTY(EditAnywhere, Category = "Switching") float RecenterSeconds = 0.3f;
     // Mouse look is ignored this long after the window captures the mouse: the first delta is the cursor being moved.
     UPROPERTY(EditAnywhere, Category = "Input") float MouseSettleSeconds = 0.2f;
+    // Controller: right stick turn rates, and how far the stick must go to point at a wheel entry.
+    UPROPERTY(Config, EditAnywhere, Category = "Controller") float GamepadYawDegreesPerSecond = 140.f;
+    UPROPERTY(Config, EditAnywhere, Category = "Controller") float GamepadPitchDegreesPerSecond = 100.f;
+    // How fast the right stick moves the tactical aim, in screen heights.
+    UPROPERTY(Config, EditAnywhere, Category = "Controller") float GamepadAimScreensPerSecond = 0.6f;
+    UPROPERTY(Config, EditAnywhere, Category = "Controller") float WheelStickThreshold = 0.5f;
 };
 
 // Editable under Project Settings > Game > Skirmish Camera, saved to Config/DefaultGame.ini.

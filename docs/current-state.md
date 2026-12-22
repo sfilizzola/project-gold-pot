@@ -12,11 +12,25 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 The [design](controls-and-camera.md) and [five-phase implementation plan](controls-and-camera-plan.md) are ready for handoff. Start with action camera framing and switching. This documentation change leaves the [existing controls](game-design.md#controls-implemented) and verification results unchanged. No new gameplay or playtest results are claimed.
 
+## Gamepad, phase 5 (2026-12-22)
+
+LT tactical view, RT contextual order, L3 selection wheel, D-pad Right select all, R3 recentre, a tactical aim reticle and hints for the device in use. See [game rules](game-design.md#controls-implemented).
+
+Checked: `scripts/ue build` and `scripts/ue test` pass (121). In a real 1280x720 window with injected gamepad events on seed 1: the wheel chose groups 2 and 3, a trigger order moved them and they arrived facing the dragged way (97 degrees), B cancelled an order without moving anyone, the reticle moved both ways, RB switched, D-pad Right selected all, and the action view took an order with its facing turned, X sent the groups to the reticle, moving the mouse took control back in the tactical view, and the builder showed its cursor after controller use.
+
+A review found, and these were reproduced before fixing: an invisible cursor in the builder after controller use; the mouse not taking over in the tactical view; X ordering to the screen centre, on top of your own group; the wheel not closing with everyone dead; and a held order's facing jumping if the other device was touched.
+
+Not observed: any physical controller, so dead zones, stick feel and button labels are untested; a person playing it; the toggle option; the plan's Heavy and Mixed teams (the Swarm team is covered only by the automated placement timing).
+
+From the code, not observed, and older than this work: in the action view the right stick's up may look down.
+
 ## Placement and facing, phase 4 (2026-12-22)
 
 Line-abreast placement with a live preview, right drag to set facing, and arrival that turns the formation.
 
 Checked: `scripts/ue build` and `scripts/ue test` pass. Seven groups plan in under 1 ms on a generated map. In a real window with injected input: the hover preview marked a group moved off the arch, a right drag previewed facing 90° and both groups arrived facing it within 50 cm of their spots, Esc dropped a drag without touching orders, and in action view turning the view during a hold set the facing.
+
+A later review found, and tests reproduced before the fixes: the arrival facing fought attack aiming and snapped back whenever a follower stopped; travel direction was measured from the formation's corner (14 degrees off straight ahead, 135 when ordered to its own spot); room was reserved for another facing than the one placed; the preview stayed stale after an enemy died; a small mouse movement over a far spot forced a facing; the prompt did not stay on what the button went down on.
 
 Not observed: a person playing it; the red rejected state on screen; water on screen; a casualty during a drag in a real window.
 
@@ -226,7 +240,7 @@ Earlier checks, from 2026-12-15, before the generated map:
 
 ## Next work
 
-1. The owner plays phases 2 and 3 of the controls plan. The owner asked for development to continue past the stop after phase 3, so phases 4 (placement and facing) and 5 (gamepad) follow without waiting.
+1. The owner plays phases 2 to 5 of the controls plan, then tries phase 5 on a physical controller. All five phases are implemented; development continued past the stop after phase 3 at the owner's request.
 2. A person plays matches on generated maps (manual play check in development-workflow.md) and judges look, feel and fairness.
 3. Fix what that finds and record the results here.
 4. Try a packaged build and measure it.
