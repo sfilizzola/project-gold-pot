@@ -40,3 +40,12 @@ Blue enamel, gold trim and angular axe blades tie the roster together. The berse
 Red cloth and dark iron run through the ranks. The troll’s long arms and heavy club give it a hunched silhouette distinct from the commander’s low, charging worg.
 
 ![Six goblins with short spears, three battle orcs with axes, a troll with a wooden club and an orc commander riding a worg with a battlehammer raised.](images/orcs-goblins.png)
+
+Reuse the hooded spearman for the six goblins and the axe fighter for the three battle orcs. The commander reference includes the worg.
+
+| Unit | Reference | Tripo prompt |
+| --- | --- | --- |
+| Small · Goblin spearman | [PNG](tripo/orcs-goblins/goblin-spearman.png) | [Text](tripo/orcs-goblins/goblin-spearman.txt) |
+| Medium · Battle orc | [PNG](tripo/orcs-goblins/battle-orc.png) | [Text](tripo/orcs-goblins/battle-orc.txt) |
+| Large · Troll | [PNG](tripo/orcs-goblins/troll.png) | [Text](tripo/orcs-goblins/troll.txt) |
+| Commander · Worg rider | [PNG](tripo/orcs-goblins/worg-commander.png) | [Text](tripo/orcs-goblins/worg-commander.txt) |
