@@ -4,7 +4,7 @@ Last reviewed 2026-12-22. Each verification entry below says what was observed o
 
 ## Goal
 
-Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves, Orcs & Goblins, Elves and Humans](art-direction.md#faction-concepts) have initial concept sheets. Every unit across the four rosters has a Tripo reference and prompt. The prototype still uses placeholder art. The final name remains open.
+Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves, Orcs & Goblins, Elves, Humans and Undead](art-direction.md#faction-concepts) have initial concept sheets. Every unit across the five rosters has a Tripo reference and prompt. The prototype still uses placeholder art. The final name remains open.
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 

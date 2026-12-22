@@ -83,3 +83,18 @@ Use one model per infantry type for the groups of four and three. The mounted re
 | Medium · Swordsman | [PNG](tripo/humans/swordsman.png) | [Text](tripo/humans/swordsman.txt) |
 | Large · Mounted knight | [PNG](tripo/humans/knight.png) | [Text](tripo/humans/knight.txt) |
 | Commander · Paladin | [PNG](tripo/humans/paladin.png) | [Text](tripo/humans/paladin.txt) |
+
+### Undead
+
+Dark teal cloth and mint-green eyes tie the army together. The ghouls’ curved claws and low stance contrast with the golem’s heavy fists and broad shoulders. The necromancer’s crown and crystal-tipped staff rise above the infantry.
+
+![Four skeleton archers, three razor-clawed ghouls, a stitched flesh golem and a crowned necromancer.](images/undead.png)
+
+Reuse one model per infantry type for the groups of four and three. After generation, check the arrow against the archer’s thigh and the staff against the robe hem for fused geometry.
+
+| Unit | Reference | Tripo prompt |
+| --- | --- | --- |
+| Small · Skeleton archer | [PNG](tripo/undead/skeleton-archer.png) | [Text](tripo/undead/skeleton-archer.txt) |
+| Medium · Ghoul | [PNG](tripo/undead/ghoul.png) | [Text](tripo/undead/ghoul.txt) |
+| Large · Flesh golem | [PNG](tripo/undead/flesh-golem.png) | [Text](tripo/undead/flesh-golem.txt) |
+| Commander · Necromancer | [PNG](tripo/undead/necromancer.png) | [Text](tripo/undead/necromancer.txt) |
