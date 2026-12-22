@@ -8,3 +8,5 @@
 6. **Presentation** — replace placeholders with authored assets following the [visual concept](art-direction.md).
 
 Each milestone can be revised after playtesting.
+
+The [controls and camera plan](controls-and-camera-plan.md) connects movement, orders and competitive visibility across these milestones. Begin with camera framing and switching. Its checklist tracks delivery separately from the [agreed design](controls-and-camera.md).

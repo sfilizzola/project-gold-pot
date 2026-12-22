@@ -15,12 +15,14 @@ Opposing players build squads using the same points budget. Matches take place o
 
 ## Controls (implemented)
 
+See [Controls and camera](controls-and-camera.md) for the agreed future design and the [implementation plan](controls-and-camera-plan.md) for delivery phases. The bindings below describe the current prototype.
+
 | Key | Action |
 | --- | --- |
 | WASD, mouse | Move, look |
 | Space / Left Ctrl (hold) | Jump / crouch |
 | 1-8, Tab | Switch group (1-8 direct, Tab cycles groups) |
-| Z / X / C / F | Idle / Defend / Attack / Follow for the command group (the other groups) |
+| Z / X / C / F | Idle / Defend / Attack for selected groups or the controlled group if none selected. Follow requires selected groups. |
 | Shift + 1-8 | Add or remove a group from the command group |
 | B | Back to the team builder |
 | G | Send the command group to the point under the crosshair |
@@ -71,7 +73,7 @@ Example complete teams (Commander + 7): Swarm 7 Small Groups (29 characters), Ba
 
 ### Flow in the sandbox (temporary)
 
-The sandbox still controls characters one by one, so the builder expands selections into characters.
+The builder spawns the characters in each selection together. Each selection occupies one controllable group slot.
 
 1. Play starts on the team builder: points bar, command slots, one row per selection type with its stats, - and + buttons (keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undo) and START MATCH (or Enter). Refused additions are greyed out. Starting needs at least one selection; competitive readiness is not required in the sandbox.
 2. Start builds a new map and spawns each group in its formation, side by side in the start zone at the -X end, facing +X. The first group is controlled.
@@ -87,6 +89,6 @@ Speed is stored in cm/s (6.0 m/s = 600). Values live in Project Settings > Game 
 - How do combat numbers use Attack, Defense and HP? (Team building and stats are defined above.)
 - What are the match objectives and victory conditions?
 - Should multiplayer be online, local, or both? How many players per match?
-- How should switching interact with orders already in progress?
+- How should [hybrid combat](controls-and-camera.md#switching-and-combat) handle firing and priority targets while moving?
 
 These decisions can be made after the movement sandbox is playable.

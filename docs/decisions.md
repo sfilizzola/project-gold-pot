@@ -1,5 +1,13 @@
 # Project decisions
 
+## Player view and group commands
+
+Adopt [Controls and camera](controls-and-camera.md) as the target design. Keep the player with one formation in elevated third person. A temporary, group-bound tactical view supports precise orders while play continues. Team sight governs competitive enemy visibility so raising the camera cannot scout past cover.
+
+Separate direct control from command recipients. Preserve keyboard shortcuts, add contextual orders and preview whole formations with facing before committing. Plan for controller selection and adjustable camera motion. Aim for hybrid combat with player-directed movement and stance-based engagement. Controlled-group firing needs its own combat rules.
+
+These decisions guide [future implementation](controls-and-camera-plan.md). Earlier entries remain a record of prototype behavior. Camera numbers and proposed bindings are provisional until playtested.
+
 ## Gameplay before theme
 
 The user wants a small tactical skirmish game inspired by tabletop skirmish play and third-person squad games. Keep movement and command rules independent of the setting and final name.

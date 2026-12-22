@@ -8,6 +8,10 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Controls and camera planning
+
+The [design](controls-and-camera.md) and [six-phase implementation plan](controls-and-camera-plan.md) are ready for handoff. Start with action camera framing and switching. This documentation change leaves the [existing controls](game-design.md#controls-implemented) and verification results unchanged. No new gameplay or playtest results are claimed.
+
 ## UMG match HUD (2026-12-22, implemented)
 
 Roster, active group, order buttons, minimap and overhead health and defense bars are UMG widgets in Content/UI (see architecture.md). Verified 2026-12-22: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 81 passed; 1280x720 screenshots showed the three-group and eight-group rosters, portraits, order buttons, minimap dots at both ends and a bar over the controlled group. Not seen: enemy bars at close range, the order highlight changing on a key press, or anything in the widget editor. No person has judged the look. Portraits are white-background crops of the concept art.
