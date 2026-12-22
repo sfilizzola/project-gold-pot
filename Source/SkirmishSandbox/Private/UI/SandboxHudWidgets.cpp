@@ -81,6 +81,13 @@ void USandboxOrderWidget::Show(ESandboxOrder Order, const FSandboxOrderView& Vie
     SetRenderOpacity(View.bAvailable ? 1.f : 0.4f);
 }
 
+void USandboxOverheadWidget::ShowSide(bool bEnemy)
+{
+    if (!Emblem || bShownEnemy == bEnemy) { return; }
+    bShownEnemy = bEnemy;
+    SetOptionalTexture(*Emblem, TEXT("Emblems"), bEnemy ? TEXT("T_Emblem_Orcs") : TEXT("T_Emblem_Dwarves"));
+}
+
 void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
 {
     Markers.Reset();
@@ -195,6 +202,7 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
         {
             Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%d %s"), Group.Number, *GroupTag(Group))));
             Widget->Bars->Show(Group.HealthFraction, Group.DefenseFraction);
+            Widget->ShowSide(false);
         }
     }
     FVector Eye;
@@ -209,6 +217,7 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
         {
             Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), It->GetHitPoints(), It->GetMaxHitPoints())));
             Widget->Bars->Show(float(It->GetHitPoints()) / FMath::Max(It->GetMaxHitPoints(), 1), 0.f, true);
+            Widget->ShowSide(true);
         }
     }
     for (int32 i = Used; i < Overheads.Num(); ++i) { Overheads[i]->SetVisibility(ESlateVisibility::Collapsed); }

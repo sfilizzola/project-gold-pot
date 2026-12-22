@@ -8,7 +8,10 @@
 #include "SkirmishTeamSettings.h"
 #include "UI/SandboxHudState.h"
 #include "UI/SandboxHudWidgets.h"
+#include "Components/Border.h"
+#include "Components/Image.h"
 #include "Components/ProgressBar.h"
+#include "Blueprint/WidgetTree.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 
@@ -82,6 +85,20 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     TestEqual(TEXT("active card shows group 1"), Hud->ActiveCard->NumberText->GetText().ToString(), FString(TEXT("1")));
     TestEqual(TEXT("health bar full"), Hud->ActiveCard->Bars->HealthBar->GetPercent(), 1.f);
     TestTrue(TEXT("minimap has markers"), Hud->Minimap->GetMarkers().Num() >= 8);
+
+    // The imported art is in use: panel and minimap frames, the serif font and both team emblems.
+    const auto NameOf = [](const UObject* Object) { return Object ? Object->GetName() : FString(TEXT("none")); };
+    const UBorder* Edge = Cast<UBorder>(Hud->ActiveCard->WidgetTree->FindWidget(TEXT("Edge")));
+    TestEqual(TEXT("card frame"), NameOf(Edge ? Edge->Background.GetResourceObject() : nullptr), FString(TEXT("T_Frame_Panel")));
+    const UImage* MapFrame = Cast<UImage>(Hud->Minimap->WidgetTree->FindWidget(TEXT("FrameImage")));
+    TestEqual(TEXT("minimap frame"), NameOf(MapFrame ? MapFrame->GetBrush().GetResourceObject() : nullptr), FString(TEXT("T_Frame_Minimap")));
+    TestEqual(TEXT("font"), NameOf(Hud->ActiveCard->NumberText->GetFont().FontObject), FString(TEXT("F_AlegreyaSC")));
+    USandboxOverheadWidget* Overhead = CreateWidget<USandboxOverheadWidget>(Sandbox.World, Hud->OverheadClass);
+    if (!TestTrue(TEXT("overhead has an emblem"), Overhead && Overhead->Emblem)) { return false; }
+    Overhead->ShowSide(false);
+    TestEqual(TEXT("friendly emblem"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Dwarves")));
+    Overhead->ShowSide(true);
+    TestEqual(TEXT("enemy emblem"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Orcs")));
     return true;
 }
 

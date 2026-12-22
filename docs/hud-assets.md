@@ -1,8 +1,6 @@
 # HUD assets
 
-As of 2026-12-22, all five order icons, both frames and both emblems are imported. Editable SVGs live in `SourceArt/UI/Vector/`. The four portraits still use the original white-background crops. The descriptions below include the planned portrait replacements.
-
-Alegreya SC Bold is imported as a Font Face. Its TTF and SIL Open Font License are in `SourceArt/UI/Fonts/`. Create a Font using that face before assigning it in UMG. Frame assignment, order button layout and overhead emblem integration remain pending.
+As of 2026-12-22 the order icons, both frames, both emblems and the Alegreya SC Bold font are imported and in use. Editable SVGs live in `SourceArt/UI/Vector/`; the font and its SIL Open Font License are in `SourceArt/UI/Fonts/`. **Still needed: the four portraits**, which are the original white-background crops.
 
 ## Style for every asset
 
@@ -14,13 +12,13 @@ Follow [art direction](art-direction.md) and match the [skirmish concept](images
 | --- | --- | --- | --- |
 | `T_Order_*.png` | `SourceArt/UI/` | `Content/UI/Icons/` | By name, no code change |
 | `T_Portrait_*.png` | `SourceArt/UI/` | `Content/UI/Portraits/` | By name, no code change |
-| `T_Frame_*.png` | `SourceArt/UI/` | `Content/UI/Frames/` | Assigned in the widget editor |
-| `T_Emblem_*.png` | `SourceArt/UI/` | `Content/UI/Emblems/` | Needs a code change (see below) |
-| Font `.ttf` and its licence | `SourceArt/UI/Fonts/` | `Content/UI/Fonts/` | Imported and assigned in the editor |
+| `T_Frame_*.png` | `SourceArt/UI/` | `Content/UI/Frames/` | By the generator for the two below; others in the widget editor |
+| `T_Emblem_*.png` | `SourceArt/UI/` | `Content/UI/Emblems/` | By name for the two below |
+| Font `.ttf` and its licence | `SourceArt/UI/Fonts/` | `Content/UI/Fonts/` | Imported by hand; the generator wraps the face in `F_AlegreyaSC` |
 
 After adding PNGs, close Unreal Editor and run `scripts/ue py scripts/create_hud_assets.py`. It skips assets that already exist: to replace one, delete its `.uasset` first (the four portraits exist already). `.uasset` files are stored with Git LFS.
 
-## Priority 1: order icons
+## Order icons (done)
 
 Five square icons, 256x256, transparent background. One bold symbol each, filling about 80% of the canvas, readable at 72 px. Cream and gold shapes with a dark outline; vary the silhouette, not only the colour.
 
@@ -32,9 +30,7 @@ Five square icons, 256x256, transparent background. One bold symbol each, fillin
 | `T_Order_Follow.png` | Follow (F) | A war banner on a pole with two boot prints or chevrons trailing it. |
 | `T_Order_Move.png` | Move (G) | A planted flag with a downward arrow marking the destination. |
 
-Adjust `WBP_OrderButton` in the widget editor. The key letter is drawn over the middle of the icon: align `KeyText` to the bottom. The icon area is 84x72, which stretches square art: change `ArtSize` and `ButtonSize` so it is square.
-
-## Priority 1: unit portraits
+## Unit portraits (needed)
 
 Four square portraits, 512x512, head and shoulders, three-quarter view facing right, face filling most of the frame, on a transparent or dark background (the current crops are on white, which glares against the dark card). Same lighting and camera for all four. Shown at 84 to 120 px.
 
@@ -45,26 +41,24 @@ Four square portraits, 512x512, head and shoulders, three-quarter view facing ri
 | `T_Portrait_Large.png` | Large Unit, boar rider | Roaring helmeted rider with the war boar's head and tusks in front, hammer raised. Keep both faces readable. | [boar rider](tripo/dwarves/boar-rider.png) |
 | `T_Portrait_Commander.png` | Commander | Winged gold helm with a blue gem, braided orange beard with gold rings, blue and gold pauldrons. | [commander](images/dwarf-commander.png) |
 
-## Priority 2: frames
+## Frames (done)
 
-Drawn as 9-slice boxes, so keep detail in the corners and leave edges and centre plain enough to stretch. In the widget editor set the Border's brush image, Draw As `Box` and a margin, and set its brush colour to white so the art is not tinted.
+The panel is drawn as a 9-slice box, so keep detail in its corners and leave edges and centre plain. The minimap frame is drawn whole, on top of the map.
 
-| File | Size | Description | Assign to |
+| File | Size | Description | Used by |
 | --- | --- | --- | --- |
 | `T_Frame_Panel.png` | 256x256 | Dark panel inside a narrow bevelled bronze border with small corner studs. | `Edge` in `WBP_UnitCard` and `WBP_OrderButton` |
-| `T_Frame_Minimap.png` | 512x512 | Bronze square frame with angular corner caps and a small diamond at the top centre holding an "N" (the one allowed letter). Transparent centre. | `Edge` in `WBP_Minimap` |
+| `T_Frame_Minimap.png` | 512x512 | Bronze square frame with angular corner caps and a small diamond at the top centre holding an "N" (the one allowed letter). Transparent centre. | `FrameImage` in `WBP_Minimap` |
 
-Assign panel art to `Edge`, not `Frame`: the code recolours `Frame` to show the active and commanded groups.
+Panel art sits on `Edge`, not `Frame`: the code recolours `Frame` to show the active and commanded groups.
 
-## Priority 3
+## Font and emblems (done)
 
-| Asset | Description | Notes |
+| Asset | Description | Used by |
 | --- | --- | --- |
-| Serif font | A sturdy, slightly condensed fantasy-book serif with clear digits, like the concept's lettering. Licensed for games. | Set on the text blocks in each `WBP_*`. |
-| `T_Emblem_Dwarves.png`, 128x128 | Two crossed axes in cream on a blue pennant shape. | For banners over friendly groups. |
-| `T_Emblem_Orcs.png`, 128x128 | A cream skull on a red pennant shape. | For banners over enemies. |
-
-Emblems are not shown yet: add an image to `WBP_Overhead` and set it from `USandboxHudWidget::RefreshOverheads`.
+| Alegreya SC Bold | Fantasy-book serif with clear digits. | All widget text, through `Content/UI/Fonts/F_AlegreyaSC`. |
+| `T_Emblem_Dwarves.png`, 128x128 | Two crossed axes in cream on a blue pennant. | Over friendly groups (`Emblem` in `WBP_Overhead`). |
+| `T_Emblem_Orcs.png`, 128x128 | A cream skull on a red pennant. | Over enemy blocks. |
 
 ## Rules for agents
 

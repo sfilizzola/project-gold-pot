@@ -84,8 +84,15 @@ class SKIRMISHSANDBOX_API USandboxOverheadWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
+    // Picks the team emblem: dwarves for your groups, orcs for enemies.
+    void ShowSide(bool bEnemy);
+
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TagText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxBarsWidget> Bars;
+    UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UImage> Emblem;
+
+private:
+    TOptional<bool> bShownEnemy;
 };
 
 struct FSandboxMinimapMarker

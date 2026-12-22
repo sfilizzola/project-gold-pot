@@ -29,7 +29,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | WBP_Overhead | USandboxOverheadWidget | Tag and bars over a group or an enemy block. |
 | WBP_Minimap | USandboxMinimapWidget | Picture of the map plan (+X up) with group and enemy dots. |
 
-Widgets bound with `BindWidget` must keep their names, or the blueprint will not compile. Textures are looked up by name and may be missing: `/Game/UI/Portraits/T_Portrait_{Small,Medium,Large,Commander}` and `/Game/UI/Icons/T_Order_{Idle,Defend,Attack,Follow,Move}`.
+Widgets bound with `BindWidget` must keep their names, or the blueprint will not compile. Textures are looked up by name and may be missing: `/Game/UI/Portraits/T_Portrait_{Small,Medium,Large,Commander}`, `/Game/UI/Icons/T_Order_{Idle,Defend,Attack,Follow,Move}` and `/Game/UI/Emblems/T_Emblem_{Dwarves,Orcs}`. The frames and font are set on the assets by the generator.
 
 `scripts/ue py scripts/create_hud_assets.py` imports the PNGs in SourceArt/UI and generates any missing `WBP_*` through the editor-only module SkirmishSandboxUIGen. It never overwrites an asset. The defense bar is the Defense rating over the highest configured one; it does not affect combat. Enemy bars show within `EnemyBarRangeCm` (60 m) of the camera. Tests: Private/Tests/HudTests.cpp.
 

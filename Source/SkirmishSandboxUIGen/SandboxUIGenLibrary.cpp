@@ -16,6 +16,9 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Engine/Font.h"
+#include "Engine/FontFace.h"
+#include "Engine/Texture2D.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Misc/PackageName.h"
@@ -37,12 +40,46 @@ namespace
         return Widget;
     }
 
+    UTexture2D* Art(const TCHAR* Folder, const TCHAR* Name)
+    {
+        const FString Path = FString::Printf(TEXT("/Game/UI/%s/%s.%s"), Folder, Name, Name);
+        return LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+
+    // The serif font made from the imported face; created once. Null without the face: the engine font stays.
+    UFont* SerifFont(FString& Report)
+    {
+        const TCHAR* Path = TEXT("/Game/UI/Fonts/F_AlegreyaSC.F_AlegreyaSC");
+        if (UFont* Existing = LoadObject<UFont>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) { return Existing; }
+        UFontFace* Face = LoadObject<UFontFace>(nullptr, TEXT("/Game/UI/Fonts/AlegreyaSC-Bold.AlegreyaSC-Bold"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        if (!Face) { return nullptr; }
+        UPackage* Package = CreatePackage(TEXT("/Game/UI/Fonts/F_AlegreyaSC"));
+        UFont* Font = NewObject<UFont>(Package, TEXT("F_AlegreyaSC"), RF_Public | RF_Standalone);
+        Font->FontCacheType = EFontCacheType::Runtime;
+        FTypefaceEntry& Entry = Font->GetMutableInternalCompositeFont().DefaultTypeface.Fonts.AddDefaulted_GetRef();
+        Entry.Name = TEXT("Bold");
+        Entry.Font = FFontData(Face);
+        FAssetRegistryModule::AssetCreated(Font);
+        Package->MarkPackageDirty();
+        FSavePackageArgs Args;
+        Args.TopLevelFlags = RF_Public | RF_Standalone;
+        const FString File = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
+        Report += UPackage::SavePackage(Package, Font, *File, Args) ? TEXT("created F_AlegreyaSC\n") : TEXT("FAILED to save F_AlegreyaSC\n");
+        return Font;
+    }
+
     UTextBlock* Text(UWidgetBlueprint& Blueprint, const TCHAR* Name, const TCHAR* Sample, int32 Size)
     {
         UTextBlock* Block = Make<UTextBlock>(Blueprint, Name);
         Block->SetText(FText::FromString(Sample));
         FSlateFontInfo Font = Block->GetFont();
         Font.Size = Size;
+        FString Unused;
+        if (UFont* Serif = SerifFont(Unused))
+        {
+            Font.FontObject = Serif;
+            Font.TypefaceFontName = TEXT("Bold");
+        }
         Block->SetFont(Font);
         Block->SetColorAndOpacity(FSlateColor(Light));
         Block->SetShadowOffset(FVector2D(1.0, 1.0));
@@ -56,6 +93,23 @@ namespace
         Border->SetBrushColor(Color);
         Border->SetPadding(FMargin(Padding));
         return Border;
+    }
+
+    // The outer panel: the bronze 9-slice frame when imported, else a flat bronze border.
+    UBorder* FramedPanel(UWidgetBlueprint& Blueprint)
+    {
+        UBorder* Edge = Panel(Blueprint, TEXT("Edge"), Bronze, 5.f);
+        if (UTexture2D* Texture = Art(TEXT("Frames"), TEXT("T_Frame_Panel")))
+        {
+            FSlateBrush Brush;
+            Brush.SetResourceObject(Texture);
+            Brush.DrawAs = ESlateBrushDrawType::Box;
+            Brush.Margin = FMargin(40.f / 256.f);   // the corner pieces
+            Brush.ImageSize = FVector2D(96.0, 96.0);
+            Edge->SetBrush(Brush);
+            Edge->SetBrushColor(FLinearColor::White);
+        }
+        return Edge;
     }
 
     USizeBox* Sized(UWidgetBlueprint& Blueprint, const TCHAR* Name, float Width, float Height, UWidget* Child)
@@ -115,6 +169,7 @@ namespace
 FString USandboxUIGenLibrary::BuildHudWidgets()
 {
     FString Report;
+    SerifFont(Report);
     UWidgetBlueprint* Bars = FindOrCreate(TEXT("WBP_UnitBars"), USandboxBarsWidget::StaticClass(), [](UWidgetBlueprint& B)
     {
         UBorder* Back = Panel(B, TEXT("Back"), Dark, 2.f);
@@ -130,59 +185,68 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
     // Both cards are WBP_UnitCard: the roster creates it, the active one is a scaled instance in WBP_Hud.
     UWidgetBlueprint* Card = FindOrCreate(TEXT("WBP_UnitCard"), USandboxCardWidget::StaticClass(), [BarsClass](UWidgetBlueprint& B)
     {
-        UBorder* Edge = Panel(B, TEXT("Edge"), Bronze, 2.f);
-        B.WidgetTree->RootWidget = Sized(B, TEXT("CardSize"), 250.f, 96.f, Edge);
+        UBorder* Edge = FramedPanel(B);
+        B.WidgetTree->RootWidget = Sized(B, TEXT("CardSize"), 260.f, 100.f, Edge);
         UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 4.f);
         Edge->AddChild(Frame);
         UHorizontalBox* Row = Make<UHorizontalBox>(B, TEXT("Row"));
         Frame->AddChild(Row);
         UImage* Portrait = Make<UImage>(B, TEXT("Portrait"));
-        Row->AddChildToHorizontalBox(Sized(B, TEXT("PortraitSize"), 84.f, 84.f, Portrait))->SetVerticalAlignment(VAlign_Center);
+        Row->AddChildToHorizontalBox(Sized(B, TEXT("PortraitSize"), 80.f, 80.f, Portrait))->SetVerticalAlignment(VAlign_Center);
         UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
         UHorizontalBoxSlot* ColumnSlot = Row->AddChildToHorizontalBox(Column);
         ColumnSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
         ColumnSlot->SetPadding(FMargin(8.f, 0.f, 2.f, 0.f));
         ColumnSlot->SetVerticalAlignment(VAlign_Center);
-        Column->AddChildToVerticalBox(Text(B, TEXT("NumberText"), TEXT("1"), 18));
-        Column->AddChildToVerticalBox(Text(B, TEXT("LabelText"), TEXT("IDLE x4"), 11));
+        UHorizontalBox* Title = Make<UHorizontalBox>(B, TEXT("Title"));
+        Column->AddChildToVerticalBox(Title);
+        Title->AddChildToHorizontalBox(Text(B, TEXT("NumberText"), TEXT("1"), 17))->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+        Title->AddChildToHorizontalBox(Text(B, TEXT("LabelText"), TEXT("IDLE x4"), 13))->SetVerticalAlignment(VAlign_Center);
         Column->AddChildToVerticalBox(Make<USandboxBarsWidget>(B, TEXT("Bars"), BarsClass));
-        Column->AddChildToVerticalBox(Text(B, TEXT("HealthText"), TEXT("48 / 48"), 10));
+        Column->AddChildToVerticalBox(Text(B, TEXT("HealthText"), TEXT("48 / 48"), 11));
     }, Report);
 
     UWidgetBlueprint* Order = FindOrCreate(TEXT("WBP_OrderButton"), USandboxOrderWidget::StaticClass(), [](UWidgetBlueprint& B)
     {
-        UBorder* Edge = Panel(B, TEXT("Edge"), Bronze, 2.f);
-        B.WidgetTree->RootWidget = Sized(B, TEXT("ButtonSize"), 96.f, 108.f, Edge);
+        UBorder* Edge = FramedPanel(B);
+        B.WidgetTree->RootWidget = Sized(B, TEXT("ButtonSize"), 98.f, 158.f, Edge);
         UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 4.f);
         Edge->AddChild(Frame);
         UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
         Frame->AddChild(Box);
-        UOverlay* Art = Make<UOverlay>(B, TEXT("Art"));
-        Box->AddChildToVerticalBox(Sized(B, TEXT("ArtSize"), 0.f, 72.f, Art));
-        UOverlaySlot* IconSlot = Art->AddChildToOverlay(Make<UImage>(B, TEXT("Icon")));
-        IconSlot->SetHorizontalAlignment(HAlign_Fill);
-        IconSlot->SetVerticalAlignment(VAlign_Fill);
-        UOverlaySlot* KeySlot = Art->AddChildToOverlay(Text(B, TEXT("KeyText"), TEXT("Z"), 26));
-        KeySlot->SetHorizontalAlignment(HAlign_Center);
-        KeySlot->SetVerticalAlignment(VAlign_Center);
-        Box->AddChildToVerticalBox(Text(B, TEXT("NameText"), TEXT("Idle"), 12))->SetHorizontalAlignment(HAlign_Center);
+        UImage* Icon = Make<UImage>(B, TEXT("Icon"));
+        Box->AddChildToVerticalBox(Sized(B, TEXT("IconSize"), 80.f, 80.f, Icon))->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Text(B, TEXT("KeyText"), TEXT("Z"), 16))->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Text(B, TEXT("NameText"), TEXT("Idle"), 14))->SetHorizontalAlignment(HAlign_Center);
     }, Report);
 
     UWidgetBlueprint* Overhead = FindOrCreate(TEXT("WBP_Overhead"), USandboxOverheadWidget::StaticClass(), [BarsClass](UWidgetBlueprint& B)
     {
         UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
         B.WidgetTree->RootWidget = Box;
-        Box->AddChildToVerticalBox(Text(B, TEXT("TagText"), TEXT("2 ATTACK"), 11))->SetHorizontalAlignment(HAlign_Center);
+        UImage* Emblem = Make<UImage>(B, TEXT("Emblem"));
+        Box->AddChildToVerticalBox(Sized(B, TEXT("EmblemSize"), 36.f, 36.f, Emblem))->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Text(B, TEXT("TagText"), TEXT("2 ATTACK"), 13))->SetHorizontalAlignment(HAlign_Center);
         Box->AddChildToVerticalBox(Sized(B, TEXT("BarsSize"), 110.f, 0.f, Make<USandboxBarsWidget>(B, TEXT("Bars"), BarsClass)));
     }, Report);
 
     UWidgetBlueprint* Minimap = FindOrCreate(TEXT("WBP_Minimap"), USandboxMinimapWidget::StaticClass(), [](UWidgetBlueprint& B)
     {
-        UBorder* Edge = Panel(B, TEXT("Edge"), Bronze, 4.f);
-        B.WidgetTree->RootWidget = Sized(B, TEXT("MapSize"), 300.f, 300.f, Edge);
+        UOverlay* Stack = Make<UOverlay>(B, TEXT("Stack"));
+        B.WidgetTree->RootWidget = Sized(B, TEXT("MapSize"), 300.f, 300.f, Stack);
         UImage* Image = Make<UImage>(B, TEXT("MapImage"));
-        Image->SetColorAndOpacity(FLinearColor::White);
-        Edge->AddChild(Image);
+        UOverlaySlot* MapSlot = Stack->AddChildToOverlay(Image);
+        MapSlot->SetPadding(FMargin(6.f));   // inside the frame's bronze edge
+        MapSlot->SetHorizontalAlignment(HAlign_Fill);
+        MapSlot->SetVerticalAlignment(VAlign_Fill);
+        if (UTexture2D* Texture = Art(TEXT("Frames"), TEXT("T_Frame_Minimap")))
+        {
+            UImage* Over = Make<UImage>(B, TEXT("FrameImage"));
+            Over->SetBrushFromTexture(Texture);
+            UOverlaySlot* OverSlot = Stack->AddChildToOverlay(Over);
+            OverSlot->SetHorizontalAlignment(HAlign_Fill);
+            OverSlot->SetVerticalAlignment(VAlign_Fill);
+        }
     }, Report);
     if (!Card || !Order || !Overhead || !Minimap) { return Report; }
 
