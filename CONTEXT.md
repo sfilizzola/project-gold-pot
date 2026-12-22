@@ -32,6 +32,9 @@ _Avoid_: Command group, selected groups
 What a **Group** does when it has no **Order**. It lasts until the player sets another one.
 _Avoid_: Mode
 
+**Follow**:
+The **Stance** of trailing a leader: either whichever **Group** is the **Controlled group**, or one named **Group**.
+
 **Order**:
 A one-off job given to **Recipients**, such as moving to a place or attacking one enemy. It overrides the **Stance**, which resumes when the job ends.
 _Avoid_: Command
