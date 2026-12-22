@@ -68,3 +68,18 @@ Use one model per infantry type for the concept formations. Vary hair and hood p
 | Medium · Woodland swordsman | [PNG](tripo/elves/woodland-swordsman.png) | [Text](tripo/elves/woodland-swordsman.txt) |
 | Large · Ent | [PNG](tripo/elves/ent.png) | [Text](tripo/elves/ent.txt) |
 | Commander · High Archer | [PNG](tripo/elves/commander.png) | [Text](tripo/elves/commander.txt) |
+
+### Humans
+
+A gold sun on violet cloth connects the crossbowman’s clasp, the swordsman’s shield and the warhorse’s caparison. The knight carries an upright lance. The bareheaded paladin grips a long warhammer with both hands.
+
+![Four crossbowmen, three swordsmen with shields, a knight on a warhorse and a paladin commander.](images/humans.png)
+
+Use one model per infantry type for the groups of four and three. The mounted reference includes both knight and horse.
+
+| Unit | Reference | Tripo prompt |
+| --- | --- | --- |
+| Small · Crossbowman | [PNG](tripo/humans/crossbowman.png) | [Text](tripo/humans/crossbowman.txt) |
+| Medium · Swordsman | [PNG](tripo/humans/swordsman.png) | [Text](tripo/humans/swordsman.txt) |
+| Large · Mounted knight | [PNG](tripo/humans/knight.png) | [Text](tripo/humans/knight.txt) |
+| Commander · Paladin | [PNG](tripo/humans/paladin.png) | [Text](tripo/humans/paladin.txt) |
