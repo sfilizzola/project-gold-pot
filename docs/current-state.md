@@ -12,6 +12,14 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 The [design](controls-and-camera.md) and [five-phase implementation plan](controls-and-camera-plan.md) are ready for handoff. Start with action camera framing and switching. This documentation change leaves the [existing controls](game-design.md#controls-implemented) and verification results unchanged. No new gameplay or playtest results are claimed.
 
+## Placement and facing, phase 4 (2026-12-22)
+
+Line-abreast placement with a live preview, right drag to set facing, and arrival that turns the formation.
+
+Checked: `scripts/ue build` and `scripts/ue test` pass. Seven groups plan in under 1 ms on a generated map. In a real window with injected input: the hover preview marked a group moved off the arch, a right drag previewed facing 90° and both groups arrived facing it within 50 cm of their spots, Esc dropped a drag without touching orders, and in action view turning the view during a hold set the facing.
+
+Not observed: a person playing it; the red rejected state on screen; water on screen; a casualty during a drag in a real window.
+
 ## Recipients and contextual orders, phase 3 (2026-12-22)
 
 Selecting with Shift+1-8, R, tactical click and box; Esc; right click to move, attack or follow a named group; G unchanged. Rings, tags, follow lines and a prompt beside the crosshair or cursor.

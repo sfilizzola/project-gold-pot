@@ -189,3 +189,13 @@ The owner asked for the in-match HUD to be built with Unreal's widget editor, fo
 - The left button selects only in tactical view; in action view it is left free.
 
 Sandbox visibility gaps: every enemy block, its health bar and its minimap dot are still shown whether or not anyone can see it. Competitive visibility belongs to the match prototype milestone.
+
+## Placement and facing, phase 4 (2026-12-22)
+
+- One function plans the preview and the order; the order is planned again at release, never from the cached preview.
+- A facing lasts after arrival until a new order, stance or possession; settled members turn with their anchor.
+- Stationary non-recipient groups take room. The controlled group and groups on the move do not.
+- Playtest values: 1 m between footprints, 20 m line width, 3 m adjustment, 1 m of drag before it counts as facing.
+- Arrival tolerance is that of movement: an anchor stops within 50 cm of its spot.
+- G keeps the centre-screen shortcut and has no preview.
+- The flat test arena has no path data: only its edge, units and enemy blocks are checked there.

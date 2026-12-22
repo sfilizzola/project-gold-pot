@@ -1,6 +1,6 @@
 # Controls and camera implementation plan
 
-**Status — phases 1 to 3 implemented (2026-12-22).** The owner played phase 1 and asked for phase 2, then asked for development to continue without stopping, past the planned stop after phase 3. Phases 4 and 5 are planned. Results are in [current state](current-state.md#recipients-and-contextual-orders-phase-3-2026-12-22).
+**Status — phases 1 to 4 implemented (2026-12-22).** The owner played phase 1 and asked for phase 2, then asked for development to continue without stopping, past the planned stop after phase 3. Phase 5 is planned. Results are in [current state](current-state.md#recipients-and-contextual-orders-phase-3-2026-12-22).
 
 ## Agent handoff
 
@@ -79,12 +79,15 @@ Read against the source on 2026-12-22. Each item is handled by the phase named.
 
 ## 4. Formation placement and facing
 
-- [ ] Extract a shared placement calculation from `OrderMoveTo`, SkirmishFormation.cpp and existing generated-map path queries. Return group destinations, member positions, facing, route and validity. Account for the possessed anchor's offset from formation center.
-- [ ] Use the same result for preview and execution. Arrange recipients in a line abreast in their current left-to-right order, wrapping to a second row when too wide; without a drag, face the direction of travel. Adjust a blocked footprint by at most about 3 m, and if any recipient still cannot fit, move nobody. Keep groups apart, project onto terrain and respect clearance, water, obstacles and map bounds. Rotate formation offsets consistently when arriving.
-- [ ] Add press, drag, release and cancel handling in both views. Draw footprints, direction, path and accessible validity cues. Recheck on release. Reject an invalid batch without changing earlier orders.
-- [ ] Reuse preview results when inputs are unchanged. Measure frame cost with seven selected groups. Recompute when the map or membership changes.
+- [x] Extract a shared placement calculation from `OrderMoveTo`, SkirmishFormation.cpp and existing generated-map path queries. Return group destinations, member positions, facing, route and validity. Account for the possessed anchor's offset from formation center.
+- [x] Use the same result for preview and execution. Arrange recipients in a line abreast in their current left-to-right order, wrapping to a second row when too wide; without a drag, face the direction of travel. Adjust a blocked footprint by at most about 3 m, and if any recipient still cannot fit, move nobody. Keep groups apart, project onto terrain and respect clearance, water, obstacles and map bounds. Rotate formation offsets consistently when arriving.
+- [x] Add press, drag, release and cancel handling in both views. Draw footprints, direction, path and accessible validity cues. Recheck on release. Reject an invalid batch without changing earlier orders.
+- [x] Reuse preview results when inputs are unchanged. Measure frame cost with seven selected groups. Recompute when the map or membership changes.
 
 **Pass when** a square and triangle fit beside each other at the displayed facing, actual arrival matches the preview within the movement system's arrival tolerance and an invalid drag moves nobody. Test a choke point, slope, water, map edge, casualty during drag and blocked path in Tests/MapPlayTests.cpp. Check arrival before resumed AI moves again.
+
+- [x] Automated tests and a real-window run with injected input events. Choke, wall, water, edge and blocked path are pure placement tests in Tests/PlacementTests.cpp; arrival on terrain is in Tests/MoveOrderTests.cpp.
+- [ ] Owner playtest: preview, drag to face, arrival, rejection.
 
 ## 5. Gamepad
 

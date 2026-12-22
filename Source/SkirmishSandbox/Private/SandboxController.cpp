@@ -67,6 +67,7 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ASandboxController::SelectPressed);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ASandboxController::SelectReleased);
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &ASandboxController::ContextPressed);
+    InputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &ASandboxController::ContextReleased);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ASandboxController::SelectAllForCommand);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASandboxController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASandboxController::BuilderStartPressed);
@@ -101,6 +102,7 @@ bool ASandboxController::InputKey(const FInputKeyEventArgs& Params)
     }
     // Where a button went down or up: by the time the binding runs, the cursor may have moved on.
     if (Params.Key == EKeys::LeftMouseButton) { GetMousePosition(Params.Event == IE_Released ? LeftReleasedAt.X : LeftPressedAt.X, Params.Event == IE_Released ? LeftReleasedAt.Y : LeftPressedAt.Y); }
+    if (Params.Key == EKeys::RightMouseButton && Params.Event == IE_Pressed) { GetMousePosition(RightPressedAt.X, RightPressedAt.Y); }
     // Read by the viewport right after this call, when it captures the mouse for the press.
     if (bTactical && Params.Key.IsMouseButton() && Params.Event == IE_Pressed)
     {
@@ -124,6 +126,8 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     FollowLeaders.Init(INDEX_NONE, GroupIds.Num());
     CommandMask = 0;
     bSelecting = false;
+    bOrdering = false;
+    bHasPreview = false;
     for (const ASandboxDummy* Dummy : Squad)
     {
         if (IsValid(Dummy)) { GroupMaxHitPoints[GroupIndexOf(Dummy)] += Dummy->GetStats().HitPoints; }
@@ -191,6 +195,7 @@ void ASandboxController::SelectGroup(int32 Group)
     if (Slot == INDEX_NONE || Slot == ActiveSlot) { return; }
     CommandMask = 0;   // only switching control starts a fresh selection
     bSelecting = false;
+    bOrdering = false;
     PossessSlot(Slot);
 }
 
@@ -212,6 +217,7 @@ void ASandboxController::PossessSlot(int32 Slot)
     {
         Member->ClearMoveOrder();
         Member->SetPriorityTarget(nullptr);
+        Member->ClearFacing();
     }
     UpdateFollow();
     RefreshPostures();
@@ -229,6 +235,7 @@ void ASandboxController::PlayerTick(float DeltaTime)
     // Keep formations and group speed caps current (members can be lost at any time).
     if (!bInBuilder && Squad.Num() > 0) { UpdateFollow(); }
     UpdateGroupCamera(DeltaTime);
+    UpdateOrderPreview();
     // No cursor during a drag, however the mouse came to be captured.
     if (!bInBuilder) { CurrentMouseCursor = bMiddleDown && bMiddleDragged ? EMouseCursor::None : EMouseCursor::Default; }
 }
@@ -397,6 +404,7 @@ void ASandboxController::EnterTacticalView()
     bRecentering = false;
     bMiddleDown = false;
     bSelecting = false;
+    bOrdering = false;
     SetCursorMode(true);
 }
 
@@ -407,6 +415,7 @@ void ASandboxController::ExitTacticalView()
     bRecentering = false;
     bMiddleDown = false;   // a drag in progress is discarded
     bSelecting = false;
+    bOrdering = false;
     SetCursorMode(false);
 }
 
@@ -470,6 +479,7 @@ void ASandboxController::FlushPressedKeys()
 {
     bMiddleDown = false;   // before the simulated releases arrive
     bSelecting = false;
+    bOrdering = false;
     Super::FlushPressedKeys();
 }
 
@@ -758,46 +768,6 @@ void ASandboxController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(Ge
 void ASandboxController::StartCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
 
-int32 ASandboxController::OrderMoveTo(const FVector& Goal)
-{
-    // Orders go to a group's anchor; its members follow it in formation.
-    TArray<ASandboxDummy*> Targets;
-    int32 Largest = 1;
-    for (int32 Group = 0; Group < GroupIds.Num(); ++Group)
-    {
-        ASandboxDummy* Anchor = GetGroupAnchor(Group);
-        if (!Anchor || Group == GetActiveGroup() || !IsInCommandGroup(Group)) { continue; }
-        Targets.Add(Anchor);
-        Largest = FMath::Max(Largest, GetGroupMembers(Group).Num());
-    }
-    // One group goes to the point itself; more spread evenly on a ring around it, wider for bigger groups.
-    const float Radius = 120.f + 100.f * (Largest - 1);
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    TArray<FVector> Taken;   // X, Y and the radius standing there
-    for (int32 Index = 0; Index < Targets.Num(); ++Index)
-    {
-        FVector Spot = Goal;
-        if (Targets.Num() > 1)
-        {
-            const float Angle = 2.f * PI * Index / Targets.Num();
-            Spot += FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * Radius;
-        }
-        if (Map)
-        {
-            // Nobody is sent onto a blocker or off the map, and no two to the same place.
-            const float Radius2D = Targets[Index]->GetCapsuleComponent()->GetScaledCapsuleRadius();
-            TArray<FVector> Keep;
-            for (const FVector& Other : Taken) { Keep.Emplace(Other.X, Other.Y, Other.Z + Radius2D + 20.f); }
-            const FVector2D Open = Map->GetPathfinder().OpenSpot(FVector2D(Spot.X, Spot.Y), Targets[Index]->PathClearance(), Keep);
-            Spot.X = Open.X;
-            Spot.Y = Open.Y;
-            Taken.Emplace(Open.X, Open.Y, Radius2D);
-        }
-        Targets[Index]->SetMoveOrder(Spot);
-    }
-    return Targets.Num();
-}
-
 bool ASandboxController::OrderMoveToAim()
 {
     FVector Eye;
@@ -826,6 +796,8 @@ void ASandboxController::EnterTeamBuilder()
     Squad.Reset();
     GroupIds.Reset();
     FollowLeaders.Reset();
+    bOrdering = false;
+    bHasPreview = false;
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
     CommandMask = 0;

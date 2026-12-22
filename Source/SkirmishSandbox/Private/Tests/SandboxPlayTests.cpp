@@ -290,7 +290,8 @@ bool FSandboxMoveOrderTest::RunTest(const FString&)
         if (Dummy == Active) { continue; }
         const float Left = FVector2D::Distance(XY(Dummy->GetActorLocation()), XY(Goal));
         TestFalse(FString::Printf(TEXT("slot %d finished its order"), Dummy->GetSlot()), Dummy->HasMoveOrder());
-        TestTrue(FString::Printf(TEXT("slot %d is within 200 cm of the goal (%.0f)"), Dummy->GetSlot(), Left), Left < 200.f);
+        // Three lone bodies stand abreast, about 185 cm apart.
+        TestTrue(FString::Printf(TEXT("slot %d is within 260 cm of the goal (%.0f)"), Dummy->GetSlot(), Left), Left < 260.f);
         TestTrue(FString::Printf(TEXT("slot %d crouches again after arriving (Defend)"), Dummy->GetSlot()), Dummy->bIsCrouched);
     }
     TestTrue(TEXT("the controlled dummy did not move"), FVector::Dist2D(ActiveStart, Active->GetActorLocation()) < 1.f);

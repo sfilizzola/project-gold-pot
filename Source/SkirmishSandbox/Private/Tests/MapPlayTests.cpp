@@ -623,7 +623,11 @@ bool FMapOrderBlockedTest::RunTest(const FString&)
     if (!TestTrue(TEXT("the map has a lone boulder and an open wall"), Boulder && Wall)) { return false; }
     Sandbox.Controller->SelectAllForCommand();
 
-    const FVector2D Goals[] = { Boulder->Position, Wall->Position, FVector2D(10800, Boulder->Position.Y) };
+    // Far off the map is beyond any adjustment.
+    TestEqual(TEXT("an unreachable goal is refused"), Sandbox.Controller->OrderMoveTo(Map->GroundPoint(FVector2D(10800, Boulder->Position.Y))), 0);
+    for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("and nobody moves"), Dummy->HasMoveOrder()); }
+
+    const FVector2D Goals[] = { Boulder->Position, Wall->Position, FVector2D(10050, Boulder->Position.Y) };
     for (const FVector2D& Goal : Goals)
     {
         // Start both groups a short walk away, so each case takes seconds.

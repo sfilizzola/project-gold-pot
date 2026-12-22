@@ -43,4 +43,6 @@ private:
     void DrawOrderMarks(const class ASandboxController& Controller);
     // What a right click would do, any refusal, and the box being dragged.
     void DrawOrderPrompt(const class ASandboxController& Controller);
+    // Where the recipients would stand: outlines, facing and route, with a mark that does not rely on colour.
+    void DrawPlacement(const class ASandboxController& Controller);
 };

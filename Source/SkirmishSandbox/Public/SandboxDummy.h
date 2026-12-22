@@ -67,7 +67,11 @@ public:
     // Crouches a Defend dummy and stands the rest up. Does nothing while the player controls this dummy.
     void RefreshPosture();
     // A move order beats the stance until the dummy arrives (or the order is cleared). Goal is a world location; Z is ignored.
-    void SetMoveOrder(const FVector& Goal);
+    // ArrivalYaw is the way to face on arrival; the formation turns with it.
+    void SetMoveOrder(const FVector& Goal, TOptional<float> ArrivalYaw = TOptional<float>());
+    // The facing of an order that has arrived, held until something else moves the unit.
+    TOptional<float> GetFacingYaw() const { return FacingYaw; }
+    void ClearFacing() { FacingYaw.Reset(); OrderYaw.Reset(); }
     void ClearMoveOrder();
     bool HasMoveOrder() const { return bHasMoveOrder; }
     const FVector& GetMoveGoal() const { return MoveGoal; }
@@ -160,6 +164,9 @@ private:
     float AttackCooldown = 0.f;
     EDummyStance Stance = EDummyStance::Idle;
     bool bHasMoveOrder = false;
+    TOptional<float> OrderYaw;    // wanted on arrival
+    TOptional<float> FacingYaw;   // arrived
+    void TurnToFacing(float DeltaSeconds);
     TWeakObjectPtr<ASandboxEnemy> PriorityTarget;
     bool bHasPriority = false;
     bool IsFormationMember() const;

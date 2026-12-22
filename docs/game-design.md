@@ -30,7 +30,7 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | R | Select all other living groups |
 | Esc | Drop a drag in progress, else clear the recipients |
 | Left click / drag (tactical view) | Select a friendly group / box-select. Shift toggles a click and adds a box. Empty ground clears |
-| Right click | Order the recipients by what is under the crosshair (action view) or cursor (tactical): ground moves, a visible enemy is attacked, a friendly group is followed |
+| Right click | Order the recipients by what is under the crosshair (action view) or cursor (tactical): ground moves, a visible enemy is attacked, a friendly group is followed. Holding and dragging on ground sets the facing; release gives the order |
 | B | Back to the team builder |
 | G | Send the recipients to the point under the crosshair |
 
@@ -39,6 +39,8 @@ Recipients stay selected after an order and across views; only switching control
 You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
 Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X move order, Y toggle follow, LB / RB previous / next group (a carousel that wraps), D-pad Up / Left / Down attack / defend / idle stance, Menu (Start) starts the match from the builder and returns to the builder from a match. Shift-selecting groups for a command has no gamepad binding yet.
+
+Ordered groups stand in a line abreast in their left-to-right order, a second row behind when the line passes 20 m. Without a drag each faces the way it walks. A preview shows every member's spot, the facing and the route: green solid `OK`, amber dashed `!` (moved up to 3 m, or slow ground), red crossed `X`. If any group cannot fit, nobody moves and earlier orders stay.
 
 ## Battlefield
 

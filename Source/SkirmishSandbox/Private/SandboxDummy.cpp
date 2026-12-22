@@ -167,7 +167,11 @@ void ASandboxDummy::Tick(float DeltaSeconds)
                 }
             }
         }
-        else { ClearMoveOrder(); }
+        else
+        {
+            FacingYaw = OrderYaw;
+            ClearMoveOrder();
+        }
     }
     // A priority attack also takes an anchor away from the group it follows; members keep their formation spot.
     else if ((bHasPriority || Stance == EDummyStance::Attack) && !IsPlayerControlled()
@@ -205,6 +209,7 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     }
     // The walk cycle is one stride per second for a Medium at 450 cm/s. A bigger body takes longer strides,
     // so the same speed needs fewer of them.
+    TurnToFacing(DeltaSeconds);
     if (bWalking && CurrentAnim == WalkAnim) { Body->SetPlayRate(FMath::Clamp(Speed / (450.f * BodyScale), 0.3f, 3.f)); }
 }
 
@@ -764,6 +769,7 @@ const TCHAR* ASandboxDummy::StanceName(EDummyStance InStance)
 void ASandboxDummy::SetStance(EDummyStance NewStance)
 {
     Stance = NewStance;
+    ClearFacing();
     bHasPriority = false;
     PriorityTarget = nullptr;
     AttackTarget = nullptr;
@@ -780,9 +786,11 @@ void ASandboxDummy::RefreshPosture()
     if (Stance == EDummyStance::Defend) { Crouch(); } else { UnCrouch(); }
 }
 
-void ASandboxDummy::SetMoveOrder(const FVector& Goal)
+void ASandboxDummy::SetMoveOrder(const FVector& Goal, TOptional<float> ArrivalYaw)
 {
     bHasMoveOrder = true;
+    OrderYaw = ArrivalYaw;
+    FacingYaw.Reset();
     bHasPriority = false;
     PriorityTarget = nullptr;
     AttackTarget = nullptr;
@@ -805,6 +813,7 @@ void ASandboxDummy::SetPriorityTarget(ASandboxEnemy* Target)
     if (!Target && !bHasPriority) { return; }
     if (Target) { ClearMoveOrder(); }
     PriorityTarget = Target;
+    if (Target) { ClearFacing(); }
     bHasPriority = Target != nullptr;
     AttackTarget = nullptr;
     ResetApproach();
@@ -819,3 +828,14 @@ ASandboxEnemy* ASandboxDummy::GetPriorityTarget() const
 }
 
 bool ASandboxDummy::IsFormationMember() const { return FollowTarget && FollowTarget->GetGroupId() == GetGroupId(); }
+
+// Standing where an order put it: the anchor turns to the ordered way, and members settled beside it turn with it.
+void ASandboxDummy::TurnToFacing(float DeltaSeconds)
+{
+    if (bHasMoveOrder || GetVelocity().Size2D() > 10.f) { return; }
+    TOptional<float> Wanted = FacingYaw;
+    if (IsFormationMember()) { Wanted = FollowTarget->GetFacingYaw(); }
+    if (!Wanted.IsSet()) { return; }
+    const FRotator Now = GetActorRotation();
+    SetActorRotation(FRotator(Now.Pitch, FMath::FixedTurn(Now.Yaw, Wanted.GetValue(), 540.f * DeltaSeconds), Now.Roll));
+}

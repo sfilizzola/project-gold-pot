@@ -1,6 +1,7 @@
 // Who orders reach, and what a click on the world means. The rest of the controller is in SandboxController.cpp.
 #include "SandboxController.h"
 #include "GeneratedMap.h"
+#include "MapPath.h"
 #include "SandboxDummy.h"
 #include "SandboxEnemy.h"
 #include "Components/CapsuleComponent.h"
@@ -15,6 +16,7 @@ namespace
     // A press that moves less than this is a click, not a box.
     constexpr double ClickSlackPixels = 8.0;
     constexpr double NoticeSeconds = 2.5;
+    constexpr double FacingDragCm = 100.0;
     const TCHAR* const SelectHint = TEXT("Select groups first: Shift+1-8 or R");
 
     FString Numbers(const TArray<int32>& Groups)
@@ -75,9 +77,10 @@ TArray<int32> ASandboxController::GroupsInBox(const FBox2D& Box, TFunctionRef<bo
 void ASandboxController::CancelPressed()
 {
     if (bInBuilder) { return; }
-    if (bSelecting || bMiddleDown)
+    if (bSelecting || bMiddleDown || bOrdering)
     {
         bSelecting = false;
+        bOrdering = false;
         bMiddleDown = false;
         return;
     }
@@ -313,8 +316,181 @@ void ASandboxController::SelectReleased()
     ClickRecipient(Aim.Kind == ESandboxAim::Friendly ? Aim.Group : INDEX_NONE, bShift);
 }
 
+
+void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPlacementWorld& OutWorld) const
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (Map)
+    {
+        OutWorld.Paths = &Map->GetPathfinder();
+        OutWorld.Plan = &Map->GetPlan();
+    }
+    else
+    {
+        // The map's paths know the enemy blocks; the flat arena has none.
+        for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It)
+        {
+            const FVector At = It->GetActorLocation();
+            OutWorld.Occupied.Emplace(At.X, At.Y, ASandboxEnemy::BlockSizeCm * 0.71f);
+        }
+    }
+    const TArray<int32> Recipients = GetRecipients();
+    for (int32 Group = 0; Group < GroupIds.Num(); ++Group)
+    {
+        const TArray<ASandboxDummy*> Members = GetGroupMembers(Group);
+        if (Members.Num() == 0) { continue; }
+        const ASandboxDummy* Anchor = Members[0];
+        if (Recipients.Contains(Group))
+        {
+            FPlacementGroup& Out = OutGroups.AddDefaulted_GetRef();
+            Out.Group = Group;
+            Out.Members = Members.Num();
+            Out.BodyScale = Anchor->GetBodyScale();
+            Out.RadiusCm = Anchor->GetCapsuleComponent()->GetScaledCapsuleRadius();
+            Out.Anchor = FVector2D(Anchor->GetActorLocation());
+        }
+        // Groups that stay where they are take room; the controlled group and groups on the move do not.
+        else if (Group != GetActiveGroup() && !Anchor->HasMoveOrder())
+        {
+            for (const ASandboxDummy* Member : Members)
+            {
+                const FVector At = Member->GetActorLocation();
+                OutWorld.Occupied.Emplace(At.X, At.Y, Member->GetCapsuleComponent()->GetScaledCapsuleRadius());
+            }
+        }
+    }
+}
+
+FPlacement ASandboxController::PlanOrder(const FVector& Destination, TOptional<float> Yaw) const
+{
+    TArray<FPlacementGroup> Groups;
+    FPlacementWorld World;
+    GatherPlacement(Groups, World);
+    return PlanPlacement(Groups, FVector2D(Destination), Yaw, World);
+}
+
+const FPlacement& ASandboxController::PreviewPlacement(const FVector& Destination, TOptional<float> Yaw)
+{
+    TArray<FPlacementGroup> Groups;
+    FPlacementWorld World;
+    GatherPlacement(Groups, World);
+    // Rounded, so that a pointer at rest or a body shuffling in place does not plan again.
+    const auto Mix = [](uint32& Key, double Value, double Step) { Key = HashCombineFast(Key, GetTypeHash(FMath::RoundToInt32(Value / Step))); };
+    uint32 Key = World.Paths ? World.Paths->GetSerial() : 0;
+    Mix(Key, Destination.X, 20.0);
+    Mix(Key, Destination.Y, 20.0);
+    Mix(Key, Yaw.IsSet() ? Yaw.GetValue() : 1000.0, 3.0);
+    for (const FPlacementGroup& Group : Groups)
+    {
+        Mix(Key, Group.Group * 100 + Group.Members, 1.0);
+        Mix(Key, Group.Anchor.X, 100.0);
+        Mix(Key, Group.Anchor.Y, 100.0);
+    }
+    for (const FVector& Other : World.Occupied)
+    {
+        Mix(Key, Other.X, 100.0);
+        Mix(Key, Other.Y, 100.0);
+    }
+    if (!bHasPreview || Key != PreviewKey)
+    {
+        Preview = PlanPlacement(Groups, FVector2D(Destination), Yaw, World);
+        PreviewKey = Key;
+        bHasPreview = true;
+        ++PlacementPlans;
+    }
+    return Preview;
+}
+
+int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw)
+{
+    // Orders go to a group's anchor; its members follow it in formation. Planned afresh: the preview may be stale.
+    const FPlacement Planned = PlanOrder(Goal, Yaw);
+    if (!Planned.bValid)
+    {
+        if (!Planned.Reason.IsEmpty()) { Notify(*Planned.Reason); }
+        return 0;
+    }
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    for (const FPlacedGroup& Group : Planned.Groups)
+    {
+        const FVector At = Map ? Map->GroundPoint(Group.Anchor) : FVector(Group.Anchor, Goal.Z);
+        for (ASandboxDummy* Member : GetGroupMembers(Group.Group))
+        {
+            Member->ClearFacing();
+            Member->SetPriorityTarget(nullptr);
+        }
+        GetGroupAnchor(Group.Group)->SetMoveOrder(At, Group.Yaw);
+    }
+    return Planned.Groups.Num();
+}
+
+void ASandboxController::BeginOrder(const FSandboxAim& Aim)
+{
+    if (bInBuilder || Aim.Kind == ESandboxAim::None) { return; }
+    bOrdering = true;
+    PressAim = Aim;
+    DragYaw.Reset();
+}
+
+void ASandboxController::DragOrder(const FVector& Pointer)
+{
+    if (!IsPlacing()) { return; }
+    const FVector2D Way = FVector2D(Pointer - PressAim.Point);
+    // Short of this it was a click, which leaves the facing to the direction of travel.
+    if (Way.Size() < FacingDragCm) { DragYaw.Reset(); }
+    else { DragYaw = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X))); }
+}
+
+bool ASandboxController::EndOrder()
+{
+    if (!bOrdering) { return false; }
+    bOrdering = false;
+    if (PressAim.Kind != ESandboxAim::Ground) { return OrderContext(PressAim); }
+    if (GetRecipients().Num() == 0)
+    {
+        Notify(SelectHint);
+        return false;
+    }
+    return OrderMoveTo(PressAim.Point, DragYaw) > 0;
+}
+
+void ASandboxController::UpdateOrderPreview()
+{
+    if (bInBuilder || GetRecipients().Num() == 0)
+    {
+        bHasPreview = false;
+        return;
+    }
+    FVector Start, Direction;
+    // Without a player there is no pointer to follow.
+    const bool bRay = GetLocalPlayer() && GetAimRay(Start, Direction);
+    if (IsPlacing())
+    {
+        // The pointer on the level of the destination, whatever stands in the way.
+        if (bRay && FMath::Abs(Direction.Z) > KINDA_SMALL_NUMBER)
+        {
+            const double Along = (PressAim.Point.Z - Start.Z) / Direction.Z;
+            if (Along > 0.0) { DragOrder(Start + Direction * Along); }
+        }
+        PreviewPlacement(PressAim.Point, DragYaw);
+        return;
+    }
+    const FSandboxAim Aim = bRay && !bSelecting ? ResolveAim(Start, Direction) : FSandboxAim();
+    if (Aim.Kind == ESandboxAim::Ground) { PreviewPlacement(Aim.Point, TOptional<float>()); }
+    else { bHasPreview = false; }
+}
+
 void ASandboxController::ContextPressed()
 {
     FVector Start, Direction;
-    if (!bInBuilder && GetAimRay(Start, Direction)) { OrderContext(ResolveAim(Start, Direction)); }
+    if (bInBuilder) { return; }
+    // In tactical view, where the button went down; the cursor may have moved since.
+    const bool bRay = bTactical ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
+    if (bRay) { BeginOrder(ResolveAim(Start, Direction)); }
+}
+
+void ASandboxController::ContextReleased()
+{
+    if (IsPlacing()) { UpdateOrderPreview(); }
+    EndOrder();
 }

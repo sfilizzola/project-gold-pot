@@ -21,6 +21,7 @@ void ASandboxHUD::DrawHUD()
     if (Controller->IsInTeamBuilder()) { DrawTeamBuilder(*Controller); return; }
     BuilderButtons.Reset();
     DrawOrderMarks(*Controller);
+    DrawPlacement(*Controller);
     DrawMoveMarkers(*Controller);
     DrawCrosshair();
     DrawOrderPrompt(*Controller);
@@ -121,6 +122,66 @@ void ASandboxHUD::DrawOrderMarks(const ASandboxController& Controller)
     }
 }
 
+void ASandboxHUD::DrawPlacement(const ASandboxController& Controller)
+{
+    const FPlacement* Planned = Controller.GetPreview();
+    if (!Planned) { return; }
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    const auto Ground = [Map](const FVector2D& P) { return (Map ? Map->GroundPoint(P) : FVector(P, 0.f)) + FVector(0.f, 0.f, 8.f); };
+    const auto Line = [this, &Ground](const FVector2D& A, const FVector2D& B, const FLinearColor& Color, float Thickness)
+    {
+        const FVector From = Project(Ground(A)), To = Project(Ground(B));
+        if (From.Z > 0.f && To.Z > 0.f) { DrawLine(From.X, From.Y, To.X, To.Y, Color, Thickness); }
+    };
+    for (const FPlacedGroup& Group : Planned->Groups)
+    {
+        const bool bBlocked = Group.State == EPlacementState::Blocked;
+        const bool bWarned = Group.State == EPlacementState::Penalty || Group.State == EPlacementState::Adjusted;
+        const FLinearColor Color = bBlocked ? FLinearColor(1.f, 0.15f, 0.1f) : bWarned ? FLinearColor(1.f, 0.7f, 0.1f) : FLinearColor(0.2f, 1.f, 0.3f);
+        FVector2D Middle = FVector2D::ZeroVector;
+        for (const FVector2D& Member : Group.Members)
+        {
+            Middle += Member / Group.Members.Num();
+            constexpr int32 Sides = 16;
+            const float Radius = Group.RadiusCm * 1.2f;
+            for (int32 i = 0; i < Sides; ++i)
+            {
+                // Dashed for a warning.
+                if (bWarned && i % 2 == 1) { continue; }
+                Line(Member + FVector2D(Radius, 0).GetRotated(360.f * i / Sides), Member + FVector2D(Radius, 0).GetRotated(360.f * (i + 1) / Sides), Color, 2.f);
+            }
+            if (bBlocked)
+            {
+                Line(Member + FVector2D(-Radius, -Radius), Member + FVector2D(Radius, Radius), Color, 2.f);
+                Line(Member + FVector2D(-Radius, Radius), Member + FVector2D(Radius, -Radius), Color, 2.f);
+            }
+        }
+        // An arrow ahead of the formation shows the facing.
+        const FVector2D Ahead = FVector2D(1, 0).GetRotated(Group.Yaw);
+        const FVector2D Tip = Middle + Ahead * 220.f;
+        Line(Middle + Ahead * 60.f, Tip, Color, 3.f);
+        Line(Tip, Tip - Ahead.GetRotated(30.f) * 70.f, Color, 3.f);
+        Line(Tip, Tip - Ahead.GetRotated(-30.f) * 70.f, Color, 3.f);
+        // The way there, from where the anchor is.
+        if (const ASandboxDummy* Anchor = Controller.GetGroupAnchor(Group.Group))
+        {
+            FVector2D Last(Anchor->GetActorLocation());
+            for (const FVector2D& Point : Group.Route)
+            {
+                Line(Last, Point, FLinearColor(Color.R, Color.G, Color.B, 0.35f), 1.f);
+                Last = Point;
+            }
+        }
+        const FVector Label = Project(Ground(Middle));
+        if (Label.Z > 0.f)
+        {
+            const TCHAR* Mark = bBlocked ? TEXT("X blocked") : Group.State == EPlacementState::Adjusted ? TEXT("! moved")
+                : Group.State == EPlacementState::Penalty ? TEXT("! slow ground") : TEXT("OK");
+            DrawText(FString::Printf(TEXT("%d  %s"), Group.Group + 1, Mark), Color, Label.X - 16.f, Label.Y - 8.f, GEngine->GetSmallFont());
+        }
+    }
+}
+
 void ASandboxHUD::DrawOrderPrompt(const ASandboxController& Controller)
 {
     FBox2D Box;
@@ -140,6 +201,18 @@ void ASandboxHUD::DrawOrderPrompt(const ASandboxController& Controller)
         FVector Start, Direction;
         if (!Controller.GetAimRay(Start, Direction)) { return; }
         Text = Controller.DescribeOrder(Controller.ResolveAim(Start, Direction), bValid);
+        // While placing, or over ground where not everyone fits, say so instead.
+        const FPlacement* Planned = Controller.GetPreview();
+        if (Planned && !Planned->bValid)
+        {
+            Text = TEXT("X  ") + Planned->Reason;
+            bValid = false;
+        }
+        else if (Controller.IsPlacing())
+        {
+            Text = TEXT("Release to move; drag to face");
+            bValid = true;
+        }
     }
     if (Text.IsEmpty()) { return; }
     DrawText(Text, bValid ? FLinearColor::White : FLinearColor(1.f, 0.65f, 0.2f), At.X + 18.f, At.Y + 14.f, GEngine->GetMediumFont());
@@ -155,7 +228,7 @@ void ASandboxHUD::DrawCrosshair()
 
 void ASandboxHUD::DrawHints()
 {
-    const FString Hint = FString::Printf(TEXT("1-8 group   Tab / Shift+Tab cycle   %s tactical view   Wheel zoom   Middle click recentre   Shift+1-8 command   B new team\nR all groups   Esc clear   Right click move / attack / follow   Tactical: click or drag to select"),
+    const FString Hint = FString::Printf(TEXT("1-8 group   Tab / Shift+Tab cycle   %s tactical view   Wheel zoom   Middle click recentre   Shift+1-8 command   B new team\nR all groups   Esc clear   Right click move / attack / follow (drag to face)   Tactical: click or drag to select"),
         USandboxCameraSettings::GetRules().bTacticalViewToggle ? TEXT("Q") : TEXT("Hold Q"));
     float W = 0.f, H = 0.f;
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "SandboxDummy.h"
+#include "SkirmishPlacement.h"
 #include "SkirmishTeam.h"
 #include "SandboxController.generated.h"
 
@@ -92,7 +93,23 @@ public:
     void ContextPressed();
     // Sends the command group (minus the controlled dummy) to a point, spread in a small ring so they do not stack.
     // Returns how many dummies got the order.
-    int32 OrderMoveTo(const FVector& Goal);
+    // Yaw is the facing dragged out; without one each group faces the way it walks. Nobody moves unless all fit.
+    int32 OrderMoveTo(const FVector& Goal, TOptional<float> Yaw = TOptional<float>());
+    // A right button press on what was aimed at; on ground it anchors a destination that a drag then faces.
+    void BeginOrder(const FSandboxAim& Aim);
+    // Where the pointer is on the destination's plane while the button is held.
+    void DragOrder(const FVector& Pointer);
+    // Release: gives the order. False if there was none to give or it was refused.
+    bool EndOrder();
+    bool IsPlacing() const { return bOrdering && PressAim.Kind == ESandboxAim::Ground; }
+    void ContextReleased();
+    // Where the recipients would stand, planned again only when something it depends on has changed.
+    const FPlacement& PreviewPlacement(const FVector& Destination, TOptional<float> Yaw);
+    int32 GetPlacementPlans() const { return PlacementPlans; }
+    // What to draw now: the placement being dragged, else the one under the pointer. nullptr for none.
+    const FPlacement* GetPreview() const { return bHasPreview ? &Preview : nullptr; }
+    // Keeps the drag and the preview up with the pointer; PlayerTick does this each frame.
+    void UpdateOrderPreview();
     // Traces from the camera through the crosshair to the floor and orders a move there. False if the aim hits no floor.
     bool OrderMoveToAim();
     // Team builder: before a match the player picks a team within the points budget, then starts the match.
@@ -156,10 +173,20 @@ private:
     bool IsInActiveGroup(const ASandboxDummy* Dummy) const;
     void PossessSlot(int32 Slot);
     uint32 CommandMask = 0;
+    bool bOrdering = false;
+    FSandboxAim PressAim;
+    TOptional<float> DragYaw;
+    FPlacement Preview;
+    bool bHasPreview = false;
+    uint32 PreviewKey = 0;
+    int32 PlacementPlans = 0;
+    FPlacement PlanOrder(const FVector& Destination, TOptional<float> Yaw) const;
+    void GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPlacementWorld& OutWorld) const;
     TArray<int32> FollowLeaders;   // per group number
     bool bSelecting = false;
     FVector2D LeftPressedAt = FVector2D::ZeroVector;
     FVector2D LeftReleasedAt = FVector2D::ZeroVector;
+    FVector2D RightPressedAt = FVector2D::ZeroVector;
     FVector2D SelectStart = FVector2D::ZeroVector;
     FString Notice;
     double NoticeUntil = 0.0;
