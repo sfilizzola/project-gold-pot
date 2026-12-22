@@ -36,6 +36,9 @@ public:
     void ClearDummies();
     // Points the controller's view at a fixed camera above the team's end.
     void FocusBuilderCamera(class ASandboxController* Controller);
+    // Gives the first team builder of a launch a map to look at. Its seed is always random: SetNextSeed and
+    // -SandboxSeed= are for the match, which replaces this map. Does nothing if a map was generated already.
+    void EnsureBackdrop();
     // Where the Index-th of Count characters stands: rows of up to eight, facing +X.
     static FVector FormationSpot(int32 Index, int32 Count);
 
@@ -50,6 +53,7 @@ private:
     // Generates the next match's map and replaces the enemies and projectiles of the last one.
     AGeneratedMap* StartGeneratedMatch();
     int32 TakeSeed();
+    static int32 RandomSeed();
 public:
     // Places the enemy blocks in a line, along the +X wall of the flat arena or in the far start zone of a generated map.
     // Does nothing if the level already holds enemies.

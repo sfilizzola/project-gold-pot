@@ -1,4 +1,5 @@
 #include "SandboxEnemy.h"
+#include "GeneratedMap.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -26,6 +27,13 @@ void ASandboxEnemy::BeginPlay()
     // Red, so the blocks read as enemies against the checkered floor.
     Tint = Body->CreateAndSetMaterialInstanceDynamic(0);
     SetTint(FLinearColor(.9f, .1f, .1f));
+    AGeneratedMap::UpdateBlocks(GetWorld());
+}
+
+void ASandboxEnemy::Destroyed()
+{
+    AGeneratedMap::UpdateBlocks(GetWorld());
+    Super::Destroyed();
 }
 
 void ASandboxEnemy::SetTint(const FLinearColor& Color)

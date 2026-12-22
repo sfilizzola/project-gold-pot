@@ -11,6 +11,12 @@ namespace
         const FVector2D Outside(FMath::Max(FMath::Abs(Local.X) - Print.HalfExtent.X, 0.0), FMath::Max(FMath::Abs(Local.Y) - Print.HalfExtent.Y, 0.0));
         return Outside.Size();
     }
+
+    // What is taken off the distance to keep from a block: the margin, if it is the one the unit is walking up to.
+    double SpareRoom(const FMapFootprint& Print, const FVector2D* Beside)
+    {
+        return Beside && Print.Centre.Equals(*Beside, 1.0) ? FMapPathfinder::MarginCm : 0.0;
+    }
 }
 
 FMapPathfinder::FMapPathfinder(const FMapPlan& Plan, float SlowSpeedFactor)
@@ -60,38 +66,70 @@ int32 FMapPathfinder::CellAt(FVector2D P) const
     return X * Side + Y;
 }
 
-float FMapPathfinder::GapCm(FVector2D P) const
+void FMapPathfinder::SetBlocks(TArray<FMapFootprint> InBlocks)
 {
-    if (Side == 0) { return TNumericLimits<float>::Max(); }
+    Blocks = MoveTemp(InBlocks);
+    Grids.Reset();
+}
+
+double FMapPathfinder::WallGap(FVector2D P) const
+{
     double Gap = Half - FMath::Max(FMath::Abs(P.X), FMath::Abs(P.Y));
     for (const FMapFootprint& Print : Blockers)
     {
         if (FVector2D::Distance(P, Print.Centre) - Print.HalfExtent.Size() < Gap) { Gap = FMath::Min(Gap, PathPointGap(P, Print)); }
     }
-    return static_cast<float>(Gap);
+    return Gap;
 }
 
-float FMapPathfinder::ClearanceFrom(FVector2D From, float ClearanceCm) const
+double FMapPathfinder::BlockGap(FVector2D P, const FVector2D* Beside) const
 {
-    return FMath::Clamp(GapCm(From) - 1.f, 0.5f * ClearanceCm, ClearanceCm);
+    double Gap = TNumericLimits<float>::Max();
+    for (const FMapFootprint& Print : Blocks) { Gap = FMath::Min(Gap, PathPointGap(P, Print) + SpareRoom(Print, Beside)); }
+    return Gap;
 }
 
-bool FMapPathfinder::IsUnblocked(FVector2D From, FVector2D To, float Clearance) const
+float FMapPathfinder::GapCm(FVector2D P) const
+{
+    return Side == 0 ? TNumericLimits<float>::Max() : static_cast<float>(FMath::Min(WallGap(P), BlockGap(P, nullptr)));
+}
+
+FMapPathfinder::FRoom FMapPathfinder::RoomFrom(FVector2D From, FRoom Room, const FVector2D* Beside) const
+{
+    return { FMath::Clamp(static_cast<float>(WallGap(From)) - 1.f, 0.5f * Room.Walls, Room.Walls),
+        FMath::Clamp(static_cast<float>(BlockGap(From, Beside)) - 1.f, 0.5f * Room.Blocks, Room.Blocks) };
+}
+
+float FMapPathfinder::ClearanceFrom(FVector2D From, float ClearanceCm, const FVector2D* Beside) const
+{
+    if (Side == 0) { return ClearanceCm; }
+    const FRoom Room = RoomFrom(From, { ClearanceCm, ClearanceCm }, Beside);
+    return FMath::Min(Room.Walls, Room.Blocks);
+}
+
+bool FMapPathfinder::IsUnblocked(FVector2D From, FVector2D To, FRoom Room, const FVector2D* Beside) const
 {
     // At least a touch, so that no clearance still means not through a blocker.
-    const double Need = FMath::Max(Clearance - 0.5, 1.0);
-    const double Edge = Half - Need;
+    const auto Needed = [](double Clearance) { return FMath::Max(Clearance - 0.5, 1.0); };
+    const double Edge = Half - Needed(Room.Walls);
     if (FMath::Max(FMath::Abs(From.X), FMath::Abs(From.Y)) > Edge || FMath::Max(FMath::Abs(To.X), FMath::Abs(To.Y)) > Edge) { return false; }
 
     const FVector2D Delta = To - From;
     const double Length = Delta.Size();
     const FMapFootprint Line{ (From + To) * 0.5, FVector2D(0.5 * Length, 0),
         static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X))) };
-    for (const FMapFootprint& Print : Blockers)
+    const auto Hits = [&](const FMapFootprint& Print, double Need)
     {
         const double Reach = Need + Print.HalfExtent.Size();
-        if (FMath::PointDistToSegment(FVector(Print.Centre, 0), FVector(From, 0), FVector(To, 0)) > Reach) { continue; }
-        if (FootprintGapCm(Line, Print) < Need) { return false; }
+        return FMath::PointDistToSegment(FVector(Print.Centre, 0), FVector(From, 0), FVector(To, 0)) <= Reach && FootprintGapCm(Line, Print) < Need;
+    };
+    for (const FMapFootprint& Print : Blockers)
+    {
+        if (Hits(Print, Needed(Room.Walls))) { return false; }
+    }
+    for (const FMapFootprint& Print : Blocks)
+    {
+        if (Hits(Print, Needed(Room.Blocks - SpareRoom(Print, Beside)))) { return false; }
     }
     return true;
 }
@@ -122,17 +160,53 @@ double FMapPathfinder::SlowCm(FVector2D From, FVector2D To) const
     return Slow * Delta.Size();
 }
 
-bool FMapPathfinder::IsLineClear(FVector2D From, FVector2D To, float ClearanceCm) const
+bool FMapPathfinder::IsLineClear(FVector2D From, FVector2D To, float ClearanceCm, const FVector2D* Beside) const
 {
-    return Side == 0 || (IsUnblocked(From, To, ClearanceCm) && SlowCm(From, To) <= 0.0);
+    return IsWayOpen(From, To, ClearanceCm, Beside) && (Side == 0 || SlowCm(From, To) <= 0.0);
 }
 
-const FMapPathfinder::FGrid& FMapPathfinder::GridFor(int32 Clearance) const
+TStaticArray<FMapPathfinder::FRoom, 3> FMapPathfinder::Levels(float ClearanceCm)
 {
-    if (const TUniquePtr<FGrid>* Found = Grids.Find(Clearance)) { return **Found; }
-    FGrid& Grid = *Grids.Add(Clearance, MakeUnique<FGrid>());
+    const float Full = FMath::CeilToFloat(ClearanceCm);
+    const float Body = FMath::Max(Full - MarginCm, 0.f);
+    TStaticArray<FRoom, 3> Rooms;
+    Rooms[0] = { Full, Full };
+    Rooms[1] = { Body, Body };
+    Rooms[2] = { 0.f, Body };
+    return Rooms;
+}
+
+void FMapPathfinder::Stamp(FGrid& Grid, const FMapFootprint& Print, int32 Clearance) const
+{
+    // A blocker whose closed strip is narrower than a cell can lie between two open cells.
+    const bool bThin = 2.0 * (FMath::Min(Print.HalfExtent.X, Print.HalfExtent.Y) + Clearance) < Cell + 2.0;
+    const double Reach = Print.HalfExtent.Size() + (bThin ? FMath::Max<double>(Clearance, Cell) : Clearance);
+    const int32 Low = CellAt(Print.Centre - FVector2D(Reach, Reach)), High = CellAt(Print.Centre + FVector2D(Reach, Reach));
+    for (int32 X = Low / Side; X <= High / Side; ++X)
+    {
+        for (int32 Y = Low % Side; Y <= High % Side; ++Y)
+        {
+            const int32 Index = X * Side + Y;
+            const FVector2D P = CellCentre(Index);
+            const double Gap = PathPointGap(P, Print);
+            if (Gap < Clearance || Gap <= 0.0) { Grid.Open[Index] = false; }
+            if (!bThin) { continue; }
+            const FMapFootprint AlongX{ P + FVector2D(0.5 * Cell, 0), FVector2D(0.5 * Cell, 0), 0.f };
+            const FMapFootprint AlongY{ P + FVector2D(0, 0.5 * Cell), FVector2D(0.5 * Cell, 0), 90.f };
+            if (FootprintGapCm(AlongX, Print) < 1.f) { Grid.CutX[Index] = true; }
+            if (FootprintGapCm(AlongY, Print) < 1.f) { Grid.CutY[Index] = true; }
+        }
+    }
+}
+
+const FMapPathfinder::FGrid& FMapPathfinder::PlanGrid(int32 Clearance) const
+{
+    if (const TUniquePtr<FGrid>* Found = PlanGrids.Find(Clearance)) { return **Found; }
+    FGrid& Grid = *PlanGrids.Add(Clearance, MakeUnique<FGrid>());
     const int32 Count = Side * Side;
     Grid.Open.Init(true, Count);
+    Grid.CutX.Init(false, Count);
+    Grid.CutY.Init(false, Count);
 
     // Clearance 0 is the planner's own grid, which it guarantees to be connected.
     for (int32 i = 0; i < Count; ++i)
@@ -140,42 +214,23 @@ const FMapPathfinder::FGrid& FMapPathfinder::GridFor(int32 Clearance) const
         const FVector2D P = CellCentre(i);
         if (Half - FMath::Max(FMath::Abs(P.X), FMath::Abs(P.Y)) < Clearance || (Clearance == 0 && (Flags[i] & Cell_Blocked))) { Grid.Open[i] = false; }
     }
-    for (const FMapFootprint& Print : Blockers)
-    {
-        const double Reach = Print.HalfExtent.Size() + Clearance;
-        const int32 Low = CellAt(Print.Centre - FVector2D(Reach, Reach)), High = CellAt(Print.Centre + FVector2D(Reach, Reach));
-        for (int32 X = Low / Side; X <= High / Side; ++X)
-        {
-            for (int32 Y = Low % Side; Y <= High % Side; ++Y)
-            {
-                const double Gap = PathPointGap(CellCentre(X * Side + Y), Print);
-                if (Gap < Clearance || Gap <= 0.0) { Grid.Open[X * Side + Y] = false; }
-            }
-        }
-    }
+    for (const FMapFootprint& Print : Blockers) { Stamp(Grid, Print, Clearance); }
+    return Grid;
+}
 
-    // A blocker whose closed strip is narrower than a cell can lie between two open cells.
-    Grid.CutX.Init(false, Count);
-    Grid.CutY.Init(false, Count);
-    for (const FMapFootprint& Print : Blockers)
-    {
-        if (2.0 * (FMath::Min(Print.HalfExtent.X, Print.HalfExtent.Y) + Clearance) >= Cell + 2.0) { continue; }
-        const double Reach = Print.HalfExtent.Size() + Cell;
-        const int32 Low = CellAt(Print.Centre - FVector2D(Reach, Reach)), High = CellAt(Print.Centre + FVector2D(Reach, Reach));
-        for (int32 X = Low / Side; X <= High / Side; ++X)
-        {
-            for (int32 Y = Low % Side; Y <= High % Side; ++Y)
-            {
-                const int32 Index = X * Side + Y;
-                const FVector2D P = CellCentre(Index);
-                const FMapFootprint AlongX{ P + FVector2D(0.5 * Cell, 0), FVector2D(0.5 * Cell, 0), 0.f };
-                const FMapFootprint AlongY{ P + FVector2D(0, 0.5 * Cell), FVector2D(0.5 * Cell, 0), 90.f };
-                if (FootprintGapCm(AlongX, Print) < 1.f) { Grid.CutX[Index] = true; }
-                if (FootprintGapCm(AlongY, Print) < 1.f) { Grid.CutY[Index] = true; }
-            }
-        }
-    }
+const FMapPathfinder::FGrid& FMapPathfinder::GridFor(FRoom Room) const
+{
+    const FIntPoint Key(FMath::RoundToInt32(Room.Walls), Blocks.Num() > 0 ? FMath::RoundToInt32(Room.Blocks) : 0);
+    if (const TUniquePtr<FGrid>* Found = Grids.Find(Key)) { return **Found; }
+    FGrid& Grid = *Grids.Add(Key, MakeUnique<FGrid>(PlanGrid(Key.X)));
+    for (const FMapFootprint& Print : Blocks) { Stamp(Grid, Print, Key.Y); }
+    FillAreas(Grid);
+    return Grid;
+}
 
+void FMapPathfinder::FillAreas(FGrid& Grid) const
+{
+    const int32 Count = Side * Side;
     // Without corner cutting, cells joined along X and Y are all there is to reach.
     Grid.Area.Init(INDEX_NONE, Count);
     TArray<int32> Queue;
@@ -206,7 +261,6 @@ const FMapPathfinder::FGrid& FMapPathfinder::GridFor(int32 Clearance) const
         }
         ++Areas;
     }
-    return Grid;
 }
 
 bool FMapPathfinder::CanStep(const FGrid& Grid, int32 Index, int32 DX, int32 DY) const
@@ -248,17 +302,18 @@ int32 FMapPathfinder::NearestCell(FVector2D P, TFunctionRef<bool(int32)> Passes)
     return Best;
 }
 
-FVector2D FMapPathfinder::NearestOpen(FVector2D P, float ClearanceCm) const
+FVector2D FMapPathfinder::NearestOpen(FVector2D P, float ClearanceCm, const FVector2D* Beside) const
 {
     if (Side == 0) { return P; }
     const double Limit = FMath::Max(Half - ClearanceCm, 0.0);
     const FVector2D Inside(FMath::Clamp(P.X, -Limit, Limit), FMath::Clamp(P.Y, -Limit, Limit));
     // The tightest grid says what can be reached at all; a free point cut off even there is no place to send anyone.
-    const FGrid& Base = GridFor(0);
+    const TStaticArray<FRoom, 3> Rooms = Levels(ClearanceCm);
+    const FGrid& Base = GridFor(Rooms[2]);
     const auto Reachable = [&Base](int32 Index) { return Base.Area[Index] == Base.Main; };
     const int32 At = CellAt(Inside);
-    if (GapCm(Inside) >= ClearanceCm - 0.5f && (Reachable(At) || !Base.Open[At])) { return Inside; }
-    const FGrid& Grid = GridFor(FMath::CeilToInt32(ClearanceCm));
+    if (FMath::Min(WallGap(Inside), BlockGap(Inside, Beside)) >= ClearanceCm - 0.5 && (Reachable(At) || !Base.Open[At])) { return Inside; }
+    const FGrid& Grid = GridFor(Rooms[0]);
     const int32 Found = NearestCell(Inside, [&Grid, &Reachable](int32 Index) { return Grid.Open[Index] && Reachable(Index); });
     return Found == INDEX_NONE ? Inside : CellCentre(Found);
 }
@@ -286,7 +341,7 @@ FVector2D FMapPathfinder::OpenSpot(FVector2D P, float ClearanceCm, TConstArrayVi
     return Wanted;
 }
 
-bool FMapPathfinder::Find(FVector2D From, FVector2D To, float ClearanceCm, TArray<FVector2D>& OutPoints) const
+bool FMapPathfinder::Find(FVector2D From, FVector2D To, float ClearanceCm, TArray<FVector2D>& OutPoints, const FVector2D* Beside) const
 {
     OutPoints.Reset();
     if (Side == 0)
@@ -294,35 +349,33 @@ bool FMapPathfinder::Find(FVector2D From, FVector2D To, float ClearanceCm, TArra
         OutPoints.Add(To);
         return true;
     }
-    const FVector2D Goal = NearestOpen(To, ClearanceCm);
-    if (IsLineClear(From, Goal, ClearanceFrom(From, ClearanceCm)))
+    const FVector2D Goal = NearestOpen(To, ClearanceCm, Beside);
+    if (IsLineClear(From, Goal, ClearanceFrom(From, ClearanceCm, Beside), Beside))
     {
         OutPoints.Add(Goal);
         return true;
     }
-    // The full clearance, then less margin, then the planner's grid.
-    const int32 Full = FMath::CeilToInt32(ClearanceCm);
-    for (const int32 Clearance : { Full, FMath::Max(Full - 30, 0), 0 })
+    for (const FRoom& Room : Levels(ClearanceCm))
     {
-        if (FindAt(From, Goal, Clearance, OutPoints)) { return true; }
+        if (FindAt(From, Goal, Room, OutPoints, Beside)) { return true; }
     }
     return false;
 }
 
-bool FMapPathfinder::FindAt(FVector2D From, FVector2D To, int32 Clearance, TArray<FVector2D>& OutPoints) const
+bool FMapPathfinder::FindAt(FVector2D From, FVector2D To, FRoom Room, TArray<FVector2D>& OutPoints, const FVector2D* Beside) const
 {
-    const FGrid& Grid = GridFor(Clearance);
+    const FGrid& Grid = GridFor(Room);
 
     // The cell standing for a point: its own if open and in view of it, else the nearest open one that is (the way
     // there is short, so far cells are not worth testing).
-    const auto CellFor = [this, &Grid, Clearance](FVector2D P, TFunctionRef<bool(int32)> Wanted)
+    const auto CellFor = [this, Room, Beside](FVector2D P, TFunctionRef<bool(int32)> Wanted)
     {
         const int32 Own = CellAt(P);
-        if (Wanted(Own) && IsUnblocked(P, CellCentre(Own), 0.f)) { return Own; }
-        const float Need = ClearanceFrom(P, static_cast<float>(Clearance));
-        return NearestCell(P, [this, &Wanted, P, Need](int32 Index)
+        if (Wanted(Own) && IsUnblocked(P, CellCentre(Own), { 0.f, 0.f }, Beside)) { return Own; }
+        const FRoom Need = RoomFrom(P, Room, Beside);
+        return NearestCell(P, [this, &Wanted, P, Need, Beside](int32 Index)
         {
-            return Wanted(Index) && FVector2D::Distance(P, CellCentre(Index)) < 500.0 && IsUnblocked(P, CellCentre(Index), Need);
+            return Wanted(Index) && FVector2D::Distance(P, CellCentre(Index)) < 500.0 && IsUnblocked(P, CellCentre(Index), Need, Beside);
         });
     };
 
@@ -415,9 +468,9 @@ bool FMapPathfinder::FindAt(FVector2D From, FVector2D To, int32 Clearance, TArra
     double CornerSlow = 0.0;
     for (int32 i = 0; i < Walk.Num();)
     {
-        const float Need = ClearanceFrom(Corner, static_cast<float>(Clearance));
+        const FRoom Need = RoomFrom(Corner, Room, Beside);
         int32 j = i;
-        while (j + 1 < Walk.Num() && IsUnblocked(Corner, Walk[j + 1], Need) && SlowCm(Corner, Walk[j + 1]) <= Along[j + 1] - CornerSlow + 1.0) { ++j; }
+        while (j + 1 < Walk.Num() && IsUnblocked(Corner, Walk[j + 1], Need, Beside) && SlowCm(Corner, Walk[j + 1]) <= Along[j + 1] - CornerSlow + 1.0) { ++j; }
         Corner = Walk[j];
         CornerSlow = Along[j];
         OutPoints.Add(Corner);

@@ -110,8 +110,19 @@ int32 ASandboxGameMode::TakeSeed()
         NextSeed.Reset();
         return Seed;
     }
+    return RandomSeed();
+}
+
+int32 ASandboxGameMode::RandomSeed()
+{
     // Only the seed may be random; everything planned from it is deterministic.
     return static_cast<int32>(GetTypeHash(FGuid::NewGuid()));
+}
+
+void ASandboxGameMode::EnsureBackdrop()
+{
+    AGeneratedMap* Map = bGeneratedMapEnabled ? EnsureMap() : nullptr;
+    if (Map && Map->GetPlan().SizeCm <= 0.f) { Map->Generate(RandomSeed()); }
 }
 
 AGeneratedMap* ASandboxGameMode::EnsureMap()
@@ -409,7 +420,7 @@ void ASandboxGameMode::FocusBuilderCamera(ASandboxController* Controller)
     {
         FActorSpawnParameters Params;
         Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-        // 9 m behind the team's front line. The map may not be generated yet, so its start zone comes from the rules.
+        // 9 m behind the team's front line. The camera outlives each map, so the start zone comes from the rules.
         const FMapRules& Rules = UMapGenSettings::GetRules();
         const float X = bGeneratedMapEnabled ? -0.5f * Rules.SizeCm + Rules.StartDepthCm - 1100.f : -1900.f;
         BuilderCamera = GetWorld()->SpawnActor<ACameraActor>(FVector(X, 0.f, 650.f), FRotator(-22.f, 0.f, 0.f), Params);

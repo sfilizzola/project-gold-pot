@@ -18,8 +18,6 @@
 
 namespace
 {
-    // Room past the capsule that paths try to keep from blockers.
-    constexpr float PathMarginCm = 30.f;
     constexpr float RepathSeconds = 0.5f;
     constexpr double RepathGoalMovedCm = 200.0;
     constexpr double WaypointReachedCm = 30.0;
@@ -325,7 +323,8 @@ bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) c
         {
             const FMapPathfinder& Paths = Map->GetPathfinder();
             const FVector2D P(Spot.X, Spot.Y);
-            if (Paths.GapCm(P) < PathClearance() || !Paths.NearestOpen(P, PathClearance()).Equals(P, 1.0)) { continue; }
+            const FVector2D Beside(Centre.X, Centre.Y);
+            if (!Paths.NearestOpen(P, PathClearance(), &Beside).Equals(P, 0.1)) { continue; }
             Spot.Z = Map->GroundPoint(P).Z + HalfHeight;
         }
         const FVector Eye = Spot + FVector(0.0, 0.0, 0.5 * HalfHeight);
@@ -339,6 +338,44 @@ bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) c
         bNarrow = true;
     }
     return bNarrow;
+}
+
+FVector ASandboxDummy::ApproachPoint(const ASandboxEnemy& Target) const
+{
+    const FVector Centre = Target.GetActorLocation();
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (!Map) { return Centre; }
+    const FMapPathfinder& Paths = Map->GetPathfinder();
+    const FVector2D Middle(Centre.X, Centre.Y);
+    constexpr double Half = 0.5 * ASandboxEnemy::BlockSizeCm;
+    // A little off the surface, and well within a melee unit's reach.
+    const double Off = GetCapsuleComponent()->GetScaledCapsuleRadius() + (Stats.bMeleeEnabled ? FMath::Clamp(0.5 * Stats.MeleeReachCm, 1.0, 15.0) : 15.0);
+    const auto SpotToward = [Middle, Off](const FVector2D& Local)
+    {
+        const FVector2D Surface(FMath::Clamp(Local.X, -Half, Half), FMath::Clamp(Local.Y, -Half, Half));
+        return Middle + Surface + (Local - Surface).GetSafeNormal() * Off;
+    };
+    const auto IsOpen = [this, &Paths, &Middle](const FVector2D& Spot) { return Paths.NearestOpen(Spot, PathClearance(), &Middle).Equals(Spot, 0.1); };
+
+    const FVector2D At(GetActorLocation().X, GetActorLocation().Y);
+    FVector2D Best = SpotToward(At - Middle);
+    if (!IsOpen(Best))
+    {
+        // Something else stands there: the nearest side that is free, if any.
+        Best = Middle;
+        double BestDistance = TNumericLimits<double>::Max();
+        for (int32 i = 0; i < 16; ++i)
+        {
+            const FVector2D Spot = SpotToward(FVector2D(10.0 * Half, 0).GetRotated(22.5 * i));
+            const double Distance = FVector2D::Distance(At, Spot);
+            if (Distance < BestDistance && IsOpen(Spot))
+            {
+                Best = Spot;
+                BestDistance = Distance;
+            }
+        }
+    }
+    return FVector(Best.X, Best.Y, Centre.Z);
 }
 
 void ASandboxDummy::ResetApproach()
@@ -437,7 +474,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
             return true;
         }
     }
-    const FVector Steer = SteerPoint(bHasVantage ? Vantage : Target->GetActorLocation(), DeltaSeconds);
+    const FVector Steer = SteerPoint(bHasVantage ? Vantage : ApproachPoint(*Target), DeltaSeconds, Target);
     // Ease in to a vantage spot, so as to stop on it.
     const float Pace = bHasVantage ? FMath::Clamp(static_cast<float>(FVector::Dist2D(At, Vantage)) / 100.f, 0.5f, 1.f) : 1.f;
     AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), Pace);
@@ -446,41 +483,43 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
 
 float ASandboxDummy::PathClearance() const
 {
-    return GetCapsuleComponent()->GetScaledCapsuleRadius() + PathMarginCm;
+    return GetCapsuleComponent()->GetScaledCapsuleRadius() + FMapPathfinder::MarginCm;
 }
 
-FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds)
+FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds, const ASandboxEnemy* Beside)
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map) { return Goal; }
     const FMapPathfinder& Paths = Map->GetPathfinder();
     const float Clearance = PathClearance();
     const FVector2D At(GetActorLocation().X, GetActorLocation().Y);
-    const FVector2D Open = Paths.NearestOpen(FVector2D(Goal.X, Goal.Y), Clearance);
+    const FVector2D Middle = Beside ? FVector2D(Beside->GetActorLocation().X, Beside->GetActorLocation().Y) : FVector2D::ZeroVector;
+    const FVector2D* Near = Beside ? &Middle : nullptr;
+    const FVector2D Open = Paths.NearestOpen(FVector2D(Goal.X, Goal.Y), Clearance, Near);
     RepathIn -= DeltaSeconds;
     // The cached path is kept: should the line close again before the next search, it is at most that old.
-    const float Need = Paths.ClearanceFrom(At, Clearance);
-    if (Paths.IsLineClear(At, Open, Need) || (FVector2D::Distance(At, Open) < ShortHopCm && Paths.IsWayOpen(At, Open, Need)))
+    const float Need = Paths.ClearanceFrom(At, Clearance, Near);
+    if (Paths.IsLineClear(At, Open, Need, Near) || (FVector2D::Distance(At, Open) < ShortHopCm && Paths.IsWayOpen(At, Open, Need, Near)))
     {
         return FVector(Open.X, Open.Y, Goal.Z);
     }
     // A search that found nothing waits for the timer like any other.
     if (PathSerial != Paths.GetSerial() || RepathIn <= 0.f || FVector2D::Distance(Open, PathGoal) > RepathGoalMovedCm)
     {
-        Paths.Find(At, Open, Clearance, Path);
+        Paths.Find(At, Open, Clearance, Path, Near);
         ++PathSearches;
         PathSerial = Paths.GetSerial();
         PathGoal = Open;
         RepathIn = RepathSeconds;
     }
     while (Path.Num() > 1 && (FVector2D::Distance(At, Path[0]) < WaypointReachedCm
-        || Paths.IsLineClear(At, Path[1], Paths.ClearanceFrom(At, Clearance))))
+        || Paths.IsLineClear(At, Path[1], Need, Near)))
     {
         Path.RemoveAt(0);
     }
     // On the last leg head for the goal as it is now, not where it was at the last search. Slow ground is no reason
     // to hold back here: the search has already weighed it.
-    if (Path.Num() <= 1 && Paths.IsWayOpen(At, Open, Paths.ClearanceFrom(At, Clearance))) { return FVector(Open.X, Open.Y, Goal.Z); }
+    if (Path.Num() <= 1 && Paths.IsWayOpen(At, Open, Need, Near)) { return FVector(Open.X, Open.Y, Goal.Z); }
     const FVector2D Next = Path.Num() > 0 ? Path[0] : Open;
     return FVector(Next.X, Next.Y, Goal.Z);
 }

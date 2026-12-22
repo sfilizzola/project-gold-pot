@@ -71,8 +71,9 @@ public:
     // How far this body keeps from blockers when it finds its own way.
     float PathClearance() const;
     // Where to walk now to get to Goal: the next waypoint round the generated map's blockers, or Goal itself with no
-    // map or a clear line. A goal nobody can stand on is replaced by the nearest open spot.
-    FVector SteerPoint(const FVector& Goal, float DeltaSeconds);
+    // map or a clear line. A goal nobody can stand on is replaced by the nearest open spot. Enemy blocks are gone round
+    // like anything else; only to Beside, the one being attacked, does the unit walk right up.
+    FVector SteerPoint(const FVector& Goal, float DeltaSeconds, const ASandboxEnemy* Beside = nullptr);
     // Path searches made so far, and the spot a follower on a generated map is walking to (tests read these).
     int32 GetPathSearches() const { return PathSearches; }
     FVector2D GetFollowSpot() const { return FollowSpot; }
@@ -167,6 +168,9 @@ private:
     float AttackReachCm() const;
     // The nearest spot this unit can get to from which it would see Target within reach.
     bool FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) const;
+    // Where to walk to attack Target. On a generated map its centre is inside an obstacle, so this is a spot next to it,
+    // on the side this unit is on if one can stand there. On the flat arena it is the centre.
+    FVector ApproachPoint(const ASandboxEnemy& Target) const;
     void ResetApproach();
     // The walk up to a target: when it gets nowhere, the unit heads for a vantage spot instead.
     TWeakObjectPtr<ASandboxEnemy> AttackTarget;

@@ -34,6 +34,9 @@ public:
     float SpeedFactorAt(const FVector& P) const;
     // Paths over the current plan; rebuilt by every Generate.
     const FMapPathfinder& GetPathfinder() const;
+    // Makes the living enemy blocks of World, and only those, obstacles to its generated map's paths. Every block calls
+    // this when it appears and when it goes. Does nothing on the flat arena.
+    static void UpdateBlocks(const UWorld* World);
     float GetPlanMs() const { return PlanMs; }
     float GetBuildMs() const { return BuildMs; }
     // The first generated map in World, or nullptr on the flat arena.

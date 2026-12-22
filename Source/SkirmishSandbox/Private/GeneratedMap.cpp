@@ -2,6 +2,7 @@
 #include "MapMeshComponent.h"
 #include "MapPath.h"
 #include "MapShapes.h"
+#include "SandboxEnemy.h"
 #include "SandboxSky.h"
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -69,6 +70,7 @@ void AGeneratedMap::Generate(int32 Seed)
     Plan = PlanMap(Seed, Rules);
     SlowFactor = Rules.SlowSpeedFactor;
     Pathfinder = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor);
+    UpdateBlocks(GetWorld());
     const double Planned = FPlatformTime::Seconds();
 
     FMapMesh GroundMesh, WaterMesh;
@@ -99,6 +101,21 @@ AGeneratedMap* AGeneratedMap::Find(const UWorld* World)
     if (!World) { return nullptr; }
     const TActorIterator<AGeneratedMap> It(World);
     return It ? *It : nullptr;
+}
+
+void AGeneratedMap::UpdateBlocks(const UWorld* World)
+{
+    const AGeneratedMap* Map = Find(World);
+    if (!Map || !Map->Pathfinder) { return; }
+    constexpr double Half = 0.5 * ASandboxEnemy::BlockSizeCm;
+    TArray<FMapFootprint> Blocks;
+    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    {
+        if (It->IsDead() || It->IsActorBeingDestroyed()) { continue; }
+        const FVector At = It->GetActorLocation();
+        Blocks.Add({ FVector2D(At.X, At.Y), FVector2D(Half, Half), 0.f });
+    }
+    Map->Pathfinder->SetBlocks(MoveTemp(Blocks));
 }
 
 void AGeneratedMap::ApplyMesh(UProceduralMeshComponent* Component, const FMapMesh& Mesh, bool bCollide)

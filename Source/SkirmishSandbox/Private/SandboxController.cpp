@@ -420,6 +420,7 @@ void ASandboxController::EnterTeamBuilder()
     if (ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr)
     {
         Mode->ClearDummies();
+        Mode->EnsureBackdrop();
         Mode->FocusBuilderCamera(this);
     }
     Squad.Reset();

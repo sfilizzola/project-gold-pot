@@ -4,6 +4,8 @@ namespace
 {
     // Upper bounds keep a mistyped value from asking for gigabytes of cells or endless placement loops.
     constexpr float MaxSizeCm = 100000.f;
+    // Just under the steepest floor a character walks on (the engine's 44.77 degrees).
+    constexpr float MaxWalkableDegrees = 44.f;
     constexpr float MaxCellsPerSide = 1000.f;
     constexpr int32 MaxPondLimit = 64;
     // Blockers and slow patches are checked against each other and the route, on every retry.
@@ -36,7 +38,7 @@ bool FMapRules::Validate(FString* OutError) const
     if (!DividesMap(SizeCm, HeightCellCm)) { return Fail(TEXT("HeightCellCm must divide SizeCm into 1 to 1000 cells")); }
     if (!DividesMap(SizeCm, FlagCellCm)) { return Fail(TEXT("FlagCellCm must divide SizeCm into 1 to 1000 cells")); }
     if (MaxHillCm < 0.f) { return Fail(TEXT("MaxHillCm must not be negative")); }
-    if (!(MaxSlopeDegrees > 0.f && MaxSlopeDegrees < 90.f)) { return Fail(TEXT("MaxSlopeDegrees must be between 0 and 90")); }
+    if (!(MaxSlopeDegrees > 0.f && MaxSlopeDegrees <= MaxWalkableDegrees)) { return Fail(TEXT("MaxSlopeDegrees must be above 0 and at most 44, the steepest units can walk")); }
     if (!(WaterBedCm < WaterSurfaceCm && WaterSurfaceCm <= 0.f)) { return Fail(TEXT("WaterBedCm must be below WaterSurfaceCm, which must not be above 0")); }
     // A bank must be able to climb from the bed back to ground level within one height cell.
     if (FMath::Tan(FMath::DegreesToRadians(MaxSlopeDegrees)) * HeightCellCm / UE_SQRT_2 < -WaterBedCm)

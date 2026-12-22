@@ -14,6 +14,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include "Misc/CommandLine.h"
 #include "ProceduralMeshComponent.h"
 
 // The planned map built in a world: collision must agree with the plan.
@@ -1301,6 +1302,349 @@ bool FMapSightAttackTest::RunTest(const FString&)
         for (int32 i = 0; i < 1000; ++i) { Members[0]->CanSee(Enemy); }
         UE_LOG(LogTemp, Display, TEXT("SANDBOX_SIGHT CanSee microseconds=%.1f"), (FPlatformTime::Seconds() - Start) * 1000.0);
     }
+    return true;
+}
+
+// The first builder screen has a map behind it, and only the match takes the seed that was asked for.
+MAP_PLAY_TEST(FMapBackdropTest, "BuilderHasBackdrop")
+bool FMapBackdropTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    // As at launch: no map yet when the builder opens.
+    const auto OpenAtLaunch = [&]()
+    {
+        for (AGeneratedMap* Map : All<AGeneratedMap>(Sandbox.World)) { Map->Destroy(); }
+        for (ASandboxEnemy* Enemy : All<ASandboxEnemy>(Sandbox.World)) { Enemy->Destroy(); }
+        Controller->EnterTeamBuilder();
+    };
+    const auto TheMap = [&]() -> const AGeneratedMap*
+    {
+        const TArray<AGeneratedMap*> Maps = All<AGeneratedMap>(Sandbox.World);
+        TestEqual(TEXT("one map"), Maps.Num(), 1);
+        return Maps.Num() > 0 ? Maps[0] : nullptr;
+    };
+
+    Sandbox.GameMode->SetNextSeed(77);
+    OpenAtLaunch();
+    const AGeneratedMap* Map = TheMap();
+    if (!TestNotNull(TEXT("backdrop"), Map)) { return false; }
+    TestTrue(TEXT("the backdrop is a real map"), Map->GetPlan().Objects.Num() > 0);
+    TestNotEqual(TEXT("the backdrop does not take the next seed"), Map->GetPlan().Seed, 77);
+    TestTrue(TEXT("add"), Controller->BuilderAdd(ESkirmishSelectionType::SmallGroup));
+    TestTrue(TEXT("start"), Controller->BuilderStart());
+    Map = TheMap();
+    if (!Map) { return false; }
+    TestEqual(TEXT("the match gets the next seed"), Map->GetPlan().Seed, 77);
+
+    // Back in the builder the last match's map stays.
+    Controller->EnterTeamBuilder();
+    Map = TheMap();
+    TestTrue(TEXT("the last map stays behind the builder"), Map && Map->GetPlan().Seed == 77);
+
+    // The launch flag decides the match, whatever the backdrop was.
+    const FString Launch = FCommandLine::Get();
+    FCommandLine::Set(*(Launch + TEXT(" -SandboxSeed=31")));
+    OpenAtLaunch();
+    Map = TheMap();
+    TestTrue(TEXT("a backdrop with the flag"), Map && Map->GetPlan().Objects.Num() > 0);
+    TestTrue(TEXT("start with the flag"), Controller->BuilderStart());
+    Map = TheMap();
+    TestTrue(TEXT("the flag seeds the match"), Map && Map->GetPlan().Seed == 31);
+    FCommandLine::Set(*Launch);
+    return true;
+}
+
+// Enemy blocks are in the way of everyone who walks.
+
+namespace
+{
+    void RemoveEnemies(const FSandboxTestWorld& Sandbox)
+    {
+        for (ASandboxEnemy* Enemy : All<ASandboxEnemy>(Sandbox.World)) { Enemy->Destroy(); }
+    }
+
+    ASandboxEnemy* BlockAt(const FSandboxTestWorld& Sandbox, const AGeneratedMap* Map, FVector2D P)
+    {
+        return EnemyAt(Sandbox, Map->GroundPoint(P) + FVector(0, 0, 0.5 * ASandboxEnemy::BlockSizeCm));
+    }
+
+    // Puts a group in formation at P, facing Yaw.
+    void PlaceGroup(const AGeneratedMap* Map, const TArray<ASandboxDummy*>& Members, FVector2D P, float Yaw)
+    {
+        const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f * Members[0]->GetBodyScale());
+        for (int32 i = 0; i < Members.Num(); ++i)
+        {
+            Place(Map, Members[i], P + Offsets[i].GetRotated(Yaw));
+            Members[i]->SetActorRotation(FRotator(0, Yaw, 0));
+            Members[i]->GetCharacterMovement()->StopMovementImmediately();
+        }
+    }
+
+    // Units still trying to walk although their group has long arrived.
+    int32 StillPushing(const TArray<ASandboxDummy*>& Members)
+    {
+        int32 Pushing = 0;
+        for (const ASandboxDummy* Member : Members) { Pushing += Member->GetCharacterMovement()->GetCurrentAcceleration().Size2D() > 1.0 ? 1 : 0; }
+        return Pushing;
+    }
+
+    // How far the member farthest from its leader is.
+    double Spread(const TArray<ASandboxDummy*>& Members)
+    {
+        double Worst = 0.0;
+        for (const ASandboxDummy* Member : Members) { Worst = FMath::Max(Worst, FVector::Dist2D(Member->GetActorLocation(), Members[0]->GetActorLocation())); }
+        return Worst;
+    }
+}
+
+MAP_PLAY_TEST(FMapPastBlockTest, "OrderPastEnemyBlock")
+bool FMapPastBlockTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    for (const TCHAR* Text : { TEXT("C1,S1"), TEXT("C1,M1"), TEXT("C1,L1") })
+    {
+        StartTeam(Sandbox, Text, 5);
+        const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+        RemoveEnemies(Sandbox);
+        const FVector2D Block = Map->GetPlan().StartZones[1].GetCenter();
+        BlockAt(Sandbox, Map, Block);
+        Sandbox.Controller->ToggleCommandGroup(1);
+        const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(1);
+        for (const double Way : { 1.0, -1.0 })
+        {
+            for (const double Aside : { 0.0, 30.0, 60.0 })
+            {
+                PlaceGroup(Map, Members, Block + FVector2D(-500.0 * Way, Aside), Way > 0 ? 0.f : 180.f);
+                Sandbox.Tick(5);
+                const FVector2D Goal = Block + FVector2D(500.0 * Way, Aside);
+                Sandbox.Controller->OrderMoveTo(Map->GroundPoint(Goal));
+                for (int32 Second = 0; Second < 20 && Members[0]->HasMoveOrder(); ++Second) { Sandbox.Tick(60); }
+                Sandbox.Tick(240);
+                const FString Case = FString::Printf(TEXT("%s, way %.0f, %.0f aside"), Text, Way, Aside);
+                const double Left = FVector2D::Distance(Flat(Members[0]->GetActorLocation()), Goal);
+                TestTrue(FString::Printf(TEXT("%s: arrived (%.0f left)"), *Case, Left), Left <= 100.0);
+                TestTrue(FString::Printf(TEXT("%s: the group is together (%.0f)"), *Case, Spread(Members)), Spread(Members) <= 400.0);
+                TestEqual(FString::Printf(TEXT("%s: units still pushing"), *Case), StillPushing(Members), 0);
+            }
+        }
+    }
+    return true;
+}
+
+MAP_PLAY_TEST(FMapBehindLineTest, "OrdersBehindEnemyLine")
+bool FMapBehindLineTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    for (const int32 Seed : { 1, 4, 5, 9, 12 })
+    {
+        StartTeam(Sandbox, TEXT("C1,S1,M1,L1"), Seed);
+        const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+        for (const bool bThere : { true, false })
+        {
+            // Each group its own spot; the Small Group's is the reviewer's (9400, 200).
+            const FVector2D Goals[] = { FVector2D(9400, 200), FVector2D(9400, -700), FVector2D(9400, 1100) };
+            TArray<FVector2D> Wanted;
+            for (int32 Group = 1; Group <= 3; ++Group)
+            {
+                Wanted.Add(bThere ? Goals[Group - 1] : FVector2D(-Goals[Group - 1].X + 600.0, Goals[Group - 1].Y));
+                Sandbox.Controller->ToggleCommandGroup(Group);
+                Sandbox.Controller->OrderMoveTo(Map->GroundPoint(Wanted.Last()));
+                Sandbox.Controller->ToggleCommandGroup(Group);
+            }
+            const auto Walking = [&]()
+            {
+                bool bAny = false;
+                for (int32 Group = 1; Group <= 3; ++Group) { bAny |= Sandbox.Controller->GetGroupAnchor(Group)->HasMoveOrder(); }
+                return bAny;
+            };
+            for (int32 Second = 0; Second < 180 && Walking(); ++Second) { Sandbox.Tick(60); }
+            Sandbox.Tick(360);
+            for (int32 Group = 1; Group <= 3; ++Group)
+            {
+                const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(Group);
+                const FString Case = FString::Printf(TEXT("seed %d, group %d, %s"), Seed, Group, bThere ? TEXT("there") : TEXT("back"));
+                const double Left = FVector2D::Distance(Flat(Members[0]->GetActorLocation()), Wanted[Group - 1]);
+                TestTrue(FString::Printf(TEXT("%s: arrived (%.0f left)"), *Case, Left), Left <= 100.0);
+                TestTrue(FString::Printf(TEXT("%s: the group is together (%.0f)"), *Case, Spread(Members)), Spread(Members) <= 500.0);
+                TestEqual(FString::Printf(TEXT("%s: units still pushing"), *Case), StillPushing(Members), 0);
+            }
+        }
+    }
+    return true;
+}
+
+// The player walks a group past a block so that a member's straight way to its spot leads through it.
+MAP_PLAY_TEST(FMapFollowPastBlockTest, "FollowersRoundEnemyBlock")
+bool FMapFollowPastBlockTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    for (const TCHAR* Text : { TEXT("C1,S1"), TEXT("C1,M1") })
+    {
+        StartTeam(Sandbox, Text, 5);
+        const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+        RemoveEnemies(Sandbox);
+        Sandbox.Controller->SelectGroup(1);
+        const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(1);
+        const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f * Members[0]->GetBodyScale());
+        const FVector2D Start = Map->GetPlan().StartZones[1].GetCenter() - FVector2D(500, 0);
+        for (int32 i = 1; i < Members.Num(); ++i)
+        {
+            RemoveEnemies(Sandbox);
+            // Square in the way of member i, and clear of the leader's.
+            const double Y = Offsets[i].Y + (FMath::Abs(Offsets[i].Y) < 1.0 ? 90.0 : 0.0);
+            PlaceGroup(Map, Members, Start, 0.f);
+            const ASandboxEnemy* Block = BlockAt(Sandbox, Map, Start + FVector2D(400, Y));
+            for (int32 Frame = 0; Frame < 10 * 60 && Members[0]->GetActorLocation().X < Start.X + 1000.0; ++Frame)
+            {
+                Members[0]->AddMovementInput(FVector::XAxisVector, 1.f);
+                Sandbox.Tick(1);
+            }
+            const FString Case = FString::Printf(TEXT("%s, block before member %d"), Text, i);
+            TestTrue(*(Case + TEXT(": the leader got past")), Members[0]->GetActorLocation().X >= Block->GetActorLocation().X + 300.0);
+            Sandbox.Tick(5 * 60);
+            for (int32 j = 1; j < Members.Num(); ++j)
+            {
+                const FVector2D Spot = Flat(Members[0]->GetActorLocation()) + Offsets[j].GetRotated(Members[0]->GetActorRotation().Yaw);
+                const double Off = FVector2D::Distance(Flat(Members[j]->GetActorLocation()), Spot);
+                TestTrue(FString::Printf(TEXT("%s: member %d is at its spot (%.0f cm off)"), *Case, j, Off), Off <= 60.0);
+            }
+            TestEqual(*(Case + TEXT(": units still pushing")), StillPushing(Members), 0);
+        }
+    }
+    return true;
+}
+
+// A block counts from the moment it stands until it is destroyed, also on a new map.
+MAP_PLAY_TEST(FMapDeadBlockTest, "DeadBlockIsNoObstacle")
+bool FMapDeadBlockTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    StartTeam(Sandbox, TEXT("C1,L1"), 5);
+    AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    RemoveEnemies(Sandbox);
+    const FVector2D At = Map->GetPlan().StartZones[1].GetCenter();
+    const FVector2D From = At - FVector2D(500, 0), To = At + FVector2D(500, 0);
+    TArray<FVector2D> Points;
+    const auto Check = [&](const TCHAR* When, bool bBlocked)
+    {
+        const FMapPathfinder& Paths = Map->GetPathfinder();
+        TestEqual(FString::Printf(TEXT("%s: line blocked"), When), !Paths.IsLineClear(From, To, 93.f), bBlocked);
+        TestEqual(FString::Printf(TEXT("%s: spot moved"), When), !Paths.NearestOpen(At, 93.f).Equals(At, 1.0), bBlocked);
+        TestTrue(FString::Printf(TEXT("%s: a way exists"), When), Paths.Find(From, To, 93.f, Points));
+        TestEqual(FString::Printf(TEXT("%s: the way bends"), When), Points.Num() > 1, bBlocked);
+    };
+    Check(TEXT("before"), false);
+    ASandboxEnemy* Block = BlockAt(Sandbox, Map, At);
+    Check(TEXT("standing"), true);
+    Map->Generate(6);
+    Check(TEXT("standing on a new map"), true);
+    Block->ApplyHit(Block->GetHitPoints() - 1);
+    Check(TEXT("damaged"), true);
+    Block->ApplyHit(1);
+    Check(TEXT("dead"), false);
+
+    // What the units pay for a block that dies: the next search of each size, all grids to be redone.
+    StartTeam(Sandbox, TEXT("C1,S1"), 5);
+    const FMapPathfinder& Paths = Map->GetPathfinder();
+    const FVector2D Home = Map->GetPlan().StartZones[0].GetCenter(), Behind(9400, 200);
+    for (const TCHAR* Round : { TEXT("first"), TEXT("after a death"), TEXT("unchanged") })
+    {
+        if (FCString::Strcmp(Round, TEXT("after a death")) == 0) { All<ASandboxEnemy>(Sandbox.World)[0]->Destroy(); }
+        double Ms[3];
+        int32 i = 0;
+        for (const float Clearance : { 51.f, 72.f, 93.f })
+        {
+            const double Start = FPlatformTime::Seconds();
+            TestTrue(TEXT("a way behind the line"), Paths.Find(Home, Behind, Clearance, Points));
+            Ms[i++] = (FPlatformTime::Seconds() - Start) * 1000.0;
+        }
+        UE_LOG(LogTemp, Display, TEXT("SANDBOX_PATH behind the line, %s: S %.2f ms, M %.2f ms, L %.2f ms"), Round, Ms[0], Ms[1], Ms[2]);
+    }
+    return true;
+}
+
+MAP_PLAY_TEST(FMapNarrowLineTest, "LargeGoesRoundNarrowLine")
+bool FMapNarrowLineTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    StartTeam(Sandbox, TEXT("C1,L1"), 5);
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    RemoveEnemies(Sandbox);
+    const FVector2D Centre = Map->GetPlan().StartZones[1].GetCenter();
+    // Gaps of 100 cm: a Large unit is 126 cm wide.
+    for (int32 i = 0; i < 9; ++i) { BlockAt(Sandbox, Map, Centre + FVector2D(0, 220.0 * (i - 4))); }
+    Sandbox.Controller->ToggleCommandGroup(1);
+    ASandboxDummy* Unit = Sandbox.Controller->GetGroupAnchor(1);
+    for (const double Way : { 1.0, -1.0 })
+    {
+        Place(Map, Unit, Centre - FVector2D(500.0 * Way, 110));
+        Sandbox.Tick(5);
+        const FVector2D Goal = Centre + FVector2D(500.0 * Way, -110);
+        Sandbox.Controller->OrderMoveTo(Map->GroundPoint(Goal));
+        double Widest = 0.0;
+        for (int32 Frame = 0; Frame < 40 * 60 && Unit->HasMoveOrder(); ++Frame)
+        {
+            Sandbox.Tick(1);
+            Widest = FMath::Max(Widest, FMath::Abs(Unit->GetActorLocation().Y));
+        }
+        const double Left = FVector2D::Distance(Flat(Unit->GetActorLocation()), Goal);
+        TestTrue(FString::Printf(TEXT("way %.0f: arrived (%.0f left)"), Way, Left), Left <= 100.0);
+        TestTrue(FString::Printf(TEXT("way %.0f: round the end of the line (%.0f)"), Way, Widest), Widest > 940.0);
+    }
+
+    // It still gets at every block of the line, from the side it stands on.
+    Unit->SetStance(EDummyStance::Attack);
+    int32 Seconds = 0;
+    for (; Seconds < 180 && All<ASandboxEnemy>(Sandbox.World).Num() > 0; ++Seconds) { Sandbox.Tick(60); }
+    TestEqual(FString::Printf(TEXT("blocks left after %d s"), Seconds), All<ASandboxEnemy>(Sandbox.World).Num(), 0);
+    return true;
+}
+
+// Melee units walk up to blocks with others in the way, on every side, and destroy them.
+MAP_PLAY_TEST(FMapMeleeTest, "MeleeDestroysBlocks")
+bool FMapMeleeTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    StartTeam(Sandbox, TEXT("C1,L1"), 5);
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    const FVector2D Centre = Map->GetPlan().StartZones[1].GetCenter();
+    ASandboxDummy* Unit = Sandbox.Controller->GetGroupAnchor(1);
+    for (int32 Turn = 0; Turn < 8; ++Turn)
+    {
+        RemoveEnemies(Sandbox);
+        const ASandboxEnemy* Block = BlockAt(Sandbox, Map, Centre);
+        Place(Map, Unit, Centre + FVector2D(700, 0).GetRotated(45.0 * Turn + 10.0));
+        Unit->SetStance(EDummyStance::Attack);
+        int32 Seconds = 0;
+        const int32 Searches = Unit->GetVantageSearches();
+        for (; Seconds < 20 && All<ASandboxEnemy>(Sandbox.World).Num() > 0; ++Seconds) { Sandbox.Tick(60); }
+        TestEqual(FString::Printf(TEXT("from %d degrees: blocks left"), 45 * Turn + 10), All<ASandboxEnemy>(Sandbox.World).Num(), 0);
+        TestEqual(TEXT("walked straight up to it"), Unit->GetVantageSearches(), Searches);
+    }
+
+    // The whole team against the whole line of a match.
+    StartTeam(Sandbox, TEXT("C1,S1,M1,L2"), 4);
+    Sandbox.Controller->SelectAllForCommand();
+    Sandbox.Controller->SetStanceAttack();
+    int32 Seconds = 0;
+    for (; Seconds < 240 && All<ASandboxEnemy>(Sandbox.World).Num() > 0; ++Seconds)
+    {
+        for (int32 Frame = 0; Frame < 60; ++Frame)
+        {
+            Sandbox.Tick(1);
+            FlyShots(Sandbox, 1);
+        }
+    }
+    TestEqual(FString::Printf(TEXT("blocks of the line left after %d s"), Seconds), All<ASandboxEnemy>(Sandbox.World).Num(), 0);
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_FIGHT the line fell after simulatedSeconds=%d"), Seconds);
     return true;
 }
 

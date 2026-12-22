@@ -348,10 +348,15 @@ bool FMapBadRulesTest::RunTest(const FString&)
     Rejected(TEXT("zero flag cell"), [](FMapRules& R) { R.FlagCellCm = 0; });
     Rejected(TEXT("negative big object count"), [](FMapRules& R) { R.MaxBigObjects = -1; });
     Rejected(TEXT("route wider than the map"), [](FMapRules& R) { R.RouteWidthCm = 30000; });
+    // Units cannot walk up anything steeper.
+    Rejected(TEXT("slopes of 45 degrees"), [](FMapRules& R) { R.MaxSlopeDegrees = 45; });
     Rejected(TEXT("huge map"), [](FMapRules& R) { R.SizeCm = 1.e8f; R.HeightCellCm = 1.e5f; R.FlagCellCm = 1.e5f; });
     Rejected(TEXT("too many big objects"), [](FMapRules& R) { R.MaxBigObjects = 100000; });
     Rejected(TEXT("too many slow patches"), [](FMapRules& R) { R.MaxSlowPatches = 100000; });
     Rejected(TEXT("too many ruin clusters"), [](FMapRules& R) { R.MaxRuinClusters = 100000; });
+    FMapRules Steepest;
+    Steepest.MaxSlopeDegrees = 44;
+    TestTrue(TEXT("slopes of 44 degrees are valid"), Steepest.Validate());
     return true;
 }
 

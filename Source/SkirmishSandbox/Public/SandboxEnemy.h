@@ -30,6 +30,7 @@ public:
     float DistanceToSurface2D(const FVector& From) const;
 
     virtual void BeginPlay() override;
+    virtual void Destroyed() override;
 
 private:
     UPROPERTY(VisibleAnywhere)
