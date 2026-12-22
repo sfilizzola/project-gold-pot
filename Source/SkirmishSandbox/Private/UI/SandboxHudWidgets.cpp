@@ -1,0 +1,215 @@
+#include "UI/SandboxHudWidgets.h"
+#include "GeneratedMap.h"
+#include "SandboxEnemy.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Components/Border.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/Image.h"
+#include "Components/ProgressBar.h"
+#include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Engine/Texture2D.h"
+#include "EngineUtils.h"
+#include "Rendering/DrawElements.h"
+#include "Styling/CoreStyle.h"
+
+namespace
+{
+    // Textures are optional: a missing one hides its image.
+    void SetOptionalTexture(UImage& Image, const FString& Folder, const FString& Name)
+    {
+        const FString Path = FString::Printf(TEXT("/Game/UI/%s/%s.%s"), *Folder, *Name, *Name);
+        UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+        if (Texture) { Image.SetBrushFromTexture(Texture); }
+        Image.SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+    }
+
+    const TCHAR* PortraitName(ESandboxPortrait Portrait)
+    {
+        switch (Portrait)
+        {
+        case ESandboxPortrait::Small: return TEXT("Small");
+        case ESandboxPortrait::Large: return TEXT("Large");
+        case ESandboxPortrait::Commander: return TEXT("Commander");
+        default: return TEXT("Medium");
+        }
+    }
+
+    FString GroupTag(const FSandboxGroupView& Group)
+    {
+        return Group.bActive ? FString(TEXT("YOU")) : FString(ASandboxDummy::StanceName(Group.Stance));
+    }
+}
+
+void USandboxBarsWidget::Show(float HealthFraction, float DefenseFraction, bool bEnemy)
+{
+    HealthBar->SetFillColorAndOpacity(bEnemy ? EnemyHealthColor : HealthColor);
+    HealthBar->SetPercent(HealthFraction);
+    DefenseBar->SetPercent(DefenseFraction);
+    DefenseBar->SetVisibility(bEnemy ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+}
+
+void USandboxCardWidget::Show(const FSandboxGroupView& Group)
+{
+    Frame->SetBrushColor(Group.bActive ? ActiveColor : Group.bCommanded ? CommandedColor : FrameColor);
+    NumberText->SetText(FText::AsNumber(Group.Number));
+    NumberText->SetColorAndOpacity(FSlateColor(Group.Color));
+    LabelText->SetText(FText::FromString(FString::Printf(TEXT("%s x%d"), *GroupTag(Group), Group.Members)));
+    if (HealthText) { HealthText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Group.HitPoints, Group.MaxHitPoints))); }
+    Bars->Show(Group.HealthFraction, Group.DefenseFraction);
+    if (Shown != Group.Portrait)
+    {
+        Shown = Group.Portrait;
+        SetOptionalTexture(*Portrait, TEXT("Portraits"), FString::Printf(TEXT("T_Portrait_%s"), PortraitName(Group.Portrait)));
+    }
+}
+
+void USandboxOrderWidget::Show(ESandboxOrder Order, const FSandboxOrderView& View)
+{
+    if (!bSetUp)
+    {
+        bSetUp = true;
+        static const TCHAR* Keys[Order_Count] = { TEXT("Z"), TEXT("X"), TEXT("C"), TEXT("F"), TEXT("G") };
+        static const TCHAR* Names[Order_Count] = { TEXT("Idle"), TEXT("Defend"), TEXT("Attack"), TEXT("Follow"), TEXT("Move") };
+        KeyText->SetText(FText::FromString(Keys[Order]));
+        NameText->SetText(FText::FromString(Names[Order]));
+        SetOptionalTexture(*Icon, TEXT("Icons"), FString::Printf(TEXT("T_Order_%s"), Names[Order]));
+    }
+    Frame->SetBrushColor(View.bCurrent ? CurrentColor : FrameColor);
+    SetRenderOpacity(View.bAvailable ? 1.f : 0.4f);
+}
+
+void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
+{
+    Markers.Reset();
+    UWorld* World = GetWorld();
+    if (!World) { return; }
+    const AGeneratedMap* Map = AGeneratedMap::Find(World);
+    // The flat arena is 40 m across.
+    const float SizeCm = Map ? Map->GetPlan().SizeCm : 4000.f;
+    if (Map && (Map->GetPlan().Seed != MapSeed || Map->GetPlan().Attempt != MapAttempt || !MapTexture))
+    {
+        MapSeed = Map->GetPlan().Seed;
+        MapAttempt = Map->GetPlan().Attempt;
+        constexpr int32 Side = 200;
+        const TArray<FColor> Pixels = MinimapPixels(Map->GetPlan(), Side);
+        MapTexture = UTexture2D::CreateTransient(Side, Side, PF_B8G8R8A8);
+        if (MapTexture)
+        {
+            FTexture2DMipMap& Mip = MapTexture->GetPlatformData()->Mips[0];
+            FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Pixels.GetData(), Pixels.Num() * sizeof(FColor));
+            Mip.BulkData.Unlock();
+            MapTexture->UpdateResource();
+            MapImage->SetBrushFromTexture(MapTexture);
+        }
+    }
+    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    {
+        Markers.Add({ WorldToMinimap(FVector2D(It->GetActorLocation()), SizeCm), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
+    }
+    for (const FSandboxGroupView& Group : State.Groups)
+    {
+        const FVector2D At = WorldToMinimap(FVector2D(Group.Centre), SizeCm);
+        if (Group.bActive) { Markers.Add({ At, FLinearColor::White, 13.f }); }
+        Markers.Add({ At, FLinearColor(0.05f, 0.3f, 1.f), 9.f });
+    }
+}
+
+int32 USandboxMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling,
+    FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const
+{
+    Layer = Super::NativePaint(Args, Geometry, Culling, Elements, Layer, Style, bParentEnabled);
+    if (!MapImage) { return Layer; }
+    // The dots sit on the map image, whatever frame the designer puts round it.
+    const FGeometry& Map = MapImage->GetPaintSpaceGeometry();
+    const FVector2D MapSize = Map.GetLocalSize();
+    const FVector2D Origin = Geometry.AbsoluteToLocal(Map.GetAbsolutePosition());
+    const FSlateBrush* Brush = FCoreStyle::Get().GetBrush("WhiteBrush");
+    for (const FSandboxMinimapMarker& Marker : Markers)
+    {
+        const FVector2D Size(Marker.Size, Marker.Size);
+        const FVector2D At = Origin + Marker.At * MapSize - Size * 0.5;
+        FSlateDrawElement::MakeBox(Elements, ++Layer, Geometry.ToPaintGeometry(FVector2f(Size), FSlateLayoutTransform(FVector2f(At))),
+            Brush, ESlateDrawEffect::None, Marker.Color);
+    }
+    return Layer;
+}
+
+void USandboxHudWidget::Refresh(const FSandboxHudState& State, APlayerController& Player)
+{
+    while (Cards.Num() < State.Groups.Num() && CardClass)
+    {
+        USandboxCardWidget* Card = CreateWidget<USandboxCardWidget>(this, CardClass);
+        if (!Card) { break; }
+        Cards.Add(Card);
+        Roster->AddChildToVerticalBox(Card)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+    }
+    ActiveCard->SetVisibility(ESlateVisibility::Collapsed);
+    for (int32 i = 0; i < Cards.Num(); ++i)
+    {
+        Cards[i]->SetVisibility(i < State.Groups.Num() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+        if (i < State.Groups.Num()) { Cards[i]->Show(State.Groups[i]); }
+    }
+    for (const FSandboxGroupView& Group : State.Groups)
+    {
+        if (!Group.bActive) { continue; }
+        ActiveCard->SetVisibility(ESlateVisibility::HitTestInvisible);
+        ActiveCard->Show(Group);
+    }
+    USandboxOrderWidget* Orders[Order_Count] = { IdleOrder, DefendOrder, AttackOrder, FollowOrder, MoveOrder };
+    for (int32 Order = 0; Order < Order_Count; ++Order)
+    {
+        Orders[Order]->Show(static_cast<ESandboxOrder>(Order), State.Orders[Order]);
+    }
+    Minimap->Refresh(State);
+    RefreshOverheads(State, Player);
+}
+
+void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerController& Player)
+{
+    int32 Used = 0;
+    const auto Place = [this, &Player, &Used](const FVector& Above) -> USandboxOverheadWidget*
+    {
+        FVector2D Screen;
+        // False for a point behind the camera: no bar.
+        if (!UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(&Player, Above, Screen, false)) { return nullptr; }
+        if (!Overheads.IsValidIndex(Used))
+        {
+            USandboxOverheadWidget* Widget = OverheadClass ? CreateWidget<USandboxOverheadWidget>(this, OverheadClass) : nullptr;
+            if (!Widget) { return nullptr; }
+            UCanvasPanelSlot* CanvasSlot = OverheadLayer->AddChildToCanvas(Widget);
+            CanvasSlot->SetAutoSize(true);
+            CanvasSlot->SetAlignment(FVector2D(0.5, 1.0));
+            Overheads.Add(Widget);
+        }
+        USandboxOverheadWidget* Widget = Overheads[Used++];
+        Widget->SetVisibility(ESlateVisibility::HitTestInvisible);
+        CastChecked<UCanvasPanelSlot>(Widget->Slot)->SetPosition(Screen);
+        return Widget;
+    };
+    for (const FSandboxGroupView& Group : State.Groups)
+    {
+        if (USandboxOverheadWidget* Widget = Place(FVector(Group.Centre.X, Group.Centre.Y, Group.HeadZ + 40.f)))
+        {
+            Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%d %s"), Group.Number, *GroupTag(Group))));
+            Widget->Bars->Show(Group.HealthFraction, Group.DefenseFraction);
+        }
+    }
+    FVector Eye;
+    FRotator Look;
+    Player.GetPlayerViewPoint(Eye, Look);
+    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It)
+    {
+        const FVector Above = It->GetActorLocation() + FVector(0, 0, ASandboxEnemy::BlockSizeCm * 0.5f + 40.f);
+        // Far bars would pile into one unreadable strip.
+        if (FVector::Dist(Eye, Above) > EnemyBarRangeCm) { continue; }
+        if (USandboxOverheadWidget* Widget = Place(Above))
+        {
+            Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), It->GetHitPoints(), It->GetMaxHitPoints())));
+            Widget->Bars->Show(float(It->GetHitPoints()) / FMath::Max(It->GetMaxHitPoints(), 1), 0.f, true);
+        }
+    }
+    for (int32 i = Used; i < Overheads.Num(); ++i) { Overheads[i]->SetVisibility(ESlateVisibility::Collapsed); }
+}

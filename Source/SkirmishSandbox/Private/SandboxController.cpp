@@ -91,6 +91,11 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
         Squad.Add(Dummy);
         if (IsValid(Dummy)) { GroupIds.AddUnique(Dummy->GetGroupId()); }
     }
+    GroupMaxHitPoints.Init(0, GroupIds.Num());
+    for (const ASandboxDummy* Dummy : Squad)
+    {
+        if (IsValid(Dummy)) { GroupMaxHitPoints[GroupIndexOf(Dummy)] += Dummy->GetStats().HitPoints; }
+    }
     SelectSlot(0);
 }
 

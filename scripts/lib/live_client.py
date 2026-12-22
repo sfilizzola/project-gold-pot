@@ -132,7 +132,7 @@ def main(argv):
         if cmd == "shot":
             out_path = args[0] if args else os.path.join(LOG_DIR, "live_shot.png")
             start = time.time()
-            ok, out = run_python(bridge, PLAY_WORLD_PY + "unreal.SystemLibrary.execute_console_command(_world, 'HighResShot 1280x720')")
+            ok, out = run_python(bridge, PLAY_WORLD_PY + "unreal.SystemLibrary.execute_console_command(_world, 'Shot showui')")
             found = None
             for _ in range(40):
                 found = newest_png_since(start, [os.path.join(PROJECT_DIR, "Saved", "Screenshots")])

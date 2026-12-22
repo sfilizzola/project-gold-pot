@@ -32,7 +32,7 @@ If the editor asks to rebuild the module, allow it. Use the Play button and clic
 | `scripts/ue build` | Builds SkirmishSandboxEditor. Prints errors only, then `BUILD PASS` or `BUILD FAIL`. | closed |
 | `scripts/ue run [seconds]` | Launches the game, waits for the state dump, reports errors and dummy positions. | closed |
 | `scripts/ue test [filter]` | Runs the automation tests (`SkirmishSandbox.*`) headlessly. | closed |
-| `scripts/ue shot [out.png]` | Launches the game and saves a screenshot. | closed |
+| `scripts/ue shot [out.png]` | Launches the game and saves a screenshot, HUD widgets included. | closed |
 | `scripts/ue py <script.py>` | Runs a Python script in a headless editor and prints its output. | closed |
 | `scripts/ue log [n]` | Shows errors and warnings from the newest project log. | either |
 | `scripts/ue live status` | Reports whether the open editor is reachable. | open |
@@ -47,6 +47,8 @@ The game module has a non-shipping `Sandbox.Dump` console command that logs the 
 Live commands talk to a small bridge that starts with the editor (Content/Python/init_unreal.py and agent_bridge.py). It listens on 127.0.0.1 only, on a random port, and requires a random token stored in `Saved/AgentLogs/bridge.json`. Anything running as your user can read that file, so the bridge is local code execution. Restart the editor once after pulling it. Unreal's built-in Python remote execution was not used: on macOS it only works if the editor listens on all network interfaces, which would expose the editor to your network. Script self-tests: `bash scripts/tests/selftest.sh`. One of them fails today: `shot: ready log + valid png passes`, because check_shot.py expects 8 dummies and its fixture log has 4.
 
 The extra arguments of `run` and `shot` cannot override a built-in flag such as `-SandboxTeam=`: the game reads the first occurrence.
+
+To create missing HUD assets or import new portraits and icons, run `scripts/ue py scripts/create_hud_assets.py` (see [architecture](architecture.md#match-hud-umg)).
 
 ## Measuring frame rate
 
@@ -71,7 +73,8 @@ On a generated map (the default), also check: the seed shows top right and chang
 4. Confirm the HUD slot changes and the previous dummy stays where you left it.
 5. Press Space to jump and hold Left Ctrl to crouch. Press Z, X, C: the other three dummies show IDLE, DEFEND (crouched) and ATTACK tags. Hold Shift and press 2 to drop dummy 2 from the group; its card says "not commanded" and orders skip it.
 6. Aim the crosshair at the floor and press G. The group walks there; flags and lines show in the dummies' colours. Press Z mid-walk to cancel.
-7. Stop Play and report any build errors or unexpected behavior.
+7. HUD: a card per group on the left, the controlled group larger bottom-left, the current order lit, blue and red dots on the minimap, bars over your groups and over enemy blocks within 60 m.
+8. Stop Play and report any build errors or unexpected behavior.
 
 ## Source control
 

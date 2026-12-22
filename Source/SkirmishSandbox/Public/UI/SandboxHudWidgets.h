@@ -1,0 +1,148 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "UI/SandboxHudState.h"
+#include "SandboxHudWidgets.generated.h"
+
+class UBorder;
+class UCanvasPanel;
+class UImage;
+class UProgressBar;
+class UTextBlock;
+class UTexture2D;
+class UVerticalBox;
+
+// Base classes of the WBP_* assets in /Game/UI. C++ fills in the data; layout, fonts and brushes are the designer's.
+// A BindWidget member must exist in the widget blueprint under the same name.
+
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxBarsWidget : public UUserWidget
+{
+    GENERATED_BODY()
+
+public:
+    // An enemy bar is health only, in its own colour.
+    void Show(float HealthFraction, float DefenseFraction, bool bEnemy = false);
+
+    UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor HealthColor = FLinearColor(0.12f, 0.62f, 0.04f);
+    UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor EnemyHealthColor = FLinearColor(0.75f, 0.03f, 0.02f);
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UProgressBar> HealthBar;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UProgressBar> DefenseBar;
+};
+
+// A group on the roster, and the larger card of the controlled group.
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxCardWidget : public UUserWidget
+{
+    GENERATED_BODY()
+
+public:
+    void Show(const FSandboxGroupView& Group);
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> Frame;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NumberText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LabelText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Portrait;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxBarsWidget> Bars;
+    UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UTextBlock> HealthText;
+
+    UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor FrameColor = FLinearColor(0.012f, 0.01f, 0.008f, 0.85f);
+    UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor ActiveColor = FLinearColor(0.22f, 0.13f, 0.02f, 0.95f);
+    UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor CommandedColor = FLinearColor(0.02f, 0.09f, 0.22f, 0.95f);
+
+private:
+    TOptional<ESandboxPortrait> Shown;
+};
+
+// One order button: its key, its name and an icon from /Game/UI/Icons when there is one.
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxOrderWidget : public UUserWidget
+{
+    GENERATED_BODY()
+
+public:
+    void Show(ESandboxOrder Order, const FSandboxOrderView& View);
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> Frame;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> KeyText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Icon;
+
+    UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor FrameColor = FLinearColor(0.012f, 0.01f, 0.008f, 0.85f);
+    UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor CurrentColor = FLinearColor(0.45f, 0.26f, 0.03f, 0.95f);
+
+private:
+    bool bSetUp = false;
+};
+
+// The bars over a group's or an enemy's head.
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxOverheadWidget : public UUserWidget
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TagText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxBarsWidget> Bars;
+};
+
+struct FSandboxMinimapMarker
+{
+    FVector2D At;      // 0..1
+    FLinearColor Color;
+    float Size;
+};
+
+// The generated map from above with a dot per group and per enemy.
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxMinimapWidget : public UUserWidget
+{
+    GENERATED_BODY()
+
+public:
+    void Refresh(const FSandboxHudState& State);
+    const TArray<FSandboxMinimapMarker>& GetMarkers() const { return Markers; }
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> MapImage;
+
+protected:
+    virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling,
+        FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
+
+private:
+    TArray<FSandboxMinimapMarker> Markers;
+    UPROPERTY(Transient) TObjectPtr<UTexture2D> MapTexture;
+    int32 MapSeed = 0;
+    int32 MapAttempt = -1;
+};
+
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxHudWidget : public UUserWidget
+{
+    GENERATED_BODY()
+
+public:
+    void Refresh(const FSandboxHudState& State, APlayerController& Player);
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UVerticalBox> Roster;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxCardWidget> ActiveCard;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxOrderWidget> IdleOrder;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxOrderWidget> DefendOrder;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxOrderWidget> AttackOrder;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxOrderWidget> FollowOrder;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxOrderWidget> MoveOrder;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxMinimapWidget> Minimap;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UCanvasPanel> OverheadLayer;
+
+    UPROPERTY(EditAnywhere, Category = "HUD") TSubclassOf<USandboxCardWidget> CardClass;
+    UPROPERTY(EditAnywhere, Category = "HUD") TSubclassOf<USandboxOverheadWidget> OverheadClass;
+    // Enemy blocks further than this from the camera get no overhead bar.
+    UPROPERTY(EditAnywhere, Category = "HUD", meta = (ClampMin = 0)) float EnemyBarRangeCm = 6000.f;
+
+private:
+    UPROPERTY(Transient) TArray<TObjectPtr<USandboxCardWidget>> Cards;
+    UPROPERTY(Transient) TArray<TObjectPtr<USandboxOverheadWidget>> Overheads;
+    void RefreshOverheads(const FSandboxHudState& State, APlayerController& Player);
+};

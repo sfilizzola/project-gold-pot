@@ -39,6 +39,9 @@ public:
     ESkirmishSize GetSize() const { return SizeClass; }
     const FSkirmishCharacterStats& GetStats() const { return Stats; }
     int32 GetHitPoints() const { return HitPoints; }
+    // The team's Commander, which the HUD gives its own portrait.
+    void SetCommander(bool bInCommander) { bCommander = bInCommander; }
+    bool IsCommander() const { return bCommander; }
     float GetBodyScale() const { return BodyScale; }
     static float ScaleForSize(ESkirmishSize InSize);
     static const TCHAR* SizeLetter(ESkirmishSize InSize);
@@ -116,6 +119,7 @@ private:
     ESkirmishSize SizeClass = ESkirmishSize::Medium;
     FSkirmishCharacterStats Stats;
     int32 HitPoints = 0;
+    bool bCommander = false;
     float BodyScale = 1.f;
 
     void ApplySlotColor();

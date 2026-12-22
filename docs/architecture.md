@@ -11,10 +11,27 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | FMapPathfinder | Paths round the planned blockers and the living enemy blocks: pure data, no actors. |
 | ASandboxController | Handles input, camera rotation and possession of the selected dummy. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
-| ASandboxHUD | Displays the active slot, input hints and the map seed. |
+| ASandboxHUD | Creates the UMG match HUD and feeds it; draws the team builder, move flags, crosshair, hint and map seed on the canvas. |
 | ASandboxEnemy | A static red block with HP: the placeholder opponent. |
 | ASandboxProjectile | A ranged shot flying in a straight line. |
 | ASandboxArena | The flat 40 m arena. |
+
+### Match HUD (UMG)
+
+`BuildHudState` (UI/SandboxHudState.h) reads the controller into plain data each frame: a view per group and the state of the five orders. The classes in UI/SandboxHudWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets.
+
+| Asset (Content/UI) | C++ base | Shows |
+| --- | --- | --- |
+| WBP_Hud | USandboxHudWidget | Roster, active group, order buttons, minimap, overhead layer. |
+| WBP_UnitCard | USandboxCardWidget | Number, portrait, stance, count, bars, HP. Used by the roster and the active group. |
+| WBP_UnitBars | USandboxBarsWidget | Health and defense. |
+| WBP_OrderButton | USandboxOrderWidget | Key, name, icon; lit when current, dimmed when it cannot be given. |
+| WBP_Overhead | USandboxOverheadWidget | Tag and bars over a group or an enemy block. |
+| WBP_Minimap | USandboxMinimapWidget | Picture of the map plan (+X up) with group and enemy dots. |
+
+Widgets bound with `BindWidget` must keep their names, or the blueprint will not compile. Textures are looked up by name and may be missing: `/Game/UI/Portraits/T_Portrait_{Small,Medium,Large,Commander}` and `/Game/UI/Icons/T_Order_{Idle,Defend,Attack,Follow,Move}`.
+
+`scripts/ue py scripts/create_hud_assets.py` imports the PNGs in SourceArt/UI and generates any missing `WBP_*` through the editor-only module SkirmishSandboxUIGen. It never overwrites an asset. The defense bar is the Defense rating over the highest configured one; it does not affect combat. Enemy bars show within `EnemyBarRangeCm` (60 m) of the camera. Tests: Private/Tests/HudTests.cpp.
 
 ### Map generator
 

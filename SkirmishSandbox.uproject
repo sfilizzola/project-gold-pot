@@ -8,6 +8,11 @@
       "Name": "SkirmishSandbox",
       "Type": "Runtime",
       "LoadingPhase": "Default"
+    },
+    {
+      "Name": "SkirmishSandboxUIGen",
+      "Type": "Editor",
+      "LoadingPhase": "Default"
     }
   ],
   "Plugins": [

@@ -1,36 +1,22 @@
 #include "SandboxHUD.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
-#include "SandboxEnemy.h"
-#include "EngineUtils.h"
+#include "UI/SandboxHudWidgets.h"
+#include "UI/SandboxHudState.h"
+#include "Blueprint/UserWidget.h"
 #include "GeneratedMap.h"
 #include "SkirmishTeamSettings.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
-
-namespace
-{
-    FLinearColor StanceColor(EDummyStance Stance)
-    {
-        switch (Stance)
-        {
-        case EDummyStance::Defend: return FLinearColor(.35f, .6f, 1.f);
-        case EDummyStance::Attack: return FLinearColor(1.f, .35f, .3f);
-        case EDummyStance::Follow: return FLinearColor(.5f, 1.f, .5f);
-        default: return FLinearColor(.8f, .8f, .8f);
-        }
-    }
-}
 
 void ASandboxHUD::DrawHUD()
 {
     Super::DrawHUD();
     const ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayerController());
     if (!Controller || !GEngine || !Canvas) { return; }
+    ShowHudWidget(*Controller);
     if (Controller->IsInTeamBuilder()) { DrawTeamBuilder(*Controller); return; }
     BuilderButtons.Reset();
-    DrawSquadStrip(*Controller);
-    DrawOverheadLabels(*Controller);
     DrawMoveMarkers(*Controller);
     DrawCrosshair();
     DrawHints();
@@ -48,87 +34,24 @@ void ASandboxHUD::DrawMapSeed()
     DrawText(Label, FLinearColor::White, Canvas->SizeX - W - 24.f, 20.f, GEngine->GetMediumFont());
 }
 
-// Bottom-left: one card per group (command selection) with its colour, number, size, headcount, total HP and stance.
-// The active card is brighter and says YOU.
-void ASandboxHUD::DrawSquadStrip(const ASandboxController& Controller)
+// The roster, orders, minimap and overhead bars are UMG; the canvas keeps the builder, flags, crosshair and hint.
+void ASandboxHUD::ShowHudWidget(const ASandboxController& Controller)
 {
-    const float Gap = 6.f, Left = 24.f, CardH = 64.f, Top = Canvas->SizeY - 120.f;
-    const int32 Count = FMath::Max(Controller.GetGroupCount(), 1);
-    const float Available = Canvas->SizeX - 2.f * Left;
-    const float CardW = FMath::Clamp((Available - Gap * (Count - 1)) / Count, 40.f, 190.f);
-    const bool bWide = CardW >= 120.f;
-    for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
+    APlayerController* Player = GetOwningPlayerController();
+    if (!HudWidget && !bTriedHudWidget && Player && Player->GetLocalPlayer())
     {
-        const TArray<ASandboxDummy*> Members = Controller.GetGroupMembers(Group);
-        if (Members.Num() == 0) { continue; }
-        const ASandboxDummy* Anchor = Members[0];
-        int32 TotalHp = 0;
-        for (const ASandboxDummy* Member : Members) { TotalHp += Member->GetHitPoints(); }
-        const bool bActive = Group == Controller.GetActiveGroup();
-        const float X = Left + Group * (CardW + Gap);
-        DrawRect(FLinearColor(0.f, 0.f, 0.f, bActive ? 0.8f : 0.5f), X, Top, CardW, CardH);
-        DrawRect(ASandboxDummy::SlotColor(Anchor->GetSlot()), X, Top, 6.f, CardH);
-        DrawText(FString::Printf(TEXT("%d"), Group + 1), FLinearColor::White, X + 10.f, Top + 4.f, GEngine->GetMediumFont());
-        DrawText(FString::Printf(TEXT("%s x%d"), ASandboxDummy::SizeLetter(Anchor->GetSize()), Members.Num()), FLinearColor(1.f, 1.f, 1.f, 0.7f), X + 10.f, Top + 24.f, GEngine->GetMediumFont());
-        const FString StanceText = bActive ? FString(TEXT("YOU")) : FString(ASandboxDummy::StanceName(Anchor->GetStance()));
-        const FLinearColor StanceTint = bActive ? FLinearColor::White : StanceColor(Anchor->GetStance());
-        if (bWide)
+        bTriedHudWidget = true;
+        if (UClass* Class = LoadClass<USandboxHudWidget>(nullptr, TEXT("/Game/UI/WBP_Hud.WBP_Hud_C")))
         {
-            DrawText(StanceText, StanceTint, X + 70.f, Top + 8.f, GEngine->GetMediumFont());
-            DrawText(FString::Printf(TEXT("HP %d  Spd %.1f"), TotalHp, Anchor->GetStats().GetSpeedMetersPerSecond()),
-                FLinearColor(1.f, 1.f, 1.f, 0.8f), X + 70.f, Top + 28.f, GEngine->GetSmallFont());
-            if (bActive)
-            {
-                DrawText(ASandboxDummy::StanceName(Anchor->GetStance()), StanceColor(Anchor->GetStance()), X + 10.f, Top + 46.f, GEngine->GetSmallFont());
-            }
-            else if (Controller.IsInCommandGroup(Group))
-            {
-                DrawText(TEXT("SELECTED"), FLinearColor(1.f, .9f, .3f), X + 10.f, Top + 46.f, GEngine->GetSmallFont());
-            }
+            HudWidget = CreateWidget<USandboxHudWidget>(Player, Class);
         }
-        else
-        {
-            const FString Letter = FString(ASandboxDummy::StanceName(Anchor->GetStance())).Left(1);
-            DrawText(Letter, StanceTint, X + 26.f, Top + 24.f, GEngine->GetMediumFont());
-            if (!bActive && Controller.IsInCommandGroup(Group))
-            {
-                DrawRect(FLinearColor(1.f, .9f, .3f), X + 6.f, Top, CardW - 6.f, 3.f);
-            }
-        }
-        if (bActive) { DrawRect(FLinearColor::White, X, Top + CardH - 3.f, CardW, 3.f); }
+        if (HudWidget) { HudWidget->AddToViewport(); }
+        else { UE_LOG(LogTemp, Warning, TEXT("SANDBOX_HUD /Game/UI/WBP_Hud is missing: run scripts/ue py scripts/create_hud_assets.py")); }
     }
-}
-
-// Each enemy block shows its hit points above it.
-static void DrawEnemyLabels(ASandboxHUD& Hud)
-{
-    UWorld* World = Hud.GetWorld();
-    if (!World) { return; }
-    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
-    {
-        const FVector Screen = Hud.Project(It->GetActorLocation() + FVector(0, 0, 100));
-        if (Screen.Z <= 0.f) { continue; }
-        const FString Label = FString::Printf(TEXT("%d / %d"), It->GetHitPoints(), It->GetMaxHitPoints());
-        float W = 0.f, H = 0.f;
-        Hud.GetTextSize(Label, W, H, GEngine->GetSmallFont());
-        Hud.DrawText(Label, FLinearColor(1.f, .5f, .5f), Screen.X - W * 0.5f, Screen.Y, GEngine->GetSmallFont());
-    }
-}
-
-// A stance tag floats above the anchor of each group the player is not controlling.
-void ASandboxHUD::DrawOverheadLabels(const ASandboxController& Controller)
-{
-    DrawEnemyLabels(*this);
-    for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
-    {
-        const ASandboxDummy* Anchor = Controller.GetGroupAnchor(Group);
-        if (!Anchor || Group == Controller.GetActiveGroup()) { continue; }
-        const FVector2D Screen = FVector2D(Project(Anchor->GetActorLocation() + FVector(0, 0, 150)));
-        const FString Label = FString::Printf(TEXT("%d %s"), Group + 1, ASandboxDummy::StanceName(Anchor->GetStance()));
-        float W = 0.f, H = 0.f;
-        GetTextSize(Label, W, H, GEngine->GetSmallFont());
-        DrawText(Label, StanceColor(Anchor->GetStance()), Screen.X - W * 0.5f, Screen.Y, GEngine->GetSmallFont());
-    }
+    if (!HudWidget) { return; }
+    const bool bShow = !Controller.IsInTeamBuilder();
+    HudWidget->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+    if (bShow && Player) { HudWidget->Refresh(BuildHudState(Controller), *Player); }
 }
 
 // A flag in the dummy's colour where it is heading, joined to the dummy by a thin line.
@@ -157,10 +80,10 @@ void ASandboxHUD::DrawCrosshair()
 
 void ASandboxHUD::DrawHints()
 {
-    DrawText(TEXT("WASD move   Mouse look   Space jump   Ctrl crouch   1-8 select group   Tab next group   Shift+1-8 select groups to command (Z/X/C/F/G reach only those)   B new team"),
-        FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 44.f, GEngine->GetSmallFont());
-    DrawText(TEXT("Z idle   X defend   C attack   F follow   G send group to crosshair"),
-        FLinearColor(1.f, 1.f, 1.f, 0.8f), 24.f, Canvas->SizeY - 26.f, GEngine->GetSmallFont());
+    const FString Hint = TEXT("1-8 group   Tab next   Shift+1-8 command   B new team");
+    float W = 0.f, H = 0.f;
+    GetTextSize(Hint, W, H, GEngine->GetSmallFont());
+    DrawText(Hint, FLinearColor(1.f, 1.f, 1.f, 0.7f), (Canvas->SizeX - W) * 0.5f, 8.f, GEngine->GetSmallFont());
 }
 
 void ASandboxHUD::DrawButton(const FVector2D& Position, const FVector2D& Size, const FString& Label, bool bEnabled, EBuilderAction Action, ESkirmishSelectionType BuilderType)

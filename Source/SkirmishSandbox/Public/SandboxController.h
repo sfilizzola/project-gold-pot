@@ -13,6 +13,8 @@ class SKIRMISHSANDBOX_API ASandboxController : public APlayerController
 
 public:
     void SetSquad(const TArray<ASandboxDummy*>& InSquad);
+    // The hit points the group started with, so losses show on its bar.
+    int32 GetGroupMaxHitPoints(int32 Group) const { return GroupMaxHitPoints.IsValidIndex(Group) ? GroupMaxHitPoints[Group] : 0; }
     // Puts every group in formation and at its pace; PlayerTick does this each frame.
     void UpdateFollow();
     int32 GetActiveSlot() const { return ActiveSlot; }
@@ -85,6 +87,7 @@ private:
     TArray<TObjectPtr<ASandboxDummy>> Squad;
     int32 ActiveSlot = INDEX_NONE;
     TArray<int32> GroupIds;   // distinct group ids in squad order; a group's number is its index here
+    TArray<int32> GroupMaxHitPoints;   // per group number, set with the squad
     bool IsInActiveGroup(const ASandboxDummy* Dummy) const;
     void PossessSlot(int32 Slot);
     uint32 CommandMask = 0;

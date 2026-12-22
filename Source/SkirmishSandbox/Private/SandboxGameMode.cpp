@@ -244,7 +244,7 @@ void ASandboxGameMode::BeginPlay()
         {
             if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
             {
-                Player->ConsoleCommand(TEXT("HighResShot 1280x720"));
+                Player->ConsoleCommand(TEXT("Shot showui"));
             }
         }), ShotAfterSeconds, false);
     }
@@ -405,6 +405,7 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
         if (!Dummy) { continue; }
         Dummy->SetSlot(Group);   // colour and number follow the group
         Dummy->SetGroupId(Group);
+        Dummy->SetCommander(Roster[Index].Type == ESkirmishSelectionType::Commander);
         Dummy->ApplySize(Roster[Index].Stats.Size, Roster[Index].Stats);
         Squad.Add(Dummy);
     }

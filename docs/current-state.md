@@ -8,6 +8,10 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## UMG match HUD (2026-12-22, implemented)
+
+Roster, active group, order buttons, minimap and overhead health and defense bars are UMG widgets in Content/UI (see architecture.md). Verified 2026-12-22: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 81 passed; 1280x720 screenshots showed the three-group and eight-group rosters, portraits, order buttons, minimap dots at both ends and a bar over the controlled group. Not seen: enemy bars at close range, the order highlight changing on a key press, or anything in the widget editor. No person has judged the look. Order icons and frame art do not exist yet; portraits are white-background crops of the concept art.
+
 ## Map generator (2026-12-22, implemented)
 
 Every Start builds a new 200 x 200 m map (hills, water, road, boulders, pines, ruins, fences, brush, rubble) and places the team at the -X end and the enemy blocks at the +X end. Units path round obstacles and living enemy blocks, water and slow patches halve speed, and Attack units need line of sight. The seed is shown top right; `-SandboxSeed=N` fixes it; `-SandboxFlatArena` gives the old arena. See [architecture](architecture.md) and [decisions](decisions.md#random-map-generator-2026-12-22).

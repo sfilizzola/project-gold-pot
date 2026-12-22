@@ -150,3 +150,7 @@ How the work was done:
 - It was built directly on `dev`, without a worktree, as AGENTS.md requires.
 - While commit signing was locked, work continued on staged snapshots that were reviewed first and committed later. Because of this, 6b2a1a0 and 6857701 may not build from a clean checkout; 1bb6522 fixes that.
 - The documentation commit was checked in the final review of the whole feature, not in a review of its own.
+
+## UMG match HUD (2026-12-22)
+
+The owner asked for the in-match HUD to be built with Unreal's widget editor, following the skirmish concept. C++ base classes hold the data and `WBP_*` assets hold the look, so the layout can be restyled without code. This replaces the canvas squad strip; the team builder stays on the canvas for now. Python cannot edit a widget tree, so an editor-only module generates the first version of each asset and never overwrites one. The order buttons show the real orders rather than the concept's abilities, and are key-driven because the mouse steers the camera. Score, timer and objectives are left out until match rules exist.
