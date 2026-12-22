@@ -116,7 +116,7 @@ Every match is played on a new 200 x 200 m map. Spec: docs/superpowers/specs/202
 - The seed is shown on screen and logged. Maps are not saved; the seed is enough for the same build and rules.
 - The flat arena stays behind `-SandboxFlatArena` and in most tests.
 - Scenery is built from simple shapes in the gate kit's colours. `MeshOverrides` swaps a kind for a real model without touching the planner.
-- A* over the plan's own 1 m cells, not a navmesh. The plan already knows every blocker and slow cell, so paths can be computed from data and tested without a world. It needs no navigation build after each new map and no AI controller, which the dummies do not have. The cost: paths know only planned objects, not anything placed by hand, and units do not avoid each other.
+- A* over the plan's own 1 m cells, not a navmesh. The plan already knows every blocker and slow cell, so paths can be computed from data and tested without a world. It needs no navigation build after each new map and no AI controller, which the dummies do not have. The cost: paths know only planned objects and living enemy blocks, not anything else placed in the world, and units do not avoid each other.
 - Slow ground: water and brush or rubble patches halve speed, for the controlled unit too. A group goes at its slowest member's speed. Paths go round slow ground when that is quicker.
 - Line of sight: a unit attacks only what it can see. A blocked leader moves until it can; blocked members hold fire in formation. There is no bonus for high ground; hills just hide and block.
 - Fences block sight and shots only up to their own 120 cm height. Taller lines pass over.

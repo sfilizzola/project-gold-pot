@@ -8,7 +8,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | --- | --- |
 | ASandboxGameMode | Sets up each match: generated map (or flat arena), team, enemy blocks. |
 | AGeneratedMap | Builds the planned map (`PlanMap`) in the world and owns its pathfinder. |
-| FMapPathfinder | Paths round the planned blockers: pure data, no actors. |
+| FMapPathfinder | Paths round the planned blockers and the living enemy blocks: pure data, no actors. |
 | ASandboxController | Handles input, camera rotation and possession of the selected dummy. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
 | ASandboxHUD | Displays the active slot, input hints and the map seed. |
@@ -20,7 +20,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 
 | Type | Responsibility |
 | --- | --- |
-| FMapRules, UMapGenSettings | Every number the planner works from, in Project Settings > Game > Map Generator Rules, with optional model overrides per object kind. Invalid rules are replaced by the defaults. |
+| FMapRules, UMapGenSettings | Every number the planner works from, in Project Settings > Game > Map Generator Rules, with optional model overrides per object kind. Invalid rules are replaced by the defaults; slopes over 44 degrees are invalid, because units cannot walk up them. |
 | FMapPlan, PlanMap | The map as plain data: heights, 1 m cell flags, objects, route, start zones. Same seed, rules and build give the same plan. No actors, no world. |
 | MapLayers (private) | The planner's layers: terrain (MapTerrain.cpp), then objects (MapScatter.cpp). |
 | MapShapes (private) | Turns a plan into flat-shaded triangles. |
@@ -61,9 +61,13 @@ The sandbox uses them like this:
 
 Rules are validated in `FSkirmishTeam`; nothing in play re-implements them. Tests: Private/Tests/SkirmishTeamTests.cpp (pure rules) and SandboxPlayTests.cpp (`Team.*` in a test world).
 
-A player can join before the game mode's `BeginPlay`, so the map actor is created by whoever needs it first (`EnsureMap`), which also removes a placed `ASandboxArena`. The seed is `-SandboxSeed=`, else `SetNextSeed`, else random.
+When the builder first opens, `EnsureBackdrop` generates a map without enemies to look at. Its seed is always random, and Start generates the match's map over it in the same actor. After a match its map stays behind the builder.
 
-Pathfinding (generated map only; the flat arena walks in straight lines as before): `AGeneratedMap::Generate` rebuilds an `FMapPathfinder` from the plan. It keeps a clearance (capsule radius + 30 cm) from the blockers' true footprints, searches the 1 m cells (8 neighbours, no corner cutting, slow and water cells cost 1 / `SlowSpeedFactor`) and string-pulls the result. If the clearance closes the only way it tries less, down to the planner's blocked cells, for the same goal; a goal moves only when no level reaches it. `ASandboxDummy::SteerPoint` serves move orders, follow spots and the attack approach; `OrderMoveTo` moves each goal to an open spot away from the others, a follow spot stays put unless a unit cannot stand on it (moved spots keep apart), and a move order that gets nowhere for 3 s is dropped.
+A player can join before the game mode's `BeginPlay`, so the map actor is created by whoever needs it first (`EnsureMap`), which also removes a placed `ASandboxArena`. The seed of a match is `-SandboxSeed=`, else `SetNextSeed`, else random.
+
+Pathfinding (generated map only; the flat arena walks in straight lines as before): `AGeneratedMap::Generate` rebuilds an `FMapPathfinder` from the plan. It keeps a clearance (capsule radius + 30 cm) from the blockers' true footprints, searches the 1 m cells (8 neighbours, no corner cutting, slow and water cells cost 1 / `SlowSpeedFactor`) and string-pulls the result. If the clearance closes the only way it tries less, down to the planner's blocked cells, for the same goal. A goal inside a blocker's clearance margin is always moved to the nearest open spot; any other goal moves only when no level reaches it. `ASandboxDummy::SteerPoint` serves move orders, follow spots and the attack approach; `OrderMoveTo` moves each goal to an open spot away from the others, a follow spot stays put unless a unit cannot stand on it (moved spots keep apart), and a move order that gets nowhere for 3 s is dropped.
+
+Enemy blocks are obstacles too. Each `ASandboxEnemy` calls `AGeneratedMap::UpdateBlocks` when it appears and when it is destroyed, and `Generate` does the same, which hands the living blocks to `FMapPathfinder::SetBlocks`. The grids of the plan alone are kept; only the copies with the blocks stamped in are redone, once per change, when a path next needs them. Paths, clear lines, follow spots and nearest-open spots all count the blocks. No level goes closer to a block than the body's radius, so a gap too narrow for a Large unit is gone round. An attacker walks to a spot beside its target (`ApproachPoint`) rather than to its centre, and passes the target as `Beside`, which drops the 30 cm margin (not the radius) for that one block.
 
 Line of sight: `ASandboxDummy::CanSee` sweeps a projectile-sized sphere on the Visibility channel from the upper body to the enemy block's centre, ignoring every enemy (dummies and projectiles ignore the channel). `FireAt` launches along the same segment. `TickAttack` takes the closest visible enemy within reach, tracing only those in reach, else the closest. A leader without sight walks toward it; if that gets it nowhere it looks for a spot it can get to that does see (`FindVantage`, preferring room past the corner), and it stops where it first sees. It keeps a hidden target unless another is 2 m closer. With no such spot it stands, and looks again when it or the target moves, or after 10 s. Group members hold fire in formation.
 

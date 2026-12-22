@@ -10,7 +10,7 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 ## Map generator (2026-12-22, implemented)
 
-Every Start builds a new 200 x 200 m map (hills, water, road, boulders, pines, ruins, fences, brush, rubble) and places the team at the -X end and the enemy blocks at the +X end. Units path round obstacles, water and slow patches halve speed, and Attack units need line of sight. The seed is shown top right; `-SandboxSeed=N` fixes it; `-SandboxFlatArena` gives the old arena. See [architecture](architecture.md) and [decisions](decisions.md#random-map-generator-2026-12-22).
+Every Start builds a new 200 x 200 m map (hills, water, road, boulders, pines, ruins, fences, brush, rubble) and places the team at the -X end and the enemy blocks at the +X end. Units path round obstacles and living enemy blocks, water and slow patches halve speed, and Attack units need line of sight. The seed is shown top right; `-SandboxSeed=N` fixes it; `-SandboxFlatArena` gives the old arena. See [architecture](architecture.md) and [decisions](decisions.md#random-map-generator-2026-12-22).
 
 ### Checks on 2026-12-22 (MacBook Pro M4 Pro, UE 5.9, Development editor build run with `-game`)
 
@@ -23,13 +23,28 @@ Every Start builds a new 200 x 200 m map (hills, water, road, boulders, pines, r
 
 **No match was started by hand.** Pressing Start needs a person, so every measured match started itself through `-SandboxTeam=`. The normal flow with no flags (team builder, then Start) has not been played or timed.
 
+After the final review the same day, enemy blocks became obstacles to paths, the first team builder screen got a map behind it, and `MaxSlopeDegrees` was capped at 44:
+
+| Check | Result |
+| --- | --- |
+| `scripts/ue build` | BUILD PASS, 0 errors, 0 warnings |
+| `scripts/ue test` | TESTS PASS: 78 passed. New: `Map.OrderPastEnemyBlock`, `OrdersBehindEnemyLine` (seeds 1, 4, 5, 9, 12, there and back), `FollowersRoundEnemyBlock`, `DeadBlockIsNoObstacle`, `LargeGoesRoundNarrowLine`, `MeleeDestroysBlocks`, `BuilderHasBackdrop` |
+| `scripts/ue run` | RUN PASS: 8 dummies |
+| One-off sweep, headless | 180 of 180 orders arrived: one group of each size, seeds 1-10, with 10, 14 and 20 blocks in the line, to (9400, 200) behind the line and back to the start zone |
+| Screenshot of the first builder screen (launch without `-SandboxTeam=`) | Hills, a river, trees and boulders behind the panel, sky above, and the black void past the far map edge |
+| Path timing, headless | Path across the map: 1.4 ms with grids to build, 0.14 ms after, both as before. The first path of a size after a block appears or dies: about 1.0 ms. `SteerPoint`: about 2.9 microseconds, as before |
+
+The frame rates below were measured before this change and not again.
+
+Default team attacking (S1,M1,L1, every group but the first in Attack): 3-4 blocks left at 80 s, all destroyed at about 87-90 s, in the reviewer's headless runs over 12 seeds before the change. After it, a headless test world over seeds 1-12 gave 2-4 left at about 80 s and none after 87-91 s. Group 1 never attacks, because the player controls it.
+
 Map ready, target 5 s: met.
 
 - Planning 1.6-1.7 ms, building 11.6-12.6 ms in the measuring runs (seeds 1 and 2).
 - From the start of map generation to the end of the first engine frame: 0.57-0.66 s. This was a match started during engine start-up, taken from log timestamps and the CSV profiler. When the frame reached the screen was not observed.
 - Engine start-up before that took 9-11 s in this editor build.
 
-Frame rate, target 60 fps: met on average and at the 99th percentile; single frames were slower (table). Measured with the CSV profiler, leaving out the first 3 s. `r.VSync=0` and `t.MaxFPS=0`, but frame times sit at 8.33 ms, so the display's 120 Hz appears to limit the figure. Scalability Epic (3), screen percentage 100, TSR.
+Frame rate, target 60 fps: met on average, and at the 99th percentile in the runs of the table; single frames were slower, and the reviewer's full-screen fight had a 99th percentile just over 16.7 ms (below). Measured with the CSV profiler, leaving out the first 3 s. `r.VSync=0` and `t.MaxFPS=0`, but frame times sit at 8.33 ms, so the display's 120 Hz appears to limit the figure. Scalability Epic (3), screen percentage 100, TSR.
 
 "Standing" is about 30 s with nobody moving. "Attacking" is about 92 s with every group but the controlled one on `-SandboxAttack`. C1,S7 is the largest team (29 characters); C1,L7 has the most large units (8 characters); the default is S1,M1,L1 (8).
 
@@ -49,6 +64,8 @@ Frame rate, target 60 fps: met on average and at the 99th percentile; single fra
 
 - Average thread times: game 1.1-1.9 ms, GPU 5.8-6.9 ms, RHI 1.2-1.7 ms. The render thread tracks the frame time.
 - Frames over 16.7 ms: at most 4 per run at 1280x720; 18-60 per run full screen (99th percentile 16.5-16.6 ms).
+- All rows were measured with `-SandboxTeam=`, where the follow camera looks almost straight down (see known limits), so those with the follow camera probably showed mostly bare ground.
+- The reviewer measured the normal view, C1,S7 attacking on seed 1: at 1280x720 average 8.33 ms, 99th percentile 9.4 ms; full screen 1352x849 average 8.62 ms, 99th percentile 17.3 ms.
 - In the attack runs the follow camera stayed at the start end, so most of the fighting was off screen. The view from above covers that case only at a distance. The state dump at 80 s showed the C1,S7 and C1,L7 teams had destroyed all 10 blocks.
 - Not measured: a packaged build, a larger window than 1352x849 (Retina pixels or 4K), another computer, a player moving the camera through the fight, the largest allowed map rules.
 
@@ -66,8 +83,10 @@ The agent saw screenshots during development. That is not a judgement of look or
 
 Seen or found in review, and left as they are.
 
-- The follow camera looks almost straight down (on the flat arena too).
-- There is nothing beyond the map edge, only a black void, and no ground behind the team builder before the first Start.
+- In launches with `-SandboxTeam=` the follow camera looks almost straight down (on the flat arena too). In a match started through the builder the reviewer logged the pitch staying at -10. The cause is unconfirmed, possibly a stray mouse movement when the window captures the mouse.
+- A ranged group's leader stops at the edge of its own range, so members behind it often cannot fire. This rule is older than the map work and was left alone.
+- Units do not path round each other. When six groups were sent to one point in the start zone, some jammed: a group stopped up to about 10 m short, or a member kept pushing. It happens without enemy blocks too.
+- There is nothing beyond the map edge, only a black void.
 - Enemy HP labels overlap.
 - Shots and sight pass through a ruin arch's lintel.
 - Units do not path over fences, but a jumping Medium or Large unit can probably clear a fence or a low boulder (from the jump settings; not tried).
@@ -80,7 +99,6 @@ Seen or found in review, and left as they are.
 - Some edited map rules are accepted although they make planning slow (a very wide route on a fine grid). Planning time with the largest allowed rules is not measured.
 - A blocking model override without collision is not warned about.
 - In editor builds each new map adds to the derived-data cache.
-- The state dump before the first Start shows an empty map (seed 0).
 - One early headless test run hung for 600 s at frame 0. It did not recur and the cause is unknown.
 
 ## Implemented in source
@@ -115,7 +133,7 @@ Added 2026-12-15 in worktree group-control: `scripts/ue build` BUILD PASS (0 err
 
 Added 2026-12-15 in worktree team-selections (selection-based team rules): `scripts/ue build` BUILD PASS (0 errors, 0 warnings) and `scripts/ue test` TESTS PASS: 25 passed. The 15 `Team.*` pure-rules tests cover the ten requested cases (Commander + seven Small / Medium / Large groups, mixed teams, second Commander, ninth selection, over budget, removal recalculation, incomplete team, team without a Commander) plus default values, invalid selection types, configuration validation, readiness following the configured rules, and the roster. The existing sandbox team tests (spawn with real speed, builder flow, 29-character team) were updated to selections and pass. `scripts/ue run` was run in this worktree and returned RUN FAIL because the Git LFS assets (Stickman, SandboxArena map) are unfetched pointers here; this is the known worktree limitation and not caused by this change, so the in-game run and screenshot of the new four-row builder were NOT observed. Not observed: the Project Settings page in the editor UI and a save to DefaultGame.ini. Stat values are untested design guesses. The earlier verification entries below describe the previous per-character rules.
 
-Added 2026-12-15 in worktree team-spawn: `scripts/ue build` BUILD PASS (0 errors, 0 warnings) and `scripts/ue test` TESTS PASS: 17 passed (new: Team.ParsesAndPrintsTeamText, Team.SpawnsSizedDummiesWithRealStats, Team.BuilderFlowAndBudget, Team.BiggestTeamsFitTheArena). The sized-spawn test measures real speed (walks each size for 1.5 s: within 5% of 600, 450, 300 cm/s). `scripts/ue run` (now with `-SandboxTeam=S2,M1,L1`) RUN PASS: scale 0.5/0.5/1/1.5, HP 12/12/27/54, resting heights 50/50/98/146. Screenshots observed by the agent: the builder screen (empty team, Start greyed) and a six-character overview showing S, M and L heights side by side with HUD cards. Not observed: a person clicking the + / - / Start buttons or pressing the keys in the builder (the click hit-test and cursor mode are untested; the controller calls behind them are tested), the B key, the look of 24 characters on screen, and walking or jumping feel at each size. A later run on merged dev found Team.BuilderFlowAndBudget failing (the test assumed an empty starting team; the builder reopens with the current team). The test was fixed and the full suite re-run: 17 passed. The overview shot was taken with a debug camera; the default follow camera still looks almost straight down.
+Added 2026-12-15 in worktree team-spawn: `scripts/ue build` BUILD PASS (0 errors, 0 warnings) and `scripts/ue test` TESTS PASS: 17 passed (new: Team.ParsesAndPrintsTeamText, Team.SpawnsSizedDummiesWithRealStats, Team.BuilderFlowAndBudget, Team.BiggestTeamsFitTheArena). The sized-spawn test measures real speed (walks each size for 1.5 s: within 5% of 600, 450, 300 cm/s). `scripts/ue run` (now with `-SandboxTeam=S2,M1,L1`) RUN PASS: scale 0.5/0.5/1/1.5, HP 12/12/27/54, resting heights 50/50/98/146. Screenshots observed by the agent: the builder screen (empty team, Start greyed) and a six-character overview showing S, M and L heights side by side with HUD cards. Not observed: a person clicking the + / - / Start buttons or pressing the keys in the builder (the click hit-test and cursor mode are untested; the controller calls behind them are tested), the B key, the look of 24 characters on screen, and walking or jumping feel at each size. A later run on merged dev found Team.BuilderFlowAndBudget failing (the test assumed an empty starting team; the builder reopens with the current team). The test was fixed and the full suite re-run: 17 passed. The overview shot was taken with a debug camera; the default follow camera still looks almost straight down in launches with `-SandboxTeam=` (see the known limits).
 
 Added 2026-12-15 in worktree team-creation: `scripts/ue build` BUILD PASS (0 errors, 0 warnings) and `scripts/ue test` TESTS PASS: 13 passed (6 new `SkirmishSandbox.Team.*`: costs and derived maximums, single-size teams filling the budget, mixed teams including 4S+4M+3L and 12S+4M+1L, rejection over budget, removal, validation). A headless `scripts/ue py` read the settings default object and printed budget 1200 and HP/cost/speed for the three sizes (12/50/600, 27/100/450, 54/200/300); that script's exit still reported PY FAIL because the Stickman mesh is an unfetched Git LFS pointer in the worktree (SandboxDummy CDO load errors), unrelated to this change. Not observed: the Project Settings page in the editor UI, and a save of edited values to DefaultGame.ini. The stat values are untested design guesses.
 
@@ -138,7 +156,7 @@ Earlier checks, from 2026-12-15, before the generated map:
 
 ## Observed during verification
 
-- The first screenshot shows the camera looking almost straight down at the dummy, not over the shoulder. Not investigated yet.
+- The first screenshot shows the camera looking almost straight down at the dummy, not over the shoulder. This holds for launches with `-SandboxTeam=`; in a match started through the builder the pitch was logged staying at -10 (see the known limits). The cause is unconfirmed.
 - An early state dump showed unpossessed dummies staying at their spawn height. The 2026-12-22 `run` shows each size resting at one height on the map's flat start zone.
 
 ## Important distinctions
