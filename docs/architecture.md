@@ -6,7 +6,8 @@ Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive mes
 
 | Class | Responsibility |
 | --- | --- |
-| ASandboxGameMode | Creates the arena and spawns four dummies for the local player. |
+| ASandboxGameMode | Sets up each match: generated map (or flat arena), team, enemy blocks. |
+| AGeneratedMap | Builds the planned map (`PlanMap`) in the world. |
 | ASandboxController | Handles input, camera rotation and possession of the selected dummy. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
 | ASandboxHUD | Displays the active slot and input hints. |
@@ -30,10 +31,12 @@ The sandbox uses them like this:
 - Group control: each `ASandboxDummy` has a group id (the selection index; a dummy without one is a group of its own, which keeps the four-dummy sandbox working). `ASandboxController` derives groups from the squad (`GetGroupCount`, `GetGroupMembers`, `GetGroupAnchor`, `SelectGroup`). The player possesses a group's anchor (its first living member); `UpdateFollow` makes every other member follow the anchor at its formation offset. Stances, Follow and move orders go to the anchors of the commanded groups other than the active one, and members follow them. `SelectSlot` on any member selects its group.
 - `ASandboxController` holds the player's `FSkirmishTeam` and a builder phase (`EnterTeamBuilder`, `BuilderAdd`, `BuilderRemove`, `BuilderStart`, `ReturnToTeamBuilder`). While the builder is open there is no squad, no pawn and a visible mouse cursor.
 - `ASandboxHUD` draws the builder screen and hit-tests clicks on the buttons it drew that frame (`HandleBuilderClick`).
-- `ASandboxGameMode::RestartPlayer` opens the builder, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives the original four independent Medium dummies). `SpawnTeam` clears every dummy, expands the team with `BuildRoster`, spawns each character in `FormationSpot` positions and calls `ASandboxDummy::ApplySize`. Each selection becomes a group spawned in its formation.
+- `ASandboxGameMode::RestartPlayer` opens the builder, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives the original four independent Medium dummies). `SpawnTeam` clears every dummy, expands the team with `BuildRoster`, generates a new map (see below) and spawns each character in the first start zone (on the flat arena: `FormationSpot` positions) and calls `ASandboxDummy::ApplySize`. Each selection becomes a group spawned in its formation.
 - `ASandboxDummy::ApplySize` sets actor scale (S 0.5, M 1, L 1.5), `MaxWalkSpeed` (the stat in cm/s), crouch speed, jump speed and camera arm length, and stores the stats and HP.
 
 Rules are validated in `FSkirmishTeam`; nothing in play re-implements them. Tests: Private/Tests/SkirmishTeamTests.cpp (pure rules) and SandboxPlayTests.cpp (`Team.*` in a test world).
+
+A player can join before the game mode's `BeginPlay`, so the map actor is created by whoever needs it first (`EnsureMap`), which also removes a placed `ASandboxArena`. The seed is `-SandboxSeed=`, else `SetNextSeed`, else random.
 
 Non-shipping debug support lives in SandboxDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags handled by ASandboxGameMode. Automation tests are under Source/SkirmishSandbox/Private/Tests. See [development workflow](development-workflow.md#agent-verification-tools).
 

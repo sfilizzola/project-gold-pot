@@ -6,6 +6,8 @@
 #include "GeneratedMap.h"
 #include "SandboxArena.h"
 #include "SandboxEnemy.h"
+#include "SandboxProjectile.h"
+#include "SkirmishTeamSettings.h"
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -146,6 +148,35 @@ namespace
         UProceduralMeshComponent* Mutable = const_cast<UProceduralMeshComponent*>(Mesh);
         for (int32 i = 0; i < Mutable->GetNumSections(); ++i) { Count += Mutable->GetProcMeshSection(i)->ProcVertexBuffer.Num(); }
         return Count;
+    }
+
+    template <class T>
+    TArray<T*> All(UWorld* World)
+    {
+        TArray<T*> Found;
+        for (TActorIterator<T> It(World); It; ++It) { Found.Add(*It); }
+        return Found;
+    }
+
+    FSkirmishTeam TeamOf(const TCHAR* Text)
+    {
+        FSkirmishTeam Team;
+        FSkirmishTeam::Parse(Text, USkirmishTeamSettings::GetRules(), Team);
+        return Team;
+    }
+
+    int32 OverlappingPairs(const TArray<ASandboxDummy*>& Squad)
+    {
+        int32 Pairs = 0;
+        for (int32 i = 0; i < Squad.Num(); ++i)
+        {
+            for (int32 j = i + 1; j < Squad.Num(); ++j)
+            {
+                const float Room = Squad[i]->GetCapsuleComponent()->GetScaledCapsuleRadius() + Squad[j]->GetCapsuleComponent()->GetScaledCapsuleRadius();
+                Pairs += FVector::Dist2D(Squad[i]->GetActorLocation(), Squad[j]->GetActorLocation()) < Room ? 1 : 0;
+            }
+        }
+        return Pairs;
     }
 }
 
@@ -353,6 +384,125 @@ bool FMapRegenerateTest::RunTest(const FString&)
     Map->Generate(8);
     Map->GetComponents<UInstancedStaticMeshComponent>(Instanced);
     TestEqual(TEXT("no instanced component without overrides"), Instanced.Num(), 0);
+    return true;
+}
+
+MAP_PLAY_TEST(FMapTeamSpawnTest, "LargestTeamsSpawnInZone")
+bool FMapTeamSpawnTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    TestEqual(TEXT("no flat arena"), All<ASandboxArena>(Sandbox.World).Num(), 0);
+    int32 Seed = 11;
+    // C1,M7 has the widest groups.
+    for (const TCHAR* Text : { TEXT("C1,S7"), TEXT("C1,L7"), TEXT("C1,M7") })
+    {
+        const FSkirmishTeam Team = TeamOf(Text);
+        Sandbox.Controller->EnterTeamBuilder();
+        Sandbox.GameMode->SetNextSeed(++Seed);
+        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+        if (!TestNotNull(TEXT("map"), Map)) { return false; }
+        const FMapPlan& Plan = Map->GetPlan();
+        TestEqual(TEXT("the next seed is used"), Plan.Seed, Seed);
+
+        TArray<ASandboxDummy*> Squad;
+        for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad()) { Squad.Add(Dummy); }
+        TestEqual(FString::Printf(TEXT("%s: everyone spawned"), Text), Squad.Num(), Team.TotalCharacters(USkirmishTeamSettings::GetRules()));
+        TestEqual(FString::Printf(TEXT("%s: overlapping pairs at spawn"), Text), OverlappingPairs(Squad), 0);
+        Sandbox.Tick(60);
+        TestEqual(FString::Printf(TEXT("%s: overlapping pairs after settling"), Text), OverlappingPairs(Squad), 0);
+        for (ASandboxDummy* Dummy : Squad)
+        {
+            const FVector At = Dummy->GetActorLocation();
+            const float Radius = Dummy->GetCapsuleComponent()->GetScaledCapsuleRadius();
+            TestTrue(FString::Printf(TEXT("%s: inside zone 0 (%.0f, %.0f)"), Text, At.X, At.Y),
+                Plan.StartZones[0].ExpandBy(-Radius).IsInside(FVector2D(At.X, At.Y)));
+            const float Gap = At.Z - Dummy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Plan.HeightAt(FVector2D(At.X, At.Y));
+            TestTrue(FString::Printf(TEXT("%s: rests on the ground (gap %.1f cm)"), Text, Gap),
+                Gap >= 0.f && Gap <= 3.f && Dummy->GetCharacterMovement()->IsMovingOnGround());
+        }
+    }
+    return true;
+}
+
+MAP_PLAY_TEST(FMapEnemySpawnTest, "EnemiesInFarZone")
+bool FMapEnemySpawnTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    if (!TestNotNull(TEXT("map"), Map)) { return false; }
+    const FMapPlan& Plan = Map->GetPlan();
+    const TArray<ASandboxEnemy*> Enemies = All<ASandboxEnemy>(Sandbox.World);
+    TestEqual(TEXT("enemy count"), Enemies.Num(), USkirmishTeamSettings::GetRules().EnemyCount);
+    constexpr float Half = ASandboxEnemy::BlockSizeCm * 0.5f;
+    for (int32 i = 0; i < Enemies.Num(); ++i)
+    {
+        const FVector At = Enemies[i]->GetActorLocation();
+        TestTrue(FString::Printf(TEXT("enemy inside zone 1 (%.0f, %.0f)"), At.X, At.Y), Plan.StartZones[1].ExpandBy(-Half).IsInside(FVector2D(At.X, At.Y)));
+        TestEqual(TEXT("stands on the ground"), static_cast<float>(At.Z), Plan.HeightAt(FVector2D(At.X, At.Y)) + Half, 1.f);
+        TestEqual(TEXT("in one line"), At.X, Enemies[0]->GetActorLocation().X, 1.0);
+        for (int32 j = 0; j < i; ++j)
+        {
+            TestTrue(TEXT("blocks do not overlap"), FMath::Abs(At.Y - Enemies[j]->GetActorLocation().Y) >= ASandboxEnemy::BlockSizeCm);
+        }
+    }
+    return true;
+}
+
+MAP_PLAY_TEST(FMapRestartTest, "RestartLeavesOneMap")
+bool FMapRestartTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    // As in SandboxArena.umap: a placed arena must be gone once a match starts.
+    Sandbox.World->SpawnActor<ASandboxArena>();
+    const int32 EnemyCount = USkirmishTeamSettings::GetRules().EnemyCount;
+    for (int32 Round = 0; Round < 3; ++Round)
+    {
+        // Leftovers of the previous match: a damaged enemy and a shot in the air.
+        const TArray<ASandboxEnemy*> Old = All<ASandboxEnemy>(Sandbox.World);
+        if (Old.Num() > 0) { Old[0]->ApplyHit(10); }
+        Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
+
+        Controller->EnterTeamBuilder();
+        while (Controller->GetTeam().Num() > 0) { Controller->BuilderRemove(Controller->GetTeam().Selections.Last()); }
+        TestTrue(TEXT("add"), Controller->BuilderAdd(ESkirmishSelectionType::SmallGroup));
+        Sandbox.GameMode->SetNextSeed(20 + Round);
+        TestTrue(TEXT("start"), Controller->BuilderStart());
+        Sandbox.Tick(5);
+
+        const TArray<AGeneratedMap*> Maps = All<AGeneratedMap>(Sandbox.World);
+        if (!TestEqual(TEXT("one map"), Maps.Num(), 1)) { return false; }
+        TestEqual(TEXT("this round's seed"), Maps[0]->GetPlan().Seed, 20 + Round);
+        TestEqual(TEXT("no flat arena"), All<ASandboxArena>(Sandbox.World).Num(), 0);
+        TestEqual(TEXT("no projectiles"), All<ASandboxProjectile>(Sandbox.World).Num(), 0);
+        TestEqual(TEXT("dummies"), All<ASandboxDummy>(Sandbox.World).Num(), 4);
+        const TArray<ASandboxEnemy*> Enemies = All<ASandboxEnemy>(Sandbox.World);
+        TestEqual(TEXT("enemies"), Enemies.Num(), EnemyCount);
+        for (const ASandboxEnemy* Enemy : Enemies) { TestEqual(TEXT("fresh enemy"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints()); }
+    }
+    // Without a next seed the one used last is not kept.
+    Controller->EnterTeamBuilder();
+    Controller->BuilderStart();
+    TestNotEqual(TEXT("a new seed for a new match"), All<AGeneratedMap>(Sandbox.World)[0]->GetPlan().Seed, 22);
+    return true;
+}
+
+MAP_PLAY_TEST(FMapParseSeedTest, "ParseSeed")
+bool FMapParseSeedTest::RunTest(const FString&)
+{
+    int32 Seed = 123;
+    TestTrue(TEXT("zero"), ASandboxGameMode::ParseSeed(TEXT("-game -SandboxSeed=0 -log"), Seed) && Seed == 0);
+    TestTrue(TEXT("negative"), ASandboxGameMode::ParseSeed(TEXT("-SandboxSeed=-4"), Seed) && Seed == -4);
+    TestTrue(TEXT("positive"), ASandboxGameMode::ParseSeed(TEXT("-SandboxSeed=17"), Seed) && Seed == 17);
+    for (const TCHAR* Junk : { TEXT("-SandboxSeed=abc"), TEXT("-SandboxSeed=12abc"), TEXT("-SandboxSeed="), TEXT("-SandboxSeed=-"),
+        TEXT("-SandboxSeed=99999999999"), TEXT("-game -log"), TEXT("") })
+    {
+        TestFalse(Junk, ASandboxGameMode::ParseSeed(Junk, Seed));
+    }
     return true;
 }
 

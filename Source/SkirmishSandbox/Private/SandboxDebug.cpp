@@ -6,6 +6,7 @@
 #include "SandboxDummy.h"
 #include "SandboxEnemy.h"
 #include "EngineUtils.h"
+#include "GeneratedMap.h"
 #include "SandboxGameMode.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Dom/JsonObject.h"
@@ -61,10 +62,21 @@ void SandboxDebug::DumpState(UWorld* World)
     Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->IsInTeamBuilder());
     if (Controller) { Root->SetStringField(TEXT("team"), Controller->GetTeam().ToString()); }
 
+    const AGeneratedMap* Map = AGeneratedMap::Find(World);
+    const float SizeMeters = Map ? Map->GetPlan().SizeCm / 100.f : ASandboxGameMode::ArenaSizeMeters;
+    if (Map)
+    {
+        TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+        Entry->SetNumberField(TEXT("seed"), Map->GetPlan().Seed);
+        Entry->SetNumberField(TEXT("attempt"), Map->GetPlan().Attempt);
+        Entry->SetNumberField(TEXT("planMs"), Map->GetPlanMs());
+        Entry->SetNumberField(TEXT("buildMs"), Map->GetBuildMs());
+        Entry->SetNumberField(TEXT("objects"), Map->GetPlan().Objects.Num());
+        Root->SetObjectField(TEXT("map"), Entry);
+    }
+
     TSharedRef<FJsonObject> Arena = MakeShared<FJsonObject>();
-    Arena->SetArrayField(TEXT("sizeMeters"), {
-        MakeShared<FJsonValueNumber>(ASandboxGameMode::ArenaSizeMeters),
-        MakeShared<FJsonValueNumber>(ASandboxGameMode::ArenaSizeMeters)});
+    Arena->SetArrayField(TEXT("sizeMeters"), { MakeShared<FJsonValueNumber>(SizeMeters), MakeShared<FJsonValueNumber>(SizeMeters) });
     Root->SetObjectField(TEXT("arena"), Arena);
 
     TArray<TSharedPtr<FJsonValue>> Dummies;

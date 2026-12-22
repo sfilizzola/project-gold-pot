@@ -8,9 +8,9 @@ usage() {
 usage: scripts/ue <command> [args]
   build                 build the editor target (refuses if the editor is open)
   log [n]               errors/warnings from the newest project log
-  run [seconds]         launch the game, dump state, report errors
+  run [seconds] [args]  launch the game, dump state, report errors
   test [filter]         run automation tests headlessly
-  shot [out.png]        screenshot of the running game
+  shot [out.png] [args] screenshot of the running game
   py <script.py>        run Python in a headless editor
   live status|py|shot|dump   talk to the open editor
 USAGE

@@ -33,5 +33,6 @@ private:
     void DrawOverheadLabels(const ASandboxController& Controller);
     void DrawMoveMarkers(const ASandboxController& Controller);
     void DrawCrosshair();
+    void DrawMapSeed();
     void DrawHints();
 };

@@ -1,12 +1,13 @@
-# scripts/ue run [seconds] — launch the game, wait for the state dump, report.
+# scripts/ue run [seconds] [game args...] — launch the game, wait for the state dump, report.
 SECONDS_MAX="${1:-20}"
+[ "$#" -gt 0 ] && shift
 if editor_running; then
   echo "RUN REFUSED: an editor has this project open; close it or use 'scripts/ue live'."; exit 3
 fi
 LOG="$LOG_DIR/run.log"
 rm -f "$LOG" "$LOG_DIR/state.json"
 "$EDITOR_APP" "$UPROJECT" -game -windowed -ResX=1280 -ResY=720 -log -unattended -nosplash \
-  -SandboxTeam=S1,M1,L1 -SandboxDumpAfter=3 -abslog="$LOG" >/dev/null 2>&1 &
+  -SandboxTeam=S1,M1,L1 -SandboxDumpAfter=3 -abslog="$LOG" "$@" >/dev/null 2>&1 &
 PID=$!
 DEADLINE=$((SECONDS + SECONDS_MAX))
 while [ "$SECONDS" -lt "$DEADLINE" ]; do

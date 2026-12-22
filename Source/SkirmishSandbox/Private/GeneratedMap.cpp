@@ -68,7 +68,7 @@ void AGeneratedMap::Generate(int32 Seed)
 
     PlanMs = static_cast<float>((Planned - Start) * 1000.0);
     BuildMs = static_cast<float>((FPlatformTime::Seconds() - Planned) * 1000.0);
-    UE_LOG(LogTemp, Display, TEXT("Generated map: seed %d, %d objects, plan %.0f ms, build %.0f ms"), Seed, Plan.Objects.Num(), PlanMs, BuildMs);
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_MAP seed=%d planMs=%.1f buildMs=%.1f objects=%d attempt=%d"), Seed, PlanMs, BuildMs, Plan.Objects.Num(), Plan.Attempt);
 }
 
 FVector AGeneratedMap::GroundPoint(FVector2D P) const

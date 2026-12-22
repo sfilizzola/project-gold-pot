@@ -10,18 +10,18 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 ## Map generator (2026-12-22, in progress)
 
-The plan step (`PlanMap`) and the build step (`AGeneratedMap`: ground, water, objects, edge walls, light; `MeshOverrides` in Project Settings > Game > Map Generator Rules) are in source. The game does not use them yet: play still starts on the flat arena.
+The plan step (`PlanMap`) and the build step (`AGeneratedMap`: ground, water, objects, edge walls, light; `MeshOverrides` in Project Settings > Game > Map Generator Rules) are in source. Matches are played on them (see below); the flat arena stays behind `-SandboxFlatArena` and in most tests.
 
 `scripts/ue build` BUILD PASS and `scripts/ue test` TESTS PASS: 43 passed. In headless tests planning took 1-2 ms and building 10-36 ms (no rendering). The agent saw top and ground-level screenshots of seeds 5 and 12, taken with a temporary uncommitted game-mode hook. A person has not judged the look or walked a generated map.
 
 UE 5.9 editor builds gave large procedural meshes each other's cached collision. `UMapMeshComponent` avoids this by naming its mesh after its collision triangles. Use it, not `UProceduralMeshComponent`, for generated geometry with collision.
 
-To handle when the game starts using the map: SandboxArena.umap holds a placed arena actor (floor, walls, sun, sky light) that must be removed or skipped.
+Play on the map (2026-12-22): every Start generates a new map (seed shown top right; `-SandboxSeed=N` fixes it), removes the placed arena and the last match's enemies and projectiles, places the team in the -X start zone and the enemy blocks in a line in the +X zone. `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 47 passed, `scripts/ue run` RUN PASS. planMs about 2, buildMs 11-40 (editor build, development Mac). The agent saw top-down screenshots of seeds 1-3, an overview and follow-camera shot, the flat arena and the builder. Open: the team builder has no ground behind it before the first Start; the follow camera looks almost straight down (on the flat arena too); units still walk in straight lines. `bash scripts/tests/selftest.sh` has one failure that this work did not touch: check_shot.py expects 8 dummies while its fixture has 4. A person has not played a generated map.
 
 ## Implemented in source
 
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.
-- The runtime game mode creates a 40 × 40 meter enclosed arena (enlarged from 20 × 20 for longer walks; the placed SandboxArena actor in the map picks the size up from the class) and spawns four dummies.
+- The runtime game mode's flat arena (`-SandboxFlatArena`) is a 40 × 40 meter enclosed arena (enlarged from 20 × 20 for longer walks; the placed SandboxArena actor in the map picks the size up from the class) and spawns four dummies.
 - The controller supports WASD movement, mouse look, direct selection with 1–4 and cycling with Tab. F toggles follow mode: the other three dummies walk after the active one and hold spots behind it (the HUD shows F: follow ON/OFF); switching the active dummy re-targets them.
 - Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed. The same script generates A_Stickman_Melee (right arm winds up overhead and chops, 0.6 s), A_Stickman_Shoot (both arms point forward with a recoil kick, 0.5 s) and A_Stickman_Defend (forearms folded up in a guard, looping). The dummy picks the sequence in `UpdateAnimation`: an attack in progress (played once when the hit lands or the shot leaves), then walk, then the guard for an AI dummy in the Defend stance, then idle. The state dump reports each dummy's `anim`; `-SandboxDefend` puts the AI groups in Defend like `-SandboxAttack` does for Attack.
 - Space jumps and hold Left Ctrl crouches (capsule shrinks, mesh squashes; Defend dummies crouch on their own).

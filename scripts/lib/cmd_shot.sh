@@ -1,5 +1,6 @@
-# scripts/ue shot [out.png] — launch the game, capture a screenshot once the arena is up.
+# scripts/ue shot [out.png] [game args...] — launch the game, capture a screenshot once the arena is up.
 OUT="${1:-$LOG_DIR/shot.png}"
+[ "$#" -gt 0 ] && shift
 MAX_SECONDS=40
 if editor_running; then
   echo "SHOT REFUSED: an editor has this project open; close it or use 'scripts/ue live shot'."; exit 3
@@ -10,7 +11,7 @@ rm -f "$LOG" "$OUT"          # never let a stale image pass
 mkdir -p "$(dirname "$OUT")"
 touch "$MARK"
 "$EDITOR_APP" "$UPROJECT" -game -windowed -ResX=1280 -ResY=720 -log -unattended -nosplash \
-  -SandboxTeam=S1,M1,L1 -SandboxDumpAfter=3 -SandboxShotAfter=5 -abslog="$LOG" >/dev/null 2>&1 &
+  -SandboxTeam=S1,M1,L1 -SandboxDumpAfter=3 -SandboxShotAfter=5 -abslog="$LOG" "$@" >/dev/null 2>&1 &
 PID=$!
 FOUND=""
 DEADLINE=$((SECONDS + MAX_SECONDS))

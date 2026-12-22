@@ -3,6 +3,7 @@
 #include "SandboxDummy.h"
 #include "SandboxEnemy.h"
 #include "EngineUtils.h"
+#include "GeneratedMap.h"
 #include "SkirmishTeamSettings.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -33,6 +34,18 @@ void ASandboxHUD::DrawHUD()
     DrawMoveMarkers(*Controller);
     DrawCrosshair();
     DrawHints();
+    DrawMapSeed();
+}
+
+// Top right: the seed of the generated map, so a map can be asked for again with -SandboxSeed=.
+void ASandboxHUD::DrawMapSeed()
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (!Map) { return; }
+    const FString Label = FString::Printf(TEXT("Map seed %d"), Map->GetPlan().Seed);
+    float W = 0.f, H = 0.f;
+    GetTextSize(Label, W, H, GEngine->GetMediumFont());
+    DrawText(Label, FLinearColor::White, Canvas->SizeX - W - 24.f, 20.f, GEngine->GetMediumFont());
 }
 
 // Bottom-left: one card per group (command selection) with its colour, number, size, headcount, total HP and stance.

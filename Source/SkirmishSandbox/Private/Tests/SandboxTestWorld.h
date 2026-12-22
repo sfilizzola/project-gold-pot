@@ -23,7 +23,8 @@ struct FSandboxTestWorld
     ASandboxGameMode* GameMode = nullptr;
     ASandboxController* Controller = nullptr;
 
-    FSandboxTestWorld()
+    // bGenerated plays on a generated map, as the game does; the default is the flat arena.
+    explicit FSandboxTestWorld(bool bGenerated = false)
     {
         World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("SandboxTestWorld"));
         if (!World) { return; }
@@ -35,7 +36,11 @@ struct FSandboxTestWorld
         World->SetGameInstance(GameInstance);
         World->SetGameMode(FURL());
         GameMode = Cast<ASandboxGameMode>(World->GetAuthGameMode());
-        if (GameMode) { GameMode->SetTeamBuilderEnabled(false); }   // the squad spawns at once (four Mediums)
+        if (GameMode)
+        {
+            GameMode->SetTeamBuilderEnabled(false);   // the squad spawns at once (four Mediums)
+            GameMode->SetGeneratedMapEnabled(bGenerated);
+        }
         World->InitializeActorsForPlay(FURL());
         World->BeginPlay();
         if (!GameMode) { return; }

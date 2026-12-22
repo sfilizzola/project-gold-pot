@@ -5,6 +5,8 @@
 #include "SkirmishTeam.h"
 #include "SandboxGameMode.generated.h"
 
+class AGeneratedMap;
+
 UCLASS()
 class SKIRMISHSANDBOX_API ASandboxGameMode : public AGameModeBase
 {
@@ -15,15 +17,24 @@ public:
     static constexpr float ArenaSizeMeters = 40.f;
 
     ASandboxGameMode();
+    virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
     virtual void RestartPlayer(AController* NewPlayer) override;
+
+    // When true (the default) matches are played on a generated map; `-SandboxFlatArena` and most tests use the flat arena.
+    void SetGeneratedMapEnabled(bool bEnabled) { bGeneratedMapEnabled = bEnabled; }
+    // The seed of the next match's map; without it (and without `-SandboxSeed=`) the seed is random.
+    void SetNextSeed(int32 Seed) { NextSeed = Seed; }
+    // Reads -SandboxSeed=<integer>. False if it is absent or not a 32-bit integer.
+    static bool ParseSeed(const TCHAR* CommandLine, int32& Out);
 
     // When true (the default) a joining player first sees the team builder. Tests and `-SandboxTeam=` skip it.
     void SetTeamBuilderEnabled(bool bEnabled) { bTeamBuilderEnabled = bEnabled; }
-    // Spawns the team in a formation at the -X end of the arena, each dummy sized and statted by its size, and hands them to the controller.
+    // Spawns the team in formations at the -X end (on a generated map: a new map's first start zone), each dummy sized and
+    // statted by its size, and hands them to the controller.
     void SpawnTeam(class ASandboxController* Controller, const FSkirmishTeam& Team);
     // Removes every dummy (placed in the level or spawned).
     void ClearDummies();
-    // Points the controller's view at a fixed camera above the arena.
+    // Points the controller's view at a fixed camera above the team's end.
     void FocusBuilderCamera(class ASandboxController* Controller);
     // Where the Index-th of Count characters stands: rows of up to eight, facing +X.
     static FVector FormationSpot(int32 Index, int32 Count);
@@ -33,13 +44,22 @@ protected:
 
 private:
     void CreateArena();
+    // Removes any placed flat arena and returns the generated map, spawning it on first use. The player can join before
+    // BeginPlay, so everything that needs the map asks here.
+    AGeneratedMap* EnsureMap();
+    // Generates the next match's map and replaces the enemies and projectiles of the last one.
+    AGeneratedMap* StartGeneratedMatch();
+    int32 TakeSeed();
 public:
-    // Places the enemy blocks along the +X wall, stopped and facing the team. Levels that already hold enemies keep them.
+    // Places the enemy blocks in a line, along the +X wall of the flat arena or in the far start zone of a generated map.
+    // Does nothing if the level already holds enemies.
     void SpawnEnemies();
 private:
     // Team from the -SandboxTeam=S4,M4,L3 launch flag, if given and valid.
     bool ReadCommandLineTeam(FSkirmishTeam& OutTeam) const;
     bool bTeamBuilderEnabled = true;
+    bool bGeneratedMapEnabled = true;
+    TOptional<int32> NextSeed;
 
     UPROPERTY()
     TObjectPtr<AActor> BuilderCamera;
