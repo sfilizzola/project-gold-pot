@@ -700,7 +700,10 @@ void ASandboxController::UpdateFollow()
         FollowLeaders[Group] = INDEX_NONE;
         for (ASandboxDummy* Member : GetGroupMembers(Group))
         {
-            if (Member->GetStance() == EDummyStance::Follow) { Member->SetStance(EDummyStance::Idle); }
+            if (Member->GetStance() != EDummyStance::Follow) { continue; }
+            ASandboxEnemy* Target = Member->GetPriorityTarget();
+            Member->SetStance(EDummyStance::Idle);
+            Member->SetPriorityTarget(Target);   // an order outlasts the stance under it
         }
     }
     TMap<const ASandboxDummy*, int32> Ranks;   // followers placed behind each leader so far

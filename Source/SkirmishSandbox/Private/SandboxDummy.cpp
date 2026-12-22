@@ -173,6 +173,8 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     else if ((bHasPriority || Stance == EDummyStance::Attack) && !IsPlayerControlled()
         && TickAttack(DeltaSeconds, bHasPriority ? !IsFormationMember() : FollowTarget == nullptr))
     {
+        // An anchor pulled off a follow drops its catch-up pace.
+        if (!IsFormationMember() && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
         // Steering toward (or standing at) an enemy: the attack logic has the body.
     }
     else if (FollowTarget)

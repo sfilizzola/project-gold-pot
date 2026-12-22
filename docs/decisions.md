@@ -179,3 +179,13 @@ The owner asked for the in-match HUD to be built with Unreal's widget editor, fo
 - Cursor mode is Unreal's "game and UI" input mode, so game keys stay live. The cursor hides only during a drag.
 - Tactical pitch is remembered between entries within a match. Heading is shared by both views.
 
+
+## Recipients and contextual orders, phase 3 (2026-12-22)
+
+- Recipients remain the controller's command mask. A named follow leader is stored per group beside it; the stance stays Follow.
+- A priority attack lives on each member of the group and ends with the anchor's: target gone, or nowhere to attack it from. A new move or stance, or taking control, drops it.
+- Priority targets need sight from any living friendly unit, at any range. An unseen enemy reads as whatever is behind it, so the cursor gives nothing away.
+- Clicking your own group changes nothing. Shift toggles a click and adds a box.
+- The left button selects only in tactical view; in action view it is left free.
+
+Sandbox visibility gaps: every enemy block, its health bar and its minimap dot are still shown whether or not anyone can see it. Competitive visibility belongs to the match prototype milestone.

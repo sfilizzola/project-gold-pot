@@ -12,6 +12,14 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 The [design](controls-and-camera.md) and [five-phase implementation plan](controls-and-camera-plan.md) are ready for handoff. Start with action camera framing and switching. This documentation change leaves the [existing controls](game-design.md#controls-implemented) and verification results unchanged. No new gameplay or playtest results are claimed.
 
+## Recipients and contextual orders, phase 3 (2026-12-22)
+
+Selecting with Shift+1-8, R, tactical click and box; Esc; right click to move, attack or follow a named group; G unchanged. Rings, tags, follow lines and a prompt beside the crosshair or cursor.
+
+Checked: `scripts/ue build` and `scripts/ue test` pass. In a real 1280x720 window with injected input on seed 1: tactical click and box selected the groups under them, right click moved and set a follow leader in both views, Esc, R and the middle-drag orbit behaved. Screenshots showed the marks, prompt and box. Priority attack, leader loss and hidden targets are covered by automation only.
+
+Not observed: a person playing it; Shift with click or box; Q released or focus lost in the middle of a drag; an attack order given in a real window.
+
 ## Tactical view, phase 2 (2026-12-22)
 
 Phase 2 of the [controls and camera plan](controls-and-camera-plan.md). Not yet played by a person.
@@ -210,7 +218,7 @@ Earlier checks, from 2026-12-15, before the generated map:
 
 ## Next work
 
-1. The owner plays phase 2 of the controls plan. Phase 3 (recipients and contextual commands) is next and ends with another playtest stop.
+1. The owner plays phases 2 and 3 of the controls plan. The owner asked for development to continue past the stop after phase 3, so phases 4 (placement and facing) and 5 (gamepad) follow without waiting.
 2. A person plays matches on generated maps (manual play check in development-workflow.md) and judges look, feel and fairness.
 3. Fix what that finds and record the results here.
 4. Try a packaged build and measure it.

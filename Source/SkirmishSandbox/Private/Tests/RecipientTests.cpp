@@ -246,6 +246,29 @@ bool FNamedFollowTest::RunTest(const FString&)
     return true;
 }
 
+ORDER_TEST(FFollowerAttackTest, "Orders.AttackingFollowerKeepsOrderAndPace")
+bool FFollowerAttackTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,L1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    Choose(C, { 1 });
+    C->OrderContext(Aim(ESandboxAim::Friendly, At(C, 2), 2));
+    Sandbox.Tick(2);   // far behind: catching up
+    ASandboxDummy* Anchor = C->GetGroupAnchor(1);
+    const float Own = Anchor->GetStats().SpeedCmPerSecond;
+    TestTrue(TEXT("catching up"), Anchor->GetCharacterMovement()->MaxWalkSpeed > Own * 1.1f);
+    ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(900.f, -600.f));
+    C->OrderContext(Aim(ESandboxAim::Enemy, Enemy->GetActorLocation(), INDEX_NONE, Enemy));
+    Sandbox.Tick(5);
+    TestTrue(TEXT("no catch-up pace on the attack"), Anchor->GetCharacterMovement()->MaxWalkSpeed <= Own + 1.f);
+    for (ASandboxDummy* Member : C->GetGroupMembers(2)) { Member->Destroy(); }
+    Sandbox.Tick(5);
+    TestTrue(TEXT("leader lost: idle"), Anchor->GetStance() == EDummyStance::Idle);
+    TestTrue(TEXT("but the attack goes on"), Anchor->GetPriorityTarget() == Enemy);
+    return true;
+}
+
 ORDER_TEST(FRecipientHudTest, "Hud.RecipientsAndFollowShow")
 bool FRecipientHudTest::RunTest(const FString&)
 {

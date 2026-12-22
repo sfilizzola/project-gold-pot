@@ -1,6 +1,6 @@
 # Controls and camera implementation plan
 
-**Status — phases 1 and 2 implemented (2026-12-22).** The owner played phase 1 and asked for phase 2. Phases 3–5 are planned. Results are in [current state](current-state.md#tactical-view-phase-2-2026-12-22).
+**Status — phases 1 to 3 implemented (2026-12-22).** The owner played phase 1 and asked for phase 2, then asked for development to continue without stopping, past the planned stop after phase 3. Phases 4 and 5 are planned. Results are in [current state](current-state.md#recipients-and-contextual-orders-phase-3-2026-12-22).
 
 ## Agent handoff
 
@@ -66,13 +66,16 @@ Read against the source on 2026-12-22. Each item is handled by the phase named.
 
 ## 3. Recipients and contextual commands
 
-- [ ] Reuse `CommandMask`, `ToggleCommandGroup` and `SelectAllForCommand`. Add R, Esc, tactical click, box selection and Shift modification. Resolve members to group slots once. Route builder, UI and world clicks exclusively.
-- [ ] Distinguish control and recipients in UI/ and SandboxHUD.cpp. Show intended action, empty selection and invalid targets. Verify cards in Tests/HudTests.cpp.
-- [ ] Share command resolution across crosshair and cursor rays. Inspect `OrderMoveToAim`, which currently ignores squad actors. Resolve friendly, visible enemy and ground hits separately. Retain G as the ground shortcut.
-- [ ] Extend `UpdateFollow` for named leaders alongside F's dynamic leader. Reject cycles. Give AI an explicit priority target using existing SandboxDummy.cpp combat logic, as a temporary order that works in any stance; the stance resumes afterwards. Following a named group is the Follow stance, and its followers become Idle if that group is wiped out. Revalidate targets before dispatch and on loss. Keep autonomous Attack available.
-- [ ] Until competitive visibility exists, restrict priority targeting to confirmed friendly sight and document remaining sandbox visibility gaps. Avoid disclosing hidden targets through cursor feedback.
+- [x] Reuse `CommandMask`, `ToggleCommandGroup` and `SelectAllForCommand`. Add R, Esc, tactical click, box selection and Shift modification. Resolve members to group slots once. Route builder, UI and world clicks exclusively.
+- [x] Distinguish control and recipients in UI/ and SandboxHUD.cpp. Show intended action, empty selection and invalid targets. Verify cards in Tests/HudTests.cpp.
+- [x] Share command resolution across crosshair and cursor rays. Inspect `OrderMoveToAim`, which currently ignores squad actors. Resolve friendly, visible enemy and ground hits separately. Retain G as the ground shortcut.
+- [x] Extend `UpdateFollow` for named leaders alongside F's dynamic leader. Reject cycles. Give AI an explicit priority target using existing SandboxDummy.cpp combat logic, as a temporary order that works in any stance; the stance resumes afterwards. Following a named group is the Follow stance, and its followers become Idle if that group is wiped out. Revalidate targets before dispatch and on loss. Keep autonomous Attack available.
+- [x] Until competitive visibility exists, restrict priority targeting to confirmed friendly sight and document remaining sandbox visibility gaps. Avoid disclosing hidden targets through cursor feedback.
 
 **Pass when** driving 1 while ordering 2 and 3 never moves 1 or 4, cancel leaves previous orders intact, stance fallback still works and selecting a new controlled slot clears recipients. Test empty, mixed, dead and self targets, lost leaders, target loss and blocked shots.
+
+- [x] Automated tests and a real-window run with injected input events.
+- [ ] Owner playtest: selecting, box and Shift, the three kinds of right click, follow and priority attack, Esc.
 
 ## 4. Formation placement and facing
 

@@ -25,10 +25,16 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | Mouse wheel | Move the camera closer or farther, within limits |
 | Middle mouse | Turn the view back behind the group at the default pitch |
 | Q (hold) | Tactical view: higher camera with a cursor while play goes on. There, a middle click recentres, a middle drag orbits and the wheel zooms |
-| Z / X / C / F | Idle / Defend / Attack for selected groups or the controlled group if none selected. Follow requires selected groups. |
-| Shift + 1-8 | Add or remove a group from the command group |
+| Z / X / C / F | Idle / Defend / Attack for selected groups or the controlled group if none selected. F (follow whoever you control) requires selected groups. |
+| Shift + 1-8 | Add or remove a group from the recipients |
+| R | Select all other living groups |
+| Esc | Drop a drag in progress, else clear the recipients |
+| Left click / drag (tactical view) | Select a friendly group / box-select. Shift toggles a click and adds a box. Empty ground clears |
+| Right click | Order the recipients by what is under the crosshair (action view) or cursor (tactical): ground moves, a visible enemy is attacked, a friendly group is followed |
 | B | Back to the team builder |
-| G | Send the command group to the point under the crosshair |
+| G | Send the recipients to the point under the crosshair |
+
+Recipients stay selected after an order and across views; only switching control clears them. A priority attack overrides the stance until the target is destroyed or cannot be reached. A group told to follow a named group stays with it, even while you control that group, and goes Idle if it is wiped out. Recipients show a ring underfoot and `> <` round their stance; the controlled group shows a diamond.
 
 You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
