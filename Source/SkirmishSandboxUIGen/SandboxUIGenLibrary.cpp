@@ -257,7 +257,7 @@ namespace
             UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
             B.WidgetTree->RootWidget = Root;
             UBorder* Edge = MenuPanel(B);
-            UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Sized(B, TEXT("PanelSize"), Menu::Px(720.f), 0.f, Edge));
+            UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Sized(B, TEXT("PanelSize"), Menu::Px(780.f), 0.f, Edge));
             PanelSlot->SetAnchors(FAnchors(0.08f, 0.5f));
             PanelSlot->SetAlignment(FVector2D(0.0, 0.5));
             PanelSlot->SetAutoSize(true);
@@ -394,6 +394,7 @@ namespace
             Stack(*Column, Pennants, Menu::Px(8.f), HAlign_Center);
             UTextBlock* Title = MenuText(B, TEXT("TitleText"), Menu::GameTitle, 64.f, Menu::Cream());
             Title->SetAutoWrapText(true);
+            Title->SetLineHeightPercentage(0.85f);
             Title->SetJustification(ETextJustify::Center);
             Stack(*Column, Title, Menu::Px(8.f));
             Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(12.f));

@@ -342,7 +342,7 @@ void ASandboxHUD::DrawTeamBuilder(const ASandboxController& Controller)
         ? FString::Printf(TEXT("Team: %s   (%d characters)"), *Team.ToString(), Team.TotalCharacters(Rules))
         : FString(TEXT("Team is empty. Add selections with + or keys 1-4."));
     DrawText(Summary, FLinearColor::White, X + 28.f, Y + PanelH - 74.f, GEngine->GetMediumFont(), 1.1f);
-    DrawText(TEXT("1-4 add Small/Medium/Large/Commander   Shift+1-4 remove   Backspace undo   Enter start   Esc back"),
+    DrawText(TEXT("1-4 add   Shift+1-4 remove   Backspace undo   Enter start   Esc back"),
         FLinearColor(1.f, 1.f, 1.f, 0.6f), X + 28.f, Y + PanelH - 40.f, GEngine->GetSmallFont());
     DrawButton(FVector2D(X + PanelW - 250.f, Y + PanelH - 70.f), FVector2D(222.f, 52.f), TEXT("START MATCH"), Team.Num() > 0, EBuilderAction::Start, ESkirmishSelectionType::SmallGroup);
 }
