@@ -8,6 +8,16 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Map generator (2026-12-22, in progress)
+
+The plan step (`PlanMap`) and the build step (`AGeneratedMap`: ground, water, objects, edge walls, light; `MeshOverrides` in Project Settings > Game > Map Generator Rules) are in source. The game does not use them yet: play still starts on the flat arena.
+
+`scripts/ue build` BUILD PASS and `scripts/ue test` TESTS PASS: 43 passed. In headless tests planning took 1-2 ms and building 10-36 ms (no rendering). The agent saw top and ground-level screenshots of seeds 5 and 12, taken with a temporary uncommitted game-mode hook. A person has not judged the look or walked a generated map.
+
+UE 5.9 editor builds gave large procedural meshes each other's cached collision. `UMapMeshComponent` avoids this by naming its mesh after its collision triangles. Use it, not `UProceduralMeshComponent`, for generated geometry with collision.
+
+To handle when the game starts using the map: SandboxArena.umap holds a placed arena actor (floor, walls, sun, sky light) that must be removed or skipped.
+
 ## Implemented in source
 
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.

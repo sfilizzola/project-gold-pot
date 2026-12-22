@@ -1,0 +1,207 @@
+#include "GeneratedMap.h"
+#include "MapMeshComponent.h"
+#include "MapShapes.h"
+#include "Components/BoxComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SceneComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/CollisionProfile.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/ConstructorHelpers.h"
+
+AGeneratedMap::AGeneratedMap()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+    SetRootComponent(Root);
+
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    BaseMaterial = Material.Object;
+
+    const auto AddMesh = [this, Root](const TCHAR* Name, bool bCollide)
+    {
+        UProceduralMeshComponent* Mesh = CreateDefaultSubobject<UMapMeshComponent>(Name);
+        Mesh->SetupAttachment(Root);
+        // Collision must be there as soon as Generate returns: units are spawned on it at once.
+        Mesh->bUseAsyncCooking = false;
+        Mesh->SetCollisionProfileName(bCollide ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
+        return Mesh;
+    };
+    Ground = AddMesh(TEXT("Ground"), true);
+    Water = AddMesh(TEXT("Water"), false);
+    Solid = AddMesh(TEXT("Solid"), true);
+    Decor = AddMesh(TEXT("Decor"), false);
+
+    // Invisible walls along the map edge: they stop units, not sight or aim.
+    for (int32 i = 0; i < 4; ++i)
+    {
+        UBoxComponent* Wall = CreateDefaultSubobject<UBoxComponent>(*FString::Printf(TEXT("EdgeWall%d"), i));
+        Wall->SetupAttachment(Root);
+        Wall->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        Wall->SetCollisionObjectType(ECC_WorldStatic);
+        Wall->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Wall->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+        EdgeWalls.Add(Wall);
+    }
+
+    // The same light as ASandboxArena.
+    UDirectionalLightComponent* Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
+    Sun->SetupAttachment(Root);
+    Sun->SetRelativeLocation(FVector(0, 0, 1200));
+    Sun->SetRelativeRotation(FRotator(-55, -35, 0));
+    Sun->SetMobility(EComponentMobility::Movable);
+    Sun->SetIntensity(5.f);
+    Sun->SetAtmosphereSunLight(true);
+
+    // Sky source for the real-time-captured SkyLight below.
+    USkyAtmosphereComponent* Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
+    Atmosphere->SetupAttachment(Root);
+
+    USkyLightComponent* Sky = CreateDefaultSubobject<USkyLightComponent>(TEXT("Sky"));
+    Sky->SetupAttachment(Root);
+    Sky->SetRelativeLocation(FVector(0, 0, 1300));
+    Sky->SetMobility(EComponentMobility::Movable);
+    Sky->SetRealTimeCapture(true);
+    Sky->SetIntensity(1.f);
+}
+
+void AGeneratedMap::Generate(int32 Seed)
+{
+    const double Start = FPlatformTime::Seconds();
+    const FMapRules& Rules = UMapGenSettings::GetRules();
+    Plan = PlanMap(Seed, Rules);
+    const double Planned = FPlatformTime::Seconds();
+
+    FMapMesh GroundMesh, WaterMesh;
+    MapShapes::AddGround(Plan, Rules.WaterSurfaceCm, GroundMesh);
+    MapShapes::AddWater(Plan, Rules.WaterSurfaceCm, WaterMesh);
+    ApplyMesh(Ground, GroundMesh, true);
+    ApplyMesh(Water, WaterMesh, false);
+    BuildObjects();
+    PlaceEdgeWalls();
+
+    PlanMs = static_cast<float>((Planned - Start) * 1000.0);
+    BuildMs = static_cast<float>((FPlatformTime::Seconds() - Planned) * 1000.0);
+    UE_LOG(LogTemp, Display, TEXT("Generated map: seed %d, %d objects, plan %.0f ms, build %.0f ms"), Seed, Plan.Objects.Num(), PlanMs, BuildMs);
+}
+
+FVector AGeneratedMap::GroundPoint(FVector2D P) const
+{
+    return FVector(P.X, P.Y, Plan.HeightAt(P));
+}
+
+AGeneratedMap* AGeneratedMap::Find(const UWorld* World)
+{
+    if (!World) { return nullptr; }
+    const TActorIterator<AGeneratedMap> It(World);
+    return It ? *It : nullptr;
+}
+
+void AGeneratedMap::ApplyMesh(UProceduralMeshComponent* Component, const FMapMesh& Mesh, bool bCollide)
+{
+    if (Materials.Num() == 0)
+    {
+        for (int32 i = 0; i < static_cast<int32>(EMapColour::Count); ++i)
+        {
+            UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(BaseMaterial, this);
+            Material->SetVectorParameterValue(TEXT("Color"), FLinearColor(MapColourValue(static_cast<EMapColour>(i))));
+            Materials.Add(Material);
+        }
+    }
+
+    Component->ClearAllMeshSections();
+    for (int32 i = 0; i < Materials.Num(); ++i)
+    {
+        const FMapMesh::FSection& Section = Mesh.Sections[i];
+        if (Section.Vertices.Num() == 0) { continue; }
+        Component->CreateMeshSection(i, Section.Vertices, Section.Triangles, Section.Normals,
+            TArray<FVector2D>(), TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+        Component->SetMaterial(i, Materials[i]);
+    }
+
+    // Collision is cooked once, with every section in, instead of once for each.
+    if (bCollide)
+    {
+        for (int32 i = 0; i < Component->GetNumSections(); ++i)
+        {
+            FProcMeshSection* Section = Component->GetProcMeshSection(i);
+            Section->bEnableCollision = Section->ProcVertexBuffer.Num() > 0;
+        }
+        // The public call that cooks without changing a section.
+        Component->ClearCollisionConvexMeshes();
+    }
+}
+
+void AGeneratedMap::BuildObjects()
+{
+    for (UInstancedStaticMeshComponent* Component : Overrides)
+    {
+        if (Component) { Component->DestroyComponent(); }
+    }
+    Overrides.Reset();
+
+    TMap<EMapObjectKind, UStaticMesh*> Models;
+    for (const TPair<EMapObjectKind, TSoftObjectPtr<UStaticMesh>>& Override : GetDefault<UMapGenSettings>()->MeshOverrides)
+    {
+        if (UStaticMesh* Model = Override.Value.LoadSynchronous()) { Models.Add(Override.Key, Model); }
+    }
+
+    FMapMesh SolidMesh, DecorMesh;
+    TMap<EMapObjectKind, TArray<FTransform>> Instances;
+    for (int32 Index = 0; Index < Plan.Objects.Num(); ++Index)
+    {
+        const FMapObject& Object = Plan.Objects[Index];
+        UStaticMesh* const* Model = Models.Find(Object.Kind);
+        if (!Model)
+        {
+            MapShapes::AddObject(Plan, Object, Index, SolidMesh, DecorMesh);
+            continue;
+        }
+        // Stretched over the planned size, standing on the lowest ground and reaching its height above the highest.
+        const FBox Bounds = (*Model)->GetBoundingBox();
+        const FVector2D Range = MapShapes::GroundRange(Plan, { Object.Position, FVector2D(Object.Size.X, Object.Size.Y) * 0.5, Object.YawDegrees });
+        const FVector Wanted(Object.Size.X, Object.Size.Y, Range.Y + Object.Size.Z - Range.X);
+        const FVector Has = Bounds.GetSize().ComponentMax(FVector(1.0));
+        const FVector Scale(Wanted.X / Has.X, Wanted.Y / Has.Y, Wanted.Z / Has.Z);
+        const FRotator Turn(0.f, Object.YawDegrees, 0.f);
+        // The model's pivot may be anywhere; put the bottom middle of its bounds on the spot.
+        const FVector Pivot = FVector(Bounds.GetCenter().X, Bounds.GetCenter().Y, Bounds.Min.Z) * Scale;
+        const FVector Location = FVector(Object.Position.X, Object.Position.Y, Range.X) - Turn.RotateVector(Pivot);
+        Instances.FindOrAdd(Object.Kind).Emplace(Turn, Location, Scale);
+    }
+    ApplyMesh(Solid, SolidMesh, true);
+    ApplyMesh(Decor, DecorMesh, false);
+
+    for (const TPair<EMapObjectKind, TArray<FTransform>>& Pair : Instances)
+    {
+        UInstancedStaticMeshComponent* Component = NewObject<UInstancedStaticMeshComponent>(this);
+        Component->SetupAttachment(GetRootComponent());
+        Component->SetStaticMesh(Models[Pair.Key]);
+        Component->SetCollisionProfileName(IsBlockingKind(Pair.Key) ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
+        Component->RegisterComponent();
+        Component->AddInstances(Pair.Value, false);
+        Overrides.Add(Component);
+    }
+}
+
+void AGeneratedMap::PlaceEdgeWalls()
+{
+    constexpr double Thick = 100.0;
+    const double Half = 0.5 * Plan.SizeCm;
+    // From below the water bed to well above the hills.
+    const double Bottom = -500.0;
+    const double Top = UMapGenSettings::GetRules().MaxHillCm + 2000.0;
+    for (int32 i = 0; i < EdgeWalls.Num(); ++i)
+    {
+        const bool bAlongY = i < 2;
+        const double Across = (i % 2 == 0 ? -1.0 : 1.0) * (Half + Thick);
+        const double Length = Half + 2.0 * Thick;
+        EdgeWalls[i]->SetRelativeLocation(FVector(bAlongY ? Across : 0.0, bAlongY ? 0.0 : Across, 0.5 * (Bottom + Top)));
+        EdgeWalls[i]->SetBoxExtent(FVector(bAlongY ? Thick : Length, bAlongY ? Length : Thick, 0.5 * (Top - Bottom)));
+    }
+}

@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "MapGenSettings.h"
-#include "MapPlan.generated.h"
 
 // The planned map as plain data: no actors, no world. PlanMap builds it; the game builds geometry from it.
 
@@ -15,9 +14,6 @@ enum EMapCell : uint8
     Cell_Slow = 16,
     Cell_Blocked = 32
 };
-
-UENUM()
-enum class EMapObjectKind : uint8 { Boulder, Pine, RuinWall, RuinArch, Fence, Brush, Rubble, GrassTuft, Pebble, Torch };
 
 struct FMapObject
 {

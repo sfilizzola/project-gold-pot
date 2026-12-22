@@ -1,0 +1,367 @@
+#include "MapShapes.h"
+
+// Shapes are seated on the sloped ground: bases reach below the lowest ground under them and tops rise from
+// the highest, so nothing hangs in the air or disappears into a hill.
+namespace
+{
+    constexpr double SinkCm = 30.0;
+    constexpr double GroundSampleCm = 50.0;
+    // Long objects follow the ground in pieces no longer than this.
+    constexpr double SegmentCm = 100.0;
+
+    using FRing = TArray<FVector, TInlineAllocator<8>>;
+
+    FVector At(const FVector2D& P, double Z) { return FVector(P.X, P.Y, Z); }
+
+    FVector2D ToWorld(const FMapFootprint& Print, double X, double Y) { return Print.Centre + FVector2D(X, Y).GetRotated(Print.YawDegrees); }
+
+    FRing Rectangle(const FMapFootprint& Print, double Z)
+    {
+        const double X = Print.HalfExtent.X, Y = Print.HalfExtent.Y;
+        return { At(ToWorld(Print, X, Y), Z), At(ToWorld(Print, -X, Y), Z), At(ToWorld(Print, -X, -Y), Z), At(ToWorld(Print, X, -Y), Z) };
+    }
+
+    // Evenly spaced points on a circle, the first at Yaw.
+    FRing Circle(const FVector2D& Centre, double Radius, double Z, int32 Sides, double Yaw)
+    {
+        FRing Ring;
+        for (int32 i = 0; i < Sides; ++i) { Ring.Add(At(Centre + FVector2D(Radius, 0).GetRotated(Yaw + 360.0 * i / Sides), Z)); }
+        return Ring;
+    }
+
+    FVector Middle(const FRing& Ring)
+    {
+        FVector Sum = FVector::ZeroVector;
+        for (const FVector& P : Ring) { Sum += P; }
+        return Sum / Ring.Num();
+    }
+
+    // The sides between two rings of equal size, and usually the top face. The bottom is never seen.
+    void Prism(FMapMesh& Mesh, EMapColour Sides, EMapColour Cap, const FRing& Bottom, const FRing& Top, bool bCapTop = true)
+    {
+        const FVector Axis = (Middle(Bottom) + Middle(Top)) * 0.5;
+        const FVector TopMiddle = Middle(Top);
+        for (int32 i = 0; i < Bottom.Num(); ++i)
+        {
+            const int32 j = (i + 1) % Bottom.Num();
+            FVector Outward = (Bottom[i] + Bottom[j] + Top[i] + Top[j]) * 0.25 - Axis;
+            Outward.Z = 0;
+            Mesh.Triangle(Sides, Bottom[i], Bottom[j], Top[j], Outward);
+            Mesh.Triangle(Sides, Bottom[i], Top[j], Top[i], Outward);
+            if (bCapTop) { Mesh.Triangle(Cap, TopMiddle, Top[i], Top[j], FVector::UpVector); }
+        }
+    }
+
+    void Cone(FMapMesh& Mesh, EMapColour Colour, const FRing& Base, const FVector& Apex, bool bCloseBase)
+    {
+        const FVector Inside = Middle(Base) * 0.75 + Apex * 0.25;
+        for (int32 i = 0; i < Base.Num(); ++i)
+        {
+            const int32 j = (i + 1) % Base.Num();
+            Mesh.Triangle(Colour, Base[i], Base[j], Apex, (Base[i] + Base[j] + Apex) / 3.0 - Inside);
+            if (bCloseBase) { Mesh.Triangle(Colour, Middle(Base), Base[i], Base[j], -FVector::UpVector); }
+        }
+    }
+
+    void AddBoulder(FMapMesh& Mesh, const FMapFootprint& Print, const FVector2D& Ground, double Height, FRandomStream& Look)
+    {
+        // A rectangle with its corners cut.
+        const double X = Print.HalfExtent.X, Y = Print.HalfExtent.Y;
+        const FVector2D Outline[] = { { X, .6 * Y }, { .6 * X, Y }, { -.6 * X, Y }, { -X, .6 * Y },
+            { -X, -.6 * Y }, { -.6 * X, -Y }, { .6 * X, -Y }, { X, -.6 * Y } };
+        // The sides stand upright well above the highest ground, so nothing walks up them.
+        const double Shoulder = Ground.Y + 0.55 * Height;
+        FRing Base, Waist, Crown;
+        for (const FVector2D& P : Outline)
+        {
+            Base.Add(At(ToWorld(Print, P.X, P.Y), Ground.X - SinkCm));
+            Waist.Add(At(ToWorld(Print, P.X, P.Y), Shoulder));
+            Crown.Add(At(ToWorld(Print, 0.55 * P.X, 0.55 * P.Y), Ground.Y + Height * Look.FRandRange(0.85f, 1.f)));
+        }
+        Prism(Mesh, EMapColour::Shadow, EMapColour::Shadow, Base, Waist);
+        Prism(Mesh, EMapColour::Stone, EMapColour::Stone, Waist, Crown);
+    }
+
+    void AddPine(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, const FVector2D& Ground, double Height)
+    {
+        const double Radius = FMath::Min(Print.HalfExtent.X, Print.HalfExtent.Y);
+        const double Centre = Plan.HeightAt(Print.Centre);
+        Prism(Mesh, EMapColour::Timber, EMapColour::Timber, Circle(Print.Centre, 0.22 * Radius, Ground.X - SinkCm, 6, Print.YawDegrees),
+            Circle(Print.Centre, 0.16 * Radius, Ground.Y + 0.4 * Height, 6, Print.YawDegrees));
+        // Three overlapping cones, the lowest low enough to stop a standing unit.
+        const double Base[] = { Centre + 50.0, Ground.Y + 0.38 * Height, Ground.Y + 0.6 * Height };
+        const double Apex[] = { Ground.Y + 0.62 * Height, Ground.Y + 0.82 * Height, Ground.Y + Height };
+        const double Width[] = { 1.0, 0.78, 0.55 };
+        for (int32 i = 0; i < 3; ++i)
+        {
+            Cone(Mesh, i < 2 ? EMapColour::Needles : EMapColour::Tips,
+                Circle(Print.Centre, Width[i] * Radius, Base[i], 8, Print.YawDegrees + 20.0 * i), At(Print.Centre, Apex[i]), true);
+        }
+    }
+
+    void AddWall(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, double Height)
+    {
+        const int32 Segments = FMath::Max(1, FMath::CeilToInt32(2.0 * Print.HalfExtent.X / SegmentCm));
+        const double Half = Print.HalfExtent.X / Segments;
+        for (int32 i = 0; i < Segments; ++i)
+        {
+            const FMapFootprint Segment{ ToWorld(Print, -Print.HalfExtent.X + (2 * i + 1) * Half, 0), FVector2D(Half, Print.HalfExtent.Y), Print.YawDegrees };
+            const FVector2D Ground = MapShapes::GroundRange(Plan, Segment);
+            Prism(Mesh, i % 3 == 2 ? EMapColour::Shadow : EMapColour::Stone, EMapColour::Shadow,
+                Rectangle(Segment, Ground.X - SinkCm), Rectangle(Segment, Ground.Y + Height));
+        }
+    }
+
+    // Two pillars in Solid. The lintel is high above the opening and outside the footprints, so it has no collision.
+    void AddArch(const FMapPlan& Plan, const FMapObject& Object, FMapMesh& Solid, FMapMesh& Decor)
+    {
+        const FMapFootprint Whole{ Object.Position, FVector2D(Object.Size.X, Object.Size.Y) * 0.5, Object.YawDegrees };
+        const double Top = MapShapes::GroundRange(Plan, Whole).Y + Object.Size.Z;
+        const double Under = Top - 100.0;
+        for (const FMapFootprint& Pillar : MapFootprints(Object))
+        {
+            Prism(Solid, EMapColour::Stone, EMapColour::Stone,
+                Rectangle(Pillar, MapShapes::GroundRange(Plan, Pillar).X - SinkCm), Rectangle(Pillar, Under));
+        }
+        Prism(Decor, EMapColour::Shadow, EMapColour::Shadow, Rectangle(Whole, Under), Rectangle(Whole, Top));
+        // Seen from below when walking through.
+        const FRing Ceiling = Rectangle(Whole, Under);
+        Decor.Triangle(EMapColour::Shadow, Ceiling[0], Ceiling[1], Ceiling[2], -FVector::UpVector);
+        Decor.Triangle(EMapColour::Shadow, Ceiling[0], Ceiling[2], Ceiling[3], -FVector::UpVector);
+    }
+
+    // Square posts with two rails that follow the ground between them.
+    void AddFence(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, double Height)
+    {
+        const double PostX = 14.0, PostY = FMath::Min(Print.HalfExtent.Y, 16.0);
+        const double Run = FMath::Max(Print.HalfExtent.X - PostX, 0.0);
+        const int32 Spans = FMath::Max(1, FMath::CeilToInt32(2.0 * Run / (2.0 * SegmentCm)));
+        for (int32 i = 0; i <= Spans; ++i)
+        {
+            const FMapFootprint Post{ ToWorld(Print, -Run + 2.0 * Run * i / Spans, 0), FVector2D(PostX, PostY), Print.YawDegrees };
+            const FVector2D Ground = MapShapes::GroundRange(Plan, Post);
+            Prism(Mesh, EMapColour::Timber, EMapColour::Timber, Rectangle(Post, Ground.X - SinkCm), Rectangle(Post, Ground.Y + Height));
+        }
+        const int32 Pieces = Spans * 2;
+        const double Half = Run / Pieces;
+        for (int32 i = 0; i < Pieces; ++i)
+        {
+            const FMapFootprint Piece{ ToWorld(Print, -Run + (2 * i + 1) * Half, 0), FVector2D(Half, 6.0), Print.YawDegrees };
+            const double Start = Plan.HeightAt(ToWorld(Print, -Run + 2 * i * Half, 0));
+            const double End = Plan.HeightAt(ToWorld(Print, -Run + 2 * (i + 1) * Half, 0));
+            for (const double Level : { 0.4 * Height, 0.78 * Height })
+            {
+                FRing Bottom = Rectangle(Piece, Level), Top = Rectangle(Piece, Level + 16.0);
+                // Corners 0 and 3 are at the far end of the piece.
+                for (int32 Corner = 0; Corner < 4; ++Corner)
+                {
+                    const double Lift = (Corner == 0 || Corner == 3) ? End : Start;
+                    Bottom[Corner].Z += Lift;
+                    Top[Corner].Z += Lift;
+                }
+                Prism(Mesh, EMapColour::Timber, EMapColour::Timber, Bottom, Top);
+            }
+        }
+    }
+
+    // A patch filled with small clumps on a jittered grid: leafy cones for brush, tilted stones for rubble.
+    void AddPatch(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, bool bBrush, double Height, FRandomStream& Look)
+    {
+        const double Spacing = bBrush ? 140.0 : 130.0;
+        const int32 CountX = FMath::Max(1, FMath::RoundToInt32(2.0 * Print.HalfExtent.X / Spacing));
+        const int32 CountY = FMath::Max(1, FMath::RoundToInt32(2.0 * Print.HalfExtent.Y / Spacing));
+        for (int32 X = 0; X < CountX; ++X)
+        {
+            for (int32 Y = 0; Y < CountY; ++Y)
+            {
+                const double Radius = bBrush ? Look.FRandRange(50.f, 80.f) : Look.FRandRange(20.f, 45.f);
+                const double LimitX = FMath::Max(Print.HalfExtent.X - Radius, 0.0);
+                const double LimitY = FMath::Max(Print.HalfExtent.Y - Radius, 0.0);
+                const double JitterX = Look.FRandRange(-35.f, 35.f);
+                const double JitterY = Look.FRandRange(-35.f, 35.f);
+                const FVector2D P = ToWorld(Print,
+                    FMath::Clamp(-Print.HalfExtent.X + (X + 0.5) * 2.0 * Print.HalfExtent.X / CountX + JitterX, -LimitX, LimitX),
+                    FMath::Clamp(-Print.HalfExtent.Y + (Y + 0.5) * 2.0 * Print.HalfExtent.Y / CountY + JitterY, -LimitY, LimitY));
+                const FVector2D Ground = MapShapes::GroundRange(Plan, { P, FVector2D(Radius, Radius), 0.f });
+                const double Yaw = Look.FRandRange(0.f, 360.f);
+                const double Top = Ground.Y + Height * Look.FRandRange(0.6f, 1.f);
+                if (bBrush)
+                {
+                    // Rounded bushes, widest half way up, so that they do not read as small pines.
+                    const EMapColour Colour = (X + Y) % 3 == 0 ? EMapColour::Tips : EMapColour::Needles;
+                    const FRing Waist = Circle(P, Radius, Ground.Y + 0.5 * (Top - Ground.Y), 6, Yaw);
+                    Prism(Mesh, Colour, Colour, Circle(P, 0.6 * Radius, Ground.X - 10.0, 6, Yaw), Waist, false);
+                    Cone(Mesh, Colour, Waist, At(P, Top), false);
+                }
+                else
+                {
+                    const EMapColour Colour = (X + Y) % 2 == 0 ? EMapColour::Shadow : EMapColour::Stone;
+                    FRing Cap = Circle(P, 0.6 * Radius, Top, 5, Yaw + 20.0);
+                    for (FVector& Corner : Cap) { Corner.Z -= Look.FRandRange(0.f, 12.f); }
+                    Prism(Mesh, Colour, Colour, Circle(P, Radius, Ground.X - 8.0, 5, Yaw), Cap);
+                }
+            }
+        }
+    }
+}
+
+FColor MapColourValue(EMapColour Colour)
+{
+    switch (Colour)
+    {
+    case EMapColour::Meadow: return FColor(0x93, 0x97, 0x35);
+    case EMapColour::DryGrass: return FColor(0xBD, 0xAD, 0x51);
+    case EMapColour::Dirt: return FColor(0xCE, 0x96, 0x57);
+    case EMapColour::Needles: return FColor(0x37, 0x4D, 0x28);
+    case EMapColour::Tips: return FColor(0x66, 0x78, 0x39);
+    case EMapColour::Timber: return FColor(0x86, 0x53, 0x2D);
+    case EMapColour::Stone: return FColor(0x89, 0x77, 0x72);
+    case EMapColour::Shadow: return FColor(0x55, 0x4F, 0x57);
+    default: return FColor(0x28, 0x7D, 0x91);
+    }
+}
+
+void FMapMesh::Triangle(EMapColour Colour, FVector A, FVector B, FVector C, const FVector& Outward)
+{
+    // Unreal's front face is the side (C - A) x (B - A) points to.
+    FVector Normal = FVector::CrossProduct(C - A, B - A);
+    if (FVector::DotProduct(Normal, Outward) < 0)
+    {
+        Swap(B, C);
+        Normal = -Normal;
+    }
+    Normal = Normal.GetSafeNormal();
+
+    FSection& Section = Sections[static_cast<int32>(Colour)];
+    for (const FVector& Vertex : { A, B, C })
+    {
+        Section.Triangles.Add(Section.Vertices.Add(Vertex));
+        Section.Normals.Add(Normal);
+    }
+}
+
+FVector2D MapShapes::GroundRange(const FMapPlan& Plan, const FMapFootprint& Print)
+{
+    const int32 CountX = FMath::Max(1, FMath::CeilToInt32(2.0 * Print.HalfExtent.X / GroundSampleCm));
+    const int32 CountY = FMath::Max(1, FMath::CeilToInt32(2.0 * Print.HalfExtent.Y / GroundSampleCm));
+    FVector2D Range(TNumericLimits<float>::Max(), TNumericLimits<float>::Lowest());
+    for (int32 X = 0; X <= CountX; ++X)
+    {
+        for (int32 Y = 0; Y <= CountY; ++Y)
+        {
+            const double Height = Plan.HeightAt(ToWorld(Print,
+                Print.HalfExtent.X * (2.0 * X / CountX - 1.0), Print.HalfExtent.Y * (2.0 * Y / CountY - 1.0)));
+            Range.X = FMath::Min(Range.X, Height);
+            Range.Y = FMath::Max(Range.Y, Height);
+        }
+    }
+    return Range;
+}
+
+void MapShapes::AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh)
+{
+    const int32 Side = Plan.HeightSide();
+    if (Side < 2 || Plan.Heights.Num() != Side * Side) { return; }
+    const double Half = 0.5 * Plan.SizeCm;
+    const auto Vertex = [&Plan, Side, Half](int32 X, int32 Y)
+    {
+        return FVector(-Half + X * Plan.HeightCellCm, -Half + Y * Plan.HeightCellCm, Plan.Heights[X * Side + Y]);
+    };
+    const auto Face = [&Plan, &Mesh, WaterSurfaceCm](const FVector& A, const FVector& B, const FVector& C)
+    {
+        const FVector Centre = (A + B + C) / 3.0;
+        EMapColour Colour;
+        // Banks and beds are bare earth, and so is the road.
+        if (Centre.Z < WaterSurfaceCm || (Plan.FlagsAt(FVector2D(Centre.X, Centre.Y)) & Cell_Road)) { Colour = EMapColour::Dirt; }
+        else
+        {
+            const double Patch = FMath::PerlinNoise2D(FVector2D(Centre.X, Centre.Y) / 1700.0 + FVector2D(Plan.Seed & 255, 0.5));
+            Colour = Patch > 0.2 ? EMapColour::DryGrass : EMapColour::Meadow;
+        }
+        Mesh.Triangle(Colour, A, B, C, FVector::UpVector);
+    };
+    for (int32 X = 0; X + 1 < Side; ++X)
+    {
+        for (int32 Y = 0; Y + 1 < Side; ++Y)
+        {
+            // The same diagonal as FMapPlan::HeightAt.
+            Face(Vertex(X, Y), Vertex(X + 1, Y), Vertex(X + 1, Y + 1));
+            Face(Vertex(X, Y), Vertex(X + 1, Y + 1), Vertex(X, Y + 1));
+        }
+    }
+}
+
+void MapShapes::AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh)
+{
+    const int32 Side = Plan.FlagSide();
+    const double Half = 0.5 * Plan.SizeCm;
+    const double Cell = Plan.FlagCellCm;
+    for (int32 X = 0; X < Side; ++X)
+    {
+        // One quad for each unbroken run of water cells.
+        for (int32 Y = 0; Y < Side; ++Y)
+        {
+            if (!(Plan.Flags[X * Side + Y] & Cell_Water)) { continue; }
+            int32 End = Y;
+            while (End + 1 < Side && (Plan.Flags[X * Side + End + 1] & Cell_Water)) { ++End; }
+            const FMapFootprint Run{ FVector2D(-Half + (X + 0.5) * Cell, -Half + (Y + End + 1) * 0.5 * Cell),
+                FVector2D(0.5 * Cell, (End - Y + 1) * 0.5 * Cell), 0.f };
+            const FRing Quad = Rectangle(Run, WaterSurfaceCm);
+            Mesh.Triangle(EMapColour::Pool, Quad[0], Quad[1], Quad[2], FVector::UpVector);
+            Mesh.Triangle(EMapColour::Pool, Quad[0], Quad[2], Quad[3], FVector::UpVector);
+            Y = End;
+        }
+    }
+}
+
+void MapShapes::AddObject(const FMapPlan& Plan, const FMapObject& Object, int32 Index, FMapMesh& Solid, FMapMesh& Decor)
+{
+    FRandomStream Look(static_cast<int32>(HashCombine(static_cast<uint32>(Plan.Seed), static_cast<uint32>(Index))));
+    if (Object.Kind == EMapObjectKind::RuinArch)
+    {
+        AddArch(Plan, Object, Solid, Decor);
+        return;
+    }
+    const FMapFootprint Print = MapFootprints(Object)[0];
+    const double Height = Object.Size.Z;
+    switch (Object.Kind)
+    {
+    case EMapObjectKind::Boulder: AddBoulder(Solid, Print, GroundRange(Plan, Print), Height, Look); break;
+    case EMapObjectKind::Pine: AddPine(Plan, Solid, Print, GroundRange(Plan, Print), Height); break;
+    case EMapObjectKind::RuinWall: AddWall(Plan, Solid, Print, Height); break;
+    case EMapObjectKind::Fence: AddFence(Plan, Solid, Print, Height); break;
+    case EMapObjectKind::Brush: AddPatch(Plan, Decor, Print, true, Height, Look); break;
+    case EMapObjectKind::Rubble: AddPatch(Plan, Decor, Print, false, Height, Look); break;
+    case EMapObjectKind::GrassTuft:
+    {
+        const FVector2D Ground = GroundRange(Plan, Print);
+        const double Radius = Print.HalfExtent.X;
+        const EMapColour Colour = Look.FRand() < 0.5f ? EMapColour::DryGrass : EMapColour::Tips;
+        for (int32 Blade = 0; Blade < 3; ++Blade)
+        {
+            const double Yaw = Object.YawDegrees + 120.0 * Blade;
+            const FVector2D Out = FVector2D(Radius, 0).GetRotated(Yaw);
+            Cone(Decor, Colour, Circle(Print.Centre + Out * 0.4, 0.3 * Radius, Ground.X - 5.0, 3, Yaw),
+                At(Print.Centre + Out, Ground.Y + Height * (Blade == 0 ? 1.0 : 0.75)), false);
+        }
+        break;
+    }
+    case EMapObjectKind::Pebble:
+    {
+        const FVector2D Ground = GroundRange(Plan, Print);
+        Cone(Decor, Look.FRand() < 0.5f ? EMapColour::Shadow : EMapColour::Stone,
+            Circle(Print.Centre, Print.HalfExtent.X, Ground.X - 5.0, 5, Object.YawDegrees), At(Print.Centre, Ground.Y + Height), false);
+        break;
+    }
+    case EMapObjectKind::Torch:
+    {
+        const FVector2D Ground = GroundRange(Plan, Print);
+        const FMapFootprint Post{ Print.Centre, Print.HalfExtent * 0.5, Print.YawDegrees };
+        Prism(Decor, EMapColour::Timber, EMapColour::Timber, Rectangle(Post, Ground.X - 5.0), Rectangle(Post, Ground.Y + Height - 35.0));
+        Cone(Decor, EMapColour::Dirt, Circle(Print.Centre, Print.HalfExtent.X, Ground.Y + Height - 35.0, 5, 0.0),
+            At(Print.Centre, Ground.Y + Height), true);
+        break;
+    }
+    default: break;
+    }
+}

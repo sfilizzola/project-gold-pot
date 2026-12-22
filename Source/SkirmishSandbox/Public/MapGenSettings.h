@@ -4,6 +4,9 @@
 #include "Engine/DeveloperSettings.h"
 #include "MapGenSettings.generated.h"
 
+UENUM()
+enum class EMapObjectKind : uint8 { Boulder, Pine, RuinWall, RuinArch, Fence, Brush, Rubble, GrassTuft, Pebble, Torch };
+
 // Every number the map planner works from. Distances are in cm.
 USTRUCT()
 struct SKIRMISHSANDBOX_API FMapRules
@@ -47,6 +50,11 @@ public:
 
     UPROPERTY(EditAnywhere, Config, Category = "Rules")
     FMapRules Rules;
+
+    // Real models that replace the built-in shapes, per object kind. The model is stretched to the planned size;
+    // blocking kinds use its own collision, which should stay inside the planned footprint.
+    UPROPERTY(EditAnywhere, Config, Category = "Looks")
+    TMap<EMapObjectKind, TSoftObjectPtr<UStaticMesh>> MeshOverrides;
 
     // The configured rules, or the defaults (with a warning) if the configured ones are invalid.
     static const FMapRules& GetRules();
