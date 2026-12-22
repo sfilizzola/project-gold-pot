@@ -6,6 +6,8 @@
 #include "SandboxCamera.h"
 #include "SandboxProjectile.h"
 #include "Components/SphereComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "GameFramework/WorldSettings.h"
 #include "SkirmishTeam.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -231,6 +233,218 @@ bool FSandboxCameraRecenterMovingTest::RunTest(const FString&)
     Body->SetActorRotation(FRotator(0.f, 180.f, 0.f));
     Controller->UpdateGroupCamera(1.f);
     TestEqual(TEXT("behind where the group faced when asked"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 90.0, 0.5);
+    return true;
+}
+
+namespace
+{
+    double PitchOf(const ASandboxController* Controller) { return FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch); }
+
+    // Feeds mouse movement and says whether it turned the view.
+    bool Turns(ASandboxController* Controller, float Yaw, float Pitch)
+    {
+        Controller->RotationInput = FRotator::ZeroRotator;
+        Controller->LookYaw(Yaw);
+        Controller->LookPitch(Pitch);
+        return !Controller->RotationInput.IsNearlyZero();
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalEnterExitTest, "SkirmishSandbox.Tactical.EnterAndExitRestoreTheActionView", CameraTestFlags)
+bool FSandboxTacticalEnterExitTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1,L1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    Controller->ZoomCamera(-1);
+    Controller->SetControlRotation(FRotator(-18.f, 0.f, 0.f));
+    Sandbox.Tick(120);
+    const float ActionArm = ArmOf(Controller);
+    APawn* Pawn = Controller->GetPawn();
+
+    // A live order keeps running through the transitions.
+    Controller->ToggleCommandGroup(1);
+    Controller->OrderMoveTo(FVector(1200.f, 600.f, 0.f));
+    const FVector Start = Controller->GetGroupAnchor(1)->GetActorLocation();
+
+    for (int32 Round = 0; Round < 3; ++Round)
+    {
+        Controller->TacticalPressed();
+        TestTrue(TEXT("tactical"), Controller->IsTacticalView());
+        TestTrue(TEXT("with a cursor"), Controller->bShowMouseCursor);
+        Sandbox.Tick(8);
+        TestTrue(TEXT("on the way up, not jumped"), ArmOf(Controller) > ActionArm + 50.f && ArmOf(Controller) < 1400.f);
+        Sandbox.Tick(120);
+        TestEqual(TEXT("15 m up"), ArmOf(Controller), 1500.f, 5.f);
+        TestEqual(TEXT("steeper"), PitchOf(Controller), -52.0, 0.1);
+        TestEqual(TEXT("centred"), CastChecked<ASandboxDummy>(Pawn)->FindComponentByClass<USpringArmComponent>()->SocketOffset.Size(), 0.0, 1.0);
+        TestTrue(TEXT("same pawn"), Controller->GetPawn() == Pawn);
+        TestEqual(TEXT("time runs as before"), Sandbox.World->GetWorldSettings()->GetEffectiveTimeDilation(), 1.f, 0.001f);
+
+        Controller->TacticalReleased();
+        TestFalse(TEXT("back in action view"), Controller->IsTacticalView());
+        TestFalse(TEXT("cursor gone"), Controller->bShowMouseCursor);
+        Sandbox.Tick(120);
+        TestEqual(TEXT("action distance restored"), ArmOf(Controller), ActionArm, 2.f);
+        TestEqual(TEXT("action pitch restored"), PitchOf(Controller), -18.0, 0.1);
+    }
+    TestTrue(TEXT("the ordered group kept walking"), FVector::Dist2D(Start, Controller->GetGroupAnchor(1)->GetActorLocation()) > 300.f);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalReversalTest, "SkirmishSandbox.Tactical.ReversalKeepsActionPitchAndHeading", CameraTestFlags)
+bool FSandboxTacticalReversalTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    Controller->SetControlRotation(FRotator(-14.f, 0.f, 0.f));
+    Controller->TacticalPressed();
+    Sandbox.Tick(8);
+    Controller->TacticalReleased();
+    Sandbox.Tick(4);
+    Controller->TacticalPressed();   // back again while half way down
+    Controller->SetControlRotation(FRotator(Controller->GetControlRotation().Pitch, 70.f, 0.f));   // a deliberate turn
+    Sandbox.Tick(8);
+    Controller->TacticalReleased();
+    Sandbox.Tick(60);
+    TestEqual(TEXT("the pitch from before the first entry"), PitchOf(Controller), -14.0, 0.1);
+    TestEqual(TEXT("the heading is kept"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 70.0, 0.1);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalToggleTest, "SkirmishSandbox.Tactical.ToggleOption", CameraTestFlags)
+bool FSandboxTacticalToggleTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    TestFalse(TEXT("hold is the default"), USandboxCameraSettings::GetRules().bTacticalViewToggle);
+    TGuardValue<bool> Toggle(GetMutableDefault<USandboxCameraSettings>()->Rules.bTacticalViewToggle, true);
+    Controller->TacticalPressed();
+    Controller->TacticalReleased();
+    TestTrue(TEXT("stays after release"), Controller->IsTacticalView());
+    Controller->TacticalPressed();
+    Controller->TacticalReleased();
+    TestFalse(TEXT("second press leaves"), Controller->IsTacticalView());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalMouseTest, "SkirmishSandbox.Tactical.MouseMovesTheCursorUnlessDragging", CameraTestFlags)
+bool FSandboxTacticalMouseTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    const auto Settle = [Controller]() { for (int32 i = 0; i < 30; ++i) { Controller->TickMouseSettle(0.016f, false); } };
+    Settle();
+    Controller->TacticalPressed();
+    Sandbox.Tick(60);
+    TestFalse(TEXT("plain movement does not look"), Turns(Controller, 5.f, 5.f));
+    Sandbox.Tick(2);
+    TestEqual(TEXT("nor tilt"), PitchOf(Controller), -52.0, 0.1);
+
+    Controller->MiddlePressed();
+    Settle();
+    TestTrue(TEXT("a drag orbits"), Turns(Controller, 3.f, 0.f));
+    Turns(Controller, 0.f, 100.f);
+    Sandbox.Tick(2);
+    TestEqual(TEXT("steepest"), PitchOf(Controller), -60.0, 0.1);
+    Turns(Controller, 0.f, -100.f);
+    Sandbox.Tick(2);
+    TestEqual(TEXT("flattest"), PitchOf(Controller), -45.0, 0.1);
+    Controller->SetControlRotation(FRotator(-45.f, 90.f, 0.f));
+    Controller->MiddleReleased();
+    Sandbox.Tick(60);
+    TestEqual(TEXT("releasing a drag does not recentre"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 90.0, 0.1);
+
+    // A click, with the little jitter a hand has, recentres.
+    const double Behind = Controller->GetPawn()->GetActorRotation().Yaw;
+    Controller->MiddlePressed();
+    Settle();
+    TestFalse(TEXT("jitter does not orbit"), Turns(Controller, 0.07f, 0.07f));
+    Controller->MiddleReleased();
+    Sandbox.Tick(60);
+    TestEqual(TEXT("recentred behind the group"), FMath::FindDeltaAngleDegrees(Controller->GetControlRotation().Yaw, Behind), 0.0, 0.5);
+    TestEqual(TEXT("at the tactical pitch"), PitchOf(Controller), -52.0, 0.5);
+
+    // Losing the window mid-press is not a click.
+    Controller->SetControlRotation(FRotator(-52.f, 90.f, 0.f));
+    Controller->MiddlePressed();
+    Controller->FlushPressedKeys();
+    Controller->MiddleReleased();
+    Sandbox.Tick(60);
+    TestEqual(TEXT("discarded"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 90.0, 0.1);
+
+    // Neither is leaving the view mid-press.
+    Controller->MiddlePressed();
+    Controller->TacticalReleased();
+    Controller->MiddleReleased();
+    Sandbox.Tick(60);
+    TestEqual(TEXT("discarded on exit"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 90.0, 0.1);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalZoomTest, "SkirmishSandbox.Tactical.EachViewKeepsItsZoom", CameraTestFlags)
+bool FSandboxTacticalZoomTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    const float Action = ArmOf(Controller);
+    Controller->TacticalPressed();
+    for (int32 i = 0; i < 20; ++i) { Controller->ZoomCamera(1); }
+    Sandbox.Tick(240);
+    TestEqual(TEXT("farthest tactical"), ArmOf(Controller), 1800.f, 3.f);
+    for (int32 i = 0; i < 20; ++i) { Controller->ZoomCamera(-1); }
+    Sandbox.Tick(240);
+    TestEqual(TEXT("closest tactical"), ArmOf(Controller), 1200.f, 3.f);
+    Controller->TacticalReleased();
+    Sandbox.Tick(240);
+    TestEqual(TEXT("action zoom untouched"), ArmOf(Controller), Action, 2.f);
+    Controller->TacticalPressed();
+    Sandbox.Tick(240);
+    TestEqual(TEXT("tactical zoom remembered"), ArmOf(Controller), 1200.f, 3.f);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalModesTest, "SkirmishSandbox.Tactical.SwitchingLossesAndBuilder", CameraTestFlags)
+bool FSandboxTacticalModesTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1,M1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    Controller->TacticalPressed();
+    Sandbox.Tick(60);
+    Controller->SelectGroup(1);
+    Sandbox.Tick(60);
+    TestTrue(TEXT("still tactical after a switch"), Controller->IsTacticalView());
+    TestEqual(TEXT("over the new group"), ArmOf(Controller), 1500.f, 5.f);
+    TestEqual(TEXT("same pitch"), PitchOf(Controller), -52.0, 0.1);
+
+    for (ASandboxDummy* Member : Controller->GetGroupMembers(1)) { Member->Destroy(); }
+    Sandbox.Tick(60);
+    TestTrue(TEXT("still tactical after losing a group"), Controller->IsTacticalView());
+
+    Controller->ReturnToTeamBuilder();
+    TestFalse(TEXT("the builder is not tactical"), Controller->IsTacticalView());
+    TestTrue(TEXT("builder cursor"), Controller->bShowMouseCursor);
+    Controller->TacticalReleased();
+    TestTrue(TEXT("releasing Q keeps the builder cursor"), Controller->bShowMouseCursor);
+    Controller->TacticalPressed();
+    TestFalse(TEXT("no tactical view in the builder"), Controller->IsTacticalView());
+    Controller->TacticalReleased();
+    TestTrue(TEXT("the builder still takes input"), Controller->BuilderStart());
+    Sandbox.Tick(60);
+    TestFalse(TEXT("a match starts in action view"), Controller->IsTacticalView());
+    TestFalse(TEXT("without a cursor"), Controller->bShowMouseCursor);
+    TestEqual(TEXT("at the action pitch"), PitchOf(Controller), -15.0, 0.1);
+
+    Controller->TacticalPressed();
+    for (ASandboxDummy* Dummy : TArray<TObjectPtr<ASandboxDummy>>(Controller->GetSquad())) { if (IsValid(Dummy)) { Dummy->Destroy(); } }
+    Sandbox.Tick(5);
+    TestFalse(TEXT("nobody left: no tactical view"), Controller->IsTacticalView());
+    TestFalse(TEXT("nor cursor"), Controller->bShowMouseCursor);
     return true;
 }
 

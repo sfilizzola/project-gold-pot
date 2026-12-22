@@ -47,7 +47,10 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAction(TEXT("ToggleFollow"), IE_Pressed, this, &ASandboxController::ToggleFollow);
     InputComponent->BindAction(TEXT("ZoomIn"), IE_Pressed, this, &ASandboxController::ZoomIn);
     InputComponent->BindAction(TEXT("ZoomOut"), IE_Pressed, this, &ASandboxController::ZoomOut);
-    InputComponent->BindAction(TEXT("Recenter"), IE_Pressed, this, &ASandboxController::RecenterCamera);
+    InputComponent->BindAction(TEXT("Recenter"), IE_Pressed, this, &ASandboxController::MiddlePressed);
+    InputComponent->BindAction(TEXT("Recenter"), IE_Released, this, &ASandboxController::MiddleReleased);
+    InputComponent->BindAction(TEXT("TacticalView"), IE_Pressed, this, &ASandboxController::TacticalPressed);
+    InputComponent->BindAction(TEXT("TacticalView"), IE_Released, this, &ASandboxController::TacticalReleased);
     // Tab is bound here rather than mapped, so that Shift + Tab makes exactly one switch, backwards.
     InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASandboxController::TabPressed);
 
@@ -115,6 +118,7 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     bRecentering = false;
     bBlending = false;
     bSnapCamera = true;
+    ResetViewMode();
     SettleMouse();
     SelectSlot(0);
     if (const ASandboxDummy* Anchor = Cast<ASandboxDummy>(GetPawn()))
@@ -196,7 +200,8 @@ void ASandboxController::PlayerTick(float DeltaTime)
     // Before input is processed: a capture this frame brings a jump of the cursor with it.
     const ULocalPlayer* Local = GetLocalPlayer();
     const FViewport* Viewport = Local && Local->ViewportClient ? Local->ViewportClient->Viewport : nullptr;
-    TickMouseSettle(DeltaTime, !Viewport || Viewport->HasMouseCapture());
+    // With a cursor every click captures and releases; only the capture that follows it brings a jump.
+    TickMouseSettle(DeltaTime, !bTactical && (!Viewport || Viewport->HasMouseCapture()));
     Super::PlayerTick(DeltaTime);
     HandleLosses();
     // Keep formations and group speed caps current (members can be lost at any time).
@@ -238,10 +243,25 @@ void ASandboxController::UpdateGroupCamera(float DeltaTime)
     {
         RecenterElapsed += DeltaTime;
         const float Alpha = FMath::Clamp(RecenterElapsed / FMath::Max(Rules.RecenterSeconds, KINDA_SMALL_NUMBER), 0.f, 1.f);
-        const FRotator Behind(-Framing.PitchDeg, RecenterYaw, 0.f);
-        SetControlRotation(FMath::Lerp(RecenterFrom, Behind, FMath::SmoothStep(0.f, 1.f, Alpha)));
+        const FRotator Behind(bTactical ? -Rules.Tactical.PitchDeg : -Framing.PitchDeg, RecenterYaw, 0.f);
+        const FRotator Now = FMath::Lerp(RecenterFrom, Behind, FMath::SmoothStep(0.f, 1.f, Alpha));
+        SetControlRotation(Now);
+        if (bTactical) { TacticalPitch = FRotator::NormalizeAxis(Now.Pitch); }
         bRecentering = Alpha < 1.f;
     }
+
+    const float Step = DeltaTime / FMath::Max(Rules.TacticalSeconds, KINDA_SMALL_NUMBER);
+    ViewBlend = FMath::Clamp(ViewBlend + (bTactical ? Step : -Step), 0.f, 1.f);
+    const float Raised = FMath::SmoothStep(0.f, 1.f, ViewBlend);
+    if (bViewOwnsPitch)
+    {
+        FRotator View = GetControlRotation();
+        View.Pitch = FMath::Lerp(ActionPitch, TacticalPitch, Raised);
+        SetControlRotation(View);
+        bViewOwnsPitch = bTactical || ViewBlend > 0.f;   // handed back once down
+    }
+    const float TacticalTarget = SandboxTacticalDistance(Rules, TacticalZoom);
+    ShownTactical = bSnapCamera ? TacticalTarget : FMath::FInterpTo(ShownTactical, TacticalTarget, DeltaTime, Rules.FramingSpeed);
 
     const bool bSnap = bSnapCamera;
     bSnapCamera = false;
@@ -268,8 +288,9 @@ void ASandboxController::UpdateGroupCamera(float DeltaTime)
         bBlending = Alpha < 1.f;
     }
     const FVector Pivot = Anchor->GetCameraPivot();
-    const float Distance = FMath::Lerp(FromDistance, ShownDistance, Blend);
-    const FVector Socket = FMath::Lerp(FromSocket, ShownSocket, Blend);
+    // Tactical view is centred and higher; the focus is the same in both.
+    const float Distance = FMath::Lerp(FromDistance, FMath::Lerp(ShownDistance, ShownTactical, Raised), Blend);
+    const FVector Socket = FMath::Lerp(FromSocket, FMath::Lerp(ShownSocket, FVector::ZeroVector, Raised), Blend);
     FVector Offset = FMath::Lerp(FromPivot - Pivot, ShownFocus, Blend);
 
     // Walls, trees and terrain come before the preferred framing. Characters do not block the camera channel.
@@ -325,7 +346,101 @@ bool ASandboxController::IsCameraBlending() const { return bBlending; }
 
 void ASandboxController::ZoomCamera(int32 Steps)
 {
-    CameraZoom = FMath::Clamp(CameraZoom + Steps * USandboxCameraSettings::GetRules().ZoomStep, -1.f, 1.f);
+    float& Zoom = bTactical ? TacticalZoom : CameraZoom;
+    Zoom = FMath::Clamp(Zoom + Steps * USandboxCameraSettings::GetRules().ZoomStep, -1.f, 1.f);
+}
+
+void ASandboxController::TacticalPressed()
+{
+    if (bTactical && USandboxCameraSettings::GetRules().bTacticalViewToggle) { ExitTacticalView(); }
+    else { EnterTacticalView(); }
+}
+
+void ASandboxController::TacticalReleased()
+{
+    if (!USandboxCameraSettings::GetRules().bTacticalViewToggle) { ExitTacticalView(); }
+}
+
+void ASandboxController::EnterTacticalView()
+{
+    if (bTactical || bInBuilder || !Cast<ASandboxDummy>(GetPawn())) { return; }
+    // Turning back half way down keeps the pitch from before the first entry.
+    if (!bViewOwnsPitch) { ActionPitch = FRotator::NormalizeAxis(GetControlRotation().Pitch); }
+    bTactical = true;
+    bViewOwnsPitch = true;
+    bRecentering = false;
+    bMiddleDown = false;
+    SetCursorMode(true);
+}
+
+void ASandboxController::ExitTacticalView()
+{
+    if (!bTactical) { return; }
+    bTactical = false;
+    bRecentering = false;
+    bMiddleDown = false;   // a drag in progress is discarded
+    SetCursorMode(false);
+}
+
+void ASandboxController::ResetViewMode()
+{
+    ExitTacticalView();
+    ViewBlend = 0.f;
+    bViewOwnsPitch = false;
+    bMiddleDown = false;
+    TacticalZoom = 0.f;
+    TacticalPitch = -USandboxCameraSettings::GetRules().Tactical.PitchDeg;
+}
+
+void ASandboxController::SetCursorMode(bool bCursor)
+{
+    bShowMouseCursor = bCursor;
+    if (!bCursor)
+    {
+        SetInputMode(FInputModeGameOnly());
+        return;
+    }
+    // Game input stays live (WASD and the order keys); the cursor hides only while a button drags.
+    FInputModeGameAndUI Mode;
+    Mode.SetHideCursorDuringCapture(true);
+    SetInputMode(Mode);
+    int32 Width = 0, Height = 0;
+    GetViewportSize(Width, Height);
+    if (Width > 0 && Height > 0) { SetMouseLocation(Width / 2, Height / 2); }
+}
+
+void ASandboxController::MiddlePressed()
+{
+    if (!bTactical)
+    {
+        RecenterCamera();
+        return;
+    }
+    bMiddleDown = true;
+    bMiddleDragged = false;
+    MiddleTravel = 0.f;
+    MouseSettleFrames = FMath::Max(MouseSettleFrames, 1);   // the capture's first delta is not a drag
+}
+
+void ASandboxController::MiddleReleased()
+{
+    if (!bMiddleDown) { return; }
+    bMiddleDown = false;
+    if (!bMiddleDragged) { RecenterCamera(); }
+}
+
+void ASandboxController::FlushPressedKeys()
+{
+    bMiddleDown = false;   // before the simulated releases arrive
+    Super::FlushPressedKeys();
+}
+
+bool ASandboxController::OrbitTravel(float Value)
+{
+    if (!bMiddleDown) { return false; }   // the mouse is moving the cursor
+    MiddleTravel += FMath::Abs(Value);
+    bMiddleDragged |= MiddleTravel > USandboxCameraSettings::GetRules().OrbitDragThreshold;
+    return bMiddleDragged;
 }
 
 void ASandboxController::RecenterCamera()
@@ -357,6 +472,7 @@ void ASandboxController::HandleLosses()
     CommandMask = 0;
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
+    ResetViewMode();
     UnPossess();
     HoldView();
 }
@@ -397,14 +513,21 @@ void ASandboxController::MoveRight(float Value)
 
 void ASandboxController::LookYaw(float Value)
 {
-    if (Value == 0.f || IsMouseSettling()) { return; }
+    if (Value == 0.f || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
     bRecentering = false;
     AddYawInput(Value);
 }
 void ASandboxController::LookPitch(float Value)
 {
-    if (Value == 0.f || IsMouseSettling()) { return; }
+    if (Value == 0.f || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
     bRecentering = false;
+    if (bTactical)
+    {
+        // The same degrees per mouse unit as looking, held between the tactical limits.
+        const FSandboxCameraRules& Rules = USandboxCameraSettings::GetRules();
+        TacticalPitch = FMath::Clamp(TacticalPitch - Value * 2.5f, -Rules.TacticalMaxPitchDeg, -Rules.TacticalMinPitchDeg);
+        return;
+    }
     AddPitchInput(Value);
 }
 
@@ -639,6 +762,7 @@ void ASandboxController::EnterTeamBuilder()
     ActiveGroupNumber = INDEX_NONE;
     CommandMask = 0;
     bRecentering = false;
+    ResetViewMode();
     UnPossess();
     SetIgnoreLookInput(true);
     bShowMouseCursor = true;

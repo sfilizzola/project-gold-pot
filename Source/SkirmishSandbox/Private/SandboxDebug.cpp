@@ -68,6 +68,8 @@ void SandboxDebug::DumpState(UWorld* World)
         Camera->SetNumberField(TEXT("pitch"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch));
         const ASandboxDummy* Pawn = Cast<ASandboxDummy>(Controller->GetPawn());
         Camera->SetNumberField(TEXT("distance"), Pawn ? Pawn->GetCameraArmLength() : 0.f);
+        Camera->SetBoolField(TEXT("tactical"), Controller->IsTacticalView());
+        Camera->SetBoolField(TEXT("cursor"), Controller->bShowMouseCursor);
         Root->SetObjectField(TEXT("camera"), Camera);
     }
 

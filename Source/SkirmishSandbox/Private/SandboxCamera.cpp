@@ -1,6 +1,20 @@
 #include "SandboxCamera.h"
 #include "SkirmishFormation.h"
 
+namespace
+{
+    float Zoomed(const FSandboxCameraShotRules& Shot, float Default, float Zoom)
+    {
+        Zoom = FMath::Clamp(Zoom, -1.f, 1.f);
+        return FMath::Lerp(Default, Zoom > 0.f ? Shot.MaxDistance : Shot.MinDistance, FMath::Abs(Zoom));
+    }
+}
+
+float SandboxTacticalDistance(const FSandboxCameraRules& Rules, float Zoom)
+{
+    return Zoomed(Rules.Tactical, FMath::Clamp(Rules.Tactical.Distance, Rules.Tactical.MinDistance, Rules.Tactical.MaxDistance), Zoom);
+}
+
 FSandboxCameraFraming SandboxCameraFraming(const FSandboxCameraRules& Rules, int32 Members, float Scale, float Zoom)
 {
     const bool bLone = Members <= 1;
@@ -23,8 +37,7 @@ FSandboxCameraFraming SandboxCameraFraming(const FSandboxCameraRules& Rules, int
     Default = FMath::Clamp(Default, Shot.MinDistance, Shot.MaxDistance);
 
     FSandboxCameraFraming Framing;
-    Zoom = FMath::Clamp(Zoom, -1.f, 1.f);
-    Framing.Distance = FMath::Lerp(Default, Zoom > 0.f ? Shot.MaxDistance : Shot.MinDistance, FMath::Abs(Zoom));
+    Framing.Distance = Zoomed(Shot, Default, Zoom);
     Framing.PitchDeg = Shot.PitchDeg;
     Framing.SocketOffset = FVector(0.0, Shot.ShoulderCm * Scale, Shot.Lift * Framing.Distance);
     return Framing;

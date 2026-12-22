@@ -29,6 +29,15 @@ struct FSandboxCameraRules
 
     UPROPERTY(EditAnywhere, Category = "Framing") FSandboxCameraShotRules Lone{ 420.f, 350.f, 500.f, 15.f, 60.f, 0.18f };
     UPROPERTY(EditAnywhere, Category = "Framing") FSandboxCameraShotRules Formation{ 650.f, 600.f, 900.f, 24.f, 0.f, 0.18f };
+    // Tactical view: centred, the same for every group.
+    UPROPERTY(EditAnywhere, Category = "Tactical") FSandboxCameraShotRules Tactical{ 1500.f, 1200.f, 1800.f, 52.f, 0.f, 0.f };
+    UPROPERTY(EditAnywhere, Category = "Tactical") float TacticalMinPitchDeg = 45.f;
+    UPROPERTY(EditAnywhere, Category = "Tactical") float TacticalMaxPitchDeg = 60.f;
+    UPROPERTY(EditAnywhere, Category = "Tactical") float TacticalSeconds = 0.3f;
+    // Off: hold Q. On: Q switches between the views.
+    UPROPERTY(EditAnywhere, Category = "Tactical") bool bTacticalViewToggle = false;
+    // Mouse travel (axis units) that turns a middle click into an orbit drag.
+    UPROPERTY(EditAnywhere, Category = "Tactical") float OrbitDragThreshold = 0.35f;
     // Horizontal field of view, degrees at 16:9.
     UPROPERTY(EditAnywhere, Category = "Framing") float FieldOfViewDeg = 90.f;
     // One notch of the wheel, as a share of the way from the default distance to a limit.
@@ -73,6 +82,9 @@ struct FSandboxCameraFraming
 // Framing for a group of this many living members of this body scale. It comes from the expected formation, never
 // from where members actually are. Zoom is -1 (closest) to 1 (farthest), 0 the default.
 SKIRMISHSANDBOX_API FSandboxCameraFraming SandboxCameraFraming(const FSandboxCameraRules& Rules, int32 Members, float Scale, float Zoom);
+
+// Tactical distance for a zoom of -1 (closest) to 1 (farthest).
+SKIRMISHSANDBOX_API float SandboxTacticalDistance(const FSandboxCameraRules& Rules, float Zoom);
 
 // Where the camera looks, relative to the anchor (XY only). Members is in formation order with the anchor first. A
 // member counts no farther from the anchor than its formation spot plus the slack.

@@ -81,6 +81,16 @@ public:
     void ZoomOut() { ZoomCamera(1); }
     // Turns the view back behind the controlled group at the default pitch.
     void RecenterCamera();
+    // Tactical view: a higher camera over the same group with a cursor, while play goes on. Q is held by default;
+    // Project Settings > Game > Skirmish Camera makes it a toggle.
+    void TacticalPressed();
+    void TacticalReleased();
+    bool IsTacticalView() const { return bTactical; }
+    // Middle mouse: recentres. In tactical view a drag orbits instead, and only a click recentres.
+    void MiddlePressed();
+    void MiddleReleased();
+    // Losing the window releases every key; a drag in progress is discarded, not taken as a click.
+    virtual void FlushPressedKeys() override;
     // Mouse look (the deltas of the mouse axes).
     void LookYaw(float Value);
     void LookPitch(float Value);
@@ -142,6 +152,26 @@ private:
     void HoldView();
     UPROPERTY()
     TObjectPtr<class ACameraActor> HoldCamera;
+
+    // Tactical view. ViewBlend runs from 0 (action) to 1 (tactical). While it is above 0 the pitch belongs to the
+    // view: a blend of the action pitch kept from entry and the tactical pitch.
+    bool bTactical = false;
+    float ViewBlend = 0.f;
+    bool bViewOwnsPitch = false;
+    float ActionPitch = 0.f;   // control pitch, negative is down
+    float TacticalPitch = 0.f;
+    float TacticalZoom = 0.f;
+    float ShownTactical = 0.f;   // tactical distance, easing toward its zoom
+    bool bMiddleDown = false;
+    bool bMiddleDragged = false;
+    float MiddleTravel = 0.f;
+    void EnterTacticalView();
+    void ExitTacticalView();
+    // Back to a plain action view, for a new match or no match.
+    void ResetViewMode();
+    void SetCursorMode(bool bCursor);
+    // Takes a mouse delta in tactical view. True if it should turn the camera.
+    bool OrbitTravel(float Value);
 
     bool bMouseCaptured = false;
     float MouseSettleSeconds = 0.f;
