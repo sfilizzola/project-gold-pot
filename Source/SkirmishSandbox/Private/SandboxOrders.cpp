@@ -293,11 +293,6 @@ bool ASandboxController::BoxTo(const FVector2D& End, FBox2D& OutBox) const
 
 void ASandboxController::SelectPressed()
 {
-    if (CurrentStep == ESandboxStep::Builder)
-    {
-        BuilderClick();
-        return;
-    }
     if (CurrentStep != ESandboxStep::Match) { return; }
     // In action view the left button is left free.
     if (bTactical)

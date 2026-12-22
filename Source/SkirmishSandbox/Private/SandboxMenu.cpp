@@ -2,6 +2,7 @@
 #include "SandboxController.h"
 #include "SandboxGameMode.h"
 #include "GeneratedMap.h"
+#include "UI/SandboxBuilderWidget.h"
 #include "UI/SandboxMenuWidgets.h"
 #include "Blueprint/UserWidget.h"
 
@@ -44,7 +45,8 @@ void ASandboxController::ShowScreen()
         MenuScreen = nullptr;
     }
     const TCHAR* Asset = CurrentStep == ESandboxStep::MainMenu ? TEXT("WBP_MainMenu")
-        : CurrentStep == ESandboxStep::NewGame ? TEXT("WBP_NewGame") : nullptr;
+        : CurrentStep == ESandboxStep::NewGame ? TEXT("WBP_NewGame")
+        : CurrentStep == ESandboxStep::Builder ? TEXT("WBP_Builder") : nullptr;
     if (!Asset || !GetLocalPlayer()) { return; }
     UClass* Class = LoadClass<USandboxScreenWidget>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
     if (Class) { MenuScreen = CreateWidget<USandboxScreenWidget>(this, Class); }
@@ -53,9 +55,10 @@ void ASandboxController::ShowScreen()
         MenuScreen = nullptr;
         // Without its screen a menu step would leave the player with nothing to press.
         UE_LOG(LogTemp, Warning, TEXT("SANDBOX_MENU missing %s: run scripts/ue py scripts/create_hud_assets.py"), Asset);
-        EnterTeamBuilder();
+        if (CurrentStep != ESandboxStep::Builder) { EnterTeamBuilder(); }
         return;
     }
+    if (USandboxBuilderWidget* Builder = Cast<USandboxBuilderWidget>(MenuScreen)) { Builder->SetController(this); }
     if (USandboxNewGameWidget* NewGame = Cast<USandboxNewGameWidget>(MenuScreen)) { NewGame->SetController(this); }
     MenuScreen->AddToViewport(10);
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_MENU %s"), Asset);
@@ -73,6 +76,7 @@ void ASandboxController::OpenMenuForShot(const FString& Name)
 {
     EnterMainMenu();
     if (Name == TEXT("NewGame")) { EnterNewGame(); }
+    else if (Name == TEXT("Builder")) { EnterNewGame(); ContinueToBuilder(); }
     else if (USandboxMainMenuWidget* Main = Cast<USandboxMainMenuWidget>(MenuScreen))
     {
         if (Name == TEXT("Settings")) { Main->OpenSettings(); }

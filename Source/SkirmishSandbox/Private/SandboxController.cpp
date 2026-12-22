@@ -827,10 +827,15 @@ void ASandboxController::EnterTeamBuilder()
     // A new army starts with its Commander already picked.
     if (Team.Num() == 0) { Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSelectionType::Commander); }
     LeaveMatch();
-    FInputModeGameAndUI Mode;
-    Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-    SetInputMode(Mode);
+    SetInputMode(FInputModeUIOnly());
     ShowScreen();
+    if (!MenuScreen)
+    {
+        // Without the screen the builder's keys still work through the game's own input.
+        FInputModeGameAndUI Mode;
+        Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+        SetInputMode(Mode);
+    }
 }
 
 bool ASandboxController::BuilderAdd(ESkirmishSelectionType Type)
@@ -871,12 +876,4 @@ void ASandboxController::GamepadMenuPressed()
 {
     if (CurrentStep == ESandboxStep::Builder) { BuilderStartPressed(); }
     else { ReturnToTeamBuilder(); }
-}
-
-void ASandboxController::BuilderClick()
-{
-    if (CurrentStep != ESandboxStep::Builder) { return; }
-    float X = 0.f, Y = 0.f;
-    if (!GetMousePosition(X, Y)) { return; }
-    if (ASandboxHUD* Hud = Cast<ASandboxHUD>(GetHUD())) { Hud->HandleBuilderClick(*this, FVector2D(X, Y)); }
 }

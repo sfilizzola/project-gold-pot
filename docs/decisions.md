@@ -15,8 +15,12 @@ Made by the agent, open to change:
 - Orc and elf portraits are crops of the concept art, placeholders like the dwarf ones.
 - Settings is a panel saying there is nothing to set yet. Exit asks first, with Cancel focused.
 - Esc or controller B goes one screen back; on the main menu it does nothing.
-- The team builder keeps its canvas look and gains only a Back button.
+- The team builder kept its canvas look and gained only a Back button (replaced the next day, below).
 - Menu sizes are the style guide's reference px x 1.5.
+
+## Team builder screen (2026-12-23)
+
+The owner asked for the team builder in the new style. It is now a UMG screen; the canvas builder is removed. Rules, team and keys are unchanged, and a gamepad can now compose a team. Made by the agent: the panel is centred; a switched-off button passes focus to the other button of its row, never to Start match; Enter presses the focused button.
 
 ## Menu and dialog style
 

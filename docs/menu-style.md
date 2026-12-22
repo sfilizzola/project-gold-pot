@@ -2,7 +2,7 @@
 
 [Open the interactive reference](menu.html) locally in a browser. Try Build team with an empty name, toggle Reduce motion in Settings, then open Quit game. Escape closes a popup. The examples keep changes in memory and never start or quit Unreal. The working title in the game is now “Fantasy Battles”; the reference still shows “Skirmish”.
 
-The main menu, army and map screen and both popups are implemented (see [architecture](architecture.md#menus-umg)). The team builder has not been restyled.
+The main menu, army and map screen and both popups are implemented (see [architecture](architecture.md#menus-umg)). The team builder follows the same style.
 
 ![Main menu with crossed axes and skull pennants above a bronze panel, with the ruined gate visible on the right](images/menu-reference.png)
 
@@ -67,7 +67,7 @@ Use one primary action per panel. Support arrows or D-pad in visual order, Tab t
 1. In Content Browser open `Content/UI/Fonts/F_AlegreyaSC` for the existing display face. For body text, import a regular 400 face from the supplied Alegreya family and create a runtime Font. Verify mixed case and digits in Designer. The variable source is only tested in the browser. Use a static Regular release if the editor cannot render that weight.
 2. Create shared UMG panel, action, field and dialog widgets before composing screens. Store the type roles and sRGB colors once in shared styles. Use localized text and measure the rendered result against the table. Browser px and Unreal font sizes can differ.
 3. In the panel Border brush choose `T_Frame_Panel`, Draw As **Box**, white tint, margin **0.15625** on each side (40 / 256). Target a 16 px rendered corner. Keep studs square. Use plain bevels inside. Leave the existing match widget bindings alone.
-4. Compose each screen from these widgets. Set initial focus, navigation and close behavior explicitly. Keep game rules and input bindings outside the art. The current Canvas builder in `SandboxHUD.cpp` still uses engine fonts. This guide leaves that flow unchanged.
+4. Compose each screen from these widgets. Set initial focus, navigation and close behavior explicitly. Keep game rules and input bindings outside the art.
 
 ## Before accepting a new screen
 

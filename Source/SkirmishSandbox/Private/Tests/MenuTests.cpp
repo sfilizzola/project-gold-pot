@@ -10,7 +10,9 @@
 #include "SandboxProjectile.h"
 #include "UI/SandboxHudState.h"
 #include "UI/SandboxHudWidgets.h"
+#include "UI/SandboxBuilderWidget.h"
 #include "UI/SandboxMenuWidgets.h"
+#include "Components/ProgressBar.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
@@ -279,6 +281,8 @@ MENU_TEST(FMenuIncompleteTest, "IncompleteScreen")
     if (!TestNotNull(TEXT("main menu"), Main) || !TestNotNull(TEXT("new game"), NewGame)) { return false; }
     TestTrue(TEXT("main menu complete"), Main->IsComplete());
     TestTrue(TEXT("new game complete"), NewGame->IsComplete());
+    USandboxBuilderWidget* Builder = MakeMenuWidget<USandboxBuilderWidget>(Sandbox.World, TEXT("WBP_Builder"));
+    if (!TestNotNull(TEXT("builder"), Builder)) { return false; }
 
     const auto Without = [this](const USandboxScreenWidget* Screen, auto& Slot, const TCHAR* What)
     {
@@ -294,6 +298,91 @@ MENU_TEST(FMenuIncompleteTest, "IncompleteScreen")
     Without(NewGame, NewGame->Minimap, TEXT("no minimap"));
     Without(NewGame, NewGame->ElfButton, TEXT("no army button"));
     Without(NewGame, NewGame->ContinueButton, TEXT("no continue"));
+    Without(Builder, Builder->MediumRow, TEXT("no row"));
+    Without(Builder, Builder->SmallRow->AddButton, TEXT("row without its button"));
+    Without(Builder, Builder->StartButton, TEXT("no start"));
+    return true;
+}
+
+MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->SetArmy(ESandboxArmy::Elves);
+    C->EnterMainMenu();
+    C->EnterNewGame();
+    C->ContinueToBuilder();
+    USandboxBuilderWidget* Screen = MakeMenuWidget<USandboxBuilderWidget>(Sandbox.World, TEXT("WBP_Builder"));
+    if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Screen)) { return false; }
+    TestTrue(TEXT("complete"), Screen->IsComplete());
+    Screen->SetController(C);
+    const auto Words = [](const UTextBlock* Block) { return Block->GetText().ToString(); };
+    const auto Click = [](const USandboxButtonWidget* Button) { Button->Button->OnClicked.Broadcast(); };
+    USandboxBuilderRowWidget* Small = Screen->SmallRow;
+    USandboxBuilderRowWidget* Commander = Screen->CommanderRow;
+
+    TestEqual(TEXT("heading"), Words(Screen->HeadingText), FString(TEXT("Build your team")));
+    TestEqual(TEXT("army"), Words(Screen->ArmyText), FString(TEXT("Elves")));
+    TestEqual(TEXT("points"), Words(Screen->PointsText), FString(TEXT("Points 150 / 1200")));
+    TestEqual(TEXT("slots"), Words(Screen->SlotsText), FString(TEXT("Command slots 1 / 8, 1 character")));
+    TestEqual(TEXT("small"), Words(Small->NameText), FString(TEXT("Small group (1)")));
+    TestEqual(TEXT("its stats"), Words(Small->DetailText),
+        FString(TEXT("150 points, 4 x Small, HP 12, Ranged 2, Melee 3, Defense 5, 6.0 m/s")));
+    TestEqual(TEXT("commander chosen"), Words(Commander->CountText), FString(TEXT("1")));
+    TestEqual(TEXT("why no second"), Words(Commander->ReasonText), FString(TEXT("Only one Commander")));
+    TestFalse(TEXT("second refused"), Commander->AddButton->Button->GetIsEnabled());
+    TestFalse(TEXT("nothing to remove"), Small->RemoveButton->Button->GetIsEnabled());
+    TestTrue(TEXT("start allowed"), Screen->StartButton->Button->GetIsEnabled());
+    // With only the Commander, a controller must still reach the other rows from its - button.
+    USandboxBuilderRowWidget* Large = Screen->LargeRow;
+    TestTrue(TEXT("up from Start"), Screen->Neighbour(Screen->StartButton, EUINavigation::Up) == Commander->RemoveButton);
+    TestTrue(TEXT("up past a switched-off column"), Screen->Neighbour(Commander->RemoveButton, EUINavigation::Up) == Large->AddButton);
+    TestTrue(TEXT("up the + column"), Screen->Neighbour(Large->AddButton, EUINavigation::Up) == Screen->MediumRow->AddButton);
+    TestTrue(TEXT("down the + column"), Screen->Neighbour(Large->AddButton, EUINavigation::Down) == Commander->RemoveButton);
+    TestTrue(TEXT("down to Start"), Screen->Neighbour(Commander->RemoveButton, EUINavigation::Down) == Screen->BackButton);
+    TestTrue(TEXT("no further up"), Screen->Neighbour(Small->AddButton, EUINavigation::Up) == Small->AddButton);
+    TestTrue(TEXT("left of a + with nothing to remove"), Screen->Neighbour(Large->AddButton, EUINavigation::Left) == Large->AddButton);
+    TestTrue(TEXT("Back to Start"), Screen->Neighbour(Screen->BackButton, EUINavigation::Right) == Screen->StartButton);
+    const UObject* Picture = Small->Portrait->GetBrush().GetResourceObject();
+    TestEqual(TEXT("the army's portrait"), Picture ? Picture->GetName() : FString(), FString(TEXT("T_Portrait_Elf_Small")));
+
+    Click(Small->AddButton);
+    TestEqual(TEXT("added"), C->GetTeam().Num(), 2);
+    TestEqual(TEXT("counted"), Words(Small->CountText), FString(TEXT("1")));
+    TestEqual(TEXT("points follow"), Words(Screen->PointsText), FString(TEXT("Points 300 / 1200")));
+    Click(Small->RemoveButton);
+    TestEqual(TEXT("removed"), C->GetTeam().Num(), 1);
+
+    TestTrue(TEXT("key 1"), Screen->HandleKey(EKeys::One, false));
+    TestTrue(TEXT("key 2"), Screen->HandleKey(EKeys::Two, false));
+    TestEqual(TEXT("two added"), C->GetTeam().Num(), 3);
+    Screen->HandleKey(EKeys::One, true);
+    TestEqual(TEXT("shift removes"), C->GetTeam().CountOf(ESkirmishSelectionType::SmallGroup), 0);
+    Screen->HandleKey(EKeys::BackSpace, false);
+    TestEqual(TEXT("undo"), C->GetTeam().Num(), 1);
+    TestFalse(TEXT("other keys pass"), Screen->HandleKey(EKeys::Q, false));
+
+    for (int32 i = 0; i < 7; ++i) { Screen->HandleKey(EKeys::Three, false); }
+    TestEqual(TEXT("full"), Words(Small->ReasonText), FString(TEXT("No free slot")));
+    TestFalse(TEXT("no more"), Small->AddButton->Button->GetIsEnabled());
+    // Focus must not jump to Start match when the focused button switches off: A would start the match.
+    TestTrue(TEXT("from a full Large + to its -"), Screen->FocusAfter(Screen->LargeRow->AddButton) == Screen->LargeRow->RemoveButton);
+    TestTrue(TEXT("from a row with nothing on it to another row"),
+        Screen->FocusAfter(Small->AddButton) == Screen->LargeRow->RemoveButton);
+
+    while (C->GetTeam().Num() > 0) { Screen->HandleKey(EKeys::BackSpace, false); }
+    TestFalse(TEXT("an empty team cannot start"), Screen->StartButton->Button->GetIsEnabled());
+
+    Click(Screen->BackButton);
+    TestTrue(TEXT("back"), C->GetStep() == ESandboxStep::NewGame);
+    C->ContinueToBuilder();
+    Screen->HandleKey(EKeys::Gamepad_Special_Right, false);
+    TestTrue(TEXT("controller Menu starts"), C->GetStep() == ESandboxStep::Match);
+    C->ReturnToTeamBuilder();
+    Screen->Refresh();
+    Click(Screen->StartButton);
+    TestTrue(TEXT("the button starts"), C->GetStep() == ESandboxStep::Match);
     return true;
 }
 

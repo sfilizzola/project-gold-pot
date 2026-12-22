@@ -18,8 +18,14 @@ void ASandboxHUD::DrawHUD()
     const ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayerController());
     if (!Controller || !GEngine || !Canvas) { return; }
     ShowHudWidget(*Controller);
-    if (Controller->IsInTeamBuilder()) { DrawTeamBuilder(*Controller); return; }
-    BuilderButtons.Reset();
+    if (Controller->IsInTeamBuilder())
+    {
+        if (!Controller->HasMenuScreen())
+        {
+            DrawText(TEXT("Builder screen missing. Keys 1-4 add, Enter starts, Esc goes back."), FLinearColor::White, 40.f, 40.f, GEngine->GetMediumFont());
+        }
+        return;
+    }
     if (Controller->GetStep() != ESandboxStep::Match) { return; }   // the menus are widgets
     DrawOrderMarks(*Controller);
     DrawPlacement(*Controller);
@@ -274,94 +280,4 @@ void ASandboxHUD::DrawHints()
     float W = 0.f, H = 0.f;
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());
     DrawText(Hint, FLinearColor(1.f, 1.f, 1.f, 0.7f), (Canvas->SizeX - W) * 0.5f, 8.f, GEngine->GetSmallFont());
-}
-
-void ASandboxHUD::DrawButton(const FVector2D& Position, const FVector2D& Size, const FString& Label, bool bEnabled, EBuilderAction Action, ESkirmishSelectionType BuilderType)
-{
-    const FLinearColor Fill = bEnabled ? FLinearColor(.18f, .32f, .55f, 1.f) : FLinearColor(.15f, .15f, .15f, 1.f);
-    DrawRect(Fill, Position.X, Position.Y, Size.X, Size.Y);
-    float W = 0.f, H = 0.f;
-    GetTextSize(Label, W, H, GEngine->GetMediumFont(), 1.2f);
-    DrawText(Label, bEnabled ? FLinearColor::White : FLinearColor(1.f, 1.f, 1.f, 0.3f),
-        Position.X + (Size.X - W) * 0.5f, Position.Y + (Size.Y - H) * 0.5f, GEngine->GetMediumFont(), 1.2f);
-    if (bEnabled) { BuilderButtons.Add({ Position, Size, Action, BuilderType }); }
-}
-
-// The pre-match screen: a points budget, one row per size with - and + buttons, and a Start button.
-void ASandboxHUD::DrawTeamBuilder(const ASandboxController& Controller)
-{
-    BuilderButtons.Reset();
-    const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
-    const FSkirmishTeam& Team = Controller.GetTeam();
-
-    const float PanelW = 860.f, PanelH = 560.f;
-    const float X = (Canvas->SizeX - PanelW) * 0.5f, Y = FMath::Max(20.f, (Canvas->SizeY - PanelH) * 0.5f);
-    DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.78f), X, Y, PanelW, PanelH);
-    DrawText(TEXT("BUILD YOUR TEAM"), FLinearColor::White, X + 28.f, Y + 18.f, GEngine->GetLargeFont(), 1.6f);
-
-    DrawButton(FVector2D(X + PanelW - 250.f, Y + 18.f), FVector2D(222.f, 44.f), TEXT("BACK"), true, EBuilderAction::Back, ESkirmishSelectionType::SmallGroup);
-
-    // Budget bar.
-    const int32 Spent = Team.SpentPoints(Rules);
-    const int32 Remaining = Team.RemainingPoints(Rules);
-    DrawText(FString::Printf(TEXT("Points  %d / %d      remaining %d"), Spent, Rules.PointBudget, Remaining),
-        FLinearColor(1.f, .9f, .5f), X + 28.f, Y + 70.f, GEngine->GetMediumFont(), 1.2f);
-    const float BarW = PanelW - 56.f;
-    DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.15f), X + 28.f, Y + 100.f, BarW, 10.f);
-    if (Rules.PointBudget > 0)
-    {
-        DrawRect(FLinearColor(1.f, .75f, .2f), X + 28.f, Y + 100.f, BarW * FMath::Clamp(float(Spent) / Rules.PointBudget, 0.f, 1.f), 10.f);
-    }
-
-    DrawText(FString::Printf(TEXT("Command slots  %d / %d      characters %d"), Team.OccupiedSlots(Rules), Rules.MaxCommandSlots, Team.TotalCharacters(Rules)),
-        FLinearColor(1.f, .9f, .5f), X + 28.f, Y + 116.f, GEngine->GetMediumFont(), 1.0f);
-
-    // One row per selection type.
-    const TCHAR* Names[SkirmishSelectionTypeCount] = { TEXT("SMALL GROUP"), TEXT("MEDIUM GROUP"), TEXT("LARGE UNIT"), TEXT("COMMANDER") };
-    for (int32 i = 0; i < SkirmishSelectionTypeCount; ++i)
-    {
-        const ESkirmishSelectionType Type = static_cast<ESkirmishSelectionType>(i);
-        const FSkirmishSelectionDefinition& Def = Rules.GetDefinition(Type);
-        const FSkirmishCharacterStats& S = Def.Stats;
-        const float RowY = Y + 148.f + i * 78.f;
-        DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.06f), X + 20.f, RowY, PanelW - 40.f, 70.f);
-        DrawText(FString::Printf(TEXT("%s  (%d)"), Names[i], i + 1), FLinearColor::White, X + 34.f, RowY + 8.f, GEngine->GetLargeFont(), 1.2f);
-        DrawText(FString::Printf(TEXT("Cost %d   %d x %s   Body x%.1f"), Def.Cost, Def.CharacterCount, LexToString(S.Size), ASandboxDummy::ScaleForSize(S.Size)),
-            FLinearColor(1.f, 1.f, 1.f, 0.85f), X + 34.f, RowY + 38.f, GEngine->GetSmallFont());
-        DrawText(FString::Printf(TEXT("HP %d    Ranged %d    Melee %d    Defense %d    Speed %.1f m/s"),
-            S.HitPoints, S.RangedAttack, S.MeleeAttack, S.Defense, S.GetSpeedMetersPerSecond()),
-            FLinearColor(1.f, 1.f, 1.f, 0.85f), X + 34.f, RowY + 52.f, GEngine->GetSmallFont());
-        const float ButtonsX = X + PanelW - 230.f;
-        DrawButton(FVector2D(ButtonsX, RowY + 12.f), FVector2D(46.f, 46.f), TEXT("-"), Team.CountOf(Type) > 0, EBuilderAction::Remove, Type);
-        DrawText(FString::Printf(TEXT("%d"), Team.CountOf(Type)), FLinearColor::White, ButtonsX + 70.f, RowY + 16.f, GEngine->GetLargeFont(), 1.6f);
-        DrawButton(FVector2D(ButtonsX + 134.f, RowY + 12.f), FVector2D(46.f, 46.f), TEXT("+"), Team.CanAdd(Rules, Type), EBuilderAction::Add, Type);
-    }
-
-    // Summary and Start.
-    const FString Summary = Team.Num() > 0
-        ? FString::Printf(TEXT("Team: %s   (%d characters)"), *Team.ToString(), Team.TotalCharacters(Rules))
-        : FString(TEXT("Team is empty. Add selections with + or keys 1-4."));
-    DrawText(Summary, FLinearColor::White, X + 28.f, Y + PanelH - 74.f, GEngine->GetMediumFont(), 1.1f);
-    DrawText(TEXT("1-4 add   Shift+1-4 remove   Backspace undo   Enter start   Esc back"),
-        FLinearColor(1.f, 1.f, 1.f, 0.6f), X + 28.f, Y + PanelH - 40.f, GEngine->GetSmallFont());
-    DrawButton(FVector2D(X + PanelW - 250.f, Y + PanelH - 70.f), FVector2D(222.f, 52.f), TEXT("START MATCH"), Team.Num() > 0, EBuilderAction::Start, ESkirmishSelectionType::SmallGroup);
-}
-
-bool ASandboxHUD::HandleBuilderClick(ASandboxController& Controller, const FVector2D& Position)
-{
-    for (const FBuilderButton& Button : BuilderButtons)
-    {
-        const bool bInside = Position.X >= Button.Position.X && Position.X <= Button.Position.X + Button.Size.X
-            && Position.Y >= Button.Position.Y && Position.Y <= Button.Position.Y + Button.Size.Y;
-        if (!bInside) { continue; }
-        switch (Button.Action)
-        {
-        case EBuilderAction::Add: Controller.BuilderAdd(Button.BuilderType); break;
-        case EBuilderAction::Remove: Controller.BuilderRemove(Button.BuilderType); break;
-        case EBuilderAction::Start: Controller.BuilderStart(); break;
-        case EBuilderAction::Back: Controller.MenuBack(); break;
-        }
-        return true;
-    }
-    return false;
 }

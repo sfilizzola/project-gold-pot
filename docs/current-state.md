@@ -8,6 +8,12 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Team builder screen (2026-12-23)
+
+The builder is now a screen in the menu style ([game design](game-design.md#flow-in-the-sandbox-temporary)). `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 135 passed. In a real 1280 x 720 window with injected keyboard, gamepad and mouse events: keys 1, 3, Shift+3 and Backspace edited the team, D-pad and A added and removed units, a full team passed focus to the row's - button, Esc and B went back, controller Menu and Enter started matches. That run found the controller unable to leave the Commander's - button; fixed and re-run. With `WBP_Builder` or `WBP_BuilderRow` moved away the game logged the missing screen without crashing.
+
+Not observed: a person playing it, a physical controller, other resolutions for this screen.
+
 ## Main menu (2026-12-22)
 
 The game opens on a Fantasy Battles main menu, then army and map selection, then the team builder. See [game design](game-design.md#flow-in-the-sandbox-temporary).

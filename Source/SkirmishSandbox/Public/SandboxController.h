@@ -144,6 +144,7 @@ public:
     bool OrderMoveToAim();
     // Team builder: before a match the player picks a team within the points budget, then starts the match.
     // The squad is empty and nobody is possessed while the builder is open.
+    bool HasMenuScreen() const { return MenuScreen != nullptr; }
     bool IsInTeamBuilder() const { return CurrentStep == ESandboxStep::Builder; }
     // Menus before the builder (SandboxMenu.cpp). Match input is ignored outside a match.
     ESandboxStep GetStep() const { return CurrentStep; }
@@ -167,6 +168,7 @@ public:
     void EnterTeamBuilder();
     bool BuilderAdd(ESkirmishSelectionType Type);
     bool BuilderRemove(ESkirmishSelectionType Type);
+    void BuilderRemoveLast();   // undo
     // Starts the match with the current team. False if the builder is closed or the team is empty or invalid.
     bool BuilderStart();
     // Back from a match to the builder (keeps the team so it can be edited). Does nothing in the builder.
@@ -253,9 +255,7 @@ private:
     void ShowScreen();
     // Clears the squad and view and looks at the map behind a menu or the builder.
     void LeaveMatch();
-    void BuilderClick();
     void BuilderStartPressed() { BuilderStart(); }
-    void BuilderRemoveLast();
     // The group being controlled, kept so control can pass on when its members are gone.
     int32 ActiveGroupNumber = INDEX_NONE;
     int32 FindLivingGroup(int32 From, int32 Step) const;
