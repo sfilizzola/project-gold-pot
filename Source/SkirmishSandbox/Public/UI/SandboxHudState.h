@@ -24,6 +24,8 @@ struct FSandboxGroupView
     EDummyStance Stance = EDummyStance::Idle;
     bool bActive = false;
     bool bCommanded = false;
+    int32 FollowNumber = 0;     // number of the group it was told to follow, 0 if none
+    bool bEngaging = false;     // on a priority attack
     FLinearColor Color = FLinearColor::White;
     FVector Centre = FVector::ZeroVector;   // middle of the group
     float HeadZ = 0.f;                      // top of its tallest member

@@ -245,6 +245,9 @@ bool FSandboxStanceTest::RunTest(const FString&)
 
     // Select only slot 2 (Shift+3 style): a later stance reaches it and nobody else.
     Sandbox.Controller->SelectSlot(0);
+    TestTrue(TEXT("pressing your own group keeps the selection"), Sandbox.Controller->IsInCommandGroup(2));
+    Sandbox.Controller->SelectSlot(1);
+    Sandbox.Controller->SelectSlot(0);
     TestFalse(TEXT("switching group clears the selection"), Sandbox.Controller->IsInCommandGroup(2));
     Sandbox.Controller->ToggleCommandGroup(2);
     Sandbox.Controller->SetStanceIdle();

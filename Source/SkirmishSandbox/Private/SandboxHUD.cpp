@@ -9,6 +9,8 @@
 #include "SkirmishTeamSettings.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
+#include "SandboxEnemy.h"
+#include "Components/CapsuleComponent.h"
 
 void ASandboxHUD::DrawHUD()
 {
@@ -18,8 +20,10 @@ void ASandboxHUD::DrawHUD()
     ShowHudWidget(*Controller);
     if (Controller->IsInTeamBuilder()) { DrawTeamBuilder(*Controller); return; }
     BuilderButtons.Reset();
+    DrawOrderMarks(*Controller);
     DrawMoveMarkers(*Controller);
     DrawCrosshair();
+    DrawOrderPrompt(*Controller);
     DrawHints();
     DrawMapSeed();
 }
@@ -71,6 +75,76 @@ void ASandboxHUD::DrawMoveMarkers(const ASandboxController& Controller)
     }
 }
 
+void ASandboxHUD::DrawOrderMarks(const ASandboxController& Controller)
+{
+    // A loop of Points corners on the ground round At: many make a ring, four a diamond.
+    const auto Loop = [this](const FVector& At, float Radius, int32 Points, const FLinearColor& Color, float Thickness)
+    {
+        FVector Last = FVector::ZeroVector;
+        for (int32 i = 0; i <= Points; ++i)
+        {
+            const float Angle = 2.f * PI * i / Points;
+            const FVector Screen = Project(At + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * Radius);
+            if (i > 0 && Screen.Z > 0.f && Last.Z > 0.f) { DrawLine(Last.X, Last.Y, Screen.X, Screen.Y, Color, Thickness); }
+            Last = Screen;
+        }
+    };
+    const auto Feet = [](const ASandboxDummy& Dummy)
+    {
+        return Dummy.GetActorLocation() - FVector(0.f, 0.f, Dummy.GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 4.f);
+    };
+    const TArray<int32> Recipients = Controller.GetRecipients();
+    for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
+    {
+        const TArray<ASandboxDummy*> Members = Controller.GetGroupMembers(Group);
+        if (Members.Num() == 0) { continue; }
+        const bool bActive = Group == Controller.GetActiveGroup();
+        const bool bChosen = Recipients.Contains(Group);
+        for (const ASandboxDummy* Member : Members)
+        {
+            const float Radius = Member->GetCapsuleComponent()->GetScaledCapsuleRadius() * 1.5f;
+            if (bActive) { Loop(Feet(*Member), Radius, 4, FLinearColor::White, 2.f); }
+            else if (bChosen) { Loop(Feet(*Member), Radius, 20, FLinearColor(0.2f, 0.7f, 1.f), 2.f); }
+        }
+        const int32 Leader = Controller.GetFollowLeader(Group);
+        const ASandboxDummy* Ahead = Controller.GetGroupAnchor(Leader);
+        if (bChosen && Ahead && Members[0]->GetStance() == EDummyStance::Follow)
+        {
+            const FVector From = Project(Feet(*Members[0])), To = Project(Feet(*Ahead));
+            if (From.Z > 0.f && To.Z > 0.f) { DrawLine(From.X, From.Y, To.X, To.Y, FLinearColor(0.2f, 0.7f, 1.f, 0.5f), 1.f); }
+        }
+        if (const ASandboxEnemy* Target = Members[0]->GetPriorityTarget())
+        {
+            const FVector Above = Project(Target->GetActorLocation() + FVector(0.f, 0.f, ASandboxEnemy::BlockSizeCm));
+            if (Above.Z > 0.f) { DrawText(FString::Printf(TEXT("X %d"), Group + 1), FLinearColor(1.f, 0.6f, 0.1f), Above.X - 10.f, Above.Y - 16.f * (Group % 4), GEngine->GetMediumFont()); }
+        }
+    }
+}
+
+void ASandboxHUD::DrawOrderPrompt(const ASandboxController& Controller)
+{
+    FBox2D Box;
+    if (Controller.GetSelectionBox(Box))
+    {
+        DrawRect(FLinearColor(0.2f, 0.7f, 1.f, 0.15f), Box.Min.X, Box.Min.Y, Box.GetSize().X, Box.GetSize().Y);
+        const FVector2D Corners[] = { Box.Min, FVector2D(Box.Max.X, Box.Min.Y), Box.Max, FVector2D(Box.Min.X, Box.Max.Y) };
+        for (int32 i = 0; i < 4; ++i) { DrawLine(Corners[i].X, Corners[i].Y, Corners[(i + 1) % 4].X, Corners[(i + 1) % 4].Y, FLinearColor(0.2f, 0.7f, 1.f), 1.f); }
+        return;
+    }
+    FVector2D At(Canvas->SizeX * 0.5f, Canvas->SizeY * 0.5f);
+    if (Controller.IsTacticalView() && !Controller.GetMousePosition(At.X, At.Y)) { return; }
+    FString Text = Controller.GetNotice();
+    bool bValid = false;
+    if (Text.IsEmpty() && Controller.GetRecipients().Num() > 0)
+    {
+        FVector Start, Direction;
+        if (!Controller.GetAimRay(Start, Direction)) { return; }
+        Text = Controller.DescribeOrder(Controller.ResolveAim(Start, Direction), bValid);
+    }
+    if (Text.IsEmpty()) { return; }
+    DrawText(Text, bValid ? FLinearColor::White : FLinearColor(1.f, 0.65f, 0.2f), At.X + 18.f, At.Y + 14.f, GEngine->GetMediumFont());
+}
+
 void ASandboxHUD::DrawCrosshair()
 {
     const float X = Canvas->SizeX * 0.5f, Y = Canvas->SizeY * 0.5f;
@@ -81,7 +155,7 @@ void ASandboxHUD::DrawCrosshair()
 
 void ASandboxHUD::DrawHints()
 {
-    const FString Hint = FString::Printf(TEXT("1-8 group   Tab / Shift+Tab cycle   %s tactical view   Wheel zoom   Middle click recentre   Shift+1-8 command   B new team"),
+    const FString Hint = FString::Printf(TEXT("1-8 group   Tab / Shift+Tab cycle   %s tactical view   Wheel zoom   Middle click recentre   Shift+1-8 command   B new team\nR all groups   Esc clear   Right click move / attack / follow   Tactical: click or drag to select"),
         USandboxCameraSettings::GetRules().bTacticalViewToggle ? TEXT("Q") : TEXT("Hold Q"));
     float W = 0.f, H = 0.f;
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());

@@ -71,6 +71,11 @@ public:
     void ClearMoveOrder();
     bool HasMoveOrder() const { return bHasMoveOrder; }
     const FVector& GetMoveGoal() const { return MoveGoal; }
+    // A priority attack: an order that beats the stance until the target is gone or cannot be attacked. nullptr clears.
+    void SetPriorityTarget(ASandboxEnemy* Target);
+    // The target of the order while it lives, else nullptr.
+    ASandboxEnemy* GetPriorityTarget() const;
+    bool CanAttack() const { return Stats.bRangedEnabled || Stats.bMeleeEnabled; }
     // How far this body keeps from blockers when it finds its own way.
     float PathClearance() const;
     // Where to walk now to get to Goal: the next waypoint round the generated map's blockers, or Goal itself with no
@@ -155,6 +160,9 @@ private:
     float AttackCooldown = 0.f;
     EDummyStance Stance = EDummyStance::Idle;
     bool bHasMoveOrder = false;
+    TWeakObjectPtr<ASandboxEnemy> PriorityTarget;
+    bool bHasPriority = false;
+    bool IsFormationMember() const;
     FVector MoveGoal = FVector::ZeroVector;
 
     UPROPERTY()

@@ -115,7 +115,7 @@ void ASandboxDummy::UpdateAnimation()
         return;   // let the swing or shot play out
     }
     if (bWalking) { Wanted = WalkAnim.Get(); }
-    else if (Stance == EDummyStance::Defend && !IsPlayerControlled() && DefendAnim) { Wanted = DefendAnim.Get(); }
+    else if (Stance == EDummyStance::Defend && !bHasPriority && !IsPlayerControlled() && DefendAnim) { Wanted = DefendAnim.Get(); }
     if (!Wanted || Wanted == CurrentAnim.Get()) { return; }
     CurrentAnim = Wanted;
     GetMesh()->PlayAnimation(Wanted, true);
@@ -141,6 +141,7 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     bWalking = bShouldWalk;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
     UpdateAnimation();
+    if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
     if (!FollowTarget && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
@@ -168,7 +169,9 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         }
         else { ClearMoveOrder(); }
     }
-    else if (Stance == EDummyStance::Attack && !IsPlayerControlled() && TickAttack(DeltaSeconds, FollowTarget == nullptr))
+    // A priority attack also takes an anchor away from the group it follows; members keep their formation spot.
+    else if ((bHasPriority || Stance == EDummyStance::Attack) && !IsPlayerControlled()
+        && TickAttack(DeltaSeconds, bHasPriority ? !IsFormationMember() : FollowTarget == nullptr))
     {
         // Steering toward (or standing at) an enemy: the attack logic has the body.
     }
@@ -392,12 +395,14 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
 {
     AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
     if (!Stats.bRangedEnabled && !Stats.bMeleeEnabled) { return false; }
+    ASandboxEnemy* Priority = GetPriorityTarget();
     bool bSeen = false;
-    ASandboxEnemy* Target = FindTarget(bSeen);
+    ASandboxEnemy* Target = Priority ? Priority : FindTarget(bSeen);
     if (!Target) { return false; }
+    if (Priority) { bSeen = CanSee(Priority); }
     // Blind, stay with the target picked before: which one is closest changes as the unit moves.
     ASandboxEnemy* Kept = AttackTarget.Get();
-    if (!bSeen && Kept && !Kept->IsDead()
+    if (!Priority && !bSeen && Kept && !Kept->IsDead()
         && Kept->DistanceToSurface2D(GetActorLocation()) < Target->DistanceToSurface2D(GetActorLocation()) + SwitchTargetCm)
     {
         Target = Kept;
@@ -473,6 +478,8 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
             GaveUpAt = At;
             GaveUpTargetAt = Target->GetActorLocation();
             GetCharacterMovement()->StopMovementImmediately();
+            // Nowhere to attack it from: the order is over and the stance takes over.
+            if (Priority) { SetPriorityTarget(nullptr); }
             return true;
         }
     }
@@ -755,6 +762,8 @@ const TCHAR* ASandboxDummy::StanceName(EDummyStance InStance)
 void ASandboxDummy::SetStance(EDummyStance NewStance)
 {
     Stance = NewStance;
+    bHasPriority = false;
+    PriorityTarget = nullptr;
     AttackTarget = nullptr;
     ResetApproach();
     RefreshPosture();
@@ -763,6 +772,7 @@ void ASandboxDummy::SetStance(EDummyStance NewStance)
 void ASandboxDummy::RefreshPosture()
 {
     if (IsPlayerControlled()) { return; }
+    if (bHasPriority) { UnCrouch(); return; }
     // Members of the group the player is walking stay on their feet so the group keeps pace; they crouch again on release.
     if (FollowTarget && FollowTarget->IsPlayerControlled()) { UnCrouch(); return; }
     if (Stance == EDummyStance::Defend) { Crouch(); } else { UnCrouch(); }
@@ -771,6 +781,8 @@ void ASandboxDummy::RefreshPosture()
 void ASandboxDummy::SetMoveOrder(const FVector& Goal)
 {
     bHasMoveOrder = true;
+    bHasPriority = false;
+    PriorityTarget = nullptr;
     AttackTarget = nullptr;
     ResetApproach();
     MoveGoal = Goal;
@@ -785,3 +797,23 @@ void ASandboxDummy::ClearMoveOrder()
     bHasMoveOrder = false;
     RefreshPosture();
 }
+
+void ASandboxDummy::SetPriorityTarget(ASandboxEnemy* Target)
+{
+    if (!Target && !bHasPriority) { return; }
+    if (Target) { ClearMoveOrder(); }
+    PriorityTarget = Target;
+    bHasPriority = Target != nullptr;
+    AttackTarget = nullptr;
+    ResetApproach();
+    if (bHasPriority && !IsPlayerControlled()) { UnCrouch(); }   // a Defend dummy stands up to attack
+    else { RefreshPosture(); }
+}
+
+ASandboxEnemy* ASandboxDummy::GetPriorityTarget() const
+{
+    ASandboxEnemy* Target = PriorityTarget.Get();
+    return Target && !Target->IsDead() ? Target : nullptr;
+}
+
+bool ASandboxDummy::IsFormationMember() const { return FollowTarget && FollowTarget->GetGroupId() == GetGroupId(); }

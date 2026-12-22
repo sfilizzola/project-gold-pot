@@ -63,7 +63,12 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Nine, IE_Pressed, this, &ASandboxController::SelectNinth);
     // Team builder: click the buttons, or Enter starts the match and Backspace removes the last character.
     // B returns to the builder from a match.
-    InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ASandboxController::BuilderClick);
+    // In a match: R all other groups, Esc cancel, right click order; the left button selects in tactical view.
+    InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ASandboxController::SelectPressed);
+    InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ASandboxController::SelectReleased);
+    InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &ASandboxController::ContextPressed);
+    InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ASandboxController::SelectAllForCommand);
+    InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASandboxController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASandboxController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, this, &ASandboxController::BuilderRemoveLast);
     InputComponent->BindKey(EKeys::B, IE_Pressed, this, &ASandboxController::ReturnToTeamBuilder);
@@ -94,6 +99,14 @@ bool ASandboxController::InputKey(const FInputKeyEventArgs& Params)
     {
         UE_LOG(LogTemp, Display, TEXT("SANDBOX_INPUT key %s event %d amount %.2f"), *Params.Key.ToString(), static_cast<int32>(Params.Event), Params.AmountDepressed);
     }
+    // Where a button went down or up: by the time the binding runs, the cursor may have moved on.
+    if (Params.Key == EKeys::LeftMouseButton) { GetMousePosition(Params.Event == IE_Released ? LeftReleasedAt.X : LeftPressedAt.X, Params.Event == IE_Released ? LeftReleasedAt.Y : LeftPressedAt.Y); }
+    // Read by the viewport right after this call, when it captures the mouse for the press.
+    if (bTactical && Params.Key.IsMouseButton() && Params.Event == IE_Pressed)
+    {
+        const ULocalPlayer* Local = GetLocalPlayer();
+        if (Local && Local->ViewportClient) { Local->ViewportClient->SetHideCursorDuringCapture(Params.Key == EKeys::MiddleMouseButton); }
+    }
     return Super::InputKey(Params);
 }
 
@@ -108,6 +121,9 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
         if (IsValid(Dummy)) { GroupIds.AddUnique(Dummy->GetGroupId()); }
     }
     GroupMaxHitPoints.Init(0, GroupIds.Num());
+    FollowLeaders.Init(INDEX_NONE, GroupIds.Num());
+    CommandMask = 0;
+    bSelecting = false;
     for (const ASandboxDummy* Dummy : Squad)
     {
         if (IsValid(Dummy)) { GroupMaxHitPoints[GroupIndexOf(Dummy)] += Dummy->GetStats().HitPoints; }
@@ -170,10 +186,11 @@ void ASandboxController::SelectSlot(int32 Slot)
 
 void ASandboxController::SelectGroup(int32 Group)
 {
-    CommandMask = 0;   // choosing who you control starts a fresh command selection
     ASandboxDummy* Anchor = GetGroupAnchor(Group);
     const int32 Slot = Anchor ? Squad.Find(Anchor) : INDEX_NONE;
     if (Slot == INDEX_NONE || Slot == ActiveSlot) { return; }
+    CommandMask = 0;   // only switching control starts a fresh selection
+    bSelecting = false;
     PossessSlot(Slot);
 }
 
@@ -191,7 +208,11 @@ void ASandboxController::PossessSlot(int32 Slot)
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_SELECT now controlling slot %d (group %d)"), Slot, GetActiveGroup());
     SetControlRotation(ViewRotation);
     // The group the player takes over stops walking to a move order: it moves with the player now. Its stance is kept.
-    for (ASandboxDummy* Member : GetGroupMembers(GetActiveGroup())) { Member->ClearMoveOrder(); }
+    for (ASandboxDummy* Member : GetGroupMembers(GetActiveGroup()))
+    {
+        Member->ClearMoveOrder();
+        Member->SetPriorityTarget(nullptr);
+    }
     UpdateFollow();
     RefreshPostures();
 }
@@ -375,6 +396,7 @@ void ASandboxController::EnterTacticalView()
     bViewOwnsPitch = true;
     bRecentering = false;
     bMiddleDown = false;
+    bSelecting = false;
     SetCursorMode(true);
 }
 
@@ -384,6 +406,7 @@ void ASandboxController::ExitTacticalView()
     bTactical = false;
     bRecentering = false;
     bMiddleDown = false;   // a drag in progress is discarded
+    bSelecting = false;
     SetCursorMode(false);
 }
 
@@ -406,8 +429,9 @@ void ASandboxController::SetCursorMode(bool bCursor)
         return;
     }
     // Game input stays live (WASD and the order keys); the cursor hides only while a button drags.
+    // The cursor stays visible while the left button drags a box; InputKey hides it for a middle drag.
     FInputModeGameAndUI Mode;
-    Mode.SetHideCursorDuringCapture(true);
+    Mode.SetHideCursorDuringCapture(false);
     SetInputMode(Mode);
     int32 Width = 0, Height = 0;
     GetViewportSize(Width, Height);
@@ -445,6 +469,7 @@ void ASandboxController::MiddleReleased()
 void ASandboxController::FlushPressedKeys()
 {
     bMiddleDown = false;   // before the simulated releases arrive
+    bSelecting = false;
     Super::FlushPressedKeys();
 }
 
@@ -631,6 +656,10 @@ void ASandboxController::SetStance(EDummyStance NewStance)
             Dummy->SetStance(NewStance);
         }
     }
+    for (int32 Group = 0; Group < FollowLeaders.Num(); ++Group)
+    {
+        if (IsCommandTarget(Group)) { FollowLeaders[Group] = INDEX_NONE; }
+    }
     UpdateFollow();
 }
 
@@ -651,7 +680,8 @@ void ASandboxController::ToggleFollow()
     {
         if (!IsValid(Dummy) || IsInActiveGroup(Dummy) || !IsInCommandGroup(GroupIndexOf(Dummy))) { continue; }
         bAny = true;
-        bAllFollow &= Dummy->GetStance() == EDummyStance::Follow;
+        // A group following a named one is not yet following whoever is controlled.
+        bAllFollow &= Dummy->GetStance() == EDummyStance::Follow && GetFollowLeader(GroupIndexOf(Dummy)) == INDEX_NONE;
     }
     if (!bAny) { return; }   // following needs other groups selected: the group you control is the one they follow
     SetStance(bAny && bAllFollow ? EDummyStance::Idle : EDummyStance::Follow);
@@ -663,7 +693,17 @@ void ASandboxController::UpdateFollow()
 {
     ASandboxDummy* Leader = Squad.IsValidIndex(ActiveSlot) && IsValid(Squad[ActiveSlot]) ? Squad[ActiveSlot].Get() : nullptr;
     const int32 ActiveGroup = GetActiveGroup();
-    int32 Rank = 0;
+    // A named leader that is wiped out leaves its followers standing where they are.
+    for (int32 Group = 0; Group < FollowLeaders.Num(); ++Group)
+    {
+        if (FollowLeaders[Group] == INDEX_NONE || GetGroupAnchor(FollowLeaders[Group])) { continue; }
+        FollowLeaders[Group] = INDEX_NONE;
+        for (ASandboxDummy* Member : GetGroupMembers(Group))
+        {
+            if (Member->GetStance() == EDummyStance::Follow) { Member->SetStance(EDummyStance::Idle); }
+        }
+    }
+    TMap<const ASandboxDummy*, int32> Ranks;   // followers placed behind each leader so far
     for (int32 Group = 0; Group < GroupIds.Num(); ++Group)
     {
         const TArray<ASandboxDummy*> Members = GetGroupMembers(Group);
@@ -676,12 +716,21 @@ void ASandboxController::UpdateFollow()
         for (ASandboxDummy* Member : Members) { Member->SetGroupSpeedCap(Slowest); }
         for (int32 i = 1; i < Members.Num(); ++i) { Members[i]->SetFollowTarget(Anchor, Offsets[i]); }
 
-        if (Group != ActiveGroup && Leader && Anchor->GetStance() == EDummyStance::Follow)
+        // The priority order ends for the whole group once its anchor has given it up.
+        if (!Anchor->GetPriorityTarget())
         {
+            for (ASandboxDummy* Member : Members) { Member->SetPriorityTarget(nullptr); }
+        }
+
+        const int32 Named = GetFollowLeader(Group);
+        ASandboxDummy* Ahead = Named == INDEX_NONE ? Leader : GetGroupAnchor(Named);
+        if (Group != ActiveGroup && Ahead && Anchor->GetStance() == EDummyStance::Follow)
+        {
+            int32& Rank = Ranks.FindOrAdd(Ahead);
             // Following groups line up behind the leader, alternating left and right; bigger groups keep further back.
             const float Room = 1.f + 0.4f * (Members.Num() - 1);
             const float Back = (-180.f - 180.f * (Rank / 2)) * Room;
-            Anchor->SetFollowTarget(Leader, FVector2D(Back, (Rank % 2 == 0 ? -130.f : 130.f) * Room));
+            Anchor->SetFollowTarget(Ahead, FVector2D(Back, (Rank % 2 == 0 ? -130.f : 130.f) * Room));
             ++Rank;
         }
         else
@@ -773,6 +822,7 @@ void ASandboxController::EnterTeamBuilder()
     }
     Squad.Reset();
     GroupIds.Reset();
+    FollowLeaders.Reset();
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
     CommandMask = 0;

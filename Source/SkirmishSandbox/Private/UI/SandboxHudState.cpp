@@ -42,6 +42,8 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         View.Stance = Anchor->GetStance();
         View.bActive = Group == Controller.GetActiveGroup();
         View.bCommanded = !View.bActive && Controller.IsInCommandGroup(Group);
+        View.FollowNumber = View.Stance == EDummyStance::Follow ? Controller.GetFollowLeader(Group) + 1 : 0;
+        View.bEngaging = Anchor->GetPriorityTarget() != nullptr;
         View.Color = ASandboxDummy::SlotColor(Anchor->GetSlot());
 
         if (!Controller.IsCommandTarget(Group)) { continue; }

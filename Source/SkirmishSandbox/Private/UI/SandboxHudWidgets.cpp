@@ -39,7 +39,11 @@ namespace
 
     FString GroupTag(const FSandboxGroupView& Group)
     {
-        return Group.bActive ? FString(TEXT("YOU")) : FString(ASandboxDummy::StanceName(Group.Stance));
+        if (Group.bActive) { return TEXT("YOU"); }
+        FString Tag = Group.bEngaging ? FString(TEXT("ENGAGE")) : FString(ASandboxDummy::StanceName(Group.Stance));
+        if (!Group.bEngaging && Group.FollowNumber > 0) { Tag += FString::Printf(TEXT(" %d"), Group.FollowNumber); }
+        // Brackets as well as the card colour, so recipients read without colour.
+        return Group.bCommanded ? FString::Printf(TEXT("> %s <"), *Tag) : Tag;
     }
 }
 

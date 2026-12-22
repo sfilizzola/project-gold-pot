@@ -6,6 +6,19 @@
 #include "SkirmishTeam.h"
 #include "SandboxController.generated.h"
 
+class ASandboxEnemy;
+
+// What an aim ray found, and so what a context order there would do.
+enum class ESandboxAim : uint8 { None, Ground, Friendly, Enemy };
+
+struct FSandboxAim
+{
+    ESandboxAim Kind = ESandboxAim::None;
+    FVector Point = FVector::ZeroVector;
+    int32 Group = INDEX_NONE;              // Friendly
+    TWeakObjectPtr<ASandboxEnemy> Enemy;   // Enemy
+};
+
 UCLASS()
 class SKIRMISHSANDBOX_API ASandboxController : public APlayerController
 {
@@ -50,6 +63,33 @@ public:
     void ToggleCommandGroup(int32 Group);
     // Selects every group except the controlled one (used by launch flags and tests).
     void SelectAllForCommand();
+    // The selected groups that are still alive: who the next order reaches.
+    TArray<int32> GetRecipients() const;
+    // Tactical click on a group (INDEX_NONE: empty ground). Replaces the recipients, or with bModify toggles that one.
+    void ClickRecipient(int32 Group, bool bModify);
+    // Box selection: replaces the recipients, or with bModify adds to them.
+    void BoxRecipients(TConstArrayView<int32> Groups, bool bModify);
+    // The other groups with a member inside the screen box, each once.
+    TArray<int32> GroupsInBox(const FBox2D& Box, TFunctionRef<bool(const FVector&, FVector2D&)> ToScreen) const;
+    // Esc: drops a gesture in progress, else clears the recipients.
+    void CancelPressed();
+    // What the ray finds first: a friendly group, an enemy a friendly unit can see, or ground.
+    FSandboxAim ResolveAim(const FVector& Start, const FVector& Direction) const;
+    // The ray orders are aimed with: through the cursor in tactical view, else through the crosshair.
+    bool GetAimRay(FVector& Start, FVector& Direction) const;
+    // Right click: move, priority attack or follow, by what was aimed at. False if nobody was given an order.
+    bool OrderContext(const FSandboxAim& Aim);
+    // What OrderContext would do, for the HUD. bValid is false when nobody would get an order.
+    FString DescribeOrder(const FSandboxAim& Aim, bool& bValid) const;
+    // The group this one was told to follow by name, or INDEX_NONE (F follows whoever is controlled).
+    int32 GetFollowLeader(int32 Group) const { return FollowLeaders.IsValidIndex(Group) ? FollowLeaders[Group] : INDEX_NONE; }
+    // A short message about an order that could not be given; empty after a moment.
+    FString GetNotice() const;
+    // The box being dragged in tactical view, in viewport pixels.
+    bool GetSelectionBox(FBox2D& OutBox) const;
+    void SelectPressed();
+    void SelectReleased();
+    void ContextPressed();
     // Sends the command group (minus the controlled dummy) to a point, spread in a small ring so they do not stack.
     // Returns how many dummies got the order.
     int32 OrderMoveTo(const FVector& Goal);
@@ -116,6 +156,20 @@ private:
     bool IsInActiveGroup(const ASandboxDummy* Dummy) const;
     void PossessSlot(int32 Slot);
     uint32 CommandMask = 0;
+    TArray<int32> FollowLeaders;   // per group number
+    bool bSelecting = false;
+    FVector2D LeftPressedAt = FVector2D::ZeroVector;
+    FVector2D LeftReleasedAt = FVector2D::ZeroVector;
+    FVector2D SelectStart = FVector2D::ZeroVector;
+    FString Notice;
+    double NoticeUntil = 0.0;
+    bool BoxTo(const FVector2D& End, FBox2D& OutBox) const;
+    void Notify(const TCHAR* Text);
+    bool HasSight(const ASandboxEnemy& Enemy) const;
+    // The recipients that may follow Leader: not itself, and no cycle of named leaders.
+    TArray<int32> FollowersFor(int32 Leader) const;
+    bool OrderFollow(int32 Leader);
+    bool OrderPriorityAttack(ASandboxEnemy* Enemy);
     FSkirmishTeam Team;
     bool bInBuilder = false;
     void BuilderClick();
