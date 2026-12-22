@@ -71,6 +71,7 @@ The player commands tactical selections, not individual characters. A Small Grou
 
 - 1,200 points and 8 command slots per player (both configurable).
 - Exactly 1 Commander (mandatory, occupies a slot) plus up to 7 groups or units.
+- Every army starts with its Commander already selected. It counts against the budget and slots (150 points, 1 slot), leaving 1,050 points and 7 slots. In the sandbox builder it can still be removed, like any selection.
 - Every selection costs 150 points and uses 1 slot. A selection holds one size only: no mixed groups.
 - The Commander is the only Medium character outside a group, and cannot be added as an ordinary Medium.
 - Incomplete teams are allowed while editing. A team is ready for competitive play only with exactly 1 Commander, every slot filled and the whole budget spent (compared with the configured values, 8 and 1,200 by default).
@@ -90,7 +91,7 @@ Example complete teams (Commander + 7): Swarm 7 Small Groups (29 characters), Ba
 
 The builder spawns the characters in each selection together. Each selection occupies one controllable group slot.
 
-1. Play starts on the team builder: points bar, command slots, one row per selection type with its stats, - and + buttons (keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undo) and START MATCH (or Enter). Refused additions are greyed out. Starting needs at least one selection; competitive readiness is not required in the sandbox.
+1. Play starts on the team builder, with the Commander already in an empty team: points bar, command slots, one row per selection type with its stats, - and + buttons (keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undo) and START MATCH (or Enter). Refused additions are greyed out. Starting needs at least one selection; competitive readiness is not required in the sandbox.
 2. Start builds a new map and spawns each group in its formation, side by side in the start zone at the -X end, facing +X. The first group is controlled.
 3. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5, walk speed and HP from its stats. Attacks use each size's damage and range settings; the Ranged, Melee and Defense ratings are stored but unused.
 4. B returns to the builder with the same team. Keys 1-8 select the group in that command slot and Tab / Shift + Tab cycle groups (up to 29 characters in 8 groups).

@@ -1,5 +1,9 @@
 # Project decisions
 
+## Commander selected by default (2026-12-22)
+
+The owner asked that every army start with its Commander selected. The builder adds it whenever it opens on an empty team, so a team being edited is left as it is. It stays removable, because the sandbox still starts incomplete teams. `FSkirmishTeam` itself still begins empty. `-SandboxTeam=` fields exactly what it lists.
+
 ## Menu and dialog style
 
 Extend the match HUD's iron and bronze frame and Alegreya SC Bold to future screens. Use mixed-case Alegreya Regular for longer messages and editable values so player-entered capitalization stays clear. Keep the [shared UI reference](menu-style.md) independent of the game name and startup flow.

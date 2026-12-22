@@ -8,6 +8,10 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Default commander (2026-12-22)
+
+The team builder now opens an empty team with the Commander already selected. `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 121 passed (`Team.BuilderFlowAndBudget` updated, and seen to fail before the change). Not observed: the builder screen in a game window.
+
 ## Menu reference (2026-12-22)
 
 The [UI guide](menu-style.md) and [browser preview](menu.html) cover the main menu, settings, team name entry and quit confirmation. Chrome rendered the menu at 1280 × 720 and the validation popup at 1920 × 1080. A temporary browser check verified both font loads, Cancel focus, reduced motion toggle, empty and valid submission and horizontal fit at 1080p. No runtime changes, editor build, HUD tests or play check. The new body font remains source-only.

@@ -823,6 +823,8 @@ void ASandboxController::MoveOrderPressed() { OrderMoveToAim(); }
 void ASandboxController::EnterTeamBuilder()
 {
     bInBuilder = true;
+    // A new army starts with its Commander already picked.
+    if (Team.Num() == 0) { Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSelectionType::Commander); }
     CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
     ForgetCursor();
     if (ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr)

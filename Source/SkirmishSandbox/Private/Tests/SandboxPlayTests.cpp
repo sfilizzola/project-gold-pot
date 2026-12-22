@@ -369,15 +369,17 @@ bool FSandboxBuilderFlowTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxController* Controller = Sandbox.Controller;
 
-    // The test world spawned the default sandbox squad (four independent Mediums, no team), and the builder opens empty.
+    // The test world spawned the default sandbox squad (four independent Mediums, no team). A new army opens with its Commander.
     Controller->EnterTeamBuilder();
-    TestEqual(TEXT("the builder opens with no team"), Controller->GetTeam().Num(), 0);
+    TestEqual(TEXT("the builder opens with one selection"), Controller->GetTeam().Num(), 1);
+    TestTrue(TEXT("and it is the Commander"), Controller->GetTeam().HasExactlyOneCommander());
     TestTrue(TEXT("builder is open"), Controller->IsInTeamBuilder());
     TestEqual(TEXT("no squad while building"), Controller->GetSquad().Num(), 0);
     TestTrue(TEXT("nobody is possessed"), Controller->GetPawn() == nullptr);
     int32 DummyCount = 0;
     for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { ++DummyCount; }
     TestEqual(TEXT("no dummies in the arena while building"), DummyCount, 0);
+    TestTrue(TEXT("the default Commander can be removed"), Controller->BuilderRemove(ESkirmishSelectionType::Commander));
     TestFalse(TEXT("an empty team cannot start"), Controller->BuilderStart());
     TestTrue(TEXT("still in the builder"), Controller->IsInTeamBuilder());
 
