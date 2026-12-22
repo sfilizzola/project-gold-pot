@@ -14,6 +14,19 @@ Read the [wiki](index.md), [current state](current-state.md), [design](controls-
 
 Runtime paths below are relative to Source/SkirmishSandbox/Private. Inspect corresponding Public headers and Config/DefaultInput.ini. Extend the existing controller and tests incrementally. Keep the builder usable throughout. Leave network transport, match rules, new art, manual attacks and controlled-group combat for separate work.
 
+## Agreed decisions
+
+Settled with the owner in a plan review on 2026-12-22. The [design](controls-and-camera.md) describes the behavior and the [glossary](../CONTEXT.md) defines the terms.
+
+- **Scope:** this plan is phases 1–5. Competitive visibility belongs to the match prototype milestone. Player-editable settings and remapping wait for a later settings screen; Phase 5 is gamepad only. See the [roadmap](roadmap.md).
+- **Terms:** Team, Unit type, Group, Slot, Controlled group and Recipients, as in the glossary. Avoid "squad", "command group" and "selection" for a group.
+- **Stance and order:** an order is a one-off job, and the stance is what a group does without one. A priority attack is an order that works in any stance.
+- **Following:** following a named group is the Follow stance. It stays on that group even while you control it. If that group is wiped out, its followers become Idle.
+- **Blocked placement:** move a blocked footprint by at most about 3 m (a playtest value) and show it before release. If any recipient still cannot fit, nobody moves and existing orders stay.
+- **Arrangement:** recipients stand in a line abreast in their current left-to-right order, wrapping to a second row when too wide. Without a drag, each faces its direction of travel.
+- **Playtests:** stop after phase 1 and after phase 3 until the owner has played.
+- **Existing code:** build on it. Where it conflicts with the design, the design wins.
+
 ## Where the current code differs from the design
 
 Read against the source on 2026-12-22. Each item is handled by the phase named.
