@@ -67,6 +67,7 @@ void AGeneratedMap::Generate(int32 Seed)
     const double Start = FPlatformTime::Seconds();
     const FMapRules& Rules = UMapGenSettings::GetRules();
     Plan = PlanMap(Seed, Rules);
+    SlowFactor = Rules.SlowSpeedFactor;
     Pathfinder = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor);
     const double Planned = FPlatformTime::Seconds();
 
@@ -86,6 +87,11 @@ void AGeneratedMap::Generate(int32 Seed)
 FVector AGeneratedMap::GroundPoint(FVector2D P) const
 {
     return FVector(P.X, P.Y, Plan.HeightAt(P));
+}
+
+float AGeneratedMap::SpeedFactorAt(const FVector& P) const
+{
+    return (Plan.FlagsAt(FVector2D(P.X, P.Y)) & (Cell_Water | Cell_Slow)) ? SlowFactor : 1.f;
 }
 
 AGeneratedMap* AGeneratedMap::Find(const UWorld* World)

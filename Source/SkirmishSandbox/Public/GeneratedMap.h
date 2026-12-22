@@ -30,6 +30,8 @@ public:
     const FMapPlan& GetPlan() const { return Plan; }
     // P on the ground: Z is the plan height.
     FVector GroundPoint(FVector2D P) const;
+    // What walking speed is multiplied by at P: the SlowSpeedFactor rule in water and slow patches, else 1.
+    float SpeedFactorAt(const FVector& P) const;
     // Paths over the current plan; rebuilt by every Generate.
     const FMapPathfinder& GetPathfinder() const;
     float GetPlanMs() const { return PlanMs; }
@@ -43,6 +45,7 @@ private:
     void PlaceEdgeWalls();
 
     FMapPlan Plan;
+    float SlowFactor = 1.f;
     TUniquePtr<FMapPathfinder> Pathfinder;
     float PlanMs = 0.f;
     float BuildMs = 0.f;

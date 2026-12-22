@@ -20,6 +20,8 @@ Play on the map (2026-12-22): every Start generates a new map (seed shown top ri
 
 Pathfinding (2026-12-22): move orders, follow spots and attack approach go round blockers (see architecture.md). `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 61 passed. Measured in the headless test on seed 5 (editor build, development Mac): one cross-map `Find` 1.4 ms with the grids still to build, 0.15 ms after; one unit's `SteerPoint` about 2.9 microseconds with a cached path; a group crossed the map in 38 simulated seconds. Not observed: the game window, a person ordering units, or the frame rate with 50 units moving.
 
+Slow terrain (2026-12-22): water and slow patches halve walk and crouch speed, the controlled unit too, and a group goes at its slowest member's current speed. `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 62 passed. The test world now ticks every dummy and calls `UpdateFollow` each frame, as the game does. Not observed: a person walking through water or brush, or how it feels.
+
 ## Implemented in source
 
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.

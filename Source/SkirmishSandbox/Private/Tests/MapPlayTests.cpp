@@ -814,7 +814,8 @@ bool FMapSlowFollowTest::RunTest(const FString&)
 
     int32 Reversing = 0;
     double Worst = 0.0;
-    for (int32 Frame = 0; Frame < 240; ++Frame)
+    // Long enough to cross at the halved speed.
+    for (int32 Frame = 0; Frame < 330; ++Frame)
     {
         Members[0]->AddMovementInput(FVector::XAxisVector, 1.f);
         Sandbox.Tick(1);
@@ -829,6 +830,136 @@ bool FMapSlowFollowTest::RunTest(const FString&)
     TestTrue(TEXT("the leader crossed the patch"), Members[0]->GetActorLocation().X > Patch.X + 400.0);
     TestEqual(TEXT("frames a follower walked backwards"), Reversing, 0);
     TestTrue(FString::Printf(TEXT("followers stay at their spots (worst %.0f cm)"), Worst), Worst <= 100.0);
+    return true;
+}
+
+// Water and brush halve a unit's speed, and a group goes at its slowest member's pace only while someone is in them.
+MAP_PLAY_TEST(FMapSlowGroundTest, "SlowGroundHalvesSpeed")
+bool FMapSlowGroundTest::RunTest(const FString&)
+{
+    // A spot with Flag under every cell within Reach of it, and room for a unit.
+    const auto Deep = [](const FMapPlan& Plan, uint8 Flag, int32 Reach, FVector2D& Out)
+    {
+        for (int32 X = Reach; X < Plan.FlagSide() - Reach; ++X)
+        {
+            for (int32 Y = Reach; Y < Plan.FlagSide() - Reach; ++Y)
+            {
+                const FVector2D P = Plan.CellCentre(X, Y);
+                bool bAll = StandsOpen(Plan, P, 150.0);
+                for (int32 DX = -Reach; DX <= Reach && bAll; ++DX)
+                {
+                    for (int32 DY = -Reach; DY <= Reach && bAll; ++DY) { bAll = (Plan.FlagsAt(Plan.CellCentre(X + DX, Y + DY)) & Flag) != 0; }
+                }
+                if (bAll) { Out = P; return true; }
+            }
+        }
+        return false;
+    };
+    int32 Seed = 1;
+    FVector2D Wet = FVector2D::ZeroVector, Brush = FVector2D::ZeroVector;
+    bool bFound = false;
+    for (; Seed < 80; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, UMapGenSettings::GetRules());
+        if (Deep(Plan, Cell_Water, 2, Wet) && Deep(Plan, Cell_Slow, 1, Brush)) { bFound = true; break; }
+    }
+    if (!TestTrue(TEXT("some map has open water and brush"), bFound)) { return false; }
+
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    StartTeam(Sandbox, TEXT("C1,M1"), Seed);
+    AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(1);
+    if (!TestTrue(TEXT("a group of several"), Members.Num() > 2)) { return false; }
+    const FVector2D Zone = Map->GetPlan().StartZones[0].GetCenter();
+    const auto Dry = [&]()
+    {
+        for (int32 i = 0; i < Members.Num(); ++i) { Place(Map, Members[i], Zone + FVector2D(200.0 * (i % 3), 200.0 * (i / 3))); }
+        Sandbox.Tick(3);
+    };
+    const auto Speed = [](const ASandboxDummy* Dummy) { return Dummy->GetCharacterMovement()->MaxWalkSpeed; };
+    const auto All = [&](const TCHAR* What, float Expected)
+    {
+        for (int32 i = 0; i < Members.Num(); ++i)
+        {
+            // A follower out of place may add its catch-up boost.
+            const bool bOk = FMath::IsNearlyEqual(Speed(Members[i]), Expected, 0.5f) || (i > 0 && FMath::IsNearlyEqual(Speed(Members[i]), Expected * 1.3f, 0.5f));
+            TestTrue(FString::Printf(TEXT("%s: member %d at %.1f, expected %.1f"), What, i, Speed(Members[i]), Expected), bOk);
+        }
+    };
+
+    TestEqual(TEXT("water factor"), Map->SpeedFactorAt(Map->GroundPoint(Wet)), 0.5f);
+    TestEqual(TEXT("brush factor"), Map->SpeedFactorAt(Map->GroundPoint(Brush)), 0.5f);
+    TestEqual(TEXT("dry factor"), Map->SpeedFactorAt(Map->GroundPoint(Zone)), 1.f);
+    TestEqual(TEXT("off the map"), Map->SpeedFactorAt(FVector(30000, 0, 0)), 1.f);
+
+    for (const bool bPossessed : { false, true })
+    {
+        Sandbox.Controller->SelectGroup(bPossessed ? 1 : 0);
+        const TCHAR* Who = bPossessed ? TEXT("controlled") : TEXT("not controlled");
+        Dry();
+        All(*FString::Printf(TEXT("%s, dry"), Who), 450.f);
+        Place(Map, Members[0], Wet);
+        Sandbox.Tick(3);
+        TestEqual(FString::Printf(TEXT("%s: anchor in water"), Who), Speed(Members[0]), 225.f, 0.5f);
+        All(*FString::Printf(TEXT("%s, anchor in water"), Who), 225.f);
+        Dry();
+        All(*FString::Printf(TEXT("%s, out of the water"), Who), 450.f);
+        Place(Map, Members.Last(), Brush);
+        Sandbox.Tick(3);
+        All(*FString::Printf(TEXT("%s, one member in brush"), Who), 225.f);
+        Dry();
+        All(*FString::Printf(TEXT("%s, out of the brush"), Who), 450.f);
+    }
+
+    // The body really goes slower, and so does a crouch.
+    Place(Map, Members[0], Wet);
+    Sandbox.Tick(3);
+    for (int32 Frame = 0; Frame < 30; ++Frame)
+    {
+        Members[0]->AddMovementInput(FVector::XAxisVector, 1.f);
+        Sandbox.Tick(1);
+    }
+    const double Walked = Members[0]->GetVelocity().Size2D();
+    TestTrue(FString::Printf(TEXT("walks through water at %.0f cm/s"), Walked), Walked > 200.0 && Walked <= 226.0);
+    TestEqual(TEXT("crouched in water"), Members[0]->GetCharacterMovement()->MaxWalkSpeedCrouched, 100.f, 0.5f);
+
+    // A follower hurrying through water gets the usual boost on its slowed speed, no more.
+    Dry();
+    Place(Map, Members[1], Wet);
+    Sandbox.Tick(3);
+    TestEqual(TEXT("catch-up in water"), Speed(Members[1]), 225.f * 1.3f, 0.5f);
+
+    // A move order on a group the player does not control, ordered to hold: the same rule.
+    Dry();
+    Sandbox.Controller->SelectGroup(0);
+    Place(Map, Members[0], Wet);
+    Members[0]->SetStance(EDummyStance::Defend);
+    Members[0]->SetMoveOrder(Map->GroundPoint(Zone));
+    Sandbox.Tick(3);
+    TestEqual(TEXT("move order in water"), Speed(Members[0]), 225.f, 0.5f);
+    Members[0]->ClearMoveOrder();
+    Sandbox.Tick(3);
+    TestEqual(TEXT("crouched after the order, in water"), Members[0]->GetCharacterMovement()->MaxWalkSpeedCrouched, 100.f, 0.5f);
+
+    // A new map under the same units: nothing of the old ground is remembered.
+    int32 Other = Seed + 1;
+    while (PlanMap(Other, UMapGenSettings::GetRules()).FlagsAt(Wet) & (Cell_Water | Cell_Slow | Cell_Blocked)) { ++Other; }
+    Map->Generate(Other);
+    Place(Map, Members[0], Wet);
+    for (int32 i = 1; i < Members.Num(); ++i) { Place(Map, Members[i], Map->GetPlan().StartZones[0].GetCenter() + FVector2D(200.0 * i, 0)); }
+    Sandbox.Tick(3);
+    All(TEXT("after a new map"), 450.f);
+
+    // The flat arena has no ground to slow anyone.
+    FSandboxTestWorld Flat2;
+    if (!TestTrue(TEXT("flat world is ready"), Flat2.IsReady())) { return false; }
+    Flat2.Tick(3);
+    for (const ASandboxDummy* Dummy : Flat2.Controller->GetSquad())
+    {
+        TestEqual(TEXT("flat arena factor"), Dummy->GetTerrainFactor(), 1.f);
+        TestEqual(TEXT("flat arena speed"), Speed(Dummy), Dummy->GetStats().SpeedCmPerSecond);
+    }
     return true;
 }
 

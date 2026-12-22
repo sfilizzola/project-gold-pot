@@ -13,6 +13,8 @@ class SKIRMISHSANDBOX_API ASandboxController : public APlayerController
 
 public:
     void SetSquad(const TArray<ASandboxDummy*>& InSquad);
+    // Puts every group in formation and at its pace; PlayerTick does this each frame.
+    void UpdateFollow();
     int32 GetActiveSlot() const { return ActiveSlot; }
     const TArray<TObjectPtr<ASandboxDummy>>& GetSquad() const { return Squad; }
     // Controls the group the character at this squad index belongs to (the player never controls a member:
@@ -91,7 +93,6 @@ private:
     void BuilderClick();
     void BuilderStartPressed() { BuilderStart(); }
     void BuilderRemoveLast();
-    void UpdateFollow();
     float CameraArm = 0.f;
     void RefreshPostures();
     void NumberKey(int32 Slot);

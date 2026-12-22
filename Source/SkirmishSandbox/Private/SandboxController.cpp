@@ -322,9 +322,9 @@ void ASandboxController::UpdateFollow()
         if (Members.Num() == 0) { continue; }
         ASandboxDummy* Anchor = Members[0];
         const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f * Anchor->GetBodyScale());
-        // One pace for the whole group: its slowest member sets it, so nobody runs ahead or falls behind.
+        // One pace for the whole group: whoever is slowest right now, ground included, sets it.
         float Slowest = TNumericLimits<float>::Max();
-        for (const ASandboxDummy* Member : Members) { Slowest = FMath::Min(Slowest, Member->GetStats().SpeedCmPerSecond); }
+        for (const ASandboxDummy* Member : Members) { Slowest = FMath::Min(Slowest, Member->GetStats().SpeedCmPerSecond * Member->GetTerrainFactor()); }
         for (ASandboxDummy* Member : Members) { Member->SetGroupSpeedCap(Slowest); }
         for (int32 i = 1; i < Members.Num(); ++i) { Members[i]->SetFollowTarget(Anchor, Offsets[i]); }
 

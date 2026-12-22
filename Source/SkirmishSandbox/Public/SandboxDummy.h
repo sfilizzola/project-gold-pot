@@ -48,6 +48,9 @@ public:
     // Group cohesion: a member never walks faster than the slowest member of its group (cm/s, 0 = no cap), so the
     // group moves as one body. Followers may exceed it briefly (up to 30%) to catch up with their formation spot.
     void SetGroupSpeedCap(float CmPerSecond);
+    // The ground's share of its own speed this unit gets (1 = normal). Tick reads it from the generated map.
+    void SetTerrainFactor(float Factor);
+    float GetTerrainFactor() const { return TerrainFactor; }
     int32 GetSlot() const { return Slot; }
     // Which group (command selection) this character belongs to. Dummies without one are a group of their own.
     // The player controls the group's anchor; the other members follow it in formation.
@@ -143,6 +146,7 @@ private:
     FVector2D FollowOffset = FVector2D::ZeroVector;
     float GroupSpeedCap = 0.f;
     float SpeedBoost = 1.f;
+    float TerrainFactor = 1.f;
     void ApplyWalkSpeed();
 
     TArray<FVector2D> Path;

@@ -66,12 +66,14 @@ struct FSandboxTestWorld
         for (int32 Frame = 0; Frame < Frames; ++Frame)
         {
             World->Tick(LEVELTICK_All, DeltaSeconds);
-            Controller->UpdateGroupCamera(DeltaSeconds);   // PlayerTick does not run here either
+            // PlayerTick does not run here either, so do what it does each frame.
+            Controller->UpdateFollow();
+            Controller->UpdateGroupCamera(DeltaSeconds);
             // In this bare test world the engine scheduler never ticks the actors' components
             // (measured: pending input is never consumed), so tick the movement explicitly.
             for (ASandboxDummy* Dummy : Controller->GetSquad())
             {
-                if (Dummy->IsFollowing() || Dummy->HasMoveOrder()) { Dummy->Tick(DeltaSeconds); }   // queues the follow input
+                Dummy->Tick(DeltaSeconds);   // ground speed, and the input of follows, orders and attacks
                 Dummy->GetCharacterMovement()->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
             }
         }

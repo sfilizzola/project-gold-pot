@@ -26,6 +26,8 @@ namespace
     // A move order that gets less far than this in this long is hopeless.
     constexpr double ProgressCm = 60.0;
     constexpr float GiveUpSeconds = 3.f;
+    // Nearer than this there is nothing to gain by going round slow ground, and a path's first waypoint may lie behind.
+    constexpr double ShortHopCm = 200.0;
 }
 
 ASandboxDummy::ASandboxDummy()
@@ -128,6 +130,8 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     bWalking = bShouldWalk;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
     UpdateAnimation();
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
     if (!FollowTarget && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
     if (bHasMoveOrder)
     {
@@ -139,7 +143,7 @@ void ASandboxDummy::Tick(float DeltaSeconds)
             const FVector Direction = FVector(Steer.X - GetActorLocation().X, Steer.Y - GetActorLocation().Y, 0.f).GetSafeNormal();
             AddMovementInput(Direction, FMath::Clamp(Distance / 150.f, 0.25f, 1.f));
             // Only a generated map has places a unit cannot get to.
-            if (AGeneratedMap::Find(GetWorld()))
+            if (Map)
             {
                 ProgressSeconds += DeltaSeconds;
                 if (ProgressSeconds >= GiveUpSeconds)
@@ -163,7 +167,7 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         // matching its pace takes no lag) plus a correction toward the spot; a catch-up boost covers a big gap.
         FVector Spot = FollowTarget->GetActorLocation()
             + FRotator(0.f, FollowTarget->GetActorRotation().Yaw, 0.f).RotateVector(FVector(FollowOffset.X, FollowOffset.Y, 0.f));
-        if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))
+        if (Map)
         {
             const FVector2D Open = ResolveFollowSpot(Map->GetPathfinder(), FVector2D(Spot.X, Spot.Y));
             Spot.X = Open.X;
@@ -251,7 +255,11 @@ FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds)
     const FVector2D Open = Paths.NearestOpen(FVector2D(Goal.X, Goal.Y), Clearance);
     RepathIn -= DeltaSeconds;
     // The cached path is kept: should the line close again before the next search, it is at most that old.
-    if (Paths.IsLineClear(At, Open, Paths.ClearanceFrom(At, Clearance))) { return FVector(Open.X, Open.Y, Goal.Z); }
+    const float Need = Paths.ClearanceFrom(At, Clearance);
+    if (Paths.IsLineClear(At, Open, Need) || (FVector2D::Distance(At, Open) < ShortHopCm && Paths.IsWayOpen(At, Open, Need)))
+    {
+        return FVector(Open.X, Open.Y, Goal.Z);
+    }
     // A search that found nothing waits for the timer like any other.
     if (PathSerial != Paths.GetSerial() || RepathIn <= 0.f || FVector2D::Distance(Open, PathGoal) > RepathGoalMovedCm)
     {
@@ -353,10 +361,10 @@ void ASandboxDummy::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAd
     GetMesh()->SetRelativeScale3D(FVector::OneVector);
 }
 
-// Own speed, held to the group's cap, times the catch-up boost. Crouching keeps its old proportion (200 of 450).
+// Own speed on this ground, held to the group's cap, times the catch-up boost. Crouching keeps its old proportion (200 of 450).
 void ASandboxDummy::ApplyWalkSpeed()
 {
-    const float Own = Stats.SpeedCmPerSecond;
+    const float Own = Stats.SpeedCmPerSecond * TerrainFactor;
     const float Base = GroupSpeedCap > 0.f ? FMath::Min(Own, GroupSpeedCap) : Own;
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     Movement->MaxWalkSpeed = Base * SpeedBoost;
@@ -367,6 +375,13 @@ void ASandboxDummy::SetGroupSpeedCap(float CmPerSecond)
 {
     if (FMath::IsNearlyEqual(GroupSpeedCap, CmPerSecond)) { return; }
     GroupSpeedCap = CmPerSecond;
+    ApplyWalkSpeed();
+}
+
+void ASandboxDummy::SetTerrainFactor(float Factor)
+{
+    if (TerrainFactor == Factor) { return; }
+    TerrainFactor = Factor;
     ApplyWalkSpeed();
 }
 
