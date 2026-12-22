@@ -121,3 +121,32 @@ Every match is played on a new 200 x 200 m map. Spec: docs/superpowers/specs/202
 - Line of sight: a unit attacks only what it can see. A blocked leader moves until it can; blocked members hold fire in formation. There is no bonus for high ground; hills just hide and block.
 - Fences block sight and shots only up to their own 120 cm height. Taller lines pass over.
 - Water is shallow (bed -50 cm) and can be walked through anywhere.
+
+### Choices made while building it
+
+The agent made these while carrying out the plan; the project owner reviewed the list and asked for it to be recorded on 2026-12-22. Each can be overruled. The last sentence of a point says what changing it takes.
+
+How the game plays:
+
+- The 8 m route and the start zones are kept clear by exact distance to each object's footprint, not by map cells. Changing it allows slightly more objects near the route.
+- Path clearance is measured from an obstacle's real footprint, not from blocked cells, so every unit size can use a legal 4 m gap. Changing it means reworking the path grids.
+- A move order is dropped after 3 s without progress, so no unit pushes forever. Followers have no such limit. Remove the limit in `ASandboxDummy` to change it.
+- A unit searches for a new route at most every 0.5 s, or when its goal moves more than 2 m, even after a failed search.
+- A follower keeps its normal formation spot whenever the ground there can be stood on, even if another group's unit is on it. It may push against that unit.
+- A leader without a clear shot searches for a nearby spot that has one, and rests when there is none. Walking straight at the enemy never gains sight on the flat arena. Removing the search brings that back.
+- In a ranged group often only the leader is close enough to fire, because it stops at the edge of its range. This rule is older than the map work and was left alone. Stopping the leader one formation depth closer would let the others fire; that is an open balance choice.
+- A map is generated behind the first team builder screen. It does not use up the next match's seed. Remove the `EnsureBackdrop` call to change it.
+
+How it is built:
+
+- Road, river and pond sizes and the noise values are constants in `MapTerrain.cpp`. Only the limits named in the design are in Project Settings. Move them there if they need tuning.
+- `FMapRules::Validate` caps the map size, the object counts and the slope (44 degrees), so bad settings cannot hang the game or make hills units cannot climb. Raise the caps if a larger map is wanted.
+- The flat arena and the generated map share one lighting setup, `CreateSandboxSky`.
+- Frame rate was measured in matches started with `-SandboxTeam=`, because pressing Start needs a person. Measure again by hand to confirm it.
+- Small issues found in review and judged harmless were left. The noticeable ones are in the known limits of [current state](current-state.md).
+
+How the work was done:
+
+- It was built directly on `dev`, without a worktree, as AGENTS.md requires.
+- While commit signing was locked, work continued on staged snapshots that were reviewed first and committed later. Because of this, 6b2a1a0 and 6857701 may not build from a clean checkout; 1bb6522 fixes that.
+- The documentation commit was checked in the final review of the whole feature, not in a review of its own.
