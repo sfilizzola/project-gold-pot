@@ -6,6 +6,8 @@ The target is a sunlit, low-poly fantasy skirmish seen over the controlled chara
 
 [Open the original concept at full size](images/skirmish-concept.png)
 
+[Ruined gate map handoff](maps/gate/README.md) translates this view into a proposed environment for the sandbox.
+
 ## What to carry into the game
 
 - **Camera** — Frame the controlled character low on the left. Keep the center clear for aiming and issuing orders, with enough ground visible to judge spacing between groups.

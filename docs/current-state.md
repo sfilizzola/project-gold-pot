@@ -6,6 +6,8 @@ Last reviewed 2026-12-17. Verification below was observed with `scripts/ue` on t
 
 Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves and Orcs & Goblins](art-direction.md#faction-concepts) have initial concept sheets. Each unit in both rosters has a Tripo reference and prompt. The prototype still uses placeholder art. The final name remains open.
 
+The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
+
 ## Implemented in source
 
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.

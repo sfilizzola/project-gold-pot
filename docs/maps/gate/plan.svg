@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 720" font-family="sans-serif" text-anchor="middle" fill="#fff5da">
+<rect width="800" height="720" fill="#202f32"/>
+<text x="400" y="36" font-size="21">RUINED GATE   /   +X forward ↑</text>
+<rect x="200" y="160" width="400" height="400" fill="#849750"/>
+<polygon points="390.0,160.0 367.5,200.0 355.0,250.0 355.0,320.0 345.0,400.0 367.5,480.0 350.0,560.0 450.0,560.0 452.5,480.0 425.0,400.0 455.0,320.0 505.0,250.0 492.5,200.0 470.0,160.0" fill="#daa466"/>
+<path d="M200 160h400 M200 160v400" stroke="white" opacity=".23"/>
+<path d="M200 210h400 M250 160v400" stroke="white" opacity=".23"/>
+<path d="M200 260h400 M300 160v400" stroke="white" opacity=".23"/>
+<path d="M200 310h400 M350 160v400" stroke="white" opacity=".23"/>
+<path d="M200 360h400 M400 160v400" stroke="white" opacity=".23"/>
+<path d="M200 410h400 M450 160v400" stroke="white" opacity=".23"/>
+<path d="M200 460h400 M500 160v400" stroke="white" opacity=".23"/>
+<path d="M200 510h400 M550 160v400" stroke="white" opacity=".23"/>
+<path d="M200 560h400 M600 160v400" stroke="white" opacity=".23"/>
+<rect x="200" y="160" width="400" height="400" fill="none" stroke="#fff5da" stroke-width="2"/>
+<rect x="300.0" y="100.0" width="260.0" height="40.0" rx="4" fill="#90786b"/>
+<text x="430.0" y="125.0" font-size="14">G1</text>
+<rect x="117.5" y="412.5" width="65.0" height="65.0" rx="4" fill="#33674e"/>
+<text x="150.0" y="450.0" font-size="14">P1</text>
+<rect x="80.0" y="320.0" width="80.0" height="80.0" rx="4" fill="#33674e"/>
+<text x="120.0" y="365.0" font-size="14">P2</text>
+<rect x="120.0" y="185.0" width="60.0" height="60.0" rx="4" fill="#33674e"/>
+<text x="150.0" y="220.0" font-size="14">P3</text>
+<rect x="147.0" y="482.5" width="46.0" height="45.0" rx="4" fill="#62606a"/>
+<text x="170.0" y="510.0" font-size="14">B1</text>
+<rect x="127.5" y="247.5" width="65.0" height="65.0" rx="4" fill="#62606a"/>
+<text x="160.0" y="285.0" font-size="14">B2</text>
+<rect x="605.0" y="452.5" width="50.0" height="55.0" rx="4" fill="#62606a"/>
+<text x="630.0" y="485.0" font-size="14">B3</text>
+<rect x="605.0" y="220.0" width="70.0" height="50.0" rx="4" fill="#62606a"/>
+<text x="640.0" y="250.0" font-size="14">B4</text>
+<rect x="187.5" y="335.0" width="5.0" height="50.0" rx="4" fill="#ad693d"/>
+<text x="158.0" y="365.0" font-size="14">F1</text>
+<rect x="607.5" y="175.0" width="5.0" height="40.0" rx="4" fill="#ad693d"/>
+<text x="642.0" y="200.0" font-size="14">F2</text>
+<rect x="607.5" y="280.0" width="95.0" height="140.0" rx="4" fill="#277aa2"/>
+<text x="655.0" y="355.0" font-size="14">W1</text>
+<path d="M400 535v-42l-7 10m7-10 7 10" stroke="white" stroke-width="3" fill="none"/>
+<text x="400" y="590">Builder view ↑     ·     5 m grid     ·     +Y right →</text>
+<text x="400" y="640">G   Gatehouse      P   Pine      B   Boulder      F   Fence      W   Cascade</text>
+<text x="400" y="680">White outline = wall centers     /     Ochre = dirt surface</text></svg>
