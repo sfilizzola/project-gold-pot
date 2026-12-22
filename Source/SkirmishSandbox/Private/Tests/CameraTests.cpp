@@ -1,0 +1,293 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "SandboxTestWorld.h"
+#include "SandboxCamera.h"
+#include "SkirmishTeam.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "GameFramework/InputSettings.h"
+
+namespace
+{
+    constexpr EAutomationTestFlags CameraTestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter;
+
+    bool SpawnTeamInto(FSandboxTestWorld& Sandbox, const TCHAR* Text)
+    {
+        if (!Sandbox.IsReady()) { return false; }
+        FSkirmishTeam Team;
+        FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
+        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        Sandbox.Tick(60);
+        return Sandbox.Controller->GetGroupCount() == Team.Num();
+    }
+
+    float ArmOf(const ASandboxController* Controller)
+    {
+        return CastChecked<ASandboxDummy>(Controller->GetPawn())->GetCameraArmLength();
+    }
+
+    void MoveGroup(ASandboxController* Controller, int32 Group, const FVector2D& To)
+    {
+        const FVector Delta = FVector(To.X, To.Y, 0.f) - FVector(1.f, 1.f, 0.f) * Controller->GetGroupAnchor(Group)->GetActorLocation();
+        for (ASandboxDummy* Member : Controller->GetGroupMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraFramingTest, "SkirmishSandbox.Camera.FramingStaysInDesignRanges", CameraTestFlags)
+bool FSandboxCameraFramingTest::RunTest(const FString&)
+{
+    const FSandboxCameraRules Rules;
+    for (const float Scale : { 0.5f, 1.f, 1.5f })
+    {
+        for (const float Zoom : { -5.f, -1.f, 0.f, 1.f, 5.f })
+        {
+            const FSandboxCameraFraming Lone = SandboxCameraFraming(Rules, 1, Scale, Zoom);
+            TestTrue(FString::Printf(TEXT("lone %.1f zoom %.0f distance %.0f in 350-500"), Scale, Zoom, Lone.Distance), Lone.Distance >= 350.f && Lone.Distance <= 500.f);
+            TestTrue(TEXT("lone pitch 12-18"), Lone.PitchDeg >= 12.f && Lone.PitchDeg <= 18.f);
+            TestTrue(TEXT("a lone body is shoulder framed"), Lone.SocketOffset.Y > 0.f);
+            for (const int32 Members : { 2, 3, 4 })
+            {
+                const FSandboxCameraFraming Group = SandboxCameraFraming(Rules, Members, Scale, Zoom);
+                TestTrue(FString::Printf(TEXT("group of %d zoom %.0f distance %.0f in 600-900"), Members, Zoom, Group.Distance), Group.Distance >= 600.f && Group.Distance <= 900.f);
+                TestTrue(TEXT("group pitch 20-28"), Group.PitchDeg >= 20.f && Group.PitchDeg <= 28.f);
+                TestEqual(TEXT("a group is centred"), Group.SocketOffset.Y, 0.0);
+                TestTrue(TEXT("the group sits below the crosshair"), Group.SocketOffset.Z > 0.15 * Group.Distance);
+            }
+        }
+    }
+    TestTrue(TEXT("zoom in is closer"), SandboxCameraFraming(Rules, 3, 1.f, -1.f).Distance < SandboxCameraFraming(Rules, 3, 1.f, 0.f).Distance);
+    TestTrue(TEXT("zoom out is farther"), SandboxCameraFraming(Rules, 3, 1.f, 1.f).Distance > SandboxCameraFraming(Rules, 3, 1.f, 0.f).Distance);
+    TestTrue(TEXT("a wider formation sits farther"), SandboxCameraFraming(Rules, 3, 1.f, 0.f).Distance > SandboxCameraFraming(Rules, 4, 0.5f, 0.f).Distance);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraStragglerTest, "SkirmishSandbox.Camera.StragglerCannotDragTheCamera", CameraTestFlags)
+bool FSandboxCameraStragglerTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1,C1")))) { return false; }
+    const float Before = ArmOf(Sandbox.Controller);
+    const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(0);
+    Members[2]->SetActorLocation(Members[0]->GetActorLocation() + FVector(0.f, 8000.f, 0.f));
+    Sandbox.Controller->UpdateGroupCamera(10.f);
+    const FVector Offset = Members[0]->GetCameraFocusOffset();
+    TestTrue(FString::Printf(TEXT("focus stays by the anchor (%.0f cm)"), Offset.Size2D()), Offset.Size2D() < 350.0);
+    TestEqual(TEXT("distance unchanged"), ArmOf(Sandbox.Controller), Before, 1.f);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraZoomTest, "SkirmishSandbox.Camera.ZoomStaysBounded", CameraTestFlags)
+bool FSandboxCameraZoomTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1,C1")))) { return false; }
+    const float Default = ArmOf(Sandbox.Controller);
+    for (int32 i = 0; i < 20; ++i) { Sandbox.Controller->ZoomCamera(1); }
+    Sandbox.Tick(240);
+    TestEqual(TEXT("farthest formation distance"), ArmOf(Sandbox.Controller), 900.f, 2.f);
+    Sandbox.Controller->ZoomCamera(-1);
+    Sandbox.Tick(240);
+    TestTrue(TEXT("one notch back in has an effect at once"), ArmOf(Sandbox.Controller) < 890.f);
+    for (int32 i = 0; i < 20; ++i) { Sandbox.Controller->ZoomCamera(-1); }
+    Sandbox.Tick(240);
+    TestEqual(TEXT("closest formation distance"), ArmOf(Sandbox.Controller), 600.f, 2.f);
+    TestTrue(TEXT("the default lies between"), Default > 600.f && Default < 900.f);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraPitchTest, "SkirmishSandbox.Camera.MatchStartsAtActionPitchAndRecenters", CameraTestFlags)
+bool FSandboxCameraPitchTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1,C1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    TestEqual(TEXT("formation pitch at match start"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch), -24.0, 0.1);
+
+    Controller->SetControlRotation(FRotator(-60.f, 130.f, 0.f));
+    Controller->RecenterCamera();
+    Sandbox.Tick(60);
+    TestEqual(TEXT("recentred pitch"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch), -24.0, 0.5);
+    TestEqual(TEXT("recentred behind the group"), FMath::FindDeltaAngleDegrees(Controller->GetControlRotation().Yaw, Controller->GetPawn()->GetActorRotation().Yaw), 0.0, 0.5);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraMouseTest, "SkirmishSandbox.Camera.IgnoresTheMouseJumpOnCapture", CameraTestFlags)
+bool FSandboxCameraMouseTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    const auto Look = [Controller]()
+    {
+        Controller->RotationInput = FRotator::ZeroRotator;
+        Controller->LookPitch(13.f);
+        Controller->LookYaw(54.f);
+        return !Controller->RotationInput.IsNearlyZero();
+    };
+    Controller->TickMouseSettle(0.016f, true);
+    TestFalse(TEXT("the first delta after capture is dropped"), Look());
+    for (int32 i = 0; i < 30; ++i) { Controller->TickMouseSettle(0.016f, true); }
+    TestTrue(TEXT("the mouse looks once settled"), Look());
+    Controller->TickMouseSettle(0.016f, false);
+    Controller->TickMouseSettle(0.016f, true);
+    TestFalse(TEXT("capturing again settles again"), Look());
+    // A long first frame must not use up the whole wait.
+    Controller->TickMouseSettle(0.016f, false);
+    Controller->TickMouseSettle(5.f, true);
+    TestFalse(TEXT("still settling on the frame after a hitch"), Look());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraWallTest, "SkirmishSandbox.Camera.WallPushesTheCameraIn", CameraTestFlags)
+bool FSandboxCameraWallTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1")))) { return false; }
+    const float Open = ArmOf(Sandbox.Controller);
+    // A tall wall 1.5 m behind the Commander (the arena's own walls are low enough to look over).
+    AStaticMeshActor* Wall = Sandbox.World->SpawnActor<AStaticMeshActor>();
+    Wall->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+    Wall->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+    Wall->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
+    Wall->SetActorScale3D(FVector(0.5f, 6.f, 10.f));
+    Wall->SetActorLocation(FVector(-175.f, 0.f, 500.f));
+    MoveGroup(Sandbox.Controller, 0, FVector2D(0.f, 0.f));
+    Sandbox.Controller->SetControlRotation(FRotator(-15.f, 0.f, 0.f));
+    Sandbox.Controller->UpdateGroupCamera(0.016f);
+    const float Pushed = ArmOf(Sandbox.Controller);
+    TestTrue(FString::Printf(TEXT("pushed in (%.0f from %.0f)"), Pushed, Open), Pushed < 200.f);
+    MoveGroup(Sandbox.Controller, 0, FVector2D(1000.f, 0.f));
+    Sandbox.Controller->UpdateGroupCamera(0.016f);
+    TestTrue(TEXT("eases back out rather than jumping"), ArmOf(Sandbox.Controller) < Open - 50.f);
+    Sandbox.Tick(240);
+    TestEqual(TEXT("restored when clear"), ArmOf(Sandbox.Controller), Open, 2.f);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraBodiesTest, "SkirmishSandbox.Camera.CharactersDoNotBlockTheCamera", CameraTestFlags)
+bool FSandboxCameraBodiesTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    // A follower walking behind the controlled body must not yank the camera in.
+    for (const ASandboxDummy* Dummy : Sandbox.Controller->GetSquad())
+    {
+        TestEqual(TEXT("capsule ignores the camera"), static_cast<int32>(Dummy->GetCapsuleComponent()->GetCollisionResponseToChannel(ECC_Camera)), static_cast<int32>(ECR_Ignore));
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchCameraTest, "SkirmishSandbox.Switch.NearBlendsFarCuts", CameraTestFlags)
+bool FSandboxSwitchCameraTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1,L1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    MoveGroup(Controller, 0, FVector2D(0.f, -300.f));
+    MoveGroup(Controller, 1, FVector2D(0.f, 300.f));
+    Sandbox.Tick(60);
+    Controller->SetControlRotation(FRotator(-15.f, 40.f, 0.f));
+    const int32 Cuts = Controller->GetCameraCutCount();
+
+    Controller->ToggleCommandGroup(1);
+    Controller->SelectGroup(1);
+    Controller->UpdateGroupCamera(0.016f);
+    TestTrue(TEXT("a near switch travels"), Controller->IsCameraBlending());
+    TestEqual(TEXT("without a cut"), Controller->GetCameraCutCount(), Cuts);
+    ASandboxDummy* Now = Controller->GetGroupAnchor(1);
+    TestTrue(TEXT("and starts near the old focus"), Now->GetCameraFocusOffset().Y < -400.0);
+    TestEqual(TEXT("view yaw kept"), Controller->GetControlRotation().Yaw, 40.0, 0.01);
+    TestEqual(TEXT("recipients cleared"), Controller->IsInCommandGroup(1), false);
+    Sandbox.Tick(30);
+    TestFalse(TEXT("the blend ends within half a second"), Controller->IsCameraBlending());
+    TestEqual(TEXT("on the new group"), Now->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
+
+    MoveGroup(Controller, 0, FVector2D(0.f, 1900.f));
+    MoveGroup(Controller, 1, FVector2D(0.f, -1900.f));
+    Sandbox.Tick(30);
+    Controller->SelectGroup(0);
+    Controller->UpdateGroupCamera(0.016f);
+    TestFalse(TEXT("a distant switch does not travel"), Controller->IsCameraBlending());
+    TestEqual(TEXT("it cuts"), Controller->GetCameraCutCount(), Cuts + 1);
+    TestEqual(TEXT("straight to the new group"), Controller->GetGroupAnchor(0)->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchCycleTest, "SkirmishSandbox.Switch.CycleSkipsEmptySlots", CameraTestFlags)
+bool FSandboxSwitchCycleTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1,M1,L1,S1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    for (ASandboxDummy* Member : Controller->GetGroupMembers(1)) { Member->Destroy(); }
+    for (ASandboxDummy* Member : Controller->GetGroupMembers(3)) { Member->Destroy(); }
+    Sandbox.Tick(1);
+    for (const int32 Expected : { 2, 0, 2 })
+    {
+        Controller->SelectNext();
+        TestEqual(TEXT("next living group"), Controller->GetActiveGroup(), Expected);
+    }
+    for (const int32 Expected : { 0, 2, 0 })
+    {
+        Controller->SelectPrevious();
+        TestEqual(TEXT("previous living group"), Controller->GetActiveGroup(), Expected);
+    }
+    Controller->SelectGroup(1);
+    TestEqual(TEXT("an empty slot cannot be taken"), Controller->GetActiveGroup(), 0);
+
+    // Tab is bound in code, which reads Shift itself, so that Shift + Tab cannot also count as Tab.
+    for (const FInputActionKeyMapping& Mapping : GetDefault<UInputSettings>()->GetActionMappings())
+    {
+        TestFalse(FString::Printf(TEXT("Tab is not also mapped to %s"), *Mapping.ActionName.ToString()), Mapping.Key == EKeys::Tab);
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchLossTest, "SkirmishSandbox.Switch.LossesHandControlOn", CameraTestFlags)
+bool FSandboxSwitchLossTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1,C1,L1")))) { return false; }
+    ASandboxController* Controller = Sandbox.Controller;
+    Controller->ToggleCommandGroup(1);
+    Controller->ToggleCommandGroup(2);
+    Controller->SetStanceDefend();
+
+    // The anchor falls: the same group goes on under its next member.
+    const TArray<ASandboxDummy*> Members = Controller->GetGroupMembers(0);
+    Members[0]->Destroy();
+    Sandbox.Tick(5);
+    TestEqual(TEXT("same group"), Controller->GetActiveGroup(), 0);
+    TestTrue(TEXT("next member possessed"), Controller->GetPawn() == Members[1]);
+    TestTrue(TEXT("recipients kept"), Controller->IsInCommandGroup(1) && Controller->IsInCommandGroup(2));
+
+    // A recipient group dies: it drops out of the recipients.
+    for (ASandboxDummy* Member : Controller->GetGroupMembers(1)) { Member->Destroy(); }
+    Sandbox.Tick(5);
+    TestFalse(TEXT("a dead group is no recipient"), Controller->IsInCommandGroup(1));
+
+    // The controlled group dies: the next living slot takes over and the recipients are cleared.
+    for (ASandboxDummy* Member : Controller->GetGroupMembers(0)) { Member->Destroy(); }
+    Sandbox.Tick(5);
+    TestEqual(TEXT("next living group"), Controller->GetActiveGroup(), 2);
+    TestTrue(TEXT("its anchor possessed"), Controller->GetPawn() == Controller->GetGroupAnchor(2));
+    TestFalse(TEXT("recipients cleared"), Controller->IsInCommandGroup(2));
+
+    // Nobody left: no control, no recipients, no crash.
+    for (ASandboxDummy* Member : Controller->GetGroupMembers(2)) { Member->Destroy(); }
+    Sandbox.Tick(5);
+    TestEqual(TEXT("no controlled group"), Controller->GetActiveGroup(), static_cast<int32>(INDEX_NONE));
+    TestNull(TEXT("nothing possessed"), Controller->GetPawn());
+    Controller->SelectNext();
+    Controller->SelectPrevious();
+    Controller->SetStanceAttack();
+    Controller->OrderMoveTo(FVector::ZeroVector);
+    Controller->RecenterCamera();
+    Sandbox.Tick(5);
+    return true;
+}
+
+#endif

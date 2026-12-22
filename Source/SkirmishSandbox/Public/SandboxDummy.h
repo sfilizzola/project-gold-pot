@@ -98,9 +98,14 @@ public:
     // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
     FString GetAnimName() const;
 
-    // Third-person framing: ArmLength is the camera distance (cm); FocusOffset moves the point the camera orbits (world cm).
-    void SetCameraFraming(float ArmLength, const FVector& FocusOffset);
+    // Third-person framing: ArmLength is the camera distance (cm); FocusOffset moves the point the camera orbits (world
+    // cm); SocketOffset moves the camera across its own view. bLag lets the camera trail the group.
+    void SetCameraFraming(float ArmLength, const FVector& FocusOffset, const FVector& SocketOffset, bool bLag, float FieldOfView);
+    // The point the camera orbits before the focus offset.
+    FVector GetCameraPivot() const;
     float GetCameraArmLength() const;
+    // The focus offset the camera has now.
+    FVector GetCameraFocusOffset() const;
 
 protected:
     UPROPERTY(VisibleAnywhere)

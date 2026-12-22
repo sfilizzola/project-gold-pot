@@ -14,6 +14,12 @@
 #include "Components/CapsuleComponent.h"
 #include "Math/RotationMatrix.h"
 #include "SkirmishFormation.h"
+#include "SandboxCamera.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
 
 void ASandboxController::SetupInputComponent()
 {
@@ -39,6 +45,11 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &ASandboxController::StartCrouch);
     InputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &ASandboxController::StopCrouch);
     InputComponent->BindAction(TEXT("ToggleFollow"), IE_Pressed, this, &ASandboxController::ToggleFollow);
+    InputComponent->BindAction(TEXT("ZoomIn"), IE_Pressed, this, &ASandboxController::ZoomIn);
+    InputComponent->BindAction(TEXT("ZoomOut"), IE_Pressed, this, &ASandboxController::ZoomOut);
+    InputComponent->BindAction(TEXT("Recenter"), IE_Pressed, this, &ASandboxController::RecenterCamera);
+    // Tab is bound here rather than mapped, so that Shift + Tab makes exactly one switch, backwards.
+    InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASandboxController::TabPressed);
 
     // Keys 5-9 select (or, with Shift, toggle) slots 5-9. Keys 1-4 come from the Select1-4 actions above.
     InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &ASandboxController::SelectFifth);
@@ -86,6 +97,7 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
 {
     Squad.Reset();
     GroupIds.Reset();
+    ActiveSlot = INDEX_NONE;   // a new squad is possessed afresh, whatever slot was controlled before
     for (ASandboxDummy* Dummy : InSquad)
     {
         Squad.Add(Dummy);
@@ -96,7 +108,21 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     {
         if (IsValid(Dummy)) { GroupMaxHitPoints[GroupIndexOf(Dummy)] += Dummy->GetStats().HitPoints; }
     }
+    // Every match starts in a fresh action view.
+    ActiveGroupNumber = INDEX_NONE;
+    CameraZoom = 0.f;
+    bHasCamera = false;
+    bRecentering = false;
+    bBlending = false;
+    bSnapCamera = true;
+    SettleMouse();
     SelectSlot(0);
+    if (const ASandboxDummy* Anchor = Cast<ASandboxDummy>(GetPawn()))
+    {
+        const FSandboxCameraFraming Framing = SandboxCameraFraming(USandboxCameraSettings::GetRules(),
+            GetGroupMembers(GetActiveGroup()).Num(), Anchor->GetBodyScale(), CameraZoom);
+        SetControlRotation(FRotator(-Framing.PitchDeg, GetControlRotation().Yaw, 0.f));
+    }
 }
 
 int32 ASandboxController::GroupIndexOf(const ASandboxDummy* Dummy) const
@@ -154,6 +180,9 @@ void ASandboxController::PossessSlot(int32 Slot)
     StopJump();
     Possess(Squad[Slot]);
     ActiveSlot = Slot;
+    ActiveGroupNumber = GetActiveGroup();
+    bRecentering = false;
+    if (const ASandboxDummy* Anchor = Squad[Slot]) { StartSwitchCamera(*Anchor); }
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_SELECT now controlling slot %d (group %d)"), Slot, GetActiveGroup());
     SetControlRotation(ViewRotation);
     // The group the player takes over stops walking to a move order: it moves with the player now. Its stance is kept.
@@ -164,34 +193,183 @@ void ASandboxController::PossessSlot(int32 Slot)
 
 void ASandboxController::PlayerTick(float DeltaTime)
 {
+    // Before input is processed: a capture this frame brings a jump of the cursor with it.
+    const ULocalPlayer* Local = GetLocalPlayer();
+    const FViewport* Viewport = Local && Local->ViewportClient ? Local->ViewportClient->Viewport : nullptr;
+    TickMouseSettle(DeltaTime, !Viewport || Viewport->HasMouseCapture());
     Super::PlayerTick(DeltaTime);
+    HandleLosses();
     // Keep formations and group speed caps current (members can be lost at any time).
     if (!bInBuilder && Squad.Num() > 0) { UpdateFollow(); }
     UpdateGroupCamera(DeltaTime);
+}
+
+void ASandboxController::SettleMouse()
+{
+    MouseSettleSeconds = USandboxCameraSettings::GetRules().MouseSettleSeconds;
+    MouseSettleFrames = 2;   // a long first frame must not use up the whole wait
+}
+
+void ASandboxController::TickMouseSettle(float DeltaTime, bool bCaptured)
+{
+    if (bCaptured && !bMouseCaptured) { SettleMouse(); }
+    else
+    {
+        MouseSettleSeconds = FMath::Max(0.f, MouseSettleSeconds - DeltaTime);
+        MouseSettleFrames = FMath::Max(0, MouseSettleFrames - 1);
+    }
+    bMouseCaptured = bCaptured;
 }
 
 void ASandboxController::UpdateGroupCamera(float DeltaTime)
 {
     if (bInBuilder) { return; }
     ASandboxDummy* Anchor = Cast<ASandboxDummy>(GetPawn());
-    if (!Anchor) { return; }
+    UWorld* World = GetWorld();
+    if (!Anchor || !World) { return; }
+    const FSandboxCameraRules& Rules = USandboxCameraSettings::GetRules();
     const TArray<ASandboxDummy*> Members = GetGroupMembers(GetActiveGroup());
-    FVector Centre = FVector::ZeroVector;
-    for (const ASandboxDummy* Member : Members) { Centre += Member->GetActorLocation(); }
-    Centre = Members.Num() > 0 ? Centre / Members.Num() : Anchor->GetActorLocation();
-    float Radius = 0.f;
-    for (const ASandboxDummy* Member : Members)
+    TArray<FVector> Locations;
+    for (const ASandboxDummy* Member : Members) { Locations.Add(Member->GetActorLocation()); }
+    const FSandboxCameraFraming Framing = SandboxCameraFraming(Rules, Members.Num(), Anchor->GetBodyScale(), CameraZoom);
+    const FVector Focus = SandboxCameraFocus(Rules, Locations, Anchor->GetBodyScale());
+
+    if (bRecentering)
     {
-        Radius = FMath::Max(Radius, FVector::Dist2D(Member->GetActorLocation(), Centre));
+        RecenterElapsed += DeltaTime;
+        const float Alpha = FMath::Clamp(RecenterElapsed / FMath::Max(Rules.RecenterSeconds, KINDA_SMALL_NUMBER), 0.f, 1.f);
+        const FRotator Behind(-Framing.PitchDeg, Anchor->GetActorRotation().Yaw, 0.f);
+        SetControlRotation(FMath::Lerp(RecenterFrom, Behind, FMath::SmoothStep(0.f, 1.f, Alpha)));
+        bRecentering = Alpha < 1.f;
     }
 
-    const float Scale = Anchor->GetBodyScale();
-    // Single characters: close over-the-shoulder. Groups: further back, widening with the formation.
-    const float Target = Members.Num() <= 1 ? 300.f * Scale : 440.f * Scale + Radius * 1.6f;
-    CameraArm = CameraArm <= 0.f ? Target : FMath::FInterpTo(CameraArm, Target, DeltaTime, 3.f);
-    FVector Focus = Members.Num() <= 1 ? FVector::ZeroVector : Centre - Anchor->GetActorLocation();
-    Focus.Z = 0.f;
-    Anchor->SetCameraFraming(CameraArm, Focus);
+    const bool bSnap = bSnapCamera;
+    bSnapCamera = false;
+    if (bSnap)
+    {
+        ShownDistance = Framing.Distance;
+        ShownSocket = Framing.SocketOffset;
+        ShownFocus = Focus;
+        ShownReach = 1.f;
+    }
+    else
+    {
+        ShownDistance = FMath::FInterpTo(ShownDistance, Framing.Distance, DeltaTime, Rules.FramingSpeed);
+        ShownSocket = FMath::VInterpTo(ShownSocket, Framing.SocketOffset, DeltaTime, Rules.FramingSpeed);
+        ShownFocus = FMath::VInterpTo(ShownFocus, Focus, DeltaTime, Rules.FramingSpeed);
+    }
+
+    float Blend = 1.f;
+    if (bBlending)
+    {
+        BlendElapsed += DeltaTime;
+        const float Alpha = FMath::Clamp(BlendElapsed / FMath::Max(Rules.SwitchBlendSeconds, KINDA_SMALL_NUMBER), 0.f, 1.f);
+        Blend = FMath::SmoothStep(0.f, 1.f, Alpha);
+        bBlending = Alpha < 1.f;
+    }
+    const FVector Pivot = Anchor->GetCameraPivot();
+    const float Distance = FMath::Lerp(FromDistance, ShownDistance, Blend);
+    const FVector Socket = FMath::Lerp(FromSocket, ShownSocket, Blend);
+    FVector Offset = FMath::Lerp(FromPivot - Pivot, ShownFocus, Blend);
+
+    // Walls, trees and terrain come before the preferred framing. Characters do not block the camera channel.
+    const FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxCamera), false, Anchor);
+    const FCollisionShape Probe = FCollisionShape::MakeSphere(12.f);
+    FHitResult Hit;
+    // The focus itself stays on this side of anything between it and the anchor.
+    if (World->SweepSingleByChannel(Hit, Pivot, Pivot + Offset, FQuat::Identity, ECC_Camera, Probe, Params)) { Offset *= Hit.Time; }
+    const FRotator View = GetControlRotation();
+    const FVector Origin = Pivot + Offset;
+    const FVector Eye = Origin - View.Vector() * Distance + FRotationMatrix(View).TransformVector(Socket);
+    const float Allowed = World->SweepSingleByChannel(Hit, Origin, Eye, FQuat::Identity, ECC_Camera, Probe, Params) ? Hit.Time : 1.f;
+    // In at once, out smoothly.
+    ShownReach = Allowed < ShownReach ? Allowed : FMath::FInterpTo(ShownReach, Allowed, DeltaTime, Rules.RestoreSpeed);
+
+    // The arm's own lag would fight the switch transition, and would drag a cut across the map.
+    Anchor->SetCameraFraming(Distance * ShownReach, Offset, Socket * ShownReach, !bSnap && !bBlending, Rules.FieldOfViewDeg);
+    bHasCamera = true;
+    LastPivot = Origin;
+    LastDistance = Distance;
+    LastSocket = Socket;
+}
+
+// Near and unobstructed, the camera travels to the new group; otherwise it cuts, so that no terrain flies past.
+void ASandboxController::StartSwitchCamera(const ASandboxDummy& Anchor)
+{
+    bSnapCamera = true;
+    bBlending = false;
+    if (!bHasCamera || !GetWorld()) { return; }
+    const FSandboxCameraRules& Rules = USandboxCameraSettings::GetRules();
+    const FVector To = Anchor.GetCameraPivot();
+    FHitResult Hit;
+    const bool bNear = FVector::Dist(LastPivot, To) <= Rules.NearSwitchCm
+        && !GetWorld()->LineTraceSingleByChannel(Hit, LastPivot, To, ECC_Camera, FCollisionQueryParams(SCENE_QUERY_STAT(SandboxSwitch), false));
+    if (bNear)
+    {
+        bBlending = true;
+        BlendElapsed = 0.f;
+        FromPivot = LastPivot;
+        FromDistance = LastDistance;
+        FromSocket = LastSocket;
+        return;
+    }
+    ++CameraCuts;
+    if (PlayerCameraManager) { PlayerCameraManager->StartCameraFade(0.7f, 0.f, Rules.CutFadeSeconds, FLinearColor::Black); }
+}
+
+bool ASandboxController::IsCameraBlending() const { return bBlending; }
+
+void ASandboxController::ZoomCamera(int32 Steps)
+{
+    CameraZoom = FMath::Clamp(CameraZoom + Steps * USandboxCameraSettings::GetRules().ZoomStep, -1.f, 1.f);
+}
+
+void ASandboxController::RecenterCamera()
+{
+    if (bInBuilder || !Cast<ASandboxDummy>(GetPawn())) { return; }
+    bRecentering = true;
+    RecenterElapsed = 0.f;
+    RecenterFrom = GetControlRotation();
+}
+
+void ASandboxController::HandleLosses()
+{
+    if (bInBuilder || ActiveGroupNumber == INDEX_NONE) { return; }
+    for (int32 Group = 0; Group < GroupIds.Num() && Group < 32; ++Group)
+    {
+        if (!GetGroupAnchor(Group)) { CommandMask &= ~(1u << Group); }
+    }
+    if (Squad.IsValidIndex(ActiveSlot) && IsValid(Squad[ActiveSlot])) { return; }
+
+    // The group itself if anyone is left in it, else the next living slot.
+    const int32 Next = FindLivingGroup(ActiveGroupNumber - 1, 1);
+    if (Next != INDEX_NONE)
+    {
+        if (Next != ActiveGroupNumber) { CommandMask = 0; }   // control switched
+        PossessSlot(Squad.Find(GetGroupAnchor(Next)));
+        return;
+    }
+    CommandMask = 0;
+    ActiveSlot = INDEX_NONE;
+    ActiveGroupNumber = INDEX_NONE;
+    UnPossess();
+    HoldView();
+}
+
+void ASandboxController::HoldView()
+{
+    UWorld* World = GetWorld();
+    if (!World || !PlayerCameraManager) { return; }
+    if (!HoldCamera)
+    {
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        HoldCamera = World->SpawnActor<ACameraActor>(Params);
+        if (HoldCamera) { HoldCamera->GetCameraComponent()->SetConstraintAspectRatio(false); }
+    }
+    if (!HoldCamera) { return; }
+    HoldCamera->SetActorLocationAndRotation(PlayerCameraManager->GetCameraLocation(), PlayerCameraManager->GetCameraRotation());
+    SetViewTarget(HoldCamera);
 }
 
 void ASandboxController::MoveForward(float Value)
@@ -212,19 +390,29 @@ void ASandboxController::MoveRight(float Value)
     }
 }
 
-void ASandboxController::LookYaw(float Value) { AddYawInput(Value); }
-void ASandboxController::LookPitch(float Value) { AddPitchInput(Value); }
+void ASandboxController::LookYaw(float Value)
+{
+    if (Value == 0.f || IsMouseSettling()) { return; }
+    bRecentering = false;
+    AddYawInput(Value);
+}
+void ASandboxController::LookPitch(float Value)
+{
+    if (Value == 0.f || IsMouseSettling()) { return; }
+    bRecentering = false;
+    AddPitchInput(Value);
+}
 
 // AddYawInput/AddPitchInput multiply by the legacy input scale (2.5), so divide it out to get a clean degrees-per-second rate.
 void ASandboxController::LookYawRate(float Value)
 {
     constexpr float DegreesPerSecond = 140.f, LegacyInputScale = 2.5f;
-    if (Value != 0.f && GetWorld()) { AddYawInput(Value * DegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale); }
+    if (Value != 0.f && GetWorld()) { bRecentering = false; AddYawInput(Value * DegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale); }
 }
 void ASandboxController::LookPitchRate(float Value)
 {
     constexpr float DegreesPerSecond = 100.f, LegacyInputScale = 2.5f;
-    if (Value != 0.f && GetWorld()) { AddPitchInput(Value * DegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale); }
+    if (Value != 0.f && GetWorld()) { bRecentering = false; AddPitchInput(Value * DegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale); }
 }
 void ASandboxController::SelectFirst() { NumberKey(0); }
 void ASandboxController::SelectSecond() { NumberKey(1); }
@@ -264,11 +452,23 @@ void ASandboxController::SelectAllForCommand()
     CommandMask = 0;
     for (int32 Group = 0; Group < GroupIds.Num() && Group < 32; ++Group) { ToggleCommandGroup(Group); }
 }
-void ASandboxController::SelectNext() { if (GroupIds.Num() > 0) { SelectGroup((GetActiveGroup() + 1) % GroupIds.Num()); } }
-void ASandboxController::SelectPrevious()
+// The first group with anyone left, stepping from From (which is looked at last). INDEX_NONE if all are gone.
+int32 ASandboxController::FindLivingGroup(int32 From, int32 Step) const
 {
     const int32 Count = GroupIds.Num();
-    if (Count > 0) { SelectGroup((GetActiveGroup() - 1 + Count) % Count); }
+    for (int32 i = 1; i <= Count; ++i)
+    {
+        const int32 Group = ((From + Step * i) % Count + Count) % Count;
+        if (GetGroupAnchor(Group)) { return Group; }
+    }
+    return INDEX_NONE;
+}
+void ASandboxController::SelectNext() { SelectGroup(FindLivingGroup(GetActiveGroup(), 1)); }
+void ASandboxController::SelectPrevious() { SelectGroup(FindLivingGroup(GetActiveGroup(), -1)); }
+void ASandboxController::TabPressed()
+{
+    if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { SelectPrevious(); }
+    else { SelectNext(); }
 }
 
 // Who an order reaches: the Shift-selected groups, or just the group you control when none are selected.
@@ -318,7 +518,7 @@ void ASandboxController::ToggleFollow()
 // the Follow stance walk behind the active anchor; other groups stay where their orders leave them.
 void ASandboxController::UpdateFollow()
 {
-    ASandboxDummy* Leader = Squad.IsValidIndex(ActiveSlot) ? Squad[ActiveSlot].Get() : nullptr;
+    ASandboxDummy* Leader = Squad.IsValidIndex(ActiveSlot) && IsValid(Squad[ActiveSlot]) ? Squad[ActiveSlot].Get() : nullptr;
     const int32 ActiveGroup = GetActiveGroup();
     int32 Rank = 0;
     for (int32 Group = 0; Group < GroupIds.Num(); ++Group)
@@ -326,7 +526,7 @@ void ASandboxController::UpdateFollow()
         const TArray<ASandboxDummy*> Members = GetGroupMembers(Group);
         if (Members.Num() == 0) { continue; }
         ASandboxDummy* Anchor = Members[0];
-        const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f * Anchor->GetBodyScale());
+        const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Anchor->GetBodyScale());
         // One pace for the whole group: whoever is slowest right now, ground included, sets it.
         float Slowest = TNumericLimits<float>::Max();
         for (const ASandboxDummy* Member : Members) { Slowest = FMath::Min(Slowest, Member->GetStats().SpeedCmPerSecond * Member->GetTerrainFactor()); }
@@ -431,7 +631,9 @@ void ASandboxController::EnterTeamBuilder()
     Squad.Reset();
     GroupIds.Reset();
     ActiveSlot = INDEX_NONE;
+    ActiveGroupNumber = INDEX_NONE;
     CommandMask = 0;
+    bRecentering = false;
     UnPossess();
     SetIgnoreLookInput(true);
     bShowMouseCursor = true;

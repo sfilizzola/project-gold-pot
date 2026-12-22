@@ -339,7 +339,7 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
         Dummy->ApplySize(Medium.Size, Medium);
         Squad.Add(Dummy);
     }
-    Controller->SetControlRotation(FRotator(-10, 0, 0));
+    Controller->SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
     Controller->SetSquad(Squad);
 }
 
@@ -380,7 +380,7 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
     for (int32 Index = 0; Index < Roster.Num(); ++Index) { MemberIndex[Index] = GroupSizes[Roster[Index].SelectionIndex]++; }
     const auto OffsetsOf = [&Roster, &GroupSizes](int32 Index)
     {
-        return SkirmishFormationOffsets(GroupSizes[Roster[Index].SelectionIndex], 240.f * ASandboxDummy::ScaleForSize(Roster[Index].Stats.Size));
+        return SkirmishFormationOffsets(GroupSizes[Roster[Index].SelectionIndex], SkirmishSpacingCm * ASandboxDummy::ScaleForSize(Roster[Index].Stats.Size));
     };
     const AGeneratedMap* Map = bGeneratedMapEnabled ? StartGeneratedMatch() : nullptr;
     TArray<FVector2D> Anchors;
@@ -410,7 +410,7 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
         Squad.Add(Dummy);
     }
     Controller->SetTeam(Team);
-    Controller->SetControlRotation(FRotator(-10, 0, 0));
+    Controller->SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
     Controller->SetSquad(Squad);
 }
 

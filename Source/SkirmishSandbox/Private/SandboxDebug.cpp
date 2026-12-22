@@ -61,6 +61,15 @@ void SandboxDebug::DumpState(UWorld* World)
     Root->SetBoolField(TEXT("following"), Controller && Controller->IsFollowing());
     Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->IsInTeamBuilder());
     if (Controller) { Root->SetStringField(TEXT("team"), Controller->GetTeam().ToString()); }
+    if (Controller && Controller->PlayerCameraManager)
+    {
+        TSharedRef<FJsonObject> Camera = MakeShared<FJsonObject>();
+        Camera->SetField(TEXT("location"), Vec3(Controller->PlayerCameraManager->GetCameraLocation()));
+        Camera->SetNumberField(TEXT("pitch"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch));
+        const ASandboxDummy* Pawn = Cast<ASandboxDummy>(Controller->GetPawn());
+        Camera->SetNumberField(TEXT("distance"), Pawn ? Pawn->GetCameraArmLength() : 0.f);
+        Root->SetObjectField(TEXT("camera"), Camera);
+    }
 
     const AGeneratedMap* Map = AGeneratedMap::Find(World);
     const float SizeMeters = Map ? Map->GetPlan().SizeCm / 100.f : ASandboxGameMode::ArenaSizeMeters;

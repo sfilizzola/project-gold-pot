@@ -24,9 +24,9 @@ public:
     void SelectSlot(int32 Slot);
     // Controls group number Group (0-based, in team order).
     void SelectGroup(int32 Group);
-    // Next group in team order.
+    // Next living group in team order (wraps).
     void SelectNext();
-    // Previous group in team order (wraps). Left bumper / right bumper cycle the groups like a carousel.
+    // Previous living group (wraps). Left bumper / right bumper and Shift + Tab / Tab cycle like a carousel.
     void SelectPrevious();
     // Groups are the command selections. A group's anchor is its first living character.
     int32 GetGroupCount() const { return GroupIds.Num(); }
@@ -68,13 +68,28 @@ public:
     // Back from a match to the builder (keeps the team so it can be edited). Does nothing in the builder.
     void ReturnToTeamBuilder();
     void GamepadMenuPressed();
-    // Frames the active group: orbit its centre, and sit further back the more room the formation takes.
-    // A Commander or a single unit gets a close camera, so it feels like steering one body.
+    // Frames the controlled group by its expected formation (see SandboxCamera.h): a lone body over the shoulder, a
+    // formation centred below the crosshair. Also runs the switch transition, recentring and wall avoidance.
     void UpdateGroupCamera(float DeltaTime);
     void StartJump();
     void StopJump();
     void StartCrouch();
     void StopCrouch();
+    // One notch per step: positive is farther, negative closer. Stays within the framing's limits.
+    void ZoomCamera(int32 Steps);
+    void ZoomIn() { ZoomCamera(-1); }
+    void ZoomOut() { ZoomCamera(1); }
+    // Turns the view back behind the controlled group at the default pitch.
+    void RecenterCamera();
+    // Mouse look (the deltas of the mouse axes).
+    void LookYaw(float Value);
+    void LookPitch(float Value);
+    // Call once a frame before input: drops mouse look just after the window captures the mouse.
+    void TickMouseSettle(float DeltaTime, bool bCaptured);
+    // Hands control on when members of the controlled group, or whole groups, are gone.
+    void HandleLosses();
+    bool IsCameraBlending() const;
+    int32 GetCameraCutCount() const { return CameraCuts; }
 
 protected:
     virtual void SetupInputComponent() override;
@@ -96,15 +111,48 @@ private:
     void BuilderClick();
     void BuilderStartPressed() { BuilderStart(); }
     void BuilderRemoveLast();
-    float CameraArm = 0.f;
+    // The group being controlled, kept so control can pass on when its members are gone.
+    int32 ActiveGroupNumber = INDEX_NONE;
+    int32 FindLivingGroup(int32 From, int32 Step) const;
+    void TabPressed();
+
+    // Action camera. "Shown" values ease toward the framing; "From" values are what a near switch starts at.
+    float CameraZoom = 0.f;
+    float ShownDistance = 0.f;
+    FVector ShownSocket = FVector::ZeroVector;
+    FVector ShownFocus = FVector::ZeroVector;
+    float ShownReach = 1.f;   // share of the distance a wall allows
+    bool bSnapCamera = true;
+    float BlendElapsed = 0.f;
+    bool bBlending = false;
+    FVector FromPivot = FVector::ZeroVector;
+    float FromDistance = 0.f;
+    FVector FromSocket = FVector::ZeroVector;
+    bool bHasCamera = false;   // the three "Last" values are on screen
+    FVector LastPivot = FVector::ZeroVector;
+    float LastDistance = 0.f;
+    FVector LastSocket = FVector::ZeroVector;
+    int32 CameraCuts = 0;
+    bool bRecentering = false;
+    float RecenterElapsed = 0.f;
+    FRotator RecenterFrom = FRotator::ZeroRotator;
+    void StartSwitchCamera(const ASandboxDummy& Anchor);
+    // Keeps the last view when there is nobody left to control.
+    void HoldView();
+    UPROPERTY()
+    TObjectPtr<class ACameraActor> HoldCamera;
+
+    bool bMouseCaptured = false;
+    float MouseSettleSeconds = 0.f;
+    int32 MouseSettleFrames = 0;
+    void SettleMouse();
+    bool IsMouseSettling() const { return MouseSettleSeconds > 0.f || MouseSettleFrames > 0; }
     void RefreshPostures();
     void NumberKey(int32 Slot);
     void MoveOrderPressed();
 
     void MoveForward(float Value);
     void MoveRight(float Value);
-    void LookYaw(float Value);
-    void LookPitch(float Value);
     // Gamepad right stick: Value is a stick deflection (-1..1) turned into a turn rate, so look speed is frame-rate independent.
     void LookYawRate(float Value);
     void LookPitchRate(float Value);

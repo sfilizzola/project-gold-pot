@@ -43,6 +43,8 @@ ASandboxDummy::ASandboxDummy()
 {
     PrimaryActorTick.bCanEverTick = true;
     GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
+    // Characters never push a camera in: a follower behind the controlled body would yank the view.
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
@@ -677,14 +679,21 @@ void ASandboxDummy::ApplySize(ESkirmishSize InSize, const FSkirmishCharacterStat
     if (CameraArm) { CameraArm->TargetArmLength = 400.f * BodyScale; }
 }
 
-void ASandboxDummy::SetCameraFraming(float ArmLength, const FVector& FocusOffset)
+void ASandboxDummy::SetCameraFraming(float ArmLength, const FVector& FocusOffset, const FVector& SocketOffset, bool bLag, float FieldOfView)
 {
     if (!CameraArm) { return; }
     CameraArm->TargetArmLength = ArmLength;
     CameraArm->TargetOffset = FocusOffset;
+    CameraArm->SocketOffset = SocketOffset;
+    CameraArm->bEnableCameraLag = bLag;
+    if (FollowCamera) { FollowCamera->SetFieldOfView(FieldOfView); }
 }
 
+FVector ASandboxDummy::GetCameraPivot() const { return CameraArm ? CameraArm->GetComponentLocation() : GetActorLocation(); }
+
 float ASandboxDummy::GetCameraArmLength() const { return CameraArm ? CameraArm->TargetArmLength : 0.f; }
+
+FVector ASandboxDummy::GetCameraFocusOffset() const { return CameraArm ? CameraArm->TargetOffset : FVector::ZeroVector; }
 
 void ASandboxDummy::OnConstruction(const FTransform& Transform)
 {
