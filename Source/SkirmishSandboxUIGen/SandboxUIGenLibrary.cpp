@@ -1,5 +1,10 @@
 #include "SandboxUIGenLibrary.h"
 #include "UI/SandboxHudWidgets.h"
+#include "UI/SandboxMenuStyle.h"
+#include "UI/SandboxMenuWidgets.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Components/Button.h"
+#include "Components/ButtonSlot.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Blueprint/WidgetBlueprintGeneratedClass.h"
 #include "Blueprint/WidgetTree.h"
@@ -46,27 +51,34 @@ namespace
         return LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
     }
 
-    // The serif font made from the imported face; created once. Null without the face: the engine font stays.
-    UFont* SerifFont(FString& Report)
+    // A runtime font made from an imported face; created once. Null without the face: the engine font stays.
+    UFont* FontFrom(const TCHAR* Name, const TCHAR* FaceName, const TCHAR* Typeface, FString& Report)
     {
-        const TCHAR* Path = TEXT("/Game/UI/Fonts/F_AlegreyaSC.F_AlegreyaSC");
-        if (UFont* Existing = LoadObject<UFont>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) { return Existing; }
-        UFontFace* Face = LoadObject<UFontFace>(nullptr, TEXT("/Game/UI/Fonts/AlegreyaSC-Bold.AlegreyaSC-Bold"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+        const FString Path = FString::Printf(TEXT("/Game/UI/Fonts/%s.%s"), Name, Name);
+        if (UFont* Existing = LoadObject<UFont>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) { return Existing; }
+        const FString FacePath = FString::Printf(TEXT("/Game/UI/Fonts/%s.%s"), FaceName, FaceName);
+        UFontFace* Face = LoadObject<UFontFace>(nullptr, *FacePath, nullptr, LOAD_NoWarn | LOAD_Quiet);
         if (!Face) { return nullptr; }
-        UPackage* Package = CreatePackage(TEXT("/Game/UI/Fonts/F_AlegreyaSC"));
-        UFont* Font = NewObject<UFont>(Package, TEXT("F_AlegreyaSC"), RF_Public | RF_Standalone);
+        UPackage* Package = CreatePackage(*FString::Printf(TEXT("/Game/UI/Fonts/%s"), Name));
+        UFont* Font = NewObject<UFont>(Package, Name, RF_Public | RF_Standalone);
         Font->FontCacheType = EFontCacheType::Runtime;
         FTypefaceEntry& Entry = Font->GetMutableInternalCompositeFont().DefaultTypeface.Fonts.AddDefaulted_GetRef();
-        Entry.Name = TEXT("Bold");
+        Entry.Name = Typeface;
         Entry.Font = FFontData(Face);
         FAssetRegistryModule::AssetCreated(Font);
         Package->MarkPackageDirty();
         FSavePackageArgs Args;
         Args.TopLevelFlags = RF_Public | RF_Standalone;
         const FString File = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
-        Report += UPackage::SavePackage(Package, Font, *File, Args) ? TEXT("created F_AlegreyaSC\n") : TEXT("FAILED to save F_AlegreyaSC\n");
+        const bool bSaved = UPackage::SavePackage(Package, Font, *File, Args);
+        Report += FString::Printf(TEXT("%s %s\n"), bSaved ? TEXT("created") : TEXT("FAILED to save"), Name);
         return Font;
     }
+
+    // Display headings and actions.
+    UFont* SerifFont(FString& Report) { return FontFrom(TEXT("F_AlegreyaSC"), TEXT("AlegreyaSC-Bold"), TEXT("Bold"), Report); }
+    // Messages and values.
+    UFont* BodyFont(FString& Report) { return FontFrom(TEXT("F_Alegreya"), TEXT("Alegreya-Variable"), TEXT("Regular"), Report); }
 
     UTextBlock* Text(UWidgetBlueprint& Blueprint, const TCHAR* Name, const TCHAR* Sample, int32 Size)
     {
@@ -164,12 +176,190 @@ namespace
         Progress->SetFillColorAndOpacity(Color);
         Box.AddChildToVerticalBox(Sized(Blueprint, SizeName, 0.f, Height, Progress))->SetPadding(FMargin(0.f, 1.f));
     }
+
+    namespace Menu = SandboxMenuStyle;
+
+    UTextBlock* MenuText(UWidgetBlueprint& Blueprint, const TCHAR* Name, const TCHAR* Sample, float ReferencePixels,
+        const FLinearColor& Color, bool bBody = false)
+    {
+        UTextBlock* Block = Make<UTextBlock>(Blueprint, Name);
+        Block->SetText(FText::FromString(Sample));
+        FSlateFontInfo Font = Block->GetFont();
+        Font.Size = Menu::Font(ReferencePixels);
+        FString Unused;
+        if (UFont* Face = bBody ? BodyFont(Unused) : SerifFont(Unused))
+        {
+            Font.FontObject = Face;
+            Font.TypefaceFontName = bBody ? TEXT("Regular") : TEXT("Bold");
+        }
+        Block->SetFont(Font);
+        Block->SetColorAndOpacity(FSlateColor(Color));
+        return Block;
+    }
+
+    // A plain coloured rectangle.
+    UImage* Block(UWidgetBlueprint& Blueprint, const TCHAR* Name, const FLinearColor& Color, float Width, float Height)
+    {
+        UImage* Image = Make<UImage>(Blueprint, Name);
+        FSlateBrush Brush;
+        Brush.TintColor = FSlateColor(Color);
+        Brush.ImageSize = FVector2D(Width, Height);
+        Image->SetBrush(Brush);
+        return Image;
+    }
+
+    void Stack(UVerticalBox& Box, UWidget* Child, float Below, EHorizontalAlignment Align = HAlign_Fill)
+    {
+        UVerticalBoxSlot* BoxSlot = Box.AddChildToVerticalBox(Child);
+        BoxSlot->SetPadding(FMargin(0.f, 0.f, 0.f, Below));
+        BoxSlot->SetHorizontalAlignment(Align);
+    }
+
+    // The rule under a heading, with its diamond.
+    UOverlay* Rule(UWidgetBlueprint& Blueprint, const TCHAR* Name)
+    {
+        UOverlay* Overlay = Make<UOverlay>(Blueprint, Name);
+        UImage* Line = Block(Blueprint, *FString::Printf(TEXT("%sLine"), Name), Menu::Bronze(), 8.f, Menu::Px(2.f));
+        UOverlaySlot* LineSlot = Overlay->AddChildToOverlay(Line);
+        LineSlot->SetHorizontalAlignment(HAlign_Fill);
+        LineSlot->SetVerticalAlignment(VAlign_Center);
+        UImage* Diamond = Block(Blueprint, *FString::Printf(TEXT("%sDiamond"), Name), Menu::Gold(), Menu::Px(9.f), Menu::Px(9.f));
+        Diamond->SetRenderTransformAngle(45.f);
+        UOverlaySlot* DiamondSlot = Overlay->AddChildToOverlay(Diamond);
+        DiamondSlot->SetHorizontalAlignment(HAlign_Center);
+        DiamondSlot->SetVerticalAlignment(VAlign_Center);
+        return Overlay;
+    }
+
+    // The outer panel of a screen or popup: the frame, 32 px to the content.
+    UBorder* MenuPanel(UWidgetBlueprint& Blueprint)
+    {
+        UBorder* Edge = FramedPanel(Blueprint);
+        Edge->SetPadding(FMargin(Menu::Px(16.f)));
+        FSlateBrush Brush = Edge->Background;
+        if (Brush.GetResourceObject())
+        {
+            Brush.ImageSize = FVector2D(Menu::Px(16.f) * 256.f / 40.f);   // 16 px corners
+            Edge->SetBrush(Brush);
+        }
+        UBorder* Inner = Panel(Blueprint, TEXT("Frame"), Menu::Iron(), Menu::Px(16.f));
+        Edge->AddChild(Inner);
+        return Edge;
+    }
+
+    bool MenuAssets(FString& Report)
+    {
+        BodyFont(Report);
+        UWidgetBlueprint* Button = FindOrCreate(TEXT("WBP_MenuButton"), USandboxButtonWidget::StaticClass(), [](UWidgetBlueprint& B)
+        {
+            UOverlay* Root = Make<UOverlay>(B, TEXT("Root"));
+            B.WidgetTree->RootWidget = Root;
+            // The focus ring: 3 px of gold with 3 px of clear space, outside the button.
+            UImage* Ring = Make<UImage>(B, TEXT("FocusRing"));
+            Ring->SetBrush(FSlateRoundedBoxBrush(FLinearColor::Transparent, 0.f, Menu::Gold(), Menu::Px(3.f)));
+            UOverlaySlot* RingSlot = Root->AddChildToOverlay(Ring);
+            RingSlot->SetHorizontalAlignment(HAlign_Fill);
+            RingSlot->SetVerticalAlignment(VAlign_Fill);
+            UButton* Press = Make<UButton>(B, TEXT("Button"));
+            USizeBox* Least = Make<USizeBox>(B, TEXT("Least"));
+            Least->SetMinDesiredHeight(Menu::Px(56.f));
+            Least->AddChild(Press);
+            UOverlaySlot* PressSlot = Root->AddChildToOverlay(Least);
+            PressSlot->SetPadding(FMargin(Menu::Px(6.f)));
+            PressSlot->SetHorizontalAlignment(HAlign_Fill);
+            UHorizontalBox* Row = Make<UHorizontalBox>(B, TEXT("Row"));
+            UButtonSlot* RowSlot = Cast<UButtonSlot>(Press->AddChild(Row));
+            RowSlot->SetHorizontalAlignment(HAlign_Center);
+            RowSlot->SetVerticalAlignment(VAlign_Center);
+            RowSlot->SetPadding(FMargin(Menu::Px(16.f), Menu::Px(8.f)));
+            UImage* Mark = Block(B, TEXT("Mark"), Menu::Gold(), Menu::Px(9.f), Menu::Px(9.f));
+            Mark->SetRenderTransformAngle(45.f);
+            UHorizontalBoxSlot* MarkSlot = Row->AddChildToHorizontalBox(Mark);
+            MarkSlot->SetVerticalAlignment(VAlign_Center);
+            MarkSlot->SetPadding(FMargin(0.f, 0.f, Menu::Px(10.f), 0.f));
+            Row->AddChildToHorizontalBox(MenuText(B, TEXT("Label"), TEXT("Action"), 26.f, Menu::Cream()));
+        }, Report);
+        if (!Button) { return false; }
+        UClass* ButtonClass = Button->GeneratedClass;
+
+        UWidgetBlueprint* Popup = FindOrCreate(TEXT("WBP_MenuPopup"), USandboxPopupWidget::StaticClass(), [ButtonClass](UWidgetBlueprint& B)
+        {
+            UOverlay* Root = Make<UOverlay>(B, TEXT("Root"));
+            B.WidgetTree->RootWidget = Root;
+            UImage* Dim = Block(B, TEXT("Dim"), FLinearColor(0.f, 0.f, 0.f, 0.67f), 8.f, 8.f);
+            UOverlaySlot* DimSlot = Root->AddChildToOverlay(Dim);
+            DimSlot->SetHorizontalAlignment(HAlign_Fill);
+            DimSlot->SetVerticalAlignment(VAlign_Fill);
+            UBorder* Edge = MenuPanel(B);
+            UOverlaySlot* EdgeSlot = Root->AddChildToOverlay(Sized(B, TEXT("PopupSize"), Menu::Px(544.f), 0.f, Edge));
+            EdgeSlot->SetHorizontalAlignment(HAlign_Center);
+            EdgeSlot->SetVerticalAlignment(VAlign_Center);
+            UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
+            CastChecked<UBorder>(Edge->GetChildAt(0))->AddChild(Column);
+            Stack(*Column, MenuText(B, TEXT("Heading"), TEXT("Heading"), 36.f, Menu::Cream()), Menu::Px(8.f));
+            Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(16.f));
+            UTextBlock* Message = MenuText(B, TEXT("Message"), TEXT("Message"), 20.f, Menu::Muted(), true);
+            Message->SetAutoWrapText(true);
+            Stack(*Column, Message, Menu::Px(24.f));
+            UHorizontalBox* Actions = Make<UHorizontalBox>(B, TEXT("Actions"));
+            for (const TCHAR* Name : { TEXT("CancelButton"), TEXT("ConfirmButton") })
+            {
+                UHorizontalBoxSlot* ActionSlot = Actions->AddChildToHorizontalBox(Make<USandboxButtonWidget>(B, Name, ButtonClass));
+                ActionSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+                ActionSlot->SetPadding(FMargin(Menu::Px(5.f), 0.f));
+            }
+            Stack(*Column, Actions, 0.f);
+        }, Report);
+        if (!Popup) { return false; }
+        UClass* PopupClass = Popup->GeneratedClass;
+
+        UWidgetBlueprint* Main = FindOrCreate(TEXT("WBP_MainMenu"), USandboxMainMenuWidget::StaticClass(), [ButtonClass, PopupClass](UWidgetBlueprint& B)
+        {
+            UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+            B.WidgetTree->RootWidget = Root;
+            UBorder* Edge = MenuPanel(B);
+            UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Sized(B, TEXT("PanelSize"), Menu::Px(384.f), 0.f, Edge));
+            // Centred vertically, 8% from the left.
+            PanelSlot->SetAnchors(FAnchors(0.08f, 0.5f));
+            PanelSlot->SetAlignment(FVector2D(0.0, 0.5));
+            PanelSlot->SetAutoSize(true);
+            UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
+            CastChecked<UBorder>(Edge->GetChildAt(0))->AddChild(Column);
+            UHorizontalBox* Pennants = Make<UHorizontalBox>(B, TEXT("Pennants"));
+            const auto Pennant = [&](const TCHAR* Name, const TCHAR* Texture)
+            {
+                UImage* Image = Make<UImage>(B, Name);
+                if (UTexture2D* Loaded = Art(TEXT("Emblems"), Texture)) { Image->SetBrushFromTexture(Loaded); }
+                USizeBox* Box = Sized(B, *FString::Printf(TEXT("%sSize"), Name), Menu::Px(72.f), Menu::Px(72.f), Image);
+                Pennants->AddChildToHorizontalBox(Box)->SetPadding(FMargin(Menu::Px(4.f), 0.f));
+            };
+            Pennant(TEXT("DwarfEmblem"), TEXT("T_Emblem_Dwarves"));
+            Pennant(TEXT("OrcEmblem"), TEXT("T_Emblem_Orcs"));
+            Stack(*Column, Pennants, Menu::Px(8.f), HAlign_Center);
+            UTextBlock* Title = MenuText(B, TEXT("TitleText"), Menu::GameTitle, 64.f, Menu::Cream());
+            Title->SetAutoWrapText(true);
+            Title->SetJustification(ETextJustify::Center);
+            Stack(*Column, Title, Menu::Px(8.f));
+            Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(12.f));
+            UVerticalBox* Actions = Make<UVerticalBox>(B, TEXT("Actions"));
+            for (const TCHAR* Name : { TEXT("NewGameButton"), TEXT("SettingsButton"), TEXT("ExitButton") })
+            {
+                Stack(*Actions, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(4.f));
+            }
+            Stack(*Column, Actions, 0.f);
+            UCanvasPanelSlot* PopupSlot = Root->AddChildToCanvas(Make<USandboxPopupWidget>(B, TEXT("Popup"), PopupClass));
+            PopupSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+            PopupSlot->SetOffsets(FMargin(0.f));
+        }, Report);
+        return Main != nullptr;
+    }
 }
 
 FString USandboxUIGenLibrary::BuildHudWidgets()
 {
     FString Report;
     SerifFont(Report);
+    if (!MenuAssets(Report)) { return Report; }
     UWidgetBlueprint* Bars = FindOrCreate(TEXT("WBP_UnitBars"), USandboxBarsWidget::StaticClass(), [](UWidgetBlueprint& B)
     {
         UBorder* Back = Panel(B, TEXT("Back"), Dark, 2.f);

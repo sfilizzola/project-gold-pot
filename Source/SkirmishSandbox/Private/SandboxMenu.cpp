@@ -2,6 +2,8 @@
 #include "SandboxController.h"
 #include "SandboxGameMode.h"
 #include "GeneratedMap.h"
+#include "UI/SandboxMenuWidgets.h"
+#include "Blueprint/UserWidget.h"
 
 // The rest of ASandboxController: the steps before a match.
 
@@ -34,11 +36,35 @@ void ASandboxController::LeaveMatch()
     bShowMouseCursor = true;
 }
 
+void ASandboxController::ShowScreen()
+{
+    if (MenuScreen)
+    {
+        MenuScreen->RemoveFromParent();
+        MenuScreen = nullptr;
+    }
+    const TCHAR* Asset = CurrentStep == ESandboxStep::MainMenu ? TEXT("WBP_MainMenu")
+        : CurrentStep == ESandboxStep::NewGame ? TEXT("WBP_NewGame") : nullptr;
+    if (!Asset || !GetLocalPlayer()) { return; }
+    UClass* Class = LoadClass<USandboxScreenWidget>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    if (Class) { MenuScreen = CreateWidget<USandboxScreenWidget>(this, Class); }
+    if (!MenuScreen)
+    {
+        // Without its screen a menu step would leave the player with nothing to press.
+        UE_LOG(LogTemp, Warning, TEXT("SANDBOX_MENU missing %s: run scripts/ue py scripts/create_hud_assets.py"), Asset);
+        EnterTeamBuilder();
+        return;
+    }
+    MenuScreen->AddToViewport(10);
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_MENU %s"), Asset);
+}
+
 void ASandboxController::EnterMainMenu()
 {
     CurrentStep = ESandboxStep::MainMenu;
     LeaveMatch();
     SetInputMode(FInputModeUIOnly());
+    ShowScreen();
 }
 
 void ASandboxController::EnterNewGame()
@@ -50,6 +76,7 @@ void ASandboxController::EnterNewGame()
     ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
     if (bFresh && Mode) { Mode->NewPreviewMap(); }
     SetInputMode(FInputModeUIOnly());
+    ShowScreen();
 }
 
 void ASandboxController::ContinueToBuilder()

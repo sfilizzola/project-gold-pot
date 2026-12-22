@@ -830,6 +830,7 @@ void ASandboxController::EnterTeamBuilder()
     FInputModeGameAndUI Mode;
     Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     SetInputMode(Mode);
+    ShowScreen();
 }
 
 bool ASandboxController::BuilderAdd(ESkirmishSelectionType Type)
@@ -853,6 +854,7 @@ bool ASandboxController::BuilderStart()
     ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
     if (!Mode) { return false; }
     CurrentStep = ESandboxStep::Match;
+    ShowScreen();
     SetIgnoreLookInput(false);
     bShowMouseCursor = false;
     SetInputMode(FInputModeGameOnly());

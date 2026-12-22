@@ -245,6 +245,10 @@ private:
     FSkirmishTeam Team;
     ESandboxStep CurrentStep = ESandboxStep::Match;
     ESandboxArmy CurrentArmy = ESandboxArmy::Dwarves;
+    // The menu widget of the current step, if it has one and there is a screen to show it on.
+    UPROPERTY(Transient)
+    TObjectPtr<class UUserWidget> MenuScreen;
+    void ShowScreen();
     // Clears the squad and view and looks at the map behind a menu or the builder.
     void LeaveMatch();
     void BuilderClick();

@@ -42,6 +42,20 @@ for name in sorted(os.listdir(SOURCE)):
     unreal.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False)
     print(f"imported {stem}")
 
+# The body face for menu text; the display face was imported by hand before.
+face = "/Game/UI/Fonts/Alegreya-Variable"
+if not unreal.EditorAssetLibrary.does_asset_exist(face):
+    task = unreal.AssetImportTask()
+    task.filename = os.path.join(SOURCE, "Fonts", "Alegreya-Variable.ttf")
+    task.destination_path = "/Game/UI/Fonts"
+    task.factory = unreal.FontFileImportFactory()
+    task.automated = True
+    task.save = True
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    if not unreal.EditorAssetLibrary.does_asset_exist(face):
+        raise RuntimeError("import failed: Alegreya-Variable.ttf")
+    print("imported Alegreya-Variable")
+
 report = unreal.SandboxUIGenLibrary.build_hud_widgets()
 print(report)
 if "FAILED" in report:
