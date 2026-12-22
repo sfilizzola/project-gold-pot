@@ -23,6 +23,47 @@ namespace
     {
         return Plan.Flags.ContainsByPredicate([Flag](uint8 Cell) { return (Cell & Flag) != 0; });
     }
+
+    // Calls Visit(Flags) for every cell whose centre lies inside the footprint; returns how many there were.
+    int32 ForEachCellIn(const FMapPlan& Plan, const FMapFootprint& Print, TFunctionRef<void(uint8)> Visit)
+    {
+        const double Reach = Print.HalfExtent.Size();
+        const double Half = 0.5 * Plan.SizeCm;
+        const auto Index = [&Plan, Half](double V) { return FMath::Clamp(FMath::FloorToInt32((V + Half) / Plan.FlagCellCm), 0, Plan.FlagSide() - 1); };
+        int32 Count = 0;
+        for (int32 X = Index(Print.Centre.X - Reach); X <= Index(Print.Centre.X + Reach); ++X)
+        {
+            for (int32 Y = Index(Print.Centre.Y - Reach); Y <= Index(Print.Centre.Y + Reach); ++Y)
+            {
+                const FVector2D Local = (Plan.CellCentre(X, Y) - Print.Centre).GetRotated(-Print.YawDegrees);
+                if (FMath::Abs(Local.X) <= Print.HalfExtent.X && FMath::Abs(Local.Y) <= Print.HalfExtent.Y)
+                {
+                    ++Count;
+                    Visit(Plan.Flags[X * Plan.FlagSide() + Y]);
+                }
+            }
+        }
+        return Count;
+    }
+
+    int32 CountBlockers(const FMapPlan& Plan)
+    {
+        int32 Count = 0;
+        for (const FMapObject& Object : Plan.Objects) { Count += IsBlockingKind(Object.Kind) ? 1 : 0; }
+        return Count;
+    }
+
+    // Distance from the footprint to the nearest map edge.
+    double EdgeGap(const FMapPlan& Plan, const FMapFootprint& Print)
+    {
+        double Gap = TNumericLimits<double>::Max();
+        for (const FVector2D Corner : { FVector2D(1, 1), FVector2D(1, -1), FVector2D(-1, 1), FVector2D(-1, -1) })
+        {
+            const FVector2D P = Print.Centre + (Corner * Print.HalfExtent).GetRotated(Print.YawDegrees);
+            Gap = FMath::Min(Gap, 0.5 * Plan.SizeCm - FMath::Max(FMath::Abs(P.X), FMath::Abs(P.Y)));
+        }
+        return Gap;
+    }
 }
 
 MAP_TEST(FMapSameSeedTest, "SameSeedSamePlan")
@@ -216,6 +257,191 @@ bool FMapBadRulesTest::RunTest(const FString&)
     Rejected(TEXT("zero flag cell"), [](FMapRules& R) { R.FlagCellCm = 0; });
     Rejected(TEXT("negative big object count"), [](FMapRules& R) { R.MaxBigObjects = -1; });
     Rejected(TEXT("route wider than the map"), [](FMapRules& R) { R.RouteWidthCm = 30000; });
+    return true;
+}
+
+MAP_TEST(FMapPlayableTest, "FiveHundredSeedsPlayable")
+bool FMapPlayableTest::RunTest(const FString&)
+{
+    const FMapRules Rules;
+    int32 Retried = 0, MostAttempts = 0, Fewest = MAX_int32, Most = 0;
+    int64 Blockers = 0, Slow = 0, Small = 0;
+    const double Start = FPlatformTime::Seconds();
+    for (int32 Seed = 0; Seed < 500; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, Rules);
+        TestTrue(FString::Printf(TEXT("seed %d: connected"), Seed), IsFullyConnected(Plan));
+        for (const FBox2D& Zone : Plan.StartZones)
+        {
+            TestTrue(FString::Printf(TEXT("seed %d: zone centre open"), Seed), !(Plan.FlagsAt(Zone.GetCenter()) & Cell_Blocked));
+        }
+        Retried += Plan.Attempt > 0 ? 1 : 0;
+        MostAttempts = FMath::Max(MostAttempts, Plan.Attempt);
+        const int32 Count = CountBlockers(Plan);
+        Fewest = FMath::Min(Fewest, Count);
+        Most = FMath::Max(Most, Count);
+        Blockers += Count;
+        for (const FMapObject& Object : Plan.Objects)
+        {
+            Slow += IsSlowingKind(Object.Kind) ? 1 : 0;
+            Small += !IsSlowingKind(Object.Kind) && !IsBlockingKind(Object.Kind) ? 1 : 0;
+        }
+    }
+    AddInfo(FString::Printf(TEXT("500 seeds in %.1f s; blockers %d to %d (mean %lld), slow mean %lld, small mean %lld; %d seeds retried, worst attempt %d"),
+        FPlatformTime::Seconds() - Start, Fewest, Most, Blockers / 500, Slow / 500, Small / 500, Retried, MostAttempts));
+    return true;
+}
+
+MAP_TEST(FMapReservationsTest, "BlockersRespectReservations")
+bool FMapReservationsTest::RunTest(const FString&)
+{
+    const FMapRules Rules;
+    for (int32 Seed = 0; Seed < SeedCount; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, Rules);
+        int32 Reserved = 0, Wet = 0, Outside = 0;
+        for (const FMapObject& Object : Plan.Objects)
+        {
+            if (!IsBlockingKind(Object.Kind) && !IsSlowingKind(Object.Kind)) { continue; }
+            for (const FMapFootprint& Print : MapFootprints(Object))
+            {
+                if (EdgeGap(Plan, Print) < -0.01) { ++Outside; }
+                ForEachCellIn(Plan, Print, [&Reserved, &Wet](uint8 Cell)
+                {
+                    Reserved += (Cell & (Cell_Start | Cell_Route)) ? 1 : 0;
+                    Wet += (Cell & Cell_Water) ? 1 : 0;
+                });
+            }
+        }
+        TestEqual(FString::Printf(TEXT("seed %d: covered start or route cells"), Seed), Reserved, 0);
+        TestEqual(FString::Printf(TEXT("seed %d: covered water cells"), Seed), Wet, 0);
+        TestEqual(FString::Printf(TEXT("seed %d: footprints past the map edge"), Seed), Outside, 0);
+    }
+    return true;
+}
+
+MAP_TEST(FMapGapsTest, "GapsHeld")
+bool FMapGapsTest::RunTest(const FString&)
+{
+    // The gap measure itself: 100 cm squares, side by side, touching, overlapping and turned.
+    const FMapFootprint Box{ FVector2D(0, 0), FVector2D(50, 50), 0.f };
+    TestEqual(TEXT("apart"), FootprintGapCm(Box, FMapFootprint{ FVector2D(400, 0), FVector2D(50, 50), 0.f }), 300.f, 0.01f);
+    TestTrue(TEXT("touching"), FootprintGapCm(Box, FMapFootprint{ FVector2D(100, 0), FVector2D(50, 50), 0.f }) <= 0.f);
+    TestTrue(TEXT("overlapping"), FootprintGapCm(Box, FMapFootprint{ FVector2D(30, 30), FVector2D(50, 50), 20.f }) <= 0.f);
+    TestEqual(TEXT("turned"), FootprintGapCm(Box, FMapFootprint{ FVector2D(200, 0), FVector2D(50, 50), 45.f }),
+        static_cast<float>(150.0 - 50.0 * UE_DOUBLE_SQRT_2), 0.01f);
+
+    const FMapObject Arch{ EMapObjectKind::RuinArch, FVector2D::ZeroVector, 30.f, FVector(720, 150, 500) };
+    const TArray<FMapFootprint> Pillars = MapFootprints(Arch);
+    if (!TestEqual(TEXT("arch pillars"), Pillars.Num(), 2)) { return false; }
+    TestTrue(TEXT("arch opening"), FootprintGapCm(Pillars[0], Pillars[1]) >= 400.f);
+
+    const FMapRules Rules;
+    for (int32 Seed = 0; Seed < SeedCount; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, Rules);
+        TArray<FMapFootprint> Prints;
+        TArray<int32> Owners;
+        for (int32 i = 0; i < Plan.Objects.Num(); ++i)
+        {
+            if (!IsBlockingKind(Plan.Objects[i].Kind)) { continue; }
+            for (const FMapFootprint& Print : MapFootprints(Plan.Objects[i])) { Prints.Add(Print); Owners.Add(i); }
+        }
+        int32 Squeezes = 0, EdgeSqueezes = 0;
+        for (int32 A = 0; A < Prints.Num(); ++A)
+        {
+            const double Edge = EdgeGap(Plan, Prints[A]);
+            if (Edge > 0.5 && Edge < 399.99) { ++EdgeSqueezes; }
+            for (int32 B = A + 1; B < Prints.Num(); ++B)
+            {
+                if (Owners[A] == Owners[B]) { continue; }
+                const float Gap = FootprintGapCm(Prints[A], Prints[B]);
+                if (Gap > 0.f && Gap < 399.99f) { ++Squeezes; }
+            }
+        }
+        TestEqual(FString::Printf(TEXT("seed %d: squeeze points between blockers"), Seed), Squeezes, 0);
+        TestEqual(FString::Printf(TEXT("seed %d: squeeze points at the edge"), Seed), EdgeSqueezes, 0);
+    }
+    return true;
+}
+
+MAP_TEST(FMapFlagsTest, "FlagsMatchObjects")
+bool FMapFlagsTest::RunTest(const FString&)
+{
+    const FMapRules Rules;
+    for (int32 Seed = 0; Seed < SeedCount; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, Rules);
+        int32 Missing = 0, Invisible = 0, SmallOnBlocked = 0;
+        for (const FMapObject& Object : Plan.Objects)
+        {
+            const uint8 Expected = IsBlockingKind(Object.Kind) ? Cell_Blocked : IsSlowingKind(Object.Kind) ? Cell_Slow : 0;
+            if (!Expected)
+            {
+                SmallOnBlocked += (Plan.FlagsAt(Object.Position) & Cell_Blocked) ? 1 : 0;
+                continue;
+            }
+            for (const FMapFootprint& Print : MapFootprints(Object))
+            {
+                const int32 Cells = ForEachCellIn(Plan, Print, [&Missing, Expected](uint8 Cell) { Missing += (Cell & Expected) ? 0 : 1; });
+                // Even a thin fence must show up in the grid, or paths would run through it.
+                if (Expected == Cell_Blocked && Cells == 0 && !(Plan.FlagsAt(Print.Centre) & Cell_Blocked)) { ++Invisible; }
+            }
+        }
+        TestEqual(FString::Printf(TEXT("seed %d: unflagged cells under objects"), Seed), Missing, 0);
+        TestEqual(FString::Printf(TEXT("seed %d: blockers missing from the grid"), Seed), Invisible, 0);
+        TestEqual(FString::Printf(TEXT("seed %d: small objects on blocked cells"), Seed), SmallOnBlocked, 0);
+    }
+    return true;
+}
+
+MAP_TEST(FMapCoverTest, "EverySeedHasCover")
+bool FMapCoverTest::RunTest(const FString&)
+{
+    const FMapRules Rules;
+    TArray<TArray<FMapObject>> First;
+    for (int32 Seed = 0; Seed < SeedCount; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, Rules);
+        TestTrue(FString::Printf(TEXT("seed %d: %d blockers"), Seed, CountBlockers(Plan)), CountBlockers(Plan) >= 40);
+        if (Seed < 10) { First.Add(Plan.Objects); }
+    }
+    for (int32 A = 0; A < First.Num(); ++A)
+    {
+        for (int32 B = A + 1; B < First.Num(); ++B)
+        {
+            TestFalse(FString::Printf(TEXT("seeds %d and %d have the same objects"), A, B), First[A] == First[B]);
+        }
+    }
+    return true;
+}
+
+MAP_TEST(FMapRepairTest, "RepairKeepsDeterminism")
+bool FMapRepairTest::RunTest(const FString&)
+{
+    FMapRules Rules;
+    Rules.MinGapCm = 0;
+    Rules.MaxBigObjects = 3000;
+    const double Start = FPlatformTime::Seconds();
+    const FMapPlan A = PlanMap(3, Rules);
+    AddInfo(FString::Printf(TEXT("attempt %d, %d blockers left, %.1f s"), A.Attempt, CountBlockers(A), FPlatformTime::Seconds() - Start));
+    const FMapPlan B = PlanMap(3, Rules);
+    TestTrue(TEXT("connected"), IsFullyConnected(A));
+    TestEqual(TEXT("retries ran out, so repair ran"), A.Attempt, 20);
+    TestTrue(TEXT("same objects"), A.Objects == B.Objects);
+    TestTrue(TEXT("same flags"), A.Flags == B.Flags);
+    TestTrue(TEXT("same heights"), A.Heights == B.Heights);
+
+    // A grid with a walled-off corner is reported as not connected.
+    FMapPlan Sealed = PlanMap(0, FMapRules());
+    const int32 Side = Sealed.FlagSide();
+    for (int32 i = 0; i <= 3; ++i)
+    {
+        Sealed.Flags[3 * Side + i] |= Cell_Blocked;
+        Sealed.Flags[i * Side + 3] |= Cell_Blocked;
+    }
+    Sealed.Flags[0] &= ~Cell_Blocked;
+    TestFalse(TEXT("sealed corner found"), IsFullyConnected(Sealed));
     return true;
 }
 

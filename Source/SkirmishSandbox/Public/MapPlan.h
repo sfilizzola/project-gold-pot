@@ -24,7 +24,21 @@ struct FMapObject
     EMapObjectKind Kind;
     FVector2D Position;
     float YawDegrees;
+    // Full extents before turning: X and Y along the object's own axes, Z up.
     FVector Size;
+
+    bool operator==(const FMapObject& Other) const
+    {
+        return Kind == Other.Kind && Position == Other.Position && YawDegrees == Other.YawDegrees && Size == Other.Size;
+    }
+};
+
+// The ground an object stands on: a rectangle turned YawDegrees about its centre.
+struct FMapFootprint
+{
+    FVector2D Centre;
+    FVector2D HalfExtent;
+    float YawDegrees;
 };
 
 struct SKIRMISHSANDBOX_API FMapPlan
@@ -53,6 +67,16 @@ struct SKIRMISHSANDBOX_API FMapPlan
     uint8 FlagsAt(FVector2D P) const;
     FVector2D CellCentre(int32 X, int32 Y) const;
 };
+
+// A ruin arch gives its two pillars, with the opening between them; every other object gives one rectangle.
+SKIRMISHSANDBOX_API TArray<FMapFootprint> MapFootprints(const FMapObject& Object);
+// Blockers stop movement, shots and sight; slow patches only slow; every other kind is decoration.
+SKIRMISHSANDBOX_API bool IsBlockingKind(EMapObjectKind Kind);
+SKIRMISHSANDBOX_API bool IsSlowingKind(EMapObjectKind Kind);
+// The shortest distance between two footprints, 0 when they touch or overlap.
+SKIRMISHSANDBOX_API float FootprintGapCm(const FMapFootprint& A, const FMapFootprint& B);
+// True if every cell without Cell_Blocked can be walked to from the middle of zone 0 in steps along X or Y.
+SKIRMISHSANDBOX_API bool IsFullyConnected(const FMapPlan& Plan);
 
 // The same seed, rules and build give the same plan. Invalid rules are replaced by the defaults.
 SKIRMISHSANDBOX_API FMapPlan PlanMap(int32 Seed, const FMapRules& Rules);
