@@ -34,4 +34,6 @@ Update the relevant wiki page and docs/current-state.md when implementation or v
 
 ## HUD art
 
+Before creating a screen, menu, text field or popup, follow [the UI style guide](docs/menu-style.md) and compare with its interactive reference.
+
 Before making or adding HUD art, read [docs/hud-assets.md](docs/hud-assets.md): what is needed, how it should look and where the files go.

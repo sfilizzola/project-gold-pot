@@ -8,6 +8,8 @@ The target is a sunlit, low-poly fantasy skirmish seen over the controlled chara
 
 [Ruined gate map handoff](maps/gate/README.md) translates this view into a proposed environment for the sandbox.
 
+Use the [UI style guide](menu-style.md) for menus, forms and popups.
+
 ## What to carry into the game
 
 - **Camera** — Frame the controlled character low on the left. Keep the center clear for aiming and issuing orders, with enough ground visible to judge spacing between groups.

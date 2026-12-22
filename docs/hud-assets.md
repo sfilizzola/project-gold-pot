@@ -2,6 +2,8 @@
 
 As of 2026-12-22 the order icons, both frames, both emblems and the Alegreya SC Bold font are imported and in use. Editable SVGs live in `SourceArt/UI/Vector/`; the font and its SIL Open Font License are in `SourceArt/UI/Fonts/`. **Still needed: the four portraits**, which are the original white-background crops.
 
+For menus and popups see the [UI style guide](menu-style.md). Alegreya Regular is available as a variable source for the browser example. Only the SC Bold face is imported into Unreal.
+
 ## Style for every asset
 
 Follow [art direction](art-direction.md) and match the [skirmish concept](images/skirmish-concept.png): sunlit low-poly fantasy with flat faceted planes, chunky shapes and no photographic texture. HUD chrome is near-black (about `#1D1A17`) with narrow bronze borders (about `#92733F`) and cream lettering (about `#F3E9CE`). Dwarves use blue enamel and gold trim, with orange beards. All art must be original or licensed for use in a game. PNG, sRGB, straight alpha, with no baked-in text or key letters.

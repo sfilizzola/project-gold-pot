@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skirmish · Menu reference</title>
+<link rel="stylesheet" href="menu.css">
+<main class="panel">
+  <header><img src="../SourceArt/UI/T_Emblem_Dwarves.png" alt="Dwarves"><img src="../SourceArt/UI/T_Emblem_Orcs.png" alt="Orcs"></header>
+  <h1>Skirmish</h1>
+  <div class="rule"></div>
+  <button class="primary" data-open="team" autofocus>Build team</button>
+  <button data-open="settings">Settings</button>
+  <button data-open="quit">Quit game</button>
+</main>
+<footer>Menu preview · <a href="menu-style.md">Style guide</a></footer>
+<dialog class="panel" id="team" aria-labelledby="team-title">
+  <h2 id="team-title">Build team</h2>
+  <div class="rule"></div>
+  <form>
+    <label for="name">Team name</label>
+    <input id="name" autofocus placeholder="Enter a name" aria-describedby="hint" autocomplete="off">
+    <p id="hint" aria-live="polite">Choose a name for your squad.</p>
+    <div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Continue</button></div>
+  </form>
+</dialog>
+<dialog class="panel" id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <div class="rule"></div>
+  <label class="row"><input type="checkbox" autofocus>Reduce motion</label>
+  <label class="row"><input type="checkbox" disabled>Invert camera</label>
+  <p>Camera controls are unavailable in this preview.</p>
+  <button data-close>Back</button>
+</dialog>
+<dialog class="panel" id="quit" aria-labelledby="quit-title">
+  <h2 id="quit-title">Quit game?</h2>
+  <p>Return to the desktop?</p>
+  <div class="actions"><button data-close autofocus>Cancel</button><button class="danger" data-close>Quit game</button></div>
+</dialog>
+<script>
+const field = document.querySelector('#name')
+const hint = document.querySelector('#hint')
+const help = hint.textContent
+for (const button of document.querySelectorAll('[data-open]')) {
+  button.onclick = () => document.getElementById(button.dataset.open).showModal()
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+  button.onclick = () => button.closest('dialog').close()
+}
+field.oninput = () => {
+  field.removeAttribute('aria-invalid')
+  hint.textContent = help
+}
+field.form.onsubmit = event => {
+  event.preventDefault()
+  if (!field.value.trim()) {
+    field.setAttribute('aria-invalid', 'true')
+    hint.textContent = 'Enter a team name to continue.'
+    field.focus()
+    return
+  }
+  field.closest('dialog').close()
+}
+const motion = document.querySelector('[type=checkbox]')
+motion.onchange = () => document.body.classList.toggle('still', motion.checked)
+document.onkeydown = event => {
+  if (!['ArrowDown','ArrowUp'].includes(event.key) || event.target === field) return
+  const root = document.querySelector('dialog[open]') || document.querySelector('main')
+  const items = [...root.querySelectorAll('button, input:enabled')]
+  const delta = event.key === 'ArrowDown' ? 1 : -1
+  event.preventDefault()
+  items[(items.indexOf(document.activeElement) + delta + items.length) % items.length].focus()
+}
+</script>
+</html>

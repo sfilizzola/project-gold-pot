@@ -15,6 +15,7 @@ Start here when joining the project. This wiki is the shared source of project c
 9. [HUD assets](hud-assets.md) — art the match HUD still needs, with a description of each and where to add it.
 10. [Controls and camera](controls-and-camera.md) — agreed player view, inputs, orders and visibility rules.
 11. [Controls and camera implementation plan](controls-and-camera-plan.md) — phased agent handoff, checks and progress.
+12. [Fantasy battle UI](menu-style.md) — menu typography, controls, popup layouts and interactive reference.
 
 ## Keeping the wiki current
 

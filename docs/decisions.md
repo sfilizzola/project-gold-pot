@@ -1,5 +1,9 @@
 # Project decisions
 
+## Menu and dialog style
+
+Extend the match HUD's iron and bronze frame and Alegreya SC Bold to future screens. Use mixed-case Alegreya Regular for longer messages and editable values so player-entered capitalization stays clear. Keep the [shared UI reference](menu-style.md) independent of the game name and startup flow.
+
 ## Player view and group commands
 
 Adopt [Controls and camera](controls-and-camera.md) as the target design. Keep the player with one formation in elevated third person. A temporary, group-bound tactical view supports precise orders while play continues. Team sight governs competitive enemy visibility so raising the camera cannot scout past cover.
