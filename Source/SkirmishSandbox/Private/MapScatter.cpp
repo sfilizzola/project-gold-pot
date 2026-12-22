@@ -56,6 +56,14 @@ namespace
         {
             BucketSide = FMath::Max(1, FMath::CeilToInt32(Plan.SizeCm / BucketCm));
             Buckets.SetNum(BucketSide * BucketSide);
+
+            for (int32 i = 0; i + 1 < Plan.Route.Num(); ++i)
+            {
+                const FVector2D Delta = Plan.Route[i + 1] - Plan.Route[i];
+                // A segment is a footprint without depth.
+                RouteLine.Add({ (Plan.Route[i] + Plan.Route[i + 1]) * 0.5, FVector2D(0.5 * Delta.Size(), 0),
+                    static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X))) });
+            }
         }
 
         void Run()
@@ -130,6 +138,23 @@ namespace
             return true;
         }
 
+        // The cell flags only sample cell centres, so the zones and the route corridor are also measured exactly.
+        bool OffReserved(const FMapFootprint& Print) const
+        {
+            for (const FBox2D& Zone : Plan.StartZones)
+            {
+                if (FootprintGapCm(Print, { Zone.GetCenter(), Zone.GetExtent(), 0.f }) <= 0.f) { return false; }
+            }
+            const double Clear = 0.5 * Rules.RouteWidthCm;
+            const double Reach = Clear + Print.HalfExtent.Size();
+            for (const FMapFootprint& Segment : RouteLine)
+            {
+                if (FVector2D::Distance(Print.Centre, Segment.Centre) > Reach + Segment.HalfExtent.X) { continue; }
+                if (FootprintGapCm(Print, Segment) < Clear) { return false; }
+            }
+            return true;
+        }
+
         bool CellsFree(const FMapFootprint& Print, uint8 Taken, bool bBlocking) const
         {
             bool bFree = true;
@@ -147,7 +172,9 @@ namespace
             const TArray<FMapFootprint> Prints = MapFootprints(Object);
             for (const FMapFootprint& Print : Prints)
             {
-                if (!FitsEdges(Print) || !CellsFree(Print, Cell_Start | Cell_Route | Cell_Road | Cell_Water, true)) { return false; }
+                if (!FitsEdges(Print) || !OffReserved(Print) || !CellsFree(Print, Cell_Start | Cell_Route | Cell_Road | Cell_Water, true)) { return false; }
+                // Without a minimum gap anything may stand anywhere, and comparing would only cost time.
+                if (Rules.MinGapCm <= 0.f) { continue; }
                 bool bClear = true;
                 const FVector2D Reach = BoundsOf(Print) + FVector2D(Rules.MinGapCm, Rules.MinGapCm);
                 ForEachBucket(Print.Centre, Reach, [this, &Print, Partner, &bClear](TArray<int32>& Bucket)
@@ -305,7 +332,7 @@ namespace
                 const FMapFootprint Print = MapFootprints(Patch)[0];
                 const FVector2D Bounds = BoundsOf(Print);
                 if (FMath::Abs(Position.X) + Bounds.X > Half || FMath::Abs(Position.Y) + Bounds.Y > Half) { continue; }
-                if (!CellsFree(Print, Cell_Start | Cell_Route | Cell_Road | Cell_Water | Cell_Slow | Cell_Blocked, false)) { continue; }
+                if (!OffReserved(Print) || !CellsFree(Print, Cell_Start | Cell_Route | Cell_Road | Cell_Water | Cell_Slow | Cell_Blocked, false)) { continue; }
                 Plan.Objects.Add(Patch);
                 ForEachCell(Plan, Print, [this](int32 Index) { Plan.Flags[Index] |= Cell_Slow; });
                 ++Built;
@@ -349,6 +376,7 @@ namespace
         int32 BucketSide = 1;
         TArray<TArray<int32>> Buckets;
         TArray<FPlaced> Placed;
+        TArray<FMapFootprint> RouteLine;
         TArray<FVector2D> Torches;
     };
 }

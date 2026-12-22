@@ -3,9 +3,13 @@
 namespace
 {
     // Upper bounds keep a mistyped value from asking for gigabytes of cells or endless placement loops.
+    constexpr float MaxSizeCm = 100000.f;
     constexpr float MaxCellsPerSide = 1000.f;
     constexpr int32 MaxPondLimit = 64;
-    constexpr int32 MaxObjectLimit = 100000;
+    // Blockers and slow patches are checked against each other and the route, on every retry.
+    constexpr int32 MaxPlacedLimit = 5000;
+    // Decoration costs the same for each piece.
+    constexpr int32 MaxSmallLimit = 100000;
 
     bool DividesMap(float Size, float Cell)
     {
@@ -28,7 +32,7 @@ bool FMapRules::Validate(FString* OutError) const
     {
         if (!FMath::IsFinite(Value)) { return Fail(TEXT("every value must be a finite number")); }
     }
-    if (!(SizeCm > 0.f)) { return Fail(TEXT("SizeCm must be above 0")); }
+    if (!(SizeCm > 0.f && SizeCm <= MaxSizeCm)) { return Fail(TEXT("SizeCm must be above 0 and at most 100000")); }
     if (!DividesMap(SizeCm, HeightCellCm)) { return Fail(TEXT("HeightCellCm must divide SizeCm into 1 to 1000 cells")); }
     if (!DividesMap(SizeCm, FlagCellCm)) { return Fail(TEXT("FlagCellCm must divide SizeCm into 1 to 1000 cells")); }
     if (MaxHillCm < 0.f) { return Fail(TEXT("MaxHillCm must not be negative")); }
@@ -50,10 +54,11 @@ bool FMapRules::Validate(FString* OutError) const
     }
     if (RiverChance < 0.f || RiverChance > 1.f || RoadChance < 0.f || RoadChance > 1.f) { return Fail(TEXT("chances must be between 0 and 1")); }
     if (MaxPonds < 0 || MaxPonds > MaxPondLimit) { return Fail(TEXT("MaxPonds must be between 0 and 64")); }
-    for (const int32 Count : { MaxBigObjects, MaxRuinClusters, MaxSlowPatches, MaxSmallObjects })
+    for (const int32 Count : { MaxBigObjects, MaxRuinClusters, MaxSlowPatches })
     {
-        if (Count < 0 || Count > MaxObjectLimit) { return Fail(TEXT("object counts must be between 0 and 100000")); }
+        if (Count < 0 || Count > MaxPlacedLimit) { return Fail(TEXT("MaxBigObjects, MaxRuinClusters and MaxSlowPatches must be between 0 and 5000")); }
     }
+    if (MaxSmallObjects < 0 || MaxSmallObjects > MaxSmallLimit) { return Fail(TEXT("MaxSmallObjects must be between 0 and 100000")); }
     return true;
 }
 

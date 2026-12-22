@@ -53,6 +53,29 @@ namespace
         return Count;
     }
 
+    FMapFootprint SegmentPrint(const FVector2D& A, const FVector2D& B)
+    {
+        const FVector2D Delta = B - A;
+        return { (A + B) * 0.5, FVector2D(0.5 * Delta.Size(), 0), static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X))) };
+    }
+
+    // Distance from the footprint to the route line itself.
+    double RouteGap(const FMapPlan& Plan, const FMapFootprint& Print)
+    {
+        double Gap = TNumericLimits<double>::Max();
+        for (int32 i = 0; i + 1 < Plan.Route.Num(); ++i)
+        {
+            Gap = FMath::Min<double>(Gap, FootprintGapCm(Print, SegmentPrint(Plan.Route[i], Plan.Route[i + 1])));
+        }
+        return Gap;
+    }
+
+    // Distance from the footprint to the start zone rectangle, 0 if they overlap.
+    double ZoneGap(const FBox2D& Zone, const FMapFootprint& Print)
+    {
+        return FootprintGapCm(Print, FMapFootprint{ Zone.GetCenter(), Zone.GetExtent(), 0.f });
+    }
+
     // Distance from the footprint to the nearest map edge.
     double EdgeGap(const FMapPlan& Plan, const FMapFootprint& Print)
     {
@@ -248,7 +271,8 @@ bool FMapBadRulesTest::RunTest(const FString&)
         FMapRules Rules;
         Break(Rules);
         FString Error;
-        TestFalse(FString::Printf(TEXT("%s is invalid"), What), Rules.Validate(&Error));
+        // Planning with bad rules that wrongly pass could exhaust memory, so stop here.
+        if (!TestFalse(FString::Printf(TEXT("%s is invalid"), What), Rules.Validate(&Error))) { return; }
         TestFalse(FString::Printf(TEXT("%s is explained"), What), Error.IsEmpty());
         const FMapPlan Plan = PlanMap(5, Rules);
         TestTrue(FString::Printf(TEXT("%s falls back to the default plan"), What),
@@ -257,6 +281,10 @@ bool FMapBadRulesTest::RunTest(const FString&)
     Rejected(TEXT("zero flag cell"), [](FMapRules& R) { R.FlagCellCm = 0; });
     Rejected(TEXT("negative big object count"), [](FMapRules& R) { R.MaxBigObjects = -1; });
     Rejected(TEXT("route wider than the map"), [](FMapRules& R) { R.RouteWidthCm = 30000; });
+    Rejected(TEXT("huge map"), [](FMapRules& R) { R.SizeCm = 1.e8f; R.HeightCellCm = 1.e5f; R.FlagCellCm = 1.e5f; });
+    Rejected(TEXT("too many big objects"), [](FMapRules& R) { R.MaxBigObjects = 100000; });
+    Rejected(TEXT("too many slow patches"), [](FMapRules& R) { R.MaxSlowPatches = 100000; });
+    Rejected(TEXT("too many ruin clusters"), [](FMapRules& R) { R.MaxRuinClusters = 100000; });
     return true;
 }
 
@@ -299,13 +327,16 @@ bool FMapReservationsTest::RunTest(const FString&)
     for (int32 Seed = 0; Seed < SeedCount; ++Seed)
     {
         const FMapPlan Plan = PlanMap(Seed, Rules);
-        int32 Reserved = 0, Wet = 0, Outside = 0;
+        int32 Reserved = 0, Wet = 0, Outside = 0, InZone = 0;
+        double NearestRoute = TNumericLimits<double>::Max();
         for (const FMapObject& Object : Plan.Objects)
         {
             if (!IsBlockingKind(Object.Kind) && !IsSlowingKind(Object.Kind)) { continue; }
             for (const FMapFootprint& Print : MapFootprints(Object))
             {
                 if (EdgeGap(Plan, Print) < -0.01) { ++Outside; }
+                NearestRoute = FMath::Min(NearestRoute, RouteGap(Plan, Print));
+                for (const FBox2D& Zone : Plan.StartZones) { InZone += ZoneGap(Zone, Print) <= 0.0 ? 1 : 0; }
                 ForEachCellIn(Plan, Print, [&Reserved, &Wet](uint8 Cell)
                 {
                     Reserved += (Cell & (Cell_Start | Cell_Route)) ? 1 : 0;
@@ -316,6 +347,8 @@ bool FMapReservationsTest::RunTest(const FString&)
         TestEqual(FString::Printf(TEXT("seed %d: covered start or route cells"), Seed), Reserved, 0);
         TestEqual(FString::Printf(TEXT("seed %d: covered water cells"), Seed), Wet, 0);
         TestEqual(FString::Printf(TEXT("seed %d: footprints past the map edge"), Seed), Outside, 0);
+        TestEqual(FString::Printf(TEXT("seed %d: footprints over a start zone"), Seed), InZone, 0);
+        TestTrue(FString::Printf(TEXT("seed %d: nearest footprint %.1f cm from the route"), Seed, NearestRoute), NearestRoute >= 399.99);
     }
     return true;
 }
@@ -330,6 +363,9 @@ bool FMapGapsTest::RunTest(const FString&)
     TestTrue(TEXT("overlapping"), FootprintGapCm(Box, FMapFootprint{ FVector2D(30, 30), FVector2D(50, 50), 20.f }) <= 0.f);
     TestEqual(TEXT("turned"), FootprintGapCm(Box, FMapFootprint{ FVector2D(200, 0), FVector2D(50, 50), 45.f }),
         static_cast<float>(150.0 - 50.0 * UE_DOUBLE_SQRT_2), 0.01f);
+
+    TestEqual(TEXT("from a line"), FootprintGapCm(Box, SegmentPrint(FVector2D(-300, 250), FVector2D(300, 250))), 200.f, 0.01f);
+    TestTrue(TEXT("crossed by a line"), FootprintGapCm(Box, SegmentPrint(FVector2D(-300, 0), FVector2D(300, 20))) <= 0.f);
 
     const FMapObject Arch{ EMapObjectKind::RuinArch, FVector2D::ZeroVector, 30.f, FVector(720, 150, 500) };
     const TArray<FMapFootprint> Pillars = MapFootprints(Arch);
