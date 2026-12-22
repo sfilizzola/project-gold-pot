@@ -12,6 +12,7 @@ Start here when joining the project. This wiki is the shared source of project c
 6. [Decisions](decisions.md) — choices made so far and their rationale.
 7. [Art direction](art-direction.md) — original concept and visual guidance for units, environments, camera and HUD.
 8. [Ruined gate map handoff](maps/gate/README.md) — environment study, measured plan, placement data and modeling briefs.
+9. [HUD assets](hud-assets.md) — art the match HUD still needs, with a description of each and where to add it.
 
 ## Keeping the wiki current
 

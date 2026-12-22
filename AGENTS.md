@@ -31,3 +31,7 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 ## Handoff
 
 Update the relevant wiki page and docs/current-state.md when implementation or verification status changes. Record consequential decisions in docs/decisions.md. Keep tool-specific instructions short and point them here.
+
+## HUD art
+
+Before making or adding HUD art, read [docs/hud-assets.md](docs/hud-assets.md): what is needed, how it should look and where the files go.

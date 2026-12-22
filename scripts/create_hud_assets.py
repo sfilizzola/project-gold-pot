@@ -8,12 +8,21 @@ import os
 import unreal
 
 SOURCE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "SourceArt", "UI")
+# What each name prefix is, and where it goes (docs/hud-assets.md).
+FOLDERS = {
+    "T_Order_": "/Game/UI/Icons",
+    "T_Portrait_": "/Game/UI/Portraits",
+    "T_Frame_": "/Game/UI/Frames",
+    "T_Emblem_": "/Game/UI/Emblems",
+}
 
 for name in sorted(os.listdir(SOURCE)):
     stem, ext = os.path.splitext(name)
     if ext.lower() != ".png":
         continue
-    folder = "/Game/UI/Icons" if stem.startswith("T_Order_") else "/Game/UI/Portraits"
+    folder = next((target for prefix, target in FOLDERS.items() if stem.startswith(prefix)), None)
+    if not folder:
+        raise RuntimeError(f"unknown kind of art: {name} (see docs/hud-assets.md)")
     path = f"{folder}/{stem}"
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         print(f"kept {stem}")
