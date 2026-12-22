@@ -61,7 +61,7 @@ Builder input remains independent. Returning to the builder clears pending gestu
 
 ## Placement
 
-Show a live preview while aiming a ground order. Anchor the destination on press, use drag direction for facing and commit on release. A click keeps the default facing. Show each member's intended position, separate adjacent groups, draw a facing arrow and indicate the planned route. Use surviving membership and actual body sizes.
+Show a live preview while aiming a ground order. Anchor the destination on press, use drag direction for facing and commit on release. A click without a drag faces each group along its direction of travel. Several recipients stand in a line abreast across the facing direction, centred on the destination and keeping their current left-to-right order so paths do not cross. A line too wide for the space wraps into a second row behind, before any adjustment below. Show each member's intended position, separate adjacent groups, draw a facing arrow and indicate the planned route. Use surviving membership and actual body sizes.
 
 | Feedback | Meaning |
 | --- | --- |
