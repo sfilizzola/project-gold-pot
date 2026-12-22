@@ -1,12 +1,10 @@
 #include "GeneratedMap.h"
 #include "MapMeshComponent.h"
 #include "MapShapes.h"
+#include "SandboxSky.h"
 #include "Components/BoxComponent.h"
-#include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
-#include "Components/SkyAtmosphereComponent.h"
-#include "Components/SkyLightComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -50,24 +48,7 @@ AGeneratedMap::AGeneratedMap()
     }
 
     // The same light as ASandboxArena.
-    UDirectionalLightComponent* Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
-    Sun->SetupAttachment(Root);
-    Sun->SetRelativeLocation(FVector(0, 0, 1200));
-    Sun->SetRelativeRotation(FRotator(-55, -35, 0));
-    Sun->SetMobility(EComponentMobility::Movable);
-    Sun->SetIntensity(5.f);
-    Sun->SetAtmosphereSunLight(true);
-
-    // Sky source for the real-time-captured SkyLight below.
-    USkyAtmosphereComponent* Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
-    Atmosphere->SetupAttachment(Root);
-
-    USkyLightComponent* Sky = CreateDefaultSubobject<USkyLightComponent>(TEXT("Sky"));
-    Sky->SetupAttachment(Root);
-    Sky->SetRelativeLocation(FVector(0, 0, 1300));
-    Sky->SetMobility(EComponentMobility::Movable);
-    Sky->SetRealTimeCapture(true);
-    Sky->SetIntensity(1.f);
+    CreateSandboxSky(this, Root);
 }
 
 void AGeneratedMap::Generate(int32 Seed)
@@ -122,6 +103,7 @@ void AGeneratedMap::ApplyMesh(UProceduralMeshComponent* Component, const FMapMes
         Component->CreateMeshSection(i, Section.Vertices, Section.Triangles, Section.Normals,
             TArray<FVector2D>(), TArray<FColor>(), TArray<FProcMeshTangent>(), false);
         Component->SetMaterial(i, Materials[i]);
+        Component->SetMeshSectionVisible(i, i != static_cast<int32>(EMapColour::Unseen));
     }
 
     // Collision is cooked once, with every section in, instead of once for each.

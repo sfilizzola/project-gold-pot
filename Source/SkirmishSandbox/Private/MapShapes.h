@@ -4,7 +4,9 @@
 
 // The built-in low-poly looks: turns a plan into flat-shaded triangles, grouped by colour. No components here.
 
-enum class EMapColour : uint8 { Meadow, DryGrass, Dirt, Needles, Tips, Timber, Stone, Shadow, Pool, Count };
+enum class EMapColour : uint8 { Meadow, DryGrass, Dirt, Needles, Tips, Timber, Stone, Shadow, Pool,
+    // Collides but is never drawn.
+    Unseen, Count };
 
 // The sRGB colour of the gate kit (docs/maps/gate/kit.md).
 FColor MapColourValue(EMapColour Colour);

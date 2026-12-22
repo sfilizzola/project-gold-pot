@@ -6,6 +6,7 @@
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxEnemy.h"
+#include "SandboxArena.h"
 #include "SandboxProjectile.h"
 #include "SkirmishTeamSettings.h"
 #include "GameFramework/ProjectileMovementComponent.h"
@@ -44,6 +45,16 @@ bool FSandboxSpawnTest::RunTest(const FString&)
         const FVector Location = Dummy->GetActorLocation();
         TestTrue(FString::Printf(TEXT("slot %d inside arena"), Dummy->GetSlot()),
             FMath::Abs(Location.X) < HalfArenaCm && FMath::Abs(Location.Y) < HalfArenaCm);
+    }
+
+    // The arena's light keeps its component names, which the actor placed in the level is saved under.
+    const TActorIterator<ASandboxArena> Arena(Sandbox.World);
+    if (!TestTrue(TEXT("an arena exists"), static_cast<bool>(Arena))) { return false; }
+    TArray<UActorComponent*> Components;
+    Arena->GetComponents(Components);
+    for (const TCHAR* Name : { TEXT("Sun"), TEXT("Atmosphere"), TEXT("Sky") })
+    {
+        TestTrue(Name, Components.ContainsByPredicate([Name](const UActorComponent* Component) { return Component->GetName() == Name; }));
     }
     return true;
 }

@@ -130,7 +130,8 @@ namespace
         Decor.Triangle(EMapColour::Shadow, Ceiling[0], Ceiling[2], Ceiling[3], -FVector::UpVector);
     }
 
-    // Square posts with two rails that follow the ground between them.
+    // Square posts with two rails that follow the ground between them. Sight and shots must not pass under or between
+    // the rails, so an unseen panel fills the fence from the ground to its height.
     void AddFence(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, double Height)
     {
         const double PostX = 14.0, PostY = FMath::Min(Print.HalfExtent.Y, 16.0);
@@ -141,6 +142,14 @@ namespace
             const FMapFootprint Post{ ToWorld(Print, -Run + 2.0 * Run * i / Spans, 0), FVector2D(PostX, PostY), Print.YawDegrees };
             const FVector2D Ground = MapShapes::GroundRange(Plan, Post);
             Prism(Mesh, EMapColour::Timber, EMapColour::Timber, Rectangle(Post, Ground.X - SinkCm), Rectangle(Post, Ground.Y + Height));
+        }
+        const int32 Panels = FMath::Max(1, FMath::CeilToInt32(2.0 * Print.HalfExtent.X / SegmentCm));
+        const double PanelHalf = Print.HalfExtent.X / Panels;
+        for (int32 i = 0; i < Panels; ++i)
+        {
+            const FMapFootprint Panel{ ToWorld(Print, -Print.HalfExtent.X + (2 * i + 1) * PanelHalf, 0), FVector2D(PanelHalf, 4.0), Print.YawDegrees };
+            const FVector2D Ground = MapShapes::GroundRange(Plan, Panel);
+            Prism(Mesh, EMapColour::Unseen, EMapColour::Unseen, Rectangle(Panel, Ground.X - SinkCm), Rectangle(Panel, Ground.Y + Height));
         }
         const int32 Pieces = Spans * 2;
         const double Half = Run / Pieces;

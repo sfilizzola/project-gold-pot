@@ -6,6 +6,7 @@
 #include "GeneratedMap.h"
 #include "SandboxArena.h"
 #include "SandboxEnemy.h"
+#include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "ProceduralMeshComponent.h"
@@ -89,6 +90,56 @@ namespace
         return Map->GetWorld()->SweepSingleByChannel(Hit, FVector(From.X, From.Y, Z), FVector(To.X, To.Y, Z), FQuat::Identity, ECC_Pawn, Unit, Params);
     }
 
+    bool ClearOfOthers(const FMapPlan& Plan, const FVector2D& From, const FVector2D& To, const FMapObject& Object)
+    {
+        for (int32 i = 0; i <= 8; ++i)
+        {
+            if (NearBlocker(Plan, FMath::Lerp(From, To, i / 8.0), 50.0, &Object)) { return false; }
+        }
+        return true;
+    }
+
+    // What a unit (a sweep just clear of the ground) and sight (a line LowCm above it) meet going From To.
+    struct FCrossing
+    {
+        const AGeneratedMap* Map;
+        const UProceduralMeshComponent* Solid;
+
+        FCollisionQueryParams IgnoreGround() const
+        {
+            FCollisionQueryParams Params;
+            Params.AddIgnoredComponent(Named<UProceduralMeshComponent>(Map, TEXT("Ground")));
+            // Crossings of the objects along the map edge start outside it.
+            TArray<UBoxComponent*> EdgeWalls;
+            Map->GetComponents<UBoxComponent>(EdgeWalls);
+            for (UBoxComponent* Wall : EdgeWalls) { Params.AddIgnoredComponent(Wall); }
+            return Params;
+        }
+
+        double Highest(const FVector2D& From, const FVector2D& To) const
+        {
+            float Ground = -1.e6f;
+            for (int32 i = 0; i <= 20; ++i) { Ground = FMath::Max(Ground, Map->GetPlan().HeightAt(FMath::Lerp(From, To, i / 20.0))); }
+            return Ground;
+        }
+
+        bool Unit(const FVector2D& From, const FVector2D& To) const
+        {
+            const double Z = Highest(From, To) + 98.0;
+            FHitResult Hit;
+            return Map->GetWorld()->SweepSingleByChannel(Hit, FVector(From.X, From.Y, Z), FVector(To.X, To.Y, Z), FQuat::Identity, ECC_Pawn,
+                FCollisionShape::MakeCapsule(42.f, 96.f), IgnoreGround()) && Hit.GetComponent() == Solid;
+        }
+
+        bool Sight(const FVector2D& From, const FVector2D& To, double LowCm) const
+        {
+            const double Z = Highest(From, To) + LowCm;
+            FHitResult Hit;
+            return Map->GetWorld()->LineTraceSingleByChannel(Hit, FVector(From.X, From.Y, Z), FVector(To.X, To.Y, Z), ECC_Visibility,
+                IgnoreGround()) && Hit.GetComponent() == Solid;
+        }
+    };
+
     int32 VertexCount(const UProceduralMeshComponent* Mesh)
     {
         int32 Count = 0;
@@ -167,6 +218,66 @@ bool FMapBlockersTest::RunTest(const FString&)
     }
     TestTrue(TEXT("solid has vertices"), VertexCount(Solid) > 0);
     TestEqual(TEXT("solid vertices outside every footprint"), Outside, 0);
+
+    // Every kind of blocker stops a unit and sight, across each of its footprints; an arch leaves its opening free.
+    const EMapObjectKind Kinds[] = { EMapObjectKind::Boulder, EMapObjectKind::Pine, EMapObjectKind::RuinWall,
+        EMapObjectKind::RuinArch, EMapObjectKind::Fence };
+    const TCHAR* KindNames[] = { TEXT("boulder"), TEXT("pine"), TEXT("ruin wall"), TEXT("arch pillar"), TEXT("fence") };
+    int32 Tried[5] = {}, UnitMissed[5] = {}, SightMissed[5] = {};
+    int32 Gaps = 0, UnderRails = 0, BetweenRails = 0, Openings = 0, Obstructed = 0;
+    for (int32 Seed = 5; Seed < 25; ++Seed)
+    {
+        Map->Generate(Seed);
+        const FCrossing Cross{ Map, Solid };
+        for (const FMapObject& Object : Map->GetPlan().Objects)
+        {
+            const int32 Kind = static_cast<int32>(MakeArrayView(Kinds).Find(Object.Kind));
+            if (Kind == INDEX_NONE) { continue; }
+            for (const FMapFootprint& Print : MapFootprints(Object))
+            {
+                const FVector2D Half = FVector2D(0, Print.HalfExtent.Y + 60.0).GetRotated(Print.YawDegrees);
+                // Just off the middle, so the line does not run exactly along the seam between two wall pieces.
+                const FVector2D Centre = Print.Centre + FVector2D(7.0, 0).GetRotated(Print.YawDegrees);
+                const FVector2D From = Centre - Half, To = Centre + Half;
+                if (!ClearOfOthers(Map->GetPlan(), From, To, Object)) { continue; }
+                ++Tried[Kind];
+                UnitMissed[Kind] += Cross.Unit(From, To) ? 0 : 1;
+                SightMissed[Kind] += Cross.Sight(From, To, 20.0) ? 0 : 1;
+            }
+            if (Object.Kind == EMapObjectKind::Fence)
+            {
+                // Half way between each pair of posts, under the lower rail and between the two.
+                const double Run = 0.5 * Object.Size.X - 14.0;
+                const int32 Spans = FMath::Max(1, FMath::CeilToInt32(Run / 100.0));
+                for (int32 Span = 0; Span < Spans; ++Span)
+                {
+                    const FVector2D Middle = Object.Position + FVector2D(-Run + (2 * Span + 1) * Run / Spans + 7.0, 0).GetRotated(Object.YawDegrees);
+                    const FVector2D Half = FVector2D(0, 0.5 * Object.Size.Y + 60.0).GetRotated(Object.YawDegrees);
+                    if (!ClearOfOthers(Map->GetPlan(), Middle - Half, Middle + Half, Object)) { continue; }
+                    ++Gaps;
+                    UnderRails += Cross.Sight(Middle - Half, Middle + Half, 20.0) ? 0 : 1;
+                    BetweenRails += Cross.Sight(Middle - Half, Middle + Half, 0.65 * Object.Size.Z) ? 0 : 1;
+                }
+            }
+            if (Object.Kind == EMapObjectKind::RuinArch)
+            {
+                const FVector2D Half = FVector2D(0, 0.5 * Object.Size.Y + 60.0).GetRotated(Object.YawDegrees);
+                if (!ClearOfOthers(Map->GetPlan(), Object.Position - Half, Object.Position + Half, Object)) { continue; }
+                ++Openings;
+                Obstructed += Cross.Unit(Object.Position - Half, Object.Position + Half) ? 1 : 0;
+            }
+        }
+    }
+    for (int32 Kind = 0; Kind < 5; ++Kind)
+    {
+        TestTrue(FString::Printf(TEXT("%s was checked"), KindNames[Kind]), Tried[Kind] >= 5);
+        TestEqual(FString::Printf(TEXT("%ss a unit walks through, of %d"), KindNames[Kind], Tried[Kind]), UnitMissed[Kind], 0);
+        TestEqual(FString::Printf(TEXT("%ss sight passes through, of %d"), KindNames[Kind], Tried[Kind]), SightMissed[Kind], 0);
+    }
+    TestTrue(TEXT("fence gaps and arch openings were checked"), Gaps >= 5 && Openings >= 5);
+    TestEqual(FString::Printf(TEXT("sight under the lower rail, of %d gaps"), Gaps), UnderRails, 0);
+    TestEqual(FString::Printf(TEXT("sight between the rails, of %d gaps"), Gaps), BetweenRails, 0);
+    TestEqual(FString::Printf(TEXT("arch openings a unit cannot pass, of %d"), Openings), Obstructed, 0);
 
     // Walls on slopes neither hang in the air nor sink: every metre blocks just above the ground and stands full height.
     FCollisionQueryParams Params;
