@@ -42,7 +42,7 @@ Widgets bound with `BindWidget` must keep their names, or the blueprint will not
 
 The classes in UI/SandboxMenuWidgets.h hold behaviour; the generated `WBP_MainMenu`, `WBP_NewGame`, `WBP_MenuButton` and `WBP_Popup` hold the look. Shared type sizes, colours and the game's title are in UI/SandboxMenuStyle.h. Its sizes are the style guide's reference px x 1.5, because Unreal's DPI curve scales by 2/3 at 720p.
 
-The controller shows one screen per step and holds only that step's input; match input is ignored outside a match. A screen takes focus back if it loses it, and Esc or controller B calls `MenuBack`. If a screen's asset is missing, the game logs `SANDBOX_MENU missing <asset>` and opens the team builder instead. `-SandboxMenu=Main|NewGame|Settings|Quit` opens a screen directly (non-shipping). Tests: Private/Tests/MenuTests.cpp.
+The controller shows one screen per step and holds only that step's input; match input is ignored outside a match. A screen takes focus back if it loses it, and Esc or controller B calls `MenuBack`. If a screen's asset, or one nested in it, is missing, the game logs `SANDBOX_MENU missing <asset>` and opens the team builder instead. `-SandboxMenu=Main|NewGame|Settings|Quit` opens a screen directly (non-shipping). Tests: Private/Tests/MenuTests.cpp.
 
 ### Map generator
 

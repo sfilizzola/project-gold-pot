@@ -48,8 +48,9 @@ void ASandboxController::ShowScreen()
     if (!Asset || !GetLocalPlayer()) { return; }
     UClass* Class = LoadClass<USandboxScreenWidget>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
     if (Class) { MenuScreen = CreateWidget<USandboxScreenWidget>(this, Class); }
-    if (!MenuScreen)
+    if (!MenuScreen || !MenuScreen->IsComplete())
     {
+        MenuScreen = nullptr;
         // Without its screen a menu step would leave the player with nothing to press.
         UE_LOG(LogTemp, Warning, TEXT("SANDBOX_MENU missing %s: run scripts/ue py scripts/create_hud_assets.py"), Asset);
         EnterTeamBuilder();

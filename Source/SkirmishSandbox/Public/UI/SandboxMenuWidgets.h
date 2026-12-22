@@ -29,6 +29,8 @@ public:
     // A picture instead of the label.
     void SetIcon(UTexture2D* Texture);
     void Focus();
+    // Every bound widget is there.
+    bool IsComplete() const;
 
     FSimpleDelegate OnPressed;
 
@@ -59,6 +61,7 @@ public:
     void Open(const FText& HeadingText, const FText& MessageText, const FText& Cancel, const FText& Confirm);
     void Close();
     bool IsOpen() const { return GetVisibility() != ESlateVisibility::Collapsed; }
+    bool IsComplete() const;
 
     FSimpleDelegate OnConfirm;
     FSimpleDelegate OnClosed;
@@ -77,6 +80,8 @@ class SKIRMISHSANDBOX_API USandboxScreenWidget : public UUserWidget
 
 public:
     virtual void HandleBack() {}
+    // False when part of the screen failed to load, which makes it unusable.
+    virtual bool IsComplete() const { return true; }
 
 protected:
     virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override;
@@ -93,6 +98,7 @@ class SKIRMISHSANDBOX_API USandboxMainMenuWidget : public USandboxScreenWidget
 public:
     virtual bool Initialize() override;
     virtual void HandleBack() override;
+    virtual bool IsComplete() const override;
     void OpenSettings();
     void AskToQuit();
 
@@ -120,6 +126,7 @@ class SKIRMISHSANDBOX_API USandboxNewGameWidget : public USandboxScreenWidget
 public:
     virtual bool Initialize() override;
     virtual void HandleBack() override;
+    virtual bool IsComplete() const override;
     // The controller it acts on; also redraws the screen from it.
     void SetController(ASandboxController* InController);
     void Refresh();

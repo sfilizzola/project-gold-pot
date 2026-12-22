@@ -20,6 +20,29 @@ namespace
     }
 
     FText Words(const TCHAR* Text) { return FText::FromString(Text); }
+
+    bool Whole(const USandboxButtonWidget* Button) { return Button && Button->IsComplete(); }
+}
+
+bool USandboxButtonWidget::IsComplete() const
+{
+    return Button && Label && FocusRing && Mark && Icon;
+}
+
+bool USandboxPopupWidget::IsComplete() const
+{
+    return Heading && Message && Whole(CancelButton) && Whole(ConfirmButton);
+}
+
+bool USandboxMainMenuWidget::IsComplete() const
+{
+    return TitleText && Whole(NewGameButton) && Whole(SettingsButton) && Whole(ExitButton) && Popup && Popup->IsComplete();
+}
+
+bool USandboxNewGameWidget::IsComplete() const
+{
+    return HeadingText && ArmyText && SeedText && ReasonText && Minimap && Whole(DwarfButton) && Whole(OrcButton)
+        && Whole(ElfButton) && Whole(RegenerateButton) && Whole(BackButton) && Whole(ContinueButton);
 }
 
 bool USandboxButtonWidget::Initialize()
@@ -143,7 +166,7 @@ FReply USandboxScreenWidget::NativeOnKeyDown(const FGeometry& Geometry, const FK
 bool USandboxMainMenuWidget::Initialize()
 {
     const bool bFirst = Super::Initialize();
-    if (bFirst && NewGameButton && SettingsButton && ExitButton && Popup && TitleText)
+    if (bFirst && IsComplete())
     {
         TitleText->SetText(Words(SandboxMenuStyle::GameTitle));
         NewGameButton->Setup(Words(TEXT("New game")), ESandboxButtonKind::Primary);
@@ -201,7 +224,7 @@ USandboxButtonWidget* USandboxMainMenuWidget::DefaultFocus() const
 bool USandboxNewGameWidget::Initialize()
 {
     const bool bFirst = Super::Initialize();
-    if (!bFirst || !ContinueButton) { return bFirst; }
+    if (!bFirst || !IsComplete()) { return bFirst; }
     HeadingText->SetText(Words(TEXT("New game")));
     ArmyText->SetText(Words(TEXT("Army")));
     DwarfButton->Setup(Words(TEXT("Dwarves")), ESandboxButtonKind::Normal);

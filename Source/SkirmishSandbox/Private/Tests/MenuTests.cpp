@@ -269,6 +269,34 @@ MENU_TEST(FMenuMainScreenTest, "MainMenuAssets")
     return true;
 }
 
+// A nested asset that fails to load leaves its slot in the screen empty.
+MENU_TEST(FMenuIncompleteTest, "IncompleteScreen")
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    USandboxMainMenuWidget* Main = MakeMenuWidget<USandboxMainMenuWidget>(Sandbox.World, TEXT("WBP_MainMenu"));
+    USandboxNewGameWidget* NewGame = MakeMenuWidget<USandboxNewGameWidget>(Sandbox.World, TEXT("WBP_NewGame"));
+    if (!TestNotNull(TEXT("main menu"), Main) || !TestNotNull(TEXT("new game"), NewGame)) { return false; }
+    TestTrue(TEXT("main menu complete"), Main->IsComplete());
+    TestTrue(TEXT("new game complete"), NewGame->IsComplete());
+
+    const auto Without = [this](const USandboxScreenWidget* Screen, auto& Slot, const TCHAR* What)
+    {
+        const auto Kept = Slot;
+        Slot = nullptr;
+        TestFalse(What, Screen->IsComplete());
+        Slot = Kept;
+    };
+    Without(Main, Main->Popup, TEXT("no popup"));
+    Without(Main, Main->NewGameButton, TEXT("no menu button"));
+    Without(Main, Main->Popup->CancelButton, TEXT("no popup button"));
+    Without(Main, Main->ExitButton->Button, TEXT("button without its insides"));
+    Without(NewGame, NewGame->Minimap, TEXT("no minimap"));
+    Without(NewGame, NewGame->ElfButton, TEXT("no army button"));
+    Without(NewGame, NewGame->ContinueButton, TEXT("no continue"));
+    return true;
+}
+
 MENU_TEST(FMenuMapOnlyTest, "MapOnlyMinimap")
 {
     FSandboxTestWorld Sandbox(true);
