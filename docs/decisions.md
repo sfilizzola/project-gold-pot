@@ -6,6 +6,8 @@ Adopt [Controls and camera](controls-and-camera.md) as the target design. Keep t
 
 Separate direct control from command recipients. Preserve keyboard shortcuts, add contextual orders and preview whole formations with facing before committing. Plan for controller selection and adjustable camera motion. Aim for hybrid combat with player-directed movement and stance-based engagement. Controlled-group firing needs its own combat rules.
 
+On 2026-12-22 the owner limited the implementation plan to phases 1–5 (camera, tactical view, recipients and orders, placement, gamepad and accessibility). Competitive visibility moved to the [match prototype milestone](roadmap.md), because no second team or match rules exist to test it against.
+
 These decisions guide [future implementation](controls-and-camera-plan.md). Earlier entries remain a record of prototype behavior. Camera numbers and proposed bindings are provisional until playtested.
 
 ## Gameplay before theme

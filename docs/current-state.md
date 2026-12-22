@@ -10,7 +10,7 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 ## Controls and camera planning
 
-The [design](controls-and-camera.md) and [six-phase implementation plan](controls-and-camera-plan.md) are ready for handoff. Start with action camera framing and switching. This documentation change leaves the [existing controls](game-design.md#controls-implemented) and verification results unchanged. No new gameplay or playtest results are claimed.
+The [design](controls-and-camera.md) and [five-phase implementation plan](controls-and-camera-plan.md) are ready for handoff. Start with action camera framing and switching. This documentation change leaves the [existing controls](game-design.md#controls-implemented) and verification results unchanged. No new gameplay or playtest results are claimed.
 
 ## UMG match HUD (2026-12-22, implemented)
 

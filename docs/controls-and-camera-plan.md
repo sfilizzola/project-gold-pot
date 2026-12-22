@@ -6,6 +6,8 @@
 
 > Implement the first unfinished phase in docs/controls-and-camera-plan.md using docs/controls-and-camera.md as the design reference. Follow AGENTS.md. Preserve existing behavior outside that phase. Verify, document results and commit into dev. Report remaining manual checks and the next phase.
 
+This plan covers phases 1–5. Competitive visibility belongs to the [match prototype milestone](roadmap.md).
+
 Work in phase order. Each phase should leave a playable build. If asked to build the entire plan, repeat the verification and handoff steps after each phase. Record partial progress when a check is unavailable. Leave unchecked work visible.
 
 Read the [wiki](index.md), [current state](current-state.md), [design](controls-and-camera.md), [game rules](game-design.md), [architecture](architecture.md), [workflow](development-workflow.md), [roadmap](roadmap.md) and [decisions](decisions.md) before editing. Inspect the working tree. Read [HUD assets](hud-assets.md) before adding HUD art. Use Unreal Editor for binary assets.
@@ -35,7 +37,7 @@ Runtime paths below are relative to Source/SkirmishSandbox/Private. Inspect corr
 - [ ] Distinguish control and recipients in UI/ and SandboxHUD.cpp. Show intended action, empty selection and invalid targets. Verify cards in Tests/HudTests.cpp.
 - [ ] Share command resolution across crosshair and cursor rays. Inspect `OrderMoveToAim`, which currently ignores squad actors. Resolve friendly, visible enemy and ground hits separately. Retain G as the ground shortcut.
 - [ ] Extend `UpdateFollow` for named leaders alongside F's dynamic leader. Reject cycles. Give AI Attack an explicit priority target using existing SandboxDummy.cpp combat logic. Revalidate targets before dispatch and on loss. Keep autonomous Attack available.
-- [ ] Until phase 6, restrict priority targeting to confirmed friendly sight and document remaining sandbox visibility gaps. Avoid disclosing hidden targets through cursor feedback.
+- [ ] Until competitive visibility exists, restrict priority targeting to confirmed friendly sight and document remaining sandbox visibility gaps. Avoid disclosing hidden targets through cursor feedback.
 
 **Pass when** driving 1 while ordering 2 and 3 never moves 1 or 4, cancel leaves previous orders intact, stance fallback still works and selecting a new controlled slot clears recipients. Test empty, mixed, dead and self targets, lost leaders, target loss and blocked shots.
 
@@ -55,14 +57,6 @@ Runtime paths below are relative to Source/SkirmishSandbox/Private. Inspect corr
 - [ ] Verify keyboard, mouse and controller handoff. Test cancel precedence and builder return. Document any remaining builder limitations separately.
 
 **Pass when** a player can select two recipients, order a move, change facing, cancel and switch groups using a controller in a match. Verify remapped prompts after restart. Record physical controller checks separately from simulated input.
-
-## 6. Competitive visibility and final playtest
-
-- [ ] Separate shared team spotting from individual firing sight. Use living friendly observers and existing terrain occlusion queries. Keep camera position out of spotting decisions.
-- [ ] Apply visibility consistently to enemy rendering, bars, minimap, target selection and placement feedback. Avoid hidden-unit information in route previews. Revise earlier HUD expectations that assumed all enemy dots were visible.
-- [ ] Exercise both sides with local fixtures. Defer server enforcement to multiplayer architecture. Record remaining competitive limitations.
-
-**Pass when** raising or rotating the camera reveals no enemy behind a ridge, a friendly scout can reveal it, a blocked shooter still cannot fire and losing the last observer removes live information. Repeat for a ruin and a fence. Compare both perspectives with identical camera limits.
 
 ## Verification and handoff after each phase
 

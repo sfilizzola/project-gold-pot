@@ -4,9 +4,13 @@
 2. **Tactical orders** — choose a first order and define how unselected units respond.
 3. **Squad setup** — points budget, three sizes and the team model are implemented in C++ with tests (see [game design](game-design.md#team-creation)), a builder screen and sized spawning. Still to do: a second team and match rules, combat use of Attack/Defense/HP.
 4. **Battlefield** — a random 200 x 200 m map each match, with paths, slow ground and line of sight, is implemented. Still to do: a person judging look, feel and fairness, and a packaged build.
-5. **Match prototype** — decide objectives and multiplayer architecture, then validate two players in an arena.
+5. **Match prototype** — decide objectives and multiplayer architecture, then validate two players in an arena. Includes competitive visibility:
+   - Separate shared team spotting from individual firing sight. Use living friendly observers and existing terrain occlusion queries. Keep camera position out of spotting decisions.
+   - Apply visibility consistently to enemy rendering, bars, minimap, target selection and placement feedback. Avoid hidden-unit information in route previews. Revise earlier HUD expectations that assumed all enemy dots were visible.
+   - Exercise both sides with local fixtures. Defer server enforcement to multiplayer architecture. Record remaining competitive limitations.
+   - **Pass when** raising or rotating the camera reveals no enemy behind a ridge, a friendly scout can reveal it, a blocked shooter still cannot fire and losing the last observer removes live information. Repeat for a ruin and a fence. Compare both perspectives with identical camera limits.
 6. **Presentation** — replace placeholders with authored assets following the [visual concept](art-direction.md).
 
 Each milestone can be revised after playtesting.
 
-The [controls and camera plan](controls-and-camera-plan.md) connects movement, orders and competitive visibility across these milestones. Begin with camera framing and switching. Its checklist tracks delivery separately from the [agreed design](controls-and-camera.md).
+The [controls and camera plan](controls-and-camera-plan.md) connects movement and orders across these milestones. Begin with camera framing and switching. Its checklist tracks delivery separately from the [agreed design](controls-and-camera.md).
