@@ -2,7 +2,7 @@
 
 ## Current prototype
 
-Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive meshes and creates its arena at runtime. The dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, playing generated walk and idle animation sequences (single-node, no AnimBP). The pack itself has no animation assets; scripts/create_stickman_anims.py builds them. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
+Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshComponent plugin). The battlefield is built at runtime: a generated map by default, the flat arena behind `-SandboxFlatArena`. The dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, playing generated walk, idle and combat animation sequences (single-node, no AnimBP). The pack itself has no animation assets; scripts/create_stickman_anims.py builds them. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
 
 | Class | Responsibility |
 | --- | --- |
@@ -11,7 +11,31 @@ Unreal Engine 5.9, one runtime C++ module. The project uses engine primitive mes
 | FMapPathfinder | Paths round the planned blockers: pure data, no actors. |
 | ASandboxController | Handles input, camera rotation and possession of the selected dummy. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
-| ASandboxHUD | Displays the active slot and input hints. |
+| ASandboxHUD | Displays the active slot, input hints and the map seed. |
+| ASandboxEnemy | A static red block with HP: the placeholder opponent. |
+| ASandboxProjectile | A ranged shot flying in a straight line. |
+| ASandboxArena | The flat 40 m arena. |
+
+### Map generator
+
+| Type | Responsibility |
+| --- | --- |
+| FMapRules, UMapGenSettings | Every number the planner works from, in Project Settings > Game > Map Generator Rules, with optional model overrides per object kind. Invalid rules are replaced by the defaults. |
+| FMapPlan, PlanMap | The map as plain data: heights, 1 m cell flags, objects, route, start zones. Same seed, rules and build give the same plan. No actors, no world. |
+| MapLayers (private) | The planner's layers: terrain (MapTerrain.cpp), then objects (MapScatter.cpp). |
+| MapShapes (private) | Turns a plan into flat-shaded triangles. |
+| UMapMeshComponent (private) | A procedural mesh whose cached collision is told apart by its triangles. |
+| AGeneratedMap | Builds ground, water, objects, edge walls and light; times planning and building (`SANDBOX_MAP` log line). |
+| FMapPathfinder | A* over the plan's cells. |
+| CreateSandboxSky (private) | The light rig shared by the arena and the generated map. |
+
+Layers, in order: start zones and the route between them, hills and an optional road, ponds and an optional river, big objects (boulders, pines, ruin walls and arches, fences), slow patches (brush, rubble), decoration without collision. `PlanMap` checks that every open cell can be reached; a plan that fails is planned again from a seed derived from the first, and after 20 retries blockers are removed until it passes.
+
+A fence is drawn as posts and rails with an unseen panel up to its 120 cm height, so sight and shots cannot pass under or between the rails; higher sight lines pass over it. A ruin arch blocks with its two pillars only: the lintel has no collision.
+
+UE 5.9 editor builds gave large procedural meshes each other's cached collision. Use `UMapMeshComponent`, not `UProceduralMeshComponent`, for generated geometry with collision.
+
+Tests: Private/Tests/MapPlanTests.cpp (the plan alone, including 500 seeds) and MapPlayTests.cpp (`Map.*` in a test world).
 
 ### Team creation (independent of the sandbox)
 
@@ -32,7 +56,7 @@ The sandbox uses them like this:
 - Group control: each `ASandboxDummy` has a group id (the selection index; a dummy without one is a group of its own, which keeps the four-dummy sandbox working). `ASandboxController` derives groups from the squad (`GetGroupCount`, `GetGroupMembers`, `GetGroupAnchor`, `SelectGroup`). The player possesses a group's anchor (its first living member); `UpdateFollow` makes every other member follow the anchor at its formation offset. Stances, Follow and move orders go to the anchors of the commanded groups other than the active one, and members follow them. `SelectSlot` on any member selects its group.
 - `ASandboxController` holds the player's `FSkirmishTeam` and a builder phase (`EnterTeamBuilder`, `BuilderAdd`, `BuilderRemove`, `BuilderStart`, `ReturnToTeamBuilder`). While the builder is open there is no squad, no pawn and a visible mouse cursor.
 - `ASandboxHUD` draws the builder screen and hit-tests clicks on the buttons it drew that frame (`HandleBuilderClick`).
-- `ASandboxGameMode::RestartPlayer` opens the builder, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives the original four independent Medium dummies). `SpawnTeam` clears every dummy, expands the team with `BuildRoster`, generates a new map (see below) and spawns each character in the first start zone (on the flat arena: `FormationSpot` positions) and calls `ASandboxDummy::ApplySize`. Each selection becomes a group spawned in its formation.
+- `ASandboxGameMode::RestartPlayer` opens the builder, or spawns at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives the original four independent Medium dummies). `SpawnTeam` clears every dummy, expands the team with `BuildRoster`, generates a new map (the last match's enemies and projectiles are removed) and spawns each character in the first start zone, rows of groups packed from the front (on the flat arena: `FormationSpot` positions), then calls `ASandboxDummy::ApplySize`. Each selection becomes a group spawned in its formation.
 - `ASandboxDummy::ApplySize` sets actor scale (S 0.5, M 1, L 1.5), `MaxWalkSpeed` (the stat in cm/s), crouch speed, jump speed and camera arm length, and stores the stats and HP.
 
 Rules are validated in `FSkirmishTeam`; nothing in play re-implements them. Tests: Private/Tests/SkirmishTeamTests.cpp (pure rules) and SandboxPlayTests.cpp (`Team.*` in a test world).
@@ -47,11 +71,11 @@ Slow ground: `AGeneratedMap::SpeedFactorAt` gives the `SlowSpeedFactor` rule in 
 
 Non-shipping debug support lives in SandboxDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags handled by ASandboxGameMode. Automation tests are under Source/SkirmishSandbox/Private/Tests. See [development workflow](development-workflow.md#agent-verification-tools).
 
-Input mappings live in Config/DefaultInput.ini. The engine entry map is a minimal starting world. The runtime arena exists only during play. The preview level contains separate editor actors and is not yet integrated with runtime spawning.
+Input mappings live in Config/DefaultInput.ini. The engine entry map is a minimal starting world. The generated map exists only during play; it removes the arena placed in SandboxArena.umap. The preview level contains separate editor actors and is not yet integrated with runtime spawning.
 
 ## Boundaries
 
-This milestone runs locally. Network replication, opponent logic, squad orders, points and match rules are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.
+This milestone runs locally. Squad orders, the points budget, attacks on placeholder blocks and the generated map exist. Network replication, opponent logic and match rules are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.
 
 Use C++ for reusable gameplay behavior. Introduce Blueprints when designer tuning or authored presentation becomes useful. Keep theme-specific assets separate from gameplay logic.
 

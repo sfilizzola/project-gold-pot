@@ -1,6 +1,6 @@
 # Current state
 
-Last reviewed 2026-12-17. Verification below was observed with `scripts/ue` on this date.
+Last reviewed 2026-12-22. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
 ## Goal
 
@@ -8,42 +8,102 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
-## Map generator (2026-12-22, in progress)
+## Map generator (2026-12-22, implemented)
 
-The plan step (`PlanMap`) and the build step (`AGeneratedMap`: ground, water, objects, edge walls, light; `MeshOverrides` in Project Settings > Game > Map Generator Rules) are in source. Matches are played on them (see below); the flat arena stays behind `-SandboxFlatArena` and in most tests.
+Every Start builds a new 200 x 200 m map (hills, water, road, boulders, pines, ruins, fences, brush, rubble) and places the team at the -X end and the enemy blocks at the +X end. Units path round obstacles, water and slow patches halve speed, and Attack units need line of sight. The seed is shown top right; `-SandboxSeed=N` fixes it; `-SandboxFlatArena` gives the old arena. See [architecture](architecture.md) and [decisions](decisions.md#random-map-generator-2026-12-22).
 
-`scripts/ue build` BUILD PASS and `scripts/ue test` TESTS PASS: 43 passed. In headless tests planning took 1-2 ms and building 10-36 ms (no rendering). The agent saw top and ground-level screenshots of seeds 5 and 12, taken with a temporary uncommitted game-mode hook. A person has not judged the look or walked a generated map.
+### Checks on 2026-12-22 (MacBook Pro M4 Pro, UE 5.9, Development editor build run with `-game`)
 
-UE 5.9 editor builds gave large procedural meshes each other's cached collision. `UMapMeshComponent` avoids this by naming its mesh after its collision triangles. Use it, not `UProceduralMeshComponent`, for generated geometry with collision.
+| Check | Result |
+| --- | --- |
+| `scripts/ue build` | BUILD PASS, 0 errors, 0 warnings (target was already up to date) |
+| `scripts/ue test` | TESTS PASS: 71 passed |
+| `scripts/ue run` | RUN PASS: 8 dummies, random seed 1725360925, planMs 1.7, buildMs 42.0, 1647 objects |
+| `bash scripts/tests/selftest.sh` | 1 FAILED: `shot: ready log + valid png passes`. check_shot.py asks check_run.py for 8 dummies and the fixture run_ok.log has 4. All other checks ok. Not fixed. |
 
-Play on the map (2026-12-22): every Start generates a new map (seed shown top right; `-SandboxSeed=N` fixes it), removes the placed arena and the last match's enemies and projectiles, places the team in the -X start zone and the enemy blocks in a line in the +X zone. `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 47 passed, `scripts/ue run` RUN PASS. planMs about 2, buildMs 11-40 (editor build, development Mac). The agent saw top-down screenshots of seeds 1-3, an overview and follow-camera shot, the flat arena and the builder. Open: the team builder has no ground behind it before the first Start; the follow camera looks almost straight down (on the flat arena too); units walked in straight lines at that stage. `bash scripts/tests/selftest.sh` has one failure that this work did not touch: check_shot.py expects 8 dummies while its fixture has 4. A person has not played a generated map.
+**No match was started by hand.** Pressing Start needs a person, so every measured match started itself through `-SandboxTeam=`. The normal flow with no flags (team builder, then Start) has not been played or timed.
 
-Pathfinding (2026-12-22): move orders, follow spots and attack approach go round blockers (see architecture.md). `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 61 passed. Measured in the headless test on seed 5 (editor build, development Mac): one cross-map `Find` 1.4 ms with the grids still to build, 0.15 ms after; one unit's `SteerPoint` about 2.9 microseconds with a cached path; a group crossed the map in 38 simulated seconds. Not observed: the game window, a person ordering units, or the frame rate with 50 units moving.
+Map ready, target 5 s: met.
 
-Slow terrain (2026-12-22): water and slow patches halve walk and crouch speed, the controlled unit too, and a group goes at its slowest member's current speed. `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 62 passed. The test world now ticks every dummy and calls `UpdateFollow` each frame, as the game does. Not observed: a person walking through water or brush, or how it feels.
+- Planning 1.6-1.7 ms, building 11.6-12.6 ms in the measuring runs (seeds 1 and 2).
+- From the start of map generation to the end of the first engine frame: 0.57-0.66 s. This was a match started during engine start-up, taken from log timestamps and the CSV profiler. When the frame reached the screen was not observed.
+- Engine start-up before that took 9-11 s in this editor build.
 
-Line of sight (2026-12-22): Attack units shoot or hit only what they can see; a blocked leader moves until it can, blocked members hold fire in formation. `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS: 71 passed. Measured in the headless test (editor build, development Mac): about 2.5 microseconds for one `CanSee`; a group behind a ruin wall damaged the enemy after 1.4 simulated seconds. Not observed: the game window, a person watching a fight, or the frame rate with 50 units attacking.
+Frame rate, target 60 fps: met on average and at the 99th percentile; single frames were slower (table). Measured with the CSV profiler, leaving out the first 3 s. `r.VSync=0` and `t.MaxFPS=0`, but frame times sit at 8.33 ms, so the display's 120 Hz appears to limit the figure. Scalability Epic (3), screen percentage 100, TSR.
+
+"Standing" is about 30 s with nobody moving. "Attacking" is about 92 s with every group but the controlled one on `-SandboxAttack`. C1,S7 is the largest team (29 characters); C1,L7 has the most large units (8 characters); the default is S1,M1,L1 (8).
+
+| Case | Window | Seed | Average ms | Worst ms |
+| --- | --- | ---: | ---: | ---: |
+| Default, standing | 1280x720 | 1 / 2 | 8.34 / 8.33 | 28.6 / 11.7 |
+| C1,S7, standing | 1280x720 | 1 / 2 | 8.33 / 8.33 | 11.4 / 10.4 |
+| C1,L7, standing | 1280x720 | 1 / 2 | 8.33 / 8.33 | 10.4 / 9.7 |
+| Default, attacking | 1280x720 | 1 / 2 | 8.33 / 8.34 | 21.3 / 28.0 |
+| C1,S7, attacking | 1280x720 | 1 / 2 | 8.33 / 8.33 | 20.1 / 23.8 |
+| C1,L7, attacking | 1280x720 | 1 / 2 | 8.34 / 8.33 | 27.0 / 18.9 |
+| C1,S7, standing, whole map from above | 1280x720 | 1 | 8.33 | 10.2 |
+| C1,S7, attacking, whole map from above | 1280x720 | 1 | 8.33 | 20.1 |
+| C1,S7, standing | full screen, 1352x849 | 1 | 8.55 | 17.1 |
+| C1,S7, attacking | full screen, 1352x849 | 1 | 8.46 | 19.9 |
+| Default, standing | full screen, 1352x849 | 2 | 8.55 | 17.7 |
+
+- Average thread times: game 1.1-1.9 ms, GPU 5.8-6.9 ms, RHI 1.2-1.7 ms. The render thread tracks the frame time.
+- Frames over 16.7 ms: at most 4 per run at 1280x720; 18-60 per run full screen (99th percentile 16.5-16.6 ms).
+- In the attack runs the follow camera stayed at the start end, so most of the fighting was off screen. The view from above covers that case only at a distance. The state dump at 80 s showed the C1,S7 and C1,L7 teams had destroyed all 10 blocks.
+- Not measured: a packaged build, a larger window than 1352x849 (Retina pixels or 4K), another computer, a player moving the camera through the fight, the largest allowed map rules.
+
+### What no person has judged
+
+- The look of the maps, units and objects.
+- The feel: moving, hills, slow ground, group behaviour, how a fight reads.
+- Fairness: maps are not mirrored or balance-scored.
+- Playing a match by hand, including the builder's Start button.
+- A packaged (cooked) build. It has not been made or tried.
+
+The agent saw screenshots during development. That is not a judgement of look or feel.
+
+### Known limits
+
+Seen or found in review, and left as they are.
+
+- The follow camera looks almost straight down (on the flat arena too).
+- There is nothing beyond the map edge, only a black void, and no ground behind the team builder before the first Start.
+- Enemy HP labels overlap.
+- Shots and sight pass through a ruin arch's lintel.
+- Units do not path over fences, but a jumping Medium or Large unit can probably clear a fence or a low boulder (from the jump settings; not tried).
+- A group member whose formation spot is under another group's unit may push against that unit.
+- A unit ordered onto a blocked spot may end up on the far side of a wall.
+- On slow ground a unit may briefly step back when its path is renewed.
+- A large melee leader that is jammed may stand for up to 10 s although a way exists. It does not try a farther hidden enemy that it could reach.
+- Switching control during an attack approach may leave stale approach state.
+- Teams from edited rules that are very large can spill out of the start zone or the map edge, without a warning.
+- Some edited map rules are accepted although they make planning slow (a very wide route on a fine grid). Planning time with the largest allowed rules is not measured.
+- A blocking model override without collision is not warned about.
+- In editor builds each new map adds to the derived-data cache.
+- The state dump before the first Start shows an empty map (seed 0).
+- One early headless test run hung for 600 s at frame 0. It did not recur and the cause is unknown.
 
 ## Implemented in source
 
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.
 - The runtime game mode's flat arena (`-SandboxFlatArena`) is a 40 × 40 meter enclosed arena (enlarged from 20 × 20 for longer walks; the placed SandboxArena actor in the map picks the size up from the class) and spawns four dummies.
+- On the generated map the placed arena and dummies are removed when play starts.
 - The controller supports WASD movement, mouse look, direct selection with 1–4 and cycling with Tab. F toggles follow mode: the other three dummies walk after the active one and hold spots behind it (the HUD shows F: follow ON/OFF); switching the active dummy re-targets them.
 - Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed. The same script generates A_Stickman_Melee (right arm winds up overhead and chops, 0.6 s), A_Stickman_Shoot (both arms point forward with a recoil kick, 0.5 s) and A_Stickman_Defend (forearms folded up in a guard, looping). The dummy picks the sequence in `UpdateAnimation`: an attack in progress (played once when the hit lands or the shot leaves), then walk, then the guard for an AI dummy in the Defend stance, then idle. The state dump reports each dummy's `anim`; `-SandboxDefend` puts the AI groups in Defend like `-SandboxAttack` does for Attack.
 - Space jumps and hold Left Ctrl crouches (capsule shrinks, mesh squashes; Defend dummies crouch on their own).
-- Dummies the player is not controlling take a stance: Z idle, X defend, C attack, F follow. Shift + 1-8 selects which groups the orders reach (default none; a plain group switch clears it). G sends that group to the point under the crosshair; a move order beats the stance until arrival. Attack has no enemy to act on yet. See docs/decisions.md.
+- Dummies the player is not controlling take a stance: Z idle, X defend, C attack, F follow. Shift + 1-8 selects which groups the orders reach (default none; a plain group switch clears it). G sends that group to the point under the crosshair; a move order beats the stance until arrival. Attack targets the enemy blocks (see below). See docs/decisions.md.
 - The HUD shows a squad strip (slot colour, stance, YOU), stance tags over AI dummies, move-order flags and lines, a crosshair and key hints.
-- The default and editor startup map is Content/Maps/SandboxArena.umap. It holds a placed SandboxArena actor (floor, walls, sun, sky light) and four SandboxDummy actors with Slot 0–3, all visible in the editor viewport. Play uses the placed actors; if a level has none, the game mode spawns them as before.
+- The default and editor startup map is Content/Maps/SandboxArena.umap. It holds a placed SandboxArena actor (floor, walls, sun, sky light) and four SandboxDummy actors with Slot 0–3, all visible in the editor viewport. With `-SandboxFlatArena` play uses the placed arena; a match replaces the placed dummies with the team.
 - An older editor preview level exists at Content/Maps/SandboxPreview.umap.
 - scripts/create_sandbox_preview.py can create the preview through Unreal's Python plugin when the level does not already exist. It does not overwrite an existing level.
 
 - Team creation rules (C++), revised 2026-12-15: 1,200 points, 8 command slots, exactly one Commander plus Small Groups (4 characters), Medium Groups (3) and Large Units (1), 150 points each. `FSkirmishTeam` adds, removes, counts (points, characters, slots), validates for editing and checks competitive readiness; `BuildRoster` expands selections into characters. Presets, costs, slots and character counts are editable in Project Settings > Game > Skirmish Team Rules (Config/DefaultGame.ini); invalid values are reported. See game-design.md and architecture.md.
 - Group control: the player controls a whole group (keys 1-8, Tab). The group's anchor is possessed and the other members hold a square (Small Group) or triangle (Medium Group) around it; orders go to other groups as a whole; formation re-forms to the surviving member count. See decisions.md.
-- Not implemented: collision-aware formation movement, Commander customization, combat (so no member can actually die in play), abilities, a full team UI, a second team and victory conditions.
+- Not implemented: units avoiding each other, Commander customization, enemies that fight back (so no member can die in play), abilities, a full team UI, a second team and victory conditions.
 
 - Team builder and sized spawning: play opens on a team builder screen (points bar, command slots, one row per selection type with stats, +/- buttons, Start). Start expands the selections into characters and spawns them; Small is half height, Large 50% taller, walk speed and HP come from the stats. B returns to the builder. Up to 29 characters; keys 1-9 and Tab select. Launch flags: `-SandboxTeam=C1,S3,M2,L2` (S/M/L groups and units, C Commander) skips the builder, `-SandboxOverview` views the squad from a fixed camera.
 
-- Combat (2026-12-17): the game mode places 10 stopped red enemy blocks (100 HP, destroyed at 0) along the +X wall. A non-controlled unit whose stance is Attack targets the closest block: ranged units (Small, Medium, Commander by default) walk into range (10 m) and fire projectiles; melee units (Large by default) walk up to it and hit when adjacent. Group members shoot from their formation spot while the anchor steers. Damage, range, attack interval, melee reach, projectile speed, enemy count and enemy HP are in Project Settings > Skirmish Team Rules (`bRangedEnabled`, `bMeleeEnabled`, `RangedRangeCm` 1000, `RangedDamage`, `MeleeDamage`, `AttackIntervalSeconds`, `MeleeReachCm`; `EnemyCount`, `EnemyHitPoints`, `ProjectileSpeedCmPerSecond`). Defaults are guesses: damage S5 / M10 / L25 / Commander 10, 1 attack per second. Enemies do not fight back. The HUD shows each block's HP.
+- Combat (2026-12-17): the game mode places 10 stopped red enemy blocks (100 HP, destroyed at 0) in the far start zone of the map, or along the +X wall of the flat arena. A non-controlled unit whose stance is Attack targets the closest block: ranged units (Small, Medium, Commander by default) walk into range (10 m) and fire projectiles; melee units (Large by default) walk up to it and hit when adjacent. Group members shoot from their formation spot while the anchor steers. Damage, range, attack interval, melee reach, projectile speed, enemy count and enemy HP are in Project Settings > Skirmish Team Rules (`bRangedEnabled`, `bMeleeEnabled`, `RangedRangeCm` 1000, `RangedDamage`, `MeleeDamage`, `AttackIntervalSeconds`, `MeleeReachCm`; `EnemyCount`, `EnemyHitPoints`, `ProjectileSpeedCmPerSecond`). Defaults are guesses: damage S5 / M10 / L25 / Commander 10, 1 attack per second. Enemies do not fight back. The HUD shows each block's HP.
 
 ## Verification
 
@@ -61,9 +121,11 @@ Added 2026-12-15 in worktree team-creation: `scripts/ue build` BUILD PASS (0 err
 
 Added 2026-12-15 in worktree jump-crouch-orders: `scripts/ue build` BUILD PASS and `scripts/ue test` TESTS PASS: 7 passed (new: Move.JumpAndCrouch, Stance.GroupOrdersAndPosture, Orders.MoveToPoint). A `scripts/ue shot` shows the new squad strip and hint lines. Not observed: a person pressing Space, Ctrl, Z/X/C, Shift+number or G; the camera-aim trace in `OrderMoveToAim` and the move-order flags in the HUD (tests call `OrderMoveTo` with a fixed point); the look of the squashed crouch.
 
+Earlier checks, from 2026-12-15, before the generated map:
+
 | Check | Status |
 | --- | --- |
-| Editor target build | `scripts/ue build` returned `BUILD PASS` (0 errors, 0 warnings) with the current source, Xcode 27.3, UE 5.9. |
+| Editor target build | `scripts/ue build` returned `BUILD PASS` (0 errors, 0 warnings), Xcode 27.3, UE 5.9. |
 | Game launch and spawn | `scripts/ue run` returned `RUN PASS`: 4 dummies spawned inside the arena and slot 0 was possessed. |
 | Automated play checks | `scripts/ue test` returned `TESTS PASS: 4 passed` (spawn inside arena, switching by index and Tab-cycle, only the possessed dummy moves, followers end within 450 cm of the leader and stop after toggling off). A `-SandboxAutoWalk -SandboxFollow` screenshot shows the three followers walking beside the leader with HUD "F: follow ON". The F key itself was not pressed by a person. The tests tick the movement components explicitly, because the bare test world did not run the engine's actor ticks. They verify the movement setup, not the engine scheduler. |
 | Screenshot | `scripts/ue shot` captured the running game: HUD reads "Sandbox \| Active dummy 1 / 4" and a dummy stands on the checkered floor. |
@@ -77,22 +139,22 @@ Added 2026-12-15 in worktree jump-crouch-orders: `scripts/ue build` BUILD PASS a
 ## Observed during verification
 
 - The first screenshot shows the camera looking almost straight down at the dummy, not over the shoulder. Not investigated yet.
-- In the state dump, the possessed dummy rests at z = 98 while unpossessed dummies stay at their spawn height z = 110. Unpossessed characters appear not to settle onto the floor, likely because movement does not tick without a controller. Not investigated yet.
+- An early state dump showed unpossessed dummies staying at their spawn height. The 2026-12-22 `run` shows each size resting at one height on the map's flat start zone.
 
 ## Important distinctions
 
 - Verified 2026-12-15 in a separate worktree: `scripts/ue build` PASS, `scripts/ue py scripts/create_sandbox_map.py` PASS, `scripts/ue test` 3 passed, and `scripts/ue run` loaded /Game/Maps/SandboxArena with the four placed dummies at z=98 (its only errors were port 8000 held by an open editor). The editor viewport itself was not screenshotted.
 - The Entry map is still empty by design. Use SandboxArena.
-- SandboxPreview is a separate editable inspection map. The current game mode still creates its own arena and dummies during Play, so playing the preview can produce duplicates. Use Entry for the current gameplay test.
+- SandboxPreview is a separate editable inspection map. Use SandboxArena for gameplay tests.
 - Preview dummies have default materials. Runtime colors are assigned by SetSlot.
-- Stances and move orders exist, but there is no opponent, points system or network replication yet. Dummies path around obstacles on the generated map only.
+- Stances and move orders exist, but there is no opponent that acts and no network replication yet. Dummies path around obstacles on the generated map only.
 
 ## Next work
 
-1. Open SandboxPreview in the Content Browser and inspect the figure proportions and arena scale.
-2. Build the current editor target and run the manual play check in development-workflow.md using Entry.
-3. Fix any visual or movement issues found and record the results here.
-4. Agree on the first tactical order and its behavior before implementing it.
+1. A person plays matches on generated maps (manual play check in development-workflow.md) and judges look, feel and fairness.
+2. Fix what that finds and record the results here.
+3. Try a packaged build and measure it.
+4. Decide match rules and a second team (see roadmap.md).
 
 ## Workspace notes
 

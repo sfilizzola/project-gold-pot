@@ -36,16 +36,16 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 
 ## Follow mode (2026-12-15)
 
-F toggles a follow mode in the controller. The active dummy leads; the others walk to formation spots behind it using plain movement input from `ASandboxDummy::Tick`, with `bRunPhysicsWithNoController` so unpossessed dummies move. No AI controller or navmesh yet, so followers do not path around obstacles. The arena was enlarged from 20 m to 40 m for longer test walks.
+F toggles a follow mode in the controller. The active dummy leads; the others walk to formation spots behind it using plain movement input from `ASandboxDummy::Tick`, with `bRunPhysicsWithNoController` so unpossessed dummies move. No AI controller or navmesh. Followers walked straight until 2026-12-22 (see Random map generator). The arena was enlarged from 20 m to 40 m for longer test walks.
 
 ## Controls, stances and move orders (2026-12-15)
 
 Chosen after a HUD/controls discussion; all implemented in source.
 
 - Jump is Space (gamepad A); crouch is hold Left Ctrl (gamepad B). The Stickman has no crouch animation, so crouching shrinks the capsule (96 to 60 cm half height) and squashes the mesh to 65% height. Replace with a real animation later.
-- Dummies the player is not controlling have one of four stances: Idle, Defend (holds position, crouched), Attack, Follow. Hotkeys Z, X, C and F (F toggles Follow). Attack has no behaviour beyond standing yet because no enemies exist; the stance and HUD are in place for when they do.
+- Dummies the player is not controlling have one of four stances: Idle, Defend (holds position, crouched), Attack, Follow. Hotkeys Z, X, C and F (F toggles Follow). Attack had no behaviour until enemies arrived (see Combat v1).
 - Orders reach the "command group", revised 2026-12-15: it starts empty and Shift + 1-8 adds or removes a group, so F/G reach only the selected groups (never the controlled one), and Z/X/C reach the selected groups or, with none selected, the controlled group. Choosing a group with a plain number key or Tab clears the selection. Before this, it defaulted to everyone and Shift removed a group, which made Shift-selecting do the opposite of what players expect.
-- G sends the command group to the point under the crosshair (floor only, normal.Z >= 0.7), spread on a 120 cm ring. A move order overrides the stance until arrival, then the stance resumes. A new stance order cancels a walk in progress. Dummies walk straight toward the goal; there is no navmesh, so they do not path around obstacles.
+- G sends the command group to the point under the crosshair (floor only, normal.Z >= 0.7), spread on a 120 cm ring. A move order overrides the stance until arrival, then the stance resumes. A new stance order cancels a walk in progress. Dummies walked straight toward the goal; on generated maps they now path round obstacles (see Random map generator).
 - Taking control of a dummy pauses its stance; it keeps the stance and resumes it when released. The Follow stance replaced the old separate follow flag.
 - HUD: squad strip bottom-left (colour, slot, stance, YOU, "not commanded"), stance tag over each AI dummy, flags with lines for move goals, a crosshair and key hints.
 - Not built: the Q radial order wheel from the proposal (hotkeys cover it for now) and a ground ring preview while aiming.
@@ -106,3 +106,18 @@ The Xbox layout is in `Config/DefaultInput.ini`. LB and RB cycle groups through 
 ## Combat v1 (2026-12-17)
 
 Attack stance now does something. Enemies are static `ASandboxEnemy` blocks spawned by the game mode (not combatants). Ranged attacks are real projectiles (`ASandboxProjectile`), as requested; ranged units walk into range, then stand and fire; melee units walk until adjacent. Per-size damage, range and attack toggles live in `FSkirmishCharacterStats` so they can be tuned in Project Settings without code. Only AI-driven units attack; the unit the player controls does not. Group anchors steer, members shoot from their formation spot. Projectiles fly straight at the target's position at fire time and ignore pawns.
+
+## Random map generator (2026-12-22)
+
+Every match is played on a new 200 x 200 m map. Spec: docs/superpowers/specs/2026-12-22-map-generator-design.md.
+
+- Own C++ generator, not PCG graphs or hand-built chunks. The map is plain data first, so hundreds of seeds are tested without opening the game.
+- A free random map: nothing is mirrored or balance-scored. Two start zones, an 8 m route between them and a connectivity check keep every seed playable.
+- The seed is shown on screen and logged. Maps are not saved; the seed is enough for the same build and rules.
+- The flat arena stays behind `-SandboxFlatArena` and in most tests.
+- Scenery is built from simple shapes in the gate kit's colours. `MeshOverrides` swaps a kind for a real model without touching the planner.
+- A* over the plan's own 1 m cells, not a navmesh. The plan already knows every blocker and slow cell, so paths can be computed from data and tested without a world. It needs no navigation build after each new map and no AI controller, which the dummies do not have. The cost: paths know only planned objects, not anything placed by hand, and units do not avoid each other.
+- Slow ground: water and brush or rubble patches halve speed, for the controlled unit too. A group goes at its slowest member's speed. Paths go round slow ground when that is quicker.
+- Line of sight: a unit attacks only what it can see. A blocked leader moves until it can; blocked members hold fire in formation. There is no bonus for high ground; hills just hide and block.
+- Fences block sight and shots only up to their own 120 cm height. Taller lines pass over.
+- Water is shallow (bed -50 cm) and can be walked through anywhere.

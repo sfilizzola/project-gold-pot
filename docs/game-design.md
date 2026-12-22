@@ -4,7 +4,7 @@
 
 A third-person tactical skirmish game. Each player controls one small squad and can switch the directly controlled unit. The intended experience combines an over-the-shoulder perspective with the ability to issue tactical orders to other squad members.
 
-Opposing players build squads using the same points budget. Matches take place in an arena. The reference is tabletop skirmish play with a small number of units and meaningful positioning. See [art direction](art-direction.md) for the low-poly fantasy concept. The specific setting remains open.
+Opposing players build squads using the same points budget. Matches take place on a generated battlefield (see below). The reference is tabletop skirmish play with a small number of units and meaningful positioning. See [art direction](art-direction.md) for the low-poly fantasy concept. The specific setting remains open.
 
 ## First playable milestone
 
@@ -28,6 +28,19 @@ Opposing players build squads using the same points budget. Matches take place i
 You control a whole group, not a character: the third-person camera follows the centre of the group, further back for a group and close for a Commander or single unit and the other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
 Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X move order, Y toggle follow, LB / RB previous / next group (a carousel that wraps), D-pad Up / Left / Down attack / defend / idle stance, Menu (Start) starts the match from the builder and returns to the builder from a match. Shift-selecting groups for a command has no gamepad binding yet.
+
+## Battlefield
+
+Each Start builds a new 200 x 200 m map: rolling hills, ponds or a river, dirt road, boulders, pines, ruins, fences, brush and rubble. The seed is shown top right. The team starts at one end, the placeholder enemy blocks stand at the other.
+
+- Hills can be walked up everywhere. They hide units and block shots. They give no combat bonus.
+- Water, brush and rubble halve walking speed, the controlled unit's too. A group moves at its slowest member's speed.
+- Boulders, pines, ruin walls, arch pillars and fences block movement. Units ordered or following walk round them.
+- Attack units fire only at what they can see. A blocked leader moves until it can see; blocked members hold fire in formation.
+- Fences block sight and shots only up to their own 120 cm height.
+- Invisible walls stop units at the map edge.
+
+No person has judged the look, the feel or the fairness of these maps. They are not mirrored or balanced.
 
 ## Team creation
 
@@ -54,15 +67,15 @@ The player commands tactical selections, not individual characters. A Small Grou
 
 The Commander row is a placeholder (the Large Unit's numbers at Medium size and 4.5 m/s), editable now and the future home of hero customization. Combined starting stats: 4 Small = 48 HP, 3 Medium = 54 HP, 1 Large = 54 HP; ranged 8 / 9 / 8; melee 12 / 12 / 12. All values are provisional and unplayed.
 
-Example complete teams (Commander + 7): Swarm 7 Small Groups (29 characters), Balanced 7 Medium Groups (22), Heavy 7 Large Units (8), Mixed 3S/2M/2L (21), Mobile 5S/1M/1L (25), Defensive 1S/2M/4L (15). Not part of this version: stat upgrades, hero customization, equipment, progression, random stats, combat, abilities.
+Example complete teams (Commander + 7): Swarm 7 Small Groups (29 characters), Balanced 7 Medium Groups (22), Heavy 7 Large Units (8), Mixed 3S/2M/2L (21), Mobile 5S/1M/1L (25), Defensive 1S/2M/4L (15). Not part of this version: stat upgrades, hero customization, equipment, progression, random stats, abilities. Enemies do not fight back.
 
 ### Flow in the sandbox (temporary)
 
 The sandbox still controls characters one by one, so the builder expands selections into characters.
 
 1. Play starts on the team builder: points bar, command slots, one row per selection type with its stats, - and + buttons (keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undo) and START MATCH (or Enter). Refused additions are greyed out. Starting needs at least one selection; competitive readiness is not required in the sandbox.
-2. Start spawns each group in its formation, side by side at the -X end of the arena, facing +X. The first group is controlled.
-3. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5, walk speed and HP from its stats. Attack and Defense are stored but unused until combat exists.
+2. Start builds a new map and spawns each group in its formation, side by side in the start zone at the -X end, facing +X. The first group is controlled.
+3. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5, walk speed and HP from its stats. Attacks use each size's damage and range settings; the Ranged, Melee and Defense ratings are stored but unused.
 4. B returns to the builder with the same team. Keys 1-8 select the group in that command slot and Tab cycles groups (up to 29 characters in 8 groups).
 5. `-SandboxTeam=C1,S3,M2,L2` skips the builder (S Small Group, M Medium Group, L Large Unit, C Commander, each with a count).
 

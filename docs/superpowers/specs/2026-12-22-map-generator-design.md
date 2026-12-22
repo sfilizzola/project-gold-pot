@@ -1,6 +1,6 @@
 # Random map generator: design
 
-Date: 2026-12-22. Status: approved by the project owner. Nothing here is implemented.
+Date: 2026-12-22. Status: approved by the project owner; implemented on `dev` on 2026-12-22. Not judged by a person. Measurements and known limits: docs/current-state.md.
 Intended home: `docs/superpowers/specs/` in /Users/sfilizzola/Gitprojects/project-gold-pot.
 
 Lines marked **(my call)** were chosen by the writer, not by the project owner, and can be overruled.

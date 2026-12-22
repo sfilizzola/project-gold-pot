@@ -2,7 +2,7 @@
 
 ## Working with AI tools
 
-Use AGENTS.md as the shared source of instructions. CLAUDE.md and the Cursor rule point to it. Keep durable decisions in docs/. Give each tool a bounded task and check the diff before merging. When tools work at the same time, use separate branches or worktrees and coordinate edits to shared files. Avoid simultaneous editing of the same Unreal asset.
+Use AGENTS.md as the shared source of instructions. CLAUDE.md and the Cursor rule point to it. Keep durable decisions in docs/. Give each tool a bounded task and check the diff before merging. Do not use git worktrees (see AGENTS.md). When tools work at the same time, coordinate edits to shared files. Avoid simultaneous editing of the same Unreal asset.
 
 ## Build on macOS
 
@@ -42,11 +42,26 @@ If the editor asks to rebuild the module, allow it. Use the Play button and clic
 
 `run` and `shot` open a visible game window for a few seconds. `build` refuses to run while an editor has this project open, because Mac C++ rebuilds need the editor closed. Quit the editor first.
 
-The game module has a non-shipping `Sandbox.Dump` console command that logs the state as JSON between `SANDBOX_DUMP_BEGIN` and `SANDBOX_DUMP_END` and writes `Saved/AgentLogs/state.json`. The launch flags `-SandboxDumpAfter=<seconds>` and `-SandboxShotAfter=<seconds>` trigger a dump or a screenshot after the squad has spawned. `-SandboxTeam=C1,S3,M2,L2` (C Commander, S Small Groups, M Medium Groups, L Large Units) skips the team builder and spawns that team (`scripts/ue run` and `shot` pass `S1,M1,L1`); `-SandboxOverview` views the squad from the fixed builder camera. `-SandboxFollow` (with `-SandboxAutoWalk`) turns follow mode on at start. `-SandboxAutoWalk` makes the possessed dummy walk along -X with a side-on camera, so a screenshot shows the walk cycle (the arena is 40 m wide, so about 4 s of walking is mid-run). Matches are played on a generated map. `-SandboxSeed=<n>` fixes its seed, `-SandboxFlatArena` uses the flat arena instead, and `-SandboxMapShot` views the whole map from above. Arguments after the positional one of `run` and `shot` go to the game, for example `scripts/ue shot Saved/map.png -SandboxSeed=1 -SandboxMapShot`. To rebuild the Stickman animations, run `scripts/ue py scripts/create_stickman_anims.py`. Unreal's own process exit code is not trusted: the scripts judge the log or the test report.
+The game module has a non-shipping `Sandbox.Dump` console command that logs the state as JSON between `SANDBOX_DUMP_BEGIN` and `SANDBOX_DUMP_END` and writes `Saved/AgentLogs/state.json`. The launch flags `-SandboxDumpAfter=<seconds>` and `-SandboxShotAfter=<seconds>` trigger a dump or a screenshot after the squad has spawned. `-SandboxTeam=C1,S3,M2,L2` (C Commander, S Small Groups, M Medium Groups, L Large Units) skips the team builder and spawns that team (`scripts/ue run` and `shot` pass `S1,M1,L1`); `-SandboxOverview` views the squad from the fixed builder camera. `-SandboxFollow` (with `-SandboxAutoWalk`) turns follow mode on at start. `-SandboxAutoWalk` makes the possessed dummy walk along -X with a side-on camera, so a screenshot shows the walk cycle (the arena is 40 m wide, so about 4 s of walking is mid-run). `-SandboxAttack` puts the AI groups in Attack after 1.5 s, so they walk across the map and fight. Matches are played on a generated map. `-SandboxSeed=<n>` fixes its seed (any 32-bit integer), `-SandboxFlatArena` uses the flat arena instead, and `-SandboxMapShot` views the whole map from above. Shipping builds ignore `-SandboxSeed` and `-SandboxFlatArena`. Arguments after the positional one of `run` and `shot` go to the game, for example `scripts/ue shot Saved/map.png -SandboxSeed=1 -SandboxMapShot`. To rebuild the Stickman animations, run `scripts/ue py scripts/create_stickman_anims.py`. Unreal's own process exit code is not trusted: the scripts judge the log or the test report.
 
-Live commands talk to a small bridge that starts with the editor (Content/Python/init_unreal.py and agent_bridge.py). It listens on 127.0.0.1 only, on a random port, and requires a random token stored in `Saved/AgentLogs/bridge.json`. Anything running as your user can read that file, so the bridge is local code execution. Restart the editor once after pulling it. Unreal's built-in Python remote execution was not used: on macOS it only works if the editor listens on all network interfaces, which would expose the editor to your network. Script self-tests: `bash scripts/tests/selftest.sh`.
+Live commands talk to a small bridge that starts with the editor (Content/Python/init_unreal.py and agent_bridge.py). It listens on 127.0.0.1 only, on a random port, and requires a random token stored in `Saved/AgentLogs/bridge.json`. Anything running as your user can read that file, so the bridge is local code execution. Restart the editor once after pulling it. Unreal's built-in Python remote execution was not used: on macOS it only works if the editor listens on all network interfaces, which would expose the editor to your network. Script self-tests: `bash scripts/tests/selftest.sh`. One of them fails today: `shot: ready log + valid png passes`, because check_shot.py expects 8 dummies and its fixture log has 4.
+
+The extra arguments of `run` and `shot` cannot override a built-in flag such as `-SandboxTeam=`: the game reads the first occurrence.
+
+## Measuring frame rate
+
+Launch the game window with a team flag, a seed and the engine's CSV profiler, without `scripts/ue`:
+
+```sh
+"$ENGINE_ROOT/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$PWD/SkirmishSandbox.uproject" \
+  -game -windowed -ResX=1280 -ResY=720 -SandboxTeam=C1,S7 -SandboxSeed=1 -csvCaptureFrames=3600
+```
+
+The log says where the CSV went (on macOS under `~/Library/Application Support/Epic/UnrealEngine/5.9/Saved/Profiling/CSV`). `FrameTime` is one row per frame in ms; the first row is engine start-up. Add `-SandboxAttack` to measure a fight. Close the game when the log says `Capture Ended`.
 
 ## Manual play check
+
+On a generated map (the default), also check: the seed shows top right and changes with each Start; units rest on the ground; water and brush slow you; ordered groups walk round walls; Attack groups stop to shoot only when they can see. Add `-SandboxFlatArena` for the steps that mention the arena.
 
 0. Start Play. The team builder opens with a visible cursor. Click + on Small Group, Medium Group, Large Unit and Commander (or press 1-4), watch the points bar and the greyed buttons at the budget, click - to remove, then START MATCH (or Enter). Confirm the characters appear in rows with Small half height and Large 50% taller, and that Large is visibly slower than Small. Press B to return to the builder.
 1. With a team spawned, confirm colored, full-body dummies appear in an enclosed arena.
@@ -65,6 +80,8 @@ Initialize Git when ready and install Git LFS before adding binary assets. The a
 ## View the sandbox in the editor
 
 Open Content/Maps/SandboxArena.umap (it is also the startup map). The arena, lights and four colored dummies are real actors, so they show in the viewport. Select a dummy to change its `Slot` (0–3), which sets its color and selection key. To recreate the map in a fresh checkout, build the editor target and run `scripts/ue py scripts/create_sandbox_map.py`; an existing map is left untouched.
+
+The placed arena is what `-SandboxFlatArena` shows; on a generated map it is removed when play starts.
 
 The older SandboxPreview level has no SandboxArena actor, so Play there adds a second arena. Prefer SandboxArena.
 
