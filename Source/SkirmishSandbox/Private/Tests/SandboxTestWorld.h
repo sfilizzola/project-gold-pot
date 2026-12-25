@@ -77,6 +77,10 @@ struct FSandboxTestWorld
                 if (!IsValid(Dummy)) { continue; }
                 Dummy->Tick(DeltaSeconds);   // ground speed, and the input of follows, orders and attacks
                 Dummy->GetCharacterMovement()->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
+                // Animation and its notifies. TickComponent would assert here: nothing registered a tick function.
+                Dummy->GetMesh()->TickAnimation(DeltaSeconds, false);
+                Dummy->GetMesh()->RefreshBoneTransforms();
+                Dummy->GetMesh()->ConditionallyDispatchQueuedAnimEvents();
             }
         }
     }

@@ -9,17 +9,9 @@
 #include "EngineUtils.h"
 #include "SkirmishRules.h"
 #include "Animation/AnimSequence.h"
-#include "Animation/AnimSingleNodeInstance.h"
 
 namespace
 {
-    FString ClipName(const ASandboxDummy& Dummy)
-    {
-        const UAnimSingleNodeInstance* Node = Dummy.GetMesh()->GetSingleNodeInstance();
-        const UAnimationAsset* Asset = Node ? Node->GetAnimationAsset() : nullptr;
-        return Asset ? Asset->GetName() : FString();
-    }
-
     // A Large (melee) unit standing against one block, with its swing just started.
     struct FSwing
     {
@@ -68,12 +60,14 @@ bool FSandboxGaitBySizeTest::RunTest(const FString&)
 
         Dummy->SetMoveOrder(Dummy->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
         Sandbox.Tick(20);
-        TestEqual(TEXT("moving clip"), ClipName(*Dummy), FString(bLarge ? TEXT("A_Stickman_Walk") : TEXT("A_Stickman_Jog")));
+        const USandboxAnimInstance* Anim = Cast<USandboxAnimInstance>(Dummy->GetMesh()->GetAnimInstance());
+        if (!TestNotNull(TEXT("the blueprint drives the mesh"), Anim)) { return false; }
+        TestEqual(TEXT("moving gait"), Anim->GaitIndex, static_cast<int32>(bLarge ? ESandboxGait::Walk : ESandboxGait::Jog));
         TestEqual(TEXT("both clips report Walk"), Dummy->GetAnimName(), FString(TEXT("Walk")));
         // The legs follow the speed the unit really has.
         const float Expected = ASandboxDummy::GaitPlayRate(Dummy->GetVelocity().Size2D(), Dummy->GetBodyScale(), Dummy->UsesJog());
         TestTrue(TEXT("play rate follows velocity"),
-            FMath::IsNearlyEqual(Dummy->GetMesh()->GetSingleNodeInstance()->GetPlayRate(), Expected, 0.05f));
+            FMath::IsNearlyEqual(Anim->PlayRate, Expected, 0.05f));
         Dummy->ClearMoveOrder();
         Sandbox.Tick(60);
     }
@@ -179,6 +173,32 @@ bool FSandboxGaitPriorityTest::RunTest(const FString&)
     Sandbox.Controller->SelectSlot(Dummy->GetSlot());
     Sandbox.Tick(60);
     TestTrue(TEXT("player controlled and still: idle"), Dummy->GetGait() == ESandboxGait::Idle);
+    return true;
+}
+
+// The graph moves the legs, and an attack plays on the upper body while they keep going.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxUpperBodyTest, "SkirmishSandbox.Anim.AttackOverMovingLegs",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxUpperBodyTest::RunTest(const FString&)
+{
+    FSwing Swing;
+    if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
+    ASandboxDummy* Brute = Swing.Brute;
+    Brute->SetMoveOrder(Brute->GetActorLocation() + FVector(0.f, 600.f, 0.f));
+    float HandAboveHead = -1000.f, LegLowest = 1000.f, LegHighest = -1000.f;
+    for (int32 Frame = 0; Frame < 30; ++Frame)
+    {
+        Swing.Sandbox.Tick(1);
+        const USkeletalMeshComponent* Body = Brute->GetMesh();
+        const float Hand = Body->GetSocketTransform(TEXT("RightHand_014"), RTS_Component).GetLocation().Z;
+        const float Head = Body->GetSocketTransform(TEXT("Head_05"), RTS_Component).GetLocation().Z;
+        const float Knee = Body->GetSocketTransform(TEXT("LeftLeg_016"), RTS_Component).GetLocation().Y;
+        HandAboveHead = FMath::Max(HandAboveHead, Hand - Head);
+        LegLowest = FMath::Min(LegLowest, Knee);
+        LegHighest = FMath::Max(LegHighest, Knee);
+    }
+    TestTrue(TEXT("the swing raises the hand overhead"), HandAboveHead > 0.f);
+    TestTrue(TEXT("the legs stride meanwhile"), LegHighest - LegLowest > 15.f);
     return true;
 }
 

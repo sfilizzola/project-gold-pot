@@ -2,7 +2,7 @@
 
 The Fab Stickman pack ships a skeleton and no animations. This builds /Game/Characters/Stickman/A_Stickman_*
 from the skeleton's reference pose by adding rotations in component space (the T-pose's
-bone axes are flipped, so deltas are converted into each bone's parent frame). An existing asset is replaced.
+bone axes are flipped, so deltas are converted into each bone's parent frame). An existing asset is rewritten in place.
 """
 import math
 import unreal
@@ -253,13 +253,17 @@ def build(name, bones, order, frames, pose, skeleton, tools):
     """pose is a POSES key. walk, jog, defend and idle loop (the last key repeats the first); shoot and melee play once."""
     loops = pose in ("walk", "jog", "defend", "idle")
     path = OUT_DIR + "/" + name
+    # An existing clip is rewritten in place: deleting it would empty the references ABP_Stickman holds.
     if unreal.EditorAssetLibrary.does_asset_exist(path):
-        unreal.EditorAssetLibrary.delete_asset(path)
-    factory = unreal.AnimSequenceFactory()
-    factory.set_editor_property("target_skeleton", skeleton)
-    seq = tools.create_asset(name, OUT_DIR, unreal.AnimSequence, factory)
+        seq = unreal.load_asset(path)
+        unreal.AnimationLibrary.remove_all_animation_notify_tracks(seq)
+    else:
+        factory = unreal.AnimSequenceFactory()
+        factory.set_editor_property("target_skeleton", skeleton)
+        seq = tools.create_asset(name, OUT_DIR, unreal.AnimSequence, factory)
     ctrl = seq.get_editor_property("controller")
     ctrl.open_bracket("build " + name)
+    ctrl.remove_all_bone_tracks()
     ctrl.set_frame_rate(unreal.FrameRate(FPS, 1))
     ctrl.set_number_of_frames(unreal.FrameNumber(frames))
     keys = frames + 1
@@ -290,6 +294,10 @@ def build(name, bones, order, frames, pose, skeleton, tools):
         ctrl.add_bone_track(bone)
         ctrl.set_bone_track_keys(bone, positions, rotations, scales)
     ctrl.close_bracket()
+    if pose == "melee":
+        # The frame the blow lands: ASandboxDummy applies the damage there (C++ class UAnimNotify_SandboxStrike).
+        unreal.AnimationLibrary.add_animation_notify_track(seq, "Strike")
+        unreal.AnimationLibrary.add_animation_notify_event(seq, "Strike", MELEE_STRIKE_SECONDS, unreal.AnimNotify_SandboxStrike)
     unreal.EditorAssetLibrary.save_asset(path)
     print("created", path)
 

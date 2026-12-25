@@ -150,34 +150,25 @@ private:
 
     void ApplySlotColor();
 
+    // ABP_Stickman (scripts/create_stickman_animbp.py) blends the legs by gait; attacks play over the upper body.
     UPROPERTY()
-    TObjectPtr<UAnimSequence> WalkAnim;
+    TSubclassOf<UAnimInstance> AnimClass;
 
-    UPROPERTY()
-    TObjectPtr<UAnimSequence> JogAnim;
-
+    // The idle pose of dummies placed in the editor, and the one-shot attacks (scripts/create_stickman_anims.py).
     UPROPERTY()
     TObjectPtr<UAnimSequence> IdleAnim;
 
-    // One-shot attack poses and the looping guard pose (scripts/create_stickman_anims.py).
     UPROPERTY()
     TObjectPtr<UAnimSequence> MeleeAnim;
 
     UPROPERTY()
     TObjectPtr<UAnimSequence> ShootAnim;
 
-    UPROPERTY()
-    TObjectPtr<UAnimSequence> DefendAnim;
-
-    // Picks the sequence that shows what the dummy is doing: an attack in progress, walking, guarding, or idle.
-    void UpdateAnimation();
-    TWeakObjectPtr<ASandboxEnemy> PendingStrike;
-    float SwingSeconds = 0.f;
-    // When the blow lands: MELEE_STRIKE_SECONDS in scripts/create_stickman_anims.py.
-    static constexpr float MeleeStrikeSeconds = 10.f / 30.f;
     void PlayAttackAnim(UAnimSequence* Anim);
-    TObjectPtr<UAnimSequence> CurrentAnim;
+    TObjectPtr<UAnimSequence> CurrentAttack;
     float AttackAnimRemaining = 0.f;
+    // The target of the melee swing under way; the strike notify lands the blow.
+    TWeakObjectPtr<ASandboxEnemy> PendingStrike;
 
     bool bWalking = false;
     float AttackCooldown = 0.f;

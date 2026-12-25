@@ -6,6 +6,7 @@
 #include "SandboxProjectile.h"
 #include "SkirmishTeamSettings.h"
 #include "Engine/World.h"
+#include "Animation/AnimInstance.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -70,20 +71,15 @@ ASandboxDummy::ASandboxDummy()
     Body->SetRelativeRotation(FRotator(0, -90, 0));
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetGenerateOverlapEvents(false);
-    // Walk, jog and idle sequences come from scripts/create_stickman_anims.py. They play in single-node mode, so no AnimBP is needed.
-    static ConstructorHelpers::FObjectFinder<UAnimSequence> Walk(TEXT("/Game/Characters/Stickman/A_Stickman_Walk.A_Stickman_Walk"));
+    // Clips come from scripts/create_stickman_anims.py, the blueprint that blends them from create_stickman_animbp.py.
+    static ConstructorHelpers::FClassFinder<UAnimInstance> Blueprint(TEXT("/Game/Characters/Stickman/ABP_Stickman"));
+    if (Blueprint.Succeeded()) { AnimClass = Blueprint.Class; }
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(TEXT("/Game/Characters/Stickman/A_Stickman_Idle.A_Stickman_Idle"));
-    static ConstructorHelpers::FObjectFinder<UAnimSequence> Jog(TEXT("/Game/Characters/Stickman/A_Stickman_Jog.A_Stickman_Jog"));
-    if (Walk.Succeeded()) { WalkAnim = Walk.Object; }
-    if (Jog.Succeeded()) { JogAnim = Jog.Object; }
-    if (Idle.Succeeded()) { IdleAnim = Idle.Object; }
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Melee(TEXT("/Game/Characters/Stickman/A_Stickman_Melee.A_Stickman_Melee"));
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Shoot(TEXT("/Game/Characters/Stickman/A_Stickman_Shoot.A_Stickman_Shoot"));
-    static ConstructorHelpers::FObjectFinder<UAnimSequence> Defend(TEXT("/Game/Characters/Stickman/A_Stickman_Defend.A_Stickman_Defend"));
+    if (Idle.Succeeded()) { IdleAnim = Idle.Object; }
     if (Melee.Succeeded()) { MeleeAnim = Melee.Object; }
     if (Shoot.Succeeded()) { ShootAnim = Shoot.Object; }
-    if (Defend.Succeeded()) { DefendAnim = Defend.Object; }
-    Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
     CameraArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraArm"));
     CameraArm->SetupAttachment(GetCapsuleComponent());
@@ -105,23 +101,7 @@ void ASandboxDummy::BeginPlay()
 {
     Super::BeginPlay();
     bWalking = false;
-    UpdateAnimation();
-}
-
-// Priority: an attack in progress, then walking, then the guard (Defend stance, not player controlled), then idle.
-void ASandboxDummy::UpdateAnimation()
-{
-    if (AttackAnimRemaining > 0.f && CurrentAnim && (CurrentAnim == MeleeAnim || CurrentAnim == ShootAnim))
-    {
-        return;   // let the swing or shot play out
-    }
-    const ESandboxGait Gait = GetGait();
-    UAnimSequence* Wanted = Gait == ESandboxGait::Jog ? JogAnim.Get() : Gait == ESandboxGait::Walk ? WalkAnim.Get()
-        : Gait == ESandboxGait::Guard && DefendAnim ? DefendAnim.Get() : IdleAnim.Get();
-    if (!Wanted || Wanted == CurrentAnim.Get()) { return; }
-    CurrentAnim = Wanted;
-    GetMesh()->PlayAnimation(Wanted, true);
-    GetMesh()->SetPlayRate(1.f);
+    if (AnimClass) { GetMesh()->SetAnimInstanceClass(AnimClass); }
 }
 
 ESandboxGait ASandboxDummy::GetGait() const
@@ -141,12 +121,9 @@ void ASandboxDummy::Strike()
 
 FString ASandboxDummy::GetAnimName() const
 {
-    if (!CurrentAnim) { return TEXT("None"); }
-    if (CurrentAnim == WalkAnim || CurrentAnim == JogAnim) { return TEXT("Walk"); }
-    if (CurrentAnim == MeleeAnim) { return TEXT("Melee"); }
-    if (CurrentAnim == ShootAnim) { return TEXT("Shoot"); }
-    if (CurrentAnim == DefendAnim) { return TEXT("Defend"); }
-    return TEXT("Idle");
+    if (AttackAnimRemaining > 0.f && CurrentAttack) { return CurrentAttack == MeleeAnim ? TEXT("Melee") : TEXT("Shoot"); }
+    const ESandboxGait Gait = GetGait();
+    return Gait == ESandboxGait::Guard ? TEXT("Defend") : Gait == ESandboxGait::Idle ? TEXT("Idle") : TEXT("Walk");
 }
 
 void ASandboxDummy::Tick(float DeltaSeconds)
@@ -158,12 +135,6 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     bWalking = bShouldWalk;
     bAiming = false;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
-    UpdateAnimation();
-    if (PendingStrike.IsValid())
-    {
-        SwingSeconds += DeltaSeconds;
-        if (SwingSeconds >= MeleeStrikeSeconds) { Strike(); }
-    }
     if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
@@ -233,7 +204,6 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         if (DesiredSpeed > 5.f) { AddMovementInput(Desired / DesiredSpeed, FMath::Min(DesiredSpeed / MaxSpeed, 1.f)); }
     }
     TurnToFacing(DeltaSeconds);
-    if (bWalking && (CurrentAnim == WalkAnim || CurrentAnim == JogAnim)) { Body->SetPlayRate(GaitPlayRate(Speed, BodyScale, CurrentAnim == JogAnim)); }
 }
 
 // A bigger body takes longer strides, so the same speed needs fewer of them.
@@ -471,7 +441,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         if (AttackCooldown <= 0.f)
         {
             if (bCanShoot) { FireAt(Target); }
-            else { PendingStrike = Target; SwingSeconds = 0.f; PlayAttackAnim(MeleeAnim); }
+            else { PendingStrike = Target; PlayAttackAnim(MeleeAnim); }
             AttackCooldown = Stats.AttackIntervalSeconds;
         }
         return bMayMove;
@@ -613,14 +583,14 @@ FVector2D ASandboxDummy::ResolveFollowSpot(const FMapPathfinder& Paths, const FV
     return FollowSpot;
 }
 
-// Plays a one-shot attack pose once; UpdateAnimation returns to walk, guard or idle when it ends.
+// Plays an attack once over the upper body; the blueprint blends back to the gait underneath when it ends.
 void ASandboxDummy::PlayAttackAnim(UAnimSequence* Anim)
 {
-    if (!Anim) { return; }
-    CurrentAnim = Anim;
+    UAnimInstance* Instance = GetMesh()->GetAnimInstance();
+    if (!Anim || !Instance) { return; }
+    CurrentAttack = Anim;
     AttackAnimRemaining = Anim->GetPlayLength();
-    GetMesh()->PlayAnimation(Anim, false);
-    GetMesh()->SetPlayRate(1.f);
+    Instance->PlaySlotAnimationAsDynamicMontage(Anim, TEXT("DefaultSlot"), 0.1f, 0.15f);
 }
 
 void ASandboxDummy::FireAt(ASandboxEnemy* Target)
