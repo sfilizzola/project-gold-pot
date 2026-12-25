@@ -197,6 +197,9 @@ private:
     TWeakObjectPtr<ASandboxEnemy> PriorityTarget;
     bool bHasPriority = false;
     bool IsFormationMember() const;
+    // Where this follower belongs. bHeld is a defending member's spot: round where its anchor stands or stood, facing as
+    // ordered, however the anchor turns to shoot.
+    FVector FormationSpot(bool bHeld);
     // FromSpot: where the unit stood and faced when it took an enemy on, kept until it is back there.
     TOptional<FVector> Post;
     float PostYaw = 0.f;

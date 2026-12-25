@@ -10,7 +10,7 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 ## Defend fights back (2026-12-25)
 
-First step of replacing the stances with per-group orders, on branch `command-controls`. A unit now has a fire rule (`ASandboxDummy::SetFireRule`: None, FromSpot, Seek) that the stance sets: Defend is FromSpot, Attack is Seek, Idle and Follow are None. See [game design](game-design.md) for what Defend does. `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 147 passed.
+First step of replacing the stances with per-group orders, on branch `command-controls`. A unit now has a fire rule (`ASandboxDummy::SetFireRule`: None, FromSpot, Seek) that the stance sets: Defend is FromSpot, Attack is Seek, Idle and Follow are None. See [game design](game-design.md) for what Defend does. `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 148 passed.
 
 Not observed: a person playing it.
 

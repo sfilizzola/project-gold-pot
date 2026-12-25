@@ -4,6 +4,7 @@
 
 #include "SandboxOrderTestHelpers.h"
 #include "SandboxProjectile.h"
+#include "SkirmishFormation.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 
 namespace
@@ -79,6 +80,31 @@ bool FDefendShootsTest::RunTest(const FString&)
     Sandbox.Tick(120);
     TestTrue(TEXT("a far enemy does not draw it out"), FVector::Dist2D(Brute->GetActorLocation(), Settled) < 20.0);
     TestEqual(TEXT("and is not hit by it"), Far->GetHitPoints(), Far->GetMaxHitPoints());
+    return true;
+}
+
+ORDER_TEST(FDefendFormsUpTest, "Command.DefendFormsUp")
+bool FDefendFormsUpTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    Defend(C, 1);
+    const FVector Goal(400.f, -600.f, At(C, 1).Z);
+    const float Yaw = 90.f;
+    // Behind the ordered facing and in range all the way, so that turning to shoot would swing the formation.
+    ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(Goal.X, Goal.Y - 600.f));
+    if (!TestEqual(TEXT("ordered"), C->OrderMoveTo(Goal, Yaw), 1)) { return false; }
+    Run(Sandbox, 360);
+    TestTrue(TEXT("shooting"), Enemy->GetHitPoints() < Enemy->GetMaxHitPoints());
+    const TArray<ASandboxDummy*> Members = C->GetGroupMembers(1);
+    const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Members[0]->GetBodyScale());
+    for (int32 i = 1; i < Members.Num(); ++i)
+    {
+        const FVector Spot = At(C, 1) + FRotator(0.f, Yaw, 0.f).RotateVector(FVector(Offsets[i].X, Offsets[i].Y, 0.f));
+        const double Off = FVector::Dist2D(Members[i]->GetActorLocation(), Spot);
+        TestTrue(FString::Printf(TEXT("follower %d holds its ordered spot (%.0f cm off)"), i, Off), Off < 40.0);
+    }
     return true;
 }
 

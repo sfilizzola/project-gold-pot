@@ -32,6 +32,8 @@ namespace
     constexpr double StuckCm = 30.0;
     constexpr double VantageReachedCm = 5.0;
     constexpr double PostReachedCm = 20.0;
+    // A defending follower this near its formation spot has formed up.
+    constexpr double SpotReachedCm = 30.0;
     constexpr float VantageMarginCm = 30.f;
     constexpr float GaveUpRetrySeconds = 10.f;
     constexpr double GaveUpMovedCm = 50.0;
@@ -145,7 +147,12 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     const bool bMarching = bHasMoveOrder || IsPlayerControlled()
         || (FollowTarget && (FollowTarget->IsPlayerControlled() || FollowTarget->HasMoveOrder()));
     if (bMarching) { DropPost(); }
-    const bool bMayMove = bHasPriority ? !IsFormationMember() : bFromSpot ? !bMarching : FollowTarget == nullptr;
+    // A defending follower forms up before it holds: until then it fires on the way, like one that is marching.
+    const bool bHeldMember = bFromSpot && !bMarching && IsFormationMember();
+    TOptional<FVector> HeldSpot;
+    if (bHeldMember && !Post.IsSet()) { HeldSpot = FormationSpot(true); }
+    const bool bFormingUp = HeldSpot.IsSet() && FVector::Dist2D(GetActorLocation(), HeldSpot.GetValue()) > SpotReachedCm;
+    const bool bMayMove = bHasPriority ? !IsFormationMember() : bFromSpot ? !bMarching && !bFormingUp : FollowTarget == nullptr;
     if (bHasMoveOrder)
     {
         const FVector ToGoal = FVector(MoveGoal.X - GetActorLocation().X, MoveGoal.Y - GetActorLocation().Y, 0.f);
@@ -182,23 +189,17 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         if ((bFromSpot || !IsFormationMember()) && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
         // Steering toward (or standing at) an enemy: the attack logic has the body.
     }
-    // A defending group whose anchor is busy with an enemy stays put rather than trail it.
-    else if (FollowTarget && !(bFromSpot && FollowTarget->Post.IsSet()))
+    else if (FollowTarget)
     {
         // Hold a spot beside and behind the leader. The desired velocity is the leader's own velocity (feed-forward, so
         // matching its pace takes no lag) plus a correction toward the spot; a catch-up boost covers a big gap.
-        FVector Spot = FollowTarget->GetActorLocation()
-            + FRotator(0.f, FollowTarget->GetActorRotation().Yaw, 0.f).RotateVector(FVector(FollowOffset.X, FollowOffset.Y, 0.f));
-        if (Map)
-        {
-            const FVector2D Open = ResolveFollowSpot(Map->GetPathfinder(), FVector2D(Spot.X, Spot.Y));
-            Spot.X = Open.X;
-            Spot.Y = Open.Y;
-        }
+        const FVector Spot = HeldSpot.IsSet() ? HeldSpot.GetValue() : FormationSpot(bHeldMember);
         const FVector Steer = SteerPoint(Spot, DeltaSeconds);
         const FVector ToSpot = FVector(Spot.X - GetActorLocation().X, Spot.Y - GetActorLocation().Y, 0.f);
         const float Distance = ToSpot.Size();
-        const FVector LeaderVelocity = FVector(FollowTarget->GetVelocity().X, FollowTarget->GetVelocity().Y, 0.f);
+        // A defending anchor that steps out and back is not taking the group with it.
+        const FVector LeaderVelocity = bHeldMember && FollowTarget->Post.IsSet() ? FVector::ZeroVector
+            : FVector(FollowTarget->GetVelocity().X, FollowTarget->GetVelocity().Y, 0.f);
         const float Boost = Distance > 120.f ? 1.3f : 1.f;
         if (Boost != SpeedBoost) { SpeedBoost = Boost; ApplyWalkSpeed(); }
         const float MaxSpeed = FMath::Max(GetCharacterMovement()->MaxWalkSpeed, 1.f);
@@ -555,8 +556,6 @@ bool ASandboxDummy::ReturnToPost(float DeltaSeconds)
         return true;
     }
     FacingYaw = PostYaw;
-    // An anchor keeps its group waiting until it has turned back, so that the formation does not swing round after it.
-    if (!IsFormationMember() && FMath::Abs(FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, PostYaw)) > 1.f) { return true; }
     DropPost();
     RefreshPosture();
     return false;
@@ -603,6 +602,22 @@ FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds, const
     if (Path.Num() <= 1 && Paths.IsWayOpen(At, Open, Need, Near)) { return FVector(Open.X, Open.Y, Goal.Z); }
     const FVector2D Next = Path.Num() > 0 ? Path[0] : Open;
     return FVector(Next.X, Next.Y, Goal.Z);
+}
+
+FVector ASandboxDummy::FormationSpot(bool bHeld)
+{
+    const ASandboxDummy& Leader = *FollowTarget;
+    const FVector Centre = bHeld ? Leader.Post.Get(Leader.GetActorLocation()) : Leader.GetActorLocation();
+    const float Turned = Leader.GetActorRotation().Yaw;
+    const float Yaw = !bHeld ? Turned : Leader.Post.IsSet() ? Leader.PostYaw : Leader.FacingYaw.Get(Turned);
+    FVector Spot = Centre + FRotator(0.f, Yaw, 0.f).RotateVector(FVector(FollowOffset.X, FollowOffset.Y, 0.f));
+    if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))
+    {
+        const FVector2D Open = ResolveFollowSpot(Map->GetPathfinder(), FVector2D(Spot.X, Spot.Y));
+        Spot.X = Open.X;
+        Spot.Y = Open.Y;
+    }
+    return Spot;
 }
 
 // A follower keeps its formation spot wherever a unit can stand on it. Spots inside a blocker's clearance or off the
