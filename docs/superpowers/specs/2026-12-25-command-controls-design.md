@@ -53,7 +53,7 @@ The owner picked B.
 - **Double-tap a number** (within 0.3 s, tunable *(call)*): take direct control of that squad.
 - **Tab:** return to the Commander *(call)*. Shift+Tab is dropped.
 - While you control a squad it cannot be selected or ordered. Your Commander holds where you left them (Defend) and shoots back like any defending squad. They cannot be selected or ordered; 0, click and box skip them *(call)*.
-- A squad you leave takes Defend where it stands, dropping its old order and queue *(call)*.
+- A squad you leave takes Defend where it stands, dropping its old order and queue. The exception: if you attacked an enemy in the last 3 s and it is still alive, the squad takes Attack target on it, then Defends where it ends up.
 - If what you control is wiped out, control passes to the Commander, or if the Commander is dead, to the next living squad, as today.
 
 ## Inputs (match)
