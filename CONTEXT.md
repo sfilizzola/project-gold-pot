@@ -28,18 +28,15 @@ _Avoid_: Active group, selected group
 The **Groups** that will get the player's next order. Never includes the **Controlled group**.
 _Avoid_: Command group, selected groups
 
-**Stance**:
-What a **Group** does when it has no **Order**. It lasts until the player sets another one.
-_Avoid_: Mode
+**Order**:
+What a **Group** is doing, from the moment the player gives it until another replaces it. A **Group** has one at a time.
+_Avoid_: Stance, command, mode
 
 **Follow**:
-The **Stance** of trailing a leader: either whichever **Group** is the **Controlled group**, or one named **Group**.
-
-**Order**:
-A one-off job given to **Recipients**, such as moving to a place or attacking one enemy. It overrides the **Stance**, which resumes when the job ends.
-_Avoid_: Command
+The **Order** to trail a leader: the Commander, or one named **Group**.
 
 ## Flagged ambiguities
 
 - "Selection" meant both a bought unit and the picking of recipients. It now means only the act of picking **Recipients**.
 - "Small Group" and "Medium Group" are **Unit types**; a Large Unit or Commander in a match is also a **Group**.
+- "Stance" (lasting) and "Order" (one-off, after which the Stance resumed) are now one idea, **Order**. A **Group** that finishes going somewhere stays there defending.
