@@ -18,7 +18,7 @@
 - Values: double tap 0.3 s; queue 4; melee defend leash 300 cm; melee attack-move engage 800 cm; scout sight 2500 cm.
 - Every task ends with `scripts/ue build` BUILD PASS and `scripts/ue test` TESTS PASS (editor closed), then a commit on `command-controls` (branched from `dev`) merged into `dev`. Never `main`, never a worktree.
 - Leave `.claude/settings.json` and `unreal-engine-skills/` out of commits.
-- Flat-arena test worlds have enemy fire off unless a test turns it on.
+- Test worlds use Stopped enemies unless a test asks for another state.
 - Test names are `SkirmishSandbox.<Area>.<Name>`. "Ticks" below means `FSandboxTestWorld::Tick(frames)` at 60 fps.
 
 ## Review Focus
@@ -36,7 +36,7 @@
 | `Public/SquadOrders.h`, `Private/SquadOrders.cpp` (new) | Order types and the queue. Pure, no actors |
 | `Public/SquadCommandComponent.h`, `Private/SquadCommandComponent.cpp` (new) | Runs each group's current order |
 | `SandboxDummy.*` | Fire rule, taking damage |
-| `SandboxEnemy.*`, `SandboxProjectile.*` | The shooting test enemy |
+| `SandboxEnemy.*`, `SandboxProjectile.*` | Test enemies in four states |
 | `SandboxController.*`, `SandboxOrders.cpp` | Selection, control, gestures, aim |
 | `UI/SandboxHudState.*`, `UI/SandboxHudWidgets.*`, `SandboxHUD.cpp` | Feedback |
 | `Private/Tests/SandboxOrderTestHelpers.h` (new), `CommandTests.cpp` (new) | Shared helpers and new tests |
@@ -62,22 +62,31 @@ Helpers header holds `SpawnSpread`, `SpawnEnemy`, `SpawnWall`, `At`, moved uncha
 - [ ] Implement. `SetStance` maps Defend → `FromSpot`, Attack → `Seek`, Idle and Follow → `None`. `Tick` calls `TickAttack` by fire rule instead of by stance. `FromSpot` ranged never moves; melee moves only to targets within 300 cm of its spot, then walks back.
 - [ ] Build, test, commit: `Make Defend fight back`.
 
-### Task 2: An enemy that shoots back
+### Task 2: Test enemies in four states
 
-**Files:** Modify `SandboxEnemy.*`, `SandboxProjectile.*`, `SandboxDummy.*`, `SandboxGameMode.*`, `SkirmishRules.h`, `Config/DefaultGame.ini`, `Tests/SandboxTestWorld.h`, `Tests/CommandTests.cpp`.
+**Files:** Modify `SandboxEnemy.*`, `SandboxProjectile.*`, `SandboxDummy.*`, `SandboxGameMode.*`, `GeneratedMap.cpp` (`UpdateBlocks`), `SkirmishRules.h`, `Config/DefaultGame.ini`, `Tests/SandboxTestWorld.h`, `Tests/CommandTests.cpp`.
 
 **Interfaces — Produces:**
 ```cpp
 int32 ASandboxDummy::ApplyHit(int32 Damage);                 // returns damage dealt; destroys at 0
 float ASandboxDummy::GetSecondsSinceHit() const;             // large if never hit
-void  ASandboxGameMode::SetEnemyFireEnabled(bool bEnabled);
-// FSkirmishRules: bool bEnemyShoots=true; float EnemyRangeCm=1000; int32 EnemyDamage=4; float EnemyAttackIntervalSeconds=1.5f
+enum class EEnemyState : uint8 { Stopped, StoppedFighting, Moving, MovingFighting };
+void  ASandboxEnemy::SetState(EEnemyState State);
+bool  ASandboxEnemy::Moves() const;
+enum class EEnemyMix : uint8 { Mixed, Stopped, StoppedFighting, Moving, MovingFighting };
+void  ASandboxGameMode::SetEnemyMix(EEnemyMix Mix);          // call before spawning
+// FSkirmishRules: EEnemyMix EnemyMix=Mixed; float EnemyRangeCm=1000; int32 EnemyDamage=4;
+//                 float EnemyAttackIntervalSeconds=1.5f; float EnemySpeedCmPerSecond=300; float EnemyPatrolCm=1500
 ```
+Launch flag `-SandboxEnemies=Mixed|Stopped|StoppedFighting|Moving|MovingFighting` overrides the setting. `Mixed` deals the four states in turn along the spawn line.
 
-- [ ] Write `Command.EnemyShootsBack`: fire on, a Medium group 600 cm from one enemy, 180 ticks → group HP fell. With a wall between → HP unchanged. A Small with 4 HP hit once is destroyed, and after one more tick the group has 3 members.
+- [ ] Write `Command.EnemyStates`, 180 ticks each, one enemy and one Medium group 600 cm apart: Stopped → neither moves nor loses HP from it. StoppedFighting → group HP fell, and not with a wall between. Moving → the enemy left its start, stayed within 750 cm of it, fired nothing. MovingFighting from 2000 cm → it closed to within 1000 cm, stopped, and group HP fell.
+- [ ] Write `Command.UnitsDie`: a Small with 4 HP hit once is destroyed, and after one more tick the group has 3 members.
+- [ ] Write `Command.EnemyMix`: Mixed spawns all four states; each single mix spawns only that one.
+- [ ] Write `Map.MovingEnemyIsNoBlock`: on a generated map a moving enemy adds no path block, a stopped one does.
 - [ ] Run; expect FAIL.
-- [ ] Implement. The enemy ticks, picks the nearest dummy in range with a clear sweep, and fires `ASandboxProjectile`. A projectile launched by an enemy overlaps pawns and damages `ASandboxDummy` only; a dummy's shot still ignores pawns. Harness calls `SetEnemyFireEnabled(false)` before spawn.
-- [ ] Build, test, `scripts/ue run`, commit: `Let the enemy blocks shoot back`.
+- [ ] Implement. The enemy ticks; moving states steer with `FMapPathfinder::Find` on a map and straight on the flat arena, repathing at most twice a second. `UpdateBlocks` skips enemies where `Moves()`. A projectile launched by an enemy overlaps pawns and damages `ASandboxDummy` only; a dummy's shot still ignores pawns. The test harness sets the mix to Stopped before spawn, so older tests are unchanged.
+- [ ] Build, test, `scripts/ue run`, commit: `Add test enemies that move and fight`.
 
 ### Task 3: Order queue
 

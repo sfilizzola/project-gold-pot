@@ -121,9 +121,18 @@ The point is not losing squads as you advance.
 
 Esc with nothing to cancel opens an overlay with Resume, Controls, Back to team builder (asks first) and Exit (asks first). The match keeps running behind it.
 
-## A test opponent
+## Test enemies
 
-Today enemies are static blocks that never fire, so Defend, Scout and "under fire" cannot be judged. This work includes the smallest enemy that shoots back: the existing blocks fire projectiles at the nearest unit in range and sight. Units can then die. No movement and no decisions. A real computer opponent is separate work. Since enemies are always visible today, Scout is only a probe until fog of war exists.
+Today enemies are static blocks that never fire, so the orders cannot be judged. Each test enemy gets one of four states:
+
+| State | Moves | Fights |
+| --- | --- | --- |
+| Stopped | No | No |
+| Stopped, fighting | No | Fires at the nearest unit in range and sight |
+| Moving | Patrols 15 m side to side around where it started *(call)* | No |
+| Moving, fighting | Walks toward the nearest unit, stops in range and sight to fire | Yes |
+
+A match holds a mix of all four by default; a launch flag or a project setting picks one state for every enemy *(call)*. They stay as blocks and have no tactics: a real computer opponent is separate work. Since enemies are always visible today, Scout is only a probe until fog of war exists.
 
 ## Gamepad meanwhile
 
