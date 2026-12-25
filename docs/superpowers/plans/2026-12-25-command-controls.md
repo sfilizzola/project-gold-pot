@@ -162,7 +162,7 @@ void  ASandboxController::TapNumber(int32 Number, bool bShift, double Now);
 void  ASandboxController::TakeCommander();                        // Tab
 ```
 
-- [ ] Write `Command.Numbers`: tap 2 → recipients = {GroupForNumber(2)}, control unchanged; Shift+tap 1 adds; tap 0 selects all but the Commander and the driven group. Tap 2 at t=0 and t=0.2 → driving squad 2, selection empty, Commander queue Defend; t=0 and t=0.4 → still the Commander. Tab → Commander; the squad left holds Defend where it stands. Tap or double-tap 7 with no squad, or a wiped squad → nothing changes. Commander destroyed → Tab keeps control and `GetNotice()` is not empty. Box and click never select the Commander.
+- [ ] Write `Command.Numbers`: tap 2 → recipients = {GroupForNumber(2)}, control unchanged; Shift+tap 1 adds; tap 0 selects all but the Commander and the driven group. Tap 2 at t=0 and t=0.2 → driving squad 2, selection empty, Commander queue Defend; t=0 and t=0.4 → still the Commander. Tab → Commander; the squad left holds Defend where it stands. Tap or double-tap 7 with no squad, or a wiped squad → nothing changes. Driven squad destroyed → control returns to the Commander. Commander destroyed → Tab keeps control and `GetNotice()` is not empty. Box and click never select the Commander.
 - [ ] Write `Command.NeedsCommander`: `BuilderStart()` returns false for a team without one.
 - [ ] Run; expect FAIL. Implement. Bind `Zero`..`Seven` with `BindKey`; remove `Select1`–`Select4` mappings, keys 8 and 9, `R`, Shift+Tab. Call `Commands->SetDriven` on possess. Pad LB/RB and the wheel keep cycling and selecting. `-SandboxTeam=` without `C` still spawns (debug only). Update older switching tests to `SelectGroup` where they pressed keys.
 - [ ] Build, test, commit: `Select squads by number and double tap to take control`.
@@ -186,7 +186,7 @@ void ASandboxController::ToggleHoldFire();        // H: recipients, else the dri
 | Right mouse, E, C, V press/release | `BeginOrder(aim, Smart/AttackMove/Defend/Scout)` / `EndOrder(Shift)` |
 | X, F, H | `StopSelected`, `FollowCommander`, `ToggleHoldFire` |
 
-- [ ] Write `Command.Gesture`: each verb on ground gives every recipient that `ESquadOrder` with the dragged yaw; a verb aimed at an enemy gives AttackTarget for Smart and the ground beside it for the others. Shift queues, and the second placement is planned from the first goal. Nothing selected → no order, notice shown. One recipient destroyed between Begin and End → the other is ordered. `FlushPressedKeys()`, Esc or a view change between Begin and End → nothing issued. A second order key while one is held is ignored. H with two recipients, one holding → both hold; again → both fire.
+- [ ] Write `Command.Gesture`: each verb on ground gives every recipient that `ESquadOrder` with the dragged yaw; a verb aimed at an enemy gives AttackTarget for Smart and the ground beside it for the others; Smart on a friendly squad gives Follow with that leader, and a follow cycle is refused as today. Shift queues, and the second placement is planned from the first goal. Nothing selected → no order, notice shown. One recipient destroyed between Begin and End → the other is ordered. `FlushPressedKeys()`, Esc or a view change between Begin and End → nothing issued. A second order key while one is held is ignored. H with two recipients, one holding → both hold; again → both fire.
 - [ ] Run; expect FAIL. Implement. Delete `MoveOrderPressed`, `OrderMoveToAim`, stance actions, `ToggleFollow` and their mappings; pad X → Smart at reticle, D-pad Up → AttackMove, Left → Stop, Y → Follow, Down unbound. `DescribeOrder` takes the verb and names it.
 - [ ] Build, test, commit: `Give every placed order the same press, drag and release`.
 
@@ -215,7 +215,7 @@ TArray<FVector> Destinations;    // current then queued
 `ESandboxOrder` becomes Defend, AttackMove, Scout, Follow, Move, Stop, HoldFire.
 
 - [ ] Write `Hud.SquadState`: each field after a known setup (queued orders, one hit group, a sighting older than 5 s dropped). `Hud.EdgeArrow`: a new pure `bool EdgePoint(const FVector2D& Screen, bool bBehind, const FVector2D& Size, float Margin, FVector2D& Out)` returns false on screen and a point on the margin rectangle otherwise, mirrored when behind.
-- [ ] Run; expect FAIL. Implement the state, then cards, world markers with number and order, route lines, edge arrows, minimap destinations and sightings, the new hint text in `ControlHints`.
+- [ ] Run; expect FAIL. Implement the state, then cards, a short notice on each new sighting, world markers with number and order, route lines, edge arrows, minimap destinations and sightings, the new hint text in `ControlHints`.
 - [ ] Build, test, `scripts/ue shot Saved/command-hud.png -SandboxSeed=1 -SandboxAttack -SandboxShotAfter=8`; read the image; fix overlaps. Commit: `Show each squad's order, place and danger`.
 
 ### Task 10: Tactical tap or hold, and the Esc menu
