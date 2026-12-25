@@ -18,6 +18,7 @@ The player should be able to leave a squad defending, send another scouting and 
 ## Non-goals
 
 - Networked PvP, a computer opponent that manoeuvres, fog of war, match objectives.
+- Game rules, including what the Commander's death means. The owner deferred them (2026-12-25); carrying on after it is a placeholder.
 - A gamepad redesign, and a remapping or settings screen.
 - Units avoiding each other (existing known limit; see current-state.md).
 
