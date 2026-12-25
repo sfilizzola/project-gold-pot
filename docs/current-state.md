@@ -36,7 +36,7 @@ On branch `command-controls`:
 
 Known limits: a group's other members do not step round friends. On map seed 13 of the 30 tried, with the groups defending first, two members of one group ended wedged about 2.5 m from their spots. A melee defender drawn out again and again settles up to 20 cm off its spot each time.
 
-CHECKED_LINE
+Checked after the code was committed: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 170 passed, twice; `scripts/ue run` RUN PASS. New tests: `Command.FollowSlots`, `Command.HitsMovingEnemies`, `MoveOrder.GeneratedMapArrivalFromFollow`, `MoveOrder.PastStandingFriend`; these and the new notice assertions were seen to fail first (the melee and firing-past-a-wall parts by taking the fix out again). In a launched game with `-SandboxTeam=C1,S1,M2,L1 -SandboxAttack -SandboxSeed=1 -SandboxEnemies=Moving`, the state dump at 100 s showed all ten patrolling enemies destroyed and all four groups on Defend at the far end.
 
 Not observed: a person playing it.
 
