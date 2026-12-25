@@ -286,6 +286,8 @@ private:
     int32 FindLivingGroup(int32 From, int32 Step) const;
     // The Commander's group, remembered from the start so that numbers stay put once it has fallen.
     int32 SpawnCommander = INDEX_NONE;
+    bool bCommanderLost = false;   // and the player was told
+    void OnScoutSighting(int32 Group);
     int32 UnnumberedGroup() const;
     // The last plain number tapped and when, for the double tap.
     int32 LastTap = INDEX_NONE;

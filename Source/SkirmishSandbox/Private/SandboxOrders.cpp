@@ -97,7 +97,6 @@ void ASandboxController::CancelPressed()
         MenuBack();
         return;
     }
-    if (CurrentStep != ESandboxStep::Match) { return; }
     if (bSelecting || bMiddleDown || bOrdering)
     {
         bSelecting = false;
@@ -260,8 +259,10 @@ void ASandboxController::ToggleHoldFire()
     if (CurrentStep != ESandboxStep::Match) { return; }
     TArray<int32> Groups = GetRecipients();
     if (Groups.Num() == 0 && GetGroupAnchor(GetActiveGroup())) { Groups.Add(GetActiveGroup()); }
+    if (Groups.Num() == 0) { return; }
     const bool bHold = Groups.ContainsByPredicate([this](int32 Group) { return !Commands->IsHoldingFire(Group); });
     for (const int32 Group : Groups) { Commands->SetHoldFire(Group, bHold); }
+    Notify(*(Labels(*this, Groups) + (bHold ? TEXT(": holding fire") : TEXT(": free to fire"))));
     CommandMask = 0;
 }
 

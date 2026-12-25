@@ -225,4 +225,98 @@ bool FMoveOnMapTest::RunTest(const FString&)
     return true;
 }
 
+namespace
+{
+    // A fixed map with no enemies, the team in its start zone.
+    bool SpawnOnMap(FSandboxTestWorld& Sandbox, const TCHAR* Text, int32 Seed)
+    {
+        if (!Sandbox.IsReady()) { return false; }
+        FSkirmishTeam Team;
+        FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
+        Sandbox.GameMode->SetNextSeed(Seed);
+        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { It->Destroy(); }
+        return AGeneratedMap::Find(Sandbox.World) != nullptr;
+    }
+}
+
+// As a match starts: the groups are already walking after the Commander when they are sent. On seed 18 the last group
+// used to walk into one that had arrived, and stop 2.5 m short.
+MOVE_TEST(FMoveFromFollowTest, "GeneratedMapArrivalFromFollow")
+bool FMoveFromFollowTest::RunTest(const FString&)
+{
+    for (const int32 Seed : { 1, 7, 18, 25 })
+    {
+        FSandboxTestWorld Sandbox(true);
+        if (!TestTrue(TEXT("ready"), SpawnOnMap(Sandbox, TEXT("C1,S7"), Seed))) { return false; }
+        Sandbox.Tick(30);
+        ASandboxController* C = Sandbox.Controller;
+        TestTrue(TEXT("following"), C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Follow);
+        C->SelectAllForCommand();
+        const FVector2D Goal = FVector2D(C->GetGroupAnchor(0)->GetActorLocation()) + FVector2D(2270.0, 0.0);
+        if (!TestEqual(TEXT("seven groups ordered"), C->OrderMoveTo(AGeneratedMap::Find(Sandbox.World)->GroundPoint(Goal), 0.f), 7)) { return false; }
+        TArray<FVector> Goals;
+        for (int32 Group = 0; Group < 8; ++Group) { Goals.Add(C->GetCommands()->GetOrder(Group).Goal); }
+        Sandbox.Tick(1500);
+        for (int32 Group = 1; Group < 8; ++Group)
+        {
+            const double Short = FVector::Dist2D(C->GetGroupAnchor(Group)->GetActorLocation(), Goals[Group]);
+            TestTrue(FString::Printf(TEXT("seed %d: group %d arrives (%.0f cm short)"), Seed, Group, Short), Short < 60.0);
+        }
+    }
+    return true;
+}
+
+// A friend standing right in the way is walked round; one standing on the goal itself ends the order.
+MOVE_TEST(FMovePastFriendTest, "PastStandingFriend")
+bool FMovePastFriendTest::RunTest(const FString&)
+{
+    for (const TCHAR* Team : { TEXT("C1,S1,M1"), TEXT("C1,M1,S1"), TEXT("C1,M1,M1"), TEXT("C1,L1,S1"), TEXT("C1,L1,L1") })
+    {
+        for (const bool bOnGoal : { false, true })
+        {
+            FSandboxTestWorld Sandbox(true);
+            // The first map with a clear, dry line ahead of the group.
+            const auto Clear = [&Sandbox]()
+            {
+                const FVector2D From(Sandbox.Controller->GetGroupAnchor(1)->GetActorLocation());
+                return AGeneratedMap::Find(Sandbox.World)->GetPathfinder().IsLineClear(From, From + FVector2D(1200.0, 0.0), 200.f);
+            };
+            int32 Seed = 1;
+            if (!TestTrue(TEXT("ready"), SpawnOnMap(Sandbox, Team, Seed))) { return false; }
+            while (Seed < 40 && !Clear()) { SpawnOnMap(Sandbox, Team, ++Seed); }
+            if (!TestTrue(TEXT("open ground"), Clear())) { return false; }
+            DefendAll(Sandbox.Controller);
+            Sandbox.Tick(30);
+            ASandboxController* C = Sandbox.Controller;
+            const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+            const FVector2D Start(C->GetGroupAnchor(1)->GetActorLocation());
+            const FVector2D Goal = Start + FVector2D(1200.0, 0.0);
+            const FVector2D Stand = bOnGoal ? Goal : Start + FVector2D(600.0, 0.0);
+            const FVector2D Shift = Stand - FVector2D(C->GetGroupAnchor(2)->GetActorLocation());
+            for (ASandboxDummy* Member : C->GetGroupMembers(2))
+            {
+                const FVector2D To = FVector2D(Member->GetActorLocation()) + Shift;
+                Member->SetActorLocation(Map->GroundPoint(To) + FVector(0.0, 0.0, Member->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
+            }
+            FGroupOrder Hold;
+            Hold.Goal = C->GetGroupAnchor(2)->GetActorLocation();
+            C->GetCommands()->Issue(2, Hold);
+            Sandbox.Tick(30);
+            FGroupOrder Go;
+            Go.Kind = EGroupOrder::Move;
+            Go.Goal = Map->GroundPoint(Goal);
+            C->GetCommands()->Issue(1, Go);
+            int32 Frames = 0;
+            while (Frames < 45 * 60 && C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Move) { Sandbox.Tick(1); ++Frames; }
+            const double Short = FVector2D::Distance(FVector2D(C->GetGroupAnchor(1)->GetActorLocation()), Goal);
+            const FString What = FString::Printf(TEXT("%s seed %d friend on the %s (%.1f s, %.0f cm short)"), Team, Seed, bOnGoal ? TEXT("goal") : TEXT("way"), Frames / 60.0, Short);
+            AddInfo(What);
+            TestTrue(What + TEXT(": the order ends"), C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Defend);
+            if (!bOnGoal) { TestTrue(What + TEXT(": arrives"), Short < 60.0); }
+        }
+    }
+    return true;
+}
+
 #endif

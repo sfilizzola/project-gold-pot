@@ -183,7 +183,7 @@ How the game plays:
 
 - The 8 m route and the start zones are kept clear by exact distance to each object's footprint, not by map cells. Changing it allows slightly more objects near the route.
 - Path clearance is measured from an obstacle's real footprint, not from blocked cells, so every unit size can use a legal 4 m gap. Changing it means reworking the path grids.
-- A move order is dropped after 3 s without progress, so no unit pushes forever. Followers have no such limit. Remove the limit in `ASandboxDummy` to change it.
+- A move order is dropped after 3 s without progress, so no unit pushes forever. Since 2026-12-25 a friend in the way is stepped round first, up to four times without getting 2 m nearer the goal. Followers have no such limit. Remove the limit in `ASandboxDummy` to change it.
 - A unit searches for a new route at most every 0.5 s, or when its goal moves more than 2 m, even after a failed search.
 - A follower keeps its normal formation spot whenever the ground there can be stood on, even if another group's unit is on it. It may push against that unit.
 - A leader without a clear shot searches for a nearby spot that has one, and rests when there is none. Walking straight at the enemy never gains sight on the flat arena. Removing the search brings that back.

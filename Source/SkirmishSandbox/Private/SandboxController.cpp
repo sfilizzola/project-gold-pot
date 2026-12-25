@@ -142,6 +142,9 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
         if (IsValid(Dummy)) { GroupMaxHitPoints[GroupIndexOf(Dummy)] += Dummy->GetStats().HitPoints; }
     }
     SpawnCommander = GetCommanderGroup();
+    bCommanderLost = false;
+    Commands->OnSighting.RemoveAll(this);
+    Commands->OnSighting.AddUObject(this, &ASandboxController::OnScoutSighting);
     LastTap = INDEX_NONE;
     // Every match starts in a fresh action view.
     ActiveGroupNumber = INDEX_NONE;
@@ -491,9 +494,19 @@ void ASandboxController::RecenterCamera()
     RecenterYaw = GetPawn()->GetActorRotation().Yaw;   // once: moving turns the body with the view
 }
 
+void ASandboxController::OnScoutSighting(int32 Group)
+{
+    Notify(*FString::Printf(TEXT("Group %s: enemy sighted"), *GroupLabel(Group)));
+}
+
 void ASandboxController::HandleLosses()
 {
     if (CurrentStep != ESandboxStep::Match || ActiveGroupNumber == INDEX_NONE) { return; }
+    if (SpawnCommander != INDEX_NONE && !bCommanderLost && GetCommanderGroup() == INDEX_NONE)
+    {
+        bCommanderLost = true;
+        Notify(TEXT("The Commander is lost"));
+    }
     for (int32 Group = 0; Group < GetGroupCount() && Group < 32; ++Group)
     {
         if (!GetGroupAnchor(Group)) { CommandMask &= ~(1u << Group); }

@@ -15,6 +15,9 @@ struct FScoutSighting
     int32 Group;   // the scout
 };
 
+// A scout has just reported: its group.
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnScoutSighting, int32);
+
 // Holds one order per group and drives the groups' characters to carry it out. Whoever commands an army owns one and
 // issues orders to it; nothing here knows whether that is a person.
 UCLASS()
@@ -47,6 +50,7 @@ public:
     // The group of the living Commander, INDEX_NONE without one.
     int32 GetCommanderGroup() const;
     TConstArrayView<FScoutSighting> GetSightings() const { return Sightings; }
+    FOnScoutSighting OnSighting;
 
     int32 GetGroupCount() const { return Groups.Num(); }
     int32 GroupIndexOf(const ASandboxDummy* Dummy) const;

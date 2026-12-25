@@ -52,6 +52,7 @@ public:
     // Makes this dummy walk after Target, holding Offset (cm, in Target's facing frame). Pass nullptr to stop.
     void SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset = FVector2D::ZeroVector);
     bool IsFollowing() const { return FollowTarget != nullptr; }
+    const FVector2D& GetFollowOffset() const { return FollowOffset; }
     // Group cohesion: a member never walks faster than the slowest member of its group (cm/s, 0 = no cap), so the
     // group moves as one body. Followers may exceed it briefly (up to 30%) to catch up with their formation spot.
     void SetGroupSpeedCap(float CmPerSecond);
@@ -110,7 +111,7 @@ public:
     // under Seek or a priority attack, and under FromSpot one that is marching with its group.
     // Returns true when the attack has the body: walking, or holding a spot.
     bool TickAttack(float DeltaSeconds, bool bMayMove);
-    // Fires one projectile at the enemy and restarts the attack timer.
+    // Fires one projectile to meet the enemy where it will be and restarts the attack timer.
     void FireAt(ASandboxEnemy* Target);
     // The enemy the attack is on now, and the vantage searches made so far (tests read these).
     const ASandboxEnemy* GetAttackTarget() const { return AttackTarget.Get(); }
@@ -227,9 +228,13 @@ private:
     FVector EyeLocation() const;
     // Sight ignores this dummy and every enemy block (dummy capsules and projectiles ignore the channel anyway).
     FCollisionQueryParams SightParams() const;
-    // Nothing in the way of a projectile-sized sweep from Eye to the block's centre.
+    // Nothing in the way of a projectile-sized sweep from Eye to Spot, a block's centre now or later.
     // MarginCm widens the sweep, to ask for room past a corner.
-    bool IsSightClear(const FVector& Eye, const ASandboxEnemy& Enemy, const FCollisionQueryParams& Params, float MarginCm = 0.f) const;
+    bool IsSightClear(const FVector& Eye, const FVector& Spot, const FCollisionQueryParams& Params, float MarginCm = 0.f) const;
+    // Where a shot fired now meets the block's centre if it keeps going as it does.
+    FVector LeadPoint(const ASandboxEnemy& Target) const;
+    // How far from the eye a shot at Target starts: ahead of the body but short of the block.
+    float MuzzleAheadCm(const ASandboxEnemy& Target) const;
     // The closest visible enemy within reach (bOutSeen true), else the closest one. Only those in reach are traced.
     // WithinCm > 0 leaves out enemies whose surface is farther than that from From.
     ASandboxEnemy* FindTarget(bool& bOutSeen, const FVector& From, float WithinCm) const;
@@ -265,7 +270,14 @@ private:
     bool bHasFollowSpot = false;
     bool bFollowSpotMoved = false;
     FVector2D ResolveFollowSpot(const class FMapPathfinder& Paths, const FVector2D& Wanted);
-    // A move order that gets nowhere is given up.
+    // A move order held up by a friend walks round it: Aside is where it is stepping to now. False if no friend is in
+    // the way along Direction, or it has stepped aside too often without getting nearer the goal.
+    bool StepAside(const FVector& Direction, double LeftCm);
+    TOptional<FVector2D> Aside;
+    float AsideSeconds = 0.f;
+    int32 StepsAside = 0;
+    double AsideLeftCm = 0.0;   // how far the goal was when the steps were last counted afresh
+    // One that gets nowhere for any other reason is given up.
     FVector2D ProgressFrom = FVector2D::ZeroVector;
     float ProgressSeconds = 0.f;
 };

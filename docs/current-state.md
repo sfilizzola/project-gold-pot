@@ -19,11 +19,26 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 - You start as the Commander: 1-7 selects, twice takes control, Tab returns.
 - Right click, E, C and V place an order with press, drag and release. X stops, F follows the Commander (it no longer toggles), H holds fire. The selection clears after every order. Z, G and R do nothing. See [controls](game-design.md#controls-implemented).
 
-Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 166 passed (new `Command.Gesture`, `Command.FollowSparesCommander`, `Command.OrderKeys`, each seen to fail first); `scripts/ue run` RUN PASS; a `scripts/ue shot` screenshot showed the new key hints and order buttons. The key tests call the input bindings directly.
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 166 passed (new `Command.Gesture`, `Command.FollowSparesCommander`, `Command.OrderKeys`; of these only the notice assertion of `Command.FollowSparesCommander` was seen to fail first); `scripts/ue run` RUN PASS; a `scripts/ue shot` screenshot showed the new key hints and order buttons. The key tests call the input bindings directly.
 
 Not observed: a person pressing any key or button, a drag with a real mouse, a physical controller, the pad hints on screen.
 
-Not built yet: the new group cards, world markers, off-screen arrows and scout notices (hold fire and scout sightings are not shown anywhere), followers joining the Commander's attack, attacking with left click, and the Esc menu. B still leaves a match at once.
+Not built yet: the new group cards, world markers, off-screen arrows and scout markers (hold fire and scout sightings show only as a short notice), followers joining the Commander's attack, attacking with left click, and the Esc menu. B still leaves a match at once.
+
+## Fixes after the review of the whole branch (2026-12-25)
+
+On branch `command-controls`:
+
+- Shots lead a walking enemy, and wait if something stands on the way to where it is going. A melee unit walks beside a moving target while it swings; a defender still stays within 3 m of its spot.
+- Groups following a leader keep a fixed side each and have room behind those before them, whatever the sizes.
+- A unit on a move order held up by a friend steps round it. It used to drop the order after 3 s, up to 8 m short in the test, and the group then defended there. It gives up after four tries without getting 2 m nearer, or when the friend has settled on the goal itself.
+- Short notices: H names the groups and whether they hold fire, `Group N: enemy sighted` when a scout reports, `The Commander is lost`.
+
+Known limits: a group's other members do not step round friends. On map seed 13 of the 30 tried, with the groups defending first, two members of one group ended wedged about 2.5 m from their spots. A melee defender drawn out again and again settles up to 20 cm off its spot each time.
+
+CHECKED_LINE
+
+Not observed: a person playing it.
 
 ## Commander first (2026-12-25)
 

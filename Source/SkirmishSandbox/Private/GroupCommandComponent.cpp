@@ -2,6 +2,7 @@
 #include "SandboxDummy.h"
 #include "SandboxEnemy.h"
 #include "SkirmishFormation.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 
 namespace
@@ -10,10 +11,22 @@ namespace
     constexpr double AtGoalCm = 50.0;
     // After giving up on an enemy an attack-move gets at least this much nearer its goal before it stops for one again.
     constexpr double PassCm = 500.0;
+    // Following groups: from the leader's last body to the first of theirs, from one group to the next, and from the
+    // leader's line to either column.
+    constexpr double LeaderRoomCm = 100.0;
+    constexpr double FollowGapCm = 100.0;
+    constexpr double ColumnRoomCm = 90.0;
 
     float EngageCm(const ASandboxDummy& Dummy)
     {
         return Dummy.GetStats().bRangedEnabled ? Dummy.GetStats().RangedRangeCm : UGroupCommandComponent::MeleeEngageCm;
+    }
+
+    // The ground a group covers round its anchor, facing +X.
+    FBox2D Footprint(const TArray<ASandboxDummy*>& Members)
+    {
+        const FBox2D Points(SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Members[0]->GetBodyScale()));
+        return Points.ExpandBy(Members[0]->GetCapsuleComponent()->GetScaledCapsuleRadius());
     }
 }
 
@@ -266,6 +279,7 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASandboxDummy& Anchor)
     }
     // Hit by something unseen: what can be marked is where it happened.
     Sightings.Add({ Seen ? Seen->GetActorLocation() : Anchor.GetActorLocation(), GetWorld()->GetTimeSeconds(), Group });
+    OnSighting.Broadcast(Group);
     const FGroupOrder Before = Groups[Group].Before;
     if (!Issue(Group, Before)) { DefendHere(Group); }
 }
@@ -311,7 +325,8 @@ bool UGroupCommandComponent::HasFight(int32 Group, const ASandboxDummy& Anchor) 
 
 void UGroupCommandComponent::UpdateFormations()
 {
-    TMap<const ASandboxDummy*, int32> Ranks;   // followers placed behind each leader so far
+    // How far back the groups placed so far reach, left and right of each leader.
+    TMap<int32, TStaticArray<double, 2>> Rears;
     for (int32 Group = 0; Group < Groups.Num(); ++Group)
     {
         const TArray<ASandboxDummy*> Members = GetMembers(Group);
@@ -331,11 +346,19 @@ void UGroupCommandComponent::UpdateFormations()
             Anchor->SetFollowTarget(nullptr);
             continue;
         }
-        int32& Rank = Ranks.FindOrAdd(Ahead);
-        // Following groups line up behind the leader, alternating left and right; bigger groups keep further back.
-        const float Room = 1.f + 0.4f * (Members.Num() - 1);
-        const float Back = (-180.f - 180.f * (Rank / 2)) * Room;
-        Anchor->SetFollowTarget(Ahead, FVector2D(Back, (Rank % 2 == 0 ? -130.f : 130.f) * Room));
-        ++Rank;
+        // Following groups line up behind the leader in two columns. A group's place among all the others picks its
+        // column, so it stays on its side whoever joins or leaves; in the column each keeps clear of those before it.
+        const int32 Leader = Order.Leader;
+        const int32 Side = (Group < Leader ? Group : Group - 1) % 2;
+        TStaticArray<double, 2>* Rear = Rears.Find(Leader);
+        if (!Rear)
+        {
+            const double Behind = Footprint(GetMembers(Leader)).Min.X - LeaderRoomCm;
+            Rear = &Rears.Add(Leader);
+            (*Rear)[0] = (*Rear)[1] = Behind;
+        }
+        const FBox2D Ground = Footprint(Members);
+        Anchor->SetFollowTarget(Ahead, FVector2D((*Rear)[Side] - Ground.Max.X, Side == 0 ? -ColumnRoomCm - Ground.Max.Y : ColumnRoomCm - Ground.Min.Y));
+        (*Rear)[Side] -= Ground.GetSize().X + FollowGapCm;
     }
 }

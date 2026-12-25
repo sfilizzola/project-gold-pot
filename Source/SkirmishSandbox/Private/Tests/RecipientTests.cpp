@@ -185,7 +185,9 @@ bool FNamedFollowTest::RunTest(const FString&)
     TestFalse(TEXT("no longer cycle"), C->OrderContext(Aim(ESandboxAim::Friendly, At(C, 3), 3)));
 
     Sandbox.Tick(240);
-    TestTrue(TEXT("walked up to the named leader"), FVector::Dist2D(At(C, 2), At(C, 1)) < 450.0);
+    // Its place is clear of the leader's own members.
+    const double Away = FVector::Dist2D(At(C, 2), At(C, 1)), Place = C->GetGroupAnchor(2)->GetFollowOffset().Size();
+    TestTrue(FString::Printf(TEXT("walked up to the named leader (%.0f cm away, its place %.0f)"), Away, Place), FMath::Abs(Away - Place) < 40.0 && Place < 550.0);
 
     // Controlling the leader keeps it the leader; controlling another group does not change it either.
     C->SelectGroup(1);

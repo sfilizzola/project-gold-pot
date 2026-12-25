@@ -60,6 +60,8 @@ void ASandboxEnemy::SetState(EEnemyState NewState)
 void ASandboxEnemy::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    // SetActorLocation leaves no velocity; whoever aims at the block reads it. Walk sets it for the step it takes.
+    Body->ComponentVelocity = FVector::ZeroVector;
     if (IsDead()) { return; }
     AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
     if (State == EEnemyState::Moving) { Patrol(DeltaSeconds); }
@@ -175,7 +177,9 @@ void ASandboxEnemy::Walk(const FVector2D& Goal, float DeltaSeconds)
     const double Step = USkirmishTeamSettings::GetRules().EnemySpeedCmPerSecond * DeltaSeconds;
     const FVector2D To = At + (Next - At).GetSafeNormal() * FMath::Min(Step, FVector2D::Distance(At, Next));
     const double Z = Map ? Map->GetPlan().HeightAt(To) + 0.5f * BlockSizeCm : GetActorLocation().Z;
+    const FVector Moved = FVector(To.X, To.Y, Z) - GetActorLocation();
     SetActorLocation(FVector(To.X, To.Y, Z));
+    if (DeltaSeconds > 0.f) { Body->ComponentVelocity = Moved / DeltaSeconds; }
 }
 
 
