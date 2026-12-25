@@ -1,6 +1,6 @@
 # Commander-first controls: design
 
-Status: **draft, not approved.** Lines marked *(call)* were filled in by the agent; the owner has not confirmed them.
+Status: **approved for planning** (2026-12-25). Lines marked *(call)* were filled in by the agent; the owner has not confirmed them.
 
 ## Intent
 
@@ -69,7 +69,7 @@ The owner picked B.
 | C | Defend there |
 | X | Stop: defend where each squad stands now *(call)* |
 | V | Scout |
-| F | Follow me |
+| F | Follow me: always the Commander, even while you control another squad |
 | H | Hold fire on/off |
 | Shift + order | Queue after the current order |
 | Left click | Your controlled unit or squad attacks |
@@ -88,11 +88,11 @@ Each squad has exactly one order, plus an independent hold-fire switch.
 | Order | Behaviour | Ends |
 | --- | --- | --- |
 | **Defend** | Hold the spot facing the set direction. Ranged members shoot any enemy in range and sight. Melee members strike enemies that come within 3 m of their spot, then return *(call: distance)* | Until replaced |
-| **Move** | Go there without stopping to fight | Arrival, then Defend there |
+| **Move** | Go there without attacking at all; shooting starts on arrival | Arrival, then Defend there |
 | **Attack-move** | Advance; on meeting an enemy in weapon range and sight (melee: within 8 m *(call)*), stop and fight, then resume | Arrival, then Defend there |
 | **Attack target** | Close on that enemy and fight it | Target gone, then Defend where it ends up |
 | **Scout** | Move there at the squad's normal speed without firing. On first enemy seen within 25 m *(call)*, or on taking damage, mark the enemy, return to where the squad was when ordered and Defend | Arrival or contact; contact also drops the queue *(call)* |
-| **Follow** | Trail the commander or a named squad, shooting what comes in range without leaving the formation spot | Until replaced; a lost leader means Defend |
+| **Follow** | Trail the Commander or a named squad, shooting what comes in range without leaving the formation spot | Until replaced; a lost leader means Defend |
 
 - Squads start a match on Defend. Idle no longer exists.
 - Hold fire: the squad never attacks on its own, under any order, until switched off. It stays set when you take control; your left click still fires. With nothing selected, H toggles the squad you control *(call)*.
