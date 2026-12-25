@@ -19,7 +19,7 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 - You start as the Commander: 1-7 selects, twice takes control, Tab returns.
 - Right click, E, C and V place an order with press, drag and release. X stops, F follows the Commander (it no longer toggles), H holds fire. The selection clears after every order. Z, G and R do nothing. See [controls](game-design.md#controls-implemented).
 
-Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 166 passed (new `Command.Gesture`, `Command.FollowSparesCommander`, `Command.OrderKeys`; of these only the notice assertion of `Command.FollowSparesCommander` was seen to fail first); `scripts/ue run` RUN PASS; a `scripts/ue shot` screenshot showed the new key hints and order buttons. The key tests call the input bindings directly.
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 166 passed (new `Command.Gesture`, `Command.FollowSparesCommander`, `Command.OrderKeys`; `Command.Gesture` and `Command.OrderKeys` were seen to fail first; in `Command.FollowSparesCommander` only the notice assertion was); `scripts/ue run` RUN PASS; a `scripts/ue shot` screenshot showed the new key hints and order buttons. The key tests call the input bindings directly.
 
 Not observed: a person pressing any key or button, a drag with a real mouse, a physical controller, the pad hints on screen.
 
@@ -36,7 +36,7 @@ On branch `command-controls`:
 
 Known limits: a group's other members do not step round friends. On map seed 13 of the 30 tried, with the groups defending first, two members of one group ended wedged about 2.5 m from their spots. A melee defender drawn out again and again settles up to 20 cm off its spot each time.
 
-Checked after the code was committed: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 170 passed, twice; `scripts/ue run` RUN PASS. New tests: `Command.FollowSlots`, `Command.HitsMovingEnemies`, `MoveOrder.GeneratedMapArrivalFromFollow`, `MoveOrder.PastStandingFriend`; these and the new notice assertions were seen to fail first (the melee and firing-past-a-wall parts by taking the fix out again). In a launched game with `-SandboxTeam=C1,S1,M2,L1 -SandboxAttack -SandboxSeed=1 -SandboxEnemies=Moving`, the state dump at 100 s showed all ten patrolling enemies destroyed and all four groups on Defend at the far end.
+Checked after the code was committed: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 170 passed, twice; `scripts/ue run` RUN PASS. New tests: `Command.FollowSlots`, `Command.HitsMovingEnemies`, `MoveOrder.GeneratedMapArrivalFromFollow`, `MoveOrder.PastStandingFriend`; these and the new notice assertions were seen to fail first (the melee and firing-past-a-wall parts by taking the fix out again). In a launched game with `-SandboxTeam=C1,S1,M2,L1 -SandboxAttack -SandboxSeed=1 -SandboxEnemies=Moving`, the state dump at 100 s showed all ten patrolling enemies destroyed and all four groups on Defend at the far end. Known limit: groups following another follower are not counted when spots are laid out behind the Commander, so they can overlap.
 
 Not observed: a person playing it.
 
