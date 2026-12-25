@@ -92,7 +92,7 @@ Each squad has exactly one order, plus an independent hold-fire switch.
 | **Move** | Go there without attacking at all; shooting starts on arrival | Arrival, then Defend there |
 | **Attack-move** | Advance; on meeting an enemy in weapon range and sight (melee: within 8 m *(call)*), stop and fight, then resume | Arrival, then Defend there |
 | **Attack target** | Close on that enemy and fight it | Target gone, then Defend where it ends up |
-| **Scout** | Move there at the squad's normal speed without firing. On first enemy seen within 25 m *(call)*, or on taking damage, mark the enemy, return to where the squad was when ordered and Defend | Arrival or contact; contact also drops the queue *(call)* |
+| **Scout** | Move there at the squad's normal speed without firing. On first enemy seen within 25 m *(call)*, or on taking damage, mark the enemy, go back to the order it had before scouting (a follower rejoins its leader, a defender returns to its post) | Arrival or contact; contact also drops the queue *(call)* |
 | **Follow** | Trail the Commander or a named squad, shooting what comes in range from the formation spot. Groups following the Commander also attack whatever the Commander attacks, running to it if it is within 8 m of the Commander, then return | Until replaced; a lost leader means Defend |
 
 - Groups start a match following the Commander, so advancing needs no orders. Idle no longer exists.

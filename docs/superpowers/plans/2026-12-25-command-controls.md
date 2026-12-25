@@ -95,13 +95,13 @@ struct FSquadOrderQueue {
     const FSquadOrder& Current() const;                 // never empty
     TConstArrayView<FSquadOrder> All() const;
     void Finish(const FVector& EndedAt);                // next order, else Defend at EndedAt
-    void Abort(const FVector& ReturnTo);                // drops the queue; Move to ReturnTo, then Defend
+    void Abort(const FSquadOrder& Resume);              // drops the queue and takes up Resume
     bool bHoldFire = false;
 };
 ```
 A fresh queue holds Defend. A lone default Defend does not block `Append`: appending to it replaces it.
 
-- [ ] Write `Command.Queue`: fresh → Defend; Set(Move A), Append(AttackMove B), Finish(A) → AttackMove B; Finish(B) → Defend at B. Fifth append returns false. Append after Set(Follow) returns false. Abort(P) from a queue of 3 → `All().Num()==1`, Move to P; Finish(P) → Defend at P. Queue [Move, AttackTarget(dead), Move C]: after Finish, `Current()` is Move C.
+- [ ] Write `Command.Queue`: fresh → Defend; Set(Move A), Append(AttackMove B), Finish(A) → AttackMove B; Finish(B) → Defend at B. Fifth append returns false. Append after Set(Follow) returns false. Abort(Defend at P) from a queue of 3 → `All().Num()==1`, Defend at P; Abort(Follow) → Follow. Queue [Move, AttackTarget(dead), Move C]: after Finish, `Current()` is Move C.
 - [ ] Run; expect FAIL to compile. Implement. Run; expect PASS. Commit: `Add the squad order queue`.
 
 ### Task 4: Command component replaces stances
@@ -147,8 +147,8 @@ TConstArrayView<FScoutSighting> USquadCommandComponent::GetSightings() const;
 Follow keeps `FollowTarget` behaviour with fire rule `FromSpot` (no leaving the spot). `F` always means `Leader = GetCommanderGroup()`.
 
 - [ ] Write `Command.Follow`: after spawn every non-Commander group is on Follow with the Commander as leader (the component sets this in `SetSquad`; update the Task 4 spawn assertion); group 1 follows the Commander, control group 2, move the Commander 800 cm → group 1 ends nearer the Commander than group 2. Destroy the leader → queue is Defend. A following group shoots an enemy in range without leaving its spot.
-- [ ] Write `Command.Scout`: scout toward an enemy 2000 cm ahead with a queued Move → never fires, one sighting at the enemy, queue drops to one Move back to the start, ends Defend within 150 cm of it. Damage from an unseen source also aborts. No enemy → arrives and Defends.
-- [ ] Run; expect FAIL. Implement: sight is `CanSee` within 2500 cm by any living member; the origin is the anchor position when the Scout order started. Run; PASS. Commit: `Add follow and scout orders`.
+- [ ] Write `Command.Scout`: scout toward an enemy 2000 cm ahead with a queued Move → never fires, one sighting at the enemy, queue drops to the one order held before the scout: from Follow it follows again; from Defend it returns within 150 cm of its post. Damage from an unseen source also aborts. No enemy → arrives and Defends.
+- [ ] Run; expect FAIL. Implement: sight is `CanSee` within 2500 cm by any living member; the component keeps the order held when the Scout was issued and aborts to it. Run; PASS. Commit: `Add follow and scout orders`.
 
 ### Task 6: Commander first: selecting and taking control
 
