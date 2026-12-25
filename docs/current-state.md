@@ -8,6 +8,14 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Follow and Scout (2026-12-25)
+
+On branch `command-controls`: a match starts with every group but the Commander's following the Commander, and F always means the Commander. Followers shoot from their formation spot. Scout works as an order (`EGroupOrder::Scout`, sight 25 m) and records sightings in `UGroupCommandComponent::GetSightings`; no key issues it and nothing shows the sightings yet. Followers do not yet attack what the Commander attacks.
+
+`scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 160 passed.
+
+Not observed: a person playing it.
+
 ## One order per group (2026-12-25)
 
 On branch `command-controls`, the stances are gone: each group has one order in `UGroupCommandComponent` (Defend, Move, AttackMove, AttackTarget, Follow; Scout is refused for now). An order that ends becomes Defend on the spot, and an order outlives the member that carried it. X is Defend, C an attack-move to the crosshair, Z does nothing. Orders need selected groups; the controlled group takes none.

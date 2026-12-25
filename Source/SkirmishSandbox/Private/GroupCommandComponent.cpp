@@ -2,6 +2,7 @@
 #include "SandboxDummy.h"
 #include "SandboxEnemy.h"
 #include "SkirmishFormation.h"
+#include "Engine/World.h"
 
 namespace
 {
@@ -33,6 +34,7 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InChara
 {
     Characters.Reset();
     Groups.Reset();
+    Sightings.Reset();
     Controlled = INDEX_NONE;
     for (ASandboxDummy* Dummy : InCharacters)
     {
@@ -41,7 +43,28 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InChara
         if (GroupIndexOf(Dummy) == INDEX_NONE) { Groups.AddDefaulted_GetRef().Id = Dummy->GetGroupId(); }
     }
     for (int32 Group = 0; Group < Groups.Num(); ++Group) { DefendHere(Group); }
+    FGroupOrder Follow;
+    Follow.Kind = EGroupOrder::Follow;
+    Follow.Leader = GetCommanderGroup();
+    // Refused for the Commander itself, and for everyone without one.
+    for (int32 Group = 0; Group < Groups.Num(); ++Group) { Issue(Group, Follow); }
     UpdateFormations();
+}
+
+int32 UGroupCommandComponent::GetCommanderGroup() const
+{
+    for (const ASandboxDummy* Dummy : Characters)
+    {
+        if (IsValid(Dummy) && Dummy->IsCommander()) { return GroupIndexOf(Dummy); }
+    }
+    return INDEX_NONE;
+}
+
+int32 UGroupCommandComponent::GroupHitPoints(int32 Group) const
+{
+    int32 Sum = 0;
+    for (const ASandboxDummy* Member : GetMembers(Group)) { Sum += Member->GetHitPoints(); }
+    return Sum;
 }
 
 int32 UGroupCommandComponent::GroupIndexOf(const ASandboxDummy* Dummy) const
@@ -82,7 +105,7 @@ bool UGroupCommandComponent::CanFollow(int32 Group, int32 Leader) const
     {
         if (Link == Group) { return false; }
         const FGroupOrder& Order = GetOrder(Link);
-        Link = Order.Kind == EGroupOrder::Follow ? LeaderOf(Order) : INDEX_NONE;
+        Link = Order.Kind == EGroupOrder::Follow ? Order.Leader : INDEX_NONE;
     }
     return true;
 }
@@ -97,11 +120,15 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
         if (!Order.Target.IsValid() || Order.Target->IsDead() || !Anchor->CanAttack()) { return false; }
         break;
     case EGroupOrder::Follow:
-        if (!CanFollow(Group, LeaderOf(Order))) { return false; }
+        if (!CanFollow(Group, Order.Leader)) { return false; }
         break;
-    case EGroupOrder::Scout:
-        return false;   // nobody can carry it out yet
     default: break;
+    }
+    if (Order.Kind == EGroupOrder::Scout)
+    {
+        // A scout sent again still goes back to what it did before the first time.
+        if (Groups[Group].Order.Kind != EGroupOrder::Scout) { Groups[Group].Before = Groups[Group].Order; }
+        Groups[Group].ScoutHitPoints = GroupHitPoints(Group);
     }
     Groups[Group].Order = Order;
     Apply(Group);
@@ -126,7 +153,7 @@ void UGroupCommandComponent::Apply(int32 Group)
     }
     ApplyFire(Group);
     if (State.Order.Kind == EGroupOrder::Defend) { TakePost(Group); }
-    else if (State.Order.Kind == EGroupOrder::Move || State.Order.Kind == EGroupOrder::AttackMove)
+    else if (State.Order.Kind == EGroupOrder::Move || State.Order.Kind == EGroupOrder::AttackMove || State.Order.Kind == EGroupOrder::Scout)
     {
         Members[0]->SetMoveOrder(State.Order.Goal, State.Order.Yaw);
     }
@@ -137,7 +164,7 @@ void UGroupCommandComponent::ApplyFire(int32 Group)
     const FGroupState& State = Groups[Group];
     const EGroupOrder Kind = State.Order.Kind;
     const EFireRule Rule = State.bHoldFire ? EFireRule::None
-        : Kind == EGroupOrder::Defend ? EFireRule::FromSpot
+        : Kind == EGroupOrder::Defend || Kind == EGroupOrder::Follow ? EFireRule::FromSpot
         : Kind == EGroupOrder::AttackMove || Kind == EGroupOrder::AttackTarget ? EFireRule::Seek : EFireRule::None;
     for (ASandboxDummy* Member : GetMembers(Group))
     {
@@ -213,12 +240,34 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
             break;
         }
         case EGroupOrder::Follow:
-            if (!GetAnchor(LeaderOf(State.Order))) { DefendHere(Group); }
+            if (!GetAnchor(State.Order.Leader)) { DefendHere(Group); }
+            break;
+        case EGroupOrder::Scout:
+            TickScout(Group, *Anchor);
             break;
         default: break;
         }
     }
     UpdateFormations();
+}
+
+void UGroupCommandComponent::TickScout(int32 Group, const ASandboxDummy& Anchor)
+{
+    const ASandboxEnemy* Seen = nullptr;
+    for (const ASandboxDummy* Member : GetMembers(Group))
+    {
+        Seen = Member->FindSeenEnemy(ScoutSightCm);
+        if (Seen) { break; }
+    }
+    if (!Seen && GroupHitPoints(Group) >= Groups[Group].ScoutHitPoints)
+    {
+        if (!Anchor.HasMoveOrder()) { DefendHere(Group); }
+        return;
+    }
+    // Hit by something unseen: what can be marked is where it happened.
+    Sightings.Add({ Seen ? Seen->GetActorLocation() : Anchor.GetActorLocation(), GetWorld()->GetTimeSeconds(), Group });
+    const FGroupOrder Before = Groups[Group].Before;
+    if (!Issue(Group, Before)) { DefendHere(Group); }
 }
 
 void UGroupCommandComponent::TickAttackMove(int32 Group, ASandboxDummy& Anchor)
@@ -276,7 +325,7 @@ void UGroupCommandComponent::UpdateFormations()
         for (int32 i = 1; i < Members.Num(); ++i) { Members[i]->SetFollowTarget(Anchor, Offsets[i]); }
 
         const FGroupOrder& Order = Groups[Group].Order;
-        ASandboxDummy* Ahead = Order.Kind == EGroupOrder::Follow ? GetAnchor(LeaderOf(Order)) : nullptr;
+        ASandboxDummy* Ahead = Order.Kind == EGroupOrder::Follow ? GetAnchor(Order.Leader) : nullptr;
         if (!Ahead)
         {
             Anchor->SetFollowTarget(nullptr);

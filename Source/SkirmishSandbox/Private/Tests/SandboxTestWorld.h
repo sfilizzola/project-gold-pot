@@ -16,6 +16,19 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
+// Matches start with the groups following the Commander; this has them stand where they are instead.
+inline void DefendAll(ASandboxController* C)
+{
+    for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
+    {
+        const ASandboxDummy* Anchor = C->GetGroupAnchor(Group);
+        if (!Anchor) { continue; }
+        FGroupOrder Hold;
+        Hold.Goal = Anchor->GetActorLocation();
+        C->GetCommands()->Issue(Group, Hold);
+    }
+}
+
 // A throwaway game world running the real ASandboxGameMode with one controller and its squad.
 struct FSandboxTestWorld
 {

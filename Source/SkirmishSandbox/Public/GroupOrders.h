@@ -11,17 +11,17 @@ enum class EGroupOrder : uint8
     Move,          // go there without attacking, then defend there
     AttackMove,    // go there, stopping to fight what comes in reach, then defend there
     AttackTarget,  // fight one enemy until it is gone, then defend where that ended
-    Scout,
-    Follow         // trail a leader
+    Scout,         // go there without attacking; on contact, report and resume the order held before
+    Follow         // trail a leader, shooting from the formation spot
 };
 
 struct FGroupOrder
 {
     EGroupOrder Kind = EGroupOrder::Defend;
-    FVector Goal = FVector::ZeroVector;     // where the anchor goes: Defend, Move, AttackMove
+    FVector Goal = FVector::ZeroVector;     // where the anchor goes: Defend, Move, AttackMove, Scout
     TOptional<float> Yaw;                   // the way to face there
     TWeakObjectPtr<ASandboxEnemy> Target;   // AttackTarget
-    int32 Leader = INDEX_NONE;              // Follow: a group, or INDEX_NONE for whichever is controlled by hand
+    int32 Leader = INDEX_NONE;              // Follow: the group trailed
 };
 
 // As the HUD and the state dump show it.

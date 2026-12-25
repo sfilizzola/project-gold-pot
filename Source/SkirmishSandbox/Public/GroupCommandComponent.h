@@ -7,6 +7,14 @@
 
 class ASandboxDummy;
 
+// Where a scout ran into the enemy.
+struct FScoutSighting
+{
+    FVector At;
+    double Time;   // game seconds
+    int32 Group;   // the scout
+};
+
 // Holds one order per group and drives the groups' characters to carry it out. Whoever commands an army owns one and
 // issues orders to it; nothing here knows whether that is a person.
 UCLASS()
@@ -15,10 +23,13 @@ class SKIRMISHSANDBOX_API UGroupCommandComponent : public UActorComponent
     GENERATED_BODY()
 
 public:
-    // A new army, grouped by GroupId in first-seen order. Every group defends where it stands.
+    // A new army, grouped by GroupId in first-seen order. The Commander's group defends where it stands and the others
+    // follow it; with no Commander every group defends.
     void SetCharacters(const TArray<ASandboxDummy*>& InCharacters);
     // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order
     // cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
+    // A Scout that runs into the enemy goes back to the order held before it, and to Defend if that one no longer can
+    // be carried out.
     bool Issue(int32 Group, const FGroupOrder& Order);
     // Keeps formations and moves orders on; call once a frame.
     void TickOrders(float DeltaSeconds);
@@ -33,6 +44,10 @@ public:
     // False if Leader is gone, is Group itself, or follows it, directly or through others.
     bool CanFollow(int32 Group, int32 Leader) const;
 
+    // The group of the living Commander, INDEX_NONE without one.
+    int32 GetCommanderGroup() const;
+    TConstArrayView<FScoutSighting> GetSightings() const { return Sightings; }
+
     int32 GetGroupCount() const { return Groups.Num(); }
     int32 GroupIndexOf(const ASandboxDummy* Dummy) const;
     // The living ones; the first is the group's anchor, which carries the order while the rest keep formation on it.
@@ -41,6 +56,8 @@ public:
 
     // How near an enemy must come before a melee group on an attack-move turns on it (cm, to the enemy's surface).
     static constexpr float MeleeEngageCm = 800.f;
+    // How near an enemy a scout must see before it turns back (cm, to the enemy's surface).
+    static constexpr float ScoutSightCm = 2500.f;
 
 private:
     struct FGroupState
@@ -54,11 +71,14 @@ private:
         // AttackMove: it fights only this near the goal. Giving up on an enemy brings it closer, so the group always
         // gets past one it cannot reach.
         double FightWithinCm = TNumericLimits<double>::Max();
+        FGroupOrder Before;                     // Scout: the order to go back to
+        int32 ScoutHitPoints = 0;               // Scout: what the group had when sent; less means it was hit
     };
 
     UPROPERTY()
     TArray<TObjectPtr<ASandboxDummy>> Characters;
     TArray<FGroupState> Groups;
+    TArray<FScoutSighting> Sightings;
     int32 Controlled = INDEX_NONE;
 
     // Sets the group's characters to work on its order, from the start.
@@ -70,8 +90,9 @@ private:
     void DefendHere(int32 Group);
     void TickAttackMove(int32 Group, ASandboxDummy& Anchor);
     bool HasFight(int32 Group, const ASandboxDummy& Anchor) const;
-    // The group a Follow order trails.
-    int32 LeaderOf(const FGroupOrder& Order) const { return Order.Leader == INDEX_NONE ? Controlled : Order.Leader; }
+    int32 GroupHitPoints(int32 Group) const;
+    // On contact: records a sighting and restores the order held before.
+    void TickScout(int32 Group, const ASandboxDummy& Anchor);
     // Every member holds formation around its anchor at the group's pace, and following groups line up behind their leader.
     void UpdateFormations();
 };

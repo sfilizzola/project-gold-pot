@@ -130,6 +130,7 @@ bool FSandboxFollowTest::RunTest(const FString&)
     APawn* Leader = Sandbox.Controller->GetPawn();
 
     // Followers need the leader to be moving away from them, so walk it along -X for two seconds.
+    Sandbox.Controller->GetSquad()[0]->SetCommander(true);   // F follows the Commander, which this squad lacks
     Sandbox.Controller->SelectAllForCommand();
     Sandbox.Controller->ToggleFollow();
     TestTrue(TEXT("follow is on"), Sandbox.Controller->IsFollowing());
@@ -201,6 +202,7 @@ bool FSandboxStanceTest::RunTest(const FString&)
 
     const auto Kind = [&Sandbox](int32 Slot) { return Sandbox.Controller->GetCommands()->GetOrder(Slot).Kind; };
     const FVector Far(1500.f, 0.f, 0.f);
+    Squad[0]->SetCommander(true);   // F follows the Commander, which this squad lacks
 
     // With nothing selected an order reaches nobody, and says so; the controlled group takes none either way.
     TestEqual(TEXT("nobody is sent"), Sandbox.Controller->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 0);

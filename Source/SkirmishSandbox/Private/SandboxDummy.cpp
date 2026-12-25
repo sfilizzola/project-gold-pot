@@ -136,6 +136,8 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     const bool bShouldWalk = Speed > 10.f;
     USkeletalMeshComponent* Body = GetMesh();
     bWalking = bShouldWalk;
+    // Walking on without a target: the body points the way it goes again.
+    if (bWalking && !bAiming) { AimedFromYaw.Reset(); }
     bAiming = false;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
     if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
@@ -149,11 +151,13 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         || (FollowTarget && (FollowTarget->IsPlayerControlled() || FollowTarget->HasMoveOrder()));
     if (bMarching) { DropPost(); }
     // A defending follower forms up before it holds: until then it fires on the way, like one that is marching.
-    const bool bHeldMember = bFromSpot && !bMarching && IsFormationMember();
+    // A follower shoots from its formation spot: it keeps after its leader and never holds or leaves a spot to fight.
+    const bool bTrailing = Posture == EGroupOrder::Follow;
+    const bool bHeldMember = bFromSpot && !bTrailing && !bMarching && IsFormationMember();
     TOptional<FVector> HeldSpot;
     if (bHeldMember && !Post.IsSet()) { HeldSpot = FormationSpot(true); }
     const bool bFormingUp = HeldSpot.IsSet() && FVector::Dist2D(GetActorLocation(), HeldSpot.GetValue()) > SpotReachedCm;
-    const bool bMayMove = bHasPriority ? !IsFormationMember() : bFromSpot ? !bMarching && !bFormingUp : FollowTarget == nullptr;
+    const bool bMayMove = bHasPriority ? !IsFormationMember() : bFromSpot ? !bTrailing && !bMarching && !bFormingUp : FollowTarget == nullptr;
     if (bHasMoveOrder)
     {
         const FVector ToGoal = FVector(MoveGoal.X - GetActorLocation().X, MoveGoal.Y - GetActorLocation().Y, 0.f);
@@ -465,6 +469,8 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         bAiming = true;
         if (bFromSpot && bMayMove) { TakePost(); }
         ClearFacing();
+        if (bWalking) { AimedFromYaw = GetVelocity().Rotation().Yaw; }
+        else if (!AimedFromYaw.IsSet()) { AimedFromYaw = GetActorRotation().Yaw; }
         // In reach: stop, face the block and attack on the timer.
         FRotator Facing = GetActorRotation();
         Facing.Yaw = FMath::RInterpConstantTo(Facing, FRotator(0.f, ToTarget.Rotation().Yaw, 0.f), DeltaSeconds, 540.f).Yaw;
@@ -620,7 +626,7 @@ FVector ASandboxDummy::FormationSpot(bool bHeld)
 {
     const ASandboxDummy& Leader = *FollowTarget;
     const FVector Centre = bHeld ? Leader.Post.Get(Leader.GetActorLocation()) : Leader.GetActorLocation();
-    const float Turned = Leader.GetActorRotation().Yaw;
+    const float Turned = Leader.GetFormationYaw().Get(Leader.GetActorRotation().Yaw);
     const float Yaw = !bHeld ? Turned : Leader.Post.IsSet() ? Leader.PostYaw : Leader.FacingYaw.Get(Turned);
     FVector Spot = Centre + FRotator(0.f, Yaw, 0.f).RotateVector(FVector(FollowOffset.X, FollowOffset.Y, 0.f));
     if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))

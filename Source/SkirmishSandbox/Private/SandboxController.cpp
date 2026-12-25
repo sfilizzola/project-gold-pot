@@ -670,13 +670,23 @@ bool ASandboxController::IsFollowing() const
 
 void ASandboxController::ToggleFollow()
 {
-    // Following needs other groups selected: the group you control is the one they follow.
     const TArray<int32> Recipients = GetRecipients();
-    // A group following a named one is not yet following whoever is controlled.
-    const bool bAllFollow = !Recipients.ContainsByPredicate([this](int32 Group)
+    if (Recipients.Num() == 0)
+    {
+        Notify(*SelectHint());
+        return;
+    }
+    const int32 Commander = GetCommanderGroup();
+    if (Commander == INDEX_NONE)
+    {
+        Notify(TEXT("No Commander to follow"));
+        return;
+    }
+    // The Commander may be among them; it cannot follow itself. A group following a named one is not yet following it.
+    const bool bAllFollow = !Recipients.ContainsByPredicate([this, Commander](int32 Group)
     {
         const FGroupOrder& Order = Commands->GetOrder(Group);
-        return Order.Kind != EGroupOrder::Follow || Order.Leader != INDEX_NONE;
+        return Group != Commander && (Order.Kind != EGroupOrder::Follow || Order.Leader != Commander);
     });
     if (bAllFollow)
     {
@@ -685,6 +695,7 @@ void ASandboxController::ToggleFollow()
     }
     FGroupOrder Order;
     Order.Kind = EGroupOrder::Follow;
+    Order.Leader = Commander;
     for (const int32 Group : Recipients) { Commands->Issue(Group, Order); }
 }
 

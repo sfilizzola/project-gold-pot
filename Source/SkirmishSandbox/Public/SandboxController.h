@@ -48,10 +48,12 @@ public:
     // Groups are the command selections. A group's anchor is its first living character.
     int32 GetGroupCount() const { return Commands->GetGroupCount(); }
     int32 GetActiveGroup() const;
+    // The group of the living Commander, INDEX_NONE without one.
+    int32 GetCommanderGroup() const { return Commands->GetCommanderGroup(); }
     int32 GroupIndexOf(const ASandboxDummy* Dummy) const { return Commands->GroupIndexOf(Dummy); }
     ASandboxDummy* GetGroupAnchor(int32 Group) const { return Commands->GetAnchor(Group); }
     TArray<ASandboxDummy*> GetGroupMembers(int32 Group) const { return Commands->GetMembers(Group); }
-    // F toggles Follow for the command group: all following becomes Defend, otherwise all become Follow.
+    // F: the command group follows the Commander, or defends if all of it already does.
     void ToggleFollow();
     bool IsFollowing() const;
     // X: the recipients defend where each stands.
@@ -81,7 +83,7 @@ public:
     bool OrderContext(const FSandboxAim& Aim);
     // What OrderContext would do, for the HUD. bValid is false when nobody would get an order.
     FString DescribeOrder(const FSandboxAim& Aim, bool& bValid) const;
-    // The group this one was told to follow by name, or INDEX_NONE (F follows whoever is controlled).
+    // The group this one was told to follow by name, or INDEX_NONE (the Commander, whom groups follow unnamed).
     int32 GetFollowLeader(int32 Group) const;
     // A short message about an order that could not be given; empty after a moment.
     FString GetNotice() const;
@@ -93,7 +95,7 @@ public:
     // Sends the command group (minus the controlled dummy) to a point, spread in a small ring so they do not stack.
     // Returns how many dummies got the order.
     // Yaw is the facing dragged out; without one each group faces the way it walks. Nobody moves unless all fit.
-    // Kind is any order that goes to a place: Move, AttackMove or Defend.
+    // Kind is any order that goes to a place: Move, AttackMove, Scout or Defend.
     int32 OrderMoveTo(const FVector& Goal, TOptional<float> Yaw = TOptional<float>(), EGroupOrder Kind = EGroupOrder::Move);
     // A right button press on what was aimed at; on ground it anchors a destination that a drag then faces.
     void BeginOrder(const FSandboxAim& Aim);

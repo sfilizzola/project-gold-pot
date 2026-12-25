@@ -725,6 +725,7 @@ bool FMapFollowersInWallTest::RunTest(const FString&)
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     const TArray<ASandboxDummy*> Squad = StartTeam(Sandbox, TEXT("C1,M1"), SeedWithOpenWall(1100.0));
+    DefendAll(Sandbox.Controller);
     const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
     const FMapPlan& Plan = Map->GetPlan();
     const FMapObject* Wall = OpenWall(Plan, 1100.0);
@@ -876,6 +877,7 @@ bool FMapSlowGroundTest::RunTest(const FString&)
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     StartTeam(Sandbox, TEXT("C1,M1"), Seed);
+    DefendAll(Sandbox.Controller);
     AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
     const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(1);
     if (!TestTrue(TEXT("a group of several"), Members.Num() > 2)) { return false; }
@@ -1625,6 +1627,7 @@ bool FMapMeleeTest::RunTest(const FString&)
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     StartTeam(Sandbox, TEXT("C1,L1"), 5);
+    DefendAll(Sandbox.Controller);
     const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
     const FVector2D Centre = Map->GetPlan().StartZones[1].GetCenter();
     ASandboxDummy* Unit = Sandbox.Controller->GetGroupAnchor(1);
@@ -1643,6 +1646,7 @@ bool FMapMeleeTest::RunTest(const FString&)
 
     // The whole team against the whole line of a match.
     StartTeam(Sandbox, TEXT("C1,S1,M1,L2"), 4);
+    DefendAll(Sandbox.Controller);
     for (int32 Group = 1; Group < Sandbox.Controller->GetGroupCount(); ++Group)
     {
         for (ASandboxDummy* Member : Sandbox.Controller->GetGroupMembers(Group)) { Member->SetFireRule(EFireRule::Seek); }

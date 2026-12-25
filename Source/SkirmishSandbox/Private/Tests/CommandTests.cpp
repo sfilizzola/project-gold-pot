@@ -299,7 +299,7 @@ bool FOrdersTest::RunTest(const FString&)
         FSandboxTestWorld Sandbox;
         if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, Team))) { return false; }
         ASandboxController* C = Sandbox.Controller;
-        for (int32 Group = 0; Group < 4; ++Group) { TestTrue(TEXT("defends after spawn"), Is(C, Group, EGroupOrder::Defend)); }
+        for (int32 Group = 0; Group < 4; ++Group) { TestTrue(TEXT("defends where it was put"), Is(C, Group, EGroupOrder::Defend)); }
         TestTrue(TEXT("crouched"), C->GetGroupAnchor(1)->bIsCrouched);
 
         // Past an enemy 600 cm off the route and still in range of it at the end.
@@ -507,6 +507,189 @@ bool FControlledOrdersTest::RunTest(const FString&)
     Follow.Leader = 1;
     TestFalse(TEXT("no ring of followers"), C->GetCommands()->Issue(2, Follow));
     TestFalse(TEXT("nor itself"), C->GetCommands()->Issue(1, Follow));
+    return true;
+}
+
+namespace
+{
+    // The team as a match spawns it, on the flat arena with no enemies.
+    bool SpawnFresh(FSandboxTestWorld& Sandbox, const TCHAR* Text)
+    {
+        if (!Sandbox.IsReady()) { return false; }
+        for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { It->Destroy(); }
+        FSkirmishTeam Team;
+        FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
+        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        Sandbox.Tick(300);
+        return Sandbox.Controller->GetGroupCount() == Team.Num();
+    }
+
+    // Moves the whole group by hand and has it defend there.
+    void Place(ASandboxController* C, int32 Group, const FVector2D& Where)
+    {
+        const FVector Delta = FVector(Where.X, Where.Y, 0.f) - FVector(1, 1, 0) * C->GetGroupAnchor(Group)->GetActorLocation();
+        for (ASandboxDummy* Member : C->GetGroupMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
+        C->GetCommands()->Issue(Group, Order(EGroupOrder::Defend, C->GetGroupAnchor(Group)->GetActorLocation()));
+    }
+
+    bool Follows(const ASandboxController* C, int32 Group, int32 Leader)
+    {
+        return Is(C, Group, EGroupOrder::Follow) && C->GetCommands()->GetOrder(Group).Leader == Leader;
+    }
+}
+
+ORDER_TEST(FFollowTest, "Command.Follow")
+bool FFollowTest::RunTest(const FString&)
+{
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        TestEqual(TEXT("the Commander's group"), C->GetCommanderGroup(), 0);
+        TestTrue(TEXT("group 1 follows the Commander after spawn"), Follows(C, 1, 0));
+        TestTrue(TEXT("so does group 2"), Follows(C, 2, 0));
+        TestTrue(TEXT("the Commander defends"), Is(C, 0, EGroupOrder::Defend));
+        TestTrue(TEXT("fire from the spot"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::FromSpot);
+
+        C->SelectGroup(2);
+        C->ClickRecipient(0, false);
+        const FVector Goal = At(C, 0) + FVector(800.f, 0.f, 0.f);
+        TestEqual(TEXT("the Commander is sent on"), C->OrderMoveTo(Goal), 1);
+        Sandbox.Tick(480);
+        const double Follower = FVector::Dist2D(At(C, 1), At(C, 0));
+        const double Left = FVector::Dist2D(At(C, 2), At(C, 0));
+        TestTrue(FString::Printf(TEXT("the follower keeps up (%.0f against %.0f cm)"), Follower, Left), Follower < Left - 300.0);
+
+        // F is the Commander, whoever is controlled.
+        C->ClickRecipient(1, false);
+        C->OrderDefend();
+        C->ToggleFollow();
+        TestTrue(TEXT("F follows the Commander"), Follows(C, 1, 0));
+        TestEqual(TEXT("which is not a named group"), C->GetFollowLeader(1), static_cast<int32>(INDEX_NONE));
+
+        C->GetGroupAnchor(0)->ApplyHit(1000);
+        Sandbox.Tick(5);
+        TestEqual(TEXT("no Commander"), C->GetCommanderGroup(), static_cast<int32>(INDEX_NONE));
+        TestTrue(TEXT("a lost leader means defend"), Is(C, 1, EGroupOrder::Defend));
+        C->ClickRecipient(1, false);
+        C->ToggleFollow();
+        TestTrue(TEXT("F has nobody to follow"), Is(C, 1, EGroupOrder::Defend));
+        TestFalse(TEXT("and says so"), C->GetNotice().IsEmpty());
+    }
+    for (const TCHAR* Team : { TEXT("C1,M1"), TEXT("C1,L1") })
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, Team))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(0, true);
+        const bool bMelee = !C->GetGroupAnchor(1)->GetStats().bRangedEnabled;
+        TMap<ASandboxDummy*, FVector> Stood;
+        for (ASandboxDummy* Member : C->GetGroupMembers(1)) { Stood.Add(Member, Member->GetActorLocation()); }
+        // Behind the group. For the melee unit: out of its reach but near enough for a defender to step out to.
+        const FVector Spot = At(C, 1);
+        ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(Spot.X - (bMelee ? 0.f : 600.f), Spot.Y + (bMelee ? 260.f : 0.f)));
+        Run(Sandbox, 180);
+        TestTrue(TEXT("still following"), Follows(C, 1, 0));
+        if (!bMelee) { TestTrue(TEXT("a follower shoots"), Enemy->GetHitPoints() < Enemy->GetMaxHitPoints()); }
+        for (const TPair<ASandboxDummy*, FVector>& Member : Stood)
+        {
+            const double Moved = FVector::Dist2D(Member.Key->GetActorLocation(), Member.Value);
+            TestTrue(FString::Printf(TEXT("%s: without leaving its spot (%.0f cm)"), Team, Moved), Moved < 20.0);
+        }
+    }
+    return true;
+}
+
+ORDER_TEST(FScoutTest, "Command.Scout")
+bool FScoutTest::RunTest(const FString&)
+{
+    const auto Sightings = [](const ASandboxController* C) { return C->GetCommands()->GetSightings(); };
+    // From Follow, an enemy 2000 cm ahead: seen at once.
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(0, true);
+        const FVector Start = At(C, 1);
+        ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(Start.X + 2000.f, Start.Y));
+        TestTrue(TEXT("scout"), C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, FVector(Start.X + 1500.f, Start.Y, 0.f))));
+        TestTrue(TEXT("scouting"), Is(C, 1, EGroupOrder::Scout) && C->GetGroupAnchor(1)->HasMoveOrder());
+        TestTrue(TEXT("without firing"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::None);
+        Run(Sandbox, 2);
+        TestTrue(TEXT("follows again"), Follows(C, 1, 0));
+        if (!TestEqual(TEXT("one sighting"), Sightings(C).Num(), 1)) { return false; }
+        TestTrue(TEXT("at the enemy"), Sightings(C)[0].At.Equals(Enemy->GetActorLocation(), 1.0));
+        TestEqual(TEXT("by the scout"), Sightings(C)[0].Group, 1);
+        TestEqual(TEXT("now"), Sightings(C)[0].Time, Sandbox.World->GetTimeSeconds(), 0.1);
+    }
+    // From Defend, out of sight range at the start: it walks up, never fires and goes back to its post.
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(0, true);
+        Place(C, 1, FVector2D(-1800.f, -600.f));
+        Sandbox.Tick(30);
+        const FVector Post = At(C, 1);
+        ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(1400.f, -600.f));
+        const FGroupOrder Ahead = Order(EGroupOrder::Scout, FVector(1000.f, -600.f, 0.f));
+        TestTrue(TEXT("scout"), C->GetCommands()->Issue(1, Ahead));
+        Run(Sandbox, 30);
+        TestTrue(TEXT("nothing seen yet"), Is(C, 1, EGroupOrder::Scout) && Sightings(C).Num() == 0);
+        // Told again: what it goes back to is still the defence.
+        TestTrue(TEXT("scout again"), C->GetCommands()->Issue(1, Ahead));
+        for (int32 i = 0; i < 600 && Is(C, 1, EGroupOrder::Scout); ++i) { Run(Sandbox, 1); }
+        TestTrue(TEXT("defends again"), Is(C, 1, EGroupOrder::Defend));
+        TestTrue(TEXT("having gone forward"), At(C, 1).X - Post.X > 300.0);
+        TestEqual(TEXT("one sighting"), Sightings(C).Num(), 1);
+        TestEqual(TEXT("never fired"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints());
+        Run(Sandbox, 360);
+        TestTrue(TEXT("back at its post"), FVector::Dist2D(At(C, 1), Post) < 150.0);
+    }
+    // Hit by something nobody sees.
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        const FVector Start = At(C, 1);
+        C->GetGroupAnchor(1)->ApplyHit(1);   // before the order: not this scout's contact
+        TestTrue(TEXT("scout"), C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, Start + FVector(1500.f, 0.f, 0.f))));
+        Sandbox.Tick(60);
+        TestTrue(TEXT("an old hit does not stop it"), Is(C, 1, EGroupOrder::Scout));
+        const FVector Where = At(C, 1);
+        C->GetGroupMembers(1).Last()->ApplyHit(1);
+        Sandbox.Tick(1);
+        TestTrue(TEXT("damage aborts"), Follows(C, 1, 0));
+        if (!TestEqual(TEXT("marked"), Sightings(C).Num(), 1)) { return false; }
+        TestTrue(TEXT("where the scout was"), FVector::Dist2D(Sightings(C)[0].At, Where) < 20.0);
+    }
+    // No contact.
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        const FVector Goal = At(C, 1) + FVector(1200.f, 0.f, 0.f);
+        C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, Goal));
+        for (int32 i = 0; i < 600 && Is(C, 1, EGroupOrder::Scout); ++i) { Sandbox.Tick(1); }
+        TestTrue(TEXT("arrives and defends"), Is(C, 1, EGroupOrder::Defend));
+        TestTrue(TEXT("there"), FVector::Dist2D(At(C, 1), Goal) < 60.0);
+        TestEqual(TEXT("nothing to report"), Sightings(C).Num(), 0);
+    }
+    // The order held before can no longer be carried out: its leader now follows the scout.
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        FGroupOrder Behind = Order(EGroupOrder::Follow);
+        Behind.Leader = 2;
+        C->GetCommands()->Issue(1, Behind);
+        C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, At(C, 1) + FVector(1200.f, 0.f, 0.f)));
+        Behind.Leader = 1;
+        TestTrue(TEXT("its old leader follows the scout"), C->GetCommands()->Issue(2, Behind));
+        C->GetGroupAnchor(1)->ApplyHit(1);
+        Sandbox.Tick(1);
+        TestTrue(TEXT("no ring of followers: it defends"), Is(C, 1, EGroupOrder::Defend));
+    }
     return true;
 }
 

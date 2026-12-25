@@ -177,7 +177,7 @@ TArray<int32> ASandboxController::FollowersFor(int32 Leader) const
 int32 ASandboxController::GetFollowLeader(int32 Group) const
 {
     const FGroupOrder& Order = Commands->GetOrder(Group);
-    return Order.Kind == EGroupOrder::Follow ? Order.Leader : INDEX_NONE;
+    return Order.Kind == EGroupOrder::Follow && Order.Leader != GetCommanderGroup() ? Order.Leader : INDEX_NONE;
 }
 
 bool ASandboxController::OrderFollow(int32 Leader)

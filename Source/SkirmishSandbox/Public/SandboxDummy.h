@@ -68,6 +68,8 @@ public:
     // How the unit carries itself while its group is on this order: a defender crouches, except on the move or when
     // fighting away from its spot.
     void SetOrderPosture(EGroupOrder Order) { Posture = Order; }
+    // The way the formation is laid while the unit is turned to shoot: round where it faced before, or where it walks.
+    TOptional<float> GetFormationYaw() const { return AimedFromYaw; }
     // EngageCm: Seek only, how near an enemy must be to be taken on (0 = any distance).
     void SetFireRule(EFireRule Rule, float EngageCm = 0.f);
     EFireRule GetFireRule() const { return FireRule; }
@@ -196,6 +198,7 @@ private:
     TOptional<float> FacingYaw;   // arrived
     void TurnToFacing(float DeltaSeconds);
     bool bAiming = false;   // this tick the body is turned on a target
+    TOptional<float> AimedFromYaw;
     TWeakObjectPtr<ASandboxEnemy> PriorityTarget;
     bool bHasPriority = false;
     bool IsFormationMember() const;

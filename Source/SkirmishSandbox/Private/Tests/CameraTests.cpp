@@ -491,6 +491,7 @@ bool FSandboxSwitchCameraTest::RunTest(const FString&)
     ASandboxController* Controller = Sandbox.Controller;
     MoveGroup(Controller, 0, FVector2D(0.f, -300.f));
     MoveGroup(Controller, 1, FVector2D(0.f, 300.f));
+    DefendAll(Controller);
     Sandbox.Tick(60);
     Controller->SetControlRotation(FRotator(-15.f, 40.f, 0.f));
     const int32 Cuts = Controller->GetCameraCutCount();
