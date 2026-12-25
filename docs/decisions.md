@@ -52,6 +52,8 @@ Use a native C++ runtime module for the prototype's movement, possession and gam
 
 Figure gait (2026-12-25): Small and Medium move at running speeds (6.0 and 4.5 m/s), so they jog; Large (3.0 m/s) walks. A walk at those speeds would either slide or scurry. Movement speeds were not changed.
 
+Animation Blueprint and strike timing (2026-12-25): the figures moved from single-node playback to `ABP_Stickman` for blending and upper-body attacks. Melee damage is applied by an anim notify at the strike, not when the swing starts, so it can miss a target that has left reach; attack stats are unchanged. The blueprint's graph is kept in `scripts/create_stickman_animbp.py`; change it there and rerun, or the script overwrites hand edits.
+
 ## Shared agent context
 
 AGENTS.md is the shared entry point. CLAUDE.md and the Cursor project rule direct their tools to it. Durable design, architecture and verification details live in this wiki.
@@ -70,7 +72,7 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 - How do combat numbers (Attack, Defense, HP) turn into outcomes? Points, sizes and squad composition are decided (see below).
 - What are the match objectives and victory conditions?
 - What multiplayer modes and authority model should the game support?
-- When should hand-authored animations and an animation Blueprint replace the generated walk and idle sequences?
+- When should hand-authored animations replace the generated clips?
 
 ## Follow mode (2026-12-15)
 

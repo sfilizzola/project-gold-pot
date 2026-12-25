@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "SandboxAnimInstance.h"
 #include "SkirmishRules.h"
 #include "SandboxDummy.generated.h"
 
@@ -106,6 +107,10 @@ public:
     float GetAttackCooldown() const { return AttackCooldown; }
     // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
     FString GetAnimName() const;
+    // What the legs do: moving (jog or walk), else guarding (Defend stance, not player controlled), else idle.
+    ESandboxGait GetGait() const;
+    // Lands the melee swing under way, once: no damage if this unit or the target is dead or the target is out of reach.
+    void Strike();
     // Small and Medium jog; Large walks.
     bool UsesJog() const { return SizeClass != ESkirmishSize::Large; }
     // How fast a moving clip plays so that a planted foot holds its place at this ground speed.
@@ -145,30 +150,25 @@ private:
 
     void ApplySlotColor();
 
+    // ABP_Stickman (scripts/create_stickman_animbp.py) blends the legs by gait; attacks play over the upper body.
     UPROPERTY()
-    TObjectPtr<UAnimSequence> WalkAnim;
+    TSubclassOf<UAnimInstance> AnimClass;
 
-    UPROPERTY()
-    TObjectPtr<UAnimSequence> JogAnim;
-
+    // The idle pose of dummies placed in the editor, and the one-shot attacks (scripts/create_stickman_anims.py).
     UPROPERTY()
     TObjectPtr<UAnimSequence> IdleAnim;
 
-    // One-shot attack poses and the looping guard pose (scripts/create_stickman_anims.py).
     UPROPERTY()
     TObjectPtr<UAnimSequence> MeleeAnim;
 
     UPROPERTY()
     TObjectPtr<UAnimSequence> ShootAnim;
 
-    UPROPERTY()
-    TObjectPtr<UAnimSequence> DefendAnim;
-
-    // Picks the sequence that shows what the dummy is doing: an attack in progress, walking, guarding, or idle.
-    void UpdateAnimation();
-    void PlayAttackAnim(UAnimSequence* Anim);
-    TObjectPtr<UAnimSequence> CurrentAnim;
+    void PlayAttackAnim(UAnimSequence* Anim, float Rate = 1.f);
+    TObjectPtr<UAnimSequence> CurrentAttack;
     float AttackAnimRemaining = 0.f;
+    // The target of the melee swing under way; the strike notify lands the blow.
+    TWeakObjectPtr<ASandboxEnemy> PendingStrike;
 
     bool bWalking = false;
     float AttackCooldown = 0.f;

@@ -16,6 +16,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | SkirmishPlacement | Pure planning of where ordered groups stand: facing, line abreast, adjustment, routes. Used by both the preview and the order. |
 | SandboxCamera | Camera tunables (USandboxCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
+| USandboxAnimInstance, UAnimNotify_SandboxStrike | Feed `ABP_Stickman` the gait and play rate; land a melee blow at the swing's strike frame. |
 | ASandboxHUD | Creates the UMG match HUD and feeds it; draws move flags, crosshair, hint and map seed on the canvas. |
 | ASandboxEnemy | A static red block with HP: the placeholder opponent. |
 | ASandboxProjectile | A ranged shot flying in a straight line. |
