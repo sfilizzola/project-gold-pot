@@ -15,12 +15,10 @@ FPS = 30
 PLANTED_CM = 3.0                                      # a foot this close to its lowest height is on the ground
 FEET = ("LeftSole", "RightSole")
 SHINS = {"LeftSole": "LeftLeg_016", "RightSole": "RightLeg_019"}
-# Size: walk speed (cm/s), body scale, clip, clip speed the play rate assumes, rate clamp.
-SIZES = {
-    "Small": (600.0, 0.5, "Walk", 450.0, 3.0),
-    "Medium": (450.0, 1.0, "Walk", 450.0, 3.0),
-    "Large": (300.0, 1.5, "Walk", 450.0, 3.0),
-}
+HEADER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Source", "SkirmishSandbox", "Public", "SandboxDummy.h")
+RATE_CLAMP = 4.0
+# Size: walk speed (cm/s), body scale, clip.
+SIZES = {"Small": (600.0, 0.5, "Jog"), "Medium": (450.0, 1.0, "Jog"), "Large": (300.0, 1.5, "Walk")}
 
 
 def right_hand():
@@ -71,6 +69,12 @@ def stance_speeds(poses):
 
 def play_rate(speed, scale, clip_speed, clamp):
     return max(0.3, min(clamp, speed / (clip_speed * scale)))
+
+
+def clip_speed_in_game(clip):
+    """The speed the play rate assumes for a clip, as SandboxDummy.h has it."""
+    with open(HEADER) as source:
+        return float(re.search(r"%sClipSpeed = ([0-9.]+)f" % clip, source.read()).group(1))
 
 
 def slip(speeds, ground, scale, rate):
@@ -150,9 +154,9 @@ def main():
         for bone in FEET + (hand,):
             print(" ", bone, "yz", " ".join("%.0f,%.0f" % (p.y, p.z) for p in poses[bone]))
     print("CLIPSPEED walk=%.0f jog=%.0f" % (mean(stance_speeds(clips["Walk"])), mean(stance_speeds(clips["Jog"])) if "Jog" in clips else 0.0))
-    for size, (ground, scale, clip, clip_speed, clamp) in SIZES.items():
+    for size, (ground, scale, clip) in SIZES.items():
         speeds = stance_speeds(clips[clip])
-        rate = play_rate(ground, scale, clip_speed, clamp)
+        rate = play_rate(ground, scale, clip_speed_in_game(clip), RATE_CLAMP)
         print("SLIP %s clip=%s rate=%.2f slip=%.0f%% planted_speed=%.0f" % (size, clip, rate, slip(speeds, ground, scale, rate), mean(speeds)))
     failed = checks(clips, hand)
     if failed:
