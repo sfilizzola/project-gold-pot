@@ -50,11 +50,11 @@ bool FSandboxHudStateTest::RunTest(const FString&)
     }
     TestEqual(TEXT("one commander portrait"), Commanders, 1);
     TestTrue(TEXT("first group is active"), State.Groups[0].bActive);
-    TestTrue(TEXT("idle is current"), State.Orders[Order_Idle].bCurrent);
+    TestTrue(TEXT("defend is current"), State.Orders[Order_Defend].bCurrent);
     TestFalse(TEXT("follow needs another group"), State.Orders[Order_Follow].bAvailable);
 
     Sandbox.Controller->ToggleCommandGroup(1);
-    Sandbox.Controller->SetStanceAttack();
+    TestEqual(TEXT("sent to attack"), Sandbox.Controller->OrderMoveTo(FVector(0.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove), 1);
     State = BuildHudState(*Sandbox.Controller);
     TestTrue(TEXT("group 2 is commanded"), State.Groups[1].bCommanded);
     TestTrue(TEXT("follow is available"), State.Orders[Order_Follow].bAvailable);

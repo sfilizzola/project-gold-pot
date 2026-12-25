@@ -1,0 +1,77 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "GroupOrders.h"
+#include "GroupCommandComponent.generated.h"
+
+class ASandboxDummy;
+
+// Holds one order per group and drives the groups' characters to carry it out. Whoever commands an army owns one and
+// issues orders to it; nothing here knows whether that is a person.
+UCLASS()
+class SKIRMISHSANDBOX_API UGroupCommandComponent : public UActorComponent
+{
+    GENERATED_BODY()
+
+public:
+    // A new army, grouped by GroupId in first-seen order. Every group defends where it stands.
+    void SetCharacters(const TArray<ASandboxDummy*>& InCharacters);
+    // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order
+    // cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
+    bool Issue(int32 Group, const FGroupOrder& Order);
+    // Keeps formations and moves orders on; call once a frame.
+    void TickOrders(float DeltaSeconds);
+    // Defend for a group that does not exist.
+    const FGroupOrder& GetOrder(int32 Group) const;
+    bool IsHoldingFire(int32 Group) const;
+    // The group somebody moves by hand, INDEX_NONE for none. It takes no orders; the one let go defends where it stands.
+    // Call it again when the group's anchor changes.
+    void SetControlled(int32 Group);
+    // A group on hold fire never attacks on its own, whatever its order.
+    void SetHoldFire(int32 Group, bool bHold);
+    // False if Leader is gone, is Group itself, or follows it, directly or through others.
+    bool CanFollow(int32 Group, int32 Leader) const;
+
+    int32 GetGroupCount() const { return Groups.Num(); }
+    int32 GroupIndexOf(const ASandboxDummy* Dummy) const;
+    // The living ones; the first is the group's anchor, which carries the order while the rest keep formation on it.
+    TArray<ASandboxDummy*> GetMembers(int32 Group) const;
+    ASandboxDummy* GetAnchor(int32 Group) const;
+
+    // How near an enemy must come before a melee group on an attack-move turns on it (cm, to the enemy's surface).
+    static constexpr float MeleeEngageCm = 800.f;
+
+private:
+    struct FGroupState
+    {
+        int32 Id = 0;
+        FGroupOrder Order;
+        bool bHoldFire = false;
+        TWeakObjectPtr<ASandboxDummy> Anchor;   // who carries the order
+        bool bEngaged = false;                  // AttackMove: stopped to fight
+        double TurnedAsideCm = 0.0;             // AttackMove: how far from the goal it last stopped to fight
+        // AttackMove: it fights only this near the goal. Giving up on an enemy brings it closer, so the group always
+        // gets past one it cannot reach.
+        double FightWithinCm = TNumericLimits<double>::Max();
+    };
+
+    UPROPERTY()
+    TArray<TObjectPtr<ASandboxDummy>> Characters;
+    TArray<FGroupState> Groups;
+    int32 Controlled = INDEX_NONE;
+
+    // Sets the group's characters to work on its order, from the start.
+    void Apply(int32 Group);
+    void ApplyFire(int32 Group);
+    // Defend: walks the anchor to the goal, or turns it if it is there.
+    void TakePost(int32 Group);
+    // The order is over: hold this place, facing as ordered if it got there.
+    void DefendHere(int32 Group);
+    void TickAttackMove(int32 Group, ASandboxDummy& Anchor);
+    bool HasFight(int32 Group, const ASandboxDummy& Anchor) const;
+    // The group a Follow order trails.
+    int32 LeaderOf(const FGroupOrder& Order) const { return Order.Leader == INDEX_NONE ? Controlled : Order.Leader; }
+    // Every member holds formation around its anchor at the group's pace, and following groups line up behind their leader.
+    void UpdateFormations();
+};

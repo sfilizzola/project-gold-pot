@@ -117,7 +117,7 @@ void ASandboxHUD::DrawOrderMarks(const ASandboxController& Controller)
         }
         const int32 Leader = Controller.GetFollowLeader(Group);
         const ASandboxDummy* Ahead = Controller.GetGroupAnchor(Leader);
-        if (bChosen && Ahead && Members[0]->GetStance() == EDummyStance::Follow)
+        if (bChosen && Ahead)
         {
             const FVector From = Project(Feet(*Members[0])), To = Project(Feet(*Ahead));
             if (From.Z > 0.f && To.Z > 0.f) { DrawLine(From.X, From.Y, To.X, To.Y, FLinearColor(0.2f, 0.7f, 1.f, 0.5f), 1.f); }

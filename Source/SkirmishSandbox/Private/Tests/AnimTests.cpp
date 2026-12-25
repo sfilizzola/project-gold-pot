@@ -162,8 +162,9 @@ bool FSandboxGaitPriorityTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     Sandbox.Tick(30);
     ASandboxDummy* Dummy = Sandbox.Controller->GetSquad()[1];
+    Dummy->SetOrderPosture(EGroupOrder::Move);
     TestTrue(TEXT("still: idle"), Dummy->GetGait() == ESandboxGait::Idle);
-    Dummy->SetStance(EDummyStance::Defend);
+    Dummy->SetOrderPosture(EGroupOrder::Defend);
     Sandbox.Tick(20);
     TestTrue(TEXT("defending: guard"), Dummy->GetGait() == ESandboxGait::Guard);
     Dummy->SetMoveOrder(Dummy->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
@@ -210,7 +211,7 @@ bool FSandboxShortIntervalTest::RunTest(const FString&)
     FSwing Swing;
     Swing.Rules.LargeUnit.Stats.AttackIntervalSeconds = 0.2f;
     if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
-    Swing.Brute->SetStance(EDummyStance::Attack);
+    Swing.Brute->SetFireRule(EFireRule::Seek);
     Swing.Sandbox.Tick(40);   // two thirds of a second: three swings
     TestTrue(TEXT("fast swings still land"), Swing.Damage() >= 2 * Swing.Rules.LargeUnit.Stats.MeleeDamage);
     return true;

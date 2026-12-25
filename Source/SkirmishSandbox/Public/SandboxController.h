@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "GroupCommandComponent.h"
 #include "SandboxDummy.h"
 #include "SandboxMenu.h"
 #include "SkirmishPlacement.h"
@@ -27,11 +28,12 @@ class SKIRMISHSANDBOX_API ASandboxController : public APlayerController
     GENERATED_BODY()
 
 public:
+    ASandboxController();
+    // Every order goes through this.
+    UGroupCommandComponent* GetCommands() const { return Commands; }
     void SetSquad(const TArray<ASandboxDummy*>& InSquad);
     // The hit points the group started with, so losses show on its bar.
     int32 GetGroupMaxHitPoints(int32 Group) const { return GroupMaxHitPoints.IsValidIndex(Group) ? GroupMaxHitPoints[Group] : 0; }
-    // Puts every group in formation and at its pace; PlayerTick does this each frame.
-    void UpdateFollow();
     int32 GetActiveSlot() const { return ActiveSlot; }
     const TArray<TObjectPtr<ASandboxDummy>>& GetSquad() const { return Squad; }
     // Controls the group the character at this squad index belongs to (the player never controls a member:
@@ -44,20 +46,16 @@ public:
     // Previous living group (wraps). Left bumper / right bumper and Shift + Tab / Tab cycle like a carousel.
     void SelectPrevious();
     // Groups are the command selections. A group's anchor is its first living character.
-    int32 GetGroupCount() const { return GroupIds.Num(); }
+    int32 GetGroupCount() const { return Commands->GetGroupCount(); }
     int32 GetActiveGroup() const;
-    int32 GroupIndexOf(const ASandboxDummy* Dummy) const;
-    ASandboxDummy* GetGroupAnchor(int32 Group) const;
-    TArray<ASandboxDummy*> GetGroupMembers(int32 Group) const;
-    // F toggles Follow for the command group: all following becomes Idle, otherwise all become Follow.
+    int32 GroupIndexOf(const ASandboxDummy* Dummy) const { return Commands->GroupIndexOf(Dummy); }
+    ASandboxDummy* GetGroupAnchor(int32 Group) const { return Commands->GetAnchor(Group); }
+    TArray<ASandboxDummy*> GetGroupMembers(int32 Group) const { return Commands->GetMembers(Group); }
+    // F toggles Follow for the command group: all following becomes Defend, otherwise all become Follow.
     void ToggleFollow();
     bool IsFollowing() const;
-    // Sets the stance of the Shift-selected groups, or of the controlled group when none are selected. A stance stays
-    // until another order replaces it, whether or not the player is controlling that group.
-    void SetStance(EDummyStance NewStance);
-    void SetStanceIdle() { SetStance(EDummyStance::Idle); }
-    void SetStanceDefend() { SetStance(EDummyStance::Defend); }
-    void SetStanceAttack() { SetStance(EDummyStance::Attack); }
+    // X: the recipients defend where each stands.
+    void OrderDefend();
     // The command group is the set of groups that orders reach. Shift + 1-8 toggles a group. It starts empty (orders
     // reach nobody until groups are selected) and is cleared whenever the player switches group.
     bool IsCommandTarget(int32 Group) const;
@@ -84,7 +82,7 @@ public:
     // What OrderContext would do, for the HUD. bValid is false when nobody would get an order.
     FString DescribeOrder(const FSandboxAim& Aim, bool& bValid) const;
     // The group this one was told to follow by name, or INDEX_NONE (F follows whoever is controlled).
-    int32 GetFollowLeader(int32 Group) const { return FollowLeaders.IsValidIndex(Group) ? FollowLeaders[Group] : INDEX_NONE; }
+    int32 GetFollowLeader(int32 Group) const;
     // A short message about an order that could not be given; empty after a moment.
     FString GetNotice() const;
     // The box being dragged in tactical view, in viewport pixels.
@@ -95,7 +93,8 @@ public:
     // Sends the command group (minus the controlled dummy) to a point, spread in a small ring so they do not stack.
     // Returns how many dummies got the order.
     // Yaw is the facing dragged out; without one each group faces the way it walks. Nobody moves unless all fit.
-    int32 OrderMoveTo(const FVector& Goal, TOptional<float> Yaw = TOptional<float>());
+    // Kind is any order that goes to a place: Move, AttackMove or Defend.
+    int32 OrderMoveTo(const FVector& Goal, TOptional<float> Yaw = TOptional<float>(), EGroupOrder Kind = EGroupOrder::Move);
     // A right button press on what was aimed at; on ground it anchors a destination that a drag then faces.
     void BeginOrder(const FSandboxAim& Aim);
     // Where the pointer is on the destination's plane while the button is held.
@@ -140,8 +139,8 @@ public:
     const FPlacement* GetPreview() const { return bHasPreview ? &Preview : nullptr; }
     // Keeps the drag and the preview up with the pointer; PlayerTick does this each frame.
     void UpdateOrderPreview();
-    // Traces from the camera through the crosshair to the floor and orders a move there. False if the aim hits no floor.
-    bool OrderMoveToAim();
+    // Traces from the camera through the crosshair to the floor and orders the recipients there. False if the aim hits no floor.
+    bool OrderMoveToAim(EGroupOrder Kind = EGroupOrder::Move);
     // Team builder: before a match the player picks a team within the points budget, then starts the match.
     // The squad is empty and nobody is possessed while the builder is open.
     bool HasMenuScreen() const { return MenuScreen != nullptr; }
@@ -215,9 +214,10 @@ protected:
 
 private:
     UPROPERTY()
+    TObjectPtr<UGroupCommandComponent> Commands;
+    UPROPERTY()
     TArray<TObjectPtr<ASandboxDummy>> Squad;
     int32 ActiveSlot = INDEX_NONE;
-    TArray<int32> GroupIds;   // distinct group ids in squad order; a group's number is its index here
     TArray<int32> GroupMaxHitPoints;   // per group number, set with the squad
     bool IsInActiveGroup(const ASandboxDummy* Dummy) const;
     void PossessSlot(int32 Slot);
@@ -231,7 +231,6 @@ private:
     int32 PlacementPlans = 0;
     FPlacement PlanOrder(const FVector& Destination, TOptional<float> Yaw) const;
     void GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPlacementWorld& OutWorld) const;
-    TArray<int32> FollowLeaders;   // per group number
     bool bSelecting = false;
     FVector2D LeftPressedAt = FVector2D::ZeroVector;
     FVector2D LeftReleasedAt = FVector2D::ZeroVector;
@@ -315,9 +314,9 @@ private:
     int32 MouseSettleFrames = 0;
     void SettleMouse();
     bool IsMouseSettling() const { return MouseSettleSeconds > 0.f || MouseSettleFrames > 0; }
-    void RefreshPostures();
     void NumberKey(int32 Slot);
-    void MoveOrderPressed();
+    void MoveOrderPressed() { OrderMoveToAim(); }
+    void AttackMovePressed() { OrderMoveToAim(EGroupOrder::AttackMove); }
 
     bool bUsingGamepad = false;
     TOptional<FVector2D> RestingCursor;

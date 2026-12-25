@@ -20,6 +20,8 @@ namespace
         return Out;
     }
 
+    EGroupOrder OrderOf(const ASandboxController* C, int32 Group) { return C->GetCommands()->GetOrder(Group).Kind; }
+
     void Choose(ASandboxController* C, std::initializer_list<int32> Groups)
     {
         C->ClickRecipient(INDEX_NONE, false);
@@ -120,39 +122,41 @@ bool FAimResolveTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FPriorityAttackTest, "Orders.PriorityAttackBeatsStanceThenEnds")
+ORDER_TEST(FPriorityAttackTest, "Orders.PriorityAttackThenDefends")
 bool FPriorityAttackTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,L1,M1")))) { return false; }
     ASandboxController* C = Sandbox.Controller;
     Choose(C, { 1, 2 });
-    C->SetStanceDefend();
+    C->OrderDefend();
     Choose(C, { 1 });
     ASandboxEnemy* Near = SpawnEnemy(Sandbox, FVector2D(-1200.f, -600.f));
     ASandboxEnemy* Far = SpawnEnemy(Sandbox, FVector2D(900.f, -600.f), 60);
     TestTrue(TEXT("ordered"), C->OrderContext(Aim(ESandboxAim::Enemy, Far->GetActorLocation(), INDEX_NONE, Far)));
     TestTrue(TEXT("target set on every member"), C->GetGroupMembers(1).Last()->GetPriorityTarget() == Far);
     TestTrue(TEXT("group 3 has none"), C->GetGroupAnchor(2)->GetPriorityTarget() == nullptr);
-    TestTrue(TEXT("stance kept"), C->GetGroupAnchor(1)->GetStance() == EDummyStance::Defend);
+    TestTrue(TEXT("it is the group's order"), OrderOf(C, 1) == EGroupOrder::AttackTarget);
+    TestTrue(TEXT("group 3 keeps its own"), OrderOf(C, 2) == EGroupOrder::Defend);
     Sandbox.Tick(30);
     TestTrue(TEXT("attacks the named target, not the closest"), C->GetGroupAnchor(1)->GetAttackTarget() == Far);
     for (int32 i = 0; i < 40 && IsValid(Far) && !Far->IsDead(); ++i) { Sandbox.Tick(30); }
     TestFalse(TEXT("target destroyed"), IsValid(Far) && !Far->IsDead());
     Sandbox.Tick(30);
     TestTrue(TEXT("order over"), C->GetGroupAnchor(1)->GetPriorityTarget() == nullptr);
-    TestTrue(TEXT("defends again"), C->GetGroupAnchor(1)->bIsCrouched);
+    TestTrue(TEXT("defends"), OrderOf(C, 1) == EGroupOrder::Defend);
+    TestTrue(TEXT("crouched"), C->GetGroupAnchor(1)->bIsCrouched);
     const FVector Held = At(C, 1);
     Sandbox.Tick(90);
     TestTrue(TEXT("defend does not chase"), FVector::Dist2D(At(C, 1), Held) < 20.0);
 
-    // A new order replaces it: a move, then a stance.
+    // A new order replaces it: a move, then Defend.
     C->OrderContext(Aim(ESandboxAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));
     C->OrderContext(Aim(ESandboxAim::Ground, FVector(0, 0, 0)));
     TestTrue(TEXT("a move replaces the attack"), C->GetGroupAnchor(1)->GetPriorityTarget() == nullptr);
     C->OrderContext(Aim(ESandboxAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));
-    C->SetStanceIdle();
-    TestTrue(TEXT("a stance replaces the attack"), C->GetGroupMembers(1).Last()->GetPriorityTarget() == nullptr);
+    C->OrderDefend();
+    TestTrue(TEXT("Defend replaces the attack"), C->GetGroupMembers(1).Last()->GetPriorityTarget() == nullptr);
     C->OrderContext(Aim(ESandboxAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));
     C->SelectGroup(1);
     TestTrue(TEXT("taking control drops it"), C->GetGroupAnchor(1)->GetPriorityTarget() == nullptr);
@@ -170,7 +174,7 @@ bool FNamedFollowTest::RunTest(const FString&)
     TestFalse(TEXT("cannot follow itself"), C->OrderContext(Aim(ESandboxAim::Friendly, At(C, 2), 2)));
     TestTrue(TEXT("follow group 2"), C->OrderContext(Aim(ESandboxAim::Friendly, At(C, 1), 1)));
     TestEqual(TEXT("leader named"), C->GetFollowLeader(2), 1);
-    TestTrue(TEXT("follow stance"), C->GetGroupAnchor(2)->GetStance() == EDummyStance::Follow);
+    TestTrue(TEXT("follow order"), OrderOf(C, 2) == EGroupOrder::Follow);
     Choose(C, { 1 });
     TestFalse(TEXT("no cycle"), C->OrderContext(Aim(ESandboxAim::Friendly, At(C, 2), 2)));
     Choose(C, { 3 });
@@ -189,15 +193,15 @@ bool FNamedFollowTest::RunTest(const FString&)
     Choose(C, { 2 });
     C->ToggleFollow();
     TestEqual(TEXT("F clears the name"), C->GetFollowLeader(2), static_cast<int32>(INDEX_NONE));
-    TestTrue(TEXT("and keeps following"), C->GetGroupAnchor(2)->GetStance() == EDummyStance::Follow);
+    TestTrue(TEXT("and keeps following"), OrderOf(C, 2) == EGroupOrder::Follow);
 
     Choose(C, { 2 });
     C->OrderContext(Aim(ESandboxAim::Friendly, At(C, 1), 1));
     for (ASandboxDummy* Member : C->GetGroupMembers(1)) { Member->Destroy(); }
     Sandbox.Tick(5);
-    TestTrue(TEXT("leader lost: idle"), C->GetGroupAnchor(2)->GetStance() == EDummyStance::Idle);
+    TestTrue(TEXT("leader lost: defends"), OrderOf(C, 2) == EGroupOrder::Defend);
     TestEqual(TEXT("leader forgotten"), C->GetFollowLeader(2), static_cast<int32>(INDEX_NONE));
-    TestTrue(TEXT("the chain behind it still follows"), C->GetGroupAnchor(3)->GetStance() == EDummyStance::Follow);
+    TestTrue(TEXT("the chain behind it still follows"), OrderOf(C, 3) == EGroupOrder::Follow);
     return true;
 }
 
@@ -219,8 +223,8 @@ bool FFollowerAttackTest::RunTest(const FString&)
     TestTrue(TEXT("no catch-up pace on the attack"), Anchor->GetCharacterMovement()->MaxWalkSpeed <= Own + 1.f);
     for (ASandboxDummy* Member : C->GetGroupMembers(2)) { Member->Destroy(); }
     Sandbox.Tick(5);
-    TestTrue(TEXT("leader lost: idle"), Anchor->GetStance() == EDummyStance::Idle);
-    TestTrue(TEXT("but the attack goes on"), Anchor->GetPriorityTarget() == Enemy);
+    TestTrue(TEXT("losing the leader it had changes nothing"), OrderOf(C, 1) == EGroupOrder::AttackTarget);
+    TestTrue(TEXT("the attack goes on"), Anchor->GetPriorityTarget() == Enemy);
     return true;
 }
 

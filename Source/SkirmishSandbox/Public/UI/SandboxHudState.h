@@ -10,6 +10,7 @@ struct FMapPlan;
 // Everything the HUD widgets show, read from the game once a frame. No widgets here, so it can be tested.
 enum class ESandboxPortrait : uint8 { Small, Medium, Large, Commander };
 
+// Idle is no longer an order: its button stays dim until the order bar is redone.
 enum ESandboxOrder : uint8 { Order_Idle, Order_Defend, Order_Attack, Order_Follow, Order_Move, Order_Count };
 
 struct FSandboxGroupView
@@ -22,11 +23,10 @@ struct FSandboxGroupView
     int32 Defense = 0;
     float HealthFraction = 0.f;
     float DefenseFraction = 0.f;   // against the highest defense any selection has
-    EDummyStance Stance = EDummyStance::Idle;
+    EGroupOrder Order = EGroupOrder::Defend;
     bool bActive = false;
     bool bCommanded = false;
     int32 FollowNumber = 0;     // number of the group it was told to follow, 0 if none
-    bool bEngaging = false;     // on a priority attack
     FLinearColor Color = FLinearColor::White;
     FVector Centre = FVector::ZeroVector;   // middle of the group
     float HeadZ = 0.f;                      // top of its tallest member

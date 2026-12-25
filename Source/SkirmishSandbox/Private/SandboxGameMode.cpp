@@ -230,7 +230,7 @@ void ASandboxGameMode::BeginPlay()
             return true;
         }));
     }
-    // -SandboxAttack puts every AI group in the Attack stance after a second (combat checks without keyboard input).
+    // -SandboxAttack sends every AI group fighting to the enemy line after a second (combat checks without keyboard input).
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxAttack")))
     {
         FTimerHandle Unused;
@@ -239,11 +239,12 @@ void ASandboxGameMode::BeginPlay()
             if (ASandboxController* Sandbox = Cast<ASandboxController>(GetWorld()->GetFirstPlayerController()))
             {
                 Sandbox->SelectAllForCommand();
-                Sandbox->SetStanceAttack();
+                // Short of the blocks, which would be in the way.
+                Sandbox->OrderMoveTo(FVector(EnemyLineX() - 500.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove);
             }
         }), 1.5f, false);
     }
-    // -SandboxDefend does the same for the Defend stance (guard pose check).
+    // -SandboxDefend has them defend where they stand (guard pose check).
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxDefend")))
     {
         FTimerHandle Unused;
@@ -252,7 +253,7 @@ void ASandboxGameMode::BeginPlay()
             if (ASandboxController* Sandbox = Cast<ASandboxController>(GetWorld()->GetFirstPlayerController()))
             {
                 Sandbox->SelectAllForCommand();
-                Sandbox->SetStanceDefend();
+                Sandbox->OrderDefend();
             }
         }), 1.5f, false);
     }
@@ -302,6 +303,14 @@ void ASandboxGameMode::CreateArena()
     World->SpawnActor<ASandboxArena>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 }
 
+float ASandboxGameMode::EnemyLineX() const
+{
+    const AGeneratedMap* Map = bGeneratedMapEnabled ? AGeneratedMap::Find(GetWorld()) : nullptr;
+    if (Map) { return Map->GetPlan().StartZones[1].GetCenter().X; }
+    // Inner face of the +X wall is 25 cm inside the edge of the arena; leave a small gap in front of it.
+    return ArenaSizeMeters * 50.f - 25.f - ASandboxEnemy::BlockSizeCm * 0.5f - 15.f;
+}
+
 void ASandboxGameMode::SpawnEnemies()
 {
     UWorld* World = GetWorld();
@@ -311,21 +320,17 @@ void ASandboxGameMode::SpawnEnemies()
     constexpr float Half = ASandboxEnemy::BlockSizeCm * 0.5f;
 
     // The line runs along Y at X, centred on Y = 0, at most Width long.
-    float X = 0.f, Width = 0.f;
+    const float X = EnemyLineX();
+    float Width = 0.f;
     const AGeneratedMap* Map = bGeneratedMapEnabled ? AGeneratedMap::Find(World) : nullptr;
     if (bGeneratedMapEnabled)
     {
         if (!Map) { return; }
-        const FBox2D& Zone = Map->GetPlan().StartZones[1];
-        X = Zone.GetCenter().X;
-        Width = Zone.GetSize().Y - 200.f;
+        Width = Map->GetPlan().StartZones[1].GetSize().Y - 200.f;
     }
     else
     {
-        constexpr float Edge = ArenaSizeMeters * 50.f;   // half the arena, cm
-        // Inner face of the +X wall is 25 cm inside the edge; leave a small gap in front of it.
-        X = Edge - 25.f - Half - 15.f;
-        Width = 2.f * (Edge - 100.f);
+        Width = 2.f * (ArenaSizeMeters * 50.f - 100.f);
     }
     const float Spacing = FMath::Min(400.f, Width / FMath::Max(Count, 1));
     FActorSpawnParameters Params;

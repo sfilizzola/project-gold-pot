@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "GroupOrders.h"
 #include "SandboxAnimInstance.h"
 #include "SkirmishRules.h"
 #include "SandboxDummy.generated.h"
@@ -10,16 +11,6 @@ class ASandboxEnemy;
 class UAnimSequence;
 class UCameraComponent;
 class USpringArmComponent;
-
-// What a dummy does on its own while the player controls someone else.
-UENUM()
-enum class EDummyStance : uint8
-{
-    Idle,    // stand still
-    Defend,  // hold position, crouched
-    Attack,  // ranged units walk until they can see an enemy in range and shoot it; melee units walk up and hit it
-    Follow   // trail the dummy the player controls
-};
 
 // What a unit attacks without being given a target.
 enum class EFireRule : uint8
@@ -74,24 +65,24 @@ public:
     int32 GetGroupId() const { return GroupId >= 0 ? GroupId : Slot; }
     // Eight colours, repeating for larger squads.
     static FLinearColor SlotColor(int32 InSlot);
-    void SetStance(EDummyStance NewStance);
-    EDummyStance GetStance() const { return Stance; }
-    static const TCHAR* StanceName(EDummyStance InStance);
+    // How the unit carries itself while its group is on this order: a defender crouches, except on the move or when
+    // fighting away from its spot.
+    void SetOrderPosture(EGroupOrder Order) { Posture = Order; }
     // EngageCm: Seek only, how near an enemy must be to be taken on (0 = any distance).
     void SetFireRule(EFireRule Rule, float EngageCm = 0.f);
     EFireRule GetFireRule() const { return FireRule; }
-    // Crouches a Defend dummy and stands the rest up. Does nothing while the player controls this dummy.
-    void RefreshPosture();
-    // A move order beats the stance until the dummy arrives (or the order is cleared). Goal is a world location; Z is ignored.
+    // A move order beats the fire rule until the dummy arrives (or the order is cleared). Goal is a world location; Z is ignored.
     // ArrivalYaw is the way to face on arrival; the formation turns with it.
     void SetMoveOrder(const FVector& Goal, TOptional<float> ArrivalYaw = TOptional<float>());
     // The facing of an order that has arrived, held until something else moves the unit.
     TOptional<float> GetFacingYaw() const { return FacingYaw; }
     void ClearFacing() { FacingYaw.Reset(); OrderYaw.Reset(); }
+    // Turns to face Yaw and holds it, as on arrival. Unset faces nowhere in particular.
+    void HoldFacing(TOptional<float> Yaw) { FacingYaw = Yaw; }
     void ClearMoveOrder();
     bool HasMoveOrder() const { return bHasMoveOrder; }
     const FVector& GetMoveGoal() const { return MoveGoal; }
-    // A priority attack: an order that beats the stance until the target is gone or cannot be attacked. nullptr clears.
+    // A priority attack: it beats the fire rule until the target is gone or cannot be attacked. nullptr clears.
     void SetPriorityTarget(ASandboxEnemy* Target);
     // The target of the order while it lives, else nullptr.
     ASandboxEnemy* GetPriorityTarget() const;
@@ -107,6 +98,8 @@ public:
     FVector2D GetFollowSpot() const { return FollowSpot; }
     // The enemy block closest to this dummy (by distance to its surface), or nullptr when none is left.
     ASandboxEnemy* FindClosestEnemy() const;
+    // The closest enemy it can see whose surface is within WithinCm, or nullptr.
+    ASandboxEnemy* FindSeenEnemy(float WithinCm) const;
     // True if a shot from this dummy's upper body would reach the block: nothing but dummies, enemies and shots between.
     bool CanSee(const ASandboxEnemy* Enemy) const;
     // One step of the fire rule or priority attack: pick the closest enemy it can see within reach (else the closest),
@@ -119,13 +112,15 @@ public:
     void FireAt(ASandboxEnemy* Target);
     // The enemy the attack is on now, and the vantage searches made so far (tests read these).
     const ASandboxEnemy* GetAttackTarget() const { return AttackTarget.Get(); }
+    // It found no way to attack that enemy and is standing until something changes.
+    bool HasGivenUp() const { return bGaveUp; }
     int32 GetVantageSearches() const { return VantageSearches; }
     float GetAttackCooldown() const { return AttackCooldown; }
     // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
     FString GetAnimName() const;
     // How far from its spot a melee unit goes for an enemy under FromSpot (cm, to the enemy's surface).
     static constexpr float DefendReachCm = 300.f;
-    // What the legs do: moving (jog or walk), else guarding (Defend stance, not player controlled), else idle.
+    // What the legs do: moving (jog or walk), else guarding (defending, not player controlled), else idle.
     ESandboxGait GetGait() const;
     // Lands the melee swing under way, once: no damage if this unit or the target is dead or the target is out of reach.
     void Strike();
@@ -191,7 +186,9 @@ private:
 
     bool bWalking = false;
     float AttackCooldown = 0.f;
-    EDummyStance Stance = EDummyStance::Idle;
+    EGroupOrder Posture = EGroupOrder::Defend;
+    void RefreshPosture();
+    bool IsGuarding() const { return Posture == EGroupOrder::Defend && FireRule != EFireRule::Seek && !bHasPriority; }
     EFireRule FireRule = EFireRule::None;
     float EngageCm = 0.f;
     bool bHasMoveOrder = false;

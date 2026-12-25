@@ -8,6 +8,14 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## One order per group (2026-12-25)
+
+On branch `command-controls`, the stances are gone: each group has one order in `UGroupCommandComponent` (Defend, Move, AttackMove, AttackTarget, Follow; Scout is refused for now). An order that ends becomes Defend on the spot, and an order outlives the member that carried it. X is Defend, C an attack-move to the crosshair, Z does nothing. Orders need selected groups; the controlled group takes none.
+
+`scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 158 passed. In a launched game with `-SandboxAttack -SandboxSeed=1`, the state dump at 75 s showed both groups at the enemy line, half of the enemies destroyed and one group back on Defend.
+
+Not observed: a person playing it, or the HUD on screen. The Idle button is still drawn, always dim.
+
 ## Defend fights back (2026-12-25)
 
 First step of replacing the stances with per-group orders, on branch `command-controls`. A unit now has a fire rule (`ASandboxDummy::SetFireRule`: None, FromSpot, Seek) that the stance sets: Defend is FromSpot, Attack is Seek, Idle and Follow are None. See [game design](game-design.md) for what Defend does. `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 148 passed.

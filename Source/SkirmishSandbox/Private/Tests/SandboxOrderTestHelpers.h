@@ -27,6 +27,10 @@ inline bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
     {
         const FVector Delta = FVector(-600.f, -1200.f + 600.f * Group, 0.f) - FVector(1, 1, 0) * C->GetGroupAnchor(Group)->GetActorLocation();
         for (ASandboxDummy* Member : C->GetGroupMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
+        // Moved by hand: this is where it defends.
+        FGroupOrder Hold;
+        Hold.Goal = C->GetGroupAnchor(Group)->GetActorLocation();
+        C->GetCommands()->Issue(Group, Hold);
     }
     Sandbox.Tick(30);
     return C->GetGroupCount() == Team.Num();

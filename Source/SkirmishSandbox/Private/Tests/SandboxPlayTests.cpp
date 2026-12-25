@@ -199,62 +199,57 @@ bool FSandboxStanceTest::RunTest(const FString&)
     Sandbox.Tick(30);
     const auto& Squad = Sandbox.Controller->GetSquad();
 
-    // With nothing selected, a stance key acts on the controlled group only, and the stance stays when control moves on.
-    Sandbox.Controller->SetStanceAttack();
-    TestEqual(TEXT("the controlled unit took Attack"), Squad[0]->GetStance(), EDummyStance::Attack);
-    for (int32 Slot = 1; Slot < Squad.Num(); ++Slot) { TestEqual(TEXT("others untouched"), Squad[Slot]->GetStance(), EDummyStance::Idle); }
+    const auto Kind = [&Sandbox](int32 Slot) { return Sandbox.Controller->GetCommands()->GetOrder(Slot).Kind; };
+    const FVector Far(1500.f, 0.f, 0.f);
+
+    // With nothing selected an order reaches nobody, and says so; the controlled group takes none either way.
+    TestEqual(TEXT("nobody is sent"), Sandbox.Controller->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 0);
+    TestFalse(TEXT("and it says why"), Sandbox.Controller->GetNotice().IsEmpty());
+    for (int32 Slot = 0; Slot < Squad.Num(); ++Slot) { TestTrue(TEXT("still defending"), Kind(Slot) == EGroupOrder::Defend); }
     Sandbox.Controller->SelectSlot(1);
     Sandbox.Tick(10);
-    TestEqual(TEXT("unit 1 keeps Attack after leaving it"), Squad[0]->GetStance(), EDummyStance::Attack);
-    Sandbox.Controller->SetStanceDefend();
+    TestTrue(TEXT("unit 1 defends once let go"), Kind(0) == EGroupOrder::Defend);
+    TestTrue(TEXT("a released defender crouches"), Squad[0]->bIsCrouched);
     Sandbox.Controller->SelectSlot(0);
     Sandbox.Tick(10);
-    TestEqual(TEXT("unit 1 still attacks when taken over again"), Squad[0]->GetStance(), EDummyStance::Attack);
-    TestEqual(TEXT("unit 2 still defends after being released"), Squad[1]->GetStance(), EDummyStance::Defend);
-    TestTrue(TEXT("a released defender crouches"), Squad[1]->bIsCrouched);
-    Sandbox.Controller->SetStanceIdle();   // back to a clean slate for the group-order checks below
-    Sandbox.Controller->SelectSlot(1);
-    Sandbox.Controller->SetStanceIdle();
-    Sandbox.Controller->SelectSlot(0);
-    Sandbox.Tick(10);   // let the un-crouch finish before the next order
 
     Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->SetStanceDefend();
+    Sandbox.Controller->OrderDefend();
     Sandbox.Tick(10);
     for (int32 Slot = 0; Slot < Squad.Num(); ++Slot)
     {
         if (Squad[Slot] == Sandbox.Controller->GetPawn())
         {
-            TestEqual(TEXT("the controlled dummy keeps its own stance"), Squad[Slot]->GetStance(), EDummyStance::Idle);
             TestFalse(TEXT("the controlled dummy is not crouched"), Squad[Slot]->bIsCrouched);
         }
         else
         {
-            TestEqual(FString::Printf(TEXT("slot %d is defending"), Slot), Squad[Slot]->GetStance(), EDummyStance::Defend);
+            TestTrue(FString::Printf(TEXT("slot %d is defending"), Slot), Kind(Slot) == EGroupOrder::Defend);
             TestTrue(FString::Printf(TEXT("slot %d crouches while defending"), Slot), Squad[Slot]->bIsCrouched);
         }
     }
 
     // Take slot 1 out of the selection: an attack order must not reach it.
     Sandbox.Controller->ToggleCommandGroup(1);
-    Sandbox.Controller->SetStanceAttack();
-    TestEqual(TEXT("slot 1 kept Defend"), Squad[1]->GetStance(), EDummyStance::Defend);
-    TestEqual(TEXT("slot 2 now attacks"), Squad[2]->GetStance(), EDummyStance::Attack);
+    TestEqual(TEXT("two are sent"), Sandbox.Controller->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 2);
+    TestTrue(TEXT("the controlled dummy keeps its own order"), Kind(0) == EGroupOrder::Defend);
+    TestTrue(TEXT("slot 1 kept Defend"), Kind(1) == EGroupOrder::Defend);
+    TestTrue(TEXT("slot 2 now attacks"), Kind(2) == EGroupOrder::AttackMove);
     Sandbox.Tick(10);
     TestFalse(TEXT("an attacking dummy stands up"), Squad[2]->bIsCrouched);
 
-    // Select only slot 2 (Shift+3 style): a later stance reaches it and nobody else.
+    // Select only slot 2 (Shift+3 style): a later order reaches it and nobody else.
     Sandbox.Controller->SelectSlot(0);
     TestTrue(TEXT("pressing your own group keeps the selection"), Sandbox.Controller->IsInCommandGroup(2));
     Sandbox.Controller->SelectSlot(1);
     Sandbox.Controller->SelectSlot(0);
     TestFalse(TEXT("switching group clears the selection"), Sandbox.Controller->IsInCommandGroup(2));
     Sandbox.Controller->ToggleCommandGroup(2);
-    Sandbox.Controller->SetStanceIdle();
-    TestEqual(TEXT("the selected unit obeys"), Squad[2]->GetStance(), EDummyStance::Idle);
-    TestEqual(TEXT("an unselected unit keeps its stance"), Squad[3]->GetStance(), EDummyStance::Attack);
+    Sandbox.Controller->OrderDefend();
+    TestTrue(TEXT("the selected unit obeys"), Kind(2) == EGroupOrder::Defend);
+    TestTrue(TEXT("an unselected unit keeps its order"), Kind(3) == EGroupOrder::AttackMove);
 
-    // Switching to a defending dummy stands it up; the previously controlled one picks its stance back up.
+    // Switching to a defending dummy stands it up; the previously controlled one defends.
     Sandbox.Controller->SelectSlot(1);
     Sandbox.Tick(10);
     TestFalse(TEXT("the newly controlled dummy stands"), Squad[1]->bIsCrouched);
@@ -279,7 +274,7 @@ bool FSandboxMoveOrderTest::RunTest(const FString&)
 
     TestEqual(TEXT("with nothing selected a move order reaches nobody"), Sandbox.Controller->OrderMoveTo(FVector(-800.f, 0.f, 0.f)), 0);
     Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->SetStanceDefend();   // defenders crouch; a move order must stand them up
+    Sandbox.Controller->OrderDefend();   // defenders crouch; a move order must stand them up
     Sandbox.Tick(10);
     const FVector Goal(-800.f, 0.f, 0.f);
     TestEqual(TEXT("three dummies got the order"), Sandbox.Controller->OrderMoveTo(Goal), 3);
@@ -296,10 +291,10 @@ bool FSandboxMoveOrderTest::RunTest(const FString&)
     }
     TestTrue(TEXT("the controlled dummy did not move"), FVector::Dist2D(ActiveStart, Active->GetActorLocation()) < 1.f);
 
-    // A stance order cancels a walk in progress.
+    // A Defend order cancels a walk in progress.
     Sandbox.Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f));
-    Sandbox.Controller->SetStanceIdle();
-    for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("stance order cleared the move order"), Dummy->HasMoveOrder()); }
+    Sandbox.Controller->OrderDefend();
+    for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("defend order cleared the move order"), Dummy->HasMoveOrder()); }
     return true;
 }
 
@@ -333,7 +328,7 @@ bool FSandboxTeamSpawnTest::RunTest(const FString&)
         TestTrue(FString::Printf(TEXT("slot %d size"), i), Dummy->GetSize() == Expected[i]);
         TestEqual(FString::Printf(TEXT("slot %d body scale"), i), float(Dummy->GetActorScale3D().X), Scales[i]);
         TestEqual(FString::Printf(TEXT("slot %d capsule height follows scale"), i),
-            Dummy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(), 96.f * Scales[i], 1.f);
+            Dummy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(), (Dummy->bIsCrouched ? 60.f : 96.f) * Scales[i], 1.f);
         TestEqual(FString::Printf(TEXT("slot %d hit points"), i), Dummy->GetHitPoints(), Stats.HitPoints);
         TestEqual(FString::Printf(TEXT("slot %d defense"), i), Dummy->GetStats().Defense, Stats.Defense);
         TestEqual(FString::Printf(TEXT("slot %d melee"), i), Dummy->GetStats().MeleeAttack, Stats.MeleeAttack);
@@ -532,13 +527,18 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
     Controller->SelectNext();
     TestEqual(TEXT("wraps to the first group"), Controller->GetActiveGroup(), 0);
 
-    // Orders reach whole groups: a stance goes to every member of every selected group except the controlled one.
+    // Orders reach whole groups: an order drives every member of every selected group except the controlled one.
     Controller->SelectAllForCommand();
-    Controller->SetStanceDefend();
+    TestEqual(TEXT("two groups sent"), Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove), 2);
     for (const ASandboxDummy* Dummy : Controller->GetSquad())
     {
-        const bool bOwn = Controller->GroupIndexOf(Dummy) == 0;
-        TestTrue(TEXT("defend reached the other groups only"), bOwn ? Dummy->GetStance() == EDummyStance::Idle : Dummy->GetStance() == EDummyStance::Defend);
+        const EFireRule Wanted = Controller->GroupIndexOf(Dummy) == 0 ? EFireRule::FromSpot : EFireRule::Seek;
+        TestTrue(TEXT("the attack reached the other groups only"), Dummy->GetFireRule() == Wanted);
+    }
+    Controller->OrderDefend();
+    for (const ASandboxDummy* Dummy : Controller->GetSquad())
+    {
+        TestTrue(TEXT("defend reached every member"), Dummy->GetFireRule() == EFireRule::FromSpot);
     }
 
     // A move order sends the other groups' anchors; members follow.
@@ -612,7 +612,7 @@ bool FSandboxCombatTest::RunTest(const FString&)
 
     // Ranged: out of range the unit walks toward the block and fires nothing; in range it stands and shoots.
     ASandboxDummy* Shooter = Sandbox.Controller->GetSquad()[1];
-    Shooter->SetStance(EDummyStance::Attack);
+    Shooter->SetFireRule(EFireRule::Seek);
     Shooter->SetActorLocation(TargetSpot + FVector(-2500.f, 0.f, 0.f));
     TestTrue(TEXT("out of range: steers toward the enemy"), Shooter->TickAttack(0.1f, true));
     TestTrue(TEXT("out of range: no shot"), !TActorIterator<ASandboxProjectile>(Sandbox.World));
@@ -635,7 +635,7 @@ bool FSandboxCombatTest::RunTest(const FString&)
     // Melee: a Large unit only hits when adjacent; at distance it walks.
     ASandboxDummy* Brute = Sandbox.Controller->GetSquad()[2];
     Brute->ApplySize(ESkirmishSize::Large, Rules.LargeUnit.Stats);
-    Brute->SetStance(EDummyStance::Attack);
+    Brute->SetFireRule(EFireRule::Seek);
     Brute->SetActorLocation(TargetSpot + FVector(-500.f, 0.f, 0.f));
     TestTrue(TEXT("melee unit not adjacent: walks"), Brute->TickAttack(0.1f, true));
     Brute->Strike();   // land any swing that started

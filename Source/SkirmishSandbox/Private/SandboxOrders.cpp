@@ -29,7 +29,7 @@ namespace
 TArray<int32> ASandboxController::GetRecipients() const
 {
     TArray<int32> Out;
-    for (int32 Group = 0; Group < GroupIds.Num(); ++Group)
+    for (int32 Group = 0; Group < GetGroupCount(); ++Group)
     {
         if (IsInCommandGroup(Group) && Group != GetActiveGroup() && GetGroupAnchor(Group)) { Out.Add(Group); }
     }
@@ -171,18 +171,13 @@ bool ASandboxController::GetAimRay(FVector& Start, FVector& Direction) const
 
 TArray<int32> ASandboxController::FollowersFor(int32 Leader) const
 {
-    TArray<int32> Out;
-    for (const int32 Group : GetRecipients())
-    {
-        // Walk the leader's chain of named leaders: reaching this group would close a ring.
-        bool bCycle = false;
-        for (int32 Link = Leader, Steps = 0; Link != INDEX_NONE && Steps <= GroupIds.Num(); Link = GetFollowLeader(Link), ++Steps)
-        {
-            bCycle |= Link == Group;
-        }
-        if (!bCycle) { Out.Add(Group); }
-    }
-    return Out;
+    return GetRecipients().FilterByPredicate([this, Leader](int32 Group) { return Commands->CanFollow(Group, Leader); });
+}
+
+int32 ASandboxController::GetFollowLeader(int32 Group) const
+{
+    const FGroupOrder& Order = Commands->GetOrder(Group);
+    return Order.Kind == EGroupOrder::Follow ? Order.Leader : INDEX_NONE;
 }
 
 bool ASandboxController::OrderFollow(int32 Leader)
@@ -194,18 +189,24 @@ bool ASandboxController::OrderFollow(int32 Leader)
         Notify(TEXT("A group cannot follow itself or its own followers"));
         return false;
     }
-    for (const int32 Group : Followers)
-    {
-        for (ASandboxDummy* Member : GetGroupMembers(Group))
-        {
-            Member->ClearMoveOrder();
-            Member->ClearFacing();
-            Member->SetStance(EDummyStance::Follow);
-        }
-        FollowLeaders[Group] = Leader;
-    }
-    UpdateFollow();
+    FGroupOrder Order;
+    Order.Kind = EGroupOrder::Follow;
+    Order.Leader = Leader;
+    for (const int32 Group : Followers) { Commands->Issue(Group, Order); }
     return true;
+}
+
+void ASandboxController::OrderDefend()
+{
+    if (CurrentStep != ESandboxStep::Match) { return; }
+    const TArray<int32> Recipients = GetRecipients();
+    if (Recipients.Num() == 0) { Notify(*SelectHint()); }
+    for (const int32 Group : Recipients)
+    {
+        FGroupOrder Order;
+        Order.Goal = GetGroupAnchor(Group)->GetActorLocation();
+        Commands->Issue(Group, Order);
+    }
 }
 
 bool ASandboxController::OrderPriorityAttack(ASandboxEnemy* Enemy)
@@ -216,13 +217,10 @@ bool ASandboxController::OrderPriorityAttack(ASandboxEnemy* Enemy)
         return false;
     }
     bool bAny = false;
-    for (const int32 Group : GetRecipients())
-    {
-        const ASandboxDummy* Anchor = GetGroupAnchor(Group);
-        if (!Anchor->CanAttack()) { continue; }
-        for (ASandboxDummy* Member : GetGroupMembers(Group)) { Member->SetPriorityTarget(Enemy); }
-        bAny = true;
-    }
+    FGroupOrder Order;
+    Order.Kind = EGroupOrder::AttackTarget;
+    Order.Target = Enemy;
+    for (const int32 Group : GetRecipients()) { bAny |= Commands->Issue(Group, Order); }
     if (!bAny) { Notify(TEXT("These groups cannot attack")); }
     return bAny;
 }
@@ -339,7 +337,7 @@ void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPl
         }
     }
     const TArray<int32> Recipients = GetRecipients();
-    for (int32 Group = 0; Group < GroupIds.Num(); ++Group)
+    for (int32 Group = 0; Group < GetGroupCount(); ++Group)
     {
         const TArray<ASandboxDummy*> Members = GetGroupMembers(Group);
         if (Members.Num() == 0) { continue; }
@@ -358,7 +356,7 @@ void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPl
             Out.Yaw = Anchor->GetActorRotation().Yaw;
         }
         // Groups that stay where they are take room; the controlled group and groups on the move do not.
-        else if (Group != GetActiveGroup() && !Anchor->HasMoveOrder())
+        else if (Group != GetActiveGroup() && !Anchor->HasMoveOrder() && Commands->GetOrder(Group).Kind != EGroupOrder::AttackMove)
         {
             for (const ASandboxDummy* Member : Members)
             {
@@ -414,8 +412,13 @@ const FPlacement& ASandboxController::PreviewPlacement(const FVector& Destinatio
     return Preview;
 }
 
-int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw)
+int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw, EGroupOrder Kind)
 {
+    if (GetRecipients().Num() == 0)
+    {
+        Notify(*SelectHint());
+        return 0;
+    }
     // Orders go to a group's anchor; its members follow it in formation. Planned afresh: the preview may be stale.
     const FPlacement Planned = PlanOrder(Goal, Yaw);
     if (!Planned.bValid)
@@ -426,13 +429,11 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw)
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     for (const FPlacedGroup& Group : Planned.Groups)
     {
-        const FVector At = Map ? Map->GroundPoint(Group.Anchor) : FVector(Group.Anchor, Goal.Z);
-        for (ASandboxDummy* Member : GetGroupMembers(Group.Group))
-        {
-            Member->ClearFacing();
-            Member->SetPriorityTarget(nullptr);
-        }
-        GetGroupAnchor(Group.Group)->SetMoveOrder(At, Group.Yaw);
+        FGroupOrder Order;
+        Order.Kind = Kind;
+        Order.Goal = Map ? Map->GroundPoint(Group.Anchor) : FVector(Group.Anchor, Goal.Z);
+        Order.Yaw = Group.Yaw;
+        Commands->Issue(Group.Group, Order);
     }
     return Planned.Groups.Num();
 }
@@ -467,11 +468,6 @@ bool ASandboxController::EndOrder()
     if (!bOrdering) { return false; }
     bOrdering = false;
     if (PressAim.Kind != ESandboxAim::Ground) { return OrderContext(PressAim); }
-    if (GetRecipients().Num() == 0)
-    {
-        Notify(*SelectHint());
-        return false;
-    }
     return OrderMoveTo(PressAim.Point, DragYaw) > 0;
 }
 

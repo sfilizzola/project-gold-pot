@@ -1,0 +1,292 @@
+#include "GroupCommandComponent.h"
+#include "SandboxDummy.h"
+#include "SandboxEnemy.h"
+#include "SkirmishFormation.h"
+
+namespace
+{
+    // A defender this near its goal is there: where a move order ends.
+    constexpr double AtGoalCm = 50.0;
+    // After giving up on an enemy an attack-move gets at least this much nearer its goal before it stops for one again.
+    constexpr double PassCm = 500.0;
+
+    float EngageCm(const ASandboxDummy& Dummy)
+    {
+        return Dummy.GetStats().bRangedEnabled ? Dummy.GetStats().RangedRangeCm : UGroupCommandComponent::MeleeEngageCm;
+    }
+}
+
+const TCHAR* GroupOrderName(EGroupOrder Kind)
+{
+    switch (Kind)
+    {
+    case EGroupOrder::Move: return TEXT("MOVE");
+    case EGroupOrder::AttackMove: return TEXT("ATTACK");
+    case EGroupOrder::AttackTarget: return TEXT("ENGAGE");
+    case EGroupOrder::Scout: return TEXT("SCOUT");
+    case EGroupOrder::Follow: return TEXT("FOLLOW");
+    default: return TEXT("DEFEND");
+    }
+}
+
+void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InCharacters)
+{
+    Characters.Reset();
+    Groups.Reset();
+    Controlled = INDEX_NONE;
+    for (ASandboxDummy* Dummy : InCharacters)
+    {
+        if (!IsValid(Dummy)) { continue; }
+        Characters.Add(Dummy);
+        if (GroupIndexOf(Dummy) == INDEX_NONE) { Groups.AddDefaulted_GetRef().Id = Dummy->GetGroupId(); }
+    }
+    for (int32 Group = 0; Group < Groups.Num(); ++Group) { DefendHere(Group); }
+    UpdateFormations();
+}
+
+int32 UGroupCommandComponent::GroupIndexOf(const ASandboxDummy* Dummy) const
+{
+    return IsValid(Dummy) ? Groups.IndexOfByPredicate([Dummy](const FGroupState& State) { return State.Id == Dummy->GetGroupId(); }) : INDEX_NONE;
+}
+
+TArray<ASandboxDummy*> UGroupCommandComponent::GetMembers(int32 Group) const
+{
+    TArray<ASandboxDummy*> Members;
+    if (!Groups.IsValidIndex(Group)) { return Members; }
+    for (ASandboxDummy* Dummy : Characters)
+    {
+        if (IsValid(Dummy) && Dummy->GetGroupId() == Groups[Group].Id) { Members.Add(Dummy); }
+    }
+    return Members;
+}
+
+ASandboxDummy* UGroupCommandComponent::GetAnchor(int32 Group) const
+{
+    const TArray<ASandboxDummy*> Members = GetMembers(Group);
+    return Members.Num() > 0 ? Members[0] : nullptr;
+}
+
+const FGroupOrder& UGroupCommandComponent::GetOrder(int32 Group) const
+{
+    static const FGroupOrder None;
+    return Groups.IsValidIndex(Group) ? Groups[Group].Order : None;
+}
+
+bool UGroupCommandComponent::IsHoldingFire(int32 Group) const { return Groups.IsValidIndex(Group) && Groups[Group].bHoldFire; }
+
+bool UGroupCommandComponent::CanFollow(int32 Group, int32 Leader) const
+{
+    if (!GetAnchor(Leader)) { return false; }
+    // Walk the leader's own chain of leaders: reaching this group would close a ring.
+    for (int32 Link = Leader, Steps = 0; Link != INDEX_NONE && Steps <= Groups.Num(); ++Steps)
+    {
+        if (Link == Group) { return false; }
+        const FGroupOrder& Order = GetOrder(Link);
+        Link = Order.Kind == EGroupOrder::Follow ? LeaderOf(Order) : INDEX_NONE;
+    }
+    return true;
+}
+
+bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
+{
+    const ASandboxDummy* Anchor = GetAnchor(Group);
+    if (!Anchor || Group == Controlled) { return false; }
+    switch (Order.Kind)
+    {
+    case EGroupOrder::AttackTarget:
+        if (!Order.Target.IsValid() || Order.Target->IsDead() || !Anchor->CanAttack()) { return false; }
+        break;
+    case EGroupOrder::Follow:
+        if (!CanFollow(Group, LeaderOf(Order))) { return false; }
+        break;
+    case EGroupOrder::Scout:
+        return false;   // nobody can carry it out yet
+    default: break;
+    }
+    Groups[Group].Order = Order;
+    Apply(Group);
+    UpdateFormations();
+    return true;
+}
+
+void UGroupCommandComponent::Apply(int32 Group)
+{
+    FGroupState& State = Groups[Group];
+    const TArray<ASandboxDummy*> Members = GetMembers(Group);
+    if (Members.Num() == 0) { return; }
+    State.Anchor = Members[0];
+    State.bEngaged = false;
+    State.FightWithinCm = TNumericLimits<double>::Max();
+    for (ASandboxDummy* Member : Members)
+    {
+        Member->ClearMoveOrder();
+        Member->SetPriorityTarget(nullptr);
+        Member->ClearFacing();
+        Member->SetOrderPosture(State.Order.Kind);
+    }
+    ApplyFire(Group);
+    if (State.Order.Kind == EGroupOrder::Defend) { TakePost(Group); }
+    else if (State.Order.Kind == EGroupOrder::Move || State.Order.Kind == EGroupOrder::AttackMove)
+    {
+        Members[0]->SetMoveOrder(State.Order.Goal, State.Order.Yaw);
+    }
+}
+
+void UGroupCommandComponent::ApplyFire(int32 Group)
+{
+    const FGroupState& State = Groups[Group];
+    const EGroupOrder Kind = State.Order.Kind;
+    const EFireRule Rule = State.bHoldFire ? EFireRule::None
+        : Kind == EGroupOrder::Defend ? EFireRule::FromSpot
+        : Kind == EGroupOrder::AttackMove || Kind == EGroupOrder::AttackTarget ? EFireRule::Seek : EFireRule::None;
+    for (ASandboxDummy* Member : GetMembers(Group))
+    {
+        Member->SetFireRule(Rule, Kind == EGroupOrder::AttackMove ? EngageCm(*Member) : 0.f);
+        if (Kind == EGroupOrder::AttackTarget) { Member->SetPriorityTarget(State.bHoldFire ? nullptr : State.Order.Target.Get()); }
+    }
+}
+
+void UGroupCommandComponent::TakePost(int32 Group)
+{
+    const FGroupOrder& Order = Groups[Group].Order;
+    ASandboxDummy* Anchor = GetAnchor(Group);
+    if (!Anchor) { return; }
+    if (FVector::Dist2D(Anchor->GetActorLocation(), Order.Goal) > AtGoalCm) { Anchor->SetMoveOrder(Order.Goal, Order.Yaw); }
+    else { Anchor->HoldFacing(Order.Yaw); }
+}
+
+void UGroupCommandComponent::DefendHere(int32 Group)
+{
+    if (!Groups.IsValidIndex(Group)) { return; }
+    FGroupOrder Order;
+    if (const ASandboxDummy* Anchor = GetAnchor(Group))
+    {
+        Order.Goal = Anchor->GetActorLocation();
+        Order.Yaw = Anchor->GetFacingYaw();
+    }
+    Groups[Group].Order = Order;
+    Apply(Group);
+}
+
+void UGroupCommandComponent::SetControlled(int32 Group)
+{
+    const int32 Left = Controlled;
+    Controlled = Groups.IsValidIndex(Group) ? Group : INDEX_NONE;
+    if (Left != Controlled) { DefendHere(Left); }
+    // Whatever the group was doing is over: it moves with whoever controls it.
+    for (ASandboxDummy* Member : GetMembers(Controlled)) { Member->ClearFacing(); }
+    DefendHere(Controlled);
+    UpdateFormations();
+}
+
+void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
+{
+    if (!Groups.IsValidIndex(Group) || Groups[Group].bHoldFire == bHold) { return; }
+    Groups[Group].bHoldFire = bHold;
+    ApplyFire(Group);
+    // A melee defender may be out of its post.
+    if (Groups[Group].Order.Kind == EGroupOrder::Defend && Group != Controlled) { TakePost(Group); }
+}
+
+void UGroupCommandComponent::TickOrders(float DeltaSeconds)
+{
+    for (int32 Group = 0; Group < Groups.Num(); ++Group)
+    {
+        ASandboxDummy* Anchor = GetAnchor(Group);
+        if (!Anchor || Group == Controlled) { continue; }
+        const FGroupState& State = Groups[Group];
+        // Whoever carried the order fell: the next in line takes it up.
+        if (State.Anchor != Anchor) { Apply(Group); }
+        switch (State.Order.Kind)
+        {
+        case EGroupOrder::Move:
+            if (!Anchor->HasMoveOrder()) { DefendHere(Group); }
+            break;
+        case EGroupOrder::AttackMove:
+            TickAttackMove(Group, *Anchor);
+            break;
+        case EGroupOrder::AttackTarget:
+        {
+            const ASandboxEnemy* Target = State.Order.Target.Get();
+            // The anchor drops a target it finds no way to attack.
+            if (!Target || Target->IsDead() || (!State.bHoldFire && !Anchor->GetPriorityTarget())) { DefendHere(Group); }
+            break;
+        }
+        case EGroupOrder::Follow:
+            if (!GetAnchor(LeaderOf(State.Order))) { DefendHere(Group); }
+            break;
+        default: break;
+        }
+    }
+    UpdateFormations();
+}
+
+void UGroupCommandComponent::TickAttackMove(int32 Group, ASandboxDummy& Anchor)
+{
+    FGroupState& State = Groups[Group];
+    if (!State.bEngaged)
+    {
+        if (!Anchor.HasMoveOrder())
+        {
+            DefendHere(Group);
+            return;
+        }
+        const double Left = FVector::Dist2D(Anchor.GetActorLocation(), State.Order.Goal);
+        if (Left <= State.FightWithinCm && HasFight(Group, Anchor))
+        {
+            State.bEngaged = true;
+            State.TurnedAsideCm = Left;
+            Anchor.ClearMoveOrder();
+        }
+        return;
+    }
+    if (Anchor.HasGivenUp()) { State.FightWithinCm = State.TurnedAsideCm - PassCm; }
+    else if (HasFight(Group, Anchor)) { return; }
+    State.bEngaged = false;
+    Anchor.SetMoveOrder(State.Order.Goal, State.Order.Yaw);
+}
+
+bool UGroupCommandComponent::HasFight(int32 Group, const ASandboxDummy& Anchor) const
+{
+    if (Groups[Group].bHoldFire || !Anchor.CanAttack()) { return false; }
+    // Walking up to an enemy may take it out of sight for a while.
+    const ASandboxEnemy* Target = Anchor.GetAttackTarget();
+    if (Groups[Group].bEngaged && Target && !Target->IsDead() && Target->DistanceToSurface2D(Anchor.GetActorLocation()) <= EngageCm(Anchor)) { return true; }
+    for (const ASandboxDummy* Member : GetMembers(Group))
+    {
+        // Only the anchor walks up to an enemy, so a melee member's sighting is no use to the group.
+        if ((Member == &Anchor || Member->GetStats().bRangedEnabled) && Member->FindSeenEnemy(EngageCm(*Member))) { return true; }
+    }
+    return false;
+}
+
+void UGroupCommandComponent::UpdateFormations()
+{
+    TMap<const ASandboxDummy*, int32> Ranks;   // followers placed behind each leader so far
+    for (int32 Group = 0; Group < Groups.Num(); ++Group)
+    {
+        const TArray<ASandboxDummy*> Members = GetMembers(Group);
+        if (Members.Num() == 0) { continue; }
+        ASandboxDummy* Anchor = Members[0];
+        const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Anchor->GetBodyScale());
+        // One pace for the whole group: whoever is slowest right now, ground included, sets it.
+        float Slowest = TNumericLimits<float>::Max();
+        for (const ASandboxDummy* Member : Members) { Slowest = FMath::Min(Slowest, Member->GetStats().SpeedCmPerSecond * Member->GetTerrainFactor()); }
+        for (ASandboxDummy* Member : Members) { Member->SetGroupSpeedCap(Slowest); }
+        for (int32 i = 1; i < Members.Num(); ++i) { Members[i]->SetFollowTarget(Anchor, Offsets[i]); }
+
+        const FGroupOrder& Order = Groups[Group].Order;
+        ASandboxDummy* Ahead = Order.Kind == EGroupOrder::Follow ? GetAnchor(LeaderOf(Order)) : nullptr;
+        if (!Ahead)
+        {
+            Anchor->SetFollowTarget(nullptr);
+            continue;
+        }
+        int32& Rank = Ranks.FindOrAdd(Ahead);
+        // Following groups line up behind the leader, alternating left and right; bigger groups keep further back.
+        const float Room = 1.f + 0.4f * (Members.Num() - 1);
+        const float Back = (-180.f - 180.f * (Rank / 2)) * Room;
+        Anchor->SetFollowTarget(Ahead, FVector2D(Back, (Rank % 2 == 0 ? -130.f : 130.f) * Room));
+        ++Rank;
+    }
+}

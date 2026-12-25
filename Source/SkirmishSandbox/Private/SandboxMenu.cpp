@@ -19,8 +19,7 @@ void ASandboxController::LeaveMatch()
         Mode->FocusBuilderCamera(this);
     }
     Squad.Reset();
-    GroupIds.Reset();
-    FollowLeaders.Reset();
+    Commands->SetCharacters({});
     bWheel = false;
     bOrdering = false;
     bSelecting = false;

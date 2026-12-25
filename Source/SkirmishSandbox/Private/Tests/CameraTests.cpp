@@ -557,7 +557,7 @@ bool FSandboxSwitchLossTest::RunTest(const FString&)
     ASandboxController* Controller = Sandbox.Controller;
     Controller->ToggleCommandGroup(1);
     Controller->ToggleCommandGroup(2);
-    Controller->SetStanceDefend();
+    Controller->OrderDefend();
 
     // The anchor falls: the same group goes on under its next member.
     const TArray<ASandboxDummy*> Members = Controller->GetGroupMembers(0);
@@ -586,7 +586,7 @@ bool FSandboxSwitchLossTest::RunTest(const FString&)
     TestNull(TEXT("nothing possessed"), Controller->GetPawn());
     Controller->SelectNext();
     Controller->SelectPrevious();
-    Controller->SetStanceAttack();
+    Controller->OrderDefend();
     Controller->OrderMoveTo(FVector::ZeroVector);
     Controller->RecenterCamera();
     Sandbox.Tick(5);

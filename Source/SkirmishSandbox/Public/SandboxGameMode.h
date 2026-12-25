@@ -67,6 +67,8 @@ public:
     // Places the enemy blocks in a line, along the +X wall of the flat arena or in the far start zone of a generated map.
     // Does nothing if the level already holds enemies.
     void SpawnEnemies();
+    // Where the line of enemies stands along X, on the map in play or the flat arena.
+    float EnemyLineX() const;
     // The states of the enemies spawned from now on; call before spawning. Without it: the project setting.
     void SetEnemyMix(EEnemyMix Mix) { EnemyMix = Mix; }
 private:

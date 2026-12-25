@@ -30,8 +30,8 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         TopDefense = FMath::Max(TopDefense, Rules.GetDefinition(static_cast<ESkirmishSelectionType>(i)).Stats.Defense);
     }
 
-    bool bAnyTarget = false, bAllSame = true, bMoving = false, bOtherSelected = false;
-    EDummyStance Shared = EDummyStance::Idle;
+    bool bAnyTarget = false, bAllSame = true, bOtherSelected = false;
+    EGroupOrder Shared = EGroupOrder::Defend;
     for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
     {
         const TArray<ASandboxDummy*> Members = Controller.GetGroupMembers(Group);
@@ -55,32 +55,28 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         View.HealthFraction = View.MaxHitPoints > 0 ? FMath::Clamp(float(View.HitPoints) / View.MaxHitPoints, 0.f, 1.f) : 0.f;
         View.Defense = Anchor->GetStats().Defense;
         View.DefenseFraction = FMath::Clamp(float(View.Defense) / TopDefense, 0.f, 1.f);
-        View.Stance = Anchor->GetStance();
+        View.Order = Controller.GetCommands()->GetOrder(Group).Kind;
         View.bActive = Group == Controller.GetActiveGroup();
         View.bCommanded = !View.bActive && Controller.IsInCommandGroup(Group);
-        View.FollowNumber = View.Stance == EDummyStance::Follow ? Controller.GetFollowLeader(Group) + 1 : 0;
-        View.bEngaging = Anchor->GetPriorityTarget() != nullptr;
+        View.FollowNumber = Controller.GetFollowLeader(Group) + 1;
         View.Color = ASandboxDummy::SlotColor(Anchor->GetSlot());
 
         if (!Controller.IsCommandTarget(Group)) { continue; }
         bOtherSelected |= !View.bActive;
-        bAllSame &= !bAnyTarget || Shared == View.Stance;
-        Shared = View.Stance;
+        bAllSame &= !bAnyTarget || Shared == View.Order;
+        Shared = View.Order;
         bAnyTarget = true;
-        for (const ASandboxDummy* Member : Members) { bMoving |= Member->HasMoveOrder(); }
     }
 
-    // Stances reach the command targets; follow and move orders need a group other than the controlled one.
-    for (int32 Order = Order_Idle; Order <= Order_Attack; ++Order) { State.Orders[Order].bAvailable = bAnyTarget; }
-    State.Orders[Order_Follow].bAvailable = State.Orders[Order_Move].bAvailable = bOtherSelected;
-    if (bAnyTarget && bAllSame)
+    // Orders need a group other than the controlled one.
+    for (int32 Order = Order_Defend; Order < Order_Count; ++Order) { State.Orders[Order].bAvailable = bOtherSelected; }
+    if (bAnyTarget && bAllSame && Shared != EGroupOrder::Scout)
     {
-        const ESandboxOrder Current = Shared == EDummyStance::Defend ? Order_Defend
-            : Shared == EDummyStance::Attack ? Order_Attack
-            : Shared == EDummyStance::Follow ? Order_Follow : Order_Idle;
-        State.Orders[Current].bCurrent = !bMoving;
+        const ESandboxOrder Current = Shared == EGroupOrder::Defend ? Order_Defend
+            : Shared == EGroupOrder::Move ? Order_Move
+            : Shared == EGroupOrder::Follow ? Order_Follow : Order_Attack;
+        State.Orders[Current].bCurrent = true;
     }
-    State.Orders[Order_Move].bCurrent = bMoving;
     State.bGamepad = Controller.IsUsingGamepad();
     return State;
 }

@@ -142,11 +142,11 @@ bool FMoveCasualtyTest::RunTest(const FString&)
     const FPlacedGroup* Hurt = C->GetPreview() ? C->GetPreview()->Groups.FindByPredicate([](const FPlacedGroup& G) { return G.Group == 1; }) : nullptr;
     TestTrue(TEXT("two spots"), Hurt && Hurt->Members.Num() == 2);
     TestTrue(TEXT("still ordered"), C->EndOrder() && C->GetGroupAnchor(1)->HasMoveOrder());
-    // A new stance or order drops the arrival facing.
+    // A new order drops the arrival facing.
     Sandbox.Tick(500);
     TestTrue(TEXT("facing held"), C->GetGroupAnchor(1)->GetFacingYaw().IsSet());
-    C->SetStanceDefend();
-    TestFalse(TEXT("a stance drops it"), C->GetGroupAnchor(1)->GetFacingYaw().IsSet());
+    C->OrderDefend();
+    TestFalse(TEXT("a new order drops it"), C->GetGroupAnchor(1)->GetFacingYaw().IsSet());
     return true;
 }
 
@@ -157,7 +157,6 @@ bool FMoveFacingReleaseTest::RunTest(const FString&)
     if (!TestTrue(TEXT("team"), SpawnRow(Sandbox, TEXT("C1,M1,M1")))) { return false; }
     ASandboxController* C = Sandbox.Controller;
     C->ClickRecipient(1, false);
-    C->SetStanceAttack();
     // An enemy to the side of the spot, so that the unit turns to shoot.
     ASandboxEnemy* Enemy = Sandbox.World->SpawnActor<ASandboxEnemy>(FVector(-200.f, -1600.f, 60.f), FRotator::ZeroRotator);
     Enemy->SetHitPoints(100000);
@@ -169,9 +168,13 @@ bool FMoveFacingReleaseTest::RunTest(const FString&)
     Enemy->Destroy();
 
     C->ClickRecipient(2, false);
-    C->ToggleFollow();
     C->OrderMoveTo(FVector(0.f, 900.f, 0.f), 90.f);
     Sandbox.Tick(600);
+    TestTrue(TEXT("arrived: facing held"), C->GetGroupAnchor(2)->GetFacingYaw().IsSet());
+    const FVector Arrived = C->GetGroupAnchor(2)->GetActorLocation();
+    C->ToggleFollow();
+    Sandbox.Tick(240);
+    TestTrue(TEXT("walked off after the leader"), FVector::Dist2D(C->GetGroupAnchor(2)->GetActorLocation(), Arrived) > 500.0);
     TestFalse(TEXT("back to following: no held facing"), C->GetGroupAnchor(2)->GetFacingYaw().IsSet());
     return true;
 }

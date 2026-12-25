@@ -769,6 +769,8 @@ bool FMapSpotKeptTest::RunTest(const FString&)
     First[0]->SetActorRotation(FRotator::ZeroRotator);
     for (int32 i = 1; i < First.Num(); ++i) { Place(Map, First[i], At + FVector2D(-900.0 - 200.0 * i, 0)); }
     for (int32 i = 1; i < Second.Num(); ++i) { Place(Map, Second[i], At + FVector2D(-900.0 - 200.0 * i, 900)); }
+    // Next to the enemy line: nobody is to turn and shoot.
+    for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad()) { Dummy->SetFireRule(EFireRule::None); }
     Sandbox.Tick(5);
     for (int32 i = 1; i < First.Num(); ++i)
     {
@@ -940,7 +942,6 @@ bool FMapSlowGroundTest::RunTest(const FString&)
     Dry();
     Sandbox.Controller->SelectGroup(0);
     Place(Map, Members[0], Wet);
-    Members[0]->SetStance(EDummyStance::Defend);
     Members[0]->SetMoveOrder(Map->GroundPoint(Zone));
     Sandbox.Tick(3);
     TestEqual(TEXT("move order in water"), Speed(Members[0]), 225.f, 0.5f);
@@ -1072,9 +1073,11 @@ bool FSightCoverTest::RunTest(const FString&)
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxDummy* Shooter = ClearedArena(Sandbox)[1];
+    Shooter->SetOrderPosture(EGroupOrder::Move);   // on its feet: a crouched defender does not see over the fence
+    Sandbox.Tick(10);
     Put(Shooter, 0, 0);
     const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
-    Shooter->SetStance(EDummyStance::Attack);
+    Shooter->SetFireRule(EFireRule::Seek);
     AActor* Wall = Cover(Sandbox, FVector(300, 0, 200), FVector(20, 150, 200));
     TestFalse(TEXT("hidden behind a wall"), Shooter->CanSee(Enemy));
     Shooter->TickAttack(0.1f, false);
@@ -1104,7 +1107,7 @@ bool FSightLeaderTest::RunTest(const FString&)
     // Square on to the wall, so walking straight at the enemy gets nowhere.
     Cover(Sandbox, FVector(300, 0, 200), FVector(20, 150, 200));
     TestFalse(TEXT("starts without sight"), Leader->CanSee(Enemy));
-    Leader->SetStance(EDummyStance::Attack);
+    Leader->SetFireRule(EFireRule::Seek);
     int32 Frames = 0;
     for (; Frames < 15 * 60 && ShotCount(Sandbox) == 0; ++Frames) { Sandbox.Tick(1); }
     if (!TestTrue(TEXT("moved until it could fire"), ShotCount(Sandbox) > 0)) { return false; }
@@ -1135,11 +1138,12 @@ bool FSightMemberTest::RunTest(const FString&)
     Member->SetGroupId(Leader->GetGroupId());
     Put(Leader, -Offset.X, -Offset.Y);
     Leader->SetActorRotation(FRotator::ZeroRotator);
+    Leader->SetFireRule(EFireRule::None);
     Put(Member, 0, 0);
     const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
     Cover(Sandbox, FVector(300, 0, 200), FVector(20, 100, 200));
     TestFalse(TEXT("hidden from the member"), Member->CanSee(Enemy));
-    Member->SetStance(EDummyStance::Attack);
+    Member->SetFireRule(EFireRule::Seek);
     Sandbox.Tick(180);
     TestTrue(TEXT("still following"), Member->IsFollowing());
     TestEqual(TEXT("no projectile"), ShotCount(Sandbox), 0);
@@ -1158,7 +1162,7 @@ bool FSightPreferTest::RunTest(const FString&)
     const ASandboxEnemy* Hidden = EnemyAt(Sandbox, FVector(500, 0, 60));
     const ASandboxEnemy* Seen = EnemyAt(Sandbox, FVector(0, 800, 60));
     Cover(Sandbox, FVector(250, 0, 200), FVector(20, 150, 200));
-    Shooter->SetStance(EDummyStance::Attack);
+    Shooter->SetFireRule(EFireRule::Seek);
     TestTrue(TEXT("the hidden one is nearer"), Shooter->FindClosestEnemy() == Hidden);
     Shooter->TickAttack(0.1f, true);
     TestEqual(TEXT("one shot"), ShotCount(Sandbox), 1);
@@ -1178,7 +1182,7 @@ bool FSightCornerTest::RunTest(const FString&)
     Put(Leader, 0, 0);
     const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
     Cover(Sandbox, FVector(300, 0, 200), FVector(20, 206, 200));
-    Leader->SetStance(EDummyStance::Attack);
+    Leader->SetFireRule(EFireRule::Seek);
     for (int32 Frame = 0; Frame < 15 * 60 && ShotCount(Sandbox) == 0; ++Frame) { Sandbox.Tick(1); }
     if (!TestTrue(TEXT("moved until it could fire"), ShotCount(Sandbox) > 0)) { return false; }
     TestTrue(TEXT("sees the enemy"), Leader->CanSee(Enemy));
@@ -1199,7 +1203,7 @@ bool FSightKeepTargetTest::RunTest(const FString&)
     const ASandboxEnemy* Upper = EnemyAt(Sandbox, FVector(600, 150, 60));
     const ASandboxEnemy* Lower = EnemyAt(Sandbox, FVector(600, -150, 60));
     Cover(Sandbox, FVector(300, 0, 200), FVector(20, 500, 200));
-    Leader->SetStance(EDummyStance::Attack);
+    Leader->SetFireRule(EFireRule::Seek);
     Leader->TickAttack(0.1f, true);
     TestTrue(TEXT("first the closest"), Leader->GetAttackTarget() == Upper);
     Put(Leader, 0, -10);
@@ -1225,7 +1229,7 @@ bool FSightEnclosedTest::RunTest(const FString&)
         Cover(Sandbox, FVector(600 + 90 * Side, 0, 200), FVector(10, 100, 200));
         Cover(Sandbox, FVector(600, 90 * Side, 200), FVector(100, 10, 200));
     }
-    Leader->SetStance(EDummyStance::Attack);
+    Leader->SetFireRule(EFireRule::Seek);
     Sandbox.Tick(25 * 60);
     const FVector At = Leader->GetActorLocation();
     int32 Pushing = 0;
@@ -1253,7 +1257,7 @@ bool FSightMeleeTest::RunTest(const FString&)
     Brute->SetActorLocation(FVector(452, 0, Brute->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
     const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
     AActor* Wall = Cover(Sandbox, FVector(528, 0, 200), FVector(5, 150, 200));
-    Brute->SetStance(EDummyStance::Attack);
+    Brute->SetFireRule(EFireRule::Seek);
     Brute->TickAttack(0.1f, false);
     Brute->Strike();   // land any swing that started
     TestEqual(TEXT("no hit through the wall"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints());
@@ -1290,7 +1294,7 @@ bool FMapSightAttackTest::RunTest(const FString&)
     }
     Sandbox.Tick(2);
     if (!TestFalse(TEXT("the leader starts without sight"), Members[0]->CanSee(Enemy))) { return false; }
-    for (ASandboxDummy* Member : Members) { Member->SetStance(EDummyStance::Attack); }
+    for (ASandboxDummy* Member : Members) { Member->SetFireRule(EFireRule::Seek); }
 
     const int32 Full = Enemy->GetHitPoints();
     int32 Frames = 0;
@@ -1606,7 +1610,8 @@ bool FMapNarrowLineTest::RunTest(const FString&)
     }
 
     // It still gets at every block of the line, from the side it stands on.
-    Unit->SetStance(EDummyStance::Attack);
+    Sandbox.Tick(1);   // the move is over: it takes up Defend, which the hunt replaces
+    Unit->SetFireRule(EFireRule::Seek);
     int32 Seconds = 0;
     for (; Seconds < 180 && All<ASandboxEnemy>(Sandbox.World).Num() > 0; ++Seconds) { Sandbox.Tick(60); }
     TestEqual(FString::Printf(TEXT("blocks left after %d s"), Seconds), All<ASandboxEnemy>(Sandbox.World).Num(), 0);
@@ -1628,7 +1633,7 @@ bool FMapMeleeTest::RunTest(const FString&)
         RemoveEnemies(Sandbox);
         const ASandboxEnemy* Block = BlockAt(Sandbox, Map, Centre);
         Place(Map, Unit, Centre + FVector2D(700, 0).GetRotated(45.0 * Turn + 10.0));
-        Unit->SetStance(EDummyStance::Attack);
+        Unit->SetFireRule(EFireRule::Seek);
         int32 Seconds = 0;
         const int32 Searches = Unit->GetVantageSearches();
         for (; Seconds < 20 && All<ASandboxEnemy>(Sandbox.World).Num() > 0; ++Seconds) { Sandbox.Tick(60); }
@@ -1638,8 +1643,10 @@ bool FMapMeleeTest::RunTest(const FString&)
 
     // The whole team against the whole line of a match.
     StartTeam(Sandbox, TEXT("C1,S1,M1,L2"), 4);
-    Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->SetStanceAttack();
+    for (int32 Group = 1; Group < Sandbox.Controller->GetGroupCount(); ++Group)
+    {
+        for (ASandboxDummy* Member : Sandbox.Controller->GetGroupMembers(Group)) { Member->SetFireRule(EFireRule::Seek); }
+    }
     int32 Seconds = 0;
     for (; Seconds < 240 && All<ASandboxEnemy>(Sandbox.World).Num() > 0; ++Seconds)
     {

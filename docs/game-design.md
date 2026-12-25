@@ -25,7 +25,7 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | Mouse wheel | Move the camera closer or farther, within limits |
 | Middle mouse | Turn the view back behind the group at the default pitch |
 | Q (hold) | Tactical view: higher camera with a cursor while play goes on. There, a middle click recentres, a middle drag orbits and the wheel zooms |
-| Z / X / C / F | Idle / Defend / Attack for selected groups or the controlled group if none selected. F (follow whoever you control) requires selected groups. |
+| X / C / F | Selected groups: Defend where they stand / attack-move to the point under the crosshair / follow whoever you control |
 | Shift + 1-8 | Add or remove a group from the recipients |
 | R | Select all other living groups |
 | Esc | Drop a drag in progress, else clear the recipients |
@@ -35,11 +35,11 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | Esc (menus, builder) | One screen back; on the main menu it does nothing |
 | G | Send the recipients to the point under the crosshair |
 
-A group on Defend fights back from where it stands: ranged units shoot what they can see in range without moving, and melee units step out to an enemy within 3 m of their spot, then walk back. Recipients stay selected after an order and across views; only switching control clears them. A priority attack overrides the stance until the target is destroyed or cannot be reached. A group told to follow a named group stays with it, even while you control that group, and goes Idle if it is wiped out. Recipients show a ring underfoot and `> <` round their stance; the controlled group shows a diamond.
+A group on Defend fights back from where it stands: ranged units shoot what they can see in range without moving, and melee units step out to an enemy within 3 m of their spot, then walk back. Recipients stay selected after an order and across views; only switching control clears them. A group has one order at a time, and a new one replaces it. A move, an attack-move (which stops to fight what it meets) or an attack on a named enemy ends in Defend. A group told to follow a named group stays with it, even while you control that group, and defends where it is if that group is wiped out. A group you take over drops its order, and defends where you leave it. Recipients show a ring underfoot and `> <` round their order; the controlled group shows a diamond.
 
 You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
-Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X move order to the screen centre, Y toggle follow, LB / RB previous / next group (a carousel that wraps), D-pad Up / Left / Down attack / defend / idle stance, D-pad Right select all, Menu (Start) starts the match from the builder and returns to the builder from a match.
+Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X move order to the screen centre, Y toggle follow, LB / RB previous / next group (a carousel that wraps), D-pad Up / Left attack-move / defend, D-pad Right select all, Menu (Start) starts the match from the builder and returns to the builder from a match.
 
 Tactical on a gamepad: hold LT for the tactical view (or toggle, as for Q). Click L3 for the selection wheel, point the right stick at a group or All, A toggles it, B closes; letting the stick go keeps what was lit, and nothing else responds while the wheel is open. RT is the contextual order: press on the target, turn the view or move the reticle to set facing, release to give it; B cancels. R3 recentres. In the tactical view the right stick's left and right turns the view and up and down moves a reticle, because the screen centre is always your own group. The on-screen hints follow whichever device was used last.
 
