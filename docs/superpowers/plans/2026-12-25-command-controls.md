@@ -136,7 +136,7 @@ void ASandboxDummy::SetOrderPosture(ESquadOrder Order);           // Defend crou
 
 ### Task 5: Follow and Scout
 
-**Files:** Modify `SquadCommandComponent.*`, `SandboxController.*`, `SandboxOrders.cpp`, tests.
+**Files:** Modify `SquadCommandComponent.*`, `SandboxController.*`, `SandboxOrders.cpp`, tests. Older tests that expect groups to stand still after spawn give them Defend first.
 
 **Interfaces — Produces:**
 ```cpp
@@ -146,7 +146,7 @@ TConstArrayView<FScoutSighting> USquadCommandComponent::GetSightings() const;
 ```
 Follow keeps `FollowTarget` behaviour with fire rule `FromSpot` (no leaving the spot). `F` always means `Leader = GetCommanderGroup()`.
 
-- [ ] Write `Command.Follow`: group 1 follows the Commander, control group 2, move the Commander 800 cm → group 1 ends nearer the Commander than group 2. Destroy the leader → queue is Defend. A following group shoots an enemy in range without leaving its spot.
+- [ ] Write `Command.Follow`: after spawn every non-Commander group is on Follow with the Commander as leader (the component sets this in `SetSquad`; update the Task 4 spawn assertion); group 1 follows the Commander, control group 2, move the Commander 800 cm → group 1 ends nearer the Commander than group 2. Destroy the leader → queue is Defend. A following group shoots an enemy in range without leaving its spot.
 - [ ] Write `Command.Scout`: scout toward an enemy 2000 cm ahead with a queued Move → never fires, one sighting at the enemy, queue drops to one Move back to the start, ends Defend within 150 cm of it. Damage from an unseen source also aborts. No enemy → arrives and Defends.
 - [ ] Run; expect FAIL. Implement: sight is `CanSee` within 2500 cm by any living member; the origin is the anchor position when the Scout order started. Run; PASS. Commit: `Add follow and scout orders`.
 

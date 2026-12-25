@@ -95,7 +95,7 @@ Each squad has exactly one order, plus an independent hold-fire switch.
 | **Scout** | Move there at the squad's normal speed without firing. On first enemy seen within 25 m *(call)*, or on taking damage, mark the enemy, return to where the squad was when ordered and Defend | Arrival or contact; contact also drops the queue *(call)* |
 | **Follow** | Trail the Commander or a named squad, shooting what comes in range without leaving the formation spot | Until replaced; a lost leader means Defend |
 
-- Squads start a match on Defend. Idle no longer exists.
+- Groups start a match following the Commander, so advancing needs no orders. Idle no longer exists.
 - Hold fire: the squad never attacks on its own, under any order, until switched off. It stays set when you take control; your left click still fires. With nothing selected, H toggles the squad you control *(call)*.
 - Queue: up to four orders per squad *(call)*. Defend and Follow never finish, so nothing queues after them. An order without Shift replaces the whole queue. Markers show the chain.
 - Unreachable destinations are refused as today, for all recipients at once.
