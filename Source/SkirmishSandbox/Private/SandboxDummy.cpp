@@ -70,10 +70,12 @@ ASandboxDummy::ASandboxDummy()
     Body->SetRelativeRotation(FRotator(0, -90, 0));
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetGenerateOverlapEvents(false);
-    // Walk and idle sequences come from scripts/create_stickman_anims.py. They play in single-node mode, so no AnimBP is needed.
+    // Walk, jog and idle sequences come from scripts/create_stickman_anims.py. They play in single-node mode, so no AnimBP is needed.
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Walk(TEXT("/Game/Characters/Stickman/A_Stickman_Walk.A_Stickman_Walk"));
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(TEXT("/Game/Characters/Stickman/A_Stickman_Idle.A_Stickman_Idle"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Jog(TEXT("/Game/Characters/Stickman/A_Stickman_Jog.A_Stickman_Jog"));
     if (Walk.Succeeded()) { WalkAnim = Walk.Object; }
+    if (Jog.Succeeded()) { JogAnim = Jog.Object; }
     if (Idle.Succeeded()) { IdleAnim = Idle.Object; }
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Melee(TEXT("/Game/Characters/Stickman/A_Stickman_Melee.A_Stickman_Melee"));
     static ConstructorHelpers::FObjectFinder<UAnimSequence> Shoot(TEXT("/Game/Characters/Stickman/A_Stickman_Shoot.A_Stickman_Shoot"));
@@ -114,7 +116,7 @@ void ASandboxDummy::UpdateAnimation()
     {
         return;   // let the swing or shot play out
     }
-    if (bWalking) { Wanted = WalkAnim.Get(); }
+    if (bWalking) { Wanted = UsesJog() ? JogAnim.Get() : WalkAnim.Get(); }
     else if (Stance == EDummyStance::Defend && !bHasPriority && !IsPlayerControlled() && DefendAnim) { Wanted = DefendAnim.Get(); }
     if (!Wanted || Wanted == CurrentAnim.Get()) { return; }
     CurrentAnim = Wanted;
@@ -125,7 +127,7 @@ void ASandboxDummy::UpdateAnimation()
 FString ASandboxDummy::GetAnimName() const
 {
     if (!CurrentAnim) { return TEXT("None"); }
-    if (CurrentAnim == WalkAnim) { return TEXT("Walk"); }
+    if (CurrentAnim == WalkAnim || CurrentAnim == JogAnim) { return TEXT("Walk"); }
     if (CurrentAnim == MeleeAnim) { return TEXT("Melee"); }
     if (CurrentAnim == ShootAnim) { return TEXT("Shoot"); }
     if (CurrentAnim == DefendAnim) { return TEXT("Defend"); }
@@ -210,10 +212,14 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         if (DesiredSpeed > 5.f && !IsFormationMember()) { ClearFacing(); }
         if (DesiredSpeed > 5.f) { AddMovementInput(Desired / DesiredSpeed, FMath::Min(DesiredSpeed / MaxSpeed, 1.f)); }
     }
-    // The walk cycle is one stride per second for a Medium at 450 cm/s. A bigger body takes longer strides,
-    // so the same speed needs fewer of them.
     TurnToFacing(DeltaSeconds);
-    if (bWalking && CurrentAnim == WalkAnim) { Body->SetPlayRate(FMath::Clamp(Speed / (450.f * BodyScale), 0.3f, 3.f)); }
+    if (bWalking && (CurrentAnim == WalkAnim || CurrentAnim == JogAnim)) { Body->SetPlayRate(GaitPlayRate(Speed, BodyScale, CurrentAnim == JogAnim)); }
+}
+
+// A bigger body takes longer strides, so the same speed needs fewer of them.
+float ASandboxDummy::GaitPlayRate(float SpeedCmPerSecond, float InBodyScale, bool bJog)
+{
+    return FMath::Clamp(SpeedCmPerSecond / ((bJog ? JogClipSpeed : WalkClipSpeed) * InBodyScale), 0.3f, 4.f);
 }
 
 ASandboxEnemy* ASandboxDummy::FindClosestEnemy() const

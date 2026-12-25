@@ -106,6 +106,13 @@ public:
     float GetAttackCooldown() const { return AttackCooldown; }
     // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
     FString GetAnimName() const;
+    // Small and Medium jog; Large walks.
+    bool UsesJog() const { return SizeClass != ESkirmishSize::Large; }
+    // How fast a moving clip plays so that a planted foot holds its place at this ground speed.
+    static float GaitPlayRate(float SpeedCmPerSecond, float BodyScale, bool bJog);
+    // Ground speed (cm/s) each moving clip covers at body scale 1 and rate 1: CLIPSPEED in scripts/measure_stickman_anims.py.
+    static constexpr float WalkClipSpeed = 129.f;
+    static constexpr float JogClipSpeed = 333.f;
 
     // Third-person framing: ArmLength is the camera distance (cm); FocusOffset moves the point the camera orbits (world
     // cm); SocketOffset moves the camera across its own view. bLag lets the camera trail the group.
@@ -140,6 +147,9 @@ private:
 
     UPROPERTY()
     TObjectPtr<UAnimSequence> WalkAnim;
+
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> JogAnim;
 
     UPROPERTY()
     TObjectPtr<UAnimSequence> IdleAnim;

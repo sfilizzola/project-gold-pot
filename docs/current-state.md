@@ -8,6 +8,16 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Stick figure movement, stage 1 (2026-12-25)
+
+Small and Medium now jog (`A_Stickman_Jog`), Large walks; play rate comes from the stride each clip really covers (`ASandboxDummy::GaitPlayRate`). Walk, idle and melee were rebuilt and the legs are solved from a planned foot path. Two faults in the old generator are fixed: elbows never bent (the rotation only twisted the forearm) and the guard and recoil leaned the wrong way, so shoot and defend look different too. Details: [design](superpowers/specs/2026-12-25-stickman-movement-design.md), [plan](superpowers/plans/2026-12-25-stickman-movement.md).
+
+Measured by `scripts/ue py scripts/measure_stickman_anims.py` (PY PASS, all checks): a planted foot slid 46% of the ground speed at every size before; now Small 0%, Medium 0%, Large 1% at their normal speeds. The Foot bones sit at the knee and skin no vertices, so feet are measured at the bottom of the shin. `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 137 passed; `scripts/ue run` RUN PASS. Side views drawn from the bone positions were checked by eye.
+
+Not observed: the clips moving on screen (`scripts/ue shot -SandboxAutoWalk` catches the figures after they reach the map edge), or a person playing. Melee damage still applies before the swing; animations still switch without blending (stage 2, waiting on the user's comparison). Local copies of the old clips for comparison are in `Content/Characters/Stickman/Before/` (not committed).
+
+Skill pack (`unreal-engine-skills`, not committed): `ue-animation-authoring` helped with the numeric pose check (`AnimPose`) and the quaternion sign rule. It does not cover how to make motion look right, and did not reveal the skeleton faults; measuring did.
+
 ## Team builder screen (2026-12-23)
 
 The builder is now a screen in the menu style ([game design](game-design.md#flow-in-the-sandbox-temporary)). `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 135 passed. In a real 1280 x 720 window with injected keyboard, gamepad and mouse events: keys 1, 3, Shift+3 and Backspace edited the team, D-pad and A added and removed units, a full team passed focus to the row's - button, Esc and B went back, controller Menu and Enter started matches. That run found the controller unable to leave the Commander's - button; fixed and re-run. With `WBP_Builder` or `WBP_BuilderRow` moved away the game logged the missing screen without crashing.

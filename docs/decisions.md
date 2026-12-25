@@ -50,6 +50,8 @@ Target PC initially. Keep future consoles in mind while deferring platform-speci
 
 Use a native C++ runtime module for the prototype's movement, possession and game rules. Introduce Blueprints when visual tuning or authored presentation becomes useful. The figures now use the Fab Stickman skeletal mesh (replacing the engine-shape figures) and generated walk/idle animation sequences (scripts/create_stickman_anims.py), because the pack ships no animations.
 
+Figure gait (2026-12-25): Small and Medium move at running speeds (6.0 and 4.5 m/s), so they jog; Large (3.0 m/s) walks. A walk at those speeds would either slide or scurry. Movement speeds were not changed.
+
 ## Shared agent context
 
 AGENTS.md is the shared entry point. CLAUDE.md and the Cursor project rule direct their tools to it. Durable design, architecture and verification details live in this wiki.
