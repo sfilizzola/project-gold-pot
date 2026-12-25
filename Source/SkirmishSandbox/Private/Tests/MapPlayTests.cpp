@@ -1255,9 +1255,11 @@ bool FSightMeleeTest::RunTest(const FString&)
     AActor* Wall = Cover(Sandbox, FVector(528, 0, 200), FVector(5, 150, 200));
     Brute->SetStance(EDummyStance::Attack);
     Brute->TickAttack(0.1f, false);
+    Brute->Strike();   // land any swing that started
     TestEqual(TEXT("no hit through the wall"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints());
     Wall->Destroy();
     Brute->TickAttack(0.1f, false);
+    Brute->Strike();
     TestEqual(TEXT("hits without it"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints() - Brute->GetStats().MeleeDamage);
     return true;
 }

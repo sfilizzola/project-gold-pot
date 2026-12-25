@@ -111,17 +111,32 @@ void ASandboxDummy::BeginPlay()
 // Priority: an attack in progress, then walking, then the guard (Defend stance, not player controlled), then idle.
 void ASandboxDummy::UpdateAnimation()
 {
-    UAnimSequence* Wanted = IdleAnim.Get();
     if (AttackAnimRemaining > 0.f && CurrentAnim && (CurrentAnim == MeleeAnim || CurrentAnim == ShootAnim))
     {
         return;   // let the swing or shot play out
     }
-    if (bWalking) { Wanted = UsesJog() ? JogAnim.Get() : WalkAnim.Get(); }
-    else if (Stance == EDummyStance::Defend && !bHasPriority && !IsPlayerControlled() && DefendAnim) { Wanted = DefendAnim.Get(); }
+    const ESandboxGait Gait = GetGait();
+    UAnimSequence* Wanted = Gait == ESandboxGait::Jog ? JogAnim.Get() : Gait == ESandboxGait::Walk ? WalkAnim.Get()
+        : Gait == ESandboxGait::Guard && DefendAnim ? DefendAnim.Get() : IdleAnim.Get();
     if (!Wanted || Wanted == CurrentAnim.Get()) { return; }
     CurrentAnim = Wanted;
     GetMesh()->PlayAnimation(Wanted, true);
     GetMesh()->SetPlayRate(1.f);
+}
+
+ESandboxGait ASandboxDummy::GetGait() const
+{
+    if (bWalking) { return UsesJog() ? ESandboxGait::Jog : ESandboxGait::Walk; }
+    return Stance == EDummyStance::Defend && !bHasPriority && !IsPlayerControlled() ? ESandboxGait::Guard : ESandboxGait::Idle;
+}
+
+void ASandboxDummy::Strike()
+{
+    ASandboxEnemy* Target = PendingStrike.Get();
+    PendingStrike.Reset();
+    if (!Target || Target->IsDead() || HitPoints <= 0 || IsActorBeingDestroyed()) { return; }
+    const float Gap = FMath::Max(0.f, Target->DistanceToSurface2D(GetActorLocation()) - GetCapsuleComponent()->GetScaledCapsuleRadius());
+    if (Gap <= Stats.MeleeReachCm) { Target->ApplyHit(Stats.MeleeDamage); }
 }
 
 FString ASandboxDummy::GetAnimName() const
@@ -144,6 +159,11 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     bAiming = false;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
     UpdateAnimation();
+    if (PendingStrike.IsValid())
+    {
+        SwingSeconds += DeltaSeconds;
+        if (SwingSeconds >= MeleeStrikeSeconds) { Strike(); }
+    }
     if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
@@ -451,7 +471,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         if (AttackCooldown <= 0.f)
         {
             if (bCanShoot) { FireAt(Target); }
-            else { Target->ApplyHit(Stats.MeleeDamage); PlayAttackAnim(MeleeAnim); }
+            else { PendingStrike = Target; SwingSeconds = 0.f; PlayAttackAnim(MeleeAnim); }
             AttackCooldown = Stats.AttackIntervalSeconds;
         }
         return bMayMove;

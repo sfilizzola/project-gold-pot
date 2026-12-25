@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "SandboxAnimInstance.h"
 #include "SkirmishRules.h"
 #include "SandboxDummy.generated.h"
 
@@ -106,6 +107,10 @@ public:
     float GetAttackCooldown() const { return AttackCooldown; }
     // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
     FString GetAnimName() const;
+    // What the legs do: moving (jog or walk), else guarding (Defend stance, not player controlled), else idle.
+    ESandboxGait GetGait() const;
+    // Lands the melee swing under way, once: no damage if this unit or the target is dead or the target is out of reach.
+    void Strike();
     // Small and Medium jog; Large walks.
     bool UsesJog() const { return SizeClass != ESkirmishSize::Large; }
     // How fast a moving clip plays so that a planted foot holds its place at this ground speed.
@@ -166,6 +171,10 @@ private:
 
     // Picks the sequence that shows what the dummy is doing: an attack in progress, walking, guarding, or idle.
     void UpdateAnimation();
+    TWeakObjectPtr<ASandboxEnemy> PendingStrike;
+    float SwingSeconds = 0.f;
+    // When the blow lands: MELEE_STRIKE_SECONDS in scripts/create_stickman_anims.py.
+    static constexpr float MeleeStrikeSeconds = 10.f / 30.f;
     void PlayAttackAnim(UAnimSequence* Anim);
     TObjectPtr<UAnimSequence> CurrentAnim;
     float AttackAnimRemaining = 0.f;

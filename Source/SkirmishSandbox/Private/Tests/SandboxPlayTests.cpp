@@ -638,9 +638,11 @@ bool FSandboxCombatTest::RunTest(const FString&)
     Brute->SetStance(EDummyStance::Attack);
     Brute->SetActorLocation(TargetSpot + FVector(-500.f, 0.f, 0.f));
     TestTrue(TEXT("melee unit not adjacent: walks"), Brute->TickAttack(0.1f, true));
+    Brute->Strike();   // land any swing that started
     TestEqual(TEXT("melee unit not adjacent: no hit"), Target->GetHitPoints(), 100 - Shooter->GetStats().RangedDamage);
     Brute->SetActorLocation(TargetSpot + FVector(-(ASandboxEnemy::BlockSizeCm * 0.5f + 60.f + 10.f), 0.f, 0.f));
     Brute->TickAttack(0.1f, true);
+    Sandbox.Tick(30);   // the blow lands partway through the swing
     TestEqual(TEXT("adjacent melee unit hits"), Target->GetHitPoints(), 100 - Shooter->GetStats().RangedDamage - Rules.LargeUnit.Stats.MeleeDamage);
 
     // HP reaching 0 removes the block.
