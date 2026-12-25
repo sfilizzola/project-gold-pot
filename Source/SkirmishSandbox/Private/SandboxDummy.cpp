@@ -441,7 +441,13 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         if (AttackCooldown <= 0.f)
         {
             if (bCanShoot) { FireAt(Target); }
-            else { PendingStrike = Target; PlayAttackAnim(MeleeAnim); }
+            else
+            {
+                // An interval shorter than the swing speeds it up, so the blow lands before the next one starts.
+                const float Rate = MeleeAnim ? FMath::Max(1.f, MeleeAnim->GetPlayLength() / Stats.AttackIntervalSeconds) : 1.f;
+                PendingStrike = Target;
+                PlayAttackAnim(MeleeAnim, Rate);
+            }
             AttackCooldown = Stats.AttackIntervalSeconds;
         }
         return bMayMove;
@@ -584,13 +590,14 @@ FVector2D ASandboxDummy::ResolveFollowSpot(const FMapPathfinder& Paths, const FV
 }
 
 // Plays an attack once over the upper body; the blueprint blends back to the gait underneath when it ends.
-void ASandboxDummy::PlayAttackAnim(UAnimSequence* Anim)
+void ASandboxDummy::PlayAttackAnim(UAnimSequence* Anim, float Rate)
 {
     UAnimInstance* Instance = GetMesh()->GetAnimInstance();
     if (!Anim || !Instance) { return; }
     CurrentAttack = Anim;
-    AttackAnimRemaining = Anim->GetPlayLength();
-    Instance->PlaySlotAnimationAsDynamicMontage(Anim, TEXT("DefaultSlot"), 0.1f, 0.15f);
+    AttackAnimRemaining = Anim->GetPlayLength() / Rate;
+    // Blends shrink with the swing, so a quick one still reaches its full pose.
+    Instance->PlaySlotAnimationAsDynamicMontage(Anim, TEXT("DefaultSlot"), 0.1f / Rate, 0.15f / Rate, Rate);
 }
 
 void ASandboxDummy::FireAt(ASandboxEnemy* Target)

@@ -12,9 +12,11 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 The figures now play through `ABP_Stickman` (parent `USandboxAnimInstance`): a 0.15 s blend between idle, walk, jog and guard, with shoot and melee layered from `Spine_01` up so the legs keep moving. A melee hit lands at the strike frame of the swing (`UAnimNotify_SandboxStrike`, 0.33 s in) and is lost if the attacker or target is dead or the target is out of reach by then; the attack interval starts with the swing.
 
-The blueprint is built by script: `scripts/ue py scripts/create_stickman_animbp.py -EnablePlugins=AnimBlueprintToolset` (engine 5.9 AnimBlueprint DSL; no editor steps, and the project does not enable the plugin). `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 144 passed; `scripts/ue run` RUN PASS. A game launched with `-SandboxAttack -SandboxFlatArena` reported figures in `Melee` and `Shoot` with a damaged block, and a screenshot showed a figure shooting.
+The blueprint is built by script: `scripts/ue py scripts/create_stickman_animbp.py -EnablePlugins=AnimBlueprintToolset` (engine 5.9 AnimBlueprint DSL; no editor steps, and the project does not enable the plugin). `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 145 passed (after review, a swing speeds up when the attack interval is shorter than the clip); `scripts/ue run` RUN PASS. A game launched with `-SandboxAttack -SandboxFlatArena` reported figures in `Melee` and `Shoot` with a damaged block, and a screenshot showed a figure shooting.
 
 Not observed: the blends and swings in motion, or a person playing.
+
+Left open from the review (minor): the walk/jog drops to rate 1 during the 0.15 s blend out; a Small in catch-up (780 cm/s) hits the rate clamp of 4 and slides about 15%; nothing checks `WalkClipSpeed`/`JogClipSpeed` against the measured clips; a missing `ABP_Stickman` would stop melee damage without a log message; the blueprint script does not check the compile result.
 
 Skill pack verdict: `ue-ai-toolsets` named the AnimBlueprint DSL toolset, which made the blueprint scriptable (most useful of the pack here). `ue-animation-system` supplied the slot, layered blend and notify design. `ue-pie-python` and `ue-automation-and-testing` were not needed; neither warned that ticking a skeletal mesh component asserts in a bare test world.
 

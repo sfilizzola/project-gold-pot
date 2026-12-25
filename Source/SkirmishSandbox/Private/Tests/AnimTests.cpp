@@ -15,7 +15,7 @@ namespace
     // A Large (melee) unit standing against one block, with its swing just started.
     struct FSwing
     {
-        const FSkirmishRules Rules;
+        FSkirmishRules Rules;
         FSandboxTestWorld Sandbox;
         ASandboxDummy* Brute = nullptr;
         ASandboxEnemy* Target = nullptr;
@@ -199,6 +199,20 @@ bool FSandboxUpperBodyTest::RunTest(const FString&)
     }
     TestTrue(TEXT("the swing raises the hand overhead"), HandAboveHead > 0.f);
     TestTrue(TEXT("the legs stride meanwhile"), LegHighest - LegLowest > 15.f);
+    return true;
+}
+
+// The interval is a Project Settings value: swinging faster than the clip must still hit.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxShortIntervalTest, "SkirmishSandbox.Anim.StrikeShortInterval",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxShortIntervalTest::RunTest(const FString&)
+{
+    FSwing Swing;
+    Swing.Rules.LargeUnit.Stats.AttackIntervalSeconds = 0.2f;
+    if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
+    Swing.Brute->SetStance(EDummyStance::Attack);
+    Swing.Sandbox.Tick(40);   // two thirds of a second: three swings
+    TestTrue(TEXT("fast swings still land"), Swing.Damage() >= 2 * Swing.Rules.LargeUnit.Stats.MeleeDamage);
     return true;
 }
 

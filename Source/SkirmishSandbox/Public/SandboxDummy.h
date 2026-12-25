@@ -164,7 +164,7 @@ private:
     UPROPERTY()
     TObjectPtr<UAnimSequence> ShootAnim;
 
-    void PlayAttackAnim(UAnimSequence* Anim);
+    void PlayAttackAnim(UAnimSequence* Anim, float Rate = 1.f);
     TObjectPtr<UAnimSequence> CurrentAttack;
     float AttackAnimRemaining = 0.f;
     // The target of the melee swing under way; the strike notify lands the blow.
