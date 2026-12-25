@@ -1,5 +1,18 @@
 # Project decisions
 
+## Commander-first controls, planned (2026-12-25)
+
+Decided with the owner; not built yet. Design: [spec](superpowers/specs/2026-12-25-command-controls-design.md), [plan](superpowers/plans/2026-12-25-command-controls.md).
+
+- Numbers select groups and verbs are aimed at places; a double tap takes control of a group. Chosen over extending Shift+number and over a command map.
+- One Order per group replaces Stance plus one-off order, so a group stays where it was last sent. A scout is the exception: it returns to its previous order.
+- Groups start following the Commander, and followers join the Commander's fight within 8 m.
+- A group left after hand control defends where it is, or finishes the enemy the player was fighting.
+- The selection clears after every order. No order queuing in the first version.
+- Test enemies have four states (stopped or moving, fighting or not) and fighting ones shoot on sight.
+- Game rules, including the Commander's death, are deferred.
+- The owner plays after Task 6, before the feedback and attack work.
+
 ## Commander selected by default (2026-12-22)
 
 The owner asked that every army start with its Commander selected. The builder adds it whenever it opens on an empty team (now the second step after New game), so a team being edited is left as it is. It stays removable, because the sandbox still starts incomplete teams. `FSkirmishTeam` itself still begins empty. `-SandboxTeam=` fields exactly what it lists.

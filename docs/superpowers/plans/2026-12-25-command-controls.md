@@ -178,6 +178,12 @@ void ASandboxController::ToggleHoldFire();        // H: recipients, else the con
 - [ ] Run; expect FAIL. Implement. Delete `MoveOrderPressed`, `OrderMoveToAim`, stance actions, `ToggleFollow` and their mappings; pad X → Smart at reticle, D-pad Up → AttackMove, Left → Stop, Y → Follow, Down unbound. `DescribeOrder` takes the verb and names it.
 - [ ] Build, test, commit: `Give every placed order the same press, drag and release`.
 
+### Checkpoint: the owner plays
+
+Stop after Task 6. Before handing over, make `ControlHints` name the new keys (the cards and markers stay as they are until Task 8). Record in `docs/current-state.md` what was built and checked, merge into `dev`, and ask the owner to play: follow by default, number then verb, defend, scout, double tap. Do not start Task 7 until the owner has answered; fix or replan from what they find.
+
+---
+
 ### Task 7: Left click attacks
 
 **Files:** Modify `SandboxController.*`, `SandboxDummy.*`, `SandboxProjectile.cpp`, `SandboxGamepad.cpp` (none needed for pad), tests.
