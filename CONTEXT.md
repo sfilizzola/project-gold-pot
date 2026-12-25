@@ -25,7 +25,7 @@ The one **Group** the player moves directly.
 _Avoid_: Active group, selected group
 
 **Recipients**:
-The **Groups** that will get the player's next order. Never includes the **Controlled group**.
+The **Groups** that will get the player's next **Order**. Giving it empties the set, unless the player is queuing more. Never includes the **Controlled group**.
 _Avoid_: Command group, selected groups
 
 **Order**:

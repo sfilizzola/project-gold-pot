@@ -80,7 +80,7 @@ Removed: Z (Idle), G (duplicate of right click), R (replaced by 0), the instant 
 
 **One gesture for every placed order** (right click, E, C, V): press anchors the destination at the crosshair (cursor in tactical view), dragging or turning sets the facing, release commits. The existing preview shows the spots.
 
-The selection stays after an order. It clears on Esc or when control changes. With nothing selected, an order does nothing and says "Select a squad first".
+The selection clears after every order, including X, F and H; holding Shift keeps it. It also clears on Esc or when control changes. With nothing selected, an order does nothing and says "Select a squad first".
 
 ## Orders
 
