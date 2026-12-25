@@ -8,6 +8,14 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Commander first (2026-12-25)
+
+On branch `command-controls`: a match starts as the Commander, and the builder needs one. Keys 1-7 select the other groups (Shift adds or removes, 0 selects all), the same number twice within 0.3 s takes control, and Tab returns to the Commander. The Commander is never selected. Keys 8 and 9, R and Shift + Tab no longer do anything; the pad bumpers and wheel work as before.
+
+`scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 163 passed. A screenshot of a launched game showed the new key hints.
+
+Not observed: a person pressing the keys. The order buttons at the bottom of the HUD are unchanged.
+
 ## Follow and Scout (2026-12-25)
 
 On branch `command-controls`: a match starts with every group but the Commander's following the Commander, and F always means the Commander. Followers shoot from their formation spot. Scout works as an order (`EGroupOrder::Scout`, sight 25 m) and records sightings in `UGroupCommandComponent::GetSightings`; no key issues it and nothing shows the sightings yet. Followers do not yet attack what the Commander attacks.

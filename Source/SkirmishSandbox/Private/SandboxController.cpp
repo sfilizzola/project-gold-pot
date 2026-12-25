@@ -35,10 +35,6 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAxis(TEXT("LookPitch"), this, &ASandboxController::LookPitch);
     InputComponent->BindAxis(TEXT("LookYawRate"), this, &ASandboxController::LookYawRate);
     InputComponent->BindAxis(TEXT("LookPitchRate"), this, &ASandboxController::LookPitchRate);
-    InputComponent->BindAction(TEXT("Select1"), IE_Pressed, this, &ASandboxController::SelectFirst);
-    InputComponent->BindAction(TEXT("Select2"), IE_Pressed, this, &ASandboxController::SelectSecond);
-    InputComponent->BindAction(TEXT("Select3"), IE_Pressed, this, &ASandboxController::SelectThird);
-    InputComponent->BindAction(TEXT("Select4"), IE_Pressed, this, &ASandboxController::SelectFourth);
     InputComponent->BindAction(TEXT("SelectNext"), IE_Pressed, this, &ASandboxController::SelectNext);
     InputComponent->BindAction(TEXT("SelectPrevious"), IE_Pressed, this, &ASandboxController::SelectPrevious);
     InputComponent->BindAction(TEXT("StanceDefend"), IE_Pressed, this, &ASandboxController::OrderDefend);
@@ -55,23 +51,22 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAction(TEXT("Recenter"), IE_Released, this, &ASandboxController::MiddleReleased);
     InputComponent->BindAction(TEXT("TacticalView"), IE_Pressed, this, &ASandboxController::TacticalPressed);
     InputComponent->BindAction(TEXT("TacticalView"), IE_Released, this, &ASandboxController::TacticalReleased);
-    // Tab is bound here rather than mapped, so that Shift + Tab makes exactly one switch, backwards.
-    InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASandboxController::TabPressed);
-
-    // Keys 5-9 select (or, with Shift, toggle) slots 5-9. Keys 1-4 come from the Select1-4 actions above.
-    InputComponent->BindKey(EKeys::Five, IE_Pressed, this, &ASandboxController::SelectFifth);
-    InputComponent->BindKey(EKeys::Six, IE_Pressed, this, &ASandboxController::SelectSixth);
-    InputComponent->BindKey(EKeys::Seven, IE_Pressed, this, &ASandboxController::SelectSeventh);
-    InputComponent->BindKey(EKeys::Eight, IE_Pressed, this, &ASandboxController::SelectEighth);
-    InputComponent->BindKey(EKeys::Nine, IE_Pressed, this, &ASandboxController::SelectNinth);
+    // Keys rather than mapped actions: a number key means the same group with Shift held, which is read when it lands.
+    const FKey Numbers[] = { EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven };
+    for (int32 Number = 0; Number < UE_ARRAY_COUNT(Numbers); ++Number)
+    {
+        FInputKeyBinding Binding(FInputChord(Numbers[Number]), IE_Pressed);
+        Binding.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &ASandboxController::NumberKey, Number);
+        InputComponent->KeyBindings.Add(Binding);
+    }
+    InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASandboxController::TakeCommander);
     // Team builder: click the buttons, or Enter starts the match and Backspace removes the last character.
     // B returns to the builder from a match.
-    // In a match: R all other groups, Esc cancel, right click order; the left button selects in tactical view.
+    // In a match: Esc cancel, right click order; the left button selects in tactical view.
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ASandboxController::SelectPressed);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ASandboxController::SelectReleased);
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &ASandboxController::ContextPressed);
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &ASandboxController::ContextReleased);
-    InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ASandboxController::SelectAllForCommand);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASandboxController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASandboxController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, this, &ASandboxController::BuilderRemoveLast);
@@ -134,6 +129,8 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     {
         if (IsValid(Dummy)) { GroupMaxHitPoints[GroupIndexOf(Dummy)] += Dummy->GetStats().HitPoints; }
     }
+    SpawnCommander = GetCommanderGroup();
+    LastTap = INDEX_NONE;
     // Every match starts in a fresh action view.
     ActiveGroupNumber = INDEX_NONE;
     CameraZoom = 0.f;
@@ -143,7 +140,9 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     bSnapCamera = true;
     ResetViewMode();
     SettleMouse();
-    SelectSlot(0);
+    // The player starts as the Commander. Only the test squad and a -SandboxTeam= without C have none.
+    if (SpawnCommander != INDEX_NONE) { SelectGroup(SpawnCommander); }
+    else { SelectSlot(0); }
     if (const ASandboxDummy* Anchor = Cast<ASandboxDummy>(GetPawn()))
     {
         const FSandboxCameraFraming Framing = SandboxCameraFraming(USandboxCameraSettings::GetRules(),
@@ -489,8 +488,9 @@ void ASandboxController::HandleLosses()
     }
     if (Squad.IsValidIndex(ActiveSlot) && IsValid(Squad[ActiveSlot])) { return; }
 
-    // The group itself if anyone is left in it, else the next living slot.
-    const int32 Next = FindLivingGroup(ActiveGroupNumber - 1, 1);
+    // The group itself if anyone is left in it, else the Commander, else the next living group.
+    const int32 Commander = GetCommanderGroup();
+    const int32 Next = GetGroupAnchor(ActiveGroupNumber) || Commander == INDEX_NONE ? FindLivingGroup(ActiveGroupNumber - 1, 1) : Commander;
     if (Next != INDEX_NONE)
     {
         if (Next != ActiveGroupNumber) { CommandMask = 0; }   // control switched
@@ -594,39 +594,93 @@ void ASandboxController::LookPitchRate(float Value)
     if (bTactical) { PadAimHeight = FMath::Clamp(PadAimHeight - Value * Rules.GamepadAimScreensPerSecond * GetWorld()->GetDeltaSeconds(), 0.1f, 0.9f); }
     else { AddPitchInput(Degrees / LegacyInputScale); }
 }
-void ASandboxController::SelectFirst() { NumberKey(0); }
-void ASandboxController::SelectSecond() { NumberKey(1); }
-void ASandboxController::SelectThird() { NumberKey(2); }
-void ASandboxController::SelectFourth() { NumberKey(3); }
-void ASandboxController::SelectFifth() { NumberKey(4); }
-void ASandboxController::SelectSixth() { NumberKey(5); }
-void ASandboxController::SelectSeventh() { NumberKey(6); }
-void ASandboxController::SelectEighth() { NumberKey(7); }
-void ASandboxController::SelectNinth() { NumberKey(8); }
-
-// Plain number keys switch groups. With Shift held they edit the command group instead.
-// In the team builder keys 1-4 add a Small Group, Medium Group, Large Unit, Commander (Shift removes one).
-void ASandboxController::NumberKey(int32 Slot)
+// In a match the number keys select groups. In the team builder keys 1-4 add a Small Group, Medium Group, Large Unit,
+// Commander (Shift removes one).
+void ASandboxController::NumberKey(int32 Number)
 {
+    const bool bShift = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     if (CurrentStep == ESandboxStep::Builder)
     {
-        if (Slot < SkirmishSelectionTypeCount)
+        if (Number >= 1 && Number <= SkirmishSelectionTypeCount)
         {
-            const ESkirmishSelectionType Type = static_cast<ESkirmishSelectionType>(Slot);
-            if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { BuilderRemove(Type); }
+            const ESkirmishSelectionType Type = static_cast<ESkirmishSelectionType>(Number - 1);
+            if (bShift) { BuilderRemove(Type); }
             else { BuilderAdd(Type); }
         }
         return;
     }
+    TapNumber(Number, bShift, GetWorld()->GetTimeSeconds());
+}
+
+int32 ASandboxController::UnnumberedGroup() const
+{
+    const int32 Living = GetCommanderGroup();
+    return Living != INDEX_NONE ? Living : SpawnCommander;
+}
+
+int32 ASandboxController::GroupForNumber(int32 Number) const
+{
+    if (Number < 1 || Number > 7) { return INDEX_NONE; }
+    for (int32 Group = 0; Group < GetGroupCount(); ++Group)
+    {
+        if (NumberForGroup(Group) == Number) { return Group; }
+    }
+    return INDEX_NONE;
+}
+
+int32 ASandboxController::NumberForGroup(int32 Group) const
+{
+    if (Group < 0 || Group >= GetGroupCount()) { return INDEX_NONE; }
+    const int32 Commander = UnnumberedGroup();
+    if (Group == Commander) { return 0; }
+    return Commander != INDEX_NONE && Commander < Group ? Group : Group + 1;
+}
+
+FString ASandboxController::GroupLabel(int32 Group) const
+{
+    const int32 Number = NumberForGroup(Group);
+    return Number == 0 ? FString(TEXT("C")) : FString::FromInt(Number);
+}
+
+void ASandboxController::TapNumber(int32 Number, bool bShift, double Now)
+{
     if (CurrentStep != ESandboxStep::Match) { return; }
-    if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { ToggleCommandGroup(Slot); }
-    else { SelectGroup(Slot); }
+    const bool bTwice = !bShift && Number == LastTap && Now - LastTapAt <= DoubleTapSeconds;
+    LastTap = bShift ? INDEX_NONE : Number;
+    LastTapAt = Now;
+    if (Number == 0)
+    {
+        SelectAllForCommand();
+        return;
+    }
+    const int32 Group = GroupForNumber(Number);
+    if (!GetGroupAnchor(Group) || Group == GetActiveGroup()) { return; }
+    if (bShift) { ToggleCommandGroup(Group); }
+    else if (bTwice)
+    {
+        LastTap = INDEX_NONE;
+        SelectGroup(Group);
+    }
+    else { CommandMask = 1u << Group; }
+}
+
+void ASandboxController::TakeCommander()
+{
+    if (CurrentStep != ESandboxStep::Match) { return; }
+    LastTap = INDEX_NONE;
+    const int32 Commander = GetCommanderGroup();
+    if (Commander == INDEX_NONE)
+    {
+        Notify(TEXT("There is no Commander to return to"));
+        return;
+    }
+    SelectGroup(Commander);
 }
 
 void ASandboxController::ToggleCommandGroup(int32 Group)
 {
-    // The group the player controls is never in the selection: it moves with the player.
-    if (Group >= 0 && Group < 32 && Group < GetGroupCount() && Group != GetActiveGroup()) { CommandMask ^= (1u << Group); }
+    // Neither the group the player controls (it moves with the player) nor the Commander is ever selected.
+    if (Group >= 0 && Group < 32 && Group < GetGroupCount() && Group != GetActiveGroup() && Group != UnnumberedGroup()) { CommandMask ^= (1u << Group); }
 }
 void ASandboxController::SelectAllForCommand()
 {
@@ -646,13 +700,8 @@ int32 ASandboxController::FindLivingGroup(int32 From, int32 Step) const
 }
 void ASandboxController::SelectNext() { SelectGroup(FindLivingGroup(GetActiveGroup(), 1)); }
 void ASandboxController::SelectPrevious() { SelectGroup(FindLivingGroup(GetActiveGroup(), -1)); }
-void ASandboxController::TabPressed()
-{
-    if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { SelectPrevious(); }
-    else { SelectNext(); }
-}
 
-// Whose order the HUD shows as current: the Shift-selected groups, or just the group you control when none are selected.
+// Whose order the HUD shows as current: the selected groups, or just the group you control when none are selected.
 bool ASandboxController::IsCommandTarget(int32 Group) const
 {
     if (Group < 0) { return false; }
@@ -682,11 +731,11 @@ void ASandboxController::ToggleFollow()
         Notify(TEXT("No Commander to follow"));
         return;
     }
-    // The Commander may be among them; it cannot follow itself. A group following a named one is not yet following it.
+    // A group following a named one is not yet following the Commander.
     const bool bAllFollow = !Recipients.ContainsByPredicate([this, Commander](int32 Group)
     {
         const FGroupOrder& Order = Commands->GetOrder(Group);
-        return Group != Commander && (Order.Kind != EGroupOrder::Follow || Order.Leader != Commander);
+        return Order.Kind != EGroupOrder::Follow || Order.Leader != Commander;
     });
     if (bAllFollow)
     {
@@ -755,7 +804,7 @@ void ASandboxController::BuilderRemoveLast()
 
 bool ASandboxController::BuilderStart()
 {
-    if (CurrentStep != ESandboxStep::Builder || Team.Num() == 0 || !Team.Validate(USkirmishTeamSettings::GetRules())) { return false; }
+    if (CurrentStep != ESandboxStep::Builder || !Team.HasExactlyOneCommander() || !Team.Validate(USkirmishTeamSettings::GetRules())) { return false; }
     ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
     if (!Mode) { return false; }
     CurrentStep = ESandboxStep::Match;

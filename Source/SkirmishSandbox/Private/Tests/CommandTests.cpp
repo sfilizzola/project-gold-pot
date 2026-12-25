@@ -7,6 +7,8 @@
 #include "GeneratedMap.h"
 #include "GroupCommandComponent.h"
 #include "MapPath.h"
+#include "Components/InputComponent.h"
+#include "GameFramework/InputSettings.h"
 #include "SkirmishFormation.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 
@@ -552,9 +554,8 @@ bool FFollowTest::RunTest(const FString&)
         TestTrue(TEXT("fire from the spot"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::FromSpot);
 
         C->SelectGroup(2);
-        C->ClickRecipient(0, false);
         const FVector Goal = At(C, 0) + FVector(800.f, 0.f, 0.f);
-        TestEqual(TEXT("the Commander is sent on"), C->OrderMoveTo(Goal), 1);
+        TestTrue(TEXT("the Commander is sent on"), C->GetCommands()->Issue(0, Order(EGroupOrder::Move, Goal)));
         Sandbox.Tick(480);
         const double Follower = FVector::Dist2D(At(C, 1), At(C, 0));
         const double Left = FVector::Dist2D(At(C, 2), At(C, 0));
@@ -731,6 +732,162 @@ bool FMovingEnemyNoBlockTest::RunTest(const FString&)
     TestFalse(TEXT("nor a moving fighter"), Blocked());
     Enemy->SetState(EEnemyState::StoppedFighting);
     TestTrue(TEXT("a stopped fighter blocks"), Blocked());
+    return true;
+}
+
+ORDER_TEST(FNumbersTest, "Command.Numbers")
+bool FNumbersTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    // The Commander second, so that numbers and group indices differ.
+    if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("M1,C1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    const auto Chosen = [C](std::initializer_list<int32> Groups) { return C->GetRecipients() == TArray<int32>(Groups); };
+    const int32 None = INDEX_NONE;
+
+    TestEqual(TEXT("a match starts as the Commander"), C->GetActiveGroup(), 1);
+    TestEqual(TEXT("1"), C->GroupForNumber(1), 0);
+    TestEqual(TEXT("2"), C->GroupForNumber(2), 2);
+    TestEqual(TEXT("3"), C->GroupForNumber(3), 3);
+    TestEqual(TEXT("no fourth"), C->GroupForNumber(4), None);
+    TestEqual(TEXT("0 is no group"), C->GroupForNumber(0), None);
+    TestEqual(TEXT("the Commander has no number"), C->NumberForGroup(1), 0);
+    TestEqual(TEXT("the last group"), C->NumberForGroup(3), 3);
+
+    C->TapNumber(2, false, 0.0);
+    TestTrue(TEXT("a tap selects"), Chosen({ 2 }));
+    TestEqual(TEXT("control unchanged"), C->GetActiveGroup(), 1);
+    C->TapNumber(1, true, 1.0);
+    TestTrue(TEXT("Shift adds"), Chosen({ 0, 2 }));
+    C->TapNumber(1, true, 1.1);
+    TestTrue(TEXT("Shift removes"), Chosen({ 2 }));
+    TestEqual(TEXT("Shift twice takes nobody over"), C->GetActiveGroup(), 1);
+    C->TapNumber(1, false, 1.2);
+    TestEqual(TEXT("nor does a tap after Shift"), C->GetActiveGroup(), 1);
+    C->TapNumber(0, false, 2.0);
+    TestTrue(TEXT("0 selects all but the Commander"), Chosen({ 0, 2, 3 }));
+
+    C->TapNumber(2, false, 10.0);
+    C->TapNumber(2, false, 10.4);
+    TestEqual(TEXT("two slow taps only select"), C->GetActiveGroup(), 1);
+    TestTrue(TEXT("still selected"), Chosen({ 2 }));
+    C->TapNumber(2, false, 20.0);
+    C->TapNumber(3, false, 20.1);
+    C->TapNumber(2, false, 20.2);
+    TestEqual(TEXT("another number in between breaks the double tap"), C->GetActiveGroup(), 1);
+
+    C->TapNumber(2, false, 30.0);
+    C->TapNumber(2, false, 30.2);
+    TestEqual(TEXT("a double tap takes control"), C->GetActiveGroup(), 2);
+    TestTrue(TEXT("its anchor possessed"), C->GetPawn() == C->GetGroupAnchor(2));
+    TestEqual(TEXT("selection empty"), C->GetRecipients().Num(), 0);
+    TestTrue(TEXT("the Commander defends"), Is(C, 1, EGroupOrder::Defend));
+    TestTrue(TEXT("where it was left"), FVector::Dist2D(C->GetCommands()->GetOrder(1).Goal, At(C, 1)) < 1.0);
+    C->TapNumber(2, false, 31.0);
+    TestEqual(TEXT("the controlled group cannot be selected"), C->GetRecipients().Num(), 0);
+    C->TapNumber(0, false, 32.0);
+    TestTrue(TEXT("0 skips the controlled group and the Commander"), Chosen({ 0, 3 }));
+
+    // Click, box and the wheel skip the Commander too.
+    C->ClickRecipient(1, false);
+    TestTrue(TEXT("a click on the Commander does nothing"), Chosen({ 0, 3 }));
+    C->ClickRecipient(1, true);
+    C->ToggleCommandGroup(1);
+    TestTrue(TEXT("nor can it be added"), Chosen({ 0, 3 }));
+    C->BoxRecipients({ 0, 1 }, false);
+    TestTrue(TEXT("a box skips it"), Chosen({ 0 }));
+    const auto Flat = [](const FVector& W, FVector2D& S) { S = FVector2D(W); return true; };
+    TestTrue(TEXT("and does not list it"), C->GroupsInBox(FBox2D(FVector2D(-5000, -5000), FVector2D(5000, 5000)), Flat) == TArray<int32>({ 0, 3 }));
+
+    C->GetGroupAnchor(2)->SetActorLocation(C->GetGroupAnchor(2)->GetActorLocation() + FVector(300.f, 0.f, 0.f));
+    const FVector Stood = At(C, 2);
+    C->TakeCommander();
+    TestEqual(TEXT("Tab takes the Commander"), C->GetActiveGroup(), 1);
+    TestTrue(TEXT("the group left defends"), Is(C, 2, EGroupOrder::Defend));
+    TestTrue(TEXT("where it stands"), FVector::Dist2D(C->GetCommands()->GetOrder(2).Goal, Stood) < 1.0);
+
+    C->ClickRecipient(0, false);
+    C->TapNumber(7, false, 40.0);
+    C->TapNumber(7, false, 40.1);
+    TestTrue(TEXT("a number with no group changes nothing"), C->GetActiveGroup() == 1 && Chosen({ 0 }));
+    for (ASandboxDummy* Member : C->GetGroupMembers(3)) { Member->Destroy(); }
+    Sandbox.Tick(5);
+    C->TapNumber(3, false, 50.0);
+    C->TapNumber(3, false, 50.1);
+    TestTrue(TEXT("nor does a wiped group"), C->GetActiveGroup() == 1 && Chosen({ 0 }));
+
+    C->TapNumber(2, false, 60.0);
+    C->TapNumber(2, false, 60.1);
+    for (ASandboxDummy* Member : C->GetGroupMembers(2)) { Member->Destroy(); }
+    Sandbox.Tick(5);
+    TestEqual(TEXT("the controlled group wiped out: back to the Commander"), C->GetActiveGroup(), 1);
+
+    C->TapNumber(1, false, 70.0);
+    C->TapNumber(1, false, 70.1);
+    C->GetGroupAnchor(1)->ApplyHit(1000);
+    Sandbox.Tick(5);
+    TestEqual(TEXT("numbers stay without the Commander"), C->GroupForNumber(2), 2);
+    TestEqual(TEXT("as before"), C->NumberForGroup(1), 0);
+    C->TakeCommander();
+    TestEqual(TEXT("Tab keeps control"), C->GetActiveGroup(), 0);
+    TestFalse(TEXT("and says why"), C->GetNotice().IsEmpty());
+    return true;
+}
+
+// The keys themselves: 0-7 and Tab are bound, and the old selection keys are not.
+ORDER_TEST(FNumberKeysTest, "Command.NumberKeys")
+bool FNumberKeysTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    // The engine has set the input up by now; a second set-up would bind every key twice.
+    if (!TestNotNull(TEXT("input"), C->InputComponent.Get())) { return false; }
+    const auto Press = [C](const FKey& Key)
+    {
+        int32 Bound = 0;
+        for (FInputKeyBinding& Binding : C->InputComponent->KeyBindings)
+        {
+            if (Binding.Chord.Key == Key && Binding.KeyEvent == IE_Pressed) { Binding.KeyDelegate.Execute(Key); ++Bound; }
+        }
+        return Bound;
+    };
+    for (const FKey& Key : { EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Tab })
+    {
+        TestEqual(Key.ToString() + TEXT(" is bound once"), Press(Key), 1);
+    }
+    for (const FKey& Key : { EKeys::Eight, EKeys::Nine, EKeys::R }) { TestEqual(Key.ToString() + TEXT(" is free"), Press(Key), 0); }
+    for (const FInputActionKeyMapping& Mapping : GetDefault<UInputSettings>()->GetActionMappings())
+    {
+        TestFalse(Mapping.ActionName.ToString() + TEXT(" is gone"), Mapping.ActionName.ToString().StartsWith(TEXT("Select")) && Mapping.Key.IsDigital() && !Mapping.Key.IsGamepadKey());
+    }
+
+    Press(EKeys::Zero);
+    TestEqual(TEXT("0 selects both"), C->GetRecipients().Num(), 2);
+    Press(EKeys::Two);
+    TestTrue(TEXT("2 selects the second"), C->GetRecipients() == TArray<int32>({ 2 }));
+    Press(EKeys::Two);
+    TestEqual(TEXT("twice takes it"), C->GetActiveGroup(), 2);
+    Press(EKeys::Tab);
+    TestEqual(TEXT("Tab returns"), C->GetActiveGroup(), 0);
+    return true;
+}
+
+ORDER_TEST(FNeedsCommanderTest, "Command.NeedsCommander")
+bool FNeedsCommanderTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->EnterTeamBuilder();
+    C->BuilderRemove(ESkirmishSelectionType::Commander);
+    C->BuilderAdd(ESkirmishSelectionType::MediumGroup);
+    TestFalse(TEXT("no start without a Commander"), C->BuilderStart());
+    TestTrue(TEXT("still building"), C->IsInTeamBuilder());
+    C->BuilderAdd(ESkirmishSelectionType::Commander);
+    TestTrue(TEXT("with one it starts"), C->BuilderStart());
+    Sandbox.Tick(5);
+    TestEqual(TEXT("as the Commander, wherever it was picked"), C->GetActiveGroup(), C->GetCommanderGroup());
     return true;
 }
 

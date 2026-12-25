@@ -72,7 +72,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraStragglerTest, "SkirmishSandbox.C
 bool FSandboxCameraStragglerTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1,C1")))) { return false; }
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1")))) { return false; }
     const float Before = ArmOf(Sandbox.Controller);
     const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(0);
     Members[2]->SetActorLocation(Members[0]->GetActorLocation() + FVector(0.f, 8000.f, 0.f));
@@ -87,7 +87,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraZoomTest, "SkirmishSandbox.Camera
 bool FSandboxCameraZoomTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1,C1")))) { return false; }
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1")))) { return false; }
     const float Default = ArmOf(Sandbox.Controller);
     for (int32 i = 0; i < 20; ++i) { Sandbox.Controller->ZoomCamera(1); }
     Sandbox.Tick(240);
@@ -106,7 +106,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraPitchTest, "SkirmishSandbox.Camer
 bool FSandboxCameraPitchTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1,C1")))) { return false; }
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1")))) { return false; }
     ASandboxController* Controller = Sandbox.Controller;
     TestEqual(TEXT("formation pitch at match start"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch), -24.0, 0.1);
 
@@ -554,34 +554,40 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchLossTest, "SkirmishSandbox.Switch
 bool FSandboxSwitchLossTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1,C1,L1")))) { return false; }
+    if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1,M1,L1,M1")))) { return false; }
     ASandboxController* Controller = Sandbox.Controller;
-    Controller->ToggleCommandGroup(1);
+    Controller->SelectGroup(1);
     Controller->ToggleCommandGroup(2);
+    Controller->ToggleCommandGroup(3);
     Controller->OrderDefend();
 
     // The anchor falls: the same group goes on under its next member.
-    const TArray<ASandboxDummy*> Members = Controller->GetGroupMembers(0);
+    const TArray<ASandboxDummy*> Members = Controller->GetGroupMembers(1);
     Members[0]->Destroy();
     Sandbox.Tick(5);
-    TestEqual(TEXT("same group"), Controller->GetActiveGroup(), 0);
+    TestEqual(TEXT("same group"), Controller->GetActiveGroup(), 1);
     TestTrue(TEXT("next member possessed"), Controller->GetPawn() == Members[1]);
-    TestTrue(TEXT("recipients kept"), Controller->IsInCommandGroup(1) && Controller->IsInCommandGroup(2));
+    TestTrue(TEXT("recipients kept"), Controller->IsInCommandGroup(2) && Controller->IsInCommandGroup(3));
 
     // A recipient group dies: it drops out of the recipients.
+    for (ASandboxDummy* Member : Controller->GetGroupMembers(2)) { Member->Destroy(); }
+    Sandbox.Tick(5);
+    TestFalse(TEXT("a dead group is no recipient"), Controller->IsInCommandGroup(2));
+
+    // The controlled group dies: the Commander takes over and the recipients are cleared.
     for (ASandboxDummy* Member : Controller->GetGroupMembers(1)) { Member->Destroy(); }
     Sandbox.Tick(5);
-    TestFalse(TEXT("a dead group is no recipient"), Controller->IsInCommandGroup(1));
+    TestEqual(TEXT("back to the Commander"), Controller->GetActiveGroup(), 0);
+    TestTrue(TEXT("its anchor possessed"), Controller->GetPawn() == Controller->GetGroupAnchor(0));
+    TestFalse(TEXT("recipients cleared"), Controller->IsInCommandGroup(3));
 
-    // The controlled group dies: the next living slot takes over and the recipients are cleared.
+    // The Commander dies under control: the next living group.
     for (ASandboxDummy* Member : Controller->GetGroupMembers(0)) { Member->Destroy(); }
     Sandbox.Tick(5);
-    TestEqual(TEXT("next living group"), Controller->GetActiveGroup(), 2);
-    TestTrue(TEXT("its anchor possessed"), Controller->GetPawn() == Controller->GetGroupAnchor(2));
-    TestFalse(TEXT("recipients cleared"), Controller->IsInCommandGroup(2));
+    TestEqual(TEXT("next living group"), Controller->GetActiveGroup(), 3);
 
     // Nobody left: no control, no recipients, no crash.
-    for (ASandboxDummy* Member : Controller->GetGroupMembers(2)) { Member->Destroy(); }
+    for (ASandboxDummy* Member : Controller->GetGroupMembers(3)) { Member->Destroy(); }
     Sandbox.Tick(5);
     TestEqual(TEXT("no controlled group"), Controller->GetActiveGroup(), static_cast<int32>(INDEX_NONE));
     TestNull(TEXT("nothing possessed"), Controller->GetPawn());

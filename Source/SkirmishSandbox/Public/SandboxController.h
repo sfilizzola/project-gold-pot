@@ -43,8 +43,21 @@ public:
     void SelectGroup(int32 Group);
     // Next living group in team order (wraps).
     void SelectNext();
-    // Previous living group (wraps). Left bumper / right bumper and Shift + Tab / Tab cycle like a carousel.
+    // Previous living group (wraps). The controller's left and right bumpers cycle like a carousel.
     void SelectPrevious();
+    // The Commander's group has no number; the others are 1-7 in team order. Numbers stay put when groups are lost.
+    // INDEX_NONE for a number nobody has.
+    int32 GroupForNumber(int32 Number) const;
+    // 0 for the Commander's group, INDEX_NONE for a group that does not exist.
+    int32 NumberForGroup(int32 Group) const;
+    // As the screen names a group: its number, or C for the Commander.
+    FString GroupLabel(int32 Group) const;
+    // A number key at Now (game seconds): 0 selects every group, 1-7 that group alone, or with bShift adds or removes
+    // it. The same number twice within DoubleTapSeconds takes control of the group.
+    void TapNumber(int32 Number, bool bShift, double Now);
+    // Tab: back to the Commander. With none left, control stays where it is and a notice says so.
+    void TakeCommander();
+    static constexpr double DoubleTapSeconds = 0.3;
     // Groups are the command selections. A group's anchor is its first living character.
     int32 GetGroupCount() const { return Commands->GetGroupCount(); }
     int32 GetActiveGroup() const;
@@ -58,12 +71,12 @@ public:
     bool IsFollowing() const;
     // X: the recipients defend where each stands.
     void OrderDefend();
-    // The command group is the set of groups that orders reach. Shift + 1-8 toggles a group. It starts empty (orders
-    // reach nobody until groups are selected) and is cleared whenever the player switches group.
+    // The command group is the set of groups that orders reach. It never holds the controlled group or the Commander.
+    // It starts empty (orders reach nobody until groups are selected) and is cleared whenever the player switches group.
     bool IsCommandTarget(int32 Group) const;
     bool IsInCommandGroup(int32 Group) const { return Group >= 0 && Group < 32 && (CommandMask & (1u << Group)) != 0; }
     void ToggleCommandGroup(int32 Group);
-    // Selects every group except the controlled one (used by launch flags and tests).
+    // Selects every group except the controlled one and the Commander (0, the pad and launch flags).
     void SelectAllForCommand();
     // The selected groups that are still alive: who the next order reaches.
     TArray<int32> GetRecipients() const;
@@ -71,7 +84,7 @@ public:
     void ClickRecipient(int32 Group, bool bModify);
     // Box selection: replaces the recipients, or with bModify adds to them.
     void BoxRecipients(TConstArrayView<int32> Groups, bool bModify);
-    // The other groups with a member inside the screen box, each once.
+    // The groups that may be selected with a member inside the screen box, each once.
     TArray<int32> GroupsInBox(const FBox2D& Box, TFunctionRef<bool(const FVector&, FVector2D&)> ToScreen) const;
     // Esc: drops a gesture in progress, else clears the recipients.
     void CancelPressed();
@@ -170,7 +183,7 @@ public:
     bool BuilderAdd(ESkirmishSelectionType Type);
     bool BuilderRemove(ESkirmishSelectionType Type);
     void BuilderRemoveLast();   // undo
-    // Starts the match with the current team. False if the builder is closed or the team is empty or invalid.
+    // Starts the match with the current team. False if the builder is closed or the team is invalid or has no Commander.
     bool BuilderStart();
     // Back from a match to the builder (keeps the team so it can be edited). Does nothing in the builder.
     void ReturnToTeamBuilder();
@@ -260,7 +273,12 @@ private:
     // The group being controlled, kept so control can pass on when its members are gone.
     int32 ActiveGroupNumber = INDEX_NONE;
     int32 FindLivingGroup(int32 From, int32 Step) const;
-    void TabPressed();
+    // The Commander's group, remembered from the start so that numbers stay put once it has fallen.
+    int32 SpawnCommander = INDEX_NONE;
+    int32 UnnumberedGroup() const;
+    // The last plain number tapped and when, for the double tap.
+    int32 LastTap = INDEX_NONE;
+    double LastTapAt = 0.0;
 
     // Action camera. "Shown" values ease toward the framing; "From" values are what a near switch starts at.
     float CameraZoom = 0.f;
@@ -316,7 +334,7 @@ private:
     int32 MouseSettleFrames = 0;
     void SettleMouse();
     bool IsMouseSettling() const { return MouseSettleSeconds > 0.f || MouseSettleFrames > 0; }
-    void NumberKey(int32 Slot);
+    void NumberKey(int32 Number);
     void MoveOrderPressed() { OrderMoveToAim(); }
     void AttackMovePressed() { OrderMoveToAim(EGroupOrder::AttackMove); }
 
@@ -330,13 +348,4 @@ private:
     bool bWheel = false;
     int32 WheelHighlight = INDEX_NONE;
     FVector2D WheelStick = FVector2D::ZeroVector;
-    void SelectFirst();
-    void SelectSecond();
-    void SelectThird();
-    void SelectFourth();
-    void SelectFifth();
-    void SelectSixth();
-    void SelectSeventh();
-    void SelectEighth();
-    void SelectNinth();
 };

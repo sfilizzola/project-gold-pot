@@ -21,13 +21,15 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | --- | --- |
 | WASD, mouse | Move, look |
 | Space / Left Ctrl (hold) | Jump / crouch |
-| 1-8, Tab / Shift + Tab | Switch group (1-8 direct, Tab next, Shift + Tab previous; wiped-out groups are skipped) |
+| 1-7 | Select that group only. The groups are numbered in team order; the Commander has no number |
+| Same number twice within 0.3 s | Take control of that group |
+| Tab | Back to the Commander |
 | Mouse wheel | Move the camera closer or farther, within limits |
 | Middle mouse | Turn the view back behind the group at the default pitch |
 | Q (hold) | Tactical view: higher camera with a cursor while play goes on. There, a middle click recentres, a middle drag orbits and the wheel zooms |
 | X / C / F | Selected groups: Defend where they stand / attack-move to the point under the crosshair / follow the Commander |
-| Shift + 1-8 | Add or remove a group from the recipients |
-| R | Select all other living groups |
+| Shift + 1-7 | Add or remove a group from the recipients |
+| 0 | Select all groups but the Commander and the one you control |
 | Esc | Drop a drag in progress, else clear the recipients |
 | Left click / drag (tactical view) | Select a friendly group / box-select. Shift toggles a click and adds a box. Empty ground clears |
 | Right click | Order the recipients by what is under the crosshair (action view) or cursor (tactical): ground moves, a visible enemy is attacked, a friendly group is followed. Holding and dragging on ground sets the facing; release gives the order |
@@ -35,7 +37,7 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | Esc (menus, builder) | One screen back; on the main menu it does nothing |
 | G | Send the recipients to the point under the crosshair |
 
-A group on Defend fights back from where it stands: ranged units shoot what they can see in range without moving, and melee units step out to an enemy within 3 m of their spot, then walk back. Recipients stay selected after an order and across views; only switching control clears them. A group has one order at a time, and a new one replaces it. A move, an attack-move (which stops to fight what it meets) or an attack on a named enemy ends in Defend. A group told to follow a named group stays with it, even while you control that group, and defends where it is if that group is wiped out. A group you take over drops its order, and defends where you leave it. Every group but the Commander's starts a match following the Commander; a squad without one (a debug team) starts on Defend and F does nothing. A following group shoots what comes in range from its formation spot and never leaves it to fight. Losing the leader means Defend. A scouting group moves at its normal speed without firing; when a member sees an enemy within 25 m, or the group is hit, it records a sighting and goes back to the order it had before (a follower rejoins its leader, a defender returns to its post), and if it arrives with no contact it defends there. Scout has no key yet. Recipients show a ring underfoot and `> <` round their order; the controlled group shows a diamond.
+A group on Defend fights back from where it stands: ranged units shoot what they can see in range without moving, and melee units step out to an enemy within 3 m of their spot, then walk back. A match starts with you as the Commander, who is never a recipient: 0, click and box skip it, and it holds where you left it on Defend. If the group you control is wiped out, control returns to the Commander, or with the Commander gone to the next living group. Recipients stay selected after an order and across views; only switching control clears them. A group has one order at a time, and a new one replaces it. A move, an attack-move (which stops to fight what it meets) or an attack on a named enemy ends in Defend. A group told to follow a named group stays with it, even while you control that group, and defends where it is if that group is wiped out. A group you take over drops its order, and a group you leave defends where it stands. Every group but the Commander's starts a match following the Commander; a squad without one (a debug team) starts on Defend and F does nothing. A following group shoots what comes in range from its formation spot and never leaves it to fight. Losing the leader means Defend. A scouting group moves at its normal speed without firing; when a member sees an enemy within 25 m, or the group is hit, it records a sighting and goes back to the order it had before (a follower rejoins its leader, a defender returns to its post), and if it arrives with no contact it defends there. Scout has no key yet. Recipients show a ring underfoot and `> <` round their order; the controlled group shows a diamond.
 
 You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
@@ -95,11 +97,11 @@ The builder spawns the characters in each selection together. Each selection occ
 1. The game, provisionally named **Fantasy Battles**, opens on a main menu: New game, Settings (nothing to set yet) and Exit (asks first).
    - New game shows the army choice (Dwarves, Orcs & Goblins or Elves; Dwarves first, remembered until the game closes), a minimap of the next map, its seed and a button that makes another map. Continue opens the builder; Back returns to the menu.
    - The army sets your emblem and portraits only. All armies share the rules, the team and the placeholder figures, and you stay blue against a red enemy. A Dwarf player faces the Orc skull; Orc and Elf players face the Dwarf axes.
-2. The team builder opens with the Commander already in an empty team: the army's name, points and command slots, one row per selection type with the army's portrait, its stats and - and + buttons, BACK and START MATCH. A refused addition switches + off and says why. Keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undoes; Esc goes back; Enter presses the focused button, which is START MATCH when the screen opens. Starting needs at least one selection; competitive readiness is not required in the sandbox.
-3. Start spawns each group in its formation, side by side in the start zone at the -X end, facing +X. The first group is controlled.
+2. The team builder opens with the Commander already in an empty team: the army's name, points and command slots, one row per selection type with the army's portrait, its stats and - and + buttons, BACK and START MATCH. A refused addition switches + off and says why. Keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undoes; Esc goes back; Enter presses the focused button, which is START MATCH when the screen opens. Starting needs a Commander; competitive readiness is not required in the sandbox.
+3. Start spawns each group in its formation, side by side in the start zone at the -X end, facing +X. You control the Commander.
 4. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5, walk speed and HP from its stats. Attacks use each size's damage and range settings; the Ranged, Melee and Defense ratings are stored but unused.
-5. B returns to the builder with the same team. Keys 1-8 select the group in that command slot and Tab / Shift + Tab cycle groups (up to 29 characters in 8 groups).
-6. `-SandboxTeam=C1,S3,M2,L2` skips the menus and the builder (S Small Group, M Medium Group, L Large Unit, C Commander, each with a count).
+5. B returns to the builder with the same team. Keys 1-7 select the other groups and Tab returns to the Commander (up to 29 characters in 8 groups).
+6. `-SandboxTeam=C1,S3,M2,L2` skips the menus and the builder (S Small Group, M Medium Group, L Large Unit, C Commander, each with a count). Without C it still spawns, for debugging: the first group is controlled and every group has a number.
 
 Speed is stored in cm/s (6.0 m/s = 600). Values live in Project Settings > Game > Skirmish Team Rules (Config/DefaultGame.ini).
 

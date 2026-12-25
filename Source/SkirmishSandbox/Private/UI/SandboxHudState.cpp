@@ -38,7 +38,7 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         if (Members.Num() == 0) { continue; }
         const ASandboxDummy* Anchor = Members[0];
         FSandboxGroupView& View = State.Groups.AddDefaulted_GetRef();
-        View.Number = Group + 1;
+        View.Number = Controller.NumberForGroup(Group);
         View.Portrait = Anchor->IsCommander() ? ESandboxPortrait::Commander
             : Anchor->GetSize() == ESkirmishSize::Small ? ESandboxPortrait::Small
             : Anchor->GetSize() == ESkirmishSize::Large ? ESandboxPortrait::Large : ESandboxPortrait::Medium;
@@ -58,7 +58,8 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         View.Order = Controller.GetCommands()->GetOrder(Group).Kind;
         View.bActive = Group == Controller.GetActiveGroup();
         View.bCommanded = !View.bActive && Controller.IsInCommandGroup(Group);
-        View.FollowNumber = Controller.GetFollowLeader(Group) + 1;
+        const int32 Leader = Controller.GetFollowLeader(Group);
+        View.FollowNumber = Leader == INDEX_NONE ? 0 : Controller.NumberForGroup(Leader);
         View.Color = ASandboxDummy::SlotColor(Anchor->GetSlot());
 
         if (!Controller.IsCommandTarget(Group)) { continue; }

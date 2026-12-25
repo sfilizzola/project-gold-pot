@@ -525,7 +525,7 @@ bool FMapRestartTest::RunTest(const FString&)
 
         Controller->EnterTeamBuilder();
         while (Controller->GetTeam().Num() > 0) { Controller->BuilderRemove(Controller->GetTeam().Selections.Last()); }
-        TestTrue(TEXT("add"), Controller->BuilderAdd(ESkirmishSelectionType::SmallGroup));
+        TestTrue(TEXT("add"), Controller->BuilderAdd(ESkirmishSelectionType::Commander) && Controller->BuilderAdd(ESkirmishSelectionType::SmallGroup));
         Sandbox.GameMode->SetNextSeed(20 + Round);
         TestTrue(TEXT("start"), Controller->BuilderStart());
         Sandbox.Tick(5);
@@ -535,7 +535,7 @@ bool FMapRestartTest::RunTest(const FString&)
         TestEqual(TEXT("this round's seed"), Maps[0]->GetPlan().Seed, 20 + Round);
         TestEqual(TEXT("no flat arena"), All<ASandboxArena>(Sandbox.World).Num(), 0);
         TestEqual(TEXT("no projectiles"), All<ASandboxProjectile>(Sandbox.World).Num(), 0);
-        TestEqual(TEXT("dummies"), All<ASandboxDummy>(Sandbox.World).Num(), 4);
+        TestEqual(TEXT("dummies"), All<ASandboxDummy>(Sandbox.World).Num(), 5);
         const TArray<ASandboxEnemy*> Enemies = All<ASandboxEnemy>(Sandbox.World);
         TestEqual(TEXT("enemies"), Enemies.Num(), EnemyCount);
         for (const ASandboxEnemy* Enemy : Enemies) { TestEqual(TEXT("fresh enemy"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints()); }

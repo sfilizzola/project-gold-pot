@@ -26,6 +26,8 @@ void ASandboxController::LeaveMatch()
     bHasPreview = false;
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
+    SpawnCommander = INDEX_NONE;
+    LastTap = INDEX_NONE;
     CommandMask = 0;
     bRecentering = false;
     ResetViewMode();

@@ -238,11 +238,11 @@ bool FRecipientHudTest::RunTest(const FString&)
     C->OrderContext(Aim(ESandboxAim::Friendly, At(C, 1), 1));
     const FSandboxHudState State = BuildHudState(*C);
     TestTrue(TEXT("recipient marked"), State.Groups[2].bCommanded && !State.Groups[1].bCommanded);
-    TestEqual(TEXT("follows group number 2"), State.Groups[2].FollowNumber, 2);
+    TestEqual(TEXT("follows group number 1"), State.Groups[2].FollowNumber, 1);
     TestEqual(TEXT("others follow nobody"), State.Groups[1].FollowNumber, 0);
     bool bValid = false;
     const FString Prompt = C->DescribeOrder(Aim(ESandboxAim::Friendly, At(C, 1), 1), bValid);
-    TestTrue(TEXT("prompt names who and what"), bValid && Prompt.Contains(TEXT("3")) && Prompt.Contains(TEXT("2")));
+    TestEqual(TEXT("prompt names who and what"), bValid ? Prompt : FString(), FString(TEXT("2 follow group 1")));
     return true;
 }
 

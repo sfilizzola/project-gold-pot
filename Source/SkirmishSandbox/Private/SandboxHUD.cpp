@@ -80,7 +80,7 @@ void ASandboxHUD::DrawMoveMarkers(const ASandboxController& Controller)
         const FLinearColor Color = ASandboxDummy::SlotColor(Dummy->GetSlot());
         if (From.Z > 0.f) { DrawLine(From.X, From.Y, To.X, To.Y, FLinearColor(Color.R, Color.G, Color.B, 0.6f), 2.f); }
         DrawRect(Color, To.X - 7.f, To.Y - 7.f, 14.f, 14.f);
-        DrawText(FString::Printf(TEXT("%d"), Dummy->GetSlot() + 1), FLinearColor::White, To.X - 4.f, To.Y - 28.f, GEngine->GetSmallFont());
+        DrawText(Controller.GroupLabel(Controller.GroupIndexOf(Dummy)), FLinearColor::White, To.X - 4.f, To.Y - 28.f, GEngine->GetSmallFont());
     }
 }
 
@@ -125,7 +125,7 @@ void ASandboxHUD::DrawOrderMarks(const ASandboxController& Controller)
         if (const ASandboxEnemy* Target = Members[0]->GetPriorityTarget())
         {
             const FVector Above = Project(Target->GetActorLocation() + FVector(0.f, 0.f, ASandboxEnemy::BlockSizeCm));
-            if (Above.Z > 0.f) { DrawText(FString::Printf(TEXT("X %d"), Group + 1), FLinearColor(1.f, 0.6f, 0.1f), Above.X - 10.f, Above.Y - 16.f * (Group % 4), GEngine->GetMediumFont()); }
+            if (Above.Z > 0.f) { DrawText(FString::Printf(TEXT("X %s"), *Controller.GroupLabel(Group)), FLinearColor(1.f, 0.6f, 0.1f), Above.X - 10.f, Above.Y - 16.f * (Group % 4), GEngine->GetMediumFont()); }
         }
     }
 }
@@ -150,9 +150,11 @@ void ASandboxHUD::DrawWheel(const ASandboxController& Controller)
         FString Label = TEXT("All");
         if (i != ASandboxController::WheelAll)
         {
-            Label = !Controller.GetGroupAnchor(i) ? FString::Printf(TEXT("%d  -"), i + 1)
-                : i == Controller.GetActiveGroup() ? FString::Printf(TEXT("%d  you"), i + 1)
-                : Recipients.Contains(i) ? FString::Printf(TEXT("> %d <"), i + 1) : FString::FromInt(i + 1);
+            // Entries past the last group show their place.
+            const FString Name = i < Controller.GetGroupCount() ? Controller.GroupLabel(i) : FString::FromInt(i + 1);
+            Label = !Controller.GetGroupAnchor(i) ? Name + TEXT("  -")
+                : i == Controller.GetActiveGroup() ? Name + TEXT("  you")
+                : Recipients.Contains(i) ? FString::Printf(TEXT("> %s <"), *Name) : Name;
         }
         const bool bLit = i == Controller.GetWheelHighlight();
         if (bLit) { DrawLine(Centre.X, Centre.Y, FMath::Lerp(Centre.X, At.X, 0.7), FMath::Lerp(Centre.Y, At.Y, 0.7), FLinearColor(1.f, 0.85f, 0.2f), 3.f); }
@@ -216,7 +218,7 @@ void ASandboxHUD::DrawPlacement(const ASandboxController& Controller)
         {
             const TCHAR* Mark = bBlocked ? TEXT("X blocked") : Group.State == EPlacementState::Adjusted ? TEXT("! moved")
                 : Group.State == EPlacementState::Penalty ? TEXT("! slow ground") : TEXT("OK");
-            DrawText(FString::Printf(TEXT("%d  %s"), Group.Group + 1, Mark), Color, Label.X - 16.f, Label.Y - 8.f, GEngine->GetSmallFont());
+            DrawText(FString::Printf(TEXT("%s  %s"), *Controller.GroupLabel(Group.Group), Mark), Color, Label.X - 16.f, Label.Y - 8.f, GEngine->GetSmallFont());
         }
     }
 }

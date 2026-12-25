@@ -15,7 +15,7 @@ enum ESandboxOrder : uint8 { Order_Idle, Order_Defend, Order_Attack, Order_Follo
 
 struct FSandboxGroupView
 {
-    int32 Number = 0;           // 1-based, the key that selects it
+    int32 Number = 0;           // the key that selects it, 0 for the Commander
     ESandboxPortrait Portrait = ESandboxPortrait::Medium;
     int32 Members = 0;
     int32 HitPoints = 0;

@@ -18,10 +18,10 @@ namespace
     constexpr double NoticeSeconds = 2.5;
     constexpr double FacingDragCm = 100.0;
 
-    FString Numbers(const TArray<int32>& Groups)
+    FString Labels(const ASandboxController& Controller, const TArray<int32>& Groups)
     {
         FString Out;
-        for (const int32 Group : Groups) { Out += (Out.IsEmpty() ? TEXT("") : TEXT(", ")) + FString::FromInt(Group + 1); }
+        for (const int32 Group : Groups) { Out += (Out.IsEmpty() ? TEXT("") : TEXT(", ")) + Controller.GroupLabel(Group); }
         return Out;
     }
 }
@@ -43,7 +43,7 @@ void ASandboxController::ClickRecipient(int32 Group, bool bModify)
         if (!bModify) { CommandMask = 0; }
         return;
     }
-    if (Group == GetActiveGroup() || !GetGroupAnchor(Group) || Group >= 32) { return; }
+    if (Group == GetActiveGroup() || Group == UnnumberedGroup() || !GetGroupAnchor(Group) || Group >= 32) { return; }
     if (bModify) { ToggleCommandGroup(Group); }
     else { CommandMask = 1u << Group; }
 }
@@ -64,7 +64,7 @@ TArray<int32> ASandboxController::GroupsInBox(const FBox2D& Box, TFunctionRef<bo
     {
         FVector2D Screen;
         const int32 Group = GroupIndexOf(Dummy);
-        if (Group != INDEX_NONE && Group != GetActiveGroup() && ToScreen(Dummy->GetActorLocation(), Screen) && Box.IsInsideOrOn(Screen))
+        if (Group != INDEX_NONE && Group != GetActiveGroup() && Group != UnnumberedGroup() && ToScreen(Dummy->GetActorLocation(), Screen) && Box.IsInsideOrOn(Screen))
         {
             Out.AddUnique(Group);
         }
@@ -250,16 +250,17 @@ FString ASandboxController::DescribeOrder(const FSandboxAim& Aim, bool& bValid) 
     {
     case ESandboxAim::Ground:
         bValid = true;
-        return FString::Printf(TEXT("Move %s here"), *Numbers(Recipients));
+        return FString::Printf(TEXT("Move %s here"), *Labels(*this, Recipients));
     case ESandboxAim::Enemy:
         bValid = true;
-        return FString::Printf(TEXT("%s attack this enemy"), *Numbers(Recipients));
+        return FString::Printf(TEXT("%s attack this enemy"), *Labels(*this, Recipients));
     case ESandboxAim::Friendly:
     {
         const TArray<int32> Followers = FollowersFor(Aim.Group);
         bValid = Followers.Num() > 0;
-        return bValid ? FString::Printf(TEXT("%s follow group %d"), *Numbers(Followers), Aim.Group + 1)
-            : FString::Printf(TEXT("X  Cannot follow group %d"), Aim.Group + 1);
+        const FString Leader = Aim.Group == UnnumberedGroup() ? FString(TEXT("the Commander")) : TEXT("group ") + GroupLabel(Aim.Group);
+        return bValid ? FString::Printf(TEXT("%s follow %s"), *Labels(*this, Followers), *Leader)
+            : FString::Printf(TEXT("X  Cannot follow %s"), *Leader);
     }
     default: return TEXT("X  No order here");
     }
@@ -346,6 +347,7 @@ void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPl
         {
             FPlacementGroup& Out = OutGroups.AddDefaulted_GetRef();
             Out.Group = Group;
+            Out.Number = NumberForGroup(Group);
             Out.Members = Members.Num();
             Out.BodyScale = Anchor->GetBodyScale();
             Out.RadiusCm = Anchor->GetCapsuleComponent()->GetScaledCapsuleRadius();

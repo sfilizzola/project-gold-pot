@@ -117,7 +117,8 @@ void USandboxBuilderWidget::Refresh()
             Stats.MeleeAttack, Stats.Defense, Stats.GetSpeedMetersPerSecond())));
         Row.CountText->SetText(BuilderText(FString::FromInt(Team.CountOf(Type))));
         const ESkirmishAddResult Add = Team.CheckAdd(Rules, Type);
-        Row.ReasonText->SetText(BuilderText(Reason(Add)));
+        const bool bMissing = Type == ESkirmishSelectionType::Commander && Team.CommanderCount() == 0 && Add == ESkirmishAddResult::Ok;
+        Row.ReasonText->SetText(BuilderText(bMissing ? TEXT("Needed to start") : Reason(Add)));
         Row.AddButton->Button->SetIsEnabled(Add == ESkirmishAddResult::Ok);
         Row.RemoveButton->Button->SetIsEnabled(Team.CountOf(Type) > 0);
 
@@ -133,7 +134,7 @@ void USandboxBuilderWidget::Refresh()
             }
         }
     }
-    StartButton->Button->SetIsEnabled(Team.Num() > 0);
+    StartButton->Button->SetIsEnabled(Team.HasExactlyOneCommander());
     LinkButtons();
 }
 

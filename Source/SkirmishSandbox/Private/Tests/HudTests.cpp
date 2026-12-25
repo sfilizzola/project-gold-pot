@@ -82,7 +82,7 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
 
     Hud->Refresh(BuildHudState(*Sandbox.Controller), *Sandbox.Controller);
     TestEqual(TEXT("eight cards"), Hud->Roster->GetChildrenCount(), 8);
-    TestEqual(TEXT("active card shows group 1"), Hud->ActiveCard->NumberText->GetText().ToString(), FString(TEXT("1")));
+    TestEqual(TEXT("the Commander's card has a letter for a number"), Hud->ActiveCard->NumberText->GetText().ToString(), FString(TEXT("C")));
     TestEqual(TEXT("health bar full"), Hud->ActiveCard->Bars->HealthBar->GetPercent(), 1.f);
     TestTrue(TEXT("minimap has markers"), Hud->Minimap->GetMarkers().Num() >= 8);
 

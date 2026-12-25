@@ -26,6 +26,9 @@ namespace
         Image.SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
     }
 
+    // The Commander has no number.
+    FText NumberLabel(int32 Number) { return Number == 0 ? FText::FromString(TEXT("C")) : FText::AsNumber(Number); }
+
     FString GroupTag(const FSandboxGroupView& Group)
     {
         if (Group.bActive) { return TEXT("YOU"); }
@@ -47,7 +50,7 @@ void USandboxBarsWidget::Show(float HealthFraction, float DefenseFraction, bool 
 void USandboxCardWidget::Show(const FSandboxGroupView& Group, ESandboxArmy Army)
 {
     Frame->SetBrushColor(Group.bActive ? ActiveColor : Group.bCommanded ? CommandedColor : FrameColor);
-    NumberText->SetText(FText::AsNumber(Group.Number));
+    NumberText->SetText(NumberLabel(Group.Number));
     NumberText->SetColorAndOpacity(FSlateColor(Group.Color));
     LabelText->SetText(FText::FromString(FString::Printf(TEXT("%s x%d"), *GroupTag(Group), Group.Members)));
     if (HealthText) { HealthText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Group.HitPoints, Group.MaxHitPoints))); }
@@ -207,7 +210,7 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
     {
         if (USandboxOverheadWidget* Widget = Place(FVector(Group.Centre.X, Group.Centre.Y, Group.HeadZ + 40.f)))
         {
-            Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%d %s"), Group.Number, *GroupTag(Group))));
+            Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%s %s"), *NumberLabel(Group.Number).ToString(), *GroupTag(Group))));
             Widget->Bars->Show(Group.HealthFraction, Group.DefenseFraction);
             Widget->ShowSide(false, State.Army);
         }

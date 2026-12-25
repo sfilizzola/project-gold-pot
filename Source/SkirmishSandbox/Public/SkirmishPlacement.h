@@ -15,6 +15,7 @@ constexpr float PlacementAdjustCm = 300.f;   // the farthest a blocked footprint
 struct FPlacementGroup
 {
     int32 Group = 0;
+    int32 Number = 0;   // as the player knows it, for the reason given; 0 means Group + 1
     int32 Members = 1;
     float BodyScale = 1.f;
     float RadiusCm = 42.f;   // one body

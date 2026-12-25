@@ -118,12 +118,12 @@ FString ASandboxController::ControlHints(bool bGamepad, bool bTacticalToggle)
             TEXT("L3 select wheel   D-pad right all groups   RT move / attack / follow (hold and aim to face)   B cancel"),
             bTacticalToggle ? TEXT("LT") : TEXT("Hold LT"));
     }
-    return FString::Printf(TEXT("1-8 group   Tab / Shift+Tab cycle   %s tactical view   Wheel zoom   Middle click recentre   Shift+1-8 command   B new team\n")
-        TEXT("R all groups   Esc clear   Right click move / attack / follow (drag to face)   Tactical: click or drag to select"),
+    return FString::Printf(TEXT("1-7 select (twice to control)   Shift+1-7 add / remove   0 all groups   Tab Commander   %s tactical view   Wheel zoom   Middle click recentre   B new team\n")
+        TEXT("Esc clear   Right click move / attack / follow (drag to face)   Tactical: click or drag to select"),
         bTacticalToggle ? TEXT("Q") : TEXT("Hold Q"));
 }
 
 FString ASandboxController::SelectHint() const
 {
-    return bUsingGamepad ? TEXT("Select groups first: L3 wheel or D-pad right") : TEXT("Select groups first: Shift+1-8 or R");
+    return bUsingGamepad ? TEXT("Select groups first: L3 wheel or D-pad right") : TEXT("Select groups first: 1-7, Shift+1-7 or 0");
 }

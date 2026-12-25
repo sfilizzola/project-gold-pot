@@ -159,7 +159,7 @@ FPlacement PlanPlacement(TConstArrayView<FPlacementGroup> Groups, const FVector2
             Fit(Shape, Wanted, World, Taken, Group);
             Group.State = EPlacementState::Blocked;
             Out.bValid = false;
-            Out.Reason = FString::Printf(TEXT("No room for group %d"), Shape.In->Group + 1);
+            Out.Reason = FString::Printf(TEXT("No room for group %d"), Shape.In->Number > 0 ? Shape.In->Number : Shape.In->Group + 1);
             continue;
         }
         for (const FVector2D& P : Group.Members)
