@@ -1,7 +1,7 @@
-"""Creates the Stickman animation sequences (run with scripts/ue py): walk, idle, melee, shoot and defend.
+"""Creates the Stickman animation sequences (run with scripts/ue py): walk, jog, idle, melee, shoot and defend.
 
-The Fab Stickman pack ships a skeleton and no animations. This builds /Game/Characters/Stickman/A_Stickman_Walk
-and A_Stickman_Idle from the skeleton's reference pose by adding rotations in component space (the T-pose's
+The Fab Stickman pack ships a skeleton and no animations. This builds /Game/Characters/Stickman/A_Stickman_*
+from the skeleton's reference pose by adding rotations in component space (the T-pose's
 bone axes are flipped, so deltas are converted into each bone's parent frame). An existing asset is replaced.
 """
 import math
@@ -10,7 +10,6 @@ import unreal
 MESH = "/Game/Fab/Free_Pack_-_Stickman__Rigged_/free_pack_stick_man_rigged/SkeletalMeshes/free_pack_stick_man_rigged"
 OUT_DIR = "/Game/Characters/Stickman"
 FPS = 30
-WALK_FRAMES = 30          # one stride cycle, one second
 # Flip a sign if the mesh faces the other way or a limb swings the wrong way.
 SWING_SIGN = 1.0          # +1 swings the left leg forward when its phase is positive
 DROP_SIGN = -1.0          # +1 lowers the arms from the T-pose
@@ -55,8 +54,10 @@ def load_reference():
             "pos": info.local_transform.translation,
             "scale": info.local_transform.scale3d,
             "comp_rot": to_tuple(info.component_transform.rotation),
+            "comp_pos": info.component_transform.translation,
         }
         order.append(name)
+    measure_leg(bones)
     return mesh, bones, order
 
 
@@ -75,43 +76,119 @@ def check_conventions(bones, order):
         raise RuntimeError("quaternion convention does not match the engine; the animation would be wrong")
 
 
-def pose_deltas(t, walking):
-    """Component-space rotation delta per bone at phase t in [0, 1)."""
-    phase = 2.0 * math.pi * t
-    amp = 1.0 if walking else 0.0
-    swing = SWING_SIGN * 30.0 * math.sin(phase) * amp
-    deltas = {}
-    for side, sign in (("Left", 1.0), ("Right", -1.0)):
-        leg = sign * swing                                   # opposite legs are half a cycle apart
-        flex = 40.0 * max(0.0, math.sin(phase + (math.pi / 2.0) * sign)) * amp
-        knee = -SWING_SIGN * flex                            # the knee flexes as the leg swings through
-        deltas[side + "UpLeg_" + ("015" if sign > 0 else "018")] = qaxis(X, leg)
-        deltas[side + "Leg_" + ("016" if sign > 0 else "019")] = qaxis(X, knee)
-        deltas[side + "Foot_" + ("017" if sign > 0 else "020")] = qaxis(X, -0.6 * (leg + knee))
-        # Arms hang down from the T-pose (rotation about the forward axis) and swing against the legs.
-        drop = qaxis(Y, -sign * DROP_SIGN * 75.0)
-        arm_swing = qaxis(X, -sign * swing * 0.9)
-        arm = "LeftArm_08" if sign > 0 else "RightArm_012"
-        forearm = "LeftForeArm_09" if sign > 0 else "RightForeArm_013"
-        deltas[arm] = qmul(arm_swing, drop)
-        deltas[forearm] = qaxis(X, SWING_SIGN * (12.0 + 10.0 * amp))
-    deltas["Spine_01"] = qaxis(Z, 4.0 * math.sin(phase) * amp)
-    deltas["Spine2_03"] = qaxis(Z, -6.0 * math.sin(phase) * amp)
-    deltas["Head_05"] = qaxis(Z, 2.0 * math.sin(phase) * amp)
-    return deltas
-
-
 def smooth(x):
     x = max(0.0, min(1.0, x))
     return x * x * (3.0 - 2.0 * x)
+
+
+# Leg measurements from the reference pose, in the sagittal plane (y forward, z up), filled in by load_reference().
+# The shin belongs to the Leg bone and ends on the floor; the Foot bones skin no vertices.
+LEG = {}
+
+
+def measure_leg(bones):
+    hip, knee = bones["LeftUpLeg_015"]["comp_pos"], bones["LeftLeg_016"]["comp_pos"]
+    root = bones["Root_00"]["comp_pos"]
+    thigh, shin = (knee.y - hip.y, knee.z - hip.z), (0.0, -knee.z)
+    LEG.update(hip_y=hip.y, hip_z=hip.z, root_above_hip=root.z - hip.z,
+               thigh=math.hypot(*thigh), shin=math.hypot(*shin),
+               thigh_rest=math.degrees(math.atan2(thigh[0], -thigh[1])))
+
+
+def solve_leg(sole_y, sole_z, hip_z):
+    """(hip, knee) rotations about X that put the sole at (sole_y, sole_z) with the hip at hip_z, knee forward."""
+    dy, dz = sole_y - LEG["hip_y"], sole_z - hip_z
+    a, b = LEG["thigh"], LEG["shin"]
+    reach = max(abs(a - b) + 0.1, min(a + b - 0.01, math.hypot(dy, dz)))
+    toward = math.degrees(math.atan2(dy, -dz))             # from straight down, positive is forward
+    at_hip = math.degrees(math.acos(max(-1.0, min(1.0, (a * a + reach * reach - b * b) / (2.0 * a * reach)))))
+    at_sole = math.degrees(math.acos(max(-1.0, min(1.0, (b * b + reach * reach - a * a) / (2.0 * b * reach)))))
+    hip = toward + at_hip - LEG["thigh_rest"]
+    knee = (toward - at_sole) - hip
+    return hip, knee
+
+
+def sole_path(phase, duty, stride, lift):
+    """Where a sole is at phase [0, 1) of its own cycle: planted and moving back at a steady rate for `duty` of the
+    cycle, then swinging forward. The lift rises quickly so a swinging foot never reads as planted."""
+    phase %= 1.0
+    if phase < duty:
+        return stride / 2.0 - stride * phase / duty, 0.0
+    swing = (phase - duty) / (1.0 - duty)
+    return -stride / 2.0 + stride * smooth(swing), lift * math.sqrt(max(0.0, math.sin(math.pi * swing)))
+
+
+def leg_deltas(left, right, hip_z):
+    """Both legs, given each sole's (y, z) and the hips' height."""
+    deltas = {}
+    for bones, (y, z) in ((("LeftUpLeg_015", "LeftLeg_016"), left), (("RightUpLeg_018", "RightLeg_019"), right)):
+        hip, knee = solve_leg(y, z, hip_z)
+        deltas[bones[0]] = qaxis(X, hip)
+        deltas[bones[1]] = qaxis(X, knee)
+    return deltas
 
 
 def arm_deltas(side, sign, swing, bend, drop_deg=75.0):
     """An arm hangs down from the T-pose, swings forward by `swing` degrees and bends the elbow by `bend` degrees."""
     arm = "LeftArm_08" if sign > 0 else "RightArm_012"
     forearm = "LeftForeArm_09" if sign > 0 else "RightForeArm_013"
-    drop = qaxis(Y, -sign * DROP_SIGN * drop_deg)
-    return {arm: qmul(qaxis(X, SWING_SIGN * swing), drop), forearm: qaxis(X, SWING_SIGN * bend)}
+    drop_angle = -sign * DROP_SIGN * drop_deg
+    drop = qaxis(Y, drop_angle)
+    # The elbow turns about the axis that is X once the arm has dropped. Turning about X itself only twists the forearm.
+    axis = (math.cos(math.radians(drop_angle)), 0.0, math.sin(math.radians(drop_angle)))
+    return {arm: qmul(qaxis(X, SWING_SIGN * swing), drop), forearm: qaxis(axis, SWING_SIGN * bend)}
+
+
+# Positive rotation about X swings a hanging limb forward, so it tips the upright spine backward: lean forward is negative.
+WALK_DUTY, WALK_STRIDE, WALK_LIFT = 0.58, 60.0, 9.0
+JOG_DUTY, JOG_STRIDE, JOG_LIFT = 0.35, 70.0, 22.0
+
+
+def walk_deltas(t):
+    """A walk: each foot is down for more than half the cycle, the hips rise over the planted leg."""
+    hip_z = 72.4 - 2.6 * math.cos(4.0 * math.pi * t)
+    deltas = leg_deltas(sole_path(t, WALK_DUTY, WALK_STRIDE, WALK_LIFT),
+                        sole_path(t + 0.5, WALK_DUTY, WALK_STRIDE, WALK_LIFT), hip_z)
+    swing = math.cos(2.0 * math.pi * t)                     # +1 when the left foot lands ahead
+    for side, sign in (("Left", 1.0), ("Right", -1.0)):
+        arm = -sign * 25.0 * swing
+        deltas.update(arm_deltas(side, sign, arm, 15.0 + 12.0 * max(0.0, arm / 25.0)))
+    deltas["Spine_01"] = qmul(qaxis(Z, 5.0 * swing), qaxis(X, -4.0))
+    deltas["Spine2_03"] = qaxis(Z, -9.0 * swing)
+    deltas["Head_05"] = qaxis(Z, 4.0 * swing)
+    deltas["root"] = (1.5 * math.sin(2.0 * math.pi * t), hip_z)     # weight over the planted foot
+    return deltas
+
+
+def jog_deltas(t):
+    """A jog: short contacts with a flight phase between them, a forward lean and bent arms driving."""
+    half = (t % 0.5) / 0.5
+    ground = 2.0 * JOG_DUTY                                  # share of each half cycle with a foot down
+    hip_z = 67.5 - 1.5 * math.sin(math.pi * half / ground) if half < ground else 67.5 + 6.0 * math.sin(math.pi * (half - ground) / (1.0 - ground))
+    deltas = leg_deltas(sole_path(t, JOG_DUTY, JOG_STRIDE, JOG_LIFT),
+                        sole_path(t + 0.5, JOG_DUTY, JOG_STRIDE, JOG_LIFT), hip_z)
+    swing = math.cos(2.0 * math.pi * t)
+    for side, sign in (("Left", 1.0), ("Right", -1.0)):
+        deltas.update(arm_deltas(side, sign, -sign * 42.0 * swing, 85.0))
+    deltas["Spine_01"] = qmul(qaxis(Z, 6.0 * swing), qaxis(X, -18.0))
+    deltas["Spine2_03"] = qaxis(Z, -11.0 * swing)
+    deltas["Head_05"] = qmul(qaxis(Z, 5.0 * swing), qaxis(X, 10.0))       # eyes stay on the way ahead
+    deltas["root"] = (0.0, hip_z)
+    return deltas
+
+
+def idle_deltas(t):
+    """Standing and breathing: the knees give a little and the arms follow."""
+    breath = math.sin(2.0 * math.pi * t)
+    hip_z = 76.0 + 0.35 * breath                             # a nearly straight leg bends a lot per cm
+    stand = (LEG["hip_y"] + 2.2, 0.0)
+    deltas = leg_deltas(stand, stand, hip_z)
+    for side, sign in (("Left", 1.0), ("Right", -1.0)):
+        deltas.update(arm_deltas(side, sign, 2.0 * breath, 12.0 + 2.0 * breath, drop_deg=75.0 - 1.5 * breath))
+    deltas["Spine2_03"] = qaxis(X, 2.0 * breath)
+    deltas["Head_05"] = qaxis(X, -1.5 * breath)
+    deltas["root"] = (0.0, hip_z)
+    return deltas
 
 
 def shoot_deltas(t):
@@ -122,46 +199,50 @@ def shoot_deltas(t):
     deltas = {}
     for side, sign in (("Left", 1.0), ("Right", -1.0)):
         deltas.update(arm_deltas(side, sign, raise_deg, 8.0 * aim + 10.0 * (1.0 - aim)))
-    deltas["Spine2_03"] = qaxis(X, -6.0 * kick)           # lean back with the recoil
-    deltas["Head_05"] = qaxis(X, 4.0 * aim)
+    deltas["Spine2_03"] = qaxis(X, 6.0 * kick)            # lean back with the recoil
+    deltas["Head_05"] = qaxis(X, -4.0 * aim)
     return deltas
 
 
+# The blow lands here (seconds into the 0.6 s swing).
+MELEE_STRIKE_SECONDS = 10.0 / 30.0
+
+
 def melee_deltas(t):
-    """Melee attack: the right arm winds up overhead, chops down and forward, the body twists into it."""
-    wind = smooth(t / 0.35)                                # 0 to 0.35 s of the cycle: raise the arm
-    chop = smooth((t - 0.35) / 0.2)                        # 0.35 to 0.55: slam it down
-    recover = smooth((t - 0.7) / 0.3)
-    # Arm angle: back (-30) -> overhead (170) -> forward and down (40) -> hanging (0).
-    arm_swing = (-30.0 + 200.0 * wind - 130.0 * chop) * (1.0 - recover) + 0.0 * recover
-    arm_swing = arm_swing if recover == 0.0 else 40.0 * (1.0 - recover)
-    deltas = arm_deltas("Right", -1.0, arm_swing, 20.0 + 40.0 * wind * (1.0 - chop))
-    deltas.update(arm_deltas("Left", 1.0, 25.0 * wind * (1.0 - recover), 20.0))
-    twist = (-18.0 * wind + 38.0 * chop) * (1.0 - recover)
+    """Melee attack: a slow wind-up overhead, a fast strike down and forward, a short recovery."""
+    wind = smooth(t / 0.38)
+    chop = max(0.0, min(1.0, (t - 0.42) / 0.14)) ** 2      # accelerates into the blow, done at the strike
+    back = smooth((t - 0.68) / 0.32)
+    arm = (170.0 * wind - 120.0 * chop) * (1.0 - back)     # hanging -> overhead -> forward and down -> hanging
+    bend = (10.0 + 65.0 * wind - 65.0 * chop) * (1.0 - back) + 12.0 * back
+    deltas = arm_deltas("Right", -1.0, arm, bend)
+    deltas.update(arm_deltas("Left", 1.0, (30.0 * wind - 45.0 * chop) * (1.0 - back), 20.0))
+    twist = (-22.0 * wind + 44.0 * chop) * (1.0 - back)
+    lean = (7.0 * wind - 25.0 * chop) * (1.0 - back)       # rears back, then drives into the blow
     deltas["Spine_01"] = qaxis(Z, 0.5 * twist)
-    deltas["Spine2_03"] = qaxis(Z, 0.5 * twist)
-    deltas["Spine2_03"] = qmul(qaxis(X, 14.0 * chop * (1.0 - recover)), deltas["Spine2_03"])   # lean into the blow
+    deltas["Spine2_03"] = qmul(qaxis(X, lean), qaxis(Z, 0.5 * twist))
     return deltas
 
 
 def defend_deltas(t):
-    """Defend: both forearms raised and crossed in front of the chest in a guard, with a slow breathing sway."""
+    """Defend: both forearms raised in front of the chest in a guard, with a slow breathing sway."""
     sway = math.sin(2.0 * math.pi * t)
     deltas = {}
     for side, sign in (("Left", 1.0), ("Right", -1.0)):
         # Upper arms hang almost straight and a little forward; the forearms fold up in front of the chest.
-        deltas.update(arm_deltas(side, sign, 35.0 + 2.0 * sway, 110.0 + 3.0 * sway, drop_deg=80.0))
+        deltas.update(arm_deltas(side, sign, 35.0 + 2.0 * sway, 115.0 + 3.0 * sway, drop_deg=80.0))
         # Turn the upper arms in so the fists meet in front of the chest.
         arm = "LeftArm_08" if sign > 0 else "RightArm_012"
         deltas[arm] = qmul(qaxis(Z, sign * 15.0), deltas[arm])
-    deltas["Spine2_03"] = qaxis(X, 8.0 + sway)             # hunch forward behind the guard
-    deltas["Head_05"] = qaxis(X, -4.0)
+    deltas["Spine2_03"] = qaxis(X, -(10.0 + sway))         # hunch forward behind the guard
+    deltas["Head_05"] = qaxis(X, 4.0)
     return deltas
 
 
 POSES = {
-    "walk": lambda t: pose_deltas(t, True),
-    "idle": lambda t: pose_deltas(t, False),
+    "walk": walk_deltas,
+    "jog": jog_deltas,
+    "idle": idle_deltas,
     "shoot": shoot_deltas,
     "melee": melee_deltas,
     "defend": defend_deltas,
@@ -169,9 +250,8 @@ POSES = {
 
 
 def build(name, bones, order, frames, pose, skeleton, tools):
-    """pose is a POSES key. walk, defend and idle loop (the last key repeats the first); shoot and melee play once."""
-    walking = pose == "walk"
-    loops = pose in ("walk", "defend", "idle")
+    """pose is a POSES key. walk, jog, defend and idle loop (the last key repeats the first); shoot and melee play once."""
+    loops = pose in ("walk", "jog", "defend", "idle")
     path = OUT_DIR + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         unreal.EditorAssetLibrary.delete_asset(path)
@@ -188,14 +268,22 @@ def build(name, bones, order, frames, pose, skeleton, tools):
         positions, rotations, scales = [], [], []
         for k in range(keys):
             t = (k % frames) / float(frames) if loops else k / float(frames)
-            delta = POSES[pose](t).get(bone)
+            deltas = POSES[pose](t)
+            delta = deltas.get(bone)
             rot = ref["rot"]
             if delta and ref["parent"]:
                 p = bones[ref["parent"]]["comp_rot"]
                 rot = qmul(qmul(qmul(qinv(p), delta), p), rot)
             pos = unreal.Vector(ref["pos"].x, ref["pos"].y, ref["pos"].z)
-            if walking and bone == "Root_00":
-                pos.z += 2.0 * -math.cos(4.0 * math.pi * t)     # one bob per step
+            if bone == "Root_00" and "root" in deltas:
+                sway, hip_z = deltas["root"]
+                pos.x += sway
+                pos.z = hip_z + LEG["root_above_hip"]
+            # Keys are interpolated componentwise, so neighbouring ones must not differ in sign.
+            if rotations:
+                last = to_tuple(rotations[-1])
+                if sum(a * b for a, b in zip(last, rot)) < 0.0:
+                    rot = tuple(-c for c in rot)
             positions.append(pos)
             rotations.append(unreal.Quat(*rot))
             scales.append(ref["scale"])
@@ -211,8 +299,9 @@ def main():
     check_conventions(bones, order)
     skeleton = mesh.get_editor_property("skeleton")
     tools = unreal.AssetToolsHelpers.get_asset_tools()
-    build("A_Stickman_Walk", bones, order, WALK_FRAMES, "walk", skeleton, tools)
-    build("A_Stickman_Idle", bones, order, 1, "idle", skeleton, tools)
+    build("A_Stickman_Walk", bones, order, 24, "walk", skeleton, tools)         # 0.8 s cycle
+    build("A_Stickman_Jog", bones, order, 18, "jog", skeleton, tools)           # 0.6 s cycle
+    build("A_Stickman_Idle", bones, order, 60, "idle", skeleton, tools)         # 2 s breath
     build("A_Stickman_Shoot", bones, order, 15, "shoot", skeleton, tools)      # 0.5 s, plays once
     build("A_Stickman_Melee", bones, order, 18, "melee", skeleton, tools)      # 0.6 s, plays once
     build("A_Stickman_Defend", bones, order, 30, "defend", skeleton, tools)    # 1 s guard loop
