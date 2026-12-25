@@ -8,6 +8,16 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Stick figure movement, stage 2 (2026-12-25)
+
+The figures now play through `ABP_Stickman` (parent `USandboxAnimInstance`): a 0.15 s blend between idle, walk, jog and guard, with shoot and melee layered from `Spine_01` up so the legs keep moving. A melee hit lands at the strike frame of the swing (`UAnimNotify_SandboxStrike`, 0.33 s in) and is lost if the attacker or target is dead or the target is out of reach by then; the attack interval starts with the swing.
+
+The blueprint is built by script: `scripts/ue py scripts/create_stickman_animbp.py -EnablePlugins=AnimBlueprintToolset` (engine 5.9 AnimBlueprint DSL; no editor steps, and the project does not enable the plugin). `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 144 passed; `scripts/ue run` RUN PASS. A game launched with `-SandboxAttack -SandboxFlatArena` reported figures in `Melee` and `Shoot` with a damaged block, and a screenshot showed a figure shooting.
+
+Not observed: the blends and swings in motion, or a person playing.
+
+Skill pack verdict: `ue-ai-toolsets` named the AnimBlueprint DSL toolset, which made the blueprint scriptable (most useful of the pack here). `ue-animation-system` supplied the slot, layered blend and notify design. `ue-pie-python` and `ue-automation-and-testing` were not needed; neither warned that ticking a skeletal mesh component asserts in a bare test world.
+
 ## Stick figure movement, stage 1 (2026-12-25)
 
 Small and Medium now jog (`A_Stickman_Jog`), Large walks; play rate comes from the stride each clip really covers (`ASandboxDummy::GaitPlayRate`). Walk, idle and melee were rebuilt and the legs are solved from a planned foot path. Two faults in the old generator are fixed: elbows never bent (the rotation only twisted the forearm) and the guard and recoil leaned the wrong way, so shoot and defend look different too. Details: [design](superpowers/specs/2026-12-25-stickman-movement-design.md), [plan](superpowers/plans/2026-12-25-stickman-movement.md).
