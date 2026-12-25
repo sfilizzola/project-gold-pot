@@ -2,6 +2,7 @@
 #include "EngineUtils.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
+#include "SandboxController.h"
 #include "SandboxEnemy.h"
 #include "SandboxProjectile.h"
 #include "SkirmishTeamSettings.h"
@@ -763,7 +764,21 @@ int32 ASandboxDummy::ApplyHit(int32 Damage)
     const int32 Dealt = FMath::Min(Damage, HitPoints);
     HitPoints -= Dealt;
     if (const UWorld* World = GetWorld()) { LastHitTime = World->GetTimeSeconds(); }
-    if (HitPoints <= 0) { Destroy(); }
+    if (HitPoints <= 0)
+    {
+        // The anchor holds its group's move order: the next in line takes it over.
+        const ASandboxController* Controller = bHasMoveOrder && GetWorld() ? GetWorld()->GetFirstPlayerController<ASandboxController>() : nullptr;
+        if (Controller)
+        {
+            for (ASandboxDummy* Member : Controller->GetGroupMembers(Controller->GroupIndexOf(this)))
+            {
+                if (Member == this) { continue; }
+                Member->SetMoveOrder(MoveGoal, OrderYaw);
+                break;
+            }
+        }
+        Destroy();
+    }
     return Dealt;
 }
 

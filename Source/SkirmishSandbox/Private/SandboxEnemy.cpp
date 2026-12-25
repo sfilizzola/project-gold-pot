@@ -15,8 +15,8 @@
 
 namespace
 {
-    constexpr float RepathSeconds = 0.5f;
-    constexpr double ArrivedCm = 20.0;
+    constexpr float EnemyRepathSeconds = 0.5f;
+    constexpr double EnemyArrivedCm = 20.0;
 }
 
 ASandboxEnemy::ASandboxEnemy()
@@ -128,7 +128,7 @@ void ASandboxEnemy::Patrol(float DeltaSeconds)
         constexpr double Limit = ASandboxGameMode::ArenaSizeMeters * 50.0 - 25.0 - 0.5 * BlockSizeCm;
         Goal.Y = FMath::Clamp(Goal.Y, -Limit, Limit);
     }
-    if (FVector2D::Distance(FVector2D(GetActorLocation()), Goal) <= ArrivedCm)
+    if (FVector2D::Distance(FVector2D(GetActorLocation()), Goal) <= EnemyArrivedCm)
     {
         PatrolSide = -PatrolSide;
         Path.Reset();
@@ -165,9 +165,9 @@ void ASandboxEnemy::Walk(const FVector2D& Goal, float DeltaSeconds)
         if (RepathIn <= 0.f)
         {
             Map->GetPathfinder().Find(At, Goal, 0.5f * BlockSizeCm + FMapPathfinder::MarginCm, Path);
-            RepathIn = RepathSeconds;
+            RepathIn = EnemyRepathSeconds;
         }
-        while (Path.Num() > 0 && FVector2D::Distance(At, Path[0]) <= ArrivedCm) { Path.RemoveAt(0); }
+        while (Path.Num() > 0 && FVector2D::Distance(At, Path[0]) <= EnemyArrivedCm) { Path.RemoveAt(0); }
         // Nothing left of the path (or none to be had): wait for the next search.
         if (Path.Num() == 0) { return; }
         Next = Path[0];

@@ -236,6 +236,37 @@ bool FUnitsDieTest::RunTest(const FString&)
     return true;
 }
 
+ORDER_TEST(FAnchorDiesMidOrderTest, "Command.AnchorDiesMidOrder")
+bool FAnchorDiesMidOrderTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->ClickRecipient(INDEX_NONE, false);
+    C->ToggleCommandGroup(1);
+    const FVector Goal(400.f, -600.f, At(C, 1).Z);
+    const float Yaw = 90.f;
+    if (!TestEqual(TEXT("ordered"), C->OrderMoveTo(Goal, Yaw), 1)) { return false; }
+    // The point ordered is the middle of the formation, so the anchor's spot is ahead of it.
+    const TArray<FVector2D> Offsets = SkirmishFormationOffsets(C->GetGroupMembers(1).Num(), SkirmishSpacingCm * C->GetGroupAnchor(1)->GetBodyScale());
+    const FVector2D Middle = FBox2D(Offsets).GetCenter();
+    const FVector Spot = Goal - FRotator(0.f, Yaw, 0.f).RotateVector(FVector(Middle.X, Middle.Y, 0.f));
+    Sandbox.Tick(30);
+    TestTrue(TEXT("still on the way"), FVector::Dist2D(At(C, 1), Spot) > 500.0);
+    C->GetGroupAnchor(1)->ApplyHit(1000);
+    Sandbox.Tick(360);
+    const TArray<ASandboxDummy*> Members = C->GetGroupMembers(1);
+    if (!TestEqual(TEXT("two left"), Members.Num(), 2)) { return false; }
+    const double Short = FVector::Dist2D(At(C, 1), Spot);
+    TestTrue(FString::Printf(TEXT("the group still arrives (%.0f cm short)"), Short), Short < 60.0);
+    for (const ASandboxDummy* Member : Members)
+    {
+        const float Off = FMath::Abs(FMath::FindDeltaAngleDegrees(Member->GetActorRotation().Yaw, Yaw));
+        TestTrue(FString::Printf(TEXT("facing as ordered (%.0f degrees off)"), Off), Off < 5.f);
+    }
+    return true;
+}
+
 ORDER_TEST(FEnemyMixTest, "Command.EnemyMix")
 bool FEnemyMixTest::RunTest(const FString&)
 {
