@@ -129,7 +129,7 @@ bool FPriorityAttackTest::RunTest(const FString&)
     if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,L1,M1")))) { return false; }
     ASandboxController* C = Sandbox.Controller;
     Choose(C, { 1, 2 });
-    C->OrderDefend();
+    C->StopSelected();
     Choose(C, { 1 });
     ASandboxEnemy* Near = SpawnEnemy(Sandbox, FVector2D(-1200.f, -600.f));
     ASandboxEnemy* Far = SpawnEnemy(Sandbox, FVector2D(900.f, -600.f), 60);
@@ -155,7 +155,9 @@ bool FPriorityAttackTest::RunTest(const FString&)
     C->OrderContext(Aim(ESandboxAim::Ground, FVector(0, 0, 0)));
     TestTrue(TEXT("a move replaces the attack"), C->GetGroupAnchor(1)->GetPriorityTarget() == nullptr);
     C->OrderContext(Aim(ESandboxAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));
-    C->OrderDefend();
+    C->StopSelected();
+    TestEqual(TEXT("X clears the selection"), C->GetRecipients().Num(), 0);
+    Choose(C, { 1 });
     TestTrue(TEXT("Defend replaces the attack"), C->GetGroupMembers(1).Last()->GetPriorityTarget() == nullptr);
     C->OrderContext(Aim(ESandboxAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));
     C->SelectGroup(1);
@@ -188,10 +190,10 @@ bool FNamedFollowTest::RunTest(const FString&)
     // Controlling the leader keeps it the leader; controlling another group does not change it either.
     C->SelectGroup(1);
     TestEqual(TEXT("still named"), C->GetFollowLeader(2), 1);
-    // F follows whoever is controlled.
+    // F follows the Commander.
     C->SelectGroup(0);
     Choose(C, { 2 });
-    C->ToggleFollow();
+    C->FollowCommander();
     TestEqual(TEXT("F clears the name"), C->GetFollowLeader(2), static_cast<int32>(INDEX_NONE));
     TestTrue(TEXT("and keeps following"), OrderOf(C, 2) == EGroupOrder::Follow);
 

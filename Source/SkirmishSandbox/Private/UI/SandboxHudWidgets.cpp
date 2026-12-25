@@ -65,8 +65,14 @@ void USandboxCardWidget::Show(const FSandboxGroupView& Group, ESandboxArmy Army)
 
 void USandboxOrderWidget::Show(ESandboxOrder Order, const FSandboxOrderView& View, bool bGamepad)
 {
-    static const TCHAR* Keys[Order_Count] = { TEXT("Z"), TEXT("X"), TEXT("C"), TEXT("F"), TEXT("G") };
-    static const TCHAR* Buttons[Order_Count] = { TEXT("D-down"), TEXT("D-left"), TEXT("D-up"), TEXT("Y"), TEXT("X") };
+    // Idle is no order and has no key.
+    if (Order == Order_Idle)
+    {
+        SetVisibility(ESlateVisibility::Collapsed);
+        return;
+    }
+    static const TCHAR* Keys[Order_Count] = { TEXT(""), TEXT("C / X"), TEXT("E"), TEXT("F"), TEXT("Right click") };
+    static const TCHAR* Buttons[Order_Count] = { TEXT(""), TEXT("D-left"), TEXT("D-up"), TEXT("Y"), TEXT("X") };
     KeyText->SetText(FText::FromString(bGamepad ? Buttons[Order] : Keys[Order]));
     if (!bSetUp)
     {

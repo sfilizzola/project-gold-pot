@@ -18,6 +18,23 @@ namespace
     constexpr double NoticeSeconds = 2.5;
     constexpr double FacingDragCm = 100.0;
 
+    EGroupOrder OrderFor(EOrderVerb Verb)
+    {
+        switch (Verb)
+        {
+        case EOrderVerb::AttackMove: return EGroupOrder::AttackMove;
+        case EOrderVerb::Defend: return EGroupOrder::Defend;
+        case EOrderVerb::Scout: return EGroupOrder::Scout;
+        default: return EGroupOrder::Move;
+        }
+    }
+
+    // Only a smart order is about what stands there; for the other verbs it is just a place.
+    bool IsPlace(ESandboxAim Kind, EOrderVerb Verb)
+    {
+        return Kind == ESandboxAim::Ground || (Verb != EOrderVerb::Smart && Kind != ESandboxAim::None);
+    }
+
     FString Labels(const ASandboxController& Controller, const TArray<int32>& Groups)
     {
         FString Out;
@@ -196,17 +213,56 @@ bool ASandboxController::OrderFollow(int32 Leader)
     return true;
 }
 
-void ASandboxController::OrderDefend()
+void ASandboxController::StopSelected()
 {
     if (CurrentStep != ESandboxStep::Match) { return; }
     const TArray<int32> Recipients = GetRecipients();
-    if (Recipients.Num() == 0) { Notify(*SelectHint()); }
+    if (Recipients.Num() == 0)
+    {
+        Notify(*SelectHint());
+        return;
+    }
     for (const int32 Group : Recipients)
     {
         FGroupOrder Order;
         Order.Goal = GetGroupAnchor(Group)->GetActorLocation();
         Commands->Issue(Group, Order);
     }
+    CommandMask = 0;
+}
+
+void ASandboxController::FollowCommander()
+{
+    if (CurrentStep != ESandboxStep::Match) { return; }
+    const TArray<int32> Recipients = GetRecipients();
+    if (Recipients.Num() == 0)
+    {
+        Notify(*SelectHint());
+        return;
+    }
+    FGroupOrder Order;
+    Order.Kind = EGroupOrder::Follow;
+    Order.Leader = GetCommanderGroup();
+    if (Order.Leader == INDEX_NONE)
+    {
+        Notify(TEXT("No Commander to follow"));
+        return;
+    }
+    bool bAny = false;
+    // Refused for the Commander itself, which so keeps whatever it was doing.
+    for (const int32 Group : Recipients) { bAny |= Commands->Issue(Group, Order); }
+    if (bAny) { CommandMask = 0; }
+    else { Notify(TEXT("The Commander cannot follow itself")); }
+}
+
+void ASandboxController::ToggleHoldFire()
+{
+    if (CurrentStep != ESandboxStep::Match) { return; }
+    TArray<int32> Groups = GetRecipients();
+    if (Groups.Num() == 0 && GetGroupAnchor(GetActiveGroup())) { Groups.Add(GetActiveGroup()); }
+    const bool bHold = Groups.ContainsByPredicate([this](int32 Group) { return !Commands->IsHoldingFire(Group); });
+    for (const int32 Group : Groups) { Commands->SetHoldFire(Group, bHold); }
+    CommandMask = 0;
 }
 
 bool ASandboxController::OrderPriorityAttack(ASandboxEnemy* Enemy)
@@ -241,16 +297,25 @@ bool ASandboxController::OrderContext(const FSandboxAim& Aim)
     }
 }
 
-FString ASandboxController::DescribeOrder(const FSandboxAim& Aim, bool& bValid) const
+FString ASandboxController::DescribeOrder(const FSandboxAim& Aim, bool& bValid, EOrderVerb Verb) const
 {
     bValid = false;
     const TArray<int32> Recipients = GetRecipients();
     if (Recipients.Num() == 0) { return SelectHint(); }
-    switch (Aim.Kind)
+    switch (IsPlace(Aim.Kind, Verb) ? ESandboxAim::Ground : Aim.Kind)
     {
     case ESandboxAim::Ground:
+    {
         bValid = true;
-        return FString::Printf(TEXT("Move %s here"), *Labels(*this, Recipients));
+        const FString Who = Labels(*this, Recipients);
+        switch (Verb)
+        {
+        case EOrderVerb::AttackMove: return FString::Printf(TEXT("Attack-move %s here"), *Who);
+        case EOrderVerb::Defend: return FString::Printf(TEXT("%s defend here"), *Who);
+        case EOrderVerb::Scout: return FString::Printf(TEXT("%s scout here"), *Who);
+        default: return FString::Printf(TEXT("Move %s here"), *Who);
+        }
+    }
     case ESandboxAim::Enemy:
         bValid = true;
         return FString::Printf(TEXT("%s attack this enemy"), *Labels(*this, Recipients));
@@ -440,20 +505,43 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw,
     return Planned.Groups.Num();
 }
 
-void ASandboxController::BeginOrder(const FSandboxAim& Aim)
+void ASandboxController::BeginOrder(const FSandboxAim& Aim, EOrderVerb Verb)
 {
-    if (CurrentStep != ESandboxStep::Match || Aim.Kind == ESandboxAim::None) { return; }
+    if (CurrentStep != ESandboxStep::Match || Aim.Kind == ESandboxAim::None || bOrdering) { return; }
     bOrdering = true;
     bPressedOnPad = bUsingGamepad;
     PressAim = Aim;
+    PressVerb = Verb;
     DragYaw.Reset();
+    DragFrom.Reset();
+    if (Aim.Kind == ESandboxAim::Ground) { DragFrom = Aim.Point; }
+    else if (IsPlace(Aim.Kind, Verb))
+    {
+        // The ground where it stands; the placement moves the groups beside it. The pointer is on the body, not there,
+        // so a drag is measured from wherever the pointer first meets the ground.
+        PressAim = FSandboxAim();
+        PressAim.Kind = ESandboxAim::Ground;
+        PressAim.Point = Aim.Point;
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxOrderGround), false, Aim.Enemy.Get());
+        for (const ASandboxDummy* Dummy : Squad) { Params.AddIgnoredActor(Dummy); }
+        FHitResult Hit;
+        if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, Aim.Point, Aim.Point - FVector(0.0, 0.0, 2000.0), ECC_Visibility, Params))
+        {
+            PressAim.Point = Hit.ImpactPoint;
+        }
+    }
 }
 
 void ASandboxController::DragOrder(const FVector& Pointer)
 {
     // Another device's pointer is somewhere else altogether.
     if (!IsPlacing() || bUsingGamepad != bPressedOnPad) { return; }
-    const FVector2D Way = FVector2D(Pointer - PressAim.Point);
+    if (!DragFrom.IsSet())
+    {
+        DragFrom = Pointer;
+        return;
+    }
+    const FVector2D Way = FVector2D(Pointer - DragFrom.GetValue());
     // Short of this it was a click, which leaves the facing to the direction of travel. In the action view a far spot
     // moves a long way for a small turn of the mouse, so it takes more there.
     double Click = FacingDragCm;
@@ -469,8 +557,11 @@ bool ASandboxController::EndOrder()
 {
     if (!bOrdering) { return false; }
     bOrdering = false;
-    if (PressAim.Kind != ESandboxAim::Ground) { return OrderContext(PressAim); }
-    return OrderMoveTo(PressAim.Point, DragYaw) > 0;
+    const bool bGiven = PressAim.Kind == ESandboxAim::Ground
+        ? OrderMoveTo(PressAim.Point, DragYaw, OrderFor(PressVerb)) > 0 : OrderContext(PressAim);
+    // A refused order keeps the selection, so that it can be tried again.
+    if (bGiven) { CommandMask = 0; }
+    return bGiven;
 }
 
 void ASandboxController::UpdateOrderPreview()
@@ -500,17 +591,21 @@ void ASandboxController::UpdateOrderPreview()
     else { bHasPreview = false; }
 }
 
-void ASandboxController::ContextPressed()
+void ASandboxController::PressOrder(FKey Key, EOrderVerb Verb)
 {
     FVector Start, Direction;
-    if (CurrentStep != ESandboxStep::Match) { return; }
-    // In tactical view, where the button went down; the cursor may have moved since.
-    const bool bRay = bTactical && !bUsingGamepad ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
-    if (bRay) { BeginOrder(ResolveAim(Start, Direction)); }
+    if (CurrentStep != ESandboxStep::Match || bOrdering) { return; }
+    // A click in tactical view aims where the button went down; the cursor may have moved since.
+    const bool bClick = Key == EKeys::RightMouseButton && bTactical && !bUsingGamepad;
+    const bool bRay = bClick ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
+    if (bRay) { BeginOrder(ResolveAim(Start, Direction), Verb); }
+    if (bOrdering) { HeldOrderKey = Key; }
 }
 
-void ASandboxController::ContextReleased()
+void ASandboxController::ReleaseOrder(FKey Key)
 {
+    if (Key != HeldOrderKey) { return; }
+    HeldOrderKey = FKey();
     if (IsPlacing()) { UpdateOrderPreview(); }
     EndOrder();
 }

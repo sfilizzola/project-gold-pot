@@ -10,7 +10,7 @@ struct FMapPlan;
 // Everything the HUD widgets show, read from the game once a frame. No widgets here, so it can be tested.
 enum class ESandboxPortrait : uint8 { Small, Medium, Large, Commander };
 
-// Idle is no longer an order: its button stays dim until the order bar is redone.
+// Idle is no longer an order: its button is hidden until the order bar is redone.
 enum ESandboxOrder : uint8 { Order_Idle, Order_Defend, Order_Attack, Order_Follow, Order_Move, Order_Count };
 
 struct FSandboxGroupView

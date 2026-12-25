@@ -57,7 +57,7 @@ bool ASandboxController::HandleGamepadKey(const FKey& Key, bool bPressed)
     if (!bPressed)
     {
         // Releases always get through, so that nothing stays held.
-        if (Key == EKeys::Gamepad_RightTrigger) { ContextReleased(); }
+        if (Key == EKeys::Gamepad_RightTrigger) { ReleaseOrder(Key); }
         return false;
     }
     if (Key == EKeys::Gamepad_LeftThumbstick)
@@ -72,7 +72,7 @@ bool ASandboxController::HandleGamepadKey(const FKey& Key, bool bPressed)
         else if (Key == EKeys::Gamepad_FaceButton_Right) { bWheel = false; }
         return true;
     }
-    if (Key == EKeys::Gamepad_RightTrigger) { ContextPressed(); }
+    if (Key == EKeys::Gamepad_RightTrigger) { PressOrder(Key, EOrderVerb::Smart); }
     else if (Key == EKeys::Gamepad_RightThumbstick) { RecenterCamera(); }
     else if (Key == EKeys::Gamepad_DPad_Right) { SelectAllForCommand(); }
     else if (Key == EKeys::Gamepad_FaceButton_Right && (bOrdering || bSelecting)) { CancelPressed(); }
@@ -115,15 +115,17 @@ FString ASandboxController::ControlHints(bool bGamepad, bool bTacticalToggle)
     if (bGamepad)
     {
         return FString::Printf(TEXT("LB / RB group   %s tactical view   RS click recentre   Menu new team\n")
-            TEXT("L3 select wheel   D-pad right all groups   RT move / attack / follow (hold and aim to face)   B cancel"),
+            TEXT("L3 select wheel   D-pad right all groups   RT / X move / attack / follow   D-pad up attack-move (hold and aim to face)\n")
+            TEXT("D-pad left stop   Y follow me   B cancel"),
             bTacticalToggle ? TEXT("LT") : TEXT("Hold LT"));
     }
     return FString::Printf(TEXT("1-7 select (twice to control)   Shift+1-7 add / remove   0 all groups   Tab Commander   %s tactical view   Wheel zoom   Middle click recentre   B new team\n")
-        TEXT("Esc clear   Right click move / attack / follow (drag to face)   Tactical: click or drag to select"),
+        TEXT("Right click move / attack / follow   E attack-move   C defend there   V scout   (hold and drag to face)\n")
+        TEXT("X stop   F follow me   H hold fire   Esc cancel / clear   Tactical: click or drag to select"),
         bTacticalToggle ? TEXT("Q") : TEXT("Hold Q"));
 }
 
 FString ASandboxController::SelectHint() const
 {
-    return bUsingGamepad ? TEXT("Select groups first: L3 wheel or D-pad right") : TEXT("Select groups first: 1-7, Shift+1-7 or 0");
+    return bUsingGamepad ? TEXT("Select a group first: L3 wheel or D-pad right") : TEXT("Select a group first: 1-7, Shift+1-7 or 0");
 }

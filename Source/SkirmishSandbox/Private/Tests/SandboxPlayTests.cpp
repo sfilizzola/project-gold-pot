@@ -132,7 +132,7 @@ bool FSandboxFollowTest::RunTest(const FString&)
     // Followers need the leader to be moving away from them, so walk it along -X for two seconds.
     Sandbox.Controller->GetSquad()[0]->SetCommander(true);   // F follows the Commander, which this squad lacks
     Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->ToggleFollow();
+    Sandbox.Controller->FollowCommander();
     TestTrue(TEXT("follow is on"), Sandbox.Controller->IsFollowing());
     TArray<float> StartDistance;
     for (const ASandboxDummy* Dummy : Squad) { StartDistance.Add(FVector2D::Distance(XY(Dummy->GetActorLocation()), XY(Leader->GetActorLocation()))); }
@@ -151,8 +151,10 @@ bool FSandboxFollowTest::RunTest(const FString&)
         TestTrue(FString::Printf(TEXT("slot %d ended within 450 cm of the leader (was %.0f, now %.0f)"), Slot, StartDistance[Slot], Now), Now < 450.f);
     }
 
-    Sandbox.Controller->ToggleFollow();
-    for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("nobody follows after toggling off"), Dummy->IsFollowing()); }
+    // F never stops a follower; X does.
+    Sandbox.Controller->SelectAllForCommand();
+    Sandbox.Controller->StopSelected();
+    for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("nobody follows after stopping"), Dummy->IsFollowing()); }
     return true;
 }
 
@@ -216,7 +218,7 @@ bool FSandboxStanceTest::RunTest(const FString&)
     Sandbox.Tick(10);
 
     Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->OrderDefend();
+    Sandbox.Controller->StopSelected();
     Sandbox.Tick(10);
     for (int32 Slot = 0; Slot < Squad.Num(); ++Slot)
     {
@@ -232,6 +234,7 @@ bool FSandboxStanceTest::RunTest(const FString&)
     }
 
     // Take slot 1 out of the selection: an attack order must not reach it.
+    Sandbox.Controller->SelectAllForCommand();
     Sandbox.Controller->ToggleCommandGroup(1);
     TestEqual(TEXT("two are sent"), Sandbox.Controller->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 2);
     TestTrue(TEXT("the controlled dummy keeps its own order"), Kind(0) == EGroupOrder::Defend);
@@ -247,7 +250,7 @@ bool FSandboxStanceTest::RunTest(const FString&)
     Sandbox.Controller->SelectSlot(0);
     TestFalse(TEXT("switching group clears the selection"), Sandbox.Controller->IsInCommandGroup(2));
     Sandbox.Controller->ToggleCommandGroup(2);
-    Sandbox.Controller->OrderDefend();
+    Sandbox.Controller->StopSelected();
     TestTrue(TEXT("the selected unit obeys"), Kind(2) == EGroupOrder::Defend);
     TestTrue(TEXT("an unselected unit keeps its order"), Kind(3) == EGroupOrder::AttackMove);
 
@@ -256,9 +259,10 @@ bool FSandboxStanceTest::RunTest(const FString&)
     Sandbox.Tick(10);
     TestFalse(TEXT("the newly controlled dummy stands"), Squad[1]->bIsCrouched);
     Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->ToggleFollow();
+    Sandbox.Controller->FollowCommander();
     TestTrue(TEXT("follow turns on for the group"), Sandbox.Controller->IsFollowing());
-    Sandbox.Controller->ToggleFollow();
+    Sandbox.Controller->SelectAllForCommand();
+    Sandbox.Controller->StopSelected();
     TestFalse(TEXT("follow turns off again"), Sandbox.Controller->IsFollowing());
     return true;
 }
@@ -276,7 +280,8 @@ bool FSandboxMoveOrderTest::RunTest(const FString&)
 
     TestEqual(TEXT("with nothing selected a move order reaches nobody"), Sandbox.Controller->OrderMoveTo(FVector(-800.f, 0.f, 0.f)), 0);
     Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->OrderDefend();   // defenders crouch; a move order must stand them up
+    Sandbox.Controller->StopSelected();   // defenders crouch; a move order must stand them up
+    Sandbox.Controller->SelectAllForCommand();
     Sandbox.Tick(10);
     const FVector Goal(-800.f, 0.f, 0.f);
     TestEqual(TEXT("three dummies got the order"), Sandbox.Controller->OrderMoveTo(Goal), 3);
@@ -295,7 +300,8 @@ bool FSandboxMoveOrderTest::RunTest(const FString&)
 
     // A Defend order cancels a walk in progress.
     Sandbox.Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f));
-    Sandbox.Controller->OrderDefend();
+    Sandbox.Controller->StopSelected();
+    TestEqual(TEXT("X cleared the selection"), Sandbox.Controller->GetRecipients().Num(), 0);
     for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("defend order cleared the move order"), Dummy->HasMoveOrder()); }
     return true;
 }
@@ -537,11 +543,12 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
         const EFireRule Wanted = Controller->GroupIndexOf(Dummy) == 0 ? EFireRule::FromSpot : EFireRule::Seek;
         TestTrue(TEXT("the attack reached the other groups only"), Dummy->GetFireRule() == Wanted);
     }
-    Controller->OrderDefend();
+    Controller->StopSelected();
     for (const ASandboxDummy* Dummy : Controller->GetSquad())
     {
         TestTrue(TEXT("defend reached every member"), Dummy->GetFireRule() == EFireRule::FromSpot);
     }
+    Controller->SelectAllForCommand();
 
     // A move order sends the other groups' anchors; members follow.
     TestEqual(TEXT("two groups got the order"), Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f)), 2);

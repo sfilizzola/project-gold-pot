@@ -559,7 +559,10 @@ bool FSandboxSwitchLossTest::RunTest(const FString&)
     Controller->SelectGroup(1);
     Controller->ToggleCommandGroup(2);
     Controller->ToggleCommandGroup(3);
-    Controller->OrderDefend();
+    Controller->StopSelected();
+    // Every order clears the selection; choose them again for what follows.
+    Controller->ToggleCommandGroup(2);
+    Controller->ToggleCommandGroup(3);
 
     // The anchor falls: the same group goes on under its next member.
     const TArray<ASandboxDummy*> Members = Controller->GetGroupMembers(1);
@@ -593,7 +596,7 @@ bool FSandboxSwitchLossTest::RunTest(const FString&)
     TestNull(TEXT("nothing possessed"), Controller->GetPawn());
     Controller->SelectNext();
     Controller->SelectPrevious();
-    Controller->OrderDefend();
+    Controller->StopSelected();
     Controller->OrderMoveTo(FVector::ZeroVector);
     Controller->RecenterCamera();
     Sandbox.Tick(5);

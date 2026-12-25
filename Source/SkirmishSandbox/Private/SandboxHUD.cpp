@@ -247,7 +247,8 @@ void ASandboxHUD::DrawOrderPrompt(const ASandboxController& Controller)
         const FSandboxAim* Pressed = Controller.GetPressAim();
         FVector Start, Direction;
         if (!Pressed && !Controller.GetAimRay(Start, Direction)) { return; }
-        Text = Controller.DescribeOrder(Pressed ? *Pressed : Controller.ResolveAim(Start, Direction), bValid);
+        const EOrderVerb Verb = Pressed ? Controller.GetPressVerb() : EOrderVerb::Smart;
+        Text = Controller.DescribeOrder(Pressed ? *Pressed : Controller.ResolveAim(Start, Direction), bValid, Verb);
         // While placing, or over ground where not everyone fits, say so instead.
         const FPlacement* Planned = Controller.GetPreview();
         if (Planned && !Planned->bValid)
@@ -257,7 +258,8 @@ void ASandboxHUD::DrawOrderPrompt(const ASandboxController& Controller)
         }
         else if (Controller.IsPlacing())
         {
-            Text = TEXT("Release to move; drag to face");
+            static const TCHAR* Verbs[] = { TEXT("move"), TEXT("attack-move"), TEXT("defend"), TEXT("scout") };
+            Text = FString::Printf(TEXT("Release to %s; drag to face"), Verbs[static_cast<int32>(Verb)]);
             bValid = true;
         }
     }

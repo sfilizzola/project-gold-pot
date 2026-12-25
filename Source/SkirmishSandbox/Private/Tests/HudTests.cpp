@@ -81,6 +81,12 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
         && Hud->Minimap && Hud->OverheadLayer && Hud->CardClass && Hud->OverheadClass)) { return false; }
 
     Hud->Refresh(BuildHudState(*Sandbox.Controller), *Sandbox.Controller);
+    // The order buttons name the keys that work, and the order that is gone has no button.
+    TestTrue(TEXT("no Idle button"), Hud->IdleOrder->GetVisibility() == ESlateVisibility::Collapsed);
+    TestEqual(TEXT("Defend keys"), Hud->DefendOrder->KeyText->GetText().ToString(), FString(TEXT("C / X")));
+    TestEqual(TEXT("Attack key"), Hud->AttackOrder->KeyText->GetText().ToString(), FString(TEXT("E")));
+    TestEqual(TEXT("Follow key"), Hud->FollowOrder->KeyText->GetText().ToString(), FString(TEXT("F")));
+    TestEqual(TEXT("Move key"), Hud->MoveOrder->KeyText->GetText().ToString(), FString(TEXT("Right click")));
     TestEqual(TEXT("eight cards"), Hud->Roster->GetChildrenCount(), 8);
     TestEqual(TEXT("the Commander's card has a letter for a number"), Hud->ActiveCard->NumberText->GetText().ToString(), FString(TEXT("C")));
     TestEqual(TEXT("health bar full"), Hud->ActiveCard->Bars->HealthBar->GetPercent(), 1.f);

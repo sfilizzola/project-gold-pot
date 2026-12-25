@@ -37,14 +37,10 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAxis(TEXT("LookPitchRate"), this, &ASandboxController::LookPitchRate);
     InputComponent->BindAction(TEXT("SelectNext"), IE_Pressed, this, &ASandboxController::SelectNext);
     InputComponent->BindAction(TEXT("SelectPrevious"), IE_Pressed, this, &ASandboxController::SelectPrevious);
-    InputComponent->BindAction(TEXT("StanceDefend"), IE_Pressed, this, &ASandboxController::OrderDefend);
-    InputComponent->BindAction(TEXT("StanceAttack"), IE_Pressed, this, &ASandboxController::AttackMovePressed);
-    InputComponent->BindAction(TEXT("MoveOrder"), IE_Pressed, this, &ASandboxController::MoveOrderPressed);
     InputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ASandboxController::StartJump);
     InputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ASandboxController::StopJump);
     InputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &ASandboxController::StartCrouch);
     InputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &ASandboxController::StopCrouch);
-    InputComponent->BindAction(TEXT("ToggleFollow"), IE_Pressed, this, &ASandboxController::ToggleFollow);
     InputComponent->BindAction(TEXT("ZoomIn"), IE_Pressed, this, &ASandboxController::ZoomIn);
     InputComponent->BindAction(TEXT("ZoomOut"), IE_Pressed, this, &ASandboxController::ZoomOut);
     InputComponent->BindAction(TEXT("Recenter"), IE_Pressed, this, &ASandboxController::MiddlePressed);
@@ -62,11 +58,27 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASandboxController::TakeCommander);
     // Team builder: click the buttons, or Enter starts the match and Backspace removes the last character.
     // B returns to the builder from a match.
-    // In a match: Esc cancel, right click order; the left button selects in tactical view.
+    // In a match: Esc cancel; the left button selects in tactical view.
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ASandboxController::SelectPressed);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ASandboxController::SelectReleased);
-    InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &ASandboxController::ContextPressed);
-    InputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &ASandboxController::ContextReleased);
+    // Placed orders: press, drag, release. The pad's trigger does the same from HandleGamepadKey.
+    const TPair<FKey, EOrderVerb> Placed[] = { { EKeys::RightMouseButton, EOrderVerb::Smart }, { EKeys::E, EOrderVerb::AttackMove },
+        { EKeys::C, EOrderVerb::Defend }, { EKeys::V, EOrderVerb::Scout },
+        { EKeys::Gamepad_FaceButton_Left, EOrderVerb::Smart }, { EKeys::Gamepad_DPad_Up, EOrderVerb::AttackMove } };
+    for (const TPair<FKey, EOrderVerb>& Order : Placed)
+    {
+        FInputKeyBinding Press(FInputChord(Order.Key), IE_Pressed);
+        Press.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &ASandboxController::PressOrder, Order.Key, Order.Value);
+        InputComponent->KeyBindings.Add(Press);
+        FInputKeyBinding Release(FInputChord(Order.Key), IE_Released);
+        Release.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &ASandboxController::ReleaseOrder, Order.Key);
+        InputComponent->KeyBindings.Add(Release);
+    }
+    InputComponent->BindKey(EKeys::X, IE_Pressed, this, &ASandboxController::StopSelected);
+    InputComponent->BindKey(EKeys::Gamepad_DPad_Left, IE_Pressed, this, &ASandboxController::StopSelected);
+    InputComponent->BindKey(EKeys::F, IE_Pressed, this, &ASandboxController::FollowCommander);
+    InputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ASandboxController::FollowCommander);
+    InputComponent->BindKey(EKeys::H, IE_Pressed, this, &ASandboxController::ToggleHoldFire);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASandboxController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASandboxController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, this, &ASandboxController::BuilderRemoveLast);
@@ -717,58 +729,10 @@ bool ASandboxController::IsFollowing() const
     return false;
 }
 
-void ASandboxController::ToggleFollow()
-{
-    const TArray<int32> Recipients = GetRecipients();
-    if (Recipients.Num() == 0)
-    {
-        Notify(*SelectHint());
-        return;
-    }
-    const int32 Commander = GetCommanderGroup();
-    if (Commander == INDEX_NONE)
-    {
-        Notify(TEXT("No Commander to follow"));
-        return;
-    }
-    // A group following a named one is not yet following the Commander.
-    const bool bAllFollow = !Recipients.ContainsByPredicate([this, Commander](int32 Group)
-    {
-        const FGroupOrder& Order = Commands->GetOrder(Group);
-        return Order.Kind != EGroupOrder::Follow || Order.Leader != Commander;
-    });
-    if (bAllFollow)
-    {
-        OrderDefend();
-        return;
-    }
-    FGroupOrder Order;
-    Order.Kind = EGroupOrder::Follow;
-    Order.Leader = Commander;
-    for (const int32 Group : Recipients) { Commands->Issue(Group, Order); }
-}
-
 void ASandboxController::StartJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Jump(); } }
 void ASandboxController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->StopJumping(); } }
 void ASandboxController::StartCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
-
-bool ASandboxController::OrderMoveToAim(EGroupOrder Kind)
-{
-    FVector Eye, Way;
-    FRotator Look;
-    GetPlayerViewPoint(Eye, Look);
-    Way = Look.Vector();
-    // On a controller in tactical view the order goes where the reticle is, like the trigger's.
-    if (bTactical && bUsingGamepad) { GetAimRay(Eye, Way); }
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxMoveOrder), false);
-    for (const ASandboxDummy* Dummy : Squad) { Params.AddIgnoredActor(Dummy); }
-    FHitResult Hit;
-    if (!GetWorld() || !GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Way * 50000.f, ECC_Visibility, Params)) { return false; }
-    // Walls and ceilings are not valid destinations, except on a generated map, where the order goes to the ground beside them.
-    if (Hit.ImpactNormal.Z < 0.7f && !Cast<AGeneratedMap>(Hit.GetActor())) { return false; }
-    return OrderMoveTo(Hit.ImpactPoint, TOptional<float>(), Kind) > 0;
-}
 
 void ASandboxController::EnterTeamBuilder()
 {

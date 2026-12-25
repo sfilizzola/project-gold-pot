@@ -222,7 +222,7 @@ void ASandboxGameMode::BeginPlay()
                 if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFollow")))
                 {
                     ASandboxController* Sandbox = Cast<ASandboxController>(Player);
-                    if (Sandbox && !Sandbox->IsFollowing() && !bFollowRequested) { bFollowRequested = true; Sandbox->SelectAllForCommand(); Sandbox->ToggleFollow(); }
+                    if (Sandbox && !Sandbox->IsFollowing() && !bFollowRequested) { bFollowRequested = true; Sandbox->SelectAllForCommand(); Sandbox->FollowCommander(); }
                 }
                 Player->SetControlRotation(FRotator(-5.f, 90.f, 0.f));
                 Player->GetPawn()->AddMovementInput(-FVector::XAxisVector, 1.f);
@@ -253,7 +253,7 @@ void ASandboxGameMode::BeginPlay()
             if (ASandboxController* Sandbox = Cast<ASandboxController>(GetWorld()->GetFirstPlayerController()))
             {
                 Sandbox->SelectAllForCommand();
-                Sandbox->OrderDefend();
+                Sandbox->StopSelected();
             }
         }), 1.5f, false);
     }

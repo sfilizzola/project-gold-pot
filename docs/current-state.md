@@ -8,6 +8,23 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Command controls, ready for the owner to play (2026-12-25)
+
+**Nobody has play-tested any of this.** On branch `command-controls`, the first six tasks of the [plan](superpowers/plans/2026-12-25-command-controls.md):
+
+- Defend fights back from its post.
+- Test enemies have four states, so some move and fire, and units can die.
+- Each group has one order (Defend, Move, AttackMove, AttackTarget, Scout, Follow), held by `UGroupCommandComponent`.
+- Groups start following the Commander. Scout turns back on contact.
+- You start as the Commander: 1-7 selects, twice takes control, Tab returns.
+- Right click, E, C and V place an order with press, drag and release. X stops, F follows the Commander (it no longer toggles), H holds fire. The selection clears after every order. Z, G and R do nothing. See [controls](game-design.md#controls-implemented).
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 166 passed (new `Command.Gesture`, `Command.FollowSparesCommander`, `Command.OrderKeys`, each seen to fail first); `scripts/ue run` RUN PASS; a `scripts/ue shot` screenshot showed the new key hints and order buttons. The key tests call the input bindings directly.
+
+Not observed: a person pressing any key or button, a drag with a real mouse, a physical controller, the pad hints on screen.
+
+Not built yet: the new group cards, world markers, off-screen arrows and scout notices (hold fire and scout sightings are not shown anywhere), followers joining the Commander's attack, attacking with left click, and the Esc menu. B still leaves a match at once.
+
 ## Commander first (2026-12-25)
 
 On branch `command-controls`: a match starts as the Commander, and the builder needs one. Keys 1-7 select the other groups (Shift adds or removes, 0 selects all), the same number twice within 0.3 s takes control, and Tab returns to the Commander. The Commander is never selected. Keys 8 and 9, R and Shift + Tab no longer do anything; the pad bumpers and wheel work as before.

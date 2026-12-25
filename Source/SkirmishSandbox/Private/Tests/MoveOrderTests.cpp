@@ -145,7 +145,8 @@ bool FMoveCasualtyTest::RunTest(const FString&)
     // A new order drops the arrival facing.
     Sandbox.Tick(500);
     TestTrue(TEXT("facing held"), C->GetGroupAnchor(1)->GetFacingYaw().IsSet());
-    C->OrderDefend();
+    C->SelectAllForCommand();
+    C->StopSelected();
     TestFalse(TEXT("a new order drops it"), C->GetGroupAnchor(1)->GetFacingYaw().IsSet());
     return true;
 }
@@ -172,7 +173,7 @@ bool FMoveFacingReleaseTest::RunTest(const FString&)
     Sandbox.Tick(600);
     TestTrue(TEXT("arrived: facing held"), C->GetGroupAnchor(2)->GetFacingYaw().IsSet());
     const FVector Arrived = C->GetGroupAnchor(2)->GetActorLocation();
-    C->ToggleFollow();
+    C->FollowCommander();
     Sandbox.Tick(240);
     TestTrue(TEXT("walked off after the leader"), FVector::Dist2D(C->GetGroupAnchor(2)->GetActorLocation(), Arrived) > 500.0);
     TestFalse(TEXT("back to following: no held facing"), C->GetGroupAnchor(2)->GetFacingYaw().IsSet());

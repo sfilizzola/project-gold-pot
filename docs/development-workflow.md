@@ -71,10 +71,10 @@ On a generated map (the default), also check: the seed shows top right and chang
 1. With a team spawned, confirm colored, full-body dummies appear in an enclosed arena.
 2. Move using WASD and look around with the mouse. Check that the legs alternate and the arms swing while moving, then return to rest when stopped.
 3. Press 1, 2, 3 or 4 to select a dummy, and the same number twice quickly to control it. (The four-dummy sandbox has no Commander; in a team match Tab returns to the Commander.)
-4. Press F, then walk the active dummy around the arena. The other three should follow. Press F again to stop them. Switch dummies with follow on: the new active one leads.
+4. Press 2, then F: group 2 follows the Commander. Press 2, then X: it stops and defends.
 4. Confirm the HUD slot changes and the previous dummy stays where you left it.
-5. Press Space to jump and hold Left Ctrl to crouch. Press Z, X, C: the other three dummies show IDLE, DEFEND (crouched) and ATTACK tags. Hold Shift and press 2 to drop dummy 2 from the selection; its card says "not commanded" and orders skip it.
-6. Aim the crosshair at the floor and press G. The group walks there; flags and lines show in the dummies' colours. Press Z mid-walk to cancel.
+5. Press Space to jump and hold Left Ctrl to crouch. Select groups with numbers, then try E (attack-move), C (defend there) and V (scout) with a drag to face; the selection clears after each. H toggles hold fire.
+6. Select a group, aim at the floor and right click. It walks there; flags and lines show in the dummies' colours. X mid-walk stops it.
 7. HUD: a card per group on the left, the controlled group larger bottom-left, the current order lit, blue and red dots on the minimap, bars over your groups and over enemy blocks within 60 m.
 8. Stop Play and report any build errors or unexpected behavior.
 

@@ -8,6 +8,7 @@
 #include "GroupCommandComponent.h"
 #include "MapPath.h"
 #include "Components/InputComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/InputSettings.h"
 #include "SkirmishFormation.h"
 #include "GameFramework/ProjectileMovementComponent.h"
@@ -51,7 +52,8 @@ namespace
     {
         C->ClickRecipient(INDEX_NONE, false);
         C->ToggleCommandGroup(Group);
-        C->OrderDefend();
+        C->StopSelected();
+        C->ToggleCommandGroup(Group);   // the order cleared it
     }
 }
 
@@ -563,8 +565,9 @@ bool FFollowTest::RunTest(const FString&)
 
         // F is the Commander, whoever is controlled.
         C->ClickRecipient(1, false);
-        C->OrderDefend();
-        C->ToggleFollow();
+        C->StopSelected();
+        C->ClickRecipient(1, false);
+        C->FollowCommander();
         TestTrue(TEXT("F follows the Commander"), Follows(C, 1, 0));
         TestEqual(TEXT("which is not a named group"), C->GetFollowLeader(1), static_cast<int32>(INDEX_NONE));
 
@@ -573,7 +576,7 @@ bool FFollowTest::RunTest(const FString&)
         TestEqual(TEXT("no Commander"), C->GetCommanderGroup(), static_cast<int32>(INDEX_NONE));
         TestTrue(TEXT("a lost leader means defend"), Is(C, 1, EGroupOrder::Defend));
         C->ClickRecipient(1, false);
-        C->ToggleFollow();
+        C->FollowCommander();
         TestTrue(TEXT("F has nobody to follow"), Is(C, 1, EGroupOrder::Defend));
         TestFalse(TEXT("and says so"), C->GetNotice().IsEmpty());
     }
@@ -888,6 +891,301 @@ bool FNeedsCommanderTest::RunTest(const FString&)
     TestTrue(TEXT("with one it starts"), C->BuilderStart());
     Sandbox.Tick(5);
     TestEqual(TEXT("as the Commander, wherever it was picked"), C->GetActiveGroup(), C->GetCommanderGroup());
+    return true;
+}
+
+namespace
+{
+    FSandboxAim Aimed(ESandboxAim Kind, const FVector& Point, int32 Group = INDEX_NONE, ASandboxEnemy* Enemy = nullptr)
+    {
+        FSandboxAim Aim;
+        Aim.Kind = Kind; Aim.Point = Point; Aim.Group = Group; Aim.Enemy = Enemy;
+        return Aim;
+    }
+
+    FSandboxAim OnGround(float X, float Y) { return Aimed(ESandboxAim::Ground, FVector(X, Y, 0.f)); }
+
+    void Select(ASandboxController* C, std::initializer_list<int32> Groups)
+    {
+        C->ClickRecipient(INDEX_NONE, false);
+        for (const int32 Group : Groups) { C->ToggleCommandGroup(Group); }
+    }
+
+    FString OrdersText(const ASandboxController* C)
+    {
+        FString Out;
+        for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
+        {
+            const FGroupOrder& Held = C->GetCommands()->GetOrder(Group);
+            Out += FString::Printf(TEXT("%s %s %d|"), GroupOrderName(Held.Kind), *Held.Goal.ToString(), Held.Leader);
+        }
+        return Out;
+    }
+
+    constexpr EOrderVerb Verbs[] = { EOrderVerb::Smart, EOrderVerb::AttackMove, EOrderVerb::Defend, EOrderVerb::Scout };
+    constexpr EGroupOrder VerbKinds[] = { EGroupOrder::Move, EGroupOrder::AttackMove, EGroupOrder::Defend, EGroupOrder::Scout };
+    const TCHAR* VerbNames[] = { TEXT("Move"), TEXT("Attack-move"), TEXT("defend"), TEXT("scout") };
+}
+
+ORDER_TEST(FGestureTest, "Command.Gesture")
+bool FGestureTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    const auto Nobody = [this, C](const TCHAR* After)
+    {
+        TestEqual(FString::Printf(TEXT("%s: selection cleared"), After), C->GetRecipients().Num(), 0);
+    };
+
+    // Each verb on ground, facing as dragged.
+    for (int32 i = 0; i < 4; ++i)
+    {
+        const FString What = VerbNames[i];
+        Select(C, { 1, 2 });
+        const FSandboxAim Ground = OnGround(400.f, -300.f);
+        bool bValid = false;
+        const FString Prompt = C->DescribeOrder(Ground, bValid, Verbs[i]);
+        TestTrue(What + TEXT(": the prompt names the verb, got ") + Prompt, bValid && Prompt.Contains(VerbNames[i]));
+        C->BeginOrder(Ground, Verbs[i]);
+        C->DragOrder(Ground.Point + FVector(0.f, 500.f, 0.f));
+        TestTrue(What + TEXT(": ordered"), C->EndOrder());
+        for (const int32 Group : { 1, 2 })
+        {
+            const FGroupOrder& Held = C->GetCommands()->GetOrder(Group);
+            TestTrue(What + TEXT(": the order"), Held.Kind == VerbKinds[i]);
+            TestEqual(What + TEXT(": the facing"), Held.Yaw.Get(-999.f), 90.f, 0.5f);
+        }
+        TestTrue(What + TEXT(": not group 3"), Is(C, 3, EGroupOrder::Defend));
+        Nobody(VerbNames[i]);
+    }
+
+    // At an enemy: Smart attacks it, the others go to the ground beside it.
+    ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(600.f, -600.f));
+    const FSandboxAim AtEnemy = Aimed(ESandboxAim::Enemy, Enemy->GetActorLocation(), INDEX_NONE, Enemy);
+    Select(C, { 1 });
+    C->BeginOrder(AtEnemy);
+    TestFalse(TEXT("an attack is not placed"), C->IsPlacing());
+    TestTrue(TEXT("attack"), C->EndOrder());
+    TestTrue(TEXT("the target"), Is(C, 1, EGroupOrder::AttackTarget) && C->GetCommands()->GetOrder(1).Target == Enemy);
+    Nobody(TEXT("attack"));
+    for (int32 i = 1; i < 4; ++i)
+    {
+        const FString What = FString(VerbNames[i]) + TEXT(" at an enemy");
+        Select(C, { 1 });
+        bool bValid = false;
+        TestTrue(What + TEXT(": prompt"), C->DescribeOrder(AtEnemy, bValid, Verbs[i]).Contains(VerbNames[i]) && bValid);
+        C->BeginOrder(AtEnemy, Verbs[i]);
+        TestTrue(What + TEXT(": placed"), C->IsPlacing());
+        // The crosshair on a body meets the ground beyond it: resting there is not a drag.
+        C->DragOrder(AtEnemy.Point + FVector(0.f, 300.f, 0.f));
+        TestTrue(What + TEXT(": ordered"), C->EndOrder());
+        const FGroupOrder& Held = C->GetCommands()->GetOrder(1);
+        const double Away = FVector::Dist2D(Held.Goal, Enemy->GetActorLocation());
+        TestTrue(What + TEXT(": the order"), Held.Kind == VerbKinds[i]);
+        TestTrue(FString::Printf(TEXT("%s: beside it (%.0f cm)"), *What, Away), Away > 80.0 && Away < 500.0);
+        TestTrue(What + TEXT(": on the ground"), FMath::Abs(Held.Goal.Z) < 20.0);
+        TestTrue(What + TEXT(": no facing was forced"), FMath::Abs(FMath::FindDeltaAngleDegrees(Held.Yaw.Get(-999.f), 90.f)) > 20.f);
+        Nobody(*What);
+    }
+    // Moving the pointer from there does face.
+    Select(C, { 1 });
+    C->BeginOrder(AtEnemy, EOrderVerb::Defend);
+    C->DragOrder(AtEnemy.Point + FVector(0.f, 300.f, 0.f));
+    C->DragOrder(AtEnemy.Point + FVector(0.f, 800.f, 0.f));
+    TestTrue(TEXT("dragged from an enemy"), C->EndOrder());
+    TestEqual(TEXT("faces the drag"), C->GetCommands()->GetOrder(1).Yaw.Get(-999.f), 90.f, 0.5f);
+    Enemy->Destroy();
+    Sandbox.Tick(5);
+
+    // At a friendly group: Smart follows it, and no ring of followers.
+    Select(C, { 2 });
+    C->BeginOrder(Aimed(ESandboxAim::Friendly, At(C, 1), 1));
+    TestTrue(TEXT("follow"), C->EndOrder());
+    TestTrue(TEXT("its leader"), Follows(C, 2, 1));
+    Nobody(TEXT("follow a group"));
+    Select(C, { 1 });
+    FString Before = OrdersText(C);
+    C->BeginOrder(Aimed(ESandboxAim::Friendly, At(C, 2), 2));
+    TestFalse(TEXT("a follow cycle is refused"), C->EndOrder());
+    TestEqual(TEXT("and changes nothing"), OrdersText(C), Before);
+    // The other verbs go to where the friend stands.
+    Select(C, { 1 });
+    const FVector Friend = At(C, 3);
+    C->BeginOrder(Aimed(ESandboxAim::Friendly, Friend, 3), EOrderVerb::Defend);
+    TestTrue(TEXT("defend by a friend"), C->EndOrder() && Is(C, 1, EGroupOrder::Defend));
+    TestTrue(TEXT("near it"), FVector::Dist2D(C->GetCommands()->GetOrder(1).Goal, Friend) < 500.0);
+
+    // Nothing selected.
+    Before = OrdersText(C);
+    const auto Refused = [&](const TCHAR* What, TFunctionRef<void()> Act)
+    {
+        Sandbox.Tick(200);   // the last notice is gone
+        Before = OrdersText(C);
+        Act();
+        TestEqual(FString(What) + TEXT(": nothing changes"), OrdersText(C), Before);
+        TestFalse(FString(What) + TEXT(": a notice says why"), C->GetNotice().IsEmpty());
+    };
+    Select(C, {});
+    for (const EOrderVerb Verb : Verbs)
+    {
+        Refused(TEXT("order with nobody"), [&]() { C->BeginOrder(OnGround(0.f, 0.f), Verb); TestFalse(TEXT("nobody"), C->EndOrder()); });
+    }
+    Refused(TEXT("X with nobody"), [C]() { C->StopSelected(); });
+    Refused(TEXT("F with nobody"), [C]() { C->FollowCommander(); });
+    TestTrue(TEXT("says to select a group"), C->SelectHint().StartsWith(TEXT("Select a group first")));
+
+    // X and F.
+    Select(C, { 1, 2 });
+    C->GetCommands()->Issue(3, Order(EGroupOrder::Move, FVector(800.f, 600.f, 0.f)));
+    C->StopSelected();
+    TestTrue(TEXT("X defends"), Is(C, 1, EGroupOrder::Defend) && Is(C, 2, EGroupOrder::Defend) && Is(C, 3, EGroupOrder::Move));
+    TestTrue(TEXT("where each stands"), FVector::Dist2D(C->GetCommands()->GetOrder(2).Goal, At(C, 2)) < 1.0);
+    Nobody(TEXT("X"));
+    Select(C, { 1, 2 });
+    C->FollowCommander();
+    TestTrue(TEXT("F follows the Commander"), Follows(C, 1, 0) && Follows(C, 2, 0));
+    Nobody(TEXT("F"));
+    Select(C, { 1, 2 });
+    C->FollowCommander();
+    TestTrue(TEXT("F again keeps following"), Follows(C, 1, 0) && Follows(C, 2, 0));
+    Nobody(TEXT("F again"));
+
+    // H: the recipients, all one way.
+    const UGroupCommandComponent* Commands = C->GetCommands();
+    C->GetCommands()->SetHoldFire(1, true);
+    Select(C, { 1, 2 });
+    C->ToggleHoldFire();
+    TestTrue(TEXT("one holding: both hold"), Commands->IsHoldingFire(1) && Commands->IsHoldingFire(2) && !Commands->IsHoldingFire(0));
+    Nobody(TEXT("H"));
+    Select(C, { 1, 2 });
+    C->ToggleHoldFire();
+    TestTrue(TEXT("again: both fire"), !Commands->IsHoldingFire(1) && !Commands->IsHoldingFire(2));
+    Select(C, {});
+    C->ToggleHoldFire();
+    TestTrue(TEXT("nobody selected: the controlled group"), Commands->IsHoldingFire(0) && !Commands->IsHoldingFire(1));
+    C->ToggleHoldFire();
+    TestFalse(TEXT("and back"), Commands->IsHoldingFire(0));
+
+    // A target gone while the button is held.
+    Sandbox.Tick(200);
+    ASandboxEnemy* Doomed = SpawnEnemy(Sandbox, FVector2D(600.f, -600.f));
+    Select(C, { 1 });
+    C->BeginOrder(Aimed(ESandboxAim::Enemy, Doomed->GetActorLocation(), INDEX_NONE, Doomed));
+    Doomed->Destroy();
+    Refused(TEXT("target lost"), [&]() { TestFalse(TEXT("no order"), C->EndOrder()); });
+
+    // Gestures that are dropped, and a second key while one is held.
+    Select(C, { 1, 2 });
+    Before = OrdersText(C);
+    const auto Dropped = [&](const TCHAR* How, TFunctionRef<void()> Cancel)
+    {
+        C->BeginOrder(OnGround(500.f, 500.f), EOrderVerb::AttackMove);
+        Cancel();
+        TestFalse(FString(How) + TEXT(": release does nothing"), C->EndOrder());
+        TestEqual(FString(How) + TEXT(": orders unchanged"), OrdersText(C), Before);
+    };
+    Dropped(TEXT("lost focus"), [C]() { C->FlushPressedKeys(); });
+    Dropped(TEXT("Esc"), [C]() { C->CancelPressed(); });
+    Dropped(TEXT("to tactical"), [C]() { C->TacticalPressed(); });
+    Dropped(TEXT("from tactical"), [C]() { C->TacticalReleased(); });
+    C->BeginOrder(OnGround(400.f, -300.f), EOrderVerb::Defend);
+    C->BeginOrder(OnGround(-1000.f, 1000.f), EOrderVerb::Scout);
+    TestTrue(TEXT("the first key's order"), C->EndOrder() && Is(C, 1, EGroupOrder::Defend));
+    TestTrue(TEXT("at the first key's place"), C->GetCommands()->GetOrder(1).Goal.X > 0.0);
+
+    // A recipient lost while the button is held.
+    Select(C, { 1, 2 });
+    C->BeginOrder(OnGround(400.f, -300.f), EOrderVerb::AttackMove);
+    for (ASandboxDummy* Member : C->GetGroupMembers(1)) { Member->Destroy(); }
+    Sandbox.Tick(5);
+    TestTrue(TEXT("the other is ordered"), C->EndOrder() && Is(C, 2, EGroupOrder::AttackMove));
+    return true;
+}
+
+// F must never stop the Commander. No key can select it, so the flag is moved onto a group already selected.
+ORDER_TEST(FFollowSparesCommanderTest, "Command.FollowSparesCommander")
+bool FFollowSparesCommanderTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    const FVector Goal(800.f, 600.f, 0.f);
+    Select(C, { 2 });
+    C->GetCommands()->Issue(2, Order(EGroupOrder::Move, Goal));
+    C->GetGroupAnchor(0)->SetCommander(false);
+    C->GetGroupAnchor(2)->SetCommander(true);
+    TestTrue(TEXT("only the Commander is selected"), C->GetRecipients() == TArray<int32>({ 2 }) && C->GetCommanderGroup() == 2);
+    C->FollowCommander();
+    TestTrue(TEXT("it keeps its move"), Is(C, 2, EGroupOrder::Move) && C->GetGroupAnchor(2)->HasMoveOrder());
+    TestFalse(TEXT("and says why"), C->GetNotice().IsEmpty());
+
+    Select(C, { 1 });
+    C->ToggleCommandGroup(2);   // no effect: the Commander
+    C->FollowCommander();
+    TestTrue(TEXT("the others follow it"), Follows(C, 1, 2));
+    TestTrue(TEXT("it still moves"), Is(C, 2, EGroupOrder::Move));
+    return true;
+}
+
+// The keys themselves: each order is bound, a release only ends its own key's gesture, and the old keys do nothing.
+ORDER_TEST(FOrderKeysTest, "Command.OrderKeys")
+bool FOrderKeysTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    if (!TestNotNull(TEXT("input"), C->InputComponent.Get())) { return false; }
+    const auto Fire = [C](const FKey& Key, EInputEvent Event)
+    {
+        int32 Bound = 0;
+        for (FInputKeyBinding& Binding : C->InputComponent->KeyBindings)
+        {
+            if (Binding.Chord.Key == Key && Binding.KeyEvent == Event) { Binding.KeyDelegate.Execute(Key); ++Bound; }
+        }
+        return Bound;
+    };
+    for (const FKey& Key : { EKeys::RightMouseButton, EKeys::E, EKeys::C, EKeys::V, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Up })
+    {
+        TestEqual(Key.ToString() + TEXT(" press"), Fire(Key, IE_Pressed), 1);
+        TestEqual(Key.ToString() + TEXT(" release"), Fire(Key, IE_Released), 1);
+    }
+    for (const FKey& Key : { EKeys::X, EKeys::F, EKeys::H, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_FaceButton_Top })
+    {
+        TestEqual(Key.ToString() + TEXT(" is bound"), Fire(Key, IE_Pressed), 1);
+    }
+    for (const FKey& Key : { EKeys::Z, EKeys::G, EKeys::Gamepad_DPad_Down }) { TestEqual(Key.ToString() + TEXT(" is free"), Fire(Key, IE_Pressed), 0); }
+    for (const FInputActionKeyMapping& Mapping : GetDefault<UInputSettings>()->GetActionMappings())
+    {
+        const FString Name = Mapping.ActionName.ToString();
+        TestFalse(Name + TEXT(" is gone"), Name.StartsWith(TEXT("Stance")) || Name == TEXT("MoveOrder") || Name == TEXT("ToggleFollow"));
+    }
+
+    // Look at the floor ahead, so that a key has something to aim at.
+    C->SetControlRotation(FRotator(-40.f, 0.f, 0.f));
+    Sandbox.Tick(30);
+    C->SetControlRotation(FRotator(-40.f, 0.f, 0.f));
+    if (C->PlayerCameraManager) { C->PlayerCameraManager->UpdateCamera(0.1f); }
+    C->ClickRecipient(1, false);
+    Fire(EKeys::E, IE_Pressed);
+    if (!TestNotNull(TEXT("E holds a gesture"), C->GetPressAim())) { return false; }
+    Fire(EKeys::C, IE_Pressed);
+    Fire(EKeys::C, IE_Released);
+    TestNotNull(TEXT("another key's release leaves it"), C->GetPressAim());
+    TestTrue(TEXT("nothing issued yet"), Is(C, 1, EGroupOrder::Defend));
+    Fire(EKeys::E, IE_Released);
+    TestTrue(TEXT("E attack-moves"), Is(C, 1, EGroupOrder::AttackMove));
+
+    const FString Keys = ASandboxController::ControlHints(false, false);
+    for (const TCHAR* Part : { TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire") })
+    {
+        TestTrue(FString::Printf(TEXT("keyboard hints name %s"), Part), Keys.Contains(Part));
+    }
+    const FString Pad = ASandboxController::ControlHints(true, false);
+    for (const TCHAR* Part : { TEXT("RT / X"), TEXT("D-pad up attack-move"), TEXT("D-pad left stop"), TEXT("Y follow") })
+    {
+        TestTrue(FString::Printf(TEXT("pad hints name %s"), Part), Pad.Contains(Part));
+    }
     return true;
 }
 

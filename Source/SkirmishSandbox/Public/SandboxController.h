@@ -14,6 +14,9 @@ class ASandboxEnemy;
 // What an aim ray found, and so what a context order there would do.
 enum class ESandboxAim : uint8 { None, Ground, Friendly, Enemy };
 
+// The verb of an order placed with press, drag and release. Smart picks by what was aimed at.
+enum class EOrderVerb : uint8 { Smart, AttackMove, Defend, Scout };
+
 struct FSandboxAim
 {
     ESandboxAim Kind = ESandboxAim::None;
@@ -66,11 +69,13 @@ public:
     int32 GroupIndexOf(const ASandboxDummy* Dummy) const { return Commands->GroupIndexOf(Dummy); }
     ASandboxDummy* GetGroupAnchor(int32 Group) const { return Commands->GetAnchor(Group); }
     TArray<ASandboxDummy*> GetGroupMembers(int32 Group) const { return Commands->GetMembers(Group); }
-    // F: the command group follows the Commander, or defends if all of it already does.
-    void ToggleFollow();
     bool IsFollowing() const;
     // X: the recipients defend where each stands.
-    void OrderDefend();
+    void StopSelected();
+    // F: the recipients follow the Commander, who is never stopped or redirected by it.
+    void FollowCommander();
+    // H: the recipients, else the controlled group. If any of them fires at will, all hold; else all fire.
+    void ToggleHoldFire();
     // The command group is the set of groups that orders reach. It never holds the controlled group or the Commander.
     // It starts empty (orders reach nobody until groups are selected) and is cleared whenever the player switches group.
     bool IsCommandTarget(int32 Group) const;
@@ -92,10 +97,10 @@ public:
     FSandboxAim ResolveAim(const FVector& Start, const FVector& Direction) const;
     // The ray orders are aimed with: through the cursor in tactical view, else through the crosshair.
     bool GetAimRay(FVector& Start, FVector& Direction) const;
-    // Right click: move, priority attack or follow, by what was aimed at. False if nobody was given an order.
+    // A smart order: move, priority attack or follow, by what was aimed at. False if nobody was given an order.
     bool OrderContext(const FSandboxAim& Aim);
     // What OrderContext would do, for the HUD. bValid is false when nobody would get an order.
-    FString DescribeOrder(const FSandboxAim& Aim, bool& bValid) const;
+    FString DescribeOrder(const FSandboxAim& Aim, bool& bValid, EOrderVerb Verb = EOrderVerb::Smart) const;
     // The group this one was told to follow by name, or INDEX_NONE (the Commander, whom groups follow unnamed).
     int32 GetFollowLeader(int32 Group) const;
     // A short message about an order that could not be given; empty after a moment.
@@ -104,22 +109,27 @@ public:
     bool GetSelectionBox(FBox2D& OutBox) const;
     void SelectPressed();
     void SelectReleased();
-    void ContextPressed();
+    // An order key, mouse button or pad button going down and up: press, drag and release on what the key's ray finds.
+    // Only the release of the key that began the gesture ends it.
+    void PressOrder(FKey Key, EOrderVerb Verb);
+    void ReleaseOrder(FKey Key);
     // Sends the command group (minus the controlled dummy) to a point, spread in a small ring so they do not stack.
     // Returns how many dummies got the order.
     // Yaw is the facing dragged out; without one each group faces the way it walks. Nobody moves unless all fit.
     // Kind is any order that goes to a place: Move, AttackMove, Scout or Defend.
     int32 OrderMoveTo(const FVector& Goal, TOptional<float> Yaw = TOptional<float>(), EGroupOrder Kind = EGroupOrder::Move);
-    // A right button press on what was aimed at; on ground it anchors a destination that a drag then faces.
-    void BeginOrder(const FSandboxAim& Aim);
+    // An order pressed on what was aimed at; on ground it anchors a destination that a drag then faces. Only a smart
+    // order is about an enemy or a group aimed at: the other verbs take the ground where it stands. Ignored while
+    // another order is held.
+    void BeginOrder(const FSandboxAim& Aim, EOrderVerb Verb = EOrderVerb::Smart);
     // Where the pointer is on the destination's plane while the button is held.
     void DragOrder(const FVector& Pointer);
-    // Release: gives the order. False if there was none to give or it was refused.
+    // Release: gives the order and clears the selection. False if there was none to give or it was refused.
     bool EndOrder();
     bool IsPlacing() const { return bOrdering && PressAim.Kind == ESandboxAim::Ground; }
     // What the held order button went down on, else nullptr.
     const FSandboxAim* GetPressAim() const { return bOrdering ? &PressAim : nullptr; }
-    void ContextReleased();
+    EOrderVerb GetPressVerb() const { return PressVerb; }
     // The keys only a controller has: wheel, context order, recentre, select all, and B dropping a gesture.
     // True if the key is used up. While the wheel is open every other controller button is used up too.
     bool HandleGamepadKey(const FKey& Key, bool bPressed);
@@ -154,8 +164,6 @@ public:
     const FPlacement* GetPreview() const { return bHasPreview ? &Preview : nullptr; }
     // Keeps the drag and the preview up with the pointer; PlayerTick does this each frame.
     void UpdateOrderPreview();
-    // Traces from the camera through the crosshair to the floor and orders the recipients there. False if the aim hits no floor.
-    bool OrderMoveToAim(EGroupOrder Kind = EGroupOrder::Move);
     // Team builder: before a match the player picks a team within the points budget, then starts the match.
     // The squad is empty and nobody is possessed while the builder is open.
     bool HasMenuScreen() const { return MenuScreen != nullptr; }
@@ -239,6 +247,9 @@ private:
     uint32 CommandMask = 0;
     bool bOrdering = false;
     FSandboxAim PressAim;
+    EOrderVerb PressVerb = EOrderVerb::Smart;
+    FKey HeldOrderKey;
+    TOptional<FVector> DragFrom;   // where the pointer was on the destination's plane when the button went down
     TOptional<float> DragYaw;
     FPlacement Preview;
     bool bHasPreview = false;
@@ -335,8 +346,6 @@ private:
     void SettleMouse();
     bool IsMouseSettling() const { return MouseSettleSeconds > 0.f || MouseSettleFrames > 0; }
     void NumberKey(int32 Number);
-    void MoveOrderPressed() { OrderMoveToAim(); }
-    void AttackMovePressed() { OrderMoveToAim(EGroupOrder::AttackMove); }
 
     bool bUsingGamepad = false;
     TOptional<FVector2D> RestingCursor;
