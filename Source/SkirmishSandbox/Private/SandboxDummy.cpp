@@ -31,6 +31,7 @@ namespace
     constexpr float StuckCheckSeconds = 0.5f;
     constexpr double StuckCm = 30.0;
     constexpr double VantageReachedCm = 5.0;
+    constexpr double PostReachedCm = 20.0;
     constexpr float VantageMarginCm = 30.f;
     constexpr float GaveUpRetrySeconds = 10.f;
     constexpr double GaveUpMovedCm = 50.0;
@@ -139,6 +140,12 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
     if (!FollowTarget && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
+    const bool bFromSpot = !bHasPriority && FireRule == EFireRule::FromSpot;
+    // Walking with the player or under a move order, so it has no spot of its own.
+    const bool bMarching = bHasMoveOrder || IsPlayerControlled()
+        || (FollowTarget && (FollowTarget->IsPlayerControlled() || FollowTarget->HasMoveOrder()));
+    if (bMarching) { DropPost(); }
+    const bool bMayMove = bHasPriority ? !IsFormationMember() : bFromSpot ? !bMarching : FollowTarget == nullptr;
     if (bHasMoveOrder)
     {
         const FVector ToGoal = FVector(MoveGoal.X - GetActorLocation().X, MoveGoal.Y - GetActorLocation().Y, 0.f);
@@ -168,14 +175,15 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         }
     }
     // A priority attack also takes an anchor away from the group it follows; members keep their formation spot.
-    else if ((bHasPriority || Stance == EDummyStance::Attack) && !IsPlayerControlled()
-        && TickAttack(DeltaSeconds, bHasPriority ? !IsFormationMember() : FollowTarget == nullptr))
+    else if ((bHasPriority || FireRule != EFireRule::None) && !IsPlayerControlled()
+        && TickAttack(DeltaSeconds, bMayMove))
     {
         // An anchor pulled off a follow drops its catch-up pace.
-        if (!IsFormationMember() && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
+        if ((bFromSpot || !IsFormationMember()) && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
         // Steering toward (or standing at) an enemy: the attack logic has the body.
     }
-    else if (FollowTarget)
+    // A defending group whose anchor is busy with an enemy stays put rather than trail it.
+    else if (FollowTarget && !(bFromSpot && FollowTarget->Post.IsSet()))
     {
         // Hold a spot beside and behind the leader. The desired velocity is the leader's own velocity (feed-forward, so
         // matching its pace takes no lag) plus a correction toward the spot; a catch-up boost covers a big gap.
@@ -257,7 +265,7 @@ float ASandboxDummy::AttackReachCm() const
     return FMath::Max(Stats.bRangedEnabled ? Stats.RangedRangeCm : 0.f, Stats.bMeleeEnabled ? Stats.MeleeReachCm : 0.f);
 }
 
-ASandboxEnemy* ASandboxDummy::FindTarget(bool& bOutSeen) const
+ASandboxEnemy* ASandboxDummy::FindTarget(bool& bOutSeen, const FVector& From, float WithinCm) const
 {
     bOutSeen = false;
     UWorld* World = GetWorld();
@@ -265,7 +273,10 @@ ASandboxEnemy* ASandboxDummy::FindTarget(bool& bOutSeen) const
     TArray<TPair<float, ASandboxEnemy*>, TInlineAllocator<16>> Enemies;
     for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
     {
-        if (IsValid(*It) && !It->IsDead()) { Enemies.Emplace(It->DistanceToSurface2D(GetActorLocation()), *It); }
+        if (IsValid(*It) && !It->IsDead() && (WithinCm <= 0.f || It->DistanceToSurface2D(From) <= WithinCm))
+        {
+            Enemies.Emplace(It->DistanceToSurface2D(GetActorLocation()), *It);
+        }
     }
     if (Enemies.Num() == 0) { return nullptr; }
     Enemies.StableSort([](const TPair<float, ASandboxEnemy*>& A, const TPair<float, ASandboxEnemy*>& B) { return A.Key < B.Key; });
@@ -402,13 +413,17 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
     if (!Stats.bRangedEnabled && !Stats.bMeleeEnabled) { return false; }
     ASandboxEnemy* Priority = GetPriorityTarget();
+    const bool bFromSpot = !Priority && FireRule == EFireRule::FromSpot;
+    // Which enemies the rule takes on, and from where that is measured.
+    const FVector From = Post.Get(GetActorLocation());
+    const float Within = bFromSpot ? (Stats.bRangedEnabled ? 0.f : DefendReachCm) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
     bool bSeen = false;
-    ASandboxEnemy* Target = Priority ? Priority : FindTarget(bSeen);
-    if (!Target) { return false; }
+    ASandboxEnemy* Target = Priority ? Priority : FindTarget(bSeen, From, Within);
+    if (!Target) { return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds); }
     if (Priority) { bSeen = CanSee(Priority); }
     // Blind, stay with the target picked before: which one is closest changes as the unit moves.
     ASandboxEnemy* Kept = AttackTarget.Get();
-    if (!Priority && !bSeen && Kept && !Kept->IsDead()
+    if (!Priority && !bSeen && Kept && !Kept->IsDead() && (Within <= 0.f || Kept->DistanceToSurface2D(From) <= Within)
         && Kept->DistanceToSurface2D(GetActorLocation()) < Target->DistanceToSurface2D(GetActorLocation()) + SwitchTargetCm)
     {
         Target = Kept;
@@ -433,6 +448,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         if (bApproaching) { GetCharacterMovement()->StopMovementImmediately(); }
         ResetApproach();
         bAiming = true;
+        if (bFromSpot && bMayMove) { TakePost(); }
         ClearFacing();
         // In reach: stop, face the block and attack on the timer.
         FRotator Facing = GetActorRotation();
@@ -452,13 +468,20 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         }
         return bMayMove;
     }
-    if (!bMayMove)
+    // Ranged units do not leave their spot under FromSpot.
+    if (!bMayMove || (bFromSpot && Stats.bRangedEnabled))
     {
         ResetApproach();
-        return false;
+        return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds);
     }
 
     // Out of reach or out of sight: walk toward the block.
+    if (bFromSpot)
+    {
+        TakePost();
+        bLeftPost = true;
+        UnCrouch();
+    }
     ClearFacing();
     const FVector At = GetActorLocation();
     if (bGaveUp)
@@ -503,6 +526,40 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     const float Pace = bHasVantage ? FMath::Clamp(static_cast<float>(FVector::Dist2D(At, Vantage)) / 100.f, 0.5f, 1.f) : 1.f;
     AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), Pace);
     return true;
+}
+
+void ASandboxDummy::TakePost()
+{
+    if (Post.IsSet()) { return; }
+    Post = GetActorLocation();
+    PostYaw = FacingYaw.Get(GetActorRotation().Yaw);
+}
+
+bool ASandboxDummy::ReturnToPost(float DeltaSeconds)
+{
+    if (!Post.IsSet()) { return false; }
+    const FVector At = GetActorLocation();
+    FVector Goal = Post.GetValue();
+    if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))
+    {
+        const FVector2D Open = Map->GetPathfinder().NearestOpen(FVector2D(Goal.X, Goal.Y), PathClearance());
+        Goal.X = Open.X;
+        Goal.Y = Open.Y;
+    }
+    const float Distance = FVector::Dist2D(At, Goal);
+    if (Distance > PostReachedCm)
+    {
+        ClearFacing();
+        const FVector Steer = SteerPoint(Goal, DeltaSeconds);
+        AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), FMath::Clamp(Distance / 150.f, 0.25f, 1.f));
+        return true;
+    }
+    FacingYaw = PostYaw;
+    // An anchor keeps its group waiting until it has turned back, so that the formation does not swing round after it.
+    if (!IsFormationMember() && FMath::Abs(FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, PostYaw)) > 1.f) { return true; }
+    DropPost();
+    RefreshPosture();
+    return false;
 }
 
 float ASandboxDummy::PathClearance() const
@@ -781,15 +838,24 @@ void ASandboxDummy::SetStance(EDummyStance NewStance)
     ClearFacing();
     bHasPriority = false;
     PriorityTarget = nullptr;
+    SetFireRule(NewStance == EDummyStance::Defend ? EFireRule::FromSpot
+        : NewStance == EDummyStance::Attack ? EFireRule::Seek : EFireRule::None);
+    RefreshPosture();
+}
+
+void ASandboxDummy::SetFireRule(EFireRule Rule, float InEngageCm)
+{
+    FireRule = Rule;
+    EngageCm = InEngageCm;
     AttackTarget = nullptr;
     ResetApproach();
-    RefreshPosture();
+    DropPost();
 }
 
 void ASandboxDummy::RefreshPosture()
 {
     if (IsPlayerControlled()) { return; }
-    if (bHasPriority) { UnCrouch(); return; }
+    if (bHasPriority || bLeftPost) { UnCrouch(); return; }
     // Members of the group the player is walking stay on their feet so the group keeps pace; they crouch again on release.
     if (FollowTarget && FollowTarget->IsPlayerControlled()) { UnCrouch(); return; }
     if (Stance == EDummyStance::Defend) { Crouch(); } else { UnCrouch(); }
@@ -804,6 +870,7 @@ void ASandboxDummy::SetMoveOrder(const FVector& Goal, TOptional<float> ArrivalYa
     PriorityTarget = nullptr;
     AttackTarget = nullptr;
     ResetApproach();
+    DropPost();
     MoveGoal = Goal;
     ProgressFrom = FVector2D(GetActorLocation().X, GetActorLocation().Y);
     ProgressSeconds = 0.f;
@@ -822,7 +889,7 @@ void ASandboxDummy::SetPriorityTarget(ASandboxEnemy* Target)
     if (!Target && !bHasPriority) { return; }
     if (Target) { ClearMoveOrder(); }
     PriorityTarget = Target;
-    if (Target) { ClearFacing(); }
+    if (Target) { ClearFacing(); DropPost(); }
     bHasPriority = Target != nullptr;
     AttackTarget = nullptr;
     ResetApproach();

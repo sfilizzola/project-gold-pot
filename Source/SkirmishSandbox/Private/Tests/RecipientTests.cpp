@@ -2,56 +2,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "SandboxTestWorld.h"
-#include "SandboxEnemy.h"
-#include "SkirmishTeam.h"
-#include "Engine/StaticMesh.h"
-#include "Engine/StaticMeshActor.h"
-#include "Components/StaticMeshComponent.h"
+#include "SandboxOrderTestHelpers.h"
 #include "UI/SandboxHudState.h"
-
-#define ORDER_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 namespace
 {
-    // The team on the flat arena with no enemies, each group on its own spot along Y.
-    bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
-    {
-        if (!Sandbox.IsReady()) { return false; }
-        for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { It->Destroy(); }
-        FSkirmishTeam Team;
-        FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
-        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
-        ASandboxController* C = Sandbox.Controller;
-        for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
-        {
-            const FVector Delta = FVector(-600.f, -1200.f + 600.f * Group, 0.f) - FVector(1, 1, 0) * C->GetGroupAnchor(Group)->GetActorLocation();
-            for (ASandboxDummy* Member : C->GetGroupMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
-        }
-        Sandbox.Tick(30);
-        return C->GetGroupCount() == Team.Num();
-    }
-
-    ASandboxEnemy* SpawnEnemy(FSandboxTestWorld& Sandbox, const FVector2D& At, int32 HitPoints = 100000)
-    {
-        ASandboxEnemy* Enemy = Sandbox.World->SpawnActor<ASandboxEnemy>(FVector(At.X, At.Y, 60.f), FRotator::ZeroRotator);
-        if (Enemy) { Enemy->SetHitPoints(HitPoints); }
-        return Enemy;
-    }
-
-    AActor* SpawnWall(UWorld* World, const FVector& At, const FVector& Scale)
-    {
-        AStaticMeshActor* Wall = World->SpawnActor<AStaticMeshActor>(At, FRotator::ZeroRotator);
-        Wall->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
-        Wall->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
-        Wall->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
-        Wall->SetActorScale3D(Scale);
-        return Wall;
-    }
-
-    FVector At(const ASandboxController* C, int32 Group) { return C->GetGroupAnchor(Group)->GetActorLocation(); }
-
     FSandboxAim AimAt(const ASandboxController* C, const FVector& Target)
     {
         const FVector Eye = Target + FVector(-300.f, 0.f, 900.f);
@@ -187,9 +142,9 @@ bool FPriorityAttackTest::RunTest(const FString&)
     Sandbox.Tick(30);
     TestTrue(TEXT("order over"), C->GetGroupAnchor(1)->GetPriorityTarget() == nullptr);
     TestTrue(TEXT("defends again"), C->GetGroupAnchor(1)->bIsCrouched);
-    const int32 Before = Near->GetHitPoints();
+    const FVector Held = At(C, 1);
     Sandbox.Tick(90);
-    TestEqual(TEXT("defend does not attack"), Near->GetHitPoints(), Before);
+    TestTrue(TEXT("defend does not chase"), FVector::Dist2D(At(C, 1), Held) < 20.0);
 
     // A new order replaces it: a move, then a stance.
     C->OrderContext(Aim(ESandboxAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));

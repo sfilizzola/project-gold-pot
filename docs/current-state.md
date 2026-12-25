@@ -8,6 +8,12 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Defend fights back (2026-12-25)
+
+First step of replacing the stances with per-group orders, on branch `command-controls`. A unit now has a fire rule (`ASandboxDummy::SetFireRule`: None, FromSpot, Seek) that the stance sets: Defend is FromSpot, Attack is Seek, Idle and Follow are None. See [game design](game-design.md) for what Defend does. `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 147 passed.
+
+Not observed: a person playing it.
+
 ## Stick figure movement, stage 2 (2026-12-25)
 
 The figures now play through `ABP_Stickman` (parent `USandboxAnimInstance`): a 0.15 s blend between idle, walk, jog and guard, with shoot and melee layered from `Spine_01` up so the legs keep moving. A melee hit lands at the strike frame of the swing (`UAnimNotify_SandboxStrike`, 0.33 s in) and is lost if the attacker or target is dead or the target is out of reach by then; the attack interval starts with the swing.

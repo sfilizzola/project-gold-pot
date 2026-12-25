@@ -21,6 +21,14 @@ enum class EDummyStance : uint8
     Follow   // trail the dummy the player controls
 };
 
+// What a unit attacks without being given a target.
+enum class EFireRule : uint8
+{
+    None,      // nothing
+    FromSpot,  // what it can reach from where it stands: ranged units do not move, melee units step out and come back
+    Seek       // walks to the enemy
+};
+
 UCLASS()
 class SKIRMISHSANDBOX_API ASandboxDummy : public ACharacter
 {
@@ -65,6 +73,9 @@ public:
     void SetStance(EDummyStance NewStance);
     EDummyStance GetStance() const { return Stance; }
     static const TCHAR* StanceName(EDummyStance InStance);
+    // EngageCm: Seek only, how near an enemy must be to be taken on (0 = any distance).
+    void SetFireRule(EFireRule Rule, float EngageCm = 0.f);
+    EFireRule GetFireRule() const { return FireRule; }
     // Crouches a Defend dummy and stands the rest up. Does nothing while the player controls this dummy.
     void RefreshPosture();
     // A move order beats the stance until the dummy arrives (or the order is cleared). Goal is a world location; Z is ignored.
@@ -94,10 +105,11 @@ public:
     ASandboxEnemy* FindClosestEnemy() const;
     // True if a shot from this dummy's upper body would reach the block: nothing but dummies, enemies and shots between.
     bool CanSee(const ASandboxEnemy* Enemy) const;
-    // One step of the Attack stance: pick the closest enemy it can see within reach (else the closest), then shoot it
-    // (ranged), hit it (melee, when adjacent) or walk until it can. Nothing is attacked without sight. bMayMove is false
-    // for group members, which keep their formation spot and hold fire while blocked.
-    // Returns true when the dummy is steering itself toward a target.
+    // One step of the fire rule or priority attack: pick the closest enemy it can see within reach (else the closest),
+    // then shoot it (ranged), hit it (melee, when adjacent) or walk until it can. Nothing is attacked without sight.
+    // bMayMove is false for a unit that must keep the pace of others, which holds fire while blocked: a group member
+    // under Seek or a priority attack, and under FromSpot one that is marching with its group.
+    // Returns true when the attack has the body: walking, or holding a spot.
     bool TickAttack(float DeltaSeconds, bool bMayMove);
     // Fires one projectile at the enemy and restarts the attack timer.
     void FireAt(ASandboxEnemy* Target);
@@ -107,6 +119,8 @@ public:
     float GetAttackCooldown() const { return AttackCooldown; }
     // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
     FString GetAnimName() const;
+    // How far from its spot a melee unit goes for an enemy under FromSpot (cm, to the enemy's surface).
+    static constexpr float DefendReachCm = 300.f;
     // What the legs do: moving (jog or walk), else guarding (Defend stance, not player controlled), else idle.
     ESandboxGait GetGait() const;
     // Lands the melee swing under way, once: no damage if this unit or the target is dead or the target is out of reach.
@@ -173,6 +187,8 @@ private:
     bool bWalking = false;
     float AttackCooldown = 0.f;
     EDummyStance Stance = EDummyStance::Idle;
+    EFireRule FireRule = EFireRule::None;
+    float EngageCm = 0.f;
     bool bHasMoveOrder = false;
     TOptional<float> OrderYaw;    // wanted on arrival
     TOptional<float> FacingYaw;   // arrived
@@ -181,6 +197,14 @@ private:
     TWeakObjectPtr<ASandboxEnemy> PriorityTarget;
     bool bHasPriority = false;
     bool IsFormationMember() const;
+    // FromSpot: where the unit stood and faced when it took an enemy on, kept until it is back there.
+    TOptional<FVector> Post;
+    float PostYaw = 0.f;
+    bool bLeftPost = false;   // walked away, so it is on its feet
+    void TakePost();
+    void DropPost() { Post.Reset(); bLeftPost = false; }
+    // Walks back to the post and turns as before. Returns false once there, or with no post.
+    bool ReturnToPost(float DeltaSeconds);
     FVector MoveGoal = FVector::ZeroVector;
 
     UPROPERTY()
@@ -199,7 +223,8 @@ private:
     // MarginCm widens the sweep, to ask for room past a corner.
     bool IsSightClear(const FVector& Eye, const ASandboxEnemy& Enemy, const FCollisionQueryParams& Params, float MarginCm = 0.f) const;
     // The closest visible enemy within reach (bOutSeen true), else the closest one. Only those in reach are traced.
-    ASandboxEnemy* FindTarget(bool& bOutSeen) const;
+    // WithinCm > 0 leaves out enemies whose surface is farther than that from From.
+    ASandboxEnemy* FindTarget(bool& bOutSeen, const FVector& From, float WithinCm) const;
     float AttackReachCm() const;
     // The nearest spot this unit can get to from which it would see Target within reach.
     bool FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) const;

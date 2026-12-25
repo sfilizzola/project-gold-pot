@@ -35,7 +35,7 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | Esc (menus, builder) | One screen back; on the main menu it does nothing |
 | G | Send the recipients to the point under the crosshair |
 
-Recipients stay selected after an order and across views; only switching control clears them. A priority attack overrides the stance until the target is destroyed or cannot be reached. A group told to follow a named group stays with it, even while you control that group, and goes Idle if it is wiped out. Recipients show a ring underfoot and `> <` round their stance; the controlled group shows a diamond.
+A group on Defend fights back from where it stands: ranged units shoot what they can see in range without moving, and melee units step out to an enemy within 3 m of their spot, then walk back. Recipients stay selected after an order and across views; only switching control clears them. A priority attack overrides the stance until the target is destroyed or cannot be reached. A group told to follow a named group stays with it, even while you control that group, and goes Idle if it is wiped out. Recipients show a ring underfoot and `> <` round their stance; the controlled group shows a diamond.
 
 You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
