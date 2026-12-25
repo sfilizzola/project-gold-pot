@@ -189,6 +189,7 @@ bool FMoveOnMapTest::RunTest(const FString&)
     FSkirmishTeam Team;
     FSkirmishTeam::Parse(TEXT("C1,S7"), FSkirmishRules(), Team);
     Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+    DefendAll(Sandbox.Controller);
     Sandbox.Tick(30);
     ASandboxController* C = Sandbox.Controller;
     const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
