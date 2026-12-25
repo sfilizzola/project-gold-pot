@@ -1,5 +1,10 @@
 #include "SandboxEnemy.h"
+#include "EngineUtils.h"
 #include "GeneratedMap.h"
+#include "MapPath.h"
+#include "SandboxDummy.h"
+#include "SandboxGameMode.h"
+#include "SandboxProjectile.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -8,9 +13,15 @@
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
+namespace
+{
+    constexpr float RepathSeconds = 0.5f;
+    constexpr double ArrivedCm = 20.0;
+}
+
 ASandboxEnemy::ASandboxEnemy()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
     Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
     SetRootComponent(Body);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -35,6 +46,138 @@ void ASandboxEnemy::Destroyed()
     AGeneratedMap::UpdateBlocks(GetWorld());
     Super::Destroyed();
 }
+
+void ASandboxEnemy::SetState(EEnemyState NewState)
+{
+    State = NewState;
+    Home = FVector2D(GetActorLocation());
+    Path.Reset();
+    RepathIn = 0.f;
+    // A block on the move is no obstacle to paths.
+    AGeneratedMap::UpdateBlocks(GetWorld());
+}
+
+void ASandboxEnemy::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if (IsDead()) { return; }
+    AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
+    if (State == EEnemyState::Moving) { Patrol(DeltaSeconds); }
+    else if (State == EEnemyState::StoppedFighting || State == EEnemyState::MovingFighting)
+    {
+        if (const ASandboxDummy* Target = FindShot())
+        {
+            Path.Reset();
+            RepathIn = 0.f;
+            if (AttackCooldown <= 0.f) { FireAt(*Target); }
+        }
+        else if (State == EEnemyState::MovingFighting) { Hunt(DeltaSeconds); }
+    }
+}
+
+ASandboxDummy* ASandboxEnemy::FindShot() const
+{
+    const float Range = USkirmishTeamSettings::GetRules().EnemyRangeCm;
+    const FVector From = GetActorLocation();
+    TArray<TPair<double, ASandboxDummy*>> InRange;
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
+    {
+        const double Distance = FVector::Dist2D(It->GetActorLocation(), From);
+        if (It->GetHitPoints() > 0 && Distance <= Range) { InRange.Emplace(Distance, *It); }
+    }
+    InRange.Sort([](const TPair<double, ASandboxDummy*>& A, const TPair<double, ASandboxDummy*>& B) { return A.Key < B.Key; });
+    // Units do not stop this trace; walls and other blocks do, as they stop the shot.
+    const FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxEnemySight), false, this);
+    for (const TPair<double, ASandboxDummy*>& Unit : InRange)
+    {
+        FHitResult Hit;
+        if (!GetWorld()->SweepSingleByChannel(Hit, From, Unit.Value->GetActorLocation(), FQuat::Identity, ECC_Visibility,
+            FCollisionShape::MakeSphere(ASandboxProjectile::RadiusCm), Params))
+        {
+            return Unit.Value;
+        }
+    }
+    return nullptr;
+}
+
+void ASandboxEnemy::FireAt(const ASandboxDummy& Target)
+{
+    const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
+    const FVector From = GetActorLocation();
+    const FVector Direction = (Target.GetActorLocation() - From).GetSafeNormal();
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    Params.Owner = this;
+    // From the middle of the block, along the segment just swept: the shot ignores its shooter.
+    if (ASandboxProjectile* Bullet = GetWorld()->SpawnActor<ASandboxProjectile>(From, Direction.Rotation(), Params))
+    {
+        Bullet->Launch(Direction, Rules.ProjectileSpeedCmPerSecond, Rules.EnemyDamage, this);
+    }
+    AttackCooldown = Rules.EnemyAttackIntervalSeconds;
+}
+
+void ASandboxEnemy::Patrol(float DeltaSeconds)
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    const double Reach = 0.5 * USkirmishTeamSettings::GetRules().EnemyPatrolCm;
+    FVector2D Goal = Home + FVector2D(0.0, PatrolSide * Reach);
+    if (Map) { Goal = Map->GetPathfinder().NearestOpen(Goal, 0.5f * BlockSizeCm + FMapPathfinder::MarginCm); }
+    else
+    {
+        // Short of the arena's walls.
+        constexpr double Limit = ASandboxGameMode::ArenaSizeMeters * 50.0 - 25.0 - 0.5 * BlockSizeCm;
+        Goal.Y = FMath::Clamp(Goal.Y, -Limit, Limit);
+    }
+    if (FVector2D::Distance(FVector2D(GetActorLocation()), Goal) <= ArrivedCm)
+    {
+        PatrolSide = -PatrolSide;
+        Path.Reset();
+        RepathIn = 0.f;
+        return;
+    }
+    Walk(Goal, DeltaSeconds);
+}
+
+void ASandboxEnemy::Hunt(float DeltaSeconds)
+{
+    const ASandboxDummy* Nearest = nullptr;
+    double Best = TNumericLimits<double>::Max();
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
+    {
+        const double Distance = FVector::DistSquared2D(It->GetActorLocation(), GetActorLocation());
+        if (It->GetHitPoints() > 0 && Distance < Best)
+        {
+            Best = Distance;
+            Nearest = *It;
+        }
+    }
+    if (Nearest) { Walk(FVector2D(Nearest->GetActorLocation()), DeltaSeconds); }
+}
+
+void ASandboxEnemy::Walk(const FVector2D& Goal, float DeltaSeconds)
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    const FVector2D At(GetActorLocation());
+    FVector2D Next = Goal;
+    if (Map)
+    {
+        RepathIn -= DeltaSeconds;
+        if (RepathIn <= 0.f)
+        {
+            Map->GetPathfinder().Find(At, Goal, 0.5f * BlockSizeCm + FMapPathfinder::MarginCm, Path);
+            RepathIn = RepathSeconds;
+        }
+        while (Path.Num() > 0 && FVector2D::Distance(At, Path[0]) <= ArrivedCm) { Path.RemoveAt(0); }
+        // Nothing left of the path (or none to be had): wait for the next search.
+        if (Path.Num() == 0) { return; }
+        Next = Path[0];
+    }
+    const double Step = USkirmishTeamSettings::GetRules().EnemySpeedCmPerSecond * DeltaSeconds;
+    const FVector2D To = At + (Next - At).GetSafeNormal() * FMath::Min(Step, FVector2D::Distance(At, Next));
+    const double Z = Map ? Map->GetPlan().HeightAt(To) + 0.5f * BlockSizeCm : GetActorLocation().Z;
+    SetActorLocation(FVector(To.X, To.Y, Z));
+}
+
 
 void ASandboxEnemy::SetTint(const FLinearColor& Color)
 {

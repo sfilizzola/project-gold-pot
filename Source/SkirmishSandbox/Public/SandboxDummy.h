@@ -48,6 +48,10 @@ public:
     ESkirmishSize GetSize() const { return SizeClass; }
     const FSkirmishCharacterStats& GetStats() const { return Stats; }
     int32 GetHitPoints() const { return HitPoints; }
+    // Removes Damage hit points; the unit is destroyed at 0. Returns the damage actually dealt.
+    int32 ApplyHit(int32 Damage);
+    // Game seconds since the last hit, very large if never hit.
+    float GetSecondsSinceHit() const;
     // The team's Commander, which the HUD gives its own portrait.
     void SetCommander(bool bInCommander) { bCommander = bInCommander; }
     bool IsCommander() const { return bCommander; }
@@ -159,6 +163,7 @@ private:
     ESkirmishSize SizeClass = ESkirmishSize::Medium;
     FSkirmishCharacterStats Stats;
     int32 HitPoints = 0;
+    TOptional<double> LastHitTime;   // game seconds
     bool bCommander = false;
     float BodyScale = 1.f;
 

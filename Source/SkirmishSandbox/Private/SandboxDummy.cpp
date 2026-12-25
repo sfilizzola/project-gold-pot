@@ -757,6 +757,22 @@ const TCHAR* ASandboxDummy::SizeLetter(ESkirmishSize InSize)
     }
 }
 
+int32 ASandboxDummy::ApplyHit(int32 Damage)
+{
+    if (Damage <= 0 || HitPoints <= 0 || IsActorBeingDestroyed()) { return 0; }
+    const int32 Dealt = FMath::Min(Damage, HitPoints);
+    HitPoints -= Dealt;
+    if (const UWorld* World = GetWorld()) { LastHitTime = World->GetTimeSeconds(); }
+    if (HitPoints <= 0) { Destroy(); }
+    return Dealt;
+}
+
+float ASandboxDummy::GetSecondsSinceHit() const
+{
+    const UWorld* World = GetWorld();
+    return World && LastHitTime.IsSet() ? static_cast<float>(World->GetTimeSeconds() - LastHitTime.GetValue()) : TNumericLimits<float>::Max();
+}
+
 void ASandboxDummy::ApplySize(ESkirmishSize InSize, const FSkirmishCharacterStats& InStats)
 {
     SizeClass = InSize;

@@ -6,6 +6,7 @@
 
 #include "SandboxController.h"
 #include "SandboxDummy.h"
+#include "SandboxEnemy.h"
 #include "SandboxGameMode.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/Engine.h"
@@ -23,8 +24,9 @@ struct FSandboxTestWorld
     ASandboxGameMode* GameMode = nullptr;
     ASandboxController* Controller = nullptr;
 
-    // bGenerated plays on a generated map, as the game does; the default is the flat arena.
-    explicit FSandboxTestWorld(bool bGenerated = false)
+    // bGenerated plays on a generated map, as the game does; the default is the flat arena. Enemies are stopped blocks
+    // unless Mix says otherwise.
+    explicit FSandboxTestWorld(bool bGenerated = false, EEnemyMix Mix = EEnemyMix::Stopped)
     {
         World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("SandboxTestWorld"));
         if (!World) { return; }
@@ -40,6 +42,7 @@ struct FSandboxTestWorld
         {
             GameMode->SetTeamBuilderEnabled(false);   // the squad spawns at once (four Mediums)
             GameMode->SetGeneratedMapEnabled(bGenerated);
+            GameMode->SetEnemyMix(Mix);
         }
         World->InitializeActorsForPlay(FURL());
         World->BeginPlay();
@@ -70,6 +73,7 @@ struct FSandboxTestWorld
             Controller->HandleLosses();
             Controller->UpdateFollow();
             Controller->UpdateGroupCamera(DeltaSeconds);
+            for (TActorIterator<ASandboxEnemy> It(World); It; ++It) { It->Tick(DeltaSeconds); }
             // In this bare test world the engine scheduler never ticks the actors' components
             // (measured: pending input is never consumed), so tick the movement explicitly.
             for (ASandboxDummy* Dummy : Controller->GetSquad())

@@ -111,7 +111,7 @@ void AGeneratedMap::UpdateBlocks(const UWorld* World)
     TArray<FMapFootprint> Blocks;
     for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
     {
-        if (It->IsDead() || It->IsActorBeingDestroyed()) { continue; }
+        if (It->IsDead() || It->IsActorBeingDestroyed() || It->Moves()) { continue; }
         const FVector At = It->GetActorLocation();
         Blocks.Add({ FVector2D(At.X, At.Y), FVector2D(Half, Half), 0.f });
     }

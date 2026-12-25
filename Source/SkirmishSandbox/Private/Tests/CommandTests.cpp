@@ -4,6 +4,8 @@
 
 #include "SandboxOrderTestHelpers.h"
 #include "SandboxProjectile.h"
+#include "GeneratedMap.h"
+#include "MapPath.h"
 #include "SkirmishFormation.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 
@@ -22,6 +24,23 @@ namespace
                 Shot->FindComponentByClass<UProjectileMovementComponent>()->TickComponent(1.f / 60.f, LEVELTICK_All, nullptr);
             }
         }
+    }
+
+    int32 GroupHp(const ASandboxController* C, int32 Group)
+    {
+        int32 Sum = 0;
+        for (const ASandboxDummy* Member : C->GetGroupMembers(Group)) { Sum += Member->GetHitPoints(); }
+        return Sum;
+    }
+
+    // One Medium group, idle, and one enemy of the given state Away cm ahead of its anchor.
+    ASandboxEnemy* Face(FSandboxTestWorld& Sandbox, EEnemyState State, float Away = 600.f)
+    {
+        if (!SpawnSpread(Sandbox, TEXT("M1"))) { return nullptr; }
+        const FVector Anchor = At(Sandbox.Controller, 0);
+        ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(Anchor.X + Away, Anchor.Y));
+        if (Enemy) { Enemy->SetState(State); }
+        return Enemy;
     }
 
     void Defend(ASandboxController* C, int32 Group)
@@ -122,6 +141,139 @@ bool FSeekEngageTest::RunTest(const FString&)
     Enemy->SetActorLocation(FVector(Spot.X + 450.f, Spot.Y, Enemy->GetActorLocation().Z));
     Sandbox.Tick(60);
     TestTrue(TEXT("one within it is taken on"), FVector::Dist2D(Brute->GetActorLocation(), Spot) > 100.0);
+    return true;
+}
+
+ORDER_TEST(FEnemyStatesTest, "Command.EnemyStates")
+bool FEnemyStatesTest::RunTest(const FString&)
+{
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Face(Sandbox, EEnemyState::Stopped);
+        if (!TestNotNull(TEXT("stopped"), Enemy)) { return false; }
+        const FVector Start = Enemy->GetActorLocation();
+        const int32 Hp = GroupHp(Sandbox.Controller, 0);
+        Run(Sandbox, 180);
+        TestTrue(TEXT("a stopped enemy stays"), Enemy->GetActorLocation().Equals(Start, 1.0));
+        TestEqual(TEXT("and does no harm"), GroupHp(Sandbox.Controller, 0), Hp);
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Face(Sandbox, EEnemyState::StoppedFighting);
+        if (!TestNotNull(TEXT("stopped fighting"), Enemy)) { return false; }
+        const FVector Start = Enemy->GetActorLocation();
+        const int32 Hp = GroupHp(Sandbox.Controller, 0);
+        Run(Sandbox, 180);
+        TestTrue(TEXT("a stopped fighter stays"), Enemy->GetActorLocation().Equals(Start, 1.0));
+        TestTrue(TEXT("and hurts the group"), GroupHp(Sandbox.Controller, 0) < Hp);
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Face(Sandbox, EEnemyState::StoppedFighting);
+        if (!TestNotNull(TEXT("behind a wall"), Enemy)) { return false; }
+        const FVector Anchor = At(Sandbox.Controller, 0);
+        SpawnWall(Sandbox.World, FVector(Anchor.X + 300.f, Anchor.Y, 150.f), FVector(0.5f, 8.f, 3.f));
+        const int32 Hp = GroupHp(Sandbox.Controller, 0);
+        Run(Sandbox, 180);
+        TestEqual(TEXT("not through a wall"), GroupHp(Sandbox.Controller, 0), Hp);
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Face(Sandbox, EEnemyState::Moving);
+        if (!TestNotNull(TEXT("moving"), Enemy)) { return false; }
+        const FVector Start = Enemy->GetActorLocation();
+        const int32 Hp = GroupHp(Sandbox.Controller, 0);
+        double Farthest = 0.0;
+        bool bShot = false;
+        for (int32 Frame = 0; Frame < 180; ++Frame)
+        {
+            Run(Sandbox, 1);
+            Farthest = FMath::Max(Farthest, FVector::Dist2D(Enemy->GetActorLocation(), Start));
+            bShot |= static_cast<bool>(TActorIterator<ASandboxProjectile>(Sandbox.World));
+        }
+        TestTrue(FString::Printf(TEXT("a patrol leaves its start (%.0f cm)"), Farthest), Farthest > 500.0);
+        TestTrue(FString::Printf(TEXT("and stays near it (%.0f cm)"), Farthest), Farthest <= 751.0);
+        TestFalse(TEXT("fires nothing"), bShot);
+        TestEqual(TEXT("and does no harm"), GroupHp(Sandbox.Controller, 0), Hp);
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Face(Sandbox, EEnemyState::MovingFighting, 2000.f);
+        if (!TestNotNull(TEXT("moving fighting"), Enemy)) { return false; }
+        const FVector Start = Enemy->GetActorLocation();
+        const int32 Hp = GroupHp(Sandbox.Controller, 0);
+        Run(Sandbox, 60);
+        TestEqual(TEXT("walks 3 m a second"), FVector::Dist2D(Enemy->GetActorLocation(), Start), 300.0, 15.0);
+        // Closing from 20 m to 10 m takes over 3 s at that pace.
+        Run(Sandbox, 300);
+        const double Away = FVector::Dist2D(Enemy->GetActorLocation(), At(Sandbox.Controller, 0));
+        TestTrue(FString::Printf(TEXT("closed in (%.0f cm)"), Away), Away <= 1000.0);
+        const FVector Stopped = Enemy->GetActorLocation();
+        Run(Sandbox, 30);
+        TestTrue(TEXT("and stopped"), Enemy->GetActorLocation().Equals(Stopped, 1.0));
+        TestTrue(TEXT("and hurts the group"), GroupHp(Sandbox.Controller, 0) < Hp);
+    }
+    return true;
+}
+
+ORDER_TEST(FUnitsDieTest, "Command.UnitsDie")
+bool FUnitsDieTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,S1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    ASandboxDummy* Unit = C->GetGroupAnchor(1);
+    TestTrue(TEXT("never hit"), Unit->GetSecondsSinceHit() > 1.0e6f);
+    const int32 Full = Unit->GetHitPoints();
+    TestEqual(TEXT("damage dealt"), Unit->ApplyHit(Full - 4), Full - 4);
+    TestEqual(TEXT("4 HP left"), Unit->GetHitPoints(), 4);
+    Sandbox.Tick(30);
+    TestEqual(TEXT("time since the hit"), Unit->GetSecondsSinceHit(), 0.5f, 0.05f);
+    TestEqual(TEXT("no more than what is left"), Unit->ApplyHit(FSkirmishRules().EnemyDamage + 1), 4);
+    TestFalse(TEXT("destroyed"), IsValid(Unit));
+    Sandbox.Tick(1);
+    TestEqual(TEXT("three left"), C->GetGroupMembers(1).Num(), 3);
+    return true;
+}
+
+ORDER_TEST(FEnemyMixTest, "Command.EnemyMix")
+bool FEnemyMixTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    for (const EEnemyMix Mix : { EEnemyMix::Mixed, EEnemyMix::Stopped, EEnemyMix::StoppedFighting, EEnemyMix::Moving, EEnemyMix::MovingFighting })
+    {
+        for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { It->Destroy(); }
+        Sandbox.GameMode->SetEnemyMix(Mix);
+        Sandbox.GameMode->SpawnEnemies();
+        TSet<EEnemyState> States;
+        for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { States.Add(It->GetState()); }
+        const FString What = FString::Printf(TEXT("mix %d"), static_cast<int32>(Mix));
+        if (Mix == EEnemyMix::Mixed) { TestEqual(*What, States.Num(), 4); }
+        else { TestTrue(*What, States.Num() == 1 && States.Contains(static_cast<EEnemyState>(static_cast<int32>(Mix) - 1))); }
+    }
+    return true;
+}
+
+ORDER_TEST(FMovingEnemyNoBlockTest, "Map.MovingEnemyIsNoBlock")
+bool FMovingEnemyNoBlockTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { It->Destroy(); }
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    if (!TestNotNull(TEXT("map"), Map)) { return false; }
+    const FVector2D Spot = Map->GetPlan().StartZones[1].GetCenter();
+    const auto Blocked = [Map, Spot]() { return !Map->GetPathfinder().IsWayOpen(Spot - FVector2D(500, 0), Spot + FVector2D(500, 0), 93.f); };
+    TestFalse(TEXT("open before"), Blocked());
+    ASandboxEnemy* Enemy = Sandbox.World->SpawnActor<ASandboxEnemy>(Map->GroundPoint(Spot) + FVector(0, 0, 60), FRotator::ZeroRotator);
+    TestTrue(TEXT("a stopped enemy blocks"), Blocked());
+    Enemy->SetState(EEnemyState::Moving);
+    TestFalse(TEXT("a moving one does not"), Blocked());
+    Enemy->SetState(EEnemyState::MovingFighting);
+    TestFalse(TEXT("nor a moving fighter"), Blocked());
+    Enemy->SetState(EEnemyState::StoppedFighting);
+    TestTrue(TEXT("a stopped fighter blocks"), Blocked());
     return true;
 }
 

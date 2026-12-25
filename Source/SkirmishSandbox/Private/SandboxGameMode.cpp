@@ -78,6 +78,8 @@ void ASandboxGameMode::InitGame(const FString& MapName, const FString& Options, 
     Super::InitGame(MapName, Options, ErrorMessage);
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFlatArena"))) { bGeneratedMapEnabled = false; }
+    EEnemyMix Mix;
+    if (ParseEnemyMix(FCommandLine::Get(), Mix)) { SetEnemyMix(Mix); }
 #endif
 }
 
@@ -95,6 +97,16 @@ bool ASandboxGameMode::ParseSeed(const TCHAR* CommandLine, int32& Out)
     const int64 Value = FCString::Atoi64(*Text);
     if (Value < MIN_int32 || Value > MAX_int32) { return false; }
     Out = static_cast<int32>(Value);
+    return true;
+}
+
+bool ASandboxGameMode::ParseEnemyMix(const TCHAR* CommandLine, EEnemyMix& Out)
+{
+    FString Text;
+    if (!FParse::Value(CommandLine, TEXT("SandboxEnemies="), Text)) { return false; }
+    const int64 Value = StaticEnum<EEnemyMix>()->GetValueByNameString(Text);
+    if (Value == INDEX_NONE || Value > static_cast<int64>(EEnemyMix::MovingFighting)) { return false; }
+    Out = static_cast<EEnemyMix>(Value);
     return true;
 }
 
@@ -325,6 +337,9 @@ void ASandboxGameMode::SpawnEnemies()
         if (ASandboxEnemy* Enemy = World->SpawnActor<ASandboxEnemy>(FVector(X, Y, Ground + Half), FRotator::ZeroRotator, Params))
         {
             Enemy->SetHitPoints(Rules.EnemyHitPoints);
+            // Mixed deals the states in turn along the line.
+            const EEnemyMix Mix = EnemyMix.Get(Rules.EnemyMix);
+            Enemy->SetState(static_cast<EEnemyState>(Mix == EEnemyMix::Mixed ? Index % 4 : static_cast<int32>(Mix) - 1));
         }
     }
 }

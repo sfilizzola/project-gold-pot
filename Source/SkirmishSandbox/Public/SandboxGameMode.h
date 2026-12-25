@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "SkirmishRules.h"
 #include "SkirmishTeam.h"
 #include "SandboxGameMode.generated.h"
 
@@ -26,6 +27,8 @@ public:
     void SetNextSeed(int32 Seed) { NextSeed = Seed; }
     // Reads -SandboxSeed=<integer>. False if it is absent or not a 32-bit integer.
     static bool ParseSeed(const TCHAR* CommandLine, int32& Out);
+    // Reads -SandboxEnemies=<EEnemyMix name>. False if it is absent or names no mix.
+    static bool ParseEnemyMix(const TCHAR* CommandLine, EEnemyMix& Out);
 
     // When true (the default) a joining player first sees the team builder. Tests and `-SandboxTeam=` skip it.
     void SetTeamBuilderEnabled(bool bEnabled) { bTeamBuilderEnabled = bEnabled; }
@@ -64,12 +67,15 @@ public:
     // Places the enemy blocks in a line, along the +X wall of the flat arena or in the far start zone of a generated map.
     // Does nothing if the level already holds enemies.
     void SpawnEnemies();
+    // The states of the enemies spawned from now on; call before spawning. Without it: the project setting.
+    void SetEnemyMix(EEnemyMix Mix) { EnemyMix = Mix; }
 private:
     // Team from the -SandboxTeam=S4,M4,L3 launch flag, if given and valid.
     bool ReadCommandLineTeam(FSkirmishTeam& OutTeam) const;
     bool bTeamBuilderEnabled = true;
     bool bGeneratedMapEnabled = true;
     TOptional<int32> NextSeed;
+    TOptional<EEnemyMix> EnemyMix;
 
     UPROPERTY()
     TObjectPtr<AActor> BuilderCamera;
