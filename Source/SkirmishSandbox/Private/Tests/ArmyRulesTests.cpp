@@ -29,9 +29,14 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestEqual(TEXT("dwarf commander"), Rules.FindCommander(ESandboxArmy::Dwarves)->Cost, 300);
     TestEqual(TEXT("orc commander"), Rules.FindCommander(ESandboxArmy::OrcsAndGoblins)->Cost, 200);
     TestEqual(TEXT("elf commander sight"), Rules.FindCommander(ESandboxArmy::Elves)->Stats.Sight, 4);
-    TestTrue(TEXT("guards weaken"), FArmyRules::Weakens(EArmyRole::Guards));
-    TestFalse(TEXT("brute does not"), FArmyRules::Weakens(EArmyRole::Brute));
-    TestFalse(TEXT("commander does not"), FArmyRules::Weakens(EArmyRole::Commander));
+    TestEqual(TEXT("health per point"), Rules.Combat.HealthPerPoint, 280);
+    TestEqual(TEXT("damage per point"), Rules.Combat.DamagePerPoint, 10);
+    TestEqual(TEXT("defense"), Rules.Combat.DefensePercentPerPoint, 10);
+    TestEqual(TEXT("side"), Rules.Combat.SidePercent, 25);
+    TestEqual(TEXT("rear"), Rules.Combat.RearPercent, 30);
+    TestEqual(TEXT("higher"), Rules.Combat.HigherGroundPercent, 25);
+    TestEqual(TEXT("trees"), Rules.Combat.TreeCoverPercent, 25);
+    TestEqual(TEXT("seconds per blow"), Rules.Combat.SecondsPerBlow, 1.f);
     return true;
 }
 
@@ -55,6 +60,12 @@ bool FArmyBadRulesTest::RunTest(const FString&)
     {
         R.Armies[0].Units.RemoveAll([](const FArmyUnitType& U) { return U.Role == EArmyRole::Riders; });
     });
+    Fails(TEXT("no health"), [](FArmyRules& R) { R.Combat.HealthPerPoint = 0; });
+    Fails(TEXT("no damage"), [](FArmyRules& R) { R.Combat.DamagePerPoint = 0; });
+    Fails(TEXT("defense blocks everything"), [](FArmyRules& R) { R.Combat.DefensePercentPerPoint = 20; });
+    Fails(TEXT("negative bonus"), [](FArmyRules& R) { R.Combat.RearPercent = -1; });
+    Fails(TEXT("trees block everything"), [](FArmyRules& R) { R.Combat.TreeCoverPercent = 100; });
+    Fails(TEXT("no time between blows"), [](FArmyRules& R) { R.Combat.SecondsPerBlow = 0.f; });
     FArmyRules Changed;
     Changed.Armies[0].Units[0].Cost = 150;
     TestTrue(TEXT("a 150 price is allowed"), Changed.Validate());

@@ -55,6 +55,23 @@ struct FArmyList
     UPROPERTY(EditAnywhere, Category = "Army") TArray<FArmyUnitType> Commanders;
 };
 
+// The numbers a fight runs on. Percentages are whole numbers.
+USTRUCT()
+struct FArmyCombatRules
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 HealthPerPoint = 280;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 DamagePerPoint = 10;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 DefensePercentPerPoint = 10;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 SidePercent = 25;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 RearPercent = 30;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 HigherGroundPercent = 25;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 TreeCoverPercent = 25;
+    // Used when the game adopts these rules.
+    UPROPERTY(EditAnywhere, Category = "Combat") float SecondsPerBlow = 1.f;
+};
+
 USTRUCT()
 struct SKIRMISHSANDBOX_API FArmyRules
 {
@@ -63,6 +80,7 @@ struct SKIRMISHSANDBOX_API FArmyRules
     UPROPERTY(EditAnywhere, Category = "Rules") int32 TotalPoints = 1200;
     UPROPERTY(EditAnywhere, Category = "Rules") int32 MaxGroups = 8;
     UPROPERTY(EditAnywhere, Category = "Rules") TArray<FArmyList> Armies;
+    UPROPERTY(EditAnywhere, Category = "Rules") FArmyCombatRules Combat;
 
     FArmyRules();
 
@@ -70,9 +88,6 @@ struct SKIRMISHSANDBOX_API FArmyRules
     // Bought Unit types only; null for the Commander.
     const FArmyUnitType* FindUnit(ESandboxArmy Army, FName Id) const;
     const FArmyUnitType* FindCommander(ESandboxArmy Army) const;
-
-    // True if a damaged Group of this Role fights more weakly.
-    static bool Weakens(EArmyRole Role) { return Role != EArmyRole::Brute && Role != EArmyRole::Commander; }
 
     bool Validate(TArray<FString>* OutProblems = nullptr) const;
 };

@@ -91,6 +91,20 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
     if (TotalPoints <= 0) { Problems.Add(TEXT("Total points must be positive.")); }
     if (MaxGroups <= 0) { Problems.Add(TEXT("Max groups must be positive.")); }
 
+    auto Within = [&Problems](const TCHAR* What, int32 Value, int32 Min, int32 Max)
+    {
+        if (Value < Min || Value > Max) { Problems.Add(FString::Printf(TEXT("%s must be %d to %d."), What, Min, Max)); }
+    };
+    Within(TEXT("Health per point"), Combat.HealthPerPoint, 1, 10000);
+    Within(TEXT("Damage per point"), Combat.DamagePerPoint, 1, 10000);
+    // Below 20, so five points of Defense never block everything.
+    Within(TEXT("Defense percent per point"), Combat.DefensePercentPerPoint, 0, 19);
+    Within(TEXT("Side percent"), Combat.SidePercent, 0, 1000);
+    Within(TEXT("Rear percent"), Combat.RearPercent, 0, 1000);
+    Within(TEXT("Higher ground percent"), Combat.HigherGroundPercent, 0, 1000);
+    Within(TEXT("Tree cover percent"), Combat.TreeCoverPercent, 0, 99);
+    if (!(Combat.SecondsPerBlow > 0.f)) { Problems.Add(TEXT("Seconds per blow must be above zero.")); }
+
     for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
     {
         const TCHAR* Name = LexToString(Army);
