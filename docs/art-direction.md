@@ -26,11 +26,20 @@ The [Dwarven Berserker](../SourceArt/Dwarves/Berserker.blend) follows the [origi
 
 ### Rigged Berserker
 
-Open [Berserker_Rig.blend](../SourceArt/Dwarves/Berserker_Rig.blend) and press Space to play the axe swing. Toggle overlays and select Armature in the Outliner to pose the bones. The model keeps the concept stance as its bind pose. It uses a custom skeleton, separate from Stickman. The axe follows `hand_r` through `axe_r`. It is part of the skinned mesh and cannot yet be thrown independently. The face and fingers are fixed.
+Open [Berserker_Rig.blend](../SourceArt/Dwarves/Berserker_Rig.blend) and press Space to preview melee. Select Armature and switch the Dope Sheet to Action Editor to pick another action. Set the playback end to 25 for Move or Axe, 33 for Throw and 61 for Guard.
 
-In Unreal, browse to `Content/Characters/Dwarves/Berserker` and double-click `A_Berserker_Axe`. Choose `SK_Berserker` as preview mesh if prompted. The character is 149 cm tall and faces +Y. Use a yaw of −90° for an actor facing +X. The clip is a motion test with no damage notify.
+In Unreal, open `Content/Characters/Dwarves/Berserker` and double-click a sequence below. Choose `SK_Berserker` as preview mesh if prompted. The character is 149 cm tall and faces +Y. Use a yaw of −90° for an actor facing +X. The custom skeleton is separate from Stickman.
 
-For [FBX](../SourceArt/Dwarves/SK_Berserker.fbx) updates, export only the armature and mesh in centimetres, with leaf bones disabled, face smoothing and the active action baked at 30 fps. Import normals and replace vertex colors. The single material uses vertex RGB for base color and alpha for metallic. The UVs overlap and are unsuitable for unique texture baking.
+| Sequence | Playback at 30 fps |
+| --- | --- |
+| A_Berserker_Move | In-place walk loop, 0.8 s per stride. Match to about 75 cm/s at normal speed. |
+| A_Berserker_Axe | Overhead melee chop, 0.8 s. The edge leads toward the target around frame 10. |
+| A_Berserker_Throw | Overarm throw, 32 frames. Use the grip at frame 15 for projectile release. The skinned axe shrinks out of sight on frames 16–29 and returns on frame 30. |
+| A_Berserker_Guard | Two-second breathing loop with knees bent and axe held across the body. |
+
+Frame numbers above start at zero in Unreal. The sequences have no gameplay events. The face and fingers are fixed. The axe follows `hand_r` through `axe_r`. Spawn a separate projectile for flight.
+
+Export the [mesh FBX](../SourceArt/Dwarves/SK_Berserker.fbx) in the bind pose with the armature, centimetres, face smoothing and no leaf bones. Export each action separately with just the armature and its active action baked at 30 fps. Import normals and replace vertex colors on the mesh. The single material uses vertex RGB for base color and alpha for metallic. The UVs overlap and are unsuitable for unique texture baking.
 
 ## Faction concepts
 
