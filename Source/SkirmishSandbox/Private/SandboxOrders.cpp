@@ -1,5 +1,6 @@
 // Who orders reach, and what a click on the world means. The rest of the controller is in SandboxController.cpp.
 #include "SandboxController.h"
+#include "ArmyBattleComponent.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
 #include "SandboxDummy.h"
@@ -291,6 +292,16 @@ bool ASandboxController::OrderPriorityAttack(ASandboxDummy* Enemy)
     return bAny;
 }
 
+bool ASandboxController::PickEnemy(const ASandboxDummy* Enemy)
+{
+    const int32 Group = GetActiveGroup();
+    const int32 Target = IsValid(Enemy) && !Enemy->IsDead() ? EnemyCommands->GroupIndexOf(Enemy) : INDEX_NONE;
+    if (!GetGroupAnchor(Group) || Target == INDEX_NONE || !HasSight(*Enemy)) { return false; }
+    Battle->Pick(Group, Target);
+    Notify(*(Labels(*this, TArray<int32>{ Group }) + TEXT(": attacking that enemy")));
+    return true;
+}
+
 bool ASandboxController::OrderContext(const FSandboxAim& Aim)
 {
     if (CurrentStep != ESandboxStep::Match || Aim.Kind == ESandboxAim::None) { return false; }
@@ -302,7 +313,8 @@ bool ASandboxController::OrderContext(const FSandboxAim& Aim)
     switch (Aim.Kind)
     {
     case ESandboxAim::Friendly: return OrderFollow(Aim.Group);
-    case ESandboxAim::Enemy: return OrderPriorityAttack(Aim.Enemy.Get());
+    // With nobody selected the enemy is for the group being controlled.
+    case ESandboxAim::Enemy: return GetRecipients().Num() == 0 ? PickEnemy(Aim.Enemy.Get()) : OrderPriorityAttack(Aim.Enemy.Get());
     default: return OrderMoveTo(Aim.Point) > 0;
     }
 }
@@ -427,6 +439,11 @@ void ASandboxController::SelectReleased()
     FVector Start, Direction;
     if (!DeprojectScreenPositionToWorld(LeftReleasedAt.X, LeftReleasedAt.Y, Start, Direction)) { return; }
     const FSandboxAim Aim = ResolveAim(Start, Direction);
+    if (Aim.Kind == ESandboxAim::Enemy)
+    {
+        PickEnemy(Aim.Enemy.Get());
+        return;
+    }
     ClickRecipient(Aim.Kind == ESandboxAim::Friendly ? Aim.Group : INDEX_NONE, bShift);
 }
 

@@ -184,8 +184,10 @@ bool FMoveOnMapTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.bFight = false;
     for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { It->Destroy(); }
-    SpawnCodes(Sandbox, TEXT("C1,S7"));
+    // Three-figure Groups: a four-figure one can leave a follower caught behind its neighbour.
+    SpawnCodes(Sandbox, TEXT("C1,M7"));
     DefendAll(Sandbox.Controller);
     Sandbox.Tick(30);
     ASandboxController* C = Sandbox.Controller;

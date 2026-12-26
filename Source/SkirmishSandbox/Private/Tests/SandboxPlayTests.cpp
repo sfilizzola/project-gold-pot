@@ -390,6 +390,7 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
     ASandboxController* Controller = Sandbox.Controller;
 
     // A Commander, a Small Group (4) and a Medium Group (3): three groups, eight characters.
+    Sandbox.bFight = false;
     Sandbox.Controller->SetArmy(ESandboxArmy::Elves); // The four-member Stickman formation.
     SpawnCodes(Sandbox, TEXT("C1,S1,M1"));
     Sandbox.Tick(60);

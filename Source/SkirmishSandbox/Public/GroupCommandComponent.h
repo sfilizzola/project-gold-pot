@@ -60,6 +60,11 @@ public:
     // Takes health from the Group's pool; figures fall as it drops, the one being led last.
     void DamageGroup(int32 Group, int32 Damage);
     int32 GetCommanderGroup() const;
+    int32 GetControlled() const { return Controlled; }
+    // An enemy is in contact with the Group, or none is. A Group following or on an attack-move stops while one is.
+    void SetReached(int32 Group, bool bReached);
+    // The enemy figure the Group is ordered onto, by its own order or with the Commander; nullptr for none.
+    const ASandboxDummy* GetSoughtTarget(int32 Group) const;
     TConstArrayView<FScoutSighting> GetSightings() const { return Sightings; }
     FOnScoutSighting OnSighting;
 
@@ -84,6 +89,7 @@ private:
         bool bHoldFire = false;
         TWeakObjectPtr<ASandboxDummy> Anchor;   // who carries the order
         bool bEngaged = false;                  // AttackMove: stopped to fight
+        bool bReached = false;                  // an enemy is in contact
         double TurnedAsideCm = 0.0;             // AttackMove: how far from the goal it last stopped to fight
         // AttackMove: it fights only this near the goal. Giving up on an enemy brings it closer, so the group always
         // gets past one it cannot reach.

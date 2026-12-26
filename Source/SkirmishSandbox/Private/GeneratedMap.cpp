@@ -203,6 +203,8 @@ void AGeneratedMap::BuildObjects()
         Component->SetupAttachment(GetRootComponent());
         Component->SetStaticMesh(Models[Pair.Key]);
         Component->SetCollisionProfileName(IsBlockingKind(Pair.Key) ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
+        // A pine hides a little and stops no shot: it blocks the way, not sight.
+        if (Pair.Key == EMapObjectKind::Pine) { Component->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); }
         Component->RegisterComponent();
         Component->AddInstances(Pair.Value, false);
         Overrides.Add(Component);

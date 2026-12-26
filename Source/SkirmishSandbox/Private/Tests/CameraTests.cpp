@@ -22,6 +22,7 @@ namespace
     {
         if (!Sandbox.IsReady()) { return false; }
         SpawnCodes(Sandbox, Text);
+        Sandbox.bFight = false;
         Sandbox.Tick(60);
         const bool bCommander = FCString::Strchr(Text, TEXT('C')) != nullptr;
         return Sandbox.Controller->GetGroupCount() == TeamFrom(Text).NumGroups() - (bCommander ? 0 : 1);

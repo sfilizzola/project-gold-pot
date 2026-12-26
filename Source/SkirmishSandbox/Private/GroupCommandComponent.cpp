@@ -160,6 +160,32 @@ double UGroupCommandComponent::GetSecondsSinceHurt(int32 Group) const
     return Groups.IsValidIndex(Group) && Groups[Group].HurtAt.IsSet() ? GetWorld()->GetTimeSeconds() - Groups[Group].HurtAt.GetValue() : TNumericLimits<double>::Max();
 }
 
+void UGroupCommandComponent::SetReached(int32 Group, bool bReached)
+{
+    if (!Groups.IsValidIndex(Group) || Groups[Group].bReached == bReached) { return; }
+    Groups[Group].bReached = bReached;
+    if (Group == Controlled) { return; }
+    ASandboxDummy* Anchor = GetAnchor(Group);
+    if (!Anchor) { return; }
+    const FGroupOrder& Order = Groups[Group].Order;
+    if (Order.Kind == EGroupOrder::AttackMove)
+    {
+        // It stops where it was caught, and marches on once rid of the enemy.
+        if (bReached) { Anchor->ClearMoveOrder(); }
+        else if (!Groups[Group].bEngaged) { Anchor->SetMoveOrder(Order.Goal, Order.Yaw); }
+    }
+    UpdateFormations();
+}
+
+const ASandboxDummy* UGroupCommandComponent::GetSoughtTarget(int32 Group) const
+{
+    if (!Groups.IsValidIndex(Group)) { return nullptr; }
+    const FGroupState& State = Groups[Group];
+    const ASandboxDummy* Target = State.Order.Kind == EGroupOrder::AttackTarget ? State.Order.Target.Get()
+        : State.Order.Kind == EGroupOrder::Follow ? State.Joined.Get() : nullptr;
+    return Target && !Target->IsDead() ? Target : nullptr;
+}
+
 bool UGroupCommandComponent::CanFollow(int32 Group, int32 Leader) const
 {
     if (!GetAnchor(Leader)) { return false; }
@@ -298,7 +324,7 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
             if (!Anchor->HasMoveOrder()) { DefendHere(Group); }
             break;
         case EGroupOrder::AttackMove:
-            TickAttackMove(Group, *Anchor);
+            if (!State.bReached) { TickAttackMove(Group, *Anchor); }
             break;
         case EGroupOrder::AttackTarget:
         {
@@ -434,7 +460,8 @@ void UGroupCommandComponent::UpdateFormations()
         for (int32 i = 1; i < Members.Num(); ++i) { Members[i]->SetFollowTarget(Anchor, Offsets[i]); }
 
         const FGroupOrder& Order = Groups[Group].Order;
-        ASandboxDummy* Ahead = Order.Kind == EGroupOrder::Follow ? GetAnchor(Order.Leader) : nullptr;
+        // A reached follower stands and fights before it goes on after its leader.
+        ASandboxDummy* Ahead = Order.Kind == EGroupOrder::Follow && !Groups[Group].bReached ? GetAnchor(Order.Leader) : nullptr;
         if (!Ahead)
         {
             Anchor->SetFollowTarget(nullptr);

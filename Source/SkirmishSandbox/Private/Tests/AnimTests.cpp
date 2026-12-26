@@ -31,6 +31,7 @@ namespace
             Become(Brute, TEXT("Brute"));
             Brute->SetActorLocation(Target->GetActorLocation() + FVector(-(EnemySizeCm * 0.5f + 70.f), 0.f, 0.f));
             Brute->TickAttack(0.1f, true);
+            Sandbox.Controller->GetBattle()->Resolve();
             return true;
         }
     };

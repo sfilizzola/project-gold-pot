@@ -59,7 +59,6 @@ namespace
         Reach.bShoots = Unit.Stats.Range > 0 && Unit.Stats.Ranged > 0;
         Reach.RangeCm = Unit.Stats.Range * Rules.Sight.RangeMetresPerPoint * 100.f;
         Reach.MeleeCm = Rules.Field.ContactCm;
-        Reach.SecondsPerAttack = Rules.Combat.SecondsPerBlow;
         return Reach;
     }
 }
@@ -173,7 +172,6 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     if (bWalking && !bAiming) { AimedFromYaw.Reset(); }
     bAiming = false;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
-    AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
     if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
     RefreshPosture();
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
@@ -519,12 +517,6 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         FRotator Facing = GetActorRotation();
         Facing.Yaw = FMath::RInterpConstantTo(Facing, FRotator(0.f, ToTarget.Rotation().Yaw, 0.f), DeltaSeconds, 540.f).Yaw;
         SetActorRotation(Facing);
-        if (AttackCooldown <= 0.f)
-        {
-            PlayAttackAnim(bCanShoot ? ShootAnim : MeleeAnim);
-            NoteAttack(Target);
-            AttackCooldown = Reach.SecondsPerAttack;
-        }
         return bMayMove;
     }
     // Ranged units do not leave their spot under FromSpot.
@@ -584,6 +576,26 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     const float Pace = bHasVantage ? FMath::Clamp(static_cast<float>(FVector::Dist2D(At, Vantage)) / 100.f, 0.5f, 1.f) : 1.f;
     AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), Pace);
     return true;
+}
+
+void ASandboxDummy::Strikes(ASandboxDummy& Target, bool bMelee, float ShotCmPerSecond)
+{
+    // The others turn as they aim; the one the player leads has nobody to turn it.
+    if (IsPlayerControlled())
+    {
+        SetActorRotation(FRotator(0.f, (Target.GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0.f));
+    }
+    PlayAttackAnim(bMelee ? MeleeAnim : ShootAnim);
+    NoteAttack(&Target);
+    if (bMelee || ShotCmPerSecond <= 0.f) { return; }
+    const FVector From = EyeLocation();
+    const FVector Flight = Target.GetActorLocation() - From;
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    if (ASandboxProjectile* Shot = GetWorld()->SpawnActor<ASandboxProjectile>(From, Flight.Rotation(), Params))
+    {
+        Shot->Launch(Flight, ShotCmPerSecond, Flight.Size() / ShotCmPerSecond);
+    }
 }
 
 void ASandboxDummy::TakePost()

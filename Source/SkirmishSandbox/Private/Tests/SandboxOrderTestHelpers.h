@@ -33,7 +33,7 @@ inline bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
     return C->GetGroupCount() == TeamFrom(Text).NumGroups() - (bCommander ? 0 : 1);
 }
 
-// A one-figure enemy Group that stands there and does not fight.
+// A one-figure enemy Group that stands there and holds its fire.
 inline ASandboxDummy* SpawnEnemy(FSandboxTestWorld& Sandbox, const FVector2D& At)
 {
     const FTransform Spot(FRotator(0.f, 180.f, 0.f), FVector(At.X, At.Y, 98.f));
@@ -44,6 +44,7 @@ inline ASandboxDummy* SpawnEnemy(FSandboxTestWorld& Sandbox, const FVector2D& At
     static int32 NextGroup = 100;
     Enemy->SetSide(1);
     Enemy->SetGroupId(NextGroup++);
+    Enlist(Sandbox);
     return Enemy;
 }
 

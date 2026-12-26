@@ -26,7 +26,6 @@ struct FSandboxReach
     bool bShoots = false;
     float RangeCm = 0.f;
     float MeleeCm = 150.f;
-    float SecondsPerAttack = 1.f;
 };
 
 UCLASS()
@@ -135,7 +134,8 @@ public:
     // It found no way to attack that enemy and is standing until something changes.
     bool HasGivenUp() const { return bGaveUp; }
     int32 GetVantageSearches() const { return VantageSearches; }
-    float GetAttackCooldown() const { return AttackCooldown; }
+    // Its Group struck: the swing or the throw, turned on Target, with the arrow or axe in the air.
+    void Strikes(ASandboxDummy& Target, bool bMelee, float ShotCmPerSecond);
     // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
     FString GetAnimName() const;
     // How far from its spot a melee unit goes for an enemy under FromSpot (cm, to the enemy's surface).
@@ -210,7 +210,6 @@ private:
     int32 Side = 0;
 
     bool bWalking = false;
-    float AttackCooldown = 0.f;
     EGroupOrder Posture = EGroupOrder::Defend;
     void RefreshPosture();
     bool IsGuarding() const { return Posture == EGroupOrder::Defend && FireRule != EFireRule::Seek && !bHasPriority; }

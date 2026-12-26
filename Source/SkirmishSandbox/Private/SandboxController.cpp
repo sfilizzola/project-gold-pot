@@ -1,4 +1,5 @@
 #include "SandboxController.h"
+#include "ArmyBattleComponent.h"
 #include "SandboxDummy.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
@@ -30,6 +31,7 @@ ASandboxController::ASandboxController()
 {
     Commands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("Commands"));
     EnemyCommands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("EnemyCommands"));
+    Battle = CreateDefaultSubobject<UArmyBattleComponent>(TEXT("Battle"));
 }
 
 void ASandboxController::BeginPlay()
@@ -154,6 +156,7 @@ void ASandboxController::SetEnemySquad(const TArray<ASandboxDummy*>& InSquad)
 {
     // The stand-in enemy stands its ground: nobody follows anybody.
     EnemyCommands->SetCharacters(InSquad, false);
+    Battle->SetSides(Commands, EnemyCommands);
 }
 
 void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
@@ -162,6 +165,7 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     ActiveSlot = INDEX_NONE;   // a new squad is possessed afresh, whatever slot was controlled before
     for (ASandboxDummy* Dummy : InSquad) { Squad.Add(Dummy); }
     Commands->SetCharacters(InSquad);
+    Battle->SetSides(Commands, EnemyCommands);
     CommandMask = 0;
     bSelecting = false;
     bOrdering = false;
@@ -233,7 +237,18 @@ void ASandboxController::PossessSlot(int32 Slot)
     if (const ASandboxDummy* Anchor = Squad[Slot]) { StartSwitchCamera(*Anchor); }
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_SELECT now controlling slot %d (group %d)"), Slot, GetActiveGroup());
     SetControlRotation(ViewRotation);
+    const int32 Left = Commands->GetControlled();
     Commands->SetControlled(GetActiveGroup());
+    // A group the player leaves carries on attacking the enemy it was set on.
+    const int32 Pick = Battle->GetPick(Left);
+    if (Left != GetActiveGroup() && Pick != INDEX_NONE)
+    {
+        FGroupOrder Order;
+        Order.Kind = EGroupOrder::AttackTarget;
+        Order.Target = EnemyCommands->GetAnchor(Pick);
+        Commands->Issue(Left, Order);
+        Battle->Pick(Left, INDEX_NONE);
+    }
     if (Squad[Slot]) { Squad[Slot]->UnCrouch(); }   // the player starts standing; Ctrl crouches again
 }
 
@@ -250,6 +265,7 @@ void ASandboxController::PlayerTick(float DeltaTime)
     {
         Commands->TickOrders(DeltaTime);
         EnemyCommands->TickOrders(DeltaTime);
+        Battle->Advance(DeltaTime);
     }
     UpdateGroupCamera(DeltaTime);
     UpdateOrderPreview();

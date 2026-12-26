@@ -1039,6 +1039,7 @@ namespace
         static int32 NextGroup = 200;
         Enemy->SetSide(1);
         Enemy->SetGroupId(NextGroup++);
+        Enlist(Sandbox);
         return Enemy;
     }
 
@@ -1137,7 +1138,8 @@ bool FSightMemberTest::RunTest(const FString&)
     Member->SetFireRule(EFireRule::Seek);
     Sandbox.Tick(180);
     TestTrue(TEXT("still following"), Member->IsFollowing());
-    TestFalse(TEXT("no shot"), WasAttacked(Sandbox, Enemy));
+    // The rest of its Group may shoot round the wall; this one does not throw through it.
+    TestNull(TEXT("no shot"), Member->GetAttackedEnemy());
     const double Off = FVector::Dist2D(Member->GetActorLocation(), FVector::ZeroVector);
     TestTrue(FString::Printf(TEXT("keeps its formation spot (%.0f cm off)"), Off), Off <= 30.0);
     return true;
@@ -1156,6 +1158,7 @@ bool FSightPreferTest::RunTest(const FString&)
     Shooter->SetFireRule(EFireRule::Seek);
     TestTrue(TEXT("the hidden one is nearer"), Shooter->FindClosestEnemy() == Hidden);
     Shooter->TickAttack(0.1f, true);
+    Sandbox.Controller->GetBattle()->Resolve();
     TestTrue(TEXT("it shoots the one it sees"), Shooter->GetAttackedEnemy() == Seen);
     return true;
 }
@@ -1246,10 +1249,10 @@ bool FSightMeleeTest::RunTest(const FString&)
     const ASandboxDummy* Enemy = EnemyAt(Sandbox, FVector(580, 0, 60));
     AActor* Wall = Cover(Sandbox, FVector(528, 0, 200), FVector(5, 150, 200));
     Brute->SetFireRule(EFireRule::Seek);
-    Brute->TickAttack(0.1f, false);
+    Sandbox.Controller->GetBattle()->Resolve();
     TestFalse(TEXT("no swing through the wall"), WasAttacked(Sandbox, Enemy));
     Wall->Destroy();
-    Brute->TickAttack(0.1f, false);
+    Sandbox.Controller->GetBattle()->Resolve();
     TestTrue(TEXT("swings without it"), WasAttacked(Sandbox, Enemy));
     return true;
 }
@@ -1278,6 +1281,7 @@ bool FMapSightAttackTest::RunTest(const FString&)
     }
     Sandbox.Tick(2);
     if (!TestFalse(TEXT("the leader starts without sight"), Members[0]->CanSee(Enemy))) { return false; }
+    DefendAll(Sandbox.Controller);   // nobody is walking home, and only a Group that stands can strike
     for (ASandboxDummy* Member : Members) { Member->SetFireRule(EFireRule::Seek); }
 
     int32 Frames = 0;
@@ -1423,6 +1427,7 @@ bool FMapBehindLineTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.bFight = false;
     for (const int32 Seed : { 1, 4, 5, 9, 12 })
     {
         StartTeam(Sandbox, TEXT("C1,M1,M1,L1"), Seed);

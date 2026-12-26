@@ -5,6 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "ArmyRulesSettings.h"
+#include "ArmyBattleComponent.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxGameMode.h"
@@ -36,6 +37,8 @@ struct FSandboxTestWorld
     UGameInstance* GameInstance = nullptr;
     ASandboxGameMode* GameMode = nullptr;
     ASandboxController* Controller = nullptr;
+    // Off for tests of movement alone, where the enemy is only something in the way.
+    bool bFight = true;
 
     // bGenerated plays on a generated map, as the game does; the default is the flat arena.
     explicit FSandboxTestWorld(bool bGenerated = false)
@@ -84,6 +87,7 @@ struct FSandboxTestWorld
             Controller->HandleLosses();
             Controller->GetCommands()->TickOrders(DeltaSeconds);
             Controller->GetEnemyCommands()->TickOrders(DeltaSeconds);
+            if (bFight) { Controller->GetBattle()->Advance(DeltaSeconds); }
             Controller->UpdateGroupCamera(DeltaSeconds);
             // In this bare test world the engine scheduler never ticks the actors' components
             // (measured: pending input is never consumed), so tick the movement explicitly.
@@ -160,6 +164,14 @@ inline TArray<ASandboxDummy*> EnemiesIn(const FSandboxTestWorld& Sandbox)
         if (IsValid(*It) && It->GetSide() != 0) { Enemies.Add(*It); }
     }
     return Enemies;
+}
+
+// Makes every lone figure of the other side a Group of its own army, so it can be fought. It holds its fire.
+inline void Enlist(const FSandboxTestWorld& Sandbox)
+{
+    Sandbox.Controller->SetEnemySquad(EnemiesIn(Sandbox));
+    UGroupCommandComponent* Theirs = Sandbox.Controller->GetEnemyCommands();
+    for (int32 Group = 0; Group < Theirs->GetGroupCount(); ++Group) { Theirs->SetHoldFire(Group, true); }
 }
 
 inline void RemoveEnemies(const FSandboxTestWorld& Sandbox)
