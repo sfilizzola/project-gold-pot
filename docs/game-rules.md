@@ -105,16 +105,16 @@ Rule:
 
 - All armies share the same six roles. The Commander is where armies differ most: each army's Commander has its own stats, so that changing army or Commander, or mastering one, is fun.
 - A role can have several ready-made versions with different stats, for the player to pick from. For example, excellent Archers that are not good scouts. Stronger versions cost more points. Players do not set stats themselves.
-- Every Group has seven stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies; Range is how far its weapon reaches, separate from Sight. Starting ratings, 0 to 5, not final (Range ratings are still to be agreed):
+- Every Group has seven stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies; Range is how far its weapon reaches, separate from Sight. Starting ratings, 0 to 5, not final:
 
-| Role | Health | Melee | Ranged | Defense | Speed | Sight |
-| --- | --- | --- | --- | --- | --- | --- |
-| Guards | 4 | 3 | 0 | 5 | 2 | 2 |
-| Warriors | 3 | 4 | 0 | 3 | 3 | 2 |
-| Archers | 2 | 1 | 4 | 1 | 3 | 4 |
-| Riders | 3 | 3 | 0 | 2 | 5 | 4 |
-| Brute | 5 | 5 | 0 | 3 | 2 | 1 |
-| Commander | 4 | 4 | 2 | 4 | 3 | 3 |
+| Role | Health | Melee | Ranged | Range | Defense | Speed | Sight |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Guards | 4 | 3 | 0 | 0 | 5 | 2 | 2 |
+| Warriors | 3 | 4 | 0 | 0 | 3 | 3 | 2 |
+| Archers | 2 | 1 | 4 | 4 | 1 | 3 | 4 |
+| Riders | 3 | 3 | 0 | 0 | 2 | 5 | 4 |
+| Brute | 5 | 5 | 0 | 0 | 3 | 2 | 1 |
+| Commander | 4 | 4 | 2 | 2 | 4 | 3 | 3 |
 
 - A role is not exclusive: a Group can be good outside its main job.
 - A Group's size and number of figures are cosmetic only.
