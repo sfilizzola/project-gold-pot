@@ -10,7 +10,17 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 ## Commander-first controls: where they stand (2026-12-26)
 
-All the [planned](superpowers/plans/2026-12-25-command-controls.md) work on the [commander-first controls](superpowers/specs/2026-12-25-command-controls-design.md) is on branch `command-controls`. The bindings are in [current controls](game-design.md#controls-implemented). The sections below record each step.
+**Owner play test (2026-12-26):** the owner played the game window on 70e6ea4 with a 25-item check list (orders, fighting, enemy states, screen and menu) and reported all items checked. No failures were reported. Statements below that say something has not been played by a person describe the state before this test. The gamepad and the editor's Play were not on the list.
+
+Known small issues left open:
+
+- One map test with random layouts (`MoveOrder.GeneratedMapArrivalAndCost`) fails now and then; the cause is unknown.
+- A group following another follower can overlap groups behind the Commander.
+- If the lead unit dies and you leave the group within 3 s without clicking again, the group defends instead of continuing the attack.
+- On-screen marks and notices can overlap when crowded.
+- In the editor's Play, `Esc` ends Play before the game can open its menu.
+
+All the [planned](superpowers/plans/2026-12-25-command-controls.md) work on the [commander-first controls](superpowers/specs/2026-12-25-command-controls-design.md) is merged into `dev` (70e6ea4). The bindings are in [current controls](game-design.md#controls-implemented). The sections below record each step.
 
 Run on 2026-12-26 at d77d1c3, before the fixes in the next section, with no editor or game open:
 
