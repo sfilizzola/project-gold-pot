@@ -35,3 +35,29 @@ int32 ArmyBlowDamage(const FArmyStats& Attacker, const FArmyStats& Target,
     constexpr int64 Den = 100LL * 100 * 100 * 100;
     return static_cast<int32>(FMath::Max<int64>(1, (Num + Den / 2) / Den));
 }
+
+void ArmyResolveBlows(TArray<FArmyFighter>& Fighters, TConstArrayView<FArmyBlow> Blows, const FArmyCombatRules& Rules)
+{
+    TArray<int64> Taken;
+    Taken.SetNumZeroed(Fighters.Num());
+    TArray<bool> bStruck;
+    bStruck.SetNumZeroed(Fighters.Num());
+
+    for (const FArmyBlow& Blow : Blows)
+    {
+        if (!Fighters.IsValidIndex(Blow.Attacker) || !Fighters.IsValidIndex(Blow.Target) || Blow.Attacker == Blow.Target) { continue; }
+        const FArmyFighter& Attacker = Fighters[Blow.Attacker];
+        const FArmyFighter& Target = Fighters[Blow.Target];
+        if (bStruck[Blow.Attacker] || Attacker.Health <= 0 || Target.Health <= 0) { continue; }
+
+        const int32 Damage = ArmyBlowDamage(Attacker.Stats, Target.Stats, Blow.Context, Rules);
+        if (Damage <= 0) { continue; }
+        bStruck[Blow.Attacker] = true;
+        Taken[Blow.Target] += Damage;
+    }
+
+    for (int32 i = 0; i < Fighters.Num(); ++i)
+    {
+        Fighters[i].Health = static_cast<int32>(FMath::Max<int64>(0, Fighters[i].Health - Taken[i]));
+    }
+}

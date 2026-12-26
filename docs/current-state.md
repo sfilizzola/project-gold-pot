@@ -22,6 +22,12 @@ The first of six steps that rebuild the [game rules](game-rules.md) is in source
 
 Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 193 passed (six new `Army.*` tests, each seen to fail to compile before its code existed).
 
+## New rules, step 2: squad health and damage (2026-12-26)
+
+Health, blows, the side, height and tree modifiers and simultaneous resolution are in source as `ArmyCombat` ([design](superpowers/specs/2026-12-26-core-rules-damage-design.md), [plan](superpowers/plans/2026-12-26-core-rules-damage.md)). Weakening was set aside and `FArmyRules::Weakens` removed. The game does not use any of it yet, so nothing changed for a player.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 196 passed (three new `Army.*` tests, each seen to fail to compile before its code existed).
+
 ## Commander-first controls: where they stand (2026-12-26)
 
 **Owner play test (2026-12-26):** the owner played the game window on 70e6ea4 with a 25-item check list (orders, fighting, enemy states, screen and menu) and reported all items checked. No failures were reported. Statements below that say something has not been played by a person describe the state before this test. The gamepad and the editor's Play were not on the list.

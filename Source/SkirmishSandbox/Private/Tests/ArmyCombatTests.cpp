@@ -54,4 +54,44 @@ bool FArmySideOfTest::RunTest(const FString&)
     return true;
 }
 
+ARMY_COMBAT_TEST(FArmyResolveBlowsTest, "ResolveBlows")
+bool FArmyResolveBlowsTest::RunTest(const FString&)
+{
+    const FArmyCombatRules R;
+    const FArmyStats Warriors{ 3, 4, 0, 0, 3, 3, 2 };
+    FArmyBlowContext Melee; Melee.bContact = true;
+    TArray<FArmyFighter> F = { { Warriors, 840 }, { Warriors, 840 } };
+    const TArray<FArmyBlow> Both = { { 0, 1, Melee }, { 1, 0, Melee } };
+    for (int32 i = 0; i < 29; ++i) { ArmyResolveBlows(F, Both, R); }
+    TestEqual(TEXT("alive after 29"), F[0].Health, 28);
+    TestEqual(TEXT("both alike"), F[1].Health, 28);
+    ArmyResolveBlows(F, Both, R);
+    TestEqual(TEXT("first dies at 30"), F[0].Health, 0);
+    TestEqual(TEXT("second dies with it"), F[1].Health, 0);
+
+    F = { { Warriors, 0 }, { Warriors, 10 } };
+    ArmyResolveBlows(F, Both, R);
+    TestEqual(TEXT("the dead do not strike"), F[1].Health, 10);
+    TestEqual(TEXT("nor fall below zero"), F[0].Health, 0);
+
+    F = { { Warriors, 100 }, { Warriors, 100 }, { Warriors, 10 } };
+    const TArray<FArmyBlow> Odd = { { 0, 1, Melee }, { 0, 2, Melee }, { 1, 1, Melee }, { 2, 7, Melee }, { -1, 0, Melee } };
+    ArmyResolveBlows(F, Odd, R);
+    TestEqual(TEXT("one blow each"), F[1].Health, 72);
+    TestEqual(TEXT("second blow ignored"), F[2].Health, 10);
+    TestEqual(TEXT("bad attacker ignored"), F[0].Health, 100);
+
+    F = { { Warriors, 100 }, { Warriors, 100 }, { Warriors, 40 } };
+    const TArray<FArmyBlow> Gang = { { 0, 2, Melee }, { 1, 2, Melee } };
+    ArmyResolveBlows(F, Gang, R);
+    TestEqual(TEXT("two on one, floored"), F[2].Health, 0);
+
+    // A blow that cannot be struck does not use up the attacker's turn.
+    F = { { Warriors, 100 }, { Warriors, 100 } };
+    const TArray<FArmyBlow> Retry = { { 0, 1, FArmyBlowContext() }, { 0, 1, Melee } };
+    ArmyResolveBlows(F, Retry, R);
+    TestEqual(TEXT("the real blow still lands"), F[1].Health, 72);
+    return true;
+}
+
 #endif

@@ -26,3 +26,22 @@ SKIRMISHSANDBOX_API EArmySide ArmySideOf(const FVector2D& TargetFacing, const FV
 // 0 means no blow can be struck.
 SKIRMISHSANDBOX_API int32 ArmyBlowDamage(const FArmyStats& Attacker, const FArmyStats& Target,
     const FArmyBlowContext& Context, const FArmyCombatRules& Rules);
+
+struct FArmyFighter
+{
+    FArmyStats Stats;
+    int32 Health = 0;
+};
+
+// Indices into the fighters of one ArmyResolveBlows call. The caller picks targets: never one's own side.
+struct FArmyBlow
+{
+    int32 Attacker = INDEX_NONE;
+    int32 Target = INDEX_NONE;
+    FArmyBlowContext Context;
+};
+
+// All blows of one moment land together: who can strike is decided by health before any of them.
+// Each fighter strikes once; its later blows are ignored.
+SKIRMISHSANDBOX_API void ArmyResolveBlows(TArray<FArmyFighter>& Fighters, TConstArrayView<FArmyBlow> Blows,
+    const FArmyCombatRules& Rules);
