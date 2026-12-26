@@ -1,6 +1,6 @@
 # Core rules, step 4: the match
 
-Status: **waiting for the owner's approval** (2026-12-26). "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
+Status: **approved by the owner** (2026-12-26). "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
 
 ## Intent
 
