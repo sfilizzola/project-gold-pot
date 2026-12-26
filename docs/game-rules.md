@@ -40,21 +40,19 @@ Open:
 
 ## 3. Sides
 
-Rule: none yet.
+Rule: the first version is played against the computer. The end goal is playing against another person.
 
 Open:
-- First version: player against computer only, or two players from the start?
 - Do both sides build Teams under the same budget? Does the computer get the same Orders as a player?
 - Do the armies (Dwarves, Orcs & Goblins, Elves) differ in rules, or only in looks?
 
 ## 4. Setup and deployment
 
-Rule: none yet.
+Rule: before the match, each player arranges their Groups inside their own start area.
 
 Open:
 - Must a Team be complete (all 8 slots, whole budget) to play?
 - Does each side see the other's Team before the match?
-- Fixed start zones, or does the player place Groups before the match begins?
 - Should maps be mirrored or otherwise balanced?
 
 ## 5. Objective and victory
@@ -89,33 +87,37 @@ Open:
 - Each Unit type's stats, what the Defense rating does, and how damage is worked out. To be settled in a later step.
 - The point system and every Unit type's price are to be re-evaluated.
 - Is there any chance involved, or do equal fights always end the same way?
-- Do cover, height, facing or flanking change damage?
+- Do facing or flanking change damage? Height and cover are in section 10.
 - Can units hit their own side?
 
 ## 8. Losses and endurance
 
-Rule: none yet.
+Rule: no healing in the first rules.
 
 Open:
-- Any healing, reinforcement or respawn?
+- Healing later, fitting the fantasy setting: the Commander or a unit as healer, clerics or magical beings. Deliberately left possible.
+- Any reinforcement or respawn?
 - Morale: can a Group break and retreat on its own? That would override an Order.
 - Ammunition or stamina, or neither?
 
 ## 9. What each side knows
 
-Rule: none yet. The [roadmap](roadmap.md) puts competitive visibility in the match prototype.
+Rule: enemies that none of your Groups can see are hidden. The [roadmap](roadmap.md) puts competitive visibility in the match prototype.
 
 Open:
-- Are unseen enemies hidden? Scout does little until they are.
-- Is sight shared across the Team?
 - How long does a last-seen position stay on screen?
+- With no time limit, how is a last hidden Group kept from stalling the match?
 
 ## 10. Battlefield
 
-Rule: terrain blocks movement and sight, and water, brush and rubble halve speed ([today](game-design.md#battlefield)).
+Rule:
+- Terrain blocks movement and sight, and water, brush and rubble halve speed ([today](game-design.md#battlefield)).
+- Higher ground gives an advantage against an enemy below.
+- Trees give some cover and some concealment.
+- Big walls and rocks can give full cover and hide a Group completely.
 
 Open:
-- Do hills or cover give a combat bonus?
+- How large are the height and cover advantages, and which attacks do they affect?
 - Are there places worth fighting for (tied to section 5)?
 
 ## 11. Not in the first rules
@@ -132,4 +134,4 @@ Later answers depend on earlier ones:
 4. Winning (5) and the Commander (6): direction set
 5. Sides (3), what each side knows (9), setup (4), battlefield (10), losses (8), out of scope (11)
 
-**Smallest playable first rule set:** destroy the enemy army to win, and one opponent that moves and fights. The rest can wait for play tests.
+**Smallest playable first rule set:** destroy the enemy army to win, and one computer opponent that moves and fights. The rest can wait for play tests.
