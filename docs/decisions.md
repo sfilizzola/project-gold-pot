@@ -4,6 +4,7 @@
 
 - Trees cut the distance from which a Group can be spotted by 66%.
 - A Group on higher ground spots 25% farther downhill. Groups see all around.
+- Sight is 10 m a point and Range 5 m a point, chosen over a shorter and a longer scale.
 
 - Attacking from the side does 25% more damage, and from behind 30% more.
 - Damage lands as regular blows, once a second, resolved together. A steady drain was rejected because swings and arrows would not match it.
