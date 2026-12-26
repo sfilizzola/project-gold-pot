@@ -12,9 +12,13 @@ _Avoid_: Faction, race; "army" for what is on the field (that is a **Team**)
 Everything one player brings to a match: up to eight **Groups**.
 _Avoid_: Squad, roster
 
+**Role**:
+The job a **Unit type** does: Guards, Warriors, Archers, Riders, Brute or Commander. It sets the general strengths and whether a damaged **Group** weakens.
+_Avoid_: Class, category
+
 **Unit type**:
-An entry that can be bought when building a **Team**: Small Group, Medium Group, Large Unit or Commander.
-_Avoid_: Selection, selection type
+An entry in an **Army**'s list, with a name, a price and stats, and exactly one **Role**. It is bought when building a **Team**; the Commander comes with the **Army** and is never bought.
+_Avoid_: Selection, selection type, version
 
 **Group**:
 The characters that occupy one **Slot** and move as one, including a lone Commander or Large Unit.
@@ -42,5 +46,6 @@ The **Order** to trail a leader: the Commander, or one named **Group**.
 ## Flagged ambiguities
 
 - "Selection" meant both a bought unit and the picking of recipients. It now means only the act of picking **Recipients**.
-- "Small Group" and "Medium Group" are **Unit types**; a Large Unit or Commander in a match is also a **Group**.
+- The game being played today still offers Small Group, Medium Group, Large Unit and Commander as its **Unit types**, until the new rules replace them.
+- A Commander or other single figure in a match is also a **Group**.
 - "Stance" (lasting) and "Order" (one-off, after which the Stance resumed) are now one idea, **Order**. A **Group** that finishes going somewhere stays there defending.
