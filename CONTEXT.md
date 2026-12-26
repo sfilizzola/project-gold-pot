@@ -43,6 +43,23 @@ _Avoid_: Stance, command, mode
 **Follow**:
 The **Order** to trail a leader: the Commander, or one named **Group**.
 
+**Hidden**:
+A **Group** that a **Team** cannot see, for any reason.
+_Avoid_: Invisible
+
+**Concealed**:
+A **Group** that trees make harder to spot. It is not necessarily **Hidden**: an enemy close enough still sees it.
+
+**Spotted**:
+A **Group** seen because an enemy **Group** is close enough, with nothing solid in between.
+
+**Revealed**:
+A **Group** seen because it attacked, at any distance.
+
+**Last-seen marker**:
+The mark left for a short while where a **Group** became **Hidden**.
+_Avoid_: Ghost, sighting
+
 ## Flagged ambiguities
 
 - "Selection" meant both a bought unit and the picking of recipients. It now means only the act of picking **Recipients**.
