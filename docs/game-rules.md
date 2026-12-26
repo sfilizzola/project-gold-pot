@@ -152,6 +152,7 @@ Rule:
 - When an enemy goes out of sight, a marker stays where it was last seen for 5 seconds.
 - A Group on higher ground spots an enemy below from 25% farther.
 - Each point of Sight spots 10 m, and each point of Range shoots 5 m (starting values).
+- A Group in close combat is always seen. Trees and higher ground combine. Higher ground does not lengthen Range.
 - A Group sees all around; the way it faces does not matter for sight.
 - Sight is shared: a Group may shoot an enemy that only an ally can see, if it is within Range and nothing solid is in the way.
 - A concealed Group is revealed while it attacks: the whole enemy Team sees it, at any distance, and it is hidden again shortly after it stops (starting value: 3 seconds).

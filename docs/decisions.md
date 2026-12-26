@@ -6,6 +6,8 @@ A Dwarf Small Group fields three Berserkers in a triangle at the model's native 
 
 ## First match rules (2026-12-26)
 
+- Sight, proposed in the step 3 design and approved with it: a Group in close combat is always seen; trees and higher ground multiply; higher ground does not lengthen Range.
+
 - Trees cut the distance from which a Group can be spotted by 66%.
 - A Group on higher ground spots 25% farther downhill. Groups see all around.
 - Sight is 10 m a point and Range 5 m a point, chosen over a shorter and a longer scale.
