@@ -6,7 +6,7 @@ Decided with the owner; details and open points in [game rules](game-rules.md).
 
 - A side wins by destroying the whole enemy army. Other conditions may come later.
 - No time limit in normal play; official competition may set one.
-- Up to 8 Groups a side. The number of figures in a Group is cosmetic only.
+- Up to 8 Groups a side. A Group has one health bar; a damaged Group weakens as its figures fall, while a single figure stays at full strength until it dies.
 - The Commander is the main piece, but its death does not end the match, so it can be sacrificed.
 - Unit types differ in role, and points and values will be re-evaluated.
 

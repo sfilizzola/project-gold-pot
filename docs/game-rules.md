@@ -80,10 +80,10 @@ Rule:
 - Different Unit types are suited to different things: ranged attack, close attack, speed, power, defence.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
-- How many figures a Group shows is cosmetic only. A Group may look like one figure or several.
+- A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.
+- A damaged Group of several figures weakens as figures fall. A single figure fights at full strength until it dies.
 
 Open:
-- Does "cosmetic only" mean a Group has one pool of health and one strength, with figures falling only as a visual effect? Today each character has its own HP and fights on its own.
 - Each Unit type's stats, what the Defense rating does, and how damage is worked out. To be settled in a later step.
 - The point system and every Unit type's price are to be re-evaluated.
 - Is there any chance involved, or do equal fights always end the same way?
