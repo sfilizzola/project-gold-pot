@@ -164,7 +164,7 @@ Open:
 Rule:
 - Terrain blocks movement and sight, and water, brush and rubble halve speed ([today](game-design.md#battlefield)).
 - Higher ground gives an advantage against an enemy below.
-- Trees give some cover and some concealment.
+- Trees give some cover and some concealment: a Group among them is spotted from 66% less distance, so from 40 m in the open becomes about 14 m.
 - Big walls and rocks can give full cover and hide a Group completely.
 
 Open:

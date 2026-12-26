@@ -2,6 +2,8 @@
 
 ## First match rules (2026-12-26)
 
+- Trees cut the distance from which a Group can be spotted by 66%.
+
 - Attacking from the side does 25% more damage, and from behind 30% more.
 - Damage lands as regular blows, once a second, resolved together. A steady drain was rejected because swings and arrows would not match it.
 
