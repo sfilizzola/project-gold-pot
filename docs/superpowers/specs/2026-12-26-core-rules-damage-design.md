@@ -23,6 +23,8 @@ Work out a fight from the new rules ([game rules](../../game-rules.md), sections
 - Health and attacks per figure, as the game does today: conflicts with one health bar and cosmetic figures.
 
 - A Group that has been reached fights with Melee, even if its Ranged is higher.
+- A Group stays on the first enemy it engaged.
+- No friendly fire for now.
 
 ## Calls made by the agent, for the owner to check
 
@@ -31,7 +33,6 @@ Work out a fight from the new rules ([game rules](../../game-rules.md), sections
 - **Side and behind:** measured from where the struck Group faces. Front is within 45° of it, behind is beyond 135°, side is between. The bonus applies to shots too.
 - **Stacking:** bonuses and cuts multiply, then the blow is rounded to a whole number.
 - **One target:** a Group strikes one Group at a time.
-- **Friendly fire:** none for now.
 
 ## What is built
 
