@@ -6,6 +6,8 @@ A Dwarf Small Group fields three Berserkers in a triangle at the model's native 
 
 ## First match rules (2026-12-26)
 
+- A quiet match is kept from stalling by showing every Group to both sides until the next hit. Revealing only a last Group, or deciding by surviving points, was rejected.
+
 - Sight, proposed in the step 3 design and approved with it: a Group in close combat is always seen; trees and higher ground multiply; higher ground does not lengthen Range.
 
 - Trees cut the distance from which a Group can be spotted by 66%.

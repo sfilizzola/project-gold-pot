@@ -69,6 +69,8 @@ Open:
 
 Rule: a side wins by destroying the whole enemy Team.
 
+Rule: if nobody has hit anybody for a while (starting value: 2 minutes), both sides see every enemy Group until the next hit.
+
 Open:
 - Other winning conditions come later.
 - Can a match be drawn?
@@ -161,7 +163,6 @@ Rule:
 The [roadmap](roadmap.md) puts competitive visibility in the match prototype.
 
 Open:
-- With no time limit, how is a last hidden Group kept from stalling the match?
 
 ## 10. Battlefield
 
