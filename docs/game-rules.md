@@ -120,7 +120,7 @@ Rule:
 - The Dwarves' Archers are the Berserkers: they throw axes where others shoot arrows. They are short-range skirmishers, tougher up close than other Archers: starting ratings Health 3, Melee 3, Ranged 3, Range 2, with Defense, Speed and Sight as other Archers, for the same 100 points.
 - Each point of Speed is 1.5 m a second (starting value).
 - A role is not exclusive: a Group can be good outside its main job.
-- A Group's size and number of figures are cosmetic only.
+- A Group's size and number of figures are cosmetic only. A Group shows: Guards 4 figures; Warriors, Archers and Berserkers 3; Riders 2; the Brute and the Commander 1. Each model shows at its own size.
 - There is no luck: the same fight always ends the same way.
 - Two equal basic Warrior Groups on open ground take about 30 seconds until one dies.
 - Damage comes from the Melee or Ranged rating. A damaged Group hits as hard as a fresh one.
