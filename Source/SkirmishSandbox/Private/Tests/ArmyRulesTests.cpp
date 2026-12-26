@@ -43,6 +43,7 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestEqual(TEXT("higher sight"), Rules.Sight.HigherGroundPercent, 25);
     TestEqual(TEXT("reveal"), Rules.Sight.RevealSeconds, 3.f);
     TestEqual(TEXT("marker"), Rules.Sight.MarkerSeconds, 5.f);
+    TestEqual(TEXT("quiet reveal"), Rules.Match.QuietRevealSeconds, 120.f);
     return true;
 }
 
@@ -78,6 +79,7 @@ bool FArmyBadRulesTest::RunTest(const FString&)
     Fails(TEXT("negative sight bonus"), [](FArmyRules& R) { R.Sight.HigherGroundPercent = -1; });
     Fails(TEXT("negative reveal"), [](FArmyRules& R) { R.Sight.RevealSeconds = -1.f; });
     Fails(TEXT("negative marker"), [](FArmyRules& R) { R.Sight.MarkerSeconds = -1.f; });
+    Fails(TEXT("no quiet time"), [](FArmyRules& R) { R.Match.QuietRevealSeconds = 0.f; });
     FArmyRules Changed;
     Changed.Armies[0].Units[0].Cost = 150;
     TestTrue(TEXT("a 150 price is allowed"), Changed.Validate());

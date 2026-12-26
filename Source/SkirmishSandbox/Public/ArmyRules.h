@@ -88,6 +88,15 @@ struct FArmySightRules
 };
 
 USTRUCT()
+struct FArmyMatchRules
+{
+    GENERATED_BODY()
+
+    // With no blow landed for this long, both sides see every enemy until the next one.
+    UPROPERTY(EditAnywhere, Category = "Match") float QuietRevealSeconds = 120.f;
+};
+
+USTRUCT()
 struct SKIRMISHSANDBOX_API FArmyRules
 {
     GENERATED_BODY()
@@ -97,6 +106,7 @@ struct SKIRMISHSANDBOX_API FArmyRules
     UPROPERTY(EditAnywhere, Category = "Rules") TArray<FArmyList> Armies;
     UPROPERTY(EditAnywhere, Category = "Rules") FArmyCombatRules Combat;
     UPROPERTY(EditAnywhere, Category = "Rules") FArmySightRules Sight;
+    UPROPERTY(EditAnywhere, Category = "Rules") FArmyMatchRules Match;
 
     FArmyRules();
 
