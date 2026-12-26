@@ -119,6 +119,7 @@ Rule:
 - Damage comes from the Melee or Ranged rating. A damaged Group hits as hard as a fresh one.
 - Each point of Defense cuts incoming damage by 10%.
 - Higher ground adds 25% damage against an enemy below.
+- A Group strikes with a regular blow once a second, and blows due at the same moment land together. A Unit type may get a faster or slower rate later.
 - An attack from the side does 25% more damage, and from behind 30% more. A Group turns to face whoever it is fighting.
 - Trees cut incoming ranged damage by 25%. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
