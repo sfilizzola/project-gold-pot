@@ -115,6 +115,7 @@ Rule:
 | Riders | 3 | 3 | 0 | 2 | 5 | 4 |
 | Brute | 5 | 5 | 0 | 3 | 2 | 1 |
 | Commander | 4 | 4 | 2 | 4 | 3 | 3 |
+
 - A role is not exclusive: a Group can be good outside its main job.
 - A Group's size and number of figures are cosmetic only.
 - There is no luck: the same fight always ends the same way.
@@ -127,7 +128,6 @@ Open:
 - Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
 - With figure count cosmetic, which roles stay at full strength until death? Proposed, not yet confirmed: Brute and Commander; the other four weaken.
 - Final numbers, the versions of each role, each Commander, and how damage is worked out.
-- The point system and every Unit type's price are to be re-evaluated.
 - Do facing or flanking change damage? Height and cover are in section 10.
 - Can units hit their own side?
 
