@@ -174,7 +174,7 @@ Each tick, per living Group that stands still: candidates from the other side; c
 
 **Produces:** `EArmyOutcome ASandboxController::GetOutcome() const; void GiveUp();` with `ESandboxStep::Result`.
 
-After each resolved moment `ArmyOutcomeOf(living player Groups, living enemy Groups)`; anything but Ongoing opens the result screen (Victory, Defeat, Draw) with Rematch (same Teams, new map) and Main menu, and match input stops. Give up in the match menu is a Defeat.
+After each resolved moment `ArmyOutcomeOf(living player Groups, living enemy Groups)`; anything but Ongoing opens the result screen (Victory, Defeat, Draw) with Rematch (the player's Team again, a new random enemy unless `-SandboxEnemyTeam=` names one, and a new map) and Main menu, and match input stops. Give up in the match menu is a Defeat.
 
 - [ ] Failing tests: Victory, Defeat and a same-tick Draw; give up; rematch starts clean with full health and `Ongoing`; no result during the builder.
 - [ ] Implement, build, full test, commit `End the match with a result`.

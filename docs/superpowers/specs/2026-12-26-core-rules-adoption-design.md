@@ -75,7 +75,7 @@ Make the game play by the new rules for Teams and fighting ([game rules](../../g
 - With no enemy picked, your Group takes the first enemy it engaged.
 
 **The match**
-- A result screen says Victory, Defeat or Draw, with rematch and main menu. Give up is in the match menu.
+- A result screen says Victory, Defeat or Draw, with rematch and main menu. Rematch keeps your Team and brings a new random enemy and a new map (owner's choice). Give up is in the match menu.
 - When your Commander dies, control passes to another Group, as today.
 
 ## Known
