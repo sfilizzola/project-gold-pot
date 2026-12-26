@@ -96,6 +96,19 @@ struct FArmyMatchRules
     UPROPERTY(EditAnywhere, Category = "Match") float QuietRevealSeconds = 120.f;
 };
 
+// How the rules are measured on the map.
+USTRUCT()
+struct FArmyFieldRules
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Field") int32 SpeedCmPerPoint = 150;
+    UPROPERTY(EditAnywhere, Category = "Field") int32 ContactCm = 150;
+    UPROPERTY(EditAnywhere, Category = "Field") int32 HigherGroundCm = 150;
+    UPROPERTY(EditAnywhere, Category = "Field") int32 TreeNearCm = 200;
+    UPROPERTY(EditAnywhere, Category = "Field") int32 ProjectileCmPerSecond = 2500;
+};
+
 USTRUCT()
 struct SKIRMISHSANDBOX_API FArmyRules
 {
@@ -107,6 +120,7 @@ struct SKIRMISHSANDBOX_API FArmyRules
     UPROPERTY(EditAnywhere, Category = "Rules") FArmyCombatRules Combat;
     UPROPERTY(EditAnywhere, Category = "Rules") FArmySightRules Sight;
     UPROPERTY(EditAnywhere, Category = "Rules") FArmyMatchRules Match;
+    UPROPERTY(EditAnywhere, Category = "Rules") FArmyFieldRules Field;
 
     FArmyRules();
 
@@ -117,5 +131,9 @@ struct SKIRMISHSANDBOX_API FArmyRules
 
     bool Validate(TArray<FString>* OutProblems = nullptr) const;
 };
+
+// How many figures a Group of this Role shows; looks only.
+SKIRMISHSANDBOX_API int32 ArmyFigures(EArmyRole Role);
+SKIRMISHSANDBOX_API int32 ArmySpeedCm(const FArmyStats& Stats, const FArmyFieldRules& Field);
 
 SKIRMISHSANDBOX_API const TCHAR* LexToString(ESandboxArmy Army);

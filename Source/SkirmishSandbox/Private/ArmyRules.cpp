@@ -33,6 +33,14 @@ namespace
             Make(TEXT("Brute"), TEXT("Brute"), R::Brute, 200, 5, 5, 0, 0, 3, 2, 1),
             Make(TEXT("EliteBrute"), TEXT("Elite Brute"), R::Brute, 300, 5, 5, 0, 0, 4, 3, 1),
         };
+        // The Dwarves' Archers throw axes: shorter reach, tougher when reached.
+        if (Army == ESandboxArmy::Dwarves)
+        {
+            for (FArmyUnitType& Unit : List.Units)
+            {
+                if (Unit.Id == TEXT("Archers")) { Unit = Make(TEXT("Berserkers"), TEXT("Berserkers"), R::Archers, 100, 3, 3, 3, 2, 1, 3, 4); }
+            }
+        }
         List.Commanders = { Commander };
         return List;
     }
@@ -111,6 +119,11 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
     if (!(Sight.RevealSeconds >= 0.f)) { Problems.Add(TEXT("Reveal seconds cannot be negative.")); }
     if (!(Sight.MarkerSeconds >= 0.f)) { Problems.Add(TEXT("Marker seconds cannot be negative.")); }
     if (!(Match.QuietRevealSeconds > 0.f)) { Problems.Add(TEXT("Quiet reveal seconds must be above zero.")); }
+    Within(TEXT("Speed cm per point"), Field.SpeedCmPerPoint, 1, 10000);
+    Within(TEXT("Contact cm"), Field.ContactCm, 1, 10000);
+    Within(TEXT("Higher ground cm"), Field.HigherGroundCm, 1, 10000);
+    Within(TEXT("Tree near cm"), Field.TreeNearCm, 1, 10000);
+    Within(TEXT("Projectile cm per second"), Field.ProjectileCmPerSecond, 1, 100000);
 
     for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
     {
@@ -145,6 +158,23 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
     const bool bValid = Problems.Num() == 0;
     if (OutProblems) { *OutProblems = MoveTemp(Problems); }
     return bValid;
+}
+
+int32 ArmyFigures(EArmyRole Role)
+{
+    switch (Role)
+    {
+    case EArmyRole::Guards: return 4;
+    case EArmyRole::Warriors:
+    case EArmyRole::Archers: return 3;
+    case EArmyRole::Riders: return 2;
+    default: return 1;
+    }
+}
+
+int32 ArmySpeedCm(const FArmyStats& Stats, const FArmyFieldRules& Field)
+{
+    return Stats.Speed * Field.SpeedCmPerPoint;
 }
 
 const TCHAR* LexToString(ESandboxArmy Army)

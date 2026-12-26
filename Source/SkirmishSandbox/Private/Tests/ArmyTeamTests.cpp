@@ -73,6 +73,7 @@ bool FArmyTextTest::RunTest(const FString&)
     TestTrue(TEXT("parse"), FArmyTeam::Parse(TEXT("elves:Marksmen, Guards"), Rules, Team));
     TestTrue(TEXT("army"), Team.Army == ESandboxArmy::Elves);
     TestEqual(TEXT("round trip"), Team.ToString(), FString(TEXT("Elves:Marksmen,Guards")));
+    TestTrue(TEXT("berserkers"), FArmyTeam::Parse(TEXT("Dwarves:Berserkers"), Rules, Team));
     TestTrue(TEXT("commander only"), FArmyTeam::Parse(TEXT("Orcs:"), Rules, Team));
     TestEqual(TEXT("one group"), Team.NumGroups(), 1);
     for (const TCHAR* Bad : { TEXT(""), TEXT("Guards"), TEXT("Humans:Guards"), TEXT("Elves:Dragons"),

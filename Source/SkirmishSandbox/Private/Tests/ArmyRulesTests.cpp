@@ -44,6 +44,28 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestEqual(TEXT("reveal"), Rules.Sight.RevealSeconds, 3.f);
     TestEqual(TEXT("marker"), Rules.Sight.MarkerSeconds, 5.f);
     TestEqual(TEXT("quiet reveal"), Rules.Match.QuietRevealSeconds, 120.f);
+    TestEqual(TEXT("speed scale"), Rules.Field.SpeedCmPerPoint, 150);
+    TestEqual(TEXT("contact"), Rules.Field.ContactCm, 150);
+    TestEqual(TEXT("higher"), Rules.Field.HigherGroundCm, 150);
+    TestEqual(TEXT("tree near"), Rules.Field.TreeNearCm, 200);
+    TestEqual(TEXT("projectile"), Rules.Field.ProjectileCmPerSecond, 2500);
+    using R = EArmyRole;
+    const R Roles[] = { R::Guards, R::Warriors, R::Archers, R::Riders, R::Brute, R::Commander };
+    const int32 Figures[] = { 4, 3, 3, 2, 1, 1 };
+    for (int32 i = 0; i < ArmyRoleCount; ++i) { TestEqual(TEXT("figures"), ArmyFigures(Roles[i]), Figures[i]); }
+    FArmyStats Speeds;
+    Speeds.Speed = 2; TestEqual(TEXT("speed 2"), ArmySpeedCm(Speeds, Rules.Field), 300);
+    Speeds.Speed = 3; TestEqual(TEXT("speed 3"), ArmySpeedCm(Speeds, Rules.Field), 450);
+    Speeds.Speed = 5; TestEqual(TEXT("speed 5"), ArmySpeedCm(Speeds, Rules.Field), 750);
+    const FArmyUnitType* Berserkers = Rules.FindUnit(ESandboxArmy::Dwarves, "Berserkers");
+    if (TestNotNull(TEXT("berserkers"), Berserkers))
+    {
+        const FArmyStats& S = Berserkers->Stats;
+        TestTrue(TEXT("berserkers are archers"), Berserkers->Role == R::Archers && Berserkers->Cost == 100);
+        TestTrue(TEXT("berserker stats"), S.Health == 3 && S.Melee == 3 && S.Ranged == 3 && S.Range == 2 && S.Defense == 1 && S.Speed == 3 && S.Sight == 4);
+    }
+    TestNull(TEXT("no plain dwarf archers"), Rules.FindUnit(ESandboxArmy::Dwarves, "Archers"));
+    TestNotNull(TEXT("elves keep archers"), Rules.FindUnit(ESandboxArmy::Elves, "Archers"));
     return true;
 }
 
@@ -80,6 +102,11 @@ bool FArmyBadRulesTest::RunTest(const FString&)
     Fails(TEXT("negative reveal"), [](FArmyRules& R) { R.Sight.RevealSeconds = -1.f; });
     Fails(TEXT("negative marker"), [](FArmyRules& R) { R.Sight.MarkerSeconds = -1.f; });
     Fails(TEXT("no quiet time"), [](FArmyRules& R) { R.Match.QuietRevealSeconds = 0.f; });
+    Fails(TEXT("zero SpeedCmPerPoint"), [](FArmyRules& R) { R.Field.SpeedCmPerPoint = 0; });
+    Fails(TEXT("zero ContactCm"), [](FArmyRules& R) { R.Field.ContactCm = 0; });
+    Fails(TEXT("zero HigherGroundCm"), [](FArmyRules& R) { R.Field.HigherGroundCm = 0; });
+    Fails(TEXT("zero TreeNearCm"), [](FArmyRules& R) { R.Field.TreeNearCm = 0; });
+    Fails(TEXT("zero ProjectileCmPerSecond"), [](FArmyRules& R) { R.Field.ProjectileCmPerSecond = 0; });
     FArmyRules Changed;
     Changed.Armies[0].Units[0].Cost = 150;
     TestTrue(TEXT("a 150 price is allowed"), Changed.Validate());
