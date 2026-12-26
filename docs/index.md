@@ -13,7 +13,7 @@ Start here when joining the project. This wiki is the shared source of project c
 7. [Art direction](art-direction.md) — original concept and visual guidance for units, environments, camera and HUD.
 8. [Ruined gate map handoff](maps/gate/README.md) — environment study, measured plan, placement data and modeling briefs.
 9. [HUD assets](hud-assets.md) — art the match HUD still needs, with a description of each and where to add it.
-10. [Controls and camera](controls-and-camera.md) — agreed player view, inputs, orders and visibility rules.
+10. [Commander-first controls](superpowers/specs/2026-12-25-command-controls-design.md) — inputs, orders, feedback, match menu and test enemies. [Controls and camera](controls-and-camera.md) is the earlier design, still standing for camera and visibility.
 11. [Controls and camera implementation plan](controls-and-camera-plan.md) — phased agent handoff, checks and progress.
 12. [Fantasy battle UI](menu-style.md) — menu typography, controls, popup layouts and interactive reference.
 

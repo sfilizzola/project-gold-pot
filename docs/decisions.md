@@ -1,17 +1,23 @@
 # Project decisions
 
-## Commander-first controls, planned (2026-12-25)
+## Commander-first controls (2026-12-25, built 2026-12-26)
 
-Decided with the owner; not built yet. Design: [spec](superpowers/specs/2026-12-25-command-controls-design.md), [plan](superpowers/plans/2026-12-25-command-controls.md).
+Decided with the owner. Design: [spec](superpowers/specs/2026-12-25-command-controls-design.md), [plan](superpowers/plans/2026-12-25-command-controls.md). Built on branch `command-controls`.
 
-- Numbers select groups and verbs are aimed at places; a double tap takes control of a group. Chosen over extending Shift+number and over a command map.
-- One Order per group replaces Stance plus one-off order, so a group stays where it was last sent. A scout is the exception: it returns to its previous order.
+- Commander first: you start as the Commander, numbers select groups and verbs are aimed at places; a double tap takes control of a group. Chosen over extending Shift+number and over a command map.
+- One order per group replaces stances plus one-off orders, so a group stays where it was last sent. A scout is the exception: it returns to its previous order.
 - Groups start following the Commander, and followers join the Commander's fight within 8 m.
 - A group left after hand control defends where it is, or finishes the enemy the player was fighting.
 - The selection clears after every order. No order queuing in the first version.
+- A radial order wheel is still not built. Orders have their own keys; the only wheel is the gamepad's L3 group selection.
 - Test enemies have four states (stopped or moving, fighting or not) and fighting ones shoot on sight.
 - Game rules, including the Commander's death, are deferred.
-- The owner plays after Task 6, before the feedback and attack work.
+
+After the owner's first play test (2026-12-26):
+
+- An explicit attack-move or attack order releases hold fire. Before, the order was accepted and the group did not shoot.
+- The team builder has an enemy-state picker: the four states or Mixed.
+- The owner dropped the pause after the first six tasks and asked for the rest to be finished before testing again.
 
 ## Commander selected by default (2026-12-22)
 
@@ -40,6 +46,8 @@ The owner asked for the team builder in the new style. It is now a UMG screen; t
 Extend the match HUD's iron and bronze frame and Alegreya SC Bold to future screens. Use mixed-case Alegreya Regular for longer messages and editable values so player-entered capitalization stays clear. Keep the [shared UI reference](menu-style.md) independent of the game name and startup flow.
 
 ## Player view and group commands
+
+Partly replaced on 2026-12-25 by [commander-first controls](superpowers/specs/2026-12-25-command-controls-design.md).
 
 Adopt [Controls and camera](controls-and-camera.md) as the target design. Keep the player with one formation in elevated third person. A temporary, group-bound tactical view supports precise orders while play continues. Team sight governs competitive enemy visibility so raising the camera cannot scout past cover.
 
@@ -81,7 +89,6 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 
 ## Open decisions
 
-- Which tactical order should be implemented first and how should units respond?
 - How do combat numbers (Attack, Defense, HP) turn into outcomes? Points, sizes and squad composition are decided (see below).
 - What are the match objectives and victory conditions?
 - What multiplayer modes and authority model should the game support?
@@ -92,6 +99,8 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 F toggles a follow mode in the controller. The active dummy leads; the others walk to formation spots behind it using plain movement input from `ASandboxDummy::Tick`, with `bRunPhysicsWithNoController` so unpossessed dummies move. No AI controller or navmesh. Followers walked straight until 2026-12-22 (see Random map generator). The arena was enlarged from 20 m to 40 m for longer test walks.
 
 ## Controls, stances and move orders (2026-12-15)
+
+Stances, Z/X/C, G and follow toggling were replaced by commander-first controls (top of this page).
 
 Chosen after a HUD/controls discussion; all implemented in source.
 

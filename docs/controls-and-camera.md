@@ -2,7 +2,11 @@
 
 **Accepted design direction.** This page describes the intended experience. See [current controls](game-design.md#controls-implemented) for what works today and the [implementation plan](controls-and-camera-plan.md) for the build order. Bindings, camera values and interaction details below are starting points for playtesting.
 
+**Partly replaced (2026-12-25).** [Commander-first controls](superpowers/specs/2026-12-25-command-controls-design.md) replaces this page where they differ. The sections marked **Replaced** below are kept as history. The camera framing, placement preview and competitive visibility rules still stand. What the game does today is in [current controls](game-design.md#controls-implemented).
+
 ## Player experience
+
+**Replaced:** the example's keys (Shift selection while controlling slot 1, holding Q to order, selection kept after an order) are no longer how it works. See [who you control](superpowers/specs/2026-12-25-command-controls-design.md#who-you-control).
 
 Move one formation directly while giving orders to others in real time. A numbered slot represents a whole group, including a Commander or Large Unit acting alone. The same slot survives casualties. The player should always be able to answer three questions.
 
@@ -29,6 +33,8 @@ Start with a consistent field of view across modes and a 0.25–0.4 second trans
 
 ## PC match controls
 
+**Replaced** by the [spec's inputs](superpowers/specs/2026-12-25-command-controls-design.md#inputs-match). Z, G, R, Shift + Tab, 8 and the B exit are gone.
+
 | Input | Action view | Tactical view |
 | --- | --- | --- |
 | WASD, Space, Left Ctrl | Move, jump, hold to crouch | Same |
@@ -52,6 +58,8 @@ Builder input remains independent. Returning to the builder clears pending gestu
 
 ## Selection, orders and feedback
 
+**Replaced** by the spec's [orders](superpowers/specs/2026-12-25-command-controls-design.md#orders) and [feedback](superpowers/specs/2026-12-25-command-controls-design.md#feedback). Stances no longer exist and the selection clears after every order.
+
 - Give the controlled group a distinct label and symbol. Mark recipients separately on roster cards and in the world. Show the pending action and recipients before confirmation. Use shape and text alongside color.
 - Exclude the active group from command selection. Tactical click or box replaces recipients. Shift modifies selection. Clicking empty ground clears it. Selecting recipients never switches control.
 - With no recipients, Z/X/C set the controlled group's stance. F, G and contextual group orders require recipients. Show a selection hint when empty. Never silently send everyone.
@@ -73,6 +81,8 @@ Show adjustments before confirmation. A blocked footprint first moves to the nea
 
 ## Switching and combat
 
+**Replaced in part:** a double tap takes control, and a group you leave defends or finishes your fight instead of resuming a stance. Left click attacks ([fighting](superpowers/specs/2026-12-25-command-controls-design.md#fighting)). The camera transition rules still stand.
+
 Preserve world viewing direction. Use a short transition nearby and an immediate cut with a brief visual cue across long distances. Avoid flying through intervening terrain. Blend framing changes between sizes. On elimination, choose the next living slot. If none remain, clear control and orders safely until match rules define the outcome.
 
 Taking control cancels that group's pending movement and suspends autonomous locomotion. Retain its stance and resume autonomous behavior when control leaves. Other groups keep their orders.
@@ -80,6 +90,8 @@ Taking control cancels that group's pending movement and suspends autonomous loc
 **Hybrid combat is the intended direction.** The player steers and chooses priorities. Members may engage according to stance without taking over movement. Currently only AI groups attack. Controlled-group firing, manual attacks and abilities need a separate combat specification before implementation.
 
 ## Controller and accessibility
+
+**Replaced in part:** the gamepad has not been redesigned for commander-first controls. Its current buttons are listed in [current controls](game-design.md#controls-implemented).
 
 | Xbox input | Proposed behavior |
 | --- | --- |

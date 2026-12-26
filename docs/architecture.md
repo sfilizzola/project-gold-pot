@@ -2,7 +2,7 @@
 
 ## Current prototype
 
-Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshComponent plugin). The battlefield is built at runtime: a generated map by default, the flat arena behind `-SandboxFlatArena`. The dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, playing generated walk, idle and combat animation sequences (single-node, no AnimBP). The pack itself has no animation assets; scripts/create_stickman_anims.py builds them. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
+Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshComponent plugin). The battlefield is built at runtime: a generated map by default, the flat arena behind `-SandboxFlatArena`. The dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, playing generated walk, jog, idle and combat animations through `ABP_Stickman`. The pack itself has no animation assets; scripts/create_stickman_anims.py builds them. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
 
 | Class | Responsibility |
 | --- | --- |
@@ -11,7 +11,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | FMapPathfinder | Paths round the planned blockers and the living enemy blocks: pure data, no actors. |
 | ASandboxController | Handles input, the camera (action framing, tactical view and cursor, zoom, recentre, switch transition, walls) and possession of the selected dummy, handing control on after losses. |
 | UGroupCommandComponent | The one order each group has (`FGroupOrder`): issues it, carries it out through the group's anchor and fire rules, ends it in Defend, and keeps formations. Knows nothing of input or players. |
-| SandboxOrders.cpp | The rest of ASandboxController: recipients, selection gestures, aim resolution and contextual orders. |
+| SandboxOrders.cpp | The rest of ASandboxController: recipients, selection gestures, aim resolution and placed orders (press, drag, release). |
 | SandboxGamepad.cpp | The rest of ASandboxController for a controller: device in use, the trigger order, the selection wheel and the hint text. |
 | SandboxMenu.cpp | The rest of ASandboxController before a match: the step (`ESandboxStep`: main menu, new game, builder, match), the chosen `ESandboxArmy`, map preview and going back. |
 | SkirmishPlacement | Pure planning of where ordered groups stand: facing, line abreast, adjustment, routes. Used by both the preview and the order. |
@@ -19,7 +19,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
 | USandboxAnimInstance, UAnimNotify_SandboxStrike | Feed `ABP_Stickman` the gait and play rate; land a melee blow at the swing's strike frame. |
 | ASandboxHUD | Creates the UMG match HUD and feeds it; draws routes, order previews, crosshair, hint and map seed on the canvas. |
-| ASandboxEnemy | A static red block with HP: the placeholder opponent. |
+| ASandboxEnemy | A red block with HP, the placeholder opponent. Its `EEnemyState` decides whether it patrols, hunts and shoots. |
 | ASandboxProjectile | A ranged shot flying in a straight line. |
 | ASandboxArena | The flat 40 m arena. |
 
@@ -99,7 +99,7 @@ A player can join before the game mode's `BeginPlay`, so the map actor is create
 
 Pathfinding (generated map only; the flat arena walks in straight lines as before): `AGeneratedMap::Generate` rebuilds an `FMapPathfinder` from the plan. It keeps a clearance (capsule radius + 30 cm) from the blockers' true footprints, searches the 1 m cells (8 neighbours, no corner cutting, slow and water cells cost 1 / `SlowSpeedFactor`) and string-pulls the result. If the clearance closes the only way it tries less, down to the planner's blocked cells, for the same goal. A goal inside a blocker's clearance margin is always moved to the nearest open spot; any other goal moves only when no level reaches it. `ASandboxDummy::SteerPoint` serves move orders, follow spots and the attack approach; `OrderMoveTo` moves each goal to an open spot away from the others, a follow spot stays put unless a unit cannot stand on it (moved spots keep apart), and a move order that gets nowhere for 3 s is dropped, unless a friend is what holds the unit up: then `StepAside` sends it past first.
 
-Enemy blocks are obstacles too. Each `ASandboxEnemy` calls `AGeneratedMap::UpdateBlocks` when it appears and when it is destroyed, and `Generate` does the same, which hands the living blocks to `FMapPathfinder::SetBlocks`. The grids of the plan alone are kept; only the copies with the blocks stamped in are redone, once per change, when a path next needs them. Paths, clear lines, follow spots and nearest-open spots all count the blocks. No level goes closer to a block than the body's radius, so a gap too narrow for a Large unit is gone round. An attacker walks to a spot beside its target (`ApproachPoint`) rather than to its centre, and passes the target as `Beside`, which drops the 30 cm margin (not the radius) for that one block.
+Stopped enemy blocks are obstacles too; a moving one (`Moves()`) is left out of the paths. Each `ASandboxEnemy` calls `AGeneratedMap::UpdateBlocks` when it appears and when it is destroyed, and `Generate` does the same, which hands the living blocks to `FMapPathfinder::SetBlocks`. The grids of the plan alone are kept; only the copies with the blocks stamped in are redone, once per change, when a path next needs them. Paths, clear lines, follow spots and nearest-open spots all count the blocks. No level goes closer to a block than the body's radius, so a gap too narrow for a Large unit is gone round. An attacker walks to a spot beside its target (`ApproachPoint`) rather than to its centre, and passes the target as `Beside`, which drops the 30 cm margin (not the radius) for that one block.
 
 Line of sight: `ASandboxDummy::CanSee` sweeps a projectile-sized sphere on the Visibility channel from the upper body to the enemy block's centre, ignoring every enemy (dummies and projectiles ignore the channel). `FireAt` launches along the same segment, or for a walking block toward `LeadPoint`, where the shot meets it, once that line is clear too. `TickAttack` takes the closest visible enemy within reach, tracing only those in reach, else the closest. A leader without sight walks toward it; if that gets it nowhere it looks for a spot it can get to that does see (`FindVantage`, preferring room past the corner), and it stops where it first sees. It keeps a hidden target unless another is 2 m closer. With no such spot it stands, and looks again when it or the target moves, or after 10 s. Group members hold fire in formation.
 
@@ -111,7 +111,7 @@ Input mappings live in Config/DefaultInput.ini. The engine entry map is a minima
 
 ## Boundaries
 
-This milestone runs locally. Squad orders, the points budget, attacks on placeholder blocks and the generated map exist. Network replication, opponent logic and match rules are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.
+This milestone runs locally. Squad orders, the points budget, fighting with placeholder enemy blocks (which patrol and shoot but have no tactics) and the generated map exist. Network replication, opponent logic and match rules are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.
 
 Use C++ for reusable gameplay behavior. Introduce Blueprints when designer tuning or authored presentation becomes useful. Keep theme-specific assets separate from gameplay logic.
 

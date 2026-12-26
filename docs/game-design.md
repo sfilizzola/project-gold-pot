@@ -15,7 +15,7 @@ Opposing players build squads using the same points budget. Matches take place o
 
 ## Controls (implemented)
 
-See [Controls and camera](controls-and-camera.md) for the agreed future design and the [implementation plan](controls-and-camera-plan.md) for delivery phases. The bindings below describe the current prototype.
+The controls are commander-first: you play the Commander, numbers pick groups and order keys are aimed at places. The design is [commander-first controls](superpowers/specs/2026-12-25-command-controls-design.md), which replaces the earlier [controls and camera](controls-and-camera.md) design where they differ. The bindings below describe the current prototype. In the editor's Play, Esc ends Play before the game sees it, so try Esc and the match menu in the game window ([how](development-workflow.md#build-on-macos)).
 
 | Key | Action |
 | --- | --- |
@@ -69,11 +69,24 @@ Each match is played on a 200 x 200 m map: rolling hills, ponds or a river, dirt
 - Hills can be walked up everywhere. They hide units and block shots. They give no combat bonus.
 - Water, brush and rubble halve walking speed, the controlled unit's too. A group moves at its slowest member's speed.
 - Boulders, pines, ruin walls, arch pillars and fences block movement. Units ordered or following walk round them.
-- Attack units fire only at what they can see. A blocked leader moves until it can see; blocked members hold fire in formation.
+- Units fire only at what they can see. A blocked leader that may move goes until it can see; blocked members hold fire in formation.
 - Fences block sight and shots only up to their own 120 cm height.
 - Invisible walls stop units at the map edge.
 
 No person has judged the look, the feel or the fairness of these maps. They are not mirrored or balanced.
+
+## Test enemies
+
+Ten red blocks stand in for an opponent. Each has one of four states. They have no tactics.
+
+| State | Moves | Fights |
+| --- | --- | --- |
+| Stopped | No | No |
+| Stopped, fighting | No | Shoots the nearest unit in range and sight |
+| Moving | Patrols side to side, up to 7.5 m each way; neighbours in the way can cut it short | No |
+| Moving, fighting | Walks toward the nearest unit and stops to shoot | Yes |
+
+The picker beside Start match chooses one state for all of them, or Mixed, which deals the four in turn. Range is 10 m, a shot does 4 damage every 1.5 s and a moving block walks at 3 m/s (starting values, in Project Settings > Game > Skirmish Team Rules).
 
 ## Team creation
 
@@ -101,7 +114,7 @@ The player commands tactical selections, not individual characters. A Small Grou
 
 The Commander row is a placeholder (the Large Unit's numbers at Medium size and 4.5 m/s), editable now and the future home of hero customization. Combined starting stats: 4 Small = 48 HP, 3 Medium = 54 HP, 1 Large = 54 HP; ranged 8 / 9 / 8; melee 12 / 12 / 12. All values are provisional and unplayed.
 
-Example complete teams (Commander + 7): Swarm 7 Small Groups (29 characters), Balanced 7 Medium Groups (22), Heavy 7 Large Units (8), Mixed 3S/2M/2L (21), Mobile 5S/1M/1L (25), Defensive 1S/2M/4L (15). Not part of this version: stat upgrades, hero customization, equipment, progression, random stats, abilities. Enemies do not fight back.
+Example complete teams (Commander + 7): Swarm 7 Small Groups (29 characters), Balanced 7 Medium Groups (22), Heavy 7 Large Units (8), Mixed 3S/2M/2L (21), Mobile 5S/1M/1L (25), Defensive 1S/2M/4L (15). Not part of this version: stat upgrades, hero customization, equipment, progression, random stats, abilities.
 
 ### Flow in the sandbox (temporary)
 
@@ -120,10 +133,9 @@ Speed is stored in cm/s (6.0 m/s = 600). Values live in Project Settings > Game 
 
 ## Open design questions
 
-- What orders should unselected units accept, and how should they execute them?
 - How do combat numbers use Attack, Defense and HP? (Team building and stats are defined above.)
 - What are the match objectives and victory conditions?
 - Should multiplayer be online, local, or both? How many players per match?
-- How should [hybrid combat](controls-and-camera.md#switching-and-combat) handle firing and priority targets while moving?
+- What does the Commander's death mean? Today control passes on and the match continues, as a placeholder.
 
 These decisions can be made after the movement sandbox is playable.

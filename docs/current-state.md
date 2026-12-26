@@ -1,12 +1,36 @@
 # Current state
 
-Last reviewed 2026-12-22. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+Last reviewed 2026-12-26. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
 ## Goal
 
 Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves, Orcs & Goblins, Elves, Humans and Undead](art-direction.md#faction-concepts) have initial concept sheets. Every unit across the five rosters has a Tripo reference and prompt. The prototype still uses placeholder art. The final name remains open.
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
+
+## Commander-first controls: where they stand (2026-12-26)
+
+All the [planned](superpowers/plans/2026-12-25-command-controls.md) work on the [commander-first controls](superpowers/specs/2026-12-25-command-controls-design.md) is on branch `command-controls`. The bindings are in [current controls](game-design.md#controls-implemented). The sections below record each step.
+
+Run on 2026-12-26 at d77d1c3, the code this documentation describes, with no editor or game open:
+
+| Command | Output |
+| --- | --- |
+| `scripts/ue build` | `ERRORS: 0`, `WARNINGS: 0`, `CRASH: no`, `BUILD PASS` |
+| `scripts/ue test` | `TESTS PASS: 184 passed` |
+| `scripts/ue run` | `RUN PASS: 8 dummies, active slot 0` |
+
+The owner played once, on the first six tasks, and reported: hold fire blocked a later attack, left click did nothing, Tab seemed dead, and only two enemies walked. The sections below say what was changed for each.
+
+No person has played:
+
+- the fixes to that report (hold fire released by an attack order, the Tab notice, the enemy picker);
+- left click attacks, the group cards, markers, arrows and sightings, or the match menu and the Q tap (the last three tasks);
+- any of it with a physical controller.
+
+Still to judge by hand: how the drag to face and the double tap feel, the camera when control passes on a death, enemy balance, and the frame cost of the new marks.
+
+To play it: use the game window, not the editor's Play, where Esc ends the session before the game sees it. Then defend one group, scout with another and attack-move a third while advancing ([manual play check](development-workflow.md#manual-play-check)).
 
 ## Match menu and tactical tap (2026-12-26)
 
@@ -357,22 +381,21 @@ Seen or found in review, and left as they are.
 - A native Unreal Engine 5.9 C++ project named SkirmishSandbox.
 - The runtime game mode's flat arena (`-SandboxFlatArena`) is a 40 × 40 meter enclosed arena (enlarged from 20 × 20 for longer walks; the placed SandboxArena actor in the map picks the size up from the class) and spawns four dummies.
 - On the generated map the placed arena and dummies are removed when play starts.
-- The controller supports WASD movement, mouse look, direct selection with 1–4 and cycling with Tab. F toggles follow mode: the other three dummies walk after the active one and hold spots behind it (the HUD shows F: follow ON/OFF); switching the active dummy re-targets them.
-- Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed. The same script generates A_Stickman_Melee (right arm winds up overhead and chops, 0.6 s), A_Stickman_Shoot (both arms point forward with a recoil kick, 0.5 s) and A_Stickman_Defend (forearms folded up in a guard, looping). The dummy picks the sequence in `UpdateAnimation`: an attack in progress (played once when the hit lands or the shot leaves), then walk, then the guard for an AI dummy in the Defend stance, then idle. The state dump reports each dummy's `anim`; `-SandboxDefend` puts the AI groups in Defend like `-SandboxAttack` does for Attack.
-- Space jumps and hold Left Ctrl crouches (capsule shrinks, mesh squashes; Defend dummies crouch on their own).
-- Dummies the player is not controlling take a stance: Z idle, X defend, C attack, F follow. Shift + 1-8 selects which groups the orders reach (default none; a plain group switch clears it). G sends that group to the point under the crosshair; a move order beats the stance until arrival. Attack targets the enemy blocks (see below). See docs/decisions.md.
-- The HUD shows a squad strip (slot colour, stance, YOU), stance tags over AI dummies, move-order flags and lines, a crosshair and key hints.
+- The controls are commander-first: 1-7 select groups, a double tap takes control, Tab returns to the Commander, and each group holds one order. See [current controls](game-design.md#controls-implemented).
+- Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed. The same script generates A_Stickman_Melee (right arm winds up overhead and chops, 0.6 s), A_Stickman_Shoot (both arms point forward with a recoil kick, 0.5 s) and A_Stickman_Defend (forearms folded up in a guard, looping). The dummy picks the sequence in `UpdateAnimation`: an attack in progress (played once when the hit lands or the shot leaves), then walk, then the guard for an AI dummy on Defend, then idle. The state dump reports each dummy's `anim`; `-SandboxDefend` puts the AI groups on Defend, and `-SandboxAttack` sends them attack-moving.
+- Space jumps and hold Left Ctrl crouches (capsule shrinks, mesh squashes).
+- The HUD shows group cards, order buttons, a minimap, destination plates and routes, off-screen arrows, scout sightings, a crosshair and key hints.
 - The default and editor startup map is Content/Maps/SandboxArena.umap. It holds a placed SandboxArena actor (floor, walls, sun, sky light) and four SandboxDummy actors with Slot 0–3, all visible in the editor viewport. With `-SandboxFlatArena` play uses the placed arena; a match replaces the placed dummies with the team.
 - An older editor preview level exists at Content/Maps/SandboxPreview.umap.
 - scripts/create_sandbox_preview.py can create the preview through Unreal's Python plugin when the level does not already exist. It does not overwrite an existing level.
 
 - Team creation rules (C++), revised 2026-12-15: 1,200 points, 8 command slots, exactly one Commander plus Small Groups (4 characters), Medium Groups (3) and Large Units (1), 150 points each. `FSkirmishTeam` adds, removes, counts (points, characters, slots), validates for editing and checks competitive readiness; `BuildRoster` expands selections into characters. Presets, costs, slots and character counts are editable in Project Settings > Game > Skirmish Team Rules (Config/DefaultGame.ini); invalid values are reported. See game-design.md and architecture.md.
-- Group control: the player controls a whole group (keys 1-8, Tab). The group's anchor is possessed and the other members hold a square (Small Group) or triangle (Medium Group) around it; orders go to other groups as a whole; formation re-forms to the surviving member count. See decisions.md.
-- Not implemented: units avoiding each other, Commander customization, enemies that fight back (so no member can die in play), abilities, a full team UI, a second team and victory conditions.
+- Group control: the player controls a whole group. The group's anchor is possessed and the other members hold a square (Small Group) or triangle (Medium Group) around it; orders go to other groups as a whole; formation re-forms to the surviving member count. See decisions.md.
+- Not implemented: units avoiding each other, Commander customization, a computer opponent with tactics, abilities, a full team UI, a second team and victory conditions.
 
-- Team builder and sized spawning: play opens on a team builder screen (points bar, command slots, one row per selection type with stats, +/- buttons, Start). Start expands the selections into characters and spawns them; Small is half height, Large 50% taller, walk speed and HP come from the stats. B returns to the builder. Up to 29 characters; keys 1-9 and Tab select. Launch flags: `-SandboxTeam=C1,S3,M2,L2` (S/M/L groups and units, C Commander) skips the builder, `-SandboxOverview` views the squad from a fixed camera.
+- Team builder and sized spawning: play opens on a team builder screen (points bar, command slots, one row per selection type with stats, +/- buttons, Start). Start expands the selections into characters and spawns them; Small is half height, Large 50% taller, walk speed and HP come from the stats. The match menu returns to the builder. Up to 29 characters. Launch flags: `-SandboxTeam=C1,S3,M2,L2` (S/M/L groups and units, C Commander) skips the builder, `-SandboxOverview` views the squad from a fixed camera.
 
-- Combat (2026-12-17): the game mode places 10 stopped red enemy blocks (100 HP, destroyed at 0) in the far start zone of the map, or along the +X wall of the flat arena. A non-controlled unit whose stance is Attack targets the closest block: ranged units (Small, Medium, Commander by default) walk into range (10 m) and fire projectiles; melee units (Large by default) walk up to it and hit when adjacent. Group members shoot from their formation spot while the anchor steers. Damage, range, attack interval, melee reach, projectile speed, enemy count and enemy HP are in Project Settings > Skirmish Team Rules (`bRangedEnabled`, `bMeleeEnabled`, `RangedRangeCm` 1000, `RangedDamage`, `MeleeDamage`, `AttackIntervalSeconds`, `MeleeReachCm`; `EnemyCount`, `EnemyHitPoints`, `ProjectileSpeedCmPerSecond`). Defaults are guesses: damage S5 / M10 / L25 / Commander 10, 1 attack per second. Enemies do not fight back. The HUD shows each block's HP.
+- Combat: ranged units fire projectiles and melee units strike; 10 red enemy blocks stand in the far start zone (or along the +X wall of the flat arena) in one of four [states](game-design.md#test-enemies), so units on both sides can take damage and die. Numbers are in Project Settings > Skirmish Team Rules and are guesses.
 
 ## Verification
 
@@ -416,13 +439,13 @@ Earlier checks, from 2026-12-15, before the generated map:
 - The Entry map is still empty by design. Use SandboxArena.
 - SandboxPreview is a separate editable inspection map. Use SandboxArena for gameplay tests.
 - Preview dummies have default materials. Runtime colors are assigned by SetSlot.
-- Stances and move orders exist, but there is no opponent that acts and no network replication yet. Dummies path around obstacles on the generated map only.
+- The test enemies patrol and shoot, but there is no opponent that plans and no network replication. Dummies path around obstacles on the generated map only.
 
 ## Next work
 
-1. The owner plays phases 2 to 5 of the controls plan, then tries phase 5 on a physical controller. All five phases are implemented; development continued past the stop after phase 3 at the owner's request.
-2. A person plays matches on generated maps (manual play check in development-workflow.md) and judges look, feel and fairness.
-3. Fix what that finds and record the results here.
+1. The owner plays the commander-first controls in the game window: defend one group, scout with another, attack-move a third while advancing.
+2. Fix what that finds and record the results here.
+3. Adapt the gamepad to the new orders, after trying a physical controller.
 4. Try a packaged build and measure it.
 5. Decide match rules and a second team (see roadmap.md).
 
