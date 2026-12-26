@@ -6,7 +6,6 @@
 #include "SandboxOrderTestHelpers.h"
 #include "ArmyRulesSettings.h"
 #include "SandboxMenu.h"
-#include "SkirmishTeam.h"
 #include "GeneratedMap.h"
 #include "SandboxProjectile.h"
 #include "UI/SandboxHudState.h"

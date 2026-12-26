@@ -7,7 +7,6 @@
 #include "SandboxDummy.h"
 #include "SandboxMenu.h"
 #include "SkirmishPlacement.h"
-#include "SkirmishTeam.h"
 #include "ArmyMatch.h"
 #include "SandboxController.generated.h"
 

@@ -21,7 +21,7 @@ An entry in an **Army**'s list, with a name, a price and stats, and exactly one 
 _Avoid_: Selection, selection type, version
 
 **Group**:
-The characters that occupy one **Slot** and move as one, including a lone Commander or Large Unit.
+The characters that occupy one **Slot** and move as one, including a lone Commander or Brute.
 _Avoid_: Selection, squad
 
 **Slot**:
@@ -63,6 +63,5 @@ _Avoid_: Ghost, sighting
 ## Flagged ambiguities
 
 - "Selection" meant both a bought unit and the picking of recipients. It now means only the act of picking **Recipients**.
-- The game being played today still offers Small Group, Medium Group, Large Unit and Commander as its **Unit types**, until the new rules replace them.
 - A Commander or other single figure in a match is also a **Group**.
 - "Stance" (lasting) and "Order" (one-off, after which the Stance resumed) are now one idea, **Order**. A **Group** that finishes going somewhere stays there defending.

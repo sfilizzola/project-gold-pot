@@ -4,7 +4,7 @@
 #include "SandboxMenu.h"
 #include "ArmyRules.generated.h"
 
-// The new army rules (docs/game-rules.md). The game does not use them yet: FSkirmishRules still runs it.
+// The army rules (docs/game-rules.md) as data, edited in Project Settings.
 
 // The job a Unit type does.
 UENUM()

@@ -1,12 +1,24 @@
 # Current state
 
-Last reviewed 2026-12-26. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+Last reviewed 2026-12-27. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
 ## Goal
 
 Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves, Orcs & Goblins, Elves, Humans and Undead](art-direction.md#faction-concepts) have initial concept sheets. Every unit across the five rosters has a Tripo reference and prompt. Dwarf Small Groups use the Berserker. The other selections still use placeholder art. The final name remains open.
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
+
+## The new rules are in the game (2026-12-27)
+
+Matches now use the new [Teams and fighting rules](game-rules.md) ([design](superpowers/specs/2026-12-26-core-rules-adoption-design.md), [plan](superpowers/plans/2026-12-26-core-rules-adoption.md)). You build a Team from your Army's Unit types, face a random enemy Team that stands its ground, and the match ends in Victory, Defeat or Draw, or when you give up. The old test blocks, Small/Medium/Large Unit types and their settings are removed. Entries below that mention them describe the source as it was then. Hidden enemies and arranging your Team before the match are not built yet.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 193 passed; `scripts/ue run 90` RUN PASS. Screenshots of the game window showed the Dwarf builder (900 of 900 points), the Defeat screen, the match menu with Give up, the start of a match and one fight started unusually close (Group health down, two fallen archers, enemy health bars). The Victory and Draw screens and Rematch were only run by tests. Nobody has played a match by hand, so feel and balance are unjudged.
+
+Known limits:
+
+- The enemy never advances, so shooting Groups can wear its melee Groups down without reply.
+- A follower of a four-figure Group can end up stuck behind a neighbouring Group, because followers do not path round other Groups.
+- A controller picks a target only through the order button with no Group selected.
 
 ## Dwarf Small Groups (2026-12-26)
 

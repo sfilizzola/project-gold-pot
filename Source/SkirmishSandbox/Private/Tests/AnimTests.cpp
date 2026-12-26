@@ -9,7 +9,6 @@
 #include "SandboxDummy.h"
 #include "SandboxAnimInstance.h"
 #include "EngineUtils.h"
-#include "SkirmishRules.h"
 #include "Animation/AnimSequence.h"
 
 namespace

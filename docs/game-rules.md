@@ -1,6 +1,6 @@
 # Game rules (draft)
 
-Status: **draft, first answers from the owner** (2026-12-26). This is for discussing and drafting the first game rules. Section 2 records what the game does today; everything after it is open. The options listed are starting points for discussion, not proposals the owner has accepted.
+Status: **draft, first answers from the owner** (2026-12-26). This is for discussing and drafting the first game rules. Section 2 records what the game did before the first of these rules were built; [current state](current-state.md) says what it does now. Everything after section 2 is being drafted. The options listed are starting points for discussion, not proposals the owner has accepted.
 
 ## How to use this document
 
@@ -24,9 +24,9 @@ Open:
 - What would make a match feel unfair or boring?
 - With a time limit, who wins when it runs out?
 
-## 2. What exists today
+## 2. What existed before the rules
 
-| Area | Today |
+| Area | On 2026-12-26 |
 | --- | --- |
 | Team | 1,200 points, 8 slots, exactly 1 Commander. Every Unit type costs 150 ([table](game-design.md#rules)) |
 | Start | A full start is not required: a Team needs only a Commander. It spawns at one end of the map, the enemy at the other |

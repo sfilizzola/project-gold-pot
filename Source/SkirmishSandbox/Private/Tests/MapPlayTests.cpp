@@ -11,7 +11,6 @@
 #include "SkirmishFormation.h"
 #include "SandboxArena.h"
 #include "SandboxProjectile.h"
-#include "SkirmishTeamSettings.h"
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"

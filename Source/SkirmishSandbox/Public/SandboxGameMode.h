@@ -3,7 +3,6 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "ArmyTeam.h"
-#include "SkirmishTeam.h"
 #include "SandboxGameMode.generated.h"
 
 class AGeneratedMap;

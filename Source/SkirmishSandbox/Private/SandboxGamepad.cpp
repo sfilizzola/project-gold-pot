@@ -120,7 +120,7 @@ FString ASandboxController::ControlHints(bool bGamepad)
     }
     return TEXT("1-7 select (twice to control)   Shift+1-7 add / remove   0 all groups   Esc cancel / clear / menu\n")
         TEXT("Right click move / attack / follow   E attack-move   C defend there   V scout   (hold and drag to face)\n")
-        TEXT("X stop   F follow me   H hold fire on / off   Left click attack (hold to repeat)   Tab Commander\n")
+        TEXT("X stop   F follow me   H hold fire on / off   Left click an enemy to target it   Tab Commander\n")
         TEXT("Q tactical view (hold to peek; click or drag to select)   Wheel zoom   Middle click recentre");
 }
 

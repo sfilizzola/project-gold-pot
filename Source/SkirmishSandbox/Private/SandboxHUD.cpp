@@ -5,7 +5,6 @@
 #include "UI/SandboxHudState.h"
 #include "Blueprint/UserWidget.h"
 #include "GeneratedMap.h"
-#include "SkirmishTeamSettings.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Components/CapsuleComponent.h"

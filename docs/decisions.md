@@ -324,3 +324,12 @@ The [command controls design](superpowers/specs/2026-12-25-command-controls-desi
 - A bodyguard that finds no way to attack an enemy leaves that enemy alone for 10 s, then may try again.
 - A Commander left on Defend shoots on its own, and its followers join those attacks too: the design says they attack whatever the Commander attacks.
 - Only the player's own clicks count as "you attacked" when a group is left; what its units shot on their own does not.
+
+## 2026-12-27: how the new rules run in the game
+
+Calls made while building, for the owner to revisit:
+
+- Nothing is struck through something solid, contact included, and a Group shoots with whichever figure has a clear line.
+- A right click or controller order on an enemy with no Group selected picks it as the controlled Group's target.
+- Standing enemy figures block the player's paths; the enemy plans on the bare map.
+

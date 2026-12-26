@@ -3,7 +3,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "SandboxTestWorld.h"
-#include "SkirmishTeam.h"
 
 #define PAD_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Gamepad." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)

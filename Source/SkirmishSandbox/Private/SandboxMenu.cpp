@@ -86,6 +86,14 @@ void ASandboxController::OpenMenuForShot(const FString& Name)
     EnterMainMenu();
     if (Name == TEXT("NewGame")) { EnterNewGame(); }
     else if (Name == TEXT("Builder")) { EnterNewGame(); ContinueToBuilder(); }
+    else if (Name == TEXT("MatchMenu") || Name == TEXT("Result"))
+    {
+        EnterNewGame();
+        ContinueToBuilder();
+        BuilderStart();
+        if (Name == TEXT("Result")) { GiveUp(); }
+        else { OpenMatchMenu(); }
+    }
     else if (USandboxMainMenuWidget* Main = Cast<USandboxMainMenuWidget>(MenuScreen))
     {
         if (Name == TEXT("Settings")) { Main->OpenSettings(); }

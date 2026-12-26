@@ -5,7 +5,6 @@
 #include "SandboxTestWorld.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
-#include "SkirmishTeam.h"
 
 #define MOVE_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.MoveOrder." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)

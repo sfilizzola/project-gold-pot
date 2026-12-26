@@ -27,7 +27,7 @@ namespace
     const FControlLine KeysYou[] = {
         { TEXT("W A S D"), TEXT("Move") },
         { TEXT("Mouse"), TEXT("Look and aim") },
-        { TEXT("Left click"), TEXT("Attack, hold to repeat") },
+        { TEXT("Left click"), TEXT("Target an enemy") },
         { TEXT("Space"), TEXT("Jump") },
         { TEXT("Left Ctrl"), TEXT("Crouch") },
         { TEXT("Tab"), TEXT("Back to the Commander") },

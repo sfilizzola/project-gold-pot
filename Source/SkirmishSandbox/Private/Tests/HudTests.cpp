@@ -4,8 +4,6 @@
 
 #include "SandboxOrderTestHelpers.h"
 #include "MapPlan.h"
-#include "SkirmishTeam.h"
-#include "SkirmishTeamSettings.h"
 #include "UI/SandboxHudState.h"
 #include "UI/SandboxHudWidgets.h"
 #include "Components/Border.h"
