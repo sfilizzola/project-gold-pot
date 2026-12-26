@@ -1,0 +1,27 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ArmyRules.h"
+
+// Sight under the new army rules, with no world or actors: the caller measures the map. Not used by the game yet.
+
+// What the caller knows about one observer and one enemy Group.
+struct FArmySightContext
+{
+    double DistanceCm = 0.0;
+    bool bBlocked = false;        // a wall, rock or hill between them
+    bool bTrees = false;          // the target is among trees, or trees are in the way
+    bool bObserverHigher = false;
+    bool bContact = false;        // close combat
+};
+
+// How far the weapon reaches.
+SKIRMISHSANDBOX_API double ArmyRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules);
+
+// How far the observer spots such a target.
+SKIRMISHSANDBOX_API double ArmySpotCm(const FArmyStats& Observer, bool bTrees, bool bObserverHigher,
+    const FArmySightRules& Rules);
+
+// A Team sees an enemy if any of its Groups spots it.
+SKIRMISHSANDBOX_API bool ArmySpots(const FArmyStats& Observer, const FArmySightContext& Context,
+    const FArmySightRules& Rules);
