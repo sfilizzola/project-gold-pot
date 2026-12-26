@@ -3,7 +3,6 @@
 #include "GeneratedMap.h"
 #include "MapPath.h"
 #include "SandboxDummy.h"
-#include "SandboxEnemy.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -113,7 +112,7 @@ void ASandboxController::CancelPressed()
     else { OpenMatchMenu(); }
 }
 
-bool ASandboxController::HasSight(const ASandboxEnemy& Enemy) const
+bool ASandboxController::HasSight(const ASandboxDummy& Enemy) const
 {
     for (const ASandboxDummy* Dummy : Squad)
     {
@@ -126,17 +125,9 @@ bool ASandboxController::TraceAim(const FVector& Start, const FVector& Direction
 {
     const UWorld* World = GetWorld();
     if (!World) { return false; }
-    const FVector End = Start + Direction.GetSafeNormal() * AimRangeCm;
-    // An enemy nobody can see is not there, so that the cursor gives nothing away.
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxAim), false);
-    for (const ASandboxDummy* Dummy : Squad) { Params.AddIgnoredActor(Dummy); }
-    for (;;)
-    {
-        const bool bHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
-        const ASandboxEnemy* Enemy = bHit ? Cast<ASandboxEnemy>(Hit.GetActor()) : nullptr;
-        if (!Enemy || (!Enemy->IsDead() && HasSight(*Enemy))) { return bHit; }
-        Params.AddIgnoredActor(Enemy);
-    }
+    // Bodies ignore this trace, friend and enemy alike; they are picked by the ray passing near them.
+    return World->LineTraceSingleByChannel(Hit, Start, Start + Direction.GetSafeNormal() * AimRangeCm, ECC_Visibility,
+        FCollisionQueryParams(SCENE_QUERY_STAT(SandboxAim), false));
 }
 
 FSandboxAim ASandboxController::ResolveAim(const FVector& Start, const FVector& Direction) const
@@ -148,33 +139,37 @@ FSandboxAim ASandboxController::ResolveAim(const FVector& Start, const FVector& 
     // Friends, which the trace leaves out.
 
     double Nearest = TNumericLimits<double>::Max();
-    for (const ASandboxDummy* Dummy : Squad)
+    const auto Under = [&Start, &Reach, &Nearest](const ASandboxDummy& Dummy)
     {
-        if (!IsValid(Dummy)) { continue; }
-        const UCapsuleComponent* Capsule = Dummy->GetCapsuleComponent();
+        const UCapsuleComponent* Capsule = Dummy.GetCapsuleComponent();
         const double Radius = Capsule->GetScaledCapsuleRadius();
         const FVector Spine(0.0, 0.0, FMath::Max(0.0, Capsule->GetScaledCapsuleHalfHeight() - Radius));
-        const FVector At = Dummy->GetActorLocation();
+        const FVector At = Dummy.GetActorLocation();
         FVector OnRay, OnBody;
         FMath::SegmentDistToSegmentSafe(Start, Reach, At - Spine, At + Spine, OnRay, OnBody);
         const double Along = FVector::Dist(Start, OnRay);
-        if (FVector::Dist(OnRay, OnBody) <= Radius + AimSlackCm && Along < Nearest)
-        {
-            Nearest = Along;
-            Aim.Kind = ESandboxAim::Friendly;
-            Aim.Group = GroupIndexOf(Dummy);
-            Aim.Point = At;
-        }
-    }
-    if (Aim.Kind == ESandboxAim::Friendly || !bHit) { return Aim; }
-
-    if (ASandboxEnemy* Enemy = Cast<ASandboxEnemy>(Hit.GetActor()))
+        if (FVector::Dist(OnRay, OnBody) > Radius + AimSlackCm || Along >= Nearest) { return false; }
+        Nearest = Along;
+        return true;
+    };
+    for (const ASandboxDummy* Dummy : Squad)
     {
-        Aim.Kind = ESandboxAim::Enemy;
-        Aim.Enemy = Enemy;
-        Aim.Point = Enemy->GetActorLocation();
-        return Aim;
+        if (!IsValid(Dummy) || !Under(*Dummy)) { continue; }
+        Aim.Kind = ESandboxAim::Friendly;
+        Aim.Group = GroupIndexOf(Dummy);
+        Aim.Point = Dummy->GetActorLocation();
     }
+    // An enemy nobody can see is not there, so that the cursor gives nothing away.
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
+    {
+        if (It->IsDead() || It->GetSide() == 0 || !HasSight(**It) || !Under(**It)) { continue; }
+        Aim = FSandboxAim();
+        Aim.Kind = ESandboxAim::Enemy;
+        Aim.Enemy = *It;
+        Aim.Point = It->GetActorLocation();
+    }
+    if (Aim.Kind != ESandboxAim::None || !bHit) { return Aim; }
+
     // Walls and ceilings are not destinations, except on a generated map, where the order goes to the ground beside them.
     if (Hit.ImpactNormal.Z >= 0.7f || Cast<AGeneratedMap>(Hit.GetActor()))
     {
@@ -277,7 +272,7 @@ void ASandboxController::ToggleHoldFire()
     CommandMask = 0;
 }
 
-bool ASandboxController::OrderPriorityAttack(ASandboxEnemy* Enemy)
+bool ASandboxController::OrderPriorityAttack(ASandboxDummy* Enemy)
 {
     if (!IsValid(Enemy) || Enemy->IsDead() || !HasSight(*Enemy))
     {
@@ -412,33 +407,13 @@ bool ASandboxController::BoxTo(const FVector2D& End, FBox2D& OutBox) const
 
 void ASandboxController::SelectPressed()
 {
-    if (!IsPlaying()) { return; }
-    if (bTactical)
-    {
-        bSelecting = true;
-        SelectStart = LeftPressedAt;
-        return;
-    }
-    bFiring = true;
-    TickFire();   // now: a quick click may be let go before the next frame
-}
-
-void ASandboxController::TickFire()
-{
-    ASandboxDummy* Unit = Cast<ASandboxDummy>(GetPawn());
-    FVector Start, Direction;
-    if (!bFiring || bTactical || !IsPlaying() || !Unit || Unit->GetAttackCooldown() > 0.f || !GetAimRay(Start, Direction)) { return; }
-    // From beside the unit on: what stands between it and the camera is not in its way.
-    Start += Direction * FMath::Max(0.0, (Unit->GetActorLocation() - Start) | Direction);
-    FHitResult Hit;
-    FVector Point = Start + Direction * AimRangeCm;
-    if (TraceAim(Start, Direction, Hit)) { Point = Cast<ASandboxEnemy>(Hit.GetActor()) ? Hit.GetActor()->GetActorLocation() : Hit.ImpactPoint; }
-    Unit->AttackToward(Point);
+    if (!IsPlaying() || !bTactical) { return; }
+    bSelecting = true;
+    SelectStart = LeftPressedAt;
 }
 
 void ASandboxController::SelectReleased()
 {
-    bFiring = false;
     if (!bSelecting) { return; }
     FBox2D Box;
     const bool bBox = BoxTo(LeftReleasedAt, Box);
@@ -464,14 +439,12 @@ void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPl
         OutWorld.Paths = &Map->GetPathfinder();
         OutWorld.Plan = &Map->GetPlan();
     }
-    else
+    // Enemy bodies take room like anyone standing.
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
     {
-        // The map's paths know the enemy blocks; the flat arena has none.
-        for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It)
-        {
-            const FVector At = It->GetActorLocation();
-            OutWorld.Occupied.Emplace(At.X, At.Y, ASandboxEnemy::BlockSizeCm * 0.71f);
-        }
+        if (It->IsDead() || It->GetSide() == 0) { continue; }
+        const FVector At = It->GetActorLocation();
+        OutWorld.Occupied.Emplace(At.X, At.Y, It->GetCapsuleComponent()->GetScaledCapsuleRadius());
     }
     const TArray<int32> Recipients = GetRecipients();
     for (int32 Group = 0; Group < GetGroupCount(); ++Group)
@@ -524,10 +497,6 @@ const FPlacement& ASandboxController::PreviewPlacement(const FVector& Destinatio
     Mix(Key, Destination.X, 20.0);
     Mix(Key, Destination.Y, 20.0);
     Mix(Key, Yaw.IsSet() ? Yaw.GetValue() : 1000.0, 3.0);
-    // A death takes a blocker off the map.
-    int32 Enemies = 0;
-    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It) { Enemies += !It->IsDead(); }
-    Mix(Key, Enemies, 1.0);
     for (const FPlacementGroup& Group : Groups)
     {
         Mix(Key, Group.Group * 100 + Group.Members, 1.0);

@@ -5,7 +5,6 @@
 #include "SandboxTestWorld.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
-#include "SandboxEnemy.h"
 #include "SkirmishTeam.h"
 
 #define MOVE_TEST(Class, Name) \
@@ -17,10 +16,11 @@ namespace
     bool SpawnRow(FSandboxTestWorld& Sandbox, const TCHAR* Text)
     {
         if (!Sandbox.IsReady()) { return false; }
-        for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { It->Destroy(); }
+        for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { It->Destroy(); }
         FSkirmishTeam Team;
         FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
         Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        RemoveEnemies(Sandbox);
         ASandboxController* C = Sandbox.Controller;
         for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
         {
@@ -159,8 +159,8 @@ bool FMoveFacingReleaseTest::RunTest(const FString&)
     ASandboxController* C = Sandbox.Controller;
     C->ClickRecipient(1, false);
     // An enemy to the side of the spot, so that the unit turns to shoot.
-    ASandboxEnemy* Enemy = Sandbox.World->SpawnActor<ASandboxEnemy>(FVector(-200.f, -1600.f, 60.f), FRotator::ZeroRotator);
-    Enemy->SetHitPoints(100000);
+    ASandboxDummy* Enemy = Sandbox.World->SpawnActor<ASandboxDummy>(FVector(-200.f, -1600.f, 98.f), FRotator::ZeroRotator);
+    Enemy->SetSide(1);
     C->OrderMoveTo(FVector(-200.f, -900.f, 0.f), 0.f);
     Sandbox.Tick(400);
     const ASandboxDummy* Anchor = C->GetGroupAnchor(1);
@@ -186,7 +186,7 @@ bool FMoveOnMapTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("ready"), Sandbox.IsReady())) { return false; }
-    for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { It->Destroy(); }
+    for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { It->Destroy(); }
     FSkirmishTeam Team;
     FSkirmishTeam::Parse(TEXT("C1,S7"), FSkirmishRules(), Team);
     Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
@@ -239,7 +239,7 @@ namespace
         FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
         Sandbox.GameMode->SetNextSeed(Seed);
         Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
-        for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { It->Destroy(); }
+        RemoveEnemies(Sandbox);
         return AGeneratedMap::Find(Sandbox.World) != nullptr;
     }
 }

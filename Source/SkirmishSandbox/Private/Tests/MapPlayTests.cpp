@@ -2,12 +2,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+// Two body radii of a Medium figure.
+static constexpr float EnemySizeCm = 84.f;
+
 #include "SandboxTestWorld.h"
+#include "SandboxOrderTestHelpers.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
 #include "SkirmishFormation.h"
 #include "SandboxArena.h"
-#include "SandboxEnemy.h"
 #include "SandboxProjectile.h"
 #include "SkirmishTeamSettings.h"
 #include "Components/BoxComponent.h"
@@ -32,7 +35,7 @@ namespace
         TArray<AActor*> Remove;
         for (TActorIterator<AActor> It(Sandbox.World); It; ++It)
         {
-            if (It->IsA<ASandboxArena>() || It->IsA<ASandboxDummy>() || It->IsA<ASandboxEnemy>()) { Remove.Add(*It); }
+            if (It->IsA<ASandboxArena>() || It->IsA<ASandboxDummy>() || It->IsA<ASandboxDummy>()) { Remove.Add(*It); }
         }
         for (AActor* Actor : Remove) { Actor->Destroy(); }
         return Sandbox.World->SpawnActor<AGeneratedMap>();
@@ -482,28 +485,26 @@ bool FMapTeamSpawnTest::RunTest(const FString&)
     return true;
 }
 
+// The enemy Team matches ours and stands in the far start zone.
 MAP_PLAY_TEST(FMapEnemySpawnTest, "EnemiesInFarZone")
 bool FMapEnemySpawnTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    FSkirmishTeam Team;
+    FSkirmishTeam::Parse(TEXT("C1,S1,M1,L1"), FSkirmishRules(), Team);
+    Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
     const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
     if (!TestNotNull(TEXT("map"), Map)) { return false; }
-    const FMapPlan& Plan = Map->GetPlan();
-    const TArray<ASandboxEnemy*> Enemies = All<ASandboxEnemy>(Sandbox.World);
-    TestEqual(TEXT("enemy count"), Enemies.Num(), USkirmishTeamSettings::GetRules().EnemyCount);
-    constexpr float Half = ASandboxEnemy::BlockSizeCm * 0.5f;
-    for (int32 i = 0; i < Enemies.Num(); ++i)
+    int32 Ours = 0, Theirs = 0;
+    for (const ASandboxDummy* Dummy : All<ASandboxDummy>(Sandbox.World))
     {
-        const FVector At = Enemies[i]->GetActorLocation();
-        TestTrue(FString::Printf(TEXT("enemy inside zone 1 (%.0f, %.0f)"), At.X, At.Y), Plan.StartZones[1].ExpandBy(-Half).IsInside(FVector2D(At.X, At.Y)));
-        TestEqual(TEXT("stands on the ground"), static_cast<float>(At.Z), Plan.HeightAt(FVector2D(At.X, At.Y)) + Half, 1.f);
-        TestEqual(TEXT("in one line"), At.X, Enemies[0]->GetActorLocation().X, 1.0);
-        for (int32 j = 0; j < i; ++j)
-        {
-            TestTrue(TEXT("blocks do not overlap"), FMath::Abs(At.Y - Enemies[j]->GetActorLocation().Y) >= ASandboxEnemy::BlockSizeCm);
-        }
+        const FVector2D At(Dummy->GetActorLocation());
+        TestTrue(FString::Printf(TEXT("side %d inside its zone (%.0f, %.0f)"), Dummy->GetSide(), At.X, At.Y),
+            Map->GetPlan().StartZones[Dummy->GetSide()].IsInside(At));
+        ++(Dummy->GetSide() == 0 ? Ours : Theirs);
     }
+    TestEqual(TEXT("the same number on each side"), Theirs, Ours);
     return true;
 }
 
@@ -515,11 +516,10 @@ bool FMapRestartTest::RunTest(const FString&)
     ASandboxController* Controller = Sandbox.Controller;
     // As in SandboxArena.umap: a placed arena must be gone once a match starts.
     Sandbox.World->SpawnActor<ASandboxArena>();
-    const int32 EnemyCount = USkirmishTeamSettings::GetRules().EnemyCount;
     for (int32 Round = 0; Round < 3; ++Round)
     {
         // Leftovers of the previous match: a damaged enemy and a shot in the air.
-        const TArray<ASandboxEnemy*> Old = All<ASandboxEnemy>(Sandbox.World);
+        const TArray<ASandboxDummy*> Old = All<ASandboxDummy>(Sandbox.World);
         if (Old.Num() > 0) { Old[0]->ApplyHit(10); }
         Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
 
@@ -535,10 +535,8 @@ bool FMapRestartTest::RunTest(const FString&)
         TestEqual(TEXT("this round's seed"), Maps[0]->GetPlan().Seed, 20 + Round);
         TestEqual(TEXT("no flat arena"), All<ASandboxArena>(Sandbox.World).Num(), 0);
         TestEqual(TEXT("no projectiles"), All<ASandboxProjectile>(Sandbox.World).Num(), 0);
-        TestEqual(TEXT("commander and three berserkers"), All<ASandboxDummy>(Sandbox.World).Num(), 4);
-        const TArray<ASandboxEnemy*> Enemies = All<ASandboxEnemy>(Sandbox.World);
-        TestEqual(TEXT("enemies"), Enemies.Num(), EnemyCount);
-        for (const ASandboxEnemy* Enemy : Enemies) { TestEqual(TEXT("fresh enemy"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints()); }
+        TestEqual(TEXT("commander and three berserkers on each side"), All<ASandboxDummy>(Sandbox.World).Num(), 8);
+        for (const ASandboxDummy* Dummy : All<ASandboxDummy>(Sandbox.World)) { TestEqual(TEXT("fresh"), Dummy->GetHitPoints(), Dummy->GetMaxHitPoints()); }
     }
     // Without a next seed the one used last is not kept.
     Controller->EnterTeamBuilder();
@@ -1013,10 +1011,8 @@ namespace
     // The flat arena with no enemies and the squad parked out of the way, at its standing height.
     TArray<ASandboxDummy*> ClearedArena(FSandboxTestWorld& Sandbox)
     {
+        RemoveEnemies(Sandbox);   // before anyone takes a swing at them
         Sandbox.Tick(30);
-        TArray<ASandboxEnemy*> Enemies;
-        for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { Enemies.Add(*It); }
-        for (ASandboxEnemy* Enemy : Enemies) { Enemy->Destroy(); }
         TArray<ASandboxDummy*> Squad;
         for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad())
         {
@@ -1031,9 +1027,16 @@ namespace
         Dummy->SetActorLocation(FVector(X, Y, Dummy->GetActorLocation().Z));
     }
 
-    ASandboxEnemy* EnemyAt(const FSandboxTestWorld& Sandbox, const FVector& Location)
+    ASandboxDummy* EnemyAt(const FSandboxTestWorld& Sandbox, const FVector& Location)
     {
-        return Sandbox.World->SpawnActor<ASandboxEnemy>(Location, FRotator::ZeroRotator);
+        // A figure of the other side, standing where a 84 cm block would stand if Location were its middle.
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        ASandboxDummy* Enemy = Sandbox.World->SpawnActor<ASandboxDummy>(Location + FVector(0, 0, 46), FRotator(0, 180, 0), Params);
+        static int32 NextGroup = 200;
+        Enemy->SetSide(1);
+        Enemy->SetGroupId(NextGroup++);
+        return Enemy;
     }
 
     // A blocking box, as the map's walls and fences are.
@@ -1056,17 +1059,6 @@ namespace
         return Count;
     }
 
-    // Bare test worlds do not tick components, so shots are flown by hand.
-    void FlyShots(const FSandboxTestWorld& Sandbox, int32 Frames)
-    {
-        TArray<ASandboxProjectile*> Shots;
-        for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { Shots.Add(*It); }
-        for (ASandboxProjectile* Shot : Shots)
-        {
-            UProjectileMovementComponent* Flight = Shot->FindComponentByClass<UProjectileMovementComponent>();
-            for (int32 Frame = 0; Frame < Frames && IsValid(Shot); ++Frame) { Flight->TickComponent(1.f / 60.f, LEVELTICK_All, nullptr); }
-        }
-    }
 }
 
 SIGHT_TEST(FSightCoverTest, "NoShotThroughCover")
@@ -1078,13 +1070,13 @@ bool FSightCoverTest::RunTest(const FString&)
     Shooter->SetOrderPosture(EGroupOrder::Move);   // on its feet: a crouched defender does not see over the fence
     Sandbox.Tick(10);
     Put(Shooter, 0, 0);
-    const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    const ASandboxDummy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
     Shooter->SetFireRule(EFireRule::Seek);
     AActor* Wall = Cover(Sandbox, FVector(300, 0, 200), FVector(20, 150, 200));
     TestFalse(TEXT("hidden behind a wall"), Shooter->CanSee(Enemy));
     Shooter->TickAttack(0.1f, false);
     Shooter->TickAttack(0.1f, true);
-    TestEqual(TEXT("no projectile"), ShotCount(Sandbox), 0);
+    TestFalse(TEXT("no shot"), WasAttacked(Sandbox, Enemy));
     Wall->Destroy();
     TestTrue(TEXT("seen without the wall"), Shooter->CanSee(Enemy));
 
@@ -1105,18 +1097,15 @@ bool FSightLeaderTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxDummy* Leader = ClearedArena(Sandbox)[1];
     Put(Leader, 0, 0);
-    ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    ASandboxDummy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
     // Square on to the wall, so walking straight at the enemy gets nowhere.
     Cover(Sandbox, FVector(300, 0, 200), FVector(20, 150, 200));
     TestFalse(TEXT("starts without sight"), Leader->CanSee(Enemy));
     Leader->SetFireRule(EFireRule::Seek);
     int32 Frames = 0;
-    for (; Frames < 15 * 60 && ShotCount(Sandbox) == 0; ++Frames) { Sandbox.Tick(1); }
-    if (!TestTrue(TEXT("moved until it could fire"), ShotCount(Sandbox) > 0)) { return false; }
+    for (; Frames < 15 * 60 && !WasAttacked(Sandbox, Enemy); ++Frames) { Sandbox.Tick(1); }
+    if (!TestTrue(TEXT("moved until it could fire"), WasAttacked(Sandbox, Enemy))) { return false; }
     TestTrue(TEXT("sees the enemy"), Leader->CanSee(Enemy));
-    const int32 Before = Enemy->GetHitPoints();
-    FlyShots(Sandbox, 120);
-    TestEqual(TEXT("the shot reached the enemy"), Enemy->GetHitPoints(), Before - Leader->GetStats().RangedDamage);
     // It stands where it saw: no sliding back and forth across the corner.
     const FVector At = Leader->GetActorLocation();
     int32 Lost = 0;
@@ -1142,13 +1131,13 @@ bool FSightMemberTest::RunTest(const FString&)
     Leader->SetActorRotation(FRotator::ZeroRotator);
     Leader->SetFireRule(EFireRule::None);
     Put(Member, 0, 0);
-    const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    const ASandboxDummy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
     Cover(Sandbox, FVector(300, 0, 200), FVector(20, 100, 200));
     TestFalse(TEXT("hidden from the member"), Member->CanSee(Enemy));
     Member->SetFireRule(EFireRule::Seek);
     Sandbox.Tick(180);
     TestTrue(TEXT("still following"), Member->IsFollowing());
-    TestEqual(TEXT("no projectile"), ShotCount(Sandbox), 0);
+    TestFalse(TEXT("no shot"), WasAttacked(Sandbox, Enemy));
     const double Off = FVector::Dist2D(Member->GetActorLocation(), FVector::ZeroVector);
     TestTrue(FString::Printf(TEXT("keeps its formation spot (%.0f cm off)"), Off), Off <= 30.0);
     return true;
@@ -1161,16 +1150,13 @@ bool FSightPreferTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxDummy* Shooter = ClearedArena(Sandbox)[1];
     Put(Shooter, 0, 0);
-    const ASandboxEnemy* Hidden = EnemyAt(Sandbox, FVector(500, 0, 60));
-    const ASandboxEnemy* Seen = EnemyAt(Sandbox, FVector(0, 800, 60));
+    const ASandboxDummy* Hidden = EnemyAt(Sandbox, FVector(500, 0, 60));
+    const ASandboxDummy* Seen = EnemyAt(Sandbox, FVector(0, 800, 60));
     Cover(Sandbox, FVector(250, 0, 200), FVector(20, 150, 200));
     Shooter->SetFireRule(EFireRule::Seek);
     TestTrue(TEXT("the hidden one is nearer"), Shooter->FindClosestEnemy() == Hidden);
     Shooter->TickAttack(0.1f, true);
-    TestEqual(TEXT("one shot"), ShotCount(Sandbox), 1);
-    FlyShots(Sandbox, 120);
-    TestEqual(TEXT("the visible one was hit"), Seen->GetHitPoints(), Seen->GetMaxHitPoints() - Shooter->GetStats().RangedDamage);
-    TestEqual(TEXT("the hidden one was not"), Hidden->GetHitPoints(), Hidden->GetMaxHitPoints());
+    TestTrue(TEXT("it shoots the one it sees"), Shooter->GetAttackedEnemy() == Seen);
     return true;
 }
 
@@ -1182,11 +1168,11 @@ bool FSightCornerTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxDummy* Leader = ClearedArena(Sandbox)[1];
     Put(Leader, 0, 0);
-    const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    const ASandboxDummy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
     Cover(Sandbox, FVector(300, 0, 200), FVector(20, 206, 200));
     Leader->SetFireRule(EFireRule::Seek);
-    for (int32 Frame = 0; Frame < 15 * 60 && ShotCount(Sandbox) == 0; ++Frame) { Sandbox.Tick(1); }
-    if (!TestTrue(TEXT("moved until it could fire"), ShotCount(Sandbox) > 0)) { return false; }
+    for (int32 Frame = 0; Frame < 15 * 60 && !WasAttacked(Sandbox, Enemy); ++Frame) { Sandbox.Tick(1); }
+    if (!TestTrue(TEXT("moved until it could fire"), WasAttacked(Sandbox, Enemy))) { return false; }
     TestTrue(TEXT("sees the enemy"), Leader->CanSee(Enemy));
     TestEqual(TEXT("one search was enough"), Leader->GetVantageSearches(), 1);
     const FVector At = Leader->GetActorLocation();
@@ -1202,8 +1188,8 @@ bool FSightKeepTargetTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxDummy* Leader = ClearedArena(Sandbox)[1];
     Put(Leader, 0, 10);
-    const ASandboxEnemy* Upper = EnemyAt(Sandbox, FVector(600, 150, 60));
-    const ASandboxEnemy* Lower = EnemyAt(Sandbox, FVector(600, -150, 60));
+    const ASandboxDummy* Upper = EnemyAt(Sandbox, FVector(600, 150, 60));
+    const ASandboxDummy* Lower = EnemyAt(Sandbox, FVector(600, -150, 60));
     Cover(Sandbox, FVector(300, 0, 200), FVector(20, 500, 200));
     Leader->SetFireRule(EFireRule::Seek);
     Leader->TickAttack(0.1f, true);
@@ -1257,16 +1243,14 @@ bool FSightMeleeTest::RunTest(const FString&)
     // Within reach of the block, with a thin wall in the gap.
     Put(Brute, 452, 0);
     Brute->SetActorLocation(FVector(452, 0, Brute->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
-    const ASandboxEnemy* Enemy = EnemyAt(Sandbox, FVector(600, 0, 60));
+    const ASandboxDummy* Enemy = EnemyAt(Sandbox, FVector(580, 0, 60));
     AActor* Wall = Cover(Sandbox, FVector(528, 0, 200), FVector(5, 150, 200));
     Brute->SetFireRule(EFireRule::Seek);
     Brute->TickAttack(0.1f, false);
-    Brute->Strike();   // land any swing that started
-    TestEqual(TEXT("no hit through the wall"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints());
+    TestFalse(TEXT("no swing through the wall"), WasAttacked(Sandbox, Enemy));
     Wall->Destroy();
     Brute->TickAttack(0.1f, false);
-    Brute->Strike();
-    TestEqual(TEXT("hits without it"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints() - Brute->GetStats().MeleeDamage);
+    TestTrue(TEXT("swings without it"), WasAttacked(Sandbox, Enemy));
     return true;
 }
 
@@ -1280,12 +1264,10 @@ bool FMapSightAttackTest::RunTest(const FString&)
     const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
     const FMapObject* Wall = OpenWall(Map->GetPlan(), 600.0);
     if (!TestNotNull(TEXT("the map has an open wall"), Wall)) { return false; }
-    TArray<ASandboxEnemy*> Enemies;
-    for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { Enemies.Add(*It); }
-    for (ASandboxEnemy* Enemy : Enemies) { Enemy->Destroy(); }
+    RemoveEnemies(Sandbox);
 
     const FVector2D Across = FVector2D(0, 1).GetRotated(Wall->YawDegrees);
-    ASandboxEnemy* Enemy = EnemyAt(Sandbox, Map->GroundPoint(Wall->Position + Across * 300.0) + FVector(0, 0, 60));
+    ASandboxDummy* Enemy = EnemyAt(Sandbox, Map->GroundPoint(Wall->Position + Across * 300.0) + FVector(0, 0, 60));
     const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(1);
     const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f);
     const FVector2D Behind = Wall->Position - Across * 350.0;
@@ -1298,15 +1280,10 @@ bool FMapSightAttackTest::RunTest(const FString&)
     if (!TestFalse(TEXT("the leader starts without sight"), Members[0]->CanSee(Enemy))) { return false; }
     for (ASandboxDummy* Member : Members) { Member->SetFireRule(EFireRule::Seek); }
 
-    const int32 Full = Enemy->GetHitPoints();
     int32 Frames = 0;
-    for (; Frames < 30 * 60 && IsValid(Enemy) && Enemy->GetHitPoints() == Full; ++Frames)
-    {
-        Sandbox.Tick(1);
-        FlyShots(Sandbox, 1);
-    }
-    TestTrue(TEXT("the enemy took damage"), !IsValid(Enemy) || Enemy->GetHitPoints() < Full);
-    UE_LOG(LogTemp, Display, TEXT("SANDBOX_SIGHT damage after simulatedSeconds=%.1f"), Frames / 60.0);
+    for (; Frames < 30 * 60 && !WasAttacked(Sandbox, Enemy); ++Frames) { Sandbox.Tick(1); }
+    TestTrue(TEXT("the enemy is attacked"), WasAttacked(Sandbox, Enemy));
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_SIGHT attack after simulatedSeconds=%.1f"), Frames / 60.0);
     if (IsValid(Enemy))
     {
         TestTrue(TEXT("the leader sees it"), Members[0]->CanSee(Enemy));
@@ -1328,7 +1305,7 @@ bool FMapBackdropTest::RunTest(const FString&)
     const auto OpenAtLaunch = [&]()
     {
         for (AGeneratedMap* Map : All<AGeneratedMap>(Sandbox.World)) { Map->Destroy(); }
-        for (ASandboxEnemy* Enemy : All<ASandboxEnemy>(Sandbox.World)) { Enemy->Destroy(); }
+        RemoveEnemies(Sandbox);
         Controller->EnterTeamBuilder();
     };
     const auto TheMap = [&]() -> const AGeneratedMap*
@@ -1372,14 +1349,9 @@ bool FMapBackdropTest::RunTest(const FString&)
 
 namespace
 {
-    void RemoveEnemies(const FSandboxTestWorld& Sandbox)
+    ASandboxDummy* BlockAt(const FSandboxTestWorld& Sandbox, const AGeneratedMap* Map, FVector2D P)
     {
-        for (ASandboxEnemy* Enemy : All<ASandboxEnemy>(Sandbox.World)) { Enemy->Destroy(); }
-    }
-
-    ASandboxEnemy* BlockAt(const FSandboxTestWorld& Sandbox, const AGeneratedMap* Map, FVector2D P)
-    {
-        return EnemyAt(Sandbox, Map->GroundPoint(P) + FVector(0, 0, 0.5 * ASandboxEnemy::BlockSizeCm));
+        return EnemyAt(Sandbox, Map->GroundPoint(P) + FVector(0, 0, 0.5 * EnemySizeCm));
     }
 
     // Puts a group in formation at P, facing Yaw.
@@ -1474,7 +1446,7 @@ bool FMapBehindLineTest::RunTest(const FString&)
                 return bAny;
             };
             for (int32 Second = 0; Second < 180 && Walking(); ++Second) { Sandbox.Tick(60); }
-            Sandbox.Tick(360);
+            Sandbox.Tick(480);   // followers ease into their spots
             for (int32 Group = 1; Group <= 3; ++Group)
             {
                 const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(Group);
@@ -1510,7 +1482,7 @@ bool FMapFollowPastBlockTest::RunTest(const FString&)
             // Square in the way of member i, and clear of the leader's.
             const double Y = Offsets[i].Y + (FMath::Abs(Offsets[i].Y) < 1.0 ? 90.0 : 0.0);
             PlaceGroup(Map, Members, Start, 0.f);
-            const ASandboxEnemy* Block = BlockAt(Sandbox, Map, Start + FVector2D(400, Y));
+            const ASandboxDummy* Block = BlockAt(Sandbox, Map, Start + FVector2D(400, Y));
             for (int32 Frame = 0; Frame < 10 * 60 && Members[0]->GetActorLocation().X < Start.X + 1000.0; ++Frame)
             {
                 Members[0]->AddMovementInput(FVector::XAxisVector, 1.f);
@@ -1552,7 +1524,7 @@ bool FMapDeadBlockTest::RunTest(const FString&)
         TestEqual(FString::Printf(TEXT("%s: the way bends"), When), Points.Num() > 1, bBlocked);
     };
     Check(TEXT("before"), false);
-    ASandboxEnemy* Block = BlockAt(Sandbox, Map, At);
+    ASandboxDummy* Block = BlockAt(Sandbox, Map, At);
     Check(TEXT("standing"), true);
     Map->Generate(6);
     Check(TEXT("standing on a new map"), true);
@@ -1567,7 +1539,7 @@ bool FMapDeadBlockTest::RunTest(const FString&)
     const FVector2D Home = Map->GetPlan().StartZones[0].GetCenter(), Behind(9400, 200);
     for (const TCHAR* Round : { TEXT("first"), TEXT("after a death"), TEXT("unchanged") })
     {
-        if (FCString::Strcmp(Round, TEXT("after a death")) == 0) { All<ASandboxEnemy>(Sandbox.World)[0]->Destroy(); }
+        if (FCString::Strcmp(Round, TEXT("after a death")) == 0) { EnemiesIn(Sandbox)[0]->Destroy(); }
         double Ms[3];
         int32 i = 0;
         for (const float Clearance : { 51.f, 72.f, 93.f })
@@ -1610,58 +1582,6 @@ bool FMapNarrowLineTest::RunTest(const FString&)
         TestTrue(FString::Printf(TEXT("way %.0f: arrived (%.0f left)"), Way, Left), Left <= 100.0);
         TestTrue(FString::Printf(TEXT("way %.0f: round the end of the line (%.0f)"), Way, Widest), Widest > 940.0);
     }
-
-    // It still gets at every block of the line, from the side it stands on.
-    Sandbox.Tick(1);   // the move is over: it takes up Defend, which the hunt replaces
-    Unit->SetFireRule(EFireRule::Seek);
-    int32 Seconds = 0;
-    for (; Seconds < 180 && All<ASandboxEnemy>(Sandbox.World).Num() > 0; ++Seconds) { Sandbox.Tick(60); }
-    TestEqual(FString::Printf(TEXT("blocks left after %d s"), Seconds), All<ASandboxEnemy>(Sandbox.World).Num(), 0);
-    return true;
-}
-
-// Melee units walk up to blocks with others in the way, on every side, and destroy them.
-MAP_PLAY_TEST(FMapMeleeTest, "MeleeDestroysBlocks")
-bool FMapMeleeTest::RunTest(const FString&)
-{
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    StartTeam(Sandbox, TEXT("C1,L1"), 5);
-    DefendAll(Sandbox.Controller);
-    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
-    const FVector2D Centre = Map->GetPlan().StartZones[1].GetCenter();
-    ASandboxDummy* Unit = Sandbox.Controller->GetGroupAnchor(1);
-    for (int32 Turn = 0; Turn < 8; ++Turn)
-    {
-        RemoveEnemies(Sandbox);
-        const ASandboxEnemy* Block = BlockAt(Sandbox, Map, Centre);
-        Place(Map, Unit, Centre + FVector2D(700, 0).GetRotated(45.0 * Turn + 10.0));
-        Unit->SetFireRule(EFireRule::Seek);
-        int32 Seconds = 0;
-        const int32 Searches = Unit->GetVantageSearches();
-        for (; Seconds < 20 && All<ASandboxEnemy>(Sandbox.World).Num() > 0; ++Seconds) { Sandbox.Tick(60); }
-        TestEqual(FString::Printf(TEXT("from %d degrees: blocks left"), 45 * Turn + 10), All<ASandboxEnemy>(Sandbox.World).Num(), 0);
-        TestEqual(TEXT("walked straight up to it"), Unit->GetVantageSearches(), Searches);
-    }
-
-    // The whole team against the whole line of a match.
-    StartTeam(Sandbox, TEXT("C1,S1,M1,L2"), 4);
-    DefendAll(Sandbox.Controller);
-    for (int32 Group = 1; Group < Sandbox.Controller->GetGroupCount(); ++Group)
-    {
-        for (ASandboxDummy* Member : Sandbox.Controller->GetGroupMembers(Group)) { Member->SetFireRule(EFireRule::Seek); }
-    }
-    int32 Seconds = 0;
-    for (; Seconds < 240 && All<ASandboxEnemy>(Sandbox.World).Num() > 0; ++Seconds)
-    {
-        for (int32 Frame = 0; Frame < 60; ++Frame)
-        {
-            Sandbox.Tick(1);
-            FlyShots(Sandbox, 1);
-        }
-    }
-    TestEqual(FString::Printf(TEXT("blocks of the line left after %d s"), Seconds), All<ASandboxEnemy>(Sandbox.World).Num(), 0);
-    UE_LOG(LogTemp, Display, TEXT("SANDBOX_FIGHT the line fell after simulatedSeconds=%d"), Seconds);
     return true;
 }
 

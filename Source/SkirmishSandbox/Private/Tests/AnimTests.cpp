@@ -2,10 +2,13 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+// Two body radii of a Medium figure.
+static constexpr float EnemySizeCm = 84.f;
+
+#include "SandboxOrderTestHelpers.h"
 #include "SandboxTestWorld.h"
 #include "SandboxDummy.h"
 #include "SandboxAnimInstance.h"
-#include "SandboxEnemy.h"
 #include "EngineUtils.h"
 #include "SkirmishRules.h"
 #include "Animation/AnimSequence.h"
@@ -18,23 +21,20 @@ namespace
         FSkirmishRules Rules;
         FSandboxTestWorld Sandbox;
         ASandboxDummy* Brute = nullptr;
-        ASandboxEnemy* Target = nullptr;
-        int32 HitPointsBefore = 0;
+        ASandboxDummy* Target = nullptr;
 
         bool Start()
         {
             if (!Sandbox.IsReady()) { return false; }
             Sandbox.Tick(30);
-            for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It && !Target; ++It) { Target = *It; }
+            Target = SpawnEnemy(Sandbox, FVector2D(400.f, 0.f));
             if (!Target) { return false; }
             Brute = Sandbox.Controller->GetSquad()[2];
             Brute->ApplySize(ESkirmishSize::Large, Rules.LargeUnit.Stats);
-            Brute->SetActorLocation(Target->GetActorLocation() + FVector(-(ASandboxEnemy::BlockSizeCm * 0.5f + 70.f), 0.f, 0.f));
-            HitPointsBefore = Target->GetHitPoints();
+            Brute->SetActorLocation(Target->GetActorLocation() + FVector(-(EnemySizeCm * 0.5f + 70.f), 0.f, 0.f));
             Brute->TickAttack(0.1f, true);
             return true;
         }
-        int32 Damage() const { return HitPointsBefore - Target->GetHitPoints(); }
     };
 }
 
@@ -89,71 +89,6 @@ bool FSandboxPlayRateTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxStrikeTimingTest, "SkirmishSandbox.Anim.StrikeTiming",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxStrikeTimingTest::RunTest(const FString&)
-{
-    FSwing Swing;
-    if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
-    TestEqual(TEXT("no damage as the swing starts"), Swing.Damage(), 0);
-    TestEqual(TEXT("the swing plays"), Swing.Brute->GetAnimName(), FString(TEXT("Melee")));
-    Swing.Sandbox.Tick(30);
-    TestEqual(TEXT("one hit at the strike"), Swing.Damage(), Swing.Rules.LargeUnit.Stats.MeleeDamage);
-    Swing.Brute->Strike();
-    TestEqual(TEXT("a swing never hits twice"), Swing.Damage(), Swing.Rules.LargeUnit.Stats.MeleeDamage);
-    return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxStrikeTargetGoneTest, "SkirmishSandbox.Anim.StrikeTargetGone",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxStrikeTargetGoneTest::RunTest(const FString&)
-{
-    FSwing Swing;
-    if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
-    Swing.Target->ApplyHit(1000);
-    Swing.Sandbox.Tick(30);
-    Swing.Brute->Strike();
-    TestTrue(TEXT("the block stays gone"), !IsValid(Swing.Target) || Swing.Target->IsDead());
-    return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxStrikeOutOfReachTest, "SkirmishSandbox.Anim.StrikeOutOfReach",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxStrikeOutOfReachTest::RunTest(const FString&)
-{
-    FSwing Swing;
-    if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
-    Swing.Brute->SetActorLocation(Swing.Brute->GetActorLocation() + FVector(-500.f, 0.f, 0.f));
-    Swing.Sandbox.Tick(30);
-    TestEqual(TEXT("out of reach at the strike: no damage"), Swing.Damage(), 0);
-    TestTrue(TEXT("the lost hit used up the cooldown"), Swing.Brute->GetAttackCooldown() > 0.f);
-    return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxStrikeNewOrderInReachTest, "SkirmishSandbox.Anim.StrikeNewOrderInReach",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxStrikeNewOrderInReachTest::RunTest(const FString&)
-{
-    FSwing Swing;
-    if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
-    Swing.Brute->SetMoveOrder(Swing.Brute->GetActorLocation() + FVector(0.f, 10.f, 0.f));
-    Swing.Sandbox.Tick(30);
-    TestEqual(TEXT("an order alone does not cancel the hit"), Swing.Damage(), Swing.Rules.LargeUnit.Stats.MeleeDamage);
-    return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxStrikeAfterPossessionTest, "SkirmishSandbox.Anim.StrikeAfterPossession",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxStrikeAfterPossessionTest::RunTest(const FString&)
-{
-    FSwing Swing;
-    if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
-    Swing.Sandbox.Controller->SelectSlot(Swing.Brute->GetSlot());
-    Swing.Sandbox.Tick(30);
-    TestEqual(TEXT("exactly one hit after taking control"), Swing.Damage(), Swing.Rules.LargeUnit.Stats.MeleeDamage);
-    return true;
-}
-
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGaitPriorityTest, "SkirmishSandbox.Anim.GaitPriority",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxGaitPriorityTest::RunTest(const FString&)
@@ -200,20 +135,6 @@ bool FSandboxUpperBodyTest::RunTest(const FString&)
     }
     TestTrue(TEXT("the swing raises the hand overhead"), HandAboveHead > 0.f);
     TestTrue(TEXT("the legs stride meanwhile"), LegHighest - LegLowest > 15.f);
-    return true;
-}
-
-// The interval is a Project Settings value: swinging faster than the clip must still hit.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxShortIntervalTest, "SkirmishSandbox.Anim.StrikeShortInterval",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxShortIntervalTest::RunTest(const FString&)
-{
-    FSwing Swing;
-    Swing.Rules.LargeUnit.Stats.AttackIntervalSeconds = 0.2f;
-    if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
-    Swing.Brute->SetFireRule(EFireRule::Seek);
-    Swing.Sandbox.Tick(40);   // two thirds of a second: three swings
-    TestTrue(TEXT("fast swings still land"), Swing.Damage() >= 2 * Swing.Rules.LargeUnit.Stats.MeleeDamage);
     return true;
 }
 

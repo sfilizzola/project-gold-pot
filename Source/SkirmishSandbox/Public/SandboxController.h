@@ -9,8 +9,6 @@
 #include "SkirmishTeam.h"
 #include "SandboxController.generated.h"
 
-class ASandboxEnemy;
-
 // What an aim ray found, and so what a context order there would do.
 enum class ESandboxAim : uint8 { None, Ground, Friendly, Enemy };
 
@@ -22,7 +20,7 @@ struct FSandboxAim
     ESandboxAim Kind = ESandboxAim::None;
     FVector Point = FVector::ZeroVector;
     int32 Group = INDEX_NONE;              // Friendly
-    TWeakObjectPtr<ASandboxEnemy> Enemy;   // Enemy
+    TWeakObjectPtr<ASandboxDummy> Enemy;   // Enemy
 };
 
 UCLASS()
@@ -34,6 +32,9 @@ public:
     ASandboxController();
     // Every order goes through this.
     UGroupCommandComponent* GetCommands() const { return Commands; }
+    // The enemy Team's orders, and its figures on the field.
+    UGroupCommandComponent* GetEnemyCommands() const { return EnemyCommands; }
+    void SetEnemySquad(const TArray<ASandboxDummy*>& InSquad);
     void SetSquad(const TArray<ASandboxDummy*>& InSquad);
     // The hit points the group started with, so losses show on its bar.
     int32 GetGroupMaxHitPoints(int32 Group) const { return GroupMaxHitPoints.IsValidIndex(Group) ? GroupMaxHitPoints[Group] : 0; }
@@ -109,12 +110,9 @@ public:
     FString GetNotice() const;
     // The box being dragged in tactical view, in viewport pixels.
     bool GetSelectionBox(FBox2D& OutBox) const;
-    // The left button: in action view the controlled unit attacks toward the crosshair, again at its interval while the
-    // button is held; in tactical view it selects.
+    // The left button: in tactical view it selects.
     void SelectPressed();
     void SelectReleased();
-    // The next attack of a held button; PlayerTick calls it each frame.
-    void TickFire();
     // An order key, mouse button or pad button going down and up: press, drag and release on what the key's ray finds.
     // Only the release of the key that began the gesture ends it.
     void PressOrder(FKey Key, EOrderVerb Verb);
@@ -203,9 +201,6 @@ public:
     bool BuilderAdd(ESkirmishSelectionType Type);
     bool BuilderRemove(ESkirmishSelectionType Type);
     void BuilderRemoveLast();   // undo
-    // The test enemies' states for the next match. The game mode holds the pick, so it lasts between matches.
-    EEnemyMix GetEnemyMix() const;
-    bool BuilderSetEnemyMix(EEnemyMix Mix);
     // Starts the match with the current team. False if the builder is closed or the team is invalid or has no Commander.
     bool BuilderStart();
     // Back from a match to the builder (keeps the team so it can be edited). Does nothing in the builder.
@@ -261,6 +256,8 @@ private:
     UPROPERTY()
     TObjectPtr<UGroupCommandComponent> Commands;
     UPROPERTY()
+    TObjectPtr<UGroupCommandComponent> EnemyCommands;
+    UPROPERTY()
     TArray<TObjectPtr<ASandboxDummy>> Squad;
     int32 ActiveSlot = INDEX_NONE;
     TArray<int32> GroupMaxHitPoints;   // per group number, set with the squad
@@ -282,7 +279,6 @@ private:
     FPlacement PlanOrder(const FVector& Destination, TOptional<float> Yaw) const;
     void GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPlacementWorld& OutWorld) const;
     bool bSelecting = false;
-    bool bFiring = false;   // the left button is held in action view
     // What the ray hits past friends, enemies nobody sees left out.
     bool TraceAim(const FVector& Start, const FVector& Direction, FHitResult& Hit) const;
     FVector2D LeftPressedAt = FVector2D::ZeroVector;
@@ -297,11 +293,11 @@ private:
     void NotifySelectFirst();
     // After an order to groups that held fire: names those it set free, if any.
     void NotifyReleased(const TArray<int32>& Held);
-    bool HasSight(const ASandboxEnemy& Enemy) const;
+    bool HasSight(const ASandboxDummy& Enemy) const;
     // The recipients that may follow Leader: not itself, and no cycle of named leaders.
     TArray<int32> FollowersFor(int32 Leader) const;
     bool OrderFollow(int32 Leader);
-    bool OrderPriorityAttack(ASandboxEnemy* Enemy);
+    bool OrderPriorityAttack(ASandboxDummy* Enemy);
     FSkirmishTeam Team;
     ESandboxStep CurrentStep = ESandboxStep::Match;
     bool bMatchMenu = false;

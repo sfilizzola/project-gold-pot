@@ -6,7 +6,6 @@
 #include "GroupCommandComponent.generated.h"
 
 class ASandboxDummy;
-class ASandboxEnemy;
 
 // Where a scout ran into the enemy.
 struct FScoutSighting
@@ -30,7 +29,8 @@ class SKIRMISHSANDBOX_API UGroupCommandComponent : public UActorComponent
 public:
     // A new army, grouped by GroupId in first-seen order. The Commander's group defends where it stands and the others
     // follow it; with no Commander every group defends.
-    void SetCharacters(const TArray<ASandboxDummy*>& InCharacters);
+    // With bFollowCommander false every group starts on Defend.
+    void SetCharacters(const TArray<ASandboxDummy*>& InCharacters, bool bFollowCommander = true);
     // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order
     // cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
     // A Scout that runs into the enemy goes back to the order held before it, and to Defend if that one no longer can
@@ -43,9 +43,8 @@ public:
     bool IsHoldingFire(int32 Group) const;
     // Game seconds since anyone in the group took damage, the fallen included; very large if nobody has.
     double GetSecondsSinceHurt(int32 Group) const;
-    // The group somebody moves by hand, INDEX_NONE for none. It takes no orders, and its anchor attacks only by hand; the
-    // others shoot at will. The one let go defends where it stands, or goes on attacking the enemy its anchor attacked by
-    // hand in the last LeaveFightSeconds. The Commander, and a group on hold fire, always defend.
+    // The group somebody moves by hand, INDEX_NONE for none. It takes no orders, and its anchor goes only where it is
+    // led. The one let go defends where it stands.
     // Call it again when the group's anchor changes.
     void SetControlled(int32 Group);
     // A group on hold fire never attacks on its own, whatever its order, until switched off or issued an attack order.
@@ -70,7 +69,6 @@ public:
     static constexpr float ScoutSightCm = 2500.f;
     // Groups following the Commander join its attack on an enemy this near it (cm, to the enemy's surface).
     static constexpr float BodyguardCm = 800.f;
-    static constexpr double LeaveFightSeconds = 3.0;
 
 private:
     struct FGroupState
@@ -85,8 +83,8 @@ private:
         // gets past one it cannot reach.
         double FightWithinCm = TNumericLimits<double>::Max();
         FGroupOrder Before;                     // Scout: the order to go back to
-        TWeakObjectPtr<ASandboxEnemy> Joined;        // Follow: the Commander's enemy it is attacking
-        TWeakObjectPtr<ASandboxEnemy> Unreachable;   // Follow: one it found no way to attack, left alone for a while
+        TWeakObjectPtr<ASandboxDummy> Joined;        // Follow: the Commander's enemy it is attacking
+        TWeakObjectPtr<ASandboxDummy> Unreachable;   // Follow: one it found no way to attack, left alone for a while
         double UnreachableUntil = 0.0;
         int32 HitPoints = 0;                    // at the last look
         TOptional<double> HurtAt;               // game seconds
@@ -110,11 +108,11 @@ private:
     void TickAttackMove(int32 Group, ASandboxDummy& Anchor);
     bool HasFight(int32 Group, const ASandboxDummy& Anchor) const;
     int32 GroupHitPoints(int32 Group) const;
+    // The nearest living figure of the same side and Group as Fallen, or nullptr.
+    static ASandboxDummy* NextOfGroup(const ASandboxDummy& Fallen);
     // What the groups following the Commander should attack with it, or nullptr.
-    ASandboxEnemy* FindBodyguardTarget();
-    void TickBodyguard(int32 Group, const ASandboxDummy& Anchor, ASandboxEnemy* Target);
-    // The enemy a group just let go was fighting by hand, or nullptr.
-    ASandboxEnemy* FightLeft(int32 Group) const;
+    ASandboxDummy* FindBodyguardTarget();
+    void TickBodyguard(int32 Group, const ASandboxDummy& Anchor, ASandboxDummy* Target);
     // On contact: records a sighting and restores the order held before.
     void TickScout(int32 Group, const ASandboxDummy& Anchor);
     // Every member holds formation around its anchor at the group's pace, and following groups line up behind their leader.

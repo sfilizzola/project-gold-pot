@@ -8,7 +8,6 @@
 #include "SkirmishTeamSettings.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
-#include "SandboxEnemy.h"
 #include "Components/CapsuleComponent.h"
 
 void ASandboxHUD::DrawHUD()

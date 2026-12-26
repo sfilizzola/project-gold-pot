@@ -1,7 +1,8 @@
 #include "UI/SandboxHudWidgets.h"
 #include "UI/SandboxMenuStyle.h"
+#include "SandboxController.h"
+#include "SandboxDummy.h"
 #include "GeneratedMap.h"
-#include "SandboxEnemy.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
@@ -20,6 +21,8 @@
 
 namespace
 {
+    // Over a figure's head, clear of its bar.
+    constexpr float OverEnemyCm = 140.f;
     // Textures are optional: a missing one hides its image.
     void SetOptionalTexture(UImage& Image, const FString& Folder, const FString& Name)
     {
@@ -228,8 +231,9 @@ void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
     // The flat arena is 40 m across.
     const float SizeCm = Map ? Map->GetPlan().SizeCm : 4000.f;
     UpdatePicture(Map);
-    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    for (TActorIterator<ASandboxDummy> It(World); It; ++It)
     {
+        if (It->IsDead() || It->GetSide() == 0) { continue; }
         Markers.Add({ WorldToMinimap(FVector2D(It->GetActorLocation()), SizeCm), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
     }
     for (const FSandboxSightingView& Sighting : State.Sightings)
@@ -382,16 +386,26 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
     FVector Eye;
     FRotator Look;
     Player.GetPlayerViewPoint(Eye, Look);
-    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It)
+    const ASandboxController* Controller = Cast<ASandboxController>(&Player);
+    const UGroupCommandComponent* Enemy = Controller ? Controller->GetEnemyCommands() : nullptr;
+    for (int32 Group = 0; Enemy && Group < Enemy->GetGroupCount(); ++Group)
     {
-        const FVector Above = It->GetActorLocation() + FVector(0, 0, ASandboxEnemy::BlockSizeCm * 0.5f + 40.f);
+        const TArray<ASandboxDummy*> Members = Enemy->GetMembers(Group);
+        if (Members.Num() == 0) { continue; }
+        const FVector Above = Members[0]->GetActorLocation() + FVector(0.f, 0.f, OverEnemyCm);
         // Far bars would pile into one unreadable strip.
         if (FVector::Dist(Eye, Above) > EnemyBarRangeCm) { continue; }
-        Place(Above, [&It, &State](USandboxOverheadWidget& Widget)
+        int32 Left = 0, Full = 0;
+        for (const ASandboxDummy* Member : Members)
         {
-            Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), It->GetHitPoints(), It->GetMaxHitPoints())));
+            Left += Member->GetHitPoints();
+            Full += Member->GetStats().HitPoints;
+        }
+        Place(Above, [Left, Full, &State](USandboxOverheadWidget& Widget)
+        {
+            Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Left, Full)));
             Widget.ShowAlerts(false, false);
-            Widget.Bars->Show(float(It->GetHitPoints()) / FMath::Max(It->GetMaxHitPoints(), 1), 0.f, true);
+            Widget.Bars->Show(float(Left) / FMath::Max(Full, 1), 0.f, true);
             Widget.ShowSide(true, State.Army);
             Widget.ShowBrief(false);
         });
@@ -419,8 +433,6 @@ void USandboxHudWidget::RefreshPlaces(const FSandboxHudState& State, APlayerCont
     {
         Stand(Sighting.At, [&Sighting](USandboxMarkerWidget& Widget) { Widget.ShowSighting(Sighting); });
     }
-    // Over the enemy, clear of its bar.
-    constexpr float OverEnemy = ASandboxEnemy::BlockSizeCm * 0.5f + 40.f;
     for (const FSandboxGroupView& Group : State.Groups)
     {
         if (Group.Helping.IsSet())
@@ -428,11 +440,11 @@ void USandboxHudWidget::RefreshPlaces(const FSandboxHudState& State, APlayerCont
             // The same plate as an order to attack it.
             FSandboxGroupView Attacks = Group;
             Attacks.Order = EGroupOrder::AttackTarget;
-            Stand(*Group.Helping + FVector(0.f, 0.f, OverEnemy), [&Attacks](USandboxMarkerWidget& Widget) { Widget.ShowGroup(Attacks, TOptional<float>()); });
+            Stand(*Group.Helping + FVector(0.f, 0.f, OverEnemyCm), [&Attacks](USandboxMarkerWidget& Widget) { Widget.ShowGroup(Attacks, TOptional<float>()); });
         }
         if (!Group.Destination.IsSet()) { continue; }
         // Else just off the ground, where the route ends.
-        const float Lift = Group.Order == EGroupOrder::AttackTarget ? OverEnemy : 20.f;
+        const float Lift = Group.Order == EGroupOrder::AttackTarget ? OverEnemyCm : 20.f;
         Stand(*Group.Destination + FVector(0.f, 0.f, Lift), [&Group](USandboxMarkerWidget& Widget) { Widget.ShowGroup(Group, TOptional<float>()); });
     }
 }

@@ -78,8 +78,6 @@ bool FSkirmishRules::Validate(TArray<FString>* OutProblems) const
             Problems.Add(FString::Printf(TEXT("%s characters must be %s size, not %s."), Name, LexToString(RequiredSize(Type)), LexToString(Def.Stats.Size)));
         }
     }
-    if (EnemyCount < 0) { Problems.Add(TEXT("Enemy count cannot be negative.")); }
-    if (EnemyHitPoints <= 0) { Problems.Add(TEXT("Enemy hit points must be positive.")); }
     if (ProjectileSpeedCmPerSecond <= 0.f) { Problems.Add(TEXT("Projectile speed must be positive.")); }
     if (Commander.CharacterCount != 1) { Problems.Add(TEXT("The Commander is a single character; its character count must be 1.")); }
 

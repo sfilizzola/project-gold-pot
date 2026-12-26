@@ -2,10 +2,12 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+// Two body radii of a Medium figure.
+static constexpr float EnemySizeCm = 84.f;
+
 #include "SandboxTestWorld.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
-#include "SandboxEnemy.h"
 #include "SandboxArena.h"
 #include "SandboxProjectile.h"
 #include "SkirmishTeamSettings.h"
@@ -362,7 +364,7 @@ bool FSandboxTeamSpawnTest::RunTest(const FString&)
     if (!TestEqual(TEXT("the old squad was replaced by the team (4 + 3 + 1 characters)"), Squad.Num(), 8)) { return false; }
     int32 DummyCount = 0;
     for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { ++DummyCount; }
-    TestEqual(TEXT("no leftover dummies in the world"), DummyCount, 8);
+    TestEqual(TEXT("no leftover dummies: the Team on each side"), DummyCount, 16);
 
     const FSkirmishRules Rules;
     const ESkirmishSize Expected[] = { ESkirmishSize::Small, ESkirmishSize::Small, ESkirmishSize::Small, ESkirmishSize::Small, ESkirmishSize::Medium, ESkirmishSize::Medium, ESkirmishSize::Medium, ESkirmishSize::Large };
@@ -627,79 +629,6 @@ bool FSkirmishFormationShapeTest::RunTest(const FString&)
     TestEqual(TEXT("a lone character"), SkirmishFormationOffsets(1, S).Num(), 1);
     TestEqual(TEXT("two side by side"), SkirmishFormationOffsets(2, S).Num(), 2);
     TestEqual(TEXT("nobody"), SkirmishFormationOffsets(0, S).Num(), 0);
-    return true;
-}
-
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCombatTest, "SkirmishSandbox.Combat.AttackStanceHitsClosestEnemy",
-    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxCombatTest::RunTest(const FString&)
-{
-    // Default attack types: Small, Medium and Commander are ranged only, Large is melee only; range starts at 10 m.
-    const FSkirmishRules Rules;
-    for (const FSkirmishSelectionDefinition* Def : { &Rules.SmallGroup, &Rules.MediumGroup, &Rules.Commander })
-    {
-        TestTrue(TEXT("ranged unit can shoot"), Def->Stats.bRangedEnabled);
-        TestFalse(TEXT("ranged unit has no melee"), Def->Stats.bMeleeEnabled);
-        TestEqual(TEXT("range is 10 m"), Def->Stats.RangedRangeCm, 1000.f);
-    }
-    TestTrue(TEXT("large unit is melee"), Rules.LargeUnit.Stats.bMeleeEnabled);
-    TestFalse(TEXT("large unit is not ranged"), Rules.LargeUnit.Stats.bRangedEnabled);
-
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Tick(30);
-    TArray<ASandboxEnemy*> Enemies;
-    for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { Enemies.Add(*It); }
-    TestEqual(TEXT("ten enemy blocks"), Enemies.Num(), 10);
-    for (ASandboxEnemy* Enemy : Enemies)
-    {
-        TestEqual(TEXT("enemy has 100 HP"), Enemy->GetHitPoints(), 100);
-        TestTrue(TEXT("enemy is at the +X edge"), Enemy->GetActorLocation().X > 1800.f);
-    }
-    ASandboxEnemy* Target = Enemies[0];
-    for (ASandboxEnemy* Enemy : Enemies) { if (Enemy->GetActorLocation().Y < Target->GetActorLocation().Y) { Target = Enemy; } }
-    const FVector TargetSpot = Target->GetActorLocation();
-
-    // Ranged: out of range the unit walks toward the block and fires nothing; in range it stands and shoots.
-    ASandboxDummy* Shooter = Sandbox.Controller->GetSquad()[1];
-    Shooter->SetFireRule(EFireRule::Seek);
-    Shooter->SetActorLocation(TargetSpot + FVector(-2500.f, 0.f, 0.f));
-    TestTrue(TEXT("out of range: steers toward the enemy"), Shooter->TickAttack(0.1f, true));
-    TestTrue(TEXT("out of range: no shot"), !TActorIterator<ASandboxProjectile>(Sandbox.World));
-    TestTrue(TEXT("closest enemy is picked"), Shooter->FindClosestEnemy() == Target);
-    Shooter->SetActorLocation(TargetSpot + FVector(-900.f, 0.f, 0.f));
-    Shooter->TickAttack(0.1f, true);
-    ASandboxProjectile* Bullet = nullptr;
-    for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { Bullet = *It; }
-    if (!TestNotNull(TEXT("in range: a projectile is fired"), Bullet)) { return false; }
-    TestEqual(TEXT("projectile carries the Medium damage"), Bullet->GetDamage(), Shooter->GetStats().RangedDamage);
-    Shooter->TickAttack(0.1f, true);
-    int32 Shots = 0;
-    for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { ++Shots; }
-    TestEqual(TEXT("attack timer holds the second shot"), Shots, 1);
-    // Bare test worlds do not tick components, so fly the projectile by hand.
-    UProjectileMovementComponent* Flight = Bullet->FindComponentByClass<UProjectileMovementComponent>();
-    for (int32 Frame = 0; Frame < 120 && IsValid(Bullet) && Target->GetHitPoints() == 100; ++Frame) { Flight->TickComponent(1.f / 60.f, LEVELTICK_All, nullptr); }
-    TestEqual(TEXT("the projectile damaged the enemy"), Target->GetHitPoints(), 100 - Shooter->GetStats().RangedDamage);
-
-    // Melee: a Large unit only hits when adjacent; at distance it walks.
-    ASandboxDummy* Brute = Sandbox.Controller->GetSquad()[2];
-    Brute->ApplySize(ESkirmishSize::Large, Rules.LargeUnit.Stats);
-    Brute->SetFireRule(EFireRule::Seek);
-    Brute->SetActorLocation(TargetSpot + FVector(-500.f, 0.f, 0.f));
-    TestTrue(TEXT("melee unit not adjacent: walks"), Brute->TickAttack(0.1f, true));
-    Brute->Strike();   // land any swing that started
-    TestEqual(TEXT("melee unit not adjacent: no hit"), Target->GetHitPoints(), 100 - Shooter->GetStats().RangedDamage);
-    Brute->SetActorLocation(TargetSpot + FVector(-(ASandboxEnemy::BlockSizeCm * 0.5f + 60.f + 10.f), 0.f, 0.f));
-    Brute->TickAttack(0.1f, true);
-    Sandbox.Tick(30);   // the blow lands partway through the swing
-    TestEqual(TEXT("adjacent melee unit hits"), Target->GetHitPoints(), 100 - Shooter->GetStats().RangedDamage - Rules.LargeUnit.Stats.MeleeDamage);
-
-    // HP reaching 0 removes the block.
-    Target->ApplyHit(1000);
-    TestTrue(TEXT("a dead block is gone"), !IsValid(Target) || Target->IsDead());
-    TestTrue(TEXT("the next closest enemy is not the dead one"), Shooter->FindClosestEnemy() != Target);
     return true;
 }
 

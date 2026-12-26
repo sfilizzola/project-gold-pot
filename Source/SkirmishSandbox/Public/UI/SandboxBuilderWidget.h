@@ -63,9 +63,6 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> BackButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> StartButton;
     // The picked enemy state between its two arrows.
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> EnemyText;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> PreviousEnemyButton;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> NextEnemyButton;
 
 protected:
     virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override;
@@ -78,6 +75,5 @@ private:
     TArray<USandboxBuilderRowWidget*, TInlineAllocator<SkirmishSelectionTypeCount>> Rows() const;
     // Every button: - and + of each row, then Back, the enemy arrows and Start match.
     TArray<USandboxButtonWidget*, TInlineAllocator<12>> Grid() const;
-    void StepEnemyMix(int32 Step);
     void LinkButtons();
 };

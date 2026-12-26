@@ -456,23 +456,7 @@ namespace
             UHorizontalBox* Actions = Make<UHorizontalBox>(B, TEXT("Actions"));
             Actions->AddChildToHorizontalBox(Sized(B, TEXT("BackSize"), Menu::Px(220.f), 0.f,
                 Make<USandboxButtonWidget>(B, TEXT("BackButton"), ButtonClass)));
-            // The enemy picker next to Start match, in the same line so that the panel grows no taller.
-            const auto Beside = [Actions](UWidget* Widget)
-            {
-                Actions->AddChildToHorizontalBox(Widget)->SetVerticalAlignment(VAlign_Center);
-            };
-            const auto Gap = [&B, Actions](const TCHAR* Name)
-            {
-                Actions->AddChildToHorizontalBox(Make<USpacer>(B, Name))->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-            };
-            Gap(TEXT("Between"));
-            Beside(Sized(B, TEXT("PreviousEnemySize"), Menu::Px(72.f), 0.f, Make<USandboxButtonWidget>(B, TEXT("PreviousEnemyButton"), ButtonClass)));
-            UVerticalBox* Enemies = Make<UVerticalBox>(B, TEXT("Enemies"));
-            Stack(*Enemies, MenuText(B, TEXT("EnemyLabel"), TEXT("Enemies"), 18.f, Menu::Muted(), true), 0.f, HAlign_Center);
-            Stack(*Enemies, MenuText(B, TEXT("EnemyText"), TEXT("Mixed"), 22.f, Menu::Cream()), 0.f, HAlign_Center);
-            Beside(Sized(B, TEXT("EnemiesSize"), Menu::Px(200.f), 0.f, Enemies));
-            Beside(Sized(B, TEXT("NextEnemySize"), Menu::Px(72.f), 0.f, Make<USandboxButtonWidget>(B, TEXT("NextEnemyButton"), ButtonClass)));
-            Gap(TEXT("Before"));
+            Actions->AddChildToHorizontalBox(Make<USpacer>(B, TEXT("Between")))->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
             Actions->AddChildToHorizontalBox(Sized(B, TEXT("StartSize"), Menu::Px(260.f), 0.f,
                 Make<USandboxButtonWidget>(B, TEXT("StartButton"), ButtonClass)));
             Stack(*Column, Actions, 0.f);

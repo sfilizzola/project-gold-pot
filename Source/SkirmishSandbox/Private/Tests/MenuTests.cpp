@@ -7,7 +7,6 @@
 #include "SandboxMenu.h"
 #include "SkirmishTeam.h"
 #include "GeneratedMap.h"
-#include "SandboxEnemy.h"
 #include "SandboxProjectile.h"
 #include "UI/SandboxHudState.h"
 #include "UI/SandboxHudWidgets.h"
@@ -147,7 +146,7 @@ MENU_TEST(FMenuRegenerateTest, "Regenerate")
         Last = C->GetPreviewSeed();
         TestEqual(TEXT("one map, of that seed"), MapSeed(Sandbox.World), Last);
     }
-    TestEqual(TEXT("no enemies"), MenuActors<ASandboxEnemy>(Sandbox.World).Num(), 0);
+    TestEqual(TEXT("no enemies"), MenuActors<ASandboxDummy>(Sandbox.World).Num(), 0);
     TestEqual(TEXT("no shots"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
     C->ContinueToBuilder();
     C->RegenerateMap();
@@ -185,7 +184,7 @@ MENU_TEST(FMenuAfterMatchTest, "NewGameAfterMatch")
     C->EnterTeamBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
     const int32 Played = MapSeed(Sandbox.World);
-    TestTrue(TEXT("enemies in the match"), MenuActors<ASandboxEnemy>(Sandbox.World).Num() > 0);
+    TestTrue(TEXT("enemies in the match"), MenuActors<ASandboxDummy>(Sandbox.World).Num() > 0);
     Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
     C->ReturnToTeamBuilder();
     C->MenuBack();
@@ -193,7 +192,7 @@ MENU_TEST(FMenuAfterMatchTest, "NewGameAfterMatch")
     C->MenuBack();
     C->EnterNewGame();
     TestNotEqual(TEXT("a new map"), C->GetPreviewSeed(), Played);
-    TestEqual(TEXT("no enemies"), MenuActors<ASandboxEnemy>(Sandbox.World).Num(), 0);
+    TestEqual(TEXT("no enemies"), MenuActors<ASandboxDummy>(Sandbox.World).Num(), 0);
     TestEqual(TEXT("no shots"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
     return true;
 }
@@ -304,8 +303,6 @@ MENU_TEST(FMenuIncompleteTest, "IncompleteScreen")
     Without(Builder, Builder->MediumRow, TEXT("no row"));
     Without(Builder, Builder->SmallRow->AddButton, TEXT("row without its button"));
     Without(Builder, Builder->StartButton, TEXT("no start"));
-    Without(Builder, Builder->EnemyText, TEXT("no enemy value"));
-    Without(Builder, Builder->NextEnemyButton, TEXT("no enemy arrow"));
     return true;
 }
 
@@ -376,16 +373,7 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     for (int32 i = 0; i < 30; ++i) { C->MoveForward(1.f); Sandbox.Tick(1); }
     TestTrue(TEXT("you walk again"), FVector::Dist2D(Own, At(C, 0)) > 50.0);
 
-    // Whatever was held is let go.
-    C->SelectPressed();
-    const int32 Shots = MenuActors<ASandboxProjectile>(Sandbox.World).Num();
-    TestTrue(TEXT("a held button fires"), Shots > 0);
-    C->OpenMatchMenu();
-    Sandbox.Tick(130);
-    TestEqual(TEXT("until the menu opens"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), Shots);
-    C->CloseMatchMenu();
-    Sandbox.Tick(130);
-    TestEqual(TEXT("and does not start again"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), Shots);
+    // Whatever was being done is dropped.
     C->SelectAllForCommand();
     C->BeginOrder(Ground);
     C->OpenMatchMenu();
@@ -573,7 +561,7 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     TestTrue(TEXT("down to Start"), Screen->Neighbour(Commander->RemoveButton, EUINavigation::Down) == Screen->BackButton);
     TestTrue(TEXT("no further up"), Screen->Neighbour(Small->AddButton, EUINavigation::Up) == Small->AddButton);
     TestTrue(TEXT("left of a + with nothing to remove"), Screen->Neighbour(Large->AddButton, EUINavigation::Left) == Large->AddButton);
-    TestTrue(TEXT("Back to the enemy picker"), Screen->Neighbour(Screen->BackButton, EUINavigation::Right) == Screen->PreviousEnemyButton);
+    TestTrue(TEXT("Back to Start"), Screen->Neighbour(Screen->BackButton, EUINavigation::Right) == Screen->StartButton);
     const UObject* Picture = Small->Portrait->GetBrush().GetResourceObject();
     TestEqual(TEXT("the army's portrait"), Picture ? Picture->GetName() : FString(), FString(TEXT("T_Portrait_Elf_Small")));
 
@@ -624,37 +612,6 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     return true;
 }
 
-// The picker starts on what the flag or setting gives, is changed only in the builder and lasts between matches.
-MENU_TEST(FMenuEnemyPickTest, "EnemyPickIsKept")
-{
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    const ASandboxGameMode* Fresh = GetDefault<ASandboxGameMode>();
-    TestTrue(TEXT("Mixed when nothing says otherwise"), Fresh->GetEnemyMix() == EEnemyMix::Mixed);
-    TestTrue(TEXT("starts on the value given to the game mode"), C->GetEnemyMix() == EEnemyMix::Stopped);
-    TestFalse(TEXT("no pick outside the builder"), C->BuilderSetEnemyMix(EEnemyMix::Moving));
-
-    C->EnterTeamBuilder();
-    TestTrue(TEXT("picked"), C->BuilderSetEnemyMix(EEnemyMix::MovingFighting));
-    for (int32 Match = 0; Match < 2; ++Match)
-    {
-        TestTrue(TEXT("start"), C->BuilderStart());
-        const TArray<ASandboxEnemy*> Enemies = MenuActors<ASandboxEnemy>(Sandbox.World);
-        TestTrue(TEXT("enemies"), Enemies.Num() > 0);
-        for (const ASandboxEnemy* Enemy : Enemies) { TestTrue(TEXT("the picked state"), Enemy->GetState() == EEnemyState::MovingFighting); }
-        TestFalse(TEXT("no pick in a match"), C->BuilderSetEnemyMix(EEnemyMix::Moving));
-        C->ReturnToTeamBuilder();
-        TestTrue(TEXT("kept"), C->GetEnemyMix() == EEnemyMix::MovingFighting);
-    }
-    C->MenuBack();
-    C->MenuBack();
-    C->EnterNewGame();
-    C->ContinueToBuilder();
-    TestTrue(TEXT("kept through the menus"), C->GetEnemyMix() == EEnemyMix::MovingFighting);
-    return true;
-}
-
 // Damaged, destroyed or re-stated enemies do not carry into the next match, on either kind of map.
 MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
 {
@@ -666,7 +623,7 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         const FString Where = bGenerated ? TEXT("generated map") : TEXT("flat arena");
         C->EnterTeamBuilder();
         TestTrue(TEXT("start"), C->BuilderStart());
-        const TArray<ASandboxEnemy*> First = MenuActors<ASandboxEnemy>(Sandbox.World);
+        const TArray<ASandboxDummy*> First = MenuActors<ASandboxDummy>(Sandbox.World);
         const int32 Count = First.Num();
         if (!TestTrue(TEXT("enemies to hurt"), Count >= 2)) { return false; }
         First[0]->ApplyHit(First[0]->GetMaxHitPoints());
@@ -674,57 +631,15 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
 
         C->ReturnToTeamBuilder();
-        C->BuilderSetEnemyMix(EEnemyMix::StoppedFighting);
         TestTrue(TEXT("rematch"), C->BuilderStart());
-        const TArray<ASandboxEnemy*> Again = MenuActors<ASandboxEnemy>(Sandbox.World);
+        const TArray<ASandboxDummy*> Again = MenuActors<ASandboxDummy>(Sandbox.World);
         TestEqual(*(Where + TEXT(": all there again")), Again.Num(), Count);
         TestEqual(*(Where + TEXT(": no old shots")), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
-        for (const ASandboxEnemy* Enemy : Again)
+        for (const ASandboxDummy* Enemy : Again)
         {
             TestEqual(*(Where + TEXT(": unhurt")), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints());
-            TestTrue(*(Where + TEXT(": the new pick")), Enemy->GetState() == EEnemyState::StoppedFighting);
         }
     }
-    return true;
-}
-
-// The arrows go round the five choices, and the arrows and a controller reach them from the other buttons.
-MENU_TEST(FMenuEnemyPickerScreenTest, "EnemyPicker")
-{
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    C->EnterTeamBuilder();
-    USandboxBuilderWidget* Screen = MakeMenuWidget<USandboxBuilderWidget>(Sandbox.World, TEXT("WBP_Builder"));
-    if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Screen)) { return false; }
-    if (!TestTrue(TEXT("complete"), Screen->IsComplete())) { return false; }
-    Screen->SetController(C);
-    const auto Shown = [Screen]() { return Screen->EnemyText->GetText().ToString(); };
-    const auto Click = [](const USandboxButtonWidget* Button) { Button->Button->OnClicked.Broadcast(); };
-
-    TestEqual(TEXT("shows the current value"), Shown(), FString(TEXT("Stopped")));
-    for (const TCHAR* Next : { TEXT("Stopped, fighting"), TEXT("Moving"), TEXT("Moving, fighting"), TEXT("Mixed"), TEXT("Stopped") })
-    {
-        Click(Screen->NextEnemyButton);
-        TestEqual(TEXT("next"), Shown(), FString(Next));
-    }
-    Click(Screen->PreviousEnemyButton);
-    TestEqual(TEXT("previous goes round too"), Shown(), FString(TEXT("Mixed")));
-    TestTrue(TEXT("and is picked"), C->GetEnemyMix() == EEnemyMix::Mixed);
-
-    const auto To = [Screen](USandboxButtonWidget* From, EUINavigation Direction) { return Screen->Neighbour(From, Direction); };
-    TestTrue(TEXT("Start to the picker"), To(Screen->StartButton, EUINavigation::Left) == Screen->NextEnemyButton);
-    TestTrue(TEXT("along it"), To(Screen->NextEnemyButton, EUINavigation::Left) == Screen->PreviousEnemyButton);
-    TestTrue(TEXT("to Back"), To(Screen->PreviousEnemyButton, EUINavigation::Left) == Screen->BackButton);
-    TestTrue(TEXT("no further"), To(Screen->BackButton, EUINavigation::Left) == Screen->BackButton);
-    TestTrue(TEXT("Back to the picker"), To(Screen->BackButton, EUINavigation::Right) == Screen->PreviousEnemyButton);
-    TestTrue(TEXT("picker to Start"), To(Screen->NextEnemyButton, EUINavigation::Right) == Screen->StartButton);
-    TestTrue(TEXT("up from the left arrow"), To(Screen->PreviousEnemyButton, EUINavigation::Up) == Screen->CommanderRow->RemoveButton);
-    TestTrue(TEXT("no further down"), To(Screen->NextEnemyButton, EUINavigation::Down) == Screen->NextEnemyButton);
-    // Start is switched off without a Commander: the line stays connected.
-    Screen->HandleKey(EKeys::BackSpace, false);
-    TestTrue(TEXT("no Start to go to"), To(Screen->NextEnemyButton, EUINavigation::Right) == Screen->NextEnemyButton);
-    TestTrue(TEXT("still back to Back"), To(Screen->PreviousEnemyButton, EUINavigation::Left) == Screen->BackButton);
     return true;
 }
 
@@ -734,7 +649,7 @@ MENU_TEST(FMenuMapOnlyTest, "MapOnlyMinimap")
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     USandboxMinimapWidget* Map = MakeMenuWidget<USandboxMinimapWidget>(Sandbox.World, TEXT("WBP_Minimap"));
     if (!TestNotNull(TEXT("minimap"), Map)) { return false; }
-    TestTrue(TEXT("enemies in the world"), MenuActors<ASandboxEnemy>(Sandbox.World).Num() > 0);
+    TestTrue(TEXT("enemies in the world"), MenuActors<ASandboxDummy>(Sandbox.World).Num() > 0);
     Map->ShowMapOnly();
     TestEqual(TEXT("no dots"), Map->GetMarkers().Num(), 0);
     TestTrue(TEXT("a picture of the plan"), Map->MapImage->GetBrush().GetResourceObject() != nullptr);

@@ -191,9 +191,13 @@ bool FSandboxCameraShotsTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     // Followers shooting from behind the controlled group must not pump the camera.
     const ASandboxProjectile* Shot = Sandbox.World->SpawnActor<ASandboxProjectile>();
-    const USphereComponent* Body = Shot ? Shot->FindComponentByClass<USphereComponent>() : nullptr;
-    if (!TestNotNull(TEXT("a shot"), Body)) { return false; }
-    TestEqual(TEXT("a shot ignores the camera"), static_cast<int32>(Body->GetCollisionResponseToChannel(ECC_Camera)), static_cast<int32>(ECR_Ignore));
+    if (!TestNotNull(TEXT("a shot"), Shot)) { return false; }
+    TArray<UPrimitiveComponent*> Parts;
+    Shot->GetComponents(Parts);
+    for (const UPrimitiveComponent* Part : Parts)
+    {
+        TestTrue(TEXT("a shot is only a picture"), Part->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+    }
     return true;
 }
 

@@ -3,7 +3,6 @@
 #include "GeneratedMap.h"
 #include "SandboxArena.h"
 #include "SandboxController.h"
-#include "SandboxEnemy.h"
 #include "SandboxProjectile.h"
 #include "SandboxDummy.h"
 #include "SandboxHUD.h"
@@ -79,8 +78,6 @@ void ASandboxGameMode::InitGame(const FString& MapName, const FString& Options, 
     Super::InitGame(MapName, Options, ErrorMessage);
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFlatArena"))) { bGeneratedMapEnabled = false; }
-    EEnemyMix Mix;
-    if (ParseEnemyMix(FCommandLine::Get(), Mix)) { SetEnemyMix(Mix); }
 #endif
 }
 
@@ -98,16 +95,6 @@ bool ASandboxGameMode::ParseSeed(const TCHAR* CommandLine, int32& Out)
     const int64 Value = FCString::Atoi64(*Text);
     if (Value < MIN_int32 || Value > MAX_int32) { return false; }
     Out = static_cast<int32>(Value);
-    return true;
-}
-
-bool ASandboxGameMode::ParseEnemyMix(const TCHAR* CommandLine, EEnemyMix& Out)
-{
-    FString Text;
-    if (!FParse::Value(CommandLine, TEXT("SandboxEnemies="), Text)) { return false; }
-    const int64 Value = StaticEnum<EEnemyMix>()->GetValueByNameString(Text);
-    if (Value == INDEX_NONE || Value > static_cast<int64>(EEnemyMix::MovingFighting)) { return false; }
-    Out = static_cast<EEnemyMix>(Value);
     return true;
 }
 
@@ -137,7 +124,10 @@ int32 ASandboxGameMode::NewPreviewMap()
 void ASandboxGameMode::ClearMatchActors()
 {
     TArray<AActor*> Old;
-    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It) { Old.Add(*It); }
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
+    {
+        if (It->GetSide() != 0) { Old.Add(*It); }
+    }
     for (TActorIterator<ASandboxProjectile> It(GetWorld()); It; ++It) { Old.Add(*It); }
     for (AActor* Actor : Old) { Actor->Destroy(); }
 }
@@ -188,7 +178,6 @@ AGeneratedMap* ASandboxGameMode::StartGeneratedMatch()
     if (!Map) { return nullptr; }
     ClearMatchActors();
     Map->Generate(TakeSeed());
-    SpawnEnemies();
     return Map;
 }
 
@@ -197,11 +186,7 @@ void ASandboxGameMode::BeginPlay()
     Super::BeginPlay();
     // On a generated map the enemies come with each match.
     if (bGeneratedMapEnabled) { EnsureMap(); }
-    else
-    {
-        CreateArena();
-        SpawnEnemies();
-    }
+    else { CreateArena(); }
 #if !UE_BUILD_SHIPPING
     // Agent tooling: -SandboxDumpAfter=<seconds> logs the game state once the squad has spawned.
     float DumpAfterSeconds = 0.f;
@@ -322,58 +307,7 @@ float ASandboxGameMode::EnemyLineX() const
 {
     const AGeneratedMap* Map = bGeneratedMapEnabled ? AGeneratedMap::Find(GetWorld()) : nullptr;
     if (Map) { return Map->GetPlan().StartZones[1].GetCenter().X; }
-    // Inner face of the +X wall is 25 cm inside the edge of the arena; leave a small gap in front of it.
-    return ArenaSizeMeters * 50.f - 25.f - ASandboxEnemy::BlockSizeCm * 0.5f - 15.f;
-}
-
-void ASandboxGameMode::SpawnEnemies()
-{
-    UWorld* World = GetWorld();
-    if (!World || TActorIterator<ASandboxEnemy>(World)) { return; }
-    const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
-    const int32 Count = Rules.EnemyCount;
-    constexpr float Half = ASandboxEnemy::BlockSizeCm * 0.5f;
-
-    // The line runs along Y at X, centred on Y = 0, at most Width long.
-    const float X = EnemyLineX();
-    float Width = 0.f;
-    const AGeneratedMap* Map = bGeneratedMapEnabled ? AGeneratedMap::Find(World) : nullptr;
-    if (bGeneratedMapEnabled)
-    {
-        if (!Map) { return; }
-        Width = Map->GetPlan().StartZones[1].GetSize().Y - 200.f;
-    }
-    else
-    {
-        Width = 2.f * (ArenaSizeMeters * 50.f - 100.f);
-    }
-    const float Spacing = FMath::Min(400.f, Width / FMath::Max(Count, 1));
-    FActorSpawnParameters Params;
-    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    for (int32 Index = 0; Index < Count; ++Index)
-    {
-        const float Y = (Index - (Count - 1) * 0.5f) * Spacing;
-        const float Ground = Map ? Map->GetPlan().HeightAt(FVector2D(X, Y)) : 0.f;
-        if (ASandboxEnemy* Enemy = World->SpawnActor<ASandboxEnemy>(FVector(X, Y, Ground + Half), FRotator::ZeroRotator, Params))
-        {
-            Enemy->SetHitPoints(Rules.EnemyHitPoints);
-            // Mixed deals the states in turn along the line.
-            const EEnemyMix Mix = GetEnemyMix();
-            Enemy->SetState(static_cast<EEnemyState>(Mix == EEnemyMix::Mixed ? Index % 4 : static_cast<int32>(Mix) - 1));
-        }
-    }
-}
-
-EEnemyMix ASandboxGameMode::GetEnemyMix() const
-{
-    return EnemyMix.Get(USkirmishTeamSettings::GetRules().EnemyMix);
-}
-
-void ASandboxGameMode::ResetFlatArenaEnemies()
-{
-    if (bGeneratedMapEnabled) { return; }
-    ClearMatchActors();
-    SpawnEnemies();
+    return -FormationSpot(0, 1).X;
 }
 
 bool ASandboxGameMode::ReadCommandLineTeam(FSkirmishTeam& OutTeam) const
@@ -419,6 +353,7 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
         Squad.Add(Dummy);
     }
     Controller->SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
+    Controller->SetEnemySquad({});
     Controller->SetSquad(Squad);
 }
 
@@ -445,59 +380,72 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
 {
     if (!Controller || !GetWorld()) { return; }
     ClearDummies();
+    for (TActorIterator<ASandboxProjectile> It(GetWorld()); It; ++It) { It->Destroy(); }
     const FSkirmishRules Rules = Controller->GetTeamRules();
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    TArray<ASandboxDummy*> Squad;
-    // Each selection is expanded into its characters, which form one group: they stand in the group's formation
-    // around the group's anchor (its first character) and the player controls them together.
-    const TArray<FSkirmishRosterEntry> Roster = Team.BuildRoster(Rules);
-    TArray<int32> MemberIndex;   // each character's position within its group
-    MemberIndex.Init(0, Roster.Num());
-    TArray<int32> GroupSizes;
-    GroupSizes.Init(0, Team.Num());
-    for (int32 Index = 0; Index < Roster.Num(); ++Index) { MemberIndex[Index] = GroupSizes[Roster[Index].SelectionIndex]++; }
-    const auto BodyOf = [&Roster, Controller](int32 Index) -> const ASandboxDummy*
-    {
-        if (Controller->UsesBerserkers(Roster[Index].Type))
-        {
-            return GetDefault<ASandboxBerserker>();
-        }
-        return GetDefault<ASandboxDummy>();
-    };
-    const auto OffsetsOf = [&Roster, &GroupSizes, &BodyOf](int32 Index)
-    {
-        return SkirmishFormationOffsets(GroupSizes[Roster[Index].SelectionIndex], SkirmishSpacingCm * BodyOf(Index)->StandingScale(Roster[Index].Stats.Size));
-    };
     const AGeneratedMap* Map = bGeneratedMapEnabled ? StartGeneratedMatch() : nullptr;
-    TArray<FVector2D> Anchors;
-    if (Map)
+    const auto SpawnSide = [&](int32 Side)
     {
-        TArray<FBox2D> Bounds;
-        Bounds.Init(FBox2D(FVector2D::ZeroVector, FVector2D::ZeroVector), Team.Num());
+        // Each selection is expanded into its characters, which form one group: they stand in the group's formation
+        // around the group's anchor (its first character) and the player controls them together.
+        const TArray<FSkirmishRosterEntry> Roster = Team.BuildRoster(Rules);
+        TArray<int32> MemberIndex;   // each character's position within its group
+        MemberIndex.Init(0, Roster.Num());
+        TArray<int32> GroupSizes;
+        GroupSizes.Init(0, Team.Num());
+        for (int32 Index = 0; Index < Roster.Num(); ++Index) { MemberIndex[Index] = GroupSizes[Roster[Index].SelectionIndex]++; }
+        const auto BodyOf = [&Roster, Controller](int32 Index) -> const ASandboxDummy*
+        {
+            if (Controller->UsesBerserkers(Roster[Index].Type))
+            {
+                return GetDefault<ASandboxBerserker>();
+            }
+            return GetDefault<ASandboxDummy>();
+        };
+        const auto OffsetsOf = [&Roster, &GroupSizes, &BodyOf](int32 Index)
+        {
+            return SkirmishFormationOffsets(GroupSizes[Roster[Index].SelectionIndex], SkirmishSpacingCm * BodyOf(Index)->StandingScale(Roster[Index].Stats.Size));
+        };
+            TArray<FVector2D> Anchors;
+        if (Map)
+        {
+            TArray<FBox2D> Bounds;
+            Bounds.Init(FBox2D(FVector2D::ZeroVector, FVector2D::ZeroVector), Team.Num());
+            for (int32 Index = 0; Index < Roster.Num(); ++Index)
+            {
+                if (MemberIndex[Index] > 0) { continue; }
+                const ASandboxDummy* Body = BodyOf(Index);
+                const float Radius = Body->GetCapsuleComponent()->GetUnscaledCapsuleRadius() * Body->ScaleForSize(Roster[Index].Stats.Size);
+                Bounds[Roster[Index].SelectionIndex] = GroupBounds(OffsetsOf(Index), Radius);
+            }
+            // Packed for a Team facing +X; the enemy's is the same seen from the other end.
+            const FBox2D Zone = Map->GetPlan().StartZones[Side];
+            Anchors = PackGroups(Side == 0 ? Zone : FBox2D(-Zone.Max, -Zone.Min), Bounds);
+        }
+        TArray<ASandboxDummy*> Squad;
         for (int32 Index = 0; Index < Roster.Num(); ++Index)
         {
-            if (MemberIndex[Index] > 0) { continue; }
-            const ASandboxDummy* Body = BodyOf(Index);
-            const float Radius = Body->GetCapsuleComponent()->GetUnscaledCapsuleRadius() * Body->ScaleForSize(Roster[Index].Stats.Size);
-            Bounds[Roster[Index].SelectionIndex] = GroupBounds(OffsetsOf(Index), Radius);
+            const int32 Group = Roster[Index].SelectionIndex;
+            const FVector2D Offset = OffsetsOf(Index)[MemberIndex[Index]];
+            const double Turn = Side == 0 ? 1.0 : -1.0;
+            FTransform Spot = Map ? StandingSpawn(*Map, (Anchors[Group] + Offset) * Turn, Roster[Index].Stats.Size, BodyOf(Index))
+                : FTransform((FormationSpot(Group, Team.Num()) + FVector(Offset.X, Offset.Y, 0.f)) * FVector(Turn, Turn, 1.0));
+            Spot.SetRotation(FQuat(FRotator(0.f, Side == 0 ? 0.f : 180.f, 0.f)));
+            ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(BodyOf(Index)->GetClass(), Spot, Params);
+            if (!Dummy) { continue; }
+            Dummy->SetSide(Side);
+            Dummy->SetSlot(Group);   // colour and number follow the group
+            Dummy->SetGroupId(Group);
+            Dummy->SetCommander(Roster[Index].Type == ESkirmishSelectionType::Commander);
+            Dummy->ApplySize(Roster[Index].Stats.Size, Roster[Index].Stats);
+            Squad.Add(Dummy);
         }
-        Anchors = PackGroups(Map->GetPlan().StartZones[0], Bounds);
-    }
-    for (int32 Index = 0; Index < Roster.Num(); ++Index)
-    {
-        const int32 Group = Roster[Index].SelectionIndex;
-        const FVector2D Offset = OffsetsOf(Index)[MemberIndex[Index]];
-        const FTransform Spot = Map ? StandingSpawn(*Map, Anchors[Group] + Offset, Roster[Index].Stats.Size, BodyOf(Index))
-            : FTransform(FormationSpot(Group, Team.Num()) + FVector(Offset.X, Offset.Y, 0.f));
-        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(BodyOf(Index)->GetClass(), Spot, Params);
-        if (!Dummy) { continue; }
-        Dummy->SetSlot(Group);   // colour and number follow the group
-        Dummy->SetGroupId(Group);
-        Dummy->SetCommander(Roster[Index].Type == ESkirmishSelectionType::Commander);
-        Dummy->ApplySize(Roster[Index].Stats.Size, Roster[Index].Stats);
-        Squad.Add(Dummy);
-    }
+        return Squad;
+    };
+    const TArray<ASandboxDummy*> Squad = SpawnSide(0);
+    // The stand-in enemy fields the same Team at the far end.
+    Controller->SetEnemySquad(SpawnSide(1));
     Controller->SetTeam(Team);
     Controller->SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
     Controller->SetSquad(Squad);

@@ -5,7 +5,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "SandboxTestWorld.h"
-#include "SandboxEnemy.h"
 #include "SkirmishTeam.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -18,10 +17,14 @@
 inline bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
 {
     if (!Sandbox.IsReady()) { return false; }
-    for (TActorIterator<ASandboxEnemy> It(Sandbox.World); It; ++It) { It->Destroy(); }
     FSkirmishTeam Team;
     FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
     Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+    for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It)
+    {
+        if (It->GetSide() != 0) { It->Destroy(); }
+    }
+    Sandbox.Controller->SetEnemySquad({});
     ASandboxController* C = Sandbox.Controller;
     for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
     {
@@ -36,11 +39,31 @@ inline bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
     return C->GetGroupCount() == Team.Num();
 }
 
-inline ASandboxEnemy* SpawnEnemy(FSandboxTestWorld& Sandbox, const FVector2D& At, int32 HitPoints = 100000)
+// A one-figure enemy Group that stands there and does not fight.
+inline ASandboxDummy* SpawnEnemy(FSandboxTestWorld& Sandbox, const FVector2D& At, int32 HitPoints = 100000)
 {
-    ASandboxEnemy* Enemy = Sandbox.World->SpawnActor<ASandboxEnemy>(FVector(At.X, At.Y, 60.f), FRotator::ZeroRotator);
-    if (Enemy) { Enemy->SetHitPoints(HitPoints); }
+    const FTransform Spot(FRotator(0.f, 180.f, 0.f), FVector(At.X, At.Y, 98.f));
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    ASandboxDummy* Enemy = Sandbox.World->SpawnActor<ASandboxDummy>(ASandboxDummy::StaticClass(), Spot, Params);
+    if (!Enemy) { return nullptr; }
+    static int32 NextGroup = 100;
+    Enemy->SetSide(1);
+    Enemy->SetGroupId(NextGroup++);
+    FSkirmishCharacterStats Stats = Enemy->GetStats();
+    Stats.HitPoints = HitPoints;
+    Enemy->ApplySize(ESkirmishSize::Medium, Stats);
     return Enemy;
+}
+
+// Whether any of the player's figures has struck or swung at it lately.
+inline bool WasAttacked(const FSandboxTestWorld& Sandbox, const ASandboxDummy* Enemy)
+{
+    for (const ASandboxDummy* Dummy : Sandbox.Controller->GetSquad())
+    {
+        if (IsValid(Dummy) && Enemy && Dummy->GetAttackedEnemy() == Enemy) { return true; }
+    }
+    return false;
 }
 
 inline AActor* SpawnWall(UWorld* World, const FVector& At, const FVector& Scale)

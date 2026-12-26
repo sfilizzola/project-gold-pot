@@ -20,6 +20,7 @@ void ASandboxController::LeaveMatch()
     }
     Squad.Reset();
     Commands->SetCharacters({});
+    EnemyCommands->SetCharacters({});
     bWheel = false;
     bOrdering = false;
     bSelecting = false;
@@ -139,7 +140,6 @@ void ASandboxController::OpenMatchMenu()
     // The releases of keys held now go to the menu, so nothing may wait for one.
     if (TacticalPressedAt.IsSet()) { ExitTacticalView(); }
     bSelecting = false;
-    bFiring = false;
     bOrdering = false;
     bMiddleDown = false;
     bWheel = false;

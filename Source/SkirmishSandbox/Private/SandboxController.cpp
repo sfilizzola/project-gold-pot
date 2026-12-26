@@ -29,6 +29,7 @@ namespace { const TCHAR* const AlreadyCommander = TEXT("You already control the 
 ASandboxController::ASandboxController()
 {
     Commands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("Commands"));
+    EnemyCommands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("EnemyCommands"));
 }
 
 void ASandboxController::BeginPlay()
@@ -149,6 +150,12 @@ bool ASandboxController::InputKey(const FInputKeyEventArgs& Params)
     return Super::InputKey(Params);
 }
 
+void ASandboxController::SetEnemySquad(const TArray<ASandboxDummy*>& InSquad)
+{
+    // The stand-in enemy stands its ground: nobody follows anybody.
+    EnemyCommands->SetCharacters(InSquad, false);
+}
+
 void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
 {
     Squad.Reset();
@@ -158,7 +165,6 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     GroupMaxHitPoints.Init(0, GetGroupCount());
     CommandMask = 0;
     bSelecting = false;
-    bFiring = false;
     bOrdering = false;
     bHasPreview = false;
     bWheel = false;
@@ -214,7 +220,6 @@ void ASandboxController::SelectGroup(int32 Group)
     if (Slot == INDEX_NONE || Slot == ActiveSlot) { return; }
     CommandMask = 0;   // only switching control starts a fresh selection
     bSelecting = false;
-    bFiring = false;
     bOrdering = false;
     if (Notice == AlreadyCommander) { NoticeUntil = 0.0; }   // no longer true
     PossessSlot(Slot);
@@ -246,8 +251,11 @@ void ASandboxController::PlayerTick(float DeltaTime)
     TickMouseSettle(DeltaTime, !bTactical && (!Viewport || Viewport->HasMouseCapture()));
     Super::PlayerTick(DeltaTime);
     HandleLosses();
-    TickFire();
-    if (CurrentStep == ESandboxStep::Match) { Commands->TickOrders(DeltaTime); }
+    if (CurrentStep == ESandboxStep::Match)
+    {
+        Commands->TickOrders(DeltaTime);
+        EnemyCommands->TickOrders(DeltaTime);
+    }
     UpdateGroupCamera(DeltaTime);
     UpdateOrderPreview();
     CursorQuietSeconds = FMath::Max(0.f, CursorQuietSeconds - DeltaTime);
@@ -432,7 +440,6 @@ void ASandboxController::EnterTacticalView()
     bRecentering = false;
     bMiddleDown = false;
     bSelecting = false;
-    bFiring = false;
     bOrdering = false;
     PadAimHeight = PadAimStart;
     SetCursorMode(true);
@@ -446,7 +453,6 @@ void ASandboxController::ExitTacticalView()
     bRecentering = false;
     bMiddleDown = false;   // a drag in progress is discarded
     bSelecting = false;
-    bFiring = false;
     bOrdering = false;
     SetCursorMode(false);
 }
@@ -516,7 +522,6 @@ void ASandboxController::FlushPressedKeys()
 {
     bMiddleDown = false;   // before the simulated releases arrive
     bSelecting = false;
-    bFiring = false;
     bOrdering = false;
     // The simulated releases do not reach the bindings of these.
     StopCrouch();
@@ -572,13 +577,11 @@ void ASandboxController::HandleLosses()
         if (Next != ActiveGroupNumber)   // control switched
         {
             CommandMask = 0;
-            bFiring = false;
         }
         PossessSlot(Squad.Find(GetGroupAnchor(Next)));
         return;
     }
     CommandMask = 0;
-    bFiring = false;
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
     Commands->SetControlled(INDEX_NONE);
@@ -857,22 +860,7 @@ bool ASandboxController::BuilderStart()
     SetIgnoreLookInput(false);
     bShowMouseCursor = false;
     SetInputMode(FInputModeGameOnly());
-    Mode->ResetFlatArenaEnemies();   // before the squad, which finds them on the map
     Mode->SpawnTeam(this, Team);
-    return true;
-}
-
-EEnemyMix ASandboxController::GetEnemyMix() const
-{
-    const ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
-    return Mode ? Mode->GetEnemyMix() : USkirmishTeamSettings::GetRules().EnemyMix;
-}
-
-bool ASandboxController::BuilderSetEnemyMix(EEnemyMix Mix)
-{
-    ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
-    if (CurrentStep != ESandboxStep::Builder || !Mode) { return false; }
-    Mode->SetEnemyMix(Mix);
     return true;
 }
 

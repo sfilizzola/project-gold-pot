@@ -1,9 +1,9 @@
 #include "GroupCommandComponent.h"
 #include "SandboxDummy.h"
-#include "SandboxEnemy.h"
 #include "SkirmishFormation.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 
 namespace
 {
@@ -45,7 +45,7 @@ const TCHAR* GroupOrderName(EGroupOrder Kind)
     }
 }
 
-void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InCharacters)
+void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InCharacters, bool bFollowCommander)
 {
     Characters.Reset();
     Groups.Reset();
@@ -67,7 +67,7 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InChara
     Follow.Kind = EGroupOrder::Follow;
     Follow.Leader = GetCommanderGroup();
     // Refused for the Commander itself, and for everyone without one.
-    for (int32 Group = 0; Group < Groups.Num(); ++Group) { Issue(Group, Follow); }
+    for (int32 Group = 0; bFollowCommander && Group < Groups.Num(); ++Group) { Issue(Group, Follow); }
     UpdateFormations();
 }
 
@@ -78,6 +78,23 @@ int32 UGroupCommandComponent::GetCommanderGroup() const
         if (IsValid(Dummy) && Dummy->IsCommander()) { return GroupIndexOf(Dummy); }
     }
     return INDEX_NONE;
+}
+
+ASandboxDummy* UGroupCommandComponent::NextOfGroup(const ASandboxDummy& Fallen)
+{
+    ASandboxDummy* Best = nullptr;
+    double Nearest = TNumericLimits<double>::Max();
+    for (TActorIterator<ASandboxDummy> It(Fallen.GetWorld()); It; ++It)
+    {
+        if (It->IsDead() || It->GetSide() != Fallen.GetSide() || It->GetGroupId() != Fallen.GetGroupId()) { continue; }
+        const double Distance = FVector::DistSquared2D(It->GetActorLocation(), Fallen.GetActorLocation());
+        if (Distance < Nearest)
+        {
+            Nearest = Distance;
+            Best = *It;
+        }
+    }
+    return Best;
 }
 
 int32 UGroupCommandComponent::GroupHitPoints(int32 Group) const
@@ -228,24 +245,11 @@ void UGroupCommandComponent::SetControlled(int32 Group)
 {
     const int32 Left = Controlled;
     Controlled = Groups.IsValidIndex(Group) ? Group : INDEX_NONE;
-    if (Left != Controlled)
-    {
-        FGroupOrder Fight;
-        Fight.Kind = EGroupOrder::AttackTarget;
-        Fight.Target = FightLeft(Left);
-        if (!Fight.Target.IsValid() || !Issue(Left, Fight)) { DefendHere(Left); }
-    }
+    if (Left != Controlled) { DefendHere(Left); }
     // Whatever the group was doing is over: it moves with whoever controls it.
     for (ASandboxDummy* Member : GetMembers(Controlled)) { Member->ClearFacing(); }
     DefendHere(Controlled);
     UpdateFormations();
-}
-
-ASandboxEnemy* UGroupCommandComponent::FightLeft(int32 Group) const
-{
-    const ASandboxDummy* Anchor = GetAnchor(Group);
-    if (!Anchor || !GetWorld() || Group == GetCommanderGroup() || IsHoldingFire(Group)) { return nullptr; }
-    return GetWorld()->GetTimeSeconds() - Anchor->GetHandAttackedAt() <= LeaveFightSeconds ? Anchor->GetHandAttackedEnemy() : nullptr;
 }
 
 void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
@@ -266,7 +270,7 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
         if (Left < Groups[Group].HitPoints) { Groups[Group].HurtAt = GetWorld()->GetTimeSeconds(); }
         Groups[Group].HitPoints = Left;
     }
-    ASandboxEnemy* CommandersEnemy = FindBodyguardTarget();
+    ASandboxDummy* CommandersEnemy = FindBodyguardTarget();
     for (int32 Group = 0; Group < Groups.Num(); ++Group)
     {
         ASandboxDummy* Anchor = GetAnchor(Group);
@@ -284,7 +288,14 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
             break;
         case EGroupOrder::AttackTarget:
         {
-            const ASandboxEnemy* Target = State.Order.Target.Get();
+            ASandboxDummy* Target = State.Order.Target.Get(true);
+            // The named figure fell: the order is on its Group.
+            if (Target && Target->IsDead())
+            {
+                Target = NextOfGroup(*Target);
+                Groups[Group].Order.Target = Target;
+                if (Target) { ApplyFire(Group); }
+            }
             // The anchor drops a target it finds no way to attack.
             if (!Target || Target->IsDead() || (!State.bHoldFire && !Anchor->GetPriorityTarget())) { DefendHere(Group); }
             break;
@@ -302,17 +313,17 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
     UpdateFormations();
 }
 
-ASandboxEnemy* UGroupCommandComponent::FindBodyguardTarget()
+ASandboxDummy* UGroupCommandComponent::FindBodyguardTarget()
 {
     const ASandboxDummy* Commander = GetAnchor(GetCommanderGroup());
-    ASandboxEnemy* Enemy = Commander ? Commander->GetAttackedEnemy() : nullptr;
+    ASandboxDummy* Enemy = Commander ? Commander->GetAttackedEnemy() : nullptr;
     if (!Enemy) { return nullptr; }
     // Once they are too far apart it takes a new attack to join.
     if (Enemy->DistanceToSurface2D(Commander->GetActorLocation()) > BodyguardCm) { BrokenOffAt = Commander->GetAttackedAt(); }
     return Commander->GetAttackedAt() > BrokenOffAt ? Enemy : nullptr;
 }
 
-void UGroupCommandComponent::TickBodyguard(int32 Group, const ASandboxDummy& Anchor, ASandboxEnemy* Target)
+void UGroupCommandComponent::TickBodyguard(int32 Group, const ASandboxDummy& Anchor, ASandboxDummy* Target)
 {
     FGroupState& State = Groups[Group];
     const double Now = GetWorld()->GetTimeSeconds();
@@ -332,7 +343,7 @@ void UGroupCommandComponent::TickBodyguard(int32 Group, const ASandboxDummy& Anc
 
 void UGroupCommandComponent::TickScout(int32 Group, const ASandboxDummy& Anchor)
 {
-    const ASandboxEnemy* Seen = nullptr;
+    const ASandboxDummy* Seen = nullptr;
     for (const ASandboxDummy* Member : GetMembers(Group))
     {
         Seen = Member->FindSeenEnemy(ScoutSightCm);
@@ -382,7 +393,7 @@ bool UGroupCommandComponent::HasFight(int32 Group, const ASandboxDummy& Anchor) 
 {
     if (Groups[Group].bHoldFire || !Anchor.CanAttack()) { return false; }
     // Walking up to an enemy may take it out of sight for a while.
-    const ASandboxEnemy* Target = Anchor.GetAttackTarget();
+    const ASandboxDummy* Target = Anchor.GetAttackTarget();
     if (Groups[Group].bEngaged && Target && !Target->IsDead() && Target->DistanceToSurface2D(Anchor.GetActorLocation()) <= EngageCm(Anchor)) { return true; }
     for (const ASandboxDummy* Member : GetMembers(Group))
     {

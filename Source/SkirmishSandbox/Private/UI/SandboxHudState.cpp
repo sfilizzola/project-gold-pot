@@ -1,7 +1,6 @@
 #include "UI/SandboxHudState.h"
 #include "MapPlan.h"
 #include "SandboxController.h"
-#include "SandboxEnemy.h"
 #include "SkirmishTeamSettings.h"
 #include "Components/CapsuleComponent.h"
 
@@ -99,7 +98,7 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
             for (const FVector2D& Corner : Anchor->GetRouteCorners()) { View.Route.Emplace(Corner, View.Destination->Z); }
             View.Route.Add(*View.Destination);
         }
-        const ASandboxEnemy* Joined = View.Order == EGroupOrder::Follow ? Anchor->GetPriorityTarget() : nullptr;
+        const ASandboxDummy* Joined = View.Order == EGroupOrder::Follow ? Anchor->GetPriorityTarget() : nullptr;
         if (Joined) { View.Helping = Joined->GetActorLocation(); }
         View.bActive = Group == Controller.GetActiveGroup();
         View.bCommanded = !View.bActive && Controller.IsInCommandGroup(Group);

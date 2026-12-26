@@ -6,7 +6,6 @@
 
 #include "SandboxController.h"
 #include "SandboxDummy.h"
-#include "SandboxEnemy.h"
 #include "SandboxGameMode.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/Engine.h"
@@ -37,9 +36,8 @@ struct FSandboxTestWorld
     ASandboxGameMode* GameMode = nullptr;
     ASandboxController* Controller = nullptr;
 
-    // bGenerated plays on a generated map, as the game does; the default is the flat arena. Enemies are stopped blocks
-    // unless Mix says otherwise.
-    explicit FSandboxTestWorld(bool bGenerated = false, EEnemyMix Mix = EEnemyMix::Stopped)
+    // bGenerated plays on a generated map, as the game does; the default is the flat arena.
+    explicit FSandboxTestWorld(bool bGenerated = false)
     {
         World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("SandboxTestWorld"));
         if (!World) { return; }
@@ -55,7 +53,6 @@ struct FSandboxTestWorld
         {
             GameMode->SetTeamBuilderEnabled(false);   // the squad spawns at once (four Mediums)
             GameMode->SetGeneratedMapEnabled(bGenerated);
-            GameMode->SetEnemyMix(Mix);
         }
         World->InitializeActorsForPlay(FURL());
         World->BeginPlay();
@@ -84,14 +81,15 @@ struct FSandboxTestWorld
             World->Tick(LEVELTICK_All, DeltaSeconds);
             // PlayerTick does not run here either, so do what it does each frame.
             Controller->HandleLosses();
-            Controller->TickFire();
             Controller->GetCommands()->TickOrders(DeltaSeconds);
+            Controller->GetEnemyCommands()->TickOrders(DeltaSeconds);
             Controller->UpdateGroupCamera(DeltaSeconds);
-            for (TActorIterator<ASandboxEnemy> It(World); It; ++It) { It->Tick(DeltaSeconds); }
             // In this bare test world the engine scheduler never ticks the actors' components
             // (measured: pending input is never consumed), so tick the movement explicitly.
-            for (ASandboxDummy* Dummy : Controller->GetSquad())
+            // Both sides.
+            for (TActorIterator<ASandboxDummy> It(World); It; ++It)
             {
+                ASandboxDummy* Dummy = *It;
                 if (!IsValid(Dummy)) { continue; }
                 Dummy->Tick(DeltaSeconds);   // ground speed, and the input of follows, orders and attacks
                 Dummy->GetCharacterMovement()->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
@@ -103,5 +101,22 @@ struct FSandboxTestWorld
         }
     }
 };
+
+// Every figure of the other side.
+inline TArray<ASandboxDummy*> EnemiesIn(const FSandboxTestWorld& Sandbox)
+{
+    TArray<ASandboxDummy*> Enemies;
+    for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It)
+    {
+        if (IsValid(*It) && It->GetSide() != 0) { Enemies.Add(*It); }
+    }
+    return Enemies;
+}
+
+inline void RemoveEnemies(const FSandboxTestWorld& Sandbox)
+{
+    for (ASandboxDummy* Enemy : EnemiesIn(Sandbox)) { Enemy->Destroy(); }
+    Sandbox.Controller->SetEnemySquad({});
+}
 
 #endif

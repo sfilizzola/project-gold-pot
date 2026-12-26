@@ -206,7 +206,7 @@ bool FHudGroupStateTest::RunTest(const FString&)
     TestFalse(TEXT("there: nothing left to mark"), BuildHudState(*C).Groups[1].Destination.IsSet());
 
     // An attack is bound for the enemy.
-    ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(1500.f, 1500.f));
+    ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(1500.f, 1500.f));
     FGroupOrder Attack;
     Attack.Kind = EGroupOrder::AttackTarget;
     Attack.Target = Enemy;
@@ -271,10 +271,10 @@ bool FHudBodyguardTest::RunTest(const FString&)
     ASandboxController* C = Sandbox.Controller;
     C->ToggleCommandGroup(1);
     C->FollowCommander();
-    ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 0)) + FVector2D(600.f, 0.f));
+    ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 0)) + FVector2D(600.f, 0.f));
     Sandbox.Tick(5);
     TestFalse(TEXT("nothing yet"), BuildHudState(*C).Groups[1].Helping.IsSet());
-    C->GetGroupAnchor(0)->AttackToward(Enemy->GetActorLocation());
+    C->GetGroupAnchor(0)->NoteAttack(Enemy);
     Sandbox.Tick(2);
     const FSandboxHudState State = BuildHudState(*C);
     TestTrue(TEXT("follows, and helps with this one"), State.Groups[1].Order == EGroupOrder::Follow
@@ -308,12 +308,12 @@ bool FHudSightingsTest::RunTest(const FString&)
     TestEqual(TEXT("and the notice does not claim one"), C->GetNotice(), FString(TEXT("Group 1: hit, enemy not seen")));
 
     Sandbox.Tick(150);
-    ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 2)) + FVector2D(1500.f, 0.f));
+    ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 2)) + FVector2D(1500.f, 0.f));
     Scout(2);
     Sandbox.Tick(1);
     State = BuildHudState(*C);
     if (!TestEqual(TEXT("two marks"), State.Sightings.Num(), 2)) { return false; }
-    TestTrue(TEXT("this one is the enemy"), State.Sightings[1].bEnemySeen && State.Sightings[1].At.Equals(Enemy->GetActorLocation(), 1.0));
+    TestTrue(TEXT("this one is the enemy"), State.Sightings[1].bEnemySeen && FVector::Dist2D(State.Sightings[1].At, Enemy->GetActorLocation()) <= 1.0);
     TestTrue(TEXT("the old one is fading"), State.Sightings[0].Fade < 0.6f && State.Sightings[0].Fade > 0.3f);
     Sandbox.Tick(155);
     State = BuildHudState(*C);

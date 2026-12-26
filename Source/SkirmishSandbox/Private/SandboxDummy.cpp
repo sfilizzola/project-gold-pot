@@ -2,7 +2,6 @@
 #include "EngineUtils.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
-#include "SandboxEnemy.h"
 #include "SandboxProjectile.h"
 #include "SkirmishTeamSettings.h"
 #include "Engine/World.h"
@@ -141,15 +140,6 @@ ESandboxGait ASandboxDummy::GetGait() const
     return IsGuarding() && !IsPlayerControlled() ? ESandboxGait::Guard : ESandboxGait::Idle;
 }
 
-void ASandboxDummy::Strike()
-{
-    ASandboxEnemy* Target = PendingStrike.Get();
-    PendingStrike.Reset();
-    if (!Target || Target->IsDead() || HitPoints <= 0 || IsActorBeingDestroyed()) { return; }
-    const float Gap = FMath::Max(0.f, Target->DistanceToSurface2D(GetActorLocation()) - GetCapsuleComponent()->GetScaledCapsuleRadius());
-    if (Gap <= Stats.MeleeReachCm) { Target->ApplyHit(Stats.MeleeDamage); }
-}
-
 FString ASandboxDummy::GetAnimName() const
 {
     if (AttackAnimRemaining > 0.f && CurrentAttack) { return CurrentAttack == MeleeAnim ? TEXT("Melee") : TEXT("Shoot"); }
@@ -169,7 +159,6 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     bAiming = false;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
     AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
-    TickHandAim(DeltaSeconds);
     if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
     RefreshPosture();
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
@@ -258,15 +247,15 @@ float ASandboxDummy::GaitPlayRate(float SpeedCmPerSecond, float InBodyScale, boo
     return FMath::Clamp(SpeedCmPerSecond / ((bJog ? JogClipSpeed : WalkClipSpeed) * InBodyScale), 0.3f, 4.f);
 }
 
-ASandboxEnemy* ASandboxDummy::FindClosestEnemy() const
+ASandboxDummy* ASandboxDummy::FindClosestEnemy() const
 {
     UWorld* World = GetWorld();
     if (!World) { return nullptr; }
-    ASandboxEnemy* Best = nullptr;
+    ASandboxDummy* Best = nullptr;
     float BestDistance = TNumericLimits<float>::Max();
-    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    for (TActorIterator<ASandboxDummy> It(World); It; ++It)
     {
-        if (!IsValid(*It) || It->IsDead()) { continue; }
+        if (!IsValid(*It) || It->IsDead() || !IsHostileTo(**It)) { continue; }
         const float Distance = It->DistanceToSurface2D(GetActorLocation());
         if (Distance < BestDistance) { BestDistance = Distance; Best = *It; }
     }
@@ -281,7 +270,6 @@ FVector ASandboxDummy::EyeLocation() const
 FCollisionQueryParams ASandboxDummy::SightParams() const
 {
     FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxSight), false, this);
-    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It) { Params.AddIgnoredActor(*It); }
     return Params;
 }
 
@@ -293,20 +281,20 @@ bool ASandboxDummy::IsSightClear(const FVector& Eye, const FVector& Spot, const 
         FCollisionShape::MakeSphere(ASandboxProjectile::RadiusCm + MarginCm), Params);
 }
 
-ASandboxEnemy* ASandboxDummy::FindSeenEnemy(float WithinCm) const
+ASandboxDummy* ASandboxDummy::FindSeenEnemy(float WithinCm) const
 {
-    ASandboxEnemy* Best = nullptr;
+    ASandboxDummy* Best = nullptr;
     float BestDistance = WithinCm;
-    for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It)
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
     {
-        if (!IsValid(*It) || It->IsDead()) { continue; }
+        if (!IsValid(*It) || It->IsDead() || !IsHostileTo(**It)) { continue; }
         const float Distance = It->DistanceToSurface2D(GetActorLocation());
         if (Distance <= BestDistance && CanSee(*It)) { BestDistance = Distance; Best = *It; }
     }
     return Best;
 }
 
-bool ASandboxDummy::CanSee(const ASandboxEnemy* Enemy) const
+bool ASandboxDummy::CanSee(const ASandboxDummy* Enemy) const
 {
     return GetWorld() && Enemy && IsSightClear(EyeLocation(), Enemy->GetActorLocation(), SightParams());
 }
@@ -316,27 +304,27 @@ float ASandboxDummy::AttackReachCm() const
     return FMath::Max(Stats.bRangedEnabled ? Stats.RangedRangeCm : 0.f, Stats.bMeleeEnabled ? Stats.MeleeReachCm : 0.f);
 }
 
-ASandboxEnemy* ASandboxDummy::FindTarget(bool& bOutSeen, const FVector& From, float WithinCm) const
+ASandboxDummy* ASandboxDummy::FindTarget(bool& bOutSeen, const FVector& From, float WithinCm) const
 {
     bOutSeen = false;
     UWorld* World = GetWorld();
     if (!World) { return nullptr; }
-    TArray<TPair<float, ASandboxEnemy*>, TInlineAllocator<16>> Enemies;
-    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    TArray<TPair<float, ASandboxDummy*>, TInlineAllocator<16>> Enemies;
+    for (TActorIterator<ASandboxDummy> It(World); It; ++It)
     {
-        if (IsValid(*It) && !It->IsDead() && (WithinCm <= 0.f || It->DistanceToSurface2D(From) <= WithinCm))
+        if (IsValid(*It) && !It->IsDead() && IsHostileTo(**It) && (WithinCm <= 0.f || It->DistanceToSurface2D(From) <= WithinCm))
         {
             Enemies.Emplace(It->DistanceToSurface2D(GetActorLocation()), *It);
         }
     }
     if (Enemies.Num() == 0) { return nullptr; }
-    Enemies.StableSort([](const TPair<float, ASandboxEnemy*>& A, const TPair<float, ASandboxEnemy*>& B) { return A.Key < B.Key; });
+    Enemies.StableSort([](const TPair<float, ASandboxDummy*>& A, const TPair<float, ASandboxDummy*>& B) { return A.Key < B.Key; });
     const float Reach = AttackReachCm() + GetCapsuleComponent()->GetScaledCapsuleRadius();
     if (Enemies[0].Key <= Reach)
     {
         const FVector Eye = EyeLocation();
         const FCollisionQueryParams Params = SightParams();
-        for (const TPair<float, ASandboxEnemy*>& Enemy : Enemies)
+        for (const TPair<float, ASandboxDummy*>& Enemy : Enemies)
         {
             if (Enemy.Key > Reach) { break; }
             if (IsSightClear(Eye, Enemy.Value->GetActorLocation(), Params))
@@ -349,7 +337,7 @@ ASandboxEnemy* ASandboxDummy::FindTarget(bool& bOutSeen, const FVector& From, fl
     return Enemies[0].Value;
 }
 
-bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) const
+bool ASandboxDummy::FindVantage(const ASandboxDummy& Target, FVector& OutSpot) const
 {
     const UWorld* World = GetWorld();
     const AGeneratedMap* Map = AGeneratedMap::Find(World);
@@ -357,10 +345,11 @@ bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) c
     const FVector Centre = Target.GetActorLocation();
     const double Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
     const double HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-    // Spots on rings round the block, from touching it out to where it is now or the edge of reach, and round this
+    // Spots on rings round the target, from touching it out to where it is now or the edge of reach, and round this
     // unit, for a step aside from whatever it is up against.
-    const double Touching = ASandboxEnemy::BlockSizeCm * 0.5 + Radius + 10.0;
-    const double InReach = FMath::Max(Touching, ASandboxEnemy::BlockSizeCm * 0.5 + Radius + 0.95 * AttackReachCm());
+    const double TheirRadius = Target.GetCapsuleComponent()->GetScaledCapsuleRadius();
+    const double Touching = TheirRadius + Radius + 10.0;
+    const double InReach = FMath::Max(Touching, TheirRadius + Radius + 0.95 * AttackReachCm());
     const double Farthest = FMath::Clamp(FVector::Dist2D(At, Centre), Touching, InReach);
 
     TArray<FVector, TInlineAllocator<192>> Spots;
@@ -383,7 +372,7 @@ bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) c
     Spots.StableSort([At](const FVector& A, const FVector& B) { return FVector::DistSquared2D(A, At) < FVector::DistSquared2D(B, At); });
 
     const FCollisionQueryParams Sight = SightParams();
-    // Enemy blocks stop the walk; teammates move, so they do not.
+    // Bodies move, so they do not stop the walk.
     FCollisionQueryParams Walk(SCENE_QUERY_STAT(SandboxVantageWalk), false, this);
     for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It) { Walk.AddIgnoredActor(*It); }
     const FCollisionShape Body = FCollisionShape::MakeCapsule(Radius - 2.0, HalfHeight - 5.0);
@@ -394,7 +383,7 @@ bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) c
         if (FailedVantages.ContainsByPredicate([&Spot](const FVector& Failed) { return FVector::Dist2D(Spot, Failed) < FailedVantageCm; })) { continue; }
         if (Map)
         {
-            const FMapPathfinder& Paths = Map->GetPathfinder();
+            const FMapPathfinder& Paths = Map->GetPathfinder(Side);
             const FVector2D P(Spot.X, Spot.Y);
             const FVector2D Beside(Centre.X, Centre.Y);
             if (!Paths.NearestOpen(P, PathClearance(), &Beside).Equals(P, 0.1)) { continue; }
@@ -413,20 +402,19 @@ bool ASandboxDummy::FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) c
     return bNarrow;
 }
 
-FVector ASandboxDummy::ApproachPoint(const ASandboxEnemy& Target) const
+FVector ASandboxDummy::ApproachPoint(const ASandboxDummy& Target) const
 {
     const FVector Centre = Target.GetActorLocation();
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map) { return Centre; }
-    const FMapPathfinder& Paths = Map->GetPathfinder();
+    const FMapPathfinder& Paths = Map->GetPathfinder(Side);
     const FVector2D Middle(Centre.X, Centre.Y);
-    constexpr double Half = 0.5 * ASandboxEnemy::BlockSizeCm;
+    const double Half = Target.GetCapsuleComponent()->GetScaledCapsuleRadius();
     // A little off the surface, and well within a melee unit's reach.
     const double Off = GetCapsuleComponent()->GetScaledCapsuleRadius() + (Stats.bMeleeEnabled ? FMath::Clamp(0.5 * Stats.MeleeReachCm, 1.0, 15.0) : 15.0);
-    const auto SpotToward = [Middle, Off](const FVector2D& Local)
+    const auto SpotToward = [Middle, Off, Half](const FVector2D& Local)
     {
-        const FVector2D Surface(FMath::Clamp(Local.X, -Half, Half), FMath::Clamp(Local.Y, -Half, Half));
-        return Middle + Surface + (Local - Surface).GetSafeNormal() * Off;
+        return Middle + Local.GetSafeNormal() * (Half + Off);
     };
     const auto IsOpen = [this, &Paths, &Middle](const FVector2D& Spot) { return Paths.NearestOpen(Spot, PathClearance(), &Middle).Equals(Spot, 0.1); };
 
@@ -462,17 +450,17 @@ void ASandboxDummy::ResetApproach()
 bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
 {
     if (!Stats.bRangedEnabled && !Stats.bMeleeEnabled) { return false; }
-    ASandboxEnemy* Priority = GetPriorityTarget();
+    ASandboxDummy* Priority = GetPriorityTarget();
     const bool bFromSpot = !Priority && FireRule == EFireRule::FromSpot;
     // Which enemies the rule takes on, and from where that is measured.
     const FVector From = Post.Get(GetActorLocation());
     const float Within = bFromSpot ? (Stats.bRangedEnabled ? 0.f : DefendReachCm) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
     bool bSeen = false;
-    ASandboxEnemy* Target = Priority ? Priority : FindTarget(bSeen, From, Within);
+    ASandboxDummy* Target = Priority ? Priority : FindTarget(bSeen, From, Within);
     if (!Target) { return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds); }
     if (Priority) { bSeen = CanSee(Priority); }
     // Blind, stay with the target picked before: which one is closest changes as the unit moves.
-    ASandboxEnemy* Kept = AttackTarget.Get();
+    ASandboxDummy* Kept = AttackTarget.Get();
     if (!Priority && !bSeen && Kept && !Kept->IsDead() && (Within <= 0.f || Kept->DistanceToSurface2D(From) <= Within)
         && Kept->DistanceToSurface2D(GetActorLocation()) < Target->DistanceToSurface2D(GetActorLocation()) + SwitchTargetCm)
     {
@@ -516,11 +504,10 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         FRotator Facing = GetActorRotation();
         Facing.Yaw = FMath::RInterpConstantTo(Facing, FRotator(0.f, ToTarget.Rotation().Yaw, 0.f), DeltaSeconds, 540.f).Yaw;
         SetActorRotation(Facing);
-        // A shot that would meet something on its way to where the target is going waits.
-        if (AttackCooldown <= 0.f && (!bCanShoot || TargetVelocity.IsNearlyZero() || IsSightClear(EyeLocation(), LeadPoint(*Target), SightParams())))
+        if (AttackCooldown <= 0.f)
         {
-            if (bCanShoot) { FireAt(Target); }
-            else { Swing(Target, false); }
+            PlayAttackAnim(bCanShoot ? ShootAnim : MeleeAnim);
+            NoteAttack(Target);
             AttackCooldown = Stats.AttackIntervalSeconds;
         }
         return bMayMove;
@@ -598,7 +585,7 @@ bool ASandboxDummy::ReturnToPost(float DeltaSeconds)
     FVector Goal = Post.GetValue();
     if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))
     {
-        const FVector2D Open = Map->GetPathfinder().NearestOpen(FVector2D(Goal.X, Goal.Y), PathClearance());
+        const FVector2D Open = Map->GetPathfinder(Side).NearestOpen(FVector2D(Goal.X, Goal.Y), PathClearance());
         Goal.X = Open.X;
         Goal.Y = Open.Y;
     }
@@ -625,11 +612,11 @@ TArray<FVector2D> ASandboxDummy::GetRouteCorners() const
     return bHasMoveOrder && bOnPath ? TArray<FVector2D>(Path.GetData(), Path.Num() - 1) : TArray<FVector2D>();
 }
 
-FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds, const ASandboxEnemy* Beside)
+FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds, const ASandboxDummy* Beside)
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map) { return Goal; }
-    const FMapPathfinder& Paths = Map->GetPathfinder();
+    const FMapPathfinder& Paths = Map->GetPathfinder(Side);
     const float Clearance = PathClearance();
     const FVector2D At(GetActorLocation().X, GetActorLocation().Y);
     const FVector2D Middle = Beside ? FVector2D(Beside->GetActorLocation().X, Beside->GetActorLocation().Y) : FVector2D::ZeroVector;
@@ -674,7 +661,7 @@ FVector ASandboxDummy::FormationSpot(bool bHeld)
     FVector Spot = Centre + FRotator(0.f, Yaw, 0.f).RotateVector(FVector(FollowOffset.X, FollowOffset.Y, 0.f));
     if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))
     {
-        const FVector2D Open = ResolveFollowSpot(Map->GetPathfinder(), FVector2D(Spot.X, Spot.Y));
+        const FVector2D Open = ResolveFollowSpot(Map->GetPathfinder(Side), FVector2D(Spot.X, Spot.Y));
         Spot.X = Open.X;
         Spot.Y = Open.Y;
     }
@@ -733,142 +720,33 @@ void ASandboxDummy::PlayAttackAnim(UAnimSequence* Anim, float Rate)
     Instance->PlaySlotAnimationAsDynamicMontage(Anim, TEXT("DefaultSlot"), 0.1f / Rate, 0.15f / Rate, Rate);
 }
 
-float ASandboxDummy::MuzzleAheadCm(const ASandboxEnemy& Target) const
-{
-    return FMath::Min(GetCapsuleComponent()->GetScaledCapsuleRadius() + 20.f,
-        FMath::Max(0.f, Target.DistanceToSurface2D(EyeLocation()) - ASandboxProjectile::RadiusCm));
-}
-
-FVector ASandboxDummy::LeadPoint(const ASandboxEnemy& Target) const
-{
-    const FVector Eye = EyeLocation(), Now = Target.GetActorLocation(), Velocity = Target.GetVelocity();
-    const double Speed = FMath::Max(USkirmishTeamSettings::GetRules().ProjectileSpeedCmPerSecond, 1.f);
-    const double Ahead = MuzzleAheadCm(Target);
-    // Flight time and meeting point depend on each other. Blocks are far slower than shots, so a few rounds settle it.
-    FVector Meet = Now;
-    for (int32 i = 0; i < 4; ++i) { Meet = Now + Velocity * (FMath::Max(0.0, FVector::Dist(Eye, Meet) - Ahead) / Speed); }
-    return Meet;
-}
-
-void ASandboxDummy::FireAt(ASandboxEnemy* Target)
-{
-    if (!Target) { return; }
-    // Along the segment swept before firing, which for a block that stands is the one CanSee sweeps.
-    const FVector Direction = (LeadPoint(*Target) - EyeLocation()).GetSafeNormal();
-    Shoot(Direction, MuzzleAheadCm(*Target) / FMath::Max(Direction.Size2D(), 0.1));
-    NoteAttack(Target, false);
-}
-
-ASandboxProjectile* ASandboxDummy::Shoot(const FVector& Direction, double AheadCm)
-{
-    UWorld* World = GetWorld();
-    if (!World) { return nullptr; }
-    PlayAttackAnim(ShootAnim);
-    const FVector Muzzle = EyeLocation() + Direction * AheadCm;
-    FActorSpawnParameters Params;
-    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    Params.Owner = this;
-    ASandboxProjectile* Bullet = World->SpawnActor<ASandboxProjectile>(Muzzle, Direction.Rotation(), Params);
-    if (Bullet)
-    {
-        Bullet->Launch(Direction, USkirmishTeamSettings::GetRules().ProjectileSpeedCmPerSecond, Stats.RangedDamage, this);
-    }
-    return Bullet;
-}
-
-void ASandboxDummy::Swing(ASandboxEnemy* Target, bool bByHand)
-{
-    // An interval shorter than the swing speeds it up, so the blow lands before the next one starts.
-    const float Rate = MeleeAnim ? FMath::Max(1.f, MeleeAnim->GetPlayLength() / Stats.AttackIntervalSeconds) : 1.f;
-    PendingStrike = Target;
-    PlayAttackAnim(MeleeAnim, Rate);
-    if (Target) { NoteAttack(Target, bByHand); }
-}
-
-bool ASandboxDummy::AttackToward(const FVector& Point)
-{
-    if (AttackCooldown > 0.f || !CanAttack() || HitPoints <= 0 || !GetWorld()) { return false; }
-    const FVector Eye = EyeLocation();
-    const FVector Way = (Point - Eye).GetSafeNormal(UE_SMALL_NUMBER, GetActorForwardVector());
-    const double Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
-    if (Stats.bRangedEnabled)
-    {
-        const double Reach = Radius + Stats.RangedRangeCm;
-        FVector Direction = Way;
-        double Ahead = Radius + 20.0;
-        FHitResult Hit;
-        if (GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Way * Reach, FQuat::Identity, ECC_Visibility,
-            FCollisionShape::MakeSphere(ASandboxProjectile::RadiusCm), FCollisionQueryParams(SCENE_QUERY_STAT(SandboxHandShot), false, this)))
-        {
-            // Not from beyond what it is about to hit.
-            Ahead = FMath::Clamp(Hit.Distance - 1.0, 0.0, Ahead);
-            if (ASandboxEnemy* Enemy = Cast<ASandboxEnemy>(Hit.GetActor()))
-            {
-                Direction = (LeadPoint(*Enemy) - Eye).GetSafeNormal();
-                NoteAttack(Enemy, true);
-            }
-        }
-        if (ASandboxProjectile* Bullet = Shoot(Direction, Ahead))
-        {
-            Bullet->SetFiredByHand();
-            Bullet->SetLifeSpan((Reach - Ahead) / FMath::Max(USkirmishTeamSettings::GetRules().ProjectileSpeedCmPerSecond, 1.f));
-        }
-    }
-    else
-    {
-        ASandboxEnemy* Front = nullptr;
-        double Nearest = Radius + Stats.MeleeReachCm;
-        const FVector2D Ahead = FVector2D(Way).GetSafeNormal();
-        for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It)
-        {
-            const double Distance = It->DistanceToSurface2D(GetActorLocation());
-            // In front is within 60 degrees of the way it strikes.
-            if (It->IsDead() || Distance > Nearest || (FVector2D(It->GetActorLocation() - GetActorLocation()).GetSafeNormal() | Ahead) < 0.5 || !CanSee(*It)) { continue; }
-            Nearest = Distance;
-            Front = *It;
-        }
-        Swing(Front, true);
-    }
-    AttackCooldown = Stats.AttackIntervalSeconds;
-    HandAimYaw = Way.Rotation().Yaw;
-    // To the next attack if the button is held, so that the body does not turn back in between.
-    HandAimSeconds = Stats.AttackIntervalSeconds + 0.1f;
-    return true;
-}
-
-void ASandboxDummy::TickHandAim(float DeltaSeconds)
-{
-    HandAimSeconds = IsPlayerControlled() ? FMath::Max(0.f, HandAimSeconds - DeltaSeconds) : 0.f;
-    const bool bTurn = HandAimSeconds > 0.f;
-    GetCharacterMovement()->bOrientRotationToMovement = !bTurn;
-    if (!bTurn) { return; }
-    bAiming = true;
-    // The group keeps its formation while its lead unit turns.
-    if (bWalking) { AimedFromYaw = GetVelocity().Rotation().Yaw; }
-    else if (!AimedFromYaw.IsSet()) { AimedFromYaw = GetActorRotation().Yaw; }
-    const FRotator Now = GetActorRotation();
-    SetActorRotation(FRotator(Now.Pitch, FMath::FixedTurn(Now.Yaw, HandAimYaw, 540.f * DeltaSeconds), Now.Roll));
-}
-
-void ASandboxDummy::NoteAttack(ASandboxEnemy* Enemy, bool bByHand)
+void ASandboxDummy::NoteAttack(ASandboxDummy* Enemy)
 {
     AttackedEnemy = Enemy;
     AttackedAt = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
-    if (!bByHand) { return; }
-    HandAttackedEnemy = Enemy;
-    HandAttackedAt = AttackedAt;
 }
 
-ASandboxEnemy* ASandboxDummy::GetHandAttackedEnemy() const
+ASandboxDummy* ASandboxDummy::GetAttackedEnemy() const
 {
-    ASandboxEnemy* Enemy = HandAttackedEnemy.Get();
+    ASandboxDummy* Enemy = AttackedEnemy.Get();
     return Enemy && !Enemy->IsDead() ? Enemy : nullptr;
 }
 
-ASandboxEnemy* ASandboxDummy::GetAttackedEnemy() const
+void ASandboxDummy::SetSide(int32 InSide)
 {
-    ASandboxEnemy* Enemy = AttackedEnemy.Get();
-    return Enemy && !Enemy->IsDead() ? Enemy : nullptr;
+    Side = InSide;
+    AGeneratedMap::UpdateBlocks(GetWorld());
+}
+
+void ASandboxDummy::Destroyed()
+{
+    Super::Destroyed();
+    if (Side != 0) { AGeneratedMap::UpdateBlocks(GetWorld()); }
+}
+
+float ASandboxDummy::DistanceToSurface2D(const FVector& From) const
+{
+    return FMath::Max(0.f, static_cast<float>(FVector::Dist2D(From, GetActorLocation())) - GetCapsuleComponent()->GetScaledCapsuleRadius());
 }
 
 // The Stickman has no crouch animation, so a crouch squashes the mesh toward the feet.
@@ -1112,7 +990,7 @@ bool ASandboxDummy::StepAside(const FVector& Direction, double LeftCm)
     for (const double Out : { Near, -Near, 2.0 * Near, -2.0 * Near, 3.0 * Near, -3.0 * Near })
     {
         const FVector2D Spot = At + Right * (Out * Step), Past = Spot + Ahead * FMath::Min(2.0 * Step, LeftCm);
-        if (Map && !Map->GetPathfinder().IsWayOpen(At, Spot, Map->GetPathfinder().ClearanceFrom(At, PathClearance()))) { continue; }
+        if (Map && !Map->GetPathfinder(Side).IsWayOpen(At, Spot, Map->GetPathfinder(Side).ClearanceFrom(At, PathClearance()))) { continue; }
         bool bTaken = false;
         for (TActorIterator<ASandboxDummy> It(GetWorld()); It && !bTaken; ++It)
         {
@@ -1134,7 +1012,7 @@ void ASandboxDummy::ClearMoveOrder()
     bHasMoveOrder = false;
 }
 
-void ASandboxDummy::SetPriorityTarget(ASandboxEnemy* Target)
+void ASandboxDummy::SetPriorityTarget(ASandboxDummy* Target)
 {
     if (!Target && !bHasPriority) { return; }
     if (Target) { ClearMoveOrder(); }
@@ -1145,9 +1023,9 @@ void ASandboxDummy::SetPriorityTarget(ASandboxEnemy* Target)
     ResetApproach();
 }
 
-ASandboxEnemy* ASandboxDummy::GetPriorityTarget() const
+ASandboxDummy* ASandboxDummy::GetPriorityTarget() const
 {
-    ASandboxEnemy* Target = PriorityTarget.Get();
+    ASandboxDummy* Target = PriorityTarget.Get();
     return Target && !Target->IsDead() ? Target : nullptr;
 }
 

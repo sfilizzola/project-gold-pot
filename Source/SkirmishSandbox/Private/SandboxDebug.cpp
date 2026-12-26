@@ -4,7 +4,6 @@
 
 #include "SandboxController.h"
 #include "SandboxDummy.h"
-#include "SandboxEnemy.h"
 #include "EngineUtils.h"
 #include "GeneratedMap.h"
 #include "SandboxGameMode.h"
@@ -129,8 +128,9 @@ void SandboxDebug::DumpState(UWorld* World)
     TArray<TSharedPtr<FJsonValue>> Enemies;
     if (World)
     {
-        for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+        for (TActorIterator<ASandboxDummy> It(World); It; ++It)
         {
+            if (It->GetSide() == 0) { continue; }
             TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
             Entry->SetNumberField(TEXT("hp"), It->GetHitPoints());
             Entry->SetField(TEXT("location"), Vec3(It->GetActorLocation()));

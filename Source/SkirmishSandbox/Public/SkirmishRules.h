@@ -14,17 +14,6 @@ enum class ESkirmishSize : uint8
 
 constexpr int32 SkirmishSizeCount = 3;
 
-// The states of the test enemies in a match: all four in turn, or one for every enemy.
-UENUM(BlueprintType)
-enum class EEnemyMix : uint8
-{
-    Mixed,
-    Stopped,
-    StoppedFighting,
-    Moving,
-    MovingFighting
-};
-
 // What a player buys with command slots and points. A selection can hold several characters
 // (a Small Group has 4) but is controlled as one unit and occupies one command slot.
 UENUM(BlueprintType)
@@ -139,34 +128,6 @@ struct SKIRMISHSANDBOX_API FSkirmishRules
     // future Commander customization replaces these values, not the structure.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rules")
     FSkirmishSelectionDefinition Commander;
-
-    // Enemy training blocks placed at the arena's far edge (see ASandboxEnemy).
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies", meta = (ClampMin = "0"))
-    int32 EnemyCount = 10;
-
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies", meta = (ClampMin = "1"))
-    int32 EnemyHitPoints = 100;
-
-    // Which states the test enemies get. -SandboxEnemies= overrides it.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies")
-    EEnemyMix EnemyMix = EEnemyMix::Mixed;
-
-    // How far a fighting enemy shoots, centre to centre.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies", meta = (ClampMin = "0", Units = "cm"))
-    float EnemyRangeCm = 1000.f;
-
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies", meta = (ClampMin = "0"))
-    int32 EnemyDamage = 4;
-
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies", meta = (ClampMin = "0.05", Units = "s"))
-    float EnemyAttackIntervalSeconds = 1.5f;
-
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies", meta = (ClampMin = "0", Units = "cm/s"))
-    float EnemySpeedCmPerSecond = 300.f;
-
-    // How far a patrolling enemy goes from side to side, centred on where it started.
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemies", meta = (ClampMin = "0", Units = "cm"))
-    float EnemyPatrolCm = 1500.f;
 
     // Speed of ranged projectiles, cm/s.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "1", Units = "cm/s"))

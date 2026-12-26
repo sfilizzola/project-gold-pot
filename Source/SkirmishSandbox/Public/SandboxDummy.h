@@ -7,7 +7,6 @@
 #include "SkirmishRules.h"
 #include "SandboxDummy.generated.h"
 
-class ASandboxEnemy;
 class UAnimSequence;
 class UCameraComponent;
 class USpringArmComponent;
@@ -39,6 +38,15 @@ public:
     ESkirmishSize GetSize() const { return SizeClass; }
     const FSkirmishCharacterStats& GetStats() const { return Stats; }
     int32 GetHitPoints() const { return HitPoints; }
+    int32 GetMaxHitPoints() const { return Stats.HitPoints; }
+    // 0 the player's Team, 1 the enemy's.
+    void SetSide(int32 InSide);
+    int32 GetSide() const { return Side; }
+    bool IsHostileTo(const ASandboxDummy& Other) const { return Side != Other.Side; }
+    bool IsDead() const { return HitPoints <= 0 || IsActorBeingDestroyed(); }
+    virtual void Destroyed() override;
+    // Horizontal distance (cm) from a point to this body's surface (0 when inside it).
+    float DistanceToSurface2D(const FVector& From) const;
     // Removes Damage hit points; the unit is destroyed at 0. Returns the damage actually dealt.
     int32 ApplyHit(int32 Damage);
     // Game seconds since the last hit, very large if never hit.
@@ -88,48 +96,38 @@ public:
     bool HasMoveOrder() const { return bHasMoveOrder; }
     const FVector& GetMoveGoal() const { return MoveGoal; }
     // A priority attack: it beats the fire rule until the target is gone or cannot be attacked. nullptr clears.
-    void SetPriorityTarget(ASandboxEnemy* Target);
+    void SetPriorityTarget(ASandboxDummy* Target);
     // The target of the order while it lives, else nullptr.
-    ASandboxEnemy* GetPriorityTarget() const;
+    ASandboxDummy* GetPriorityTarget() const;
     bool CanAttack() const { return Stats.bRangedEnabled || Stats.bMeleeEnabled; }
     // How far this body keeps from blockers when it finds its own way.
     float PathClearance() const;
     // Where to walk now to get to Goal: the next waypoint round the generated map's blockers, or Goal itself with no
-    // map or a clear line. A goal nobody can stand on is replaced by the nearest open spot. Enemy blocks are gone round
-    // like anything else; only to Beside, the one being attacked, does the unit walk right up.
-    FVector SteerPoint(const FVector& Goal, float DeltaSeconds, const ASandboxEnemy* Beside = nullptr);
+    // map or a clear line. A goal nobody can stand on is replaced by the nearest open spot. Only to Beside, the one being attacked, does the unit walk right up.
+    FVector SteerPoint(const FVector& Goal, float DeltaSeconds, const ASandboxDummy* Beside = nullptr);
     // The corners still ahead on the way to its move order's goal, the goal left out. Empty when it walks straight there.
     TArray<FVector2D> GetRouteCorners() const;
     // Path searches made so far, and the spot a follower on a generated map is walking to (tests read these).
     int32 GetPathSearches() const { return PathSearches; }
     FVector2D GetFollowSpot() const { return FollowSpot; }
-    // The enemy block closest to this dummy (by distance to its surface), or nullptr when none is left.
-    ASandboxEnemy* FindClosestEnemy() const;
+    // The enemy closest to this dummy (by distance to its surface), or nullptr when none is left.
+    ASandboxDummy* FindClosestEnemy() const;
     // The closest enemy it can see whose surface is within WithinCm, or nullptr.
-    ASandboxEnemy* FindSeenEnemy(float WithinCm) const;
+    ASandboxDummy* FindSeenEnemy(float WithinCm) const;
     // True if a shot from this dummy's upper body would reach the block: nothing but dummies, enemies and shots between.
-    bool CanSee(const ASandboxEnemy* Enemy) const;
+    bool CanSee(const ASandboxDummy* Enemy) const;
     // One step of the fire rule or priority attack: pick the closest enemy it can see within reach (else the closest),
     // then shoot it (ranged), hit it (melee, when adjacent) or walk until it can. Nothing is attacked without sight.
     // bMayMove is false for a unit that must keep the pace of others, which holds fire while blocked: a group member
     // under Seek or a priority attack, and under FromSpot one that is marching with its group.
     // Returns true when the attack has the body: walking, or holding a spot.
     bool TickAttack(float DeltaSeconds, bool bMayMove);
-    // Fires one projectile to meet the enemy where it will be and restarts the attack timer.
-    void FireAt(ASandboxEnemy* Target);
-    // One attack by hand, whatever the fire rule: a ranged unit fires at Point, or to meet the enemy standing on that
-    // line, as far as its range; a melee unit swings at the enemy in front of it within reach, or at nothing. False
-    // while the attack timer runs.
-    bool AttackToward(const FVector& Point);
-    // The last enemy it attacked, by hand or on its own, while that lives, and when (game seconds).
-    ASandboxEnemy* GetAttackedEnemy() const;
+    // The last enemy it struck or swung at, while that lives, and when (game seconds).
+    ASandboxDummy* GetAttackedEnemy() const;
     double GetAttackedAt() const { return AttackedAt; }
-    // The same for attacks by hand alone.
-    ASandboxEnemy* GetHandAttackedEnemy() const;
-    double GetHandAttackedAt() const { return HandAttackedAt; }
-    void NoteAttack(ASandboxEnemy* Enemy, bool bByHand);
+    void NoteAttack(ASandboxDummy* Enemy);
     // The enemy the attack is on now, and the vantage searches made so far (tests read these).
-    const ASandboxEnemy* GetAttackTarget() const { return AttackTarget.Get(); }
+    const ASandboxDummy* GetAttackTarget() const { return AttackTarget.Get(); }
     // It found no way to attack that enemy and is standing until something changes.
     bool HasGivenUp() const { return bGaveUp; }
     int32 GetVantageSearches() const { return VantageSearches; }
@@ -140,8 +138,8 @@ public:
     static constexpr float DefendReachCm = 300.f;
     // What the legs do: moving (jog or walk), else guarding (defending, not player controlled), else idle.
     ESandboxGait GetGait() const;
-    // Lands the melee swing under way, once: no damage if this unit or the target is dead or the target is out of reach.
-    void Strike();
+    // The swing clip's blow frame. Damage is dealt by the battle, not by the animation.
+    void Strike() {}
     // Small and Medium jog; Large walks.
     bool UsesJog() const { return SizeClass != ESkirmishSize::Large; }
     // How fast a moving clip plays so that a planted foot holds its place at this ground speed.
@@ -204,20 +202,9 @@ private:
     void PlayAttackAnim(UAnimSequence* Anim, float Rate = 1.f);
     TObjectPtr<UAnimSequence> CurrentAttack;
     float AttackAnimRemaining = 0.f;
-    // The target of the melee swing under way; the strike notify lands the blow.
-    TWeakObjectPtr<ASandboxEnemy> PendingStrike;
-
-    // Starts a melee swing whose blow lands on Target, or on nobody.
-    void Swing(ASandboxEnemy* Target, bool bByHand);
-    class ASandboxProjectile* Shoot(const FVector& Direction, double AheadCm);
-    TWeakObjectPtr<ASandboxEnemy> AttackedEnemy;
+    TWeakObjectPtr<ASandboxDummy> AttackedEnemy;
     double AttackedAt = 0.0;
-    TWeakObjectPtr<ASandboxEnemy> HandAttackedEnemy;
-    double HandAttackedAt = 0.0;
-    // After an attack by hand the body is turned that way for a while, even on the move.
-    float HandAimYaw = 0.f;
-    float HandAimSeconds = 0.f;
-    void TickHandAim(float DeltaSeconds);
+    int32 Side = 0;
 
     bool bWalking = false;
     float AttackCooldown = 0.f;
@@ -232,7 +219,7 @@ private:
     void TurnToFacing(float DeltaSeconds);
     bool bAiming = false;   // this tick the body is turned on a target
     TOptional<float> AimedFromYaw;
-    TWeakObjectPtr<ASandboxEnemy> PriorityTarget;
+    TWeakObjectPtr<ASandboxDummy> PriorityTarget;
     bool bHasPriority = false;
     bool IsFormationMember() const;
     // Where this follower belongs. bHeld is a defending member's spot: round where its anchor stands or stood, facing as
@@ -258,27 +245,23 @@ private:
 
     // Where shots and sight start: the upper body.
     FVector EyeLocation() const;
-    // Sight ignores this dummy and every enemy block (dummy capsules and projectiles ignore the channel anyway).
+    // Sight ignores this dummy (bodies and projectiles ignore the channel anyway).
     FCollisionQueryParams SightParams() const;
     // Nothing in the way of a projectile-sized sweep from Eye to Spot, a block's centre now or later.
     // MarginCm widens the sweep, to ask for room past a corner.
     bool IsSightClear(const FVector& Eye, const FVector& Spot, const FCollisionQueryParams& Params, float MarginCm = 0.f) const;
-    // Where a shot fired now meets the block's centre if it keeps going as it does.
-    FVector LeadPoint(const ASandboxEnemy& Target) const;
-    // How far from the eye a shot at Target starts: ahead of the body but short of the block.
-    float MuzzleAheadCm(const ASandboxEnemy& Target) const;
     // The closest visible enemy within reach (bOutSeen true), else the closest one. Only those in reach are traced.
     // WithinCm > 0 leaves out enemies whose surface is farther than that from From.
-    ASandboxEnemy* FindTarget(bool& bOutSeen, const FVector& From, float WithinCm) const;
+    ASandboxDummy* FindTarget(bool& bOutSeen, const FVector& From, float WithinCm) const;
     float AttackReachCm() const;
     // The nearest spot this unit can get to from which it would see Target within reach.
-    bool FindVantage(const ASandboxEnemy& Target, FVector& OutSpot) const;
+    bool FindVantage(const ASandboxDummy& Target, FVector& OutSpot) const;
     // Where to walk to attack Target. On a generated map its centre is inside an obstacle, so this is a spot next to it,
     // on the side this unit is on if one can stand there. On the flat arena it is the centre.
-    FVector ApproachPoint(const ASandboxEnemy& Target) const;
+    FVector ApproachPoint(const ASandboxDummy& Target) const;
     void ResetApproach();
     // The walk up to a target: when it gets nowhere, the unit heads for a vantage spot instead.
-    TWeakObjectPtr<ASandboxEnemy> AttackTarget;
+    TWeakObjectPtr<ASandboxDummy> AttackTarget;
     bool bApproaching = false;
     bool bHasVantage = false;
     FVector Vantage = FVector::ZeroVector;

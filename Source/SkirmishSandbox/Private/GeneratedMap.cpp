@@ -2,9 +2,10 @@
 #include "MapMeshComponent.h"
 #include "MapPath.h"
 #include "MapShapes.h"
-#include "SandboxEnemy.h"
+#include "SandboxDummy.h"
 #include "SandboxSky.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/CollisionProfile.h"
@@ -17,11 +18,12 @@
 AGeneratedMap::AGeneratedMap(FVTableHelper& Helper) : Super(Helper) {}
 AGeneratedMap::~AGeneratedMap() = default;
 
-const FMapPathfinder& AGeneratedMap::GetPathfinder() const
+const FMapPathfinder& AGeneratedMap::GetPathfinder(int32 Side) const
 {
     // Before the first Generate the plan is empty and everywhere is open.
     static const FMapPathfinder Empty{ FMapPlan(), 1.f };
-    return Pathfinder ? *Pathfinder : Empty;
+    const TUniquePtr<FMapPathfinder>& Paths = Side == 0 ? Pathfinder : BarePathfinder;
+    return Paths ? *Paths : Empty;
 }
 
 AGeneratedMap::AGeneratedMap()
@@ -70,6 +72,7 @@ void AGeneratedMap::Generate(int32 Seed)
     Plan = PlanMap(Seed, Rules);
     SlowFactor = Rules.SlowSpeedFactor;
     Pathfinder = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor);
+    BarePathfinder = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor);
     UpdateBlocks(GetWorld());
     const double Planned = FPlatformTime::Seconds();
 
@@ -107,12 +110,12 @@ void AGeneratedMap::UpdateBlocks(const UWorld* World)
 {
     const AGeneratedMap* Map = Find(World);
     if (!Map || !Map->Pathfinder) { return; }
-    constexpr double Half = 0.5 * ASandboxEnemy::BlockSizeCm;
     TArray<FMapFootprint> Blocks;
-    for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
+    for (TActorIterator<ASandboxDummy> It(World); It; ++It)
     {
-        if (It->IsDead() || It->IsActorBeingDestroyed() || It->Moves()) { continue; }
+        if (It->GetSide() == 0 || It->IsDead()) { continue; }
         const FVector At = It->GetActorLocation();
+        const double Half = It->GetCapsuleComponent()->GetScaledCapsuleRadius();
         Blocks.Add({ FVector2D(At.X, At.Y), FVector2D(Half, Half), 0.f });
     }
     Map->Pathfinder->SetBlocks(MoveTemp(Blocks));
