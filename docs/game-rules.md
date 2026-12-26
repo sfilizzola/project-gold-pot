@@ -48,10 +48,17 @@ Open:
 
 ## 4. Setup and deployment
 
-Rule: before the match, each player arranges their Groups inside their own start area.
+Rule:
+- Each army comes with its Commander; the player does not pick it. There is one Commander per army for now, maybe more to choose from later.
+- Every side has the same total points. The Commander's price comes off first, and the player sees only what is left for squads: for example 900 with a strong Commander, 1,000 with a weaker one.
+- Both sides end up spending the same total.
+- Up to 8 Groups, the Commander included.
+- Points are round numbers, easy to understand.
+- Before the match, each player arranges their Groups inside their own start area.
 
 Open:
-- Must a Team be complete (all 8 slots, whole budget) to play?
+- Squad prices, and the total (1,200 today).
+- Must all 8 slots be filled?
 - Does each side see the other's Team before the match?
 - Should maps be mirrored or otherwise balanced?
 
