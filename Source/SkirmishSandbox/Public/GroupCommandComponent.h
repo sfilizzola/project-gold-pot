@@ -93,7 +93,6 @@ private:
     TArray<FGroupState> Groups;
     TArray<FScoutSighting> Sightings;
     int32 Controlled = INDEX_NONE;
-    double ControlledSince = 0.0;
     double BrokenOffAt = -1.0;   // the Commander's last attack that its bodyguards have dropped
 
     // Sets the group's characters to work on its order, from the start.

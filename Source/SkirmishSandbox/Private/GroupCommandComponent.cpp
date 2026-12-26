@@ -225,7 +225,6 @@ void UGroupCommandComponent::SetControlled(int32 Group)
         Fight.Kind = EGroupOrder::AttackTarget;
         Fight.Target = FightLeft(Left);
         if (!Fight.Target.IsValid() || !Issue(Left, Fight)) { DefendHere(Left); }
-        ControlledSince = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
     }
     // Whatever the group was doing is over: it moves with whoever controls it.
     for (ASandboxDummy* Member : GetMembers(Controlled)) { Member->ClearFacing(); }
@@ -237,9 +236,7 @@ ASandboxEnemy* UGroupCommandComponent::FightLeft(int32 Group) const
 {
     const ASandboxDummy* Anchor = GetAnchor(Group);
     if (!Anchor || !GetWorld() || Group == GetCommanderGroup() || IsHoldingFire(Group)) { return nullptr; }
-    // Before it was taken over it attacked on its own.
-    const double At = Anchor->GetAttackedAt();
-    return At >= ControlledSince && GetWorld()->GetTimeSeconds() - At <= LeaveFightSeconds ? Anchor->GetAttackedEnemy() : nullptr;
+    return GetWorld()->GetTimeSeconds() - Anchor->GetHandAttackedAt() <= LeaveFightSeconds ? Anchor->GetHandAttackedEnemy() : nullptr;
 }
 
 void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)

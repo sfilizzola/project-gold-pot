@@ -500,7 +500,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         if (AttackCooldown <= 0.f && (!bCanShoot || TargetVelocity.IsNearlyZero() || IsSightClear(EyeLocation(), LeadPoint(*Target), SightParams())))
         {
             if (bCanShoot) { FireAt(Target); }
-            else { Swing(Target); }
+            else { Swing(Target, false); }
             AttackCooldown = Stats.AttackIntervalSeconds;
         }
         return bMayMove;
@@ -729,32 +729,33 @@ void ASandboxDummy::FireAt(ASandboxEnemy* Target)
     // Along the segment swept before firing, which for a block that stands is the one CanSee sweeps.
     const FVector Direction = (LeadPoint(*Target) - EyeLocation()).GetSafeNormal();
     Shoot(Direction, MuzzleAheadCm(*Target) / FMath::Max(Direction.Size2D(), 0.1));
-    NoteAttack(Target);
+    NoteAttack(Target, false);
 }
 
-void ASandboxDummy::Shoot(const FVector& Direction, double AheadCm, float LifeSeconds)
+ASandboxProjectile* ASandboxDummy::Shoot(const FVector& Direction, double AheadCm)
 {
     UWorld* World = GetWorld();
-    if (!World) { return; }
+    if (!World) { return nullptr; }
     PlayAttackAnim(ShootAnim);
     const FVector Muzzle = EyeLocation() + Direction * AheadCm;
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     Params.Owner = this;
-    if (ASandboxProjectile* Bullet = World->SpawnActor<ASandboxProjectile>(Muzzle, Direction.Rotation(), Params))
+    ASandboxProjectile* Bullet = World->SpawnActor<ASandboxProjectile>(Muzzle, Direction.Rotation(), Params);
+    if (Bullet)
     {
         Bullet->Launch(Direction, USkirmishTeamSettings::GetRules().ProjectileSpeedCmPerSecond, Stats.RangedDamage, this);
-        if (LifeSeconds > 0.f) { Bullet->SetLifeSpan(LifeSeconds); }
     }
+    return Bullet;
 }
 
-void ASandboxDummy::Swing(ASandboxEnemy* Target)
+void ASandboxDummy::Swing(ASandboxEnemy* Target, bool bByHand)
 {
     // An interval shorter than the swing speeds it up, so the blow lands before the next one starts.
     const float Rate = MeleeAnim ? FMath::Max(1.f, MeleeAnim->GetPlayLength() / Stats.AttackIntervalSeconds) : 1.f;
     PendingStrike = Target;
     PlayAttackAnim(MeleeAnim, Rate);
-    if (Target) { NoteAttack(Target); }
+    if (Target) { NoteAttack(Target, bByHand); }
 }
 
 bool ASandboxDummy::AttackToward(const FVector& Point)
@@ -777,10 +778,14 @@ bool ASandboxDummy::AttackToward(const FVector& Point)
             if (ASandboxEnemy* Enemy = Cast<ASandboxEnemy>(Hit.GetActor()))
             {
                 Direction = (LeadPoint(*Enemy) - Eye).GetSafeNormal();
-                NoteAttack(Enemy);
+                NoteAttack(Enemy, true);
             }
         }
-        Shoot(Direction, Ahead, (Reach - Ahead) / FMath::Max(USkirmishTeamSettings::GetRules().ProjectileSpeedCmPerSecond, 1.f));
+        if (ASandboxProjectile* Bullet = Shoot(Direction, Ahead))
+        {
+            Bullet->SetFiredByHand();
+            Bullet->SetLifeSpan((Reach - Ahead) / FMath::Max(USkirmishTeamSettings::GetRules().ProjectileSpeedCmPerSecond, 1.f));
+        }
     }
     else
     {
@@ -795,7 +800,7 @@ bool ASandboxDummy::AttackToward(const FVector& Point)
             Nearest = Distance;
             Front = *It;
         }
-        Swing(Front);
+        Swing(Front, true);
     }
     AttackCooldown = Stats.AttackIntervalSeconds;
     HandAimYaw = Way.Rotation().Yaw;
@@ -818,10 +823,19 @@ void ASandboxDummy::TickHandAim(float DeltaSeconds)
     SetActorRotation(FRotator(Now.Pitch, FMath::FixedTurn(Now.Yaw, HandAimYaw, 540.f * DeltaSeconds), Now.Roll));
 }
 
-void ASandboxDummy::NoteAttack(ASandboxEnemy* Enemy)
+void ASandboxDummy::NoteAttack(ASandboxEnemy* Enemy, bool bByHand)
 {
     AttackedEnemy = Enemy;
     AttackedAt = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+    if (!bByHand) { return; }
+    HandAttackedEnemy = Enemy;
+    HandAttackedAt = AttackedAt;
+}
+
+ASandboxEnemy* ASandboxDummy::GetHandAttackedEnemy() const
+{
+    ASandboxEnemy* Enemy = HandAttackedEnemy.Get();
+    return Enemy && !Enemy->IsDead() ? Enemy : nullptr;
 }
 
 ASandboxEnemy* ASandboxDummy::GetAttackedEnemy() const

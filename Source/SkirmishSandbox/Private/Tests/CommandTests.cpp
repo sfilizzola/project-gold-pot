@@ -1594,6 +1594,23 @@ bool FManualAttackTest::RunTest(const FString&)
         Run(Sandbox, 40);
         TestTrue(TEXT("past a friend"), Enemy->GetHitPoints() < Hp);
     }
+    {
+        // The button held through a death.
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(1, true);
+        C->SelectPressed();
+        Run(Sandbox, 10);
+        C->GetGroupAnchor(0)->ApplyHit(1000);
+        TestEqual(TEXT("control passed on by a death does not fire"), CountShots(Sandbox, 130).Num(), 0);
+        TestEqual(TEXT("though it passed on"), C->GetActiveGroup(), 1);
+        C->SelectReleased();
+        C->SelectPressed();
+        Run(Sandbox, 10);
+        C->GetGroupAnchor(1)->ApplyHit(1000);
+        TestTrue(TEXT("the next in line of the same group goes on firing"), CountShots(Sandbox, 130).FindRef(C->GetGroupAnchor(1)) > 0);
+    }
     TestTrue(TEXT("the hints name it"), ASandboxController::ControlHints(false, false).Contains(TEXT("Left click attack")));
     return true;
 }
@@ -1791,6 +1808,20 @@ bool FLeaveWhileFightingTest::RunTest(const FString&)
         TestTrue(TEXT("still holding"), C->GetCommands()->IsHoldingFire(1));
     }
     {
+        // Fired ahead of an enemy, a shot is an attack on it once it lands.
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, 100000);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        const FVector Spot = Enemy->GetActorLocation();
+        Enemy->SetActorLocation(Spot + FVector(0.f, 400.f, 0.f));
+        C->GetGroupAnchor(1)->AttackToward(Spot);
+        Enemy->SetActorLocation(Spot);
+        Run(Sandbox, 30);
+        C->TakeCommander();
+        TestTrue(TEXT("a led shot that lands counts"), Is(C, 1, EGroupOrder::AttackTarget));
+    }
+    {
         // What the group shot at before you took it over is not your attack.
         FSandboxTestWorld Sandbox;
         ASandboxEnemy* Enemy = Start(Sandbox, 100000, false);
@@ -1802,6 +1833,28 @@ bool FLeaveWhileFightingTest::RunTest(const FString&)
         Run(Sandbox, 40);
         C->TakeCommander();
         TestTrue(TEXT("passing through leaves it defending"), Is(C, 1, EGroupOrder::Defend));
+
+        // Nor is a shot of its own that lands after you took over.
+        const auto InAir = [&Sandbox, C]()
+        {
+            for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { if (It->GetOwner() == C->GetGroupAnchor(1)) { return true; } }
+            return false;
+        };
+        for (int32 i = 0; i < 300 && !InAir(); ++i) { Run(Sandbox, 1); }
+        TestTrue(TEXT("its shot is in the air"), InAir());
+        C->SelectGroup(1);
+        for (int32 i = 0; i < 60 && InAir(); ++i) { Run(Sandbox, 1); }
+        C->TakeCommander();
+        TestTrue(TEXT("a shot from before you took over changes nothing"), Is(C, 1, EGroupOrder::Defend));
+
+        // Nor are those of the member that steps up when the lead unit falls.
+        C->SelectGroup(1);
+        Run(Sandbox, 90);
+        C->GetGroupAnchor(1)->ApplyHit(1000);
+        Run(Sandbox, 1);
+        TestTrue(TEXT("the new lead unit had been shooting"), C->GetGroupAnchor(1)->GetAttackedEnemy() == Enemy);
+        C->TakeCommander();
+        TestTrue(TEXT("which was not you"), Is(C, 1, EGroupOrder::Defend));
 
         // The Commander holds where you left it.
         Enemy->SetActorLocation(At(C, 0) + FVector(500.f, 0.f, 0.f));

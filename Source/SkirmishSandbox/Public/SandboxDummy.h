@@ -120,7 +120,10 @@ public:
     // The last enemy it attacked, by hand or on its own, while that lives, and when (game seconds).
     ASandboxEnemy* GetAttackedEnemy() const;
     double GetAttackedAt() const { return AttackedAt; }
-    void NoteAttack(ASandboxEnemy* Enemy);
+    // The same for attacks by hand alone.
+    ASandboxEnemy* GetHandAttackedEnemy() const;
+    double GetHandAttackedAt() const { return HandAttackedAt; }
+    void NoteAttack(ASandboxEnemy* Enemy, bool bByHand);
     // The enemy the attack is on now, and the vantage searches made so far (tests read these).
     const ASandboxEnemy* GetAttackTarget() const { return AttackTarget.Get(); }
     // It found no way to attack that enemy and is standing until something changes.
@@ -196,11 +199,12 @@ private:
     TWeakObjectPtr<ASandboxEnemy> PendingStrike;
 
     // Starts a melee swing whose blow lands on Target, or on nobody.
-    void Swing(ASandboxEnemy* Target);
-    // LifeSeconds 0 keeps the shot's own.
-    void Shoot(const FVector& Direction, double AheadCm, float LifeSeconds = 0.f);
+    void Swing(ASandboxEnemy* Target, bool bByHand);
+    class ASandboxProjectile* Shoot(const FVector& Direction, double AheadCm);
     TWeakObjectPtr<ASandboxEnemy> AttackedEnemy;
     double AttackedAt = 0.0;
+    TWeakObjectPtr<ASandboxEnemy> HandAttackedEnemy;
+    double HandAttackedAt = 0.0;
     // After an attack by hand the body is turned that way for a while, even on the move.
     float HandAimYaw = 0.f;
     float HandAimSeconds = 0.f;

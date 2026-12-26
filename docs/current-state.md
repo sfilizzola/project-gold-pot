@@ -17,6 +17,8 @@ On branch `command-controls`: in the action view the left button makes the contr
 
 Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 177 passed; `scripts/ue run` RUN PASS. New: `Command.ManualAttack`, `Command.Bodyguard`, `Command.LeaveWhileFighting`, all seen to fail first. `Team.PlayerControlsWholeGroups` changed: the controlled unit now has no fire rule.
 
+Fixed after review: a held button no longer goes on firing when a death passes control to another group, and shots the units fired on their own no longer count as your attack when you leave a group. Both were seen to fail in tests first; neither was tried again with mouse events.
+
 In a launched game on seed 1, mouse events sent through Slate (`FSlateApplication::OnMouseDown`, `OnMouseUp`, `OnMouseDoubleClick`), from the menu buttons on: a click, a double-click event, a press and release in one frame, and a click while walking each fired one shot that hit; 3.2 s held fired four. In the tactical view clicking a group selected it and nothing was fired, held or not; the first click after it fired again. Also seen there: a controlled Medium Group and Large Unit attacking, Tab leaving a fighting group on its target, the Large Unit running to the Commander's target and back, and hits on a patrolling enemy. The probe was not committed.
 
 Not observed: a person clicking, a physical mouse, a match on hills or behind cover, how the aiming and the 10 m range feel. The gamepad has no attack button.

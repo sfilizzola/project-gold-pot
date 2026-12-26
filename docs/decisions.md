@@ -262,3 +262,6 @@ The [command controls design](superpowers/specs/2026-12-25-command-controls-desi
 - Leaving a group on hold fire always means Defend, even in the middle of a fight: hold fire means it never attacks on its own.
 - The Commander always defends where it is left, never chasing the enemy it last attacked.
 - Bodyguards stop once the enemy is more than 8 m from the Commander, and join again on its next attack.
+- A bodyguard that finds no way to attack an enemy leaves that enemy alone for 10 s, then may try again.
+- A Commander left on Defend shoots on its own, and its followers join those attacks too: the design says they attack whatever the Commander attacks.
+- Only the player's own clicks count as "you attacked" when a group is left; what its units shot on their own does not.

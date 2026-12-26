@@ -527,11 +527,16 @@ void ASandboxController::HandleLosses()
     const int32 Next = GetGroupAnchor(ActiveGroupNumber) || Commander == INDEX_NONE ? FindLivingGroup(ActiveGroupNumber - 1, 1) : Commander;
     if (Next != INDEX_NONE)
     {
-        if (Next != ActiveGroupNumber) { CommandMask = 0; }   // control switched
+        if (Next != ActiveGroupNumber)   // control switched
+        {
+            CommandMask = 0;
+            bFiring = false;
+        }
         PossessSlot(Squad.Find(GetGroupAnchor(Next)));
         return;
     }
     CommandMask = 0;
+    bFiring = false;
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
     Commands->SetControlled(INDEX_NONE);

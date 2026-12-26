@@ -21,6 +21,8 @@ public:
 
     // Aims the projectile along Direction at Speed (cm/s). Who it can damage follows from the Shooter.
     void Launch(const FVector& Direction, float Speed, int32 InDamage, AActor* Shooter);
+    // The player fired it, not the unit on its own.
+    void SetFiredByHand() { bByHand = true; }
     int32 GetDamage() const { return Damage; }
 
 private:
@@ -38,4 +40,5 @@ private:
 
     int32 Damage = 0;
     bool bFromEnemy = false;
+    bool bByHand = false;
 };
