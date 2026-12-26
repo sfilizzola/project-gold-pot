@@ -101,9 +101,11 @@ public:
     bool OrderContext(const FSandboxAim& Aim);
     // What OrderContext would do, for the HUD. bValid is false when nobody would get an order.
     FString DescribeOrder(const FSandboxAim& Aim, bool& bValid, EOrderVerb Verb = EOrderVerb::Smart) const;
+    // The line beside the pointer: what the order aimed or held now would do, or why it cannot. Empty with no recipients.
+    FString OrderPrompt(bool& bValid) const;
     // The group this one was told to follow by name, or INDEX_NONE (the Commander, whom groups follow unnamed).
     int32 GetFollowLeader(int32 Group) const;
-    // A short message about an order that could not be given; empty after a moment.
+    // A short message about what just happened or could not be done; empty after a moment.
     FString GetNotice() const;
     // The box being dragged in tactical view, in viewport pixels.
     bool GetSelectionBox(FBox2D& OutBox) const;
@@ -242,6 +244,8 @@ public:
     int32 GetCameraCutCount() const { return CameraCuts; }
 
 protected:
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void SetupInputComponent() override;
     virtual void PlayerTick(float DeltaTime) override;
     // With the -SandboxLogInput launch flag, logs every gamepad key and axis event that reaches the game (debugging aid).
@@ -257,6 +261,8 @@ private:
     bool IsInActiveGroup(const ASandboxDummy* Dummy) const;
     void PossessSlot(int32 Slot);
     uint32 CommandMask = 0;
+    // Selects these groups, which ends a notice that asked for that.
+    void SetSelection(uint32 Mask);
     bool bOrdering = false;
     FSandboxAim PressAim;
     EOrderVerb PressVerb = EOrderVerb::Smart;
@@ -281,6 +287,8 @@ private:
     double NoticeUntil = 0.0;
     bool BoxTo(const FVector2D& End, FBox2D& OutBox) const;
     void Notify(const TCHAR* Text);
+    bool bNoticeAsksToSelect = false;
+    void NotifySelectFirst();
     // After an order to groups that held fire: names those it set free, if any.
     void NotifyReleased(const TArray<int32>& Held);
     bool HasSight(const ASandboxEnemy& Enemy) const;

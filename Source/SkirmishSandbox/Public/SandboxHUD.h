@@ -26,9 +26,9 @@ private:
     void DrawCrosshair();
     void DrawMapSeed();
     void DrawHints();
-    // Rings under recipients, a diamond under the controlled group, follow lines and priority targets.
+    // Rings under recipients, a diamond under the controlled group, and follow lines.
     void DrawOrderMarks(const class ASandboxController& Controller);
-    // What a right click would do, any refusal, and the box being dragged.
+    // What a right click would do, the last notice under it, and the box being dragged.
     void DrawOrderPrompt(const class ASandboxController& Controller);
     // Where the recipients would stand: outlines, facing and route, with a mark that does not rely on colour.
     void DrawWheel(const class ASandboxController& Controller);

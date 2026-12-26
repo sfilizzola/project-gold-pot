@@ -91,12 +91,16 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         View.bUnderFire = Commands.GetSecondsSinceHurt(Group) < FSandboxHudState::UnderFireSeconds;
         View.DistanceM = Controlled ? static_cast<float>(FVector::Dist2D(Controlled->GetActorLocation(), Anchor->GetActorLocation()) / 100.0) : 0.f;
         View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor);
-        if (View.Destination.IsSet())
+        // Holding fire, a group sent at an enemy stands: its target is marked, but there is no way to show.
+        const bool bWaits = View.bHoldFire && View.Order == EGroupOrder::AttackTarget;
+        if (View.Destination.IsSet() && !bWaits)
         {
             View.Route.Add(Anchor->GetActorLocation());
             for (const FVector2D& Corner : Anchor->GetRouteCorners()) { View.Route.Emplace(Corner, View.Destination->Z); }
             View.Route.Add(*View.Destination);
         }
+        const ASandboxEnemy* Joined = View.Order == EGroupOrder::Follow ? Anchor->GetPriorityTarget() : nullptr;
+        if (Joined) { View.Helping = Joined->GetActorLocation(); }
         View.bActive = Group == Controller.GetActiveGroup();
         View.bCommanded = !View.bActive && Controller.IsInCommandGroup(Group);
         const int32 Leader = Controller.GetFollowLeader(Group);
@@ -111,9 +115,10 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
     }
 
     // Orders need a group other than the controlled one; hold fire falls back on that one.
-    for (FSandboxOrderView& Order : State.Orders) { Order.bAvailable = Controller.GetRecipients().Num() > 0; }
+    const bool bRecipients = Controller.GetRecipients().Num() > 0;
+    for (FSandboxOrderView& Order : State.Orders) { Order.bAvailable = bRecipients; }
     State.Orders[Order_HoldFire] = { bAnyTarget, bAnyTarget && bAllHoldFire };
-    if (bAnyTarget && bAllSame)
+    if (bRecipients && bAllSame)
     {
         const ESandboxOrder Current = Shared == EGroupOrder::Defend ? Order_Defend
             : Shared == EGroupOrder::Move ? Order_Move

@@ -20,12 +20,33 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Widgets/SViewport.h"
+#if PLATFORM_MAC
+#include "Mac/MacApplication.h"
+#endif
 
 namespace { const TCHAR* const AlreadyCommander = TEXT("You already control the Commander"); }
 
 ASandboxController::ASandboxController()
 {
     Commands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("Commands"));
+}
+
+void ASandboxController::BeginPlay()
+{
+    Super::BeginPlay();
+#if PLATFORM_MAC
+    // Crouch is held Ctrl, and Unreal takes Ctrl + left click on a Mac for a right click: an order instead of an attack.
+    if (MacApplication) { MacApplication->SetIsRightClickEmulationEnabled(false); }
+#endif
+}
+
+void ASandboxController::EndPlay(const EEndPlayReason::Type Reason)
+{
+#if PLATFORM_MAC
+    // The editor's own windows want it back after Play.
+    if (MacApplication) { MacApplication->SetIsRightClickEmulationEnabled(true); }
+#endif
+    Super::EndPlay(Reason);
 }
 
 void ASandboxController::SetupInputComponent()
@@ -497,6 +518,9 @@ void ASandboxController::FlushPressedKeys()
     bSelecting = false;
     bFiring = false;
     bOrdering = false;
+    // The simulated releases do not reach the bindings of these.
+    StopCrouch();
+    StopJump();
     Super::FlushPressedKeys();
 }
 
@@ -718,7 +742,7 @@ void ASandboxController::TapNumber(int32 Number, bool bShift, double Now)
         LastTap = INDEX_NONE;
         SelectGroup(Group);
     }
-    else { CommandMask = 1u << Group; }
+    else { SetSelection(1u << Group); }
 }
 
 void ASandboxController::TakeCommander()
@@ -742,7 +766,7 @@ void ASandboxController::TakeCommander()
 void ASandboxController::ToggleCommandGroup(int32 Group)
 {
     // Neither the group the player controls (it moves with the player) nor the Commander is ever selected.
-    if (Group >= 0 && Group < 32 && Group < GetGroupCount() && Group != GetActiveGroup() && Group != UnnumberedGroup()) { CommandMask ^= (1u << Group); }
+    if (Group >= 0 && Group < 32 && Group < GetGroupCount() && Group != GetActiveGroup() && Group != UnnumberedGroup()) { SetSelection(CommandMask ^ (1u << Group)); }
 }
 void ASandboxController::SelectAllForCommand()
 {

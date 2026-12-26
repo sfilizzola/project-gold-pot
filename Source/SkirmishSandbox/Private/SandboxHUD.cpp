@@ -135,13 +135,6 @@ void ASandboxHUD::DrawOrderMarks(const ASandboxController& Controller)
             const FVector From = Project(Feet(*Members[0])), To = Project(Feet(*Ahead));
             if (From.Z > 0.f && To.Z > 0.f) { DrawLine(From.X, From.Y, To.X, To.Y, FLinearColor(0.2f, 0.7f, 1.f, 0.5f), 1.f); }
         }
-        // An order to attack has its own plate on the enemy; this is a bodyguard joining in.
-        const ASandboxEnemy* Target = Controller.GetCommands()->GetOrder(Group).Kind == EGroupOrder::Follow ? Members[0]->GetPriorityTarget() : nullptr;
-        if (Target)
-        {
-            const FVector Above = Project(Target->GetActorLocation() + FVector(0.f, 0.f, ASandboxEnemy::BlockSizeCm));
-            if (Above.Z > 0.f) { DrawText(FString::Printf(TEXT("X %s"), *Controller.GroupLabel(Group)), FLinearColor(1.f, 0.6f, 0.1f), Above.X - 10.f, Above.Y - 16.f * (Group % 4), GEngine->GetMediumFont()); }
-        }
     }
 }
 
@@ -254,35 +247,21 @@ void ASandboxHUD::DrawOrderPrompt(const ASandboxController& Controller)
         if (Controller.IsUsingGamepad()) { At.Y = Canvas->SizeY * Controller.GetPadAimHeight(); }
         else if (!Controller.GetMousePosition(At.X, At.Y)) { return; }
     }
-    FString Text = Controller.GetNotice();
-    bool bValid = false;
-    if (Text.IsEmpty() && Controller.GetRecipients().Num() > 0)
+    const auto Line = [this, &At](const FString& Text, const FLinearColor& Color)
     {
-        // A held button keeps what it went down on.
-        const FSandboxAim* Pressed = Controller.GetPressAim();
-        FVector Start, Direction;
-        if (!Pressed && !Controller.GetAimRay(Start, Direction)) { return; }
-        const EOrderVerb Verb = Pressed ? Controller.GetPressVerb() : EOrderVerb::Smart;
-        Text = Controller.DescribeOrder(Pressed ? *Pressed : Controller.ResolveAim(Start, Direction), bValid, Verb);
-        // While placing, or over ground where not everyone fits, say so instead.
-        const FPlacement* Planned = Controller.GetPreview();
-        if (Planned && !Planned->bValid)
-        {
-            Text = TEXT("X  ") + Planned->Reason;
-            bValid = false;
-        }
-        else if (Controller.IsPlacing())
-        {
-            static const TCHAR* Verbs[] = { TEXT("move"), TEXT("attack-move"), TEXT("defend"), TEXT("scout") };
-            Text = FString::Printf(TEXT("Release to %s; drag to face"), Verbs[static_cast<int32>(Verb)]);
-            bValid = true;
-        }
-    }
-    if (Text.IsEmpty()) { return; }
-    float W = 0.f, H = 0.f;
-    GetTextSize(Text, W, H, GEngine->GetMediumFont());
-    DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), At.X + 12.f, At.Y + 11.f, W + 12.f, H + 6.f);
-    DrawText(Text, bValid ? FLinearColor::White : FLinearColor(1.f, 0.65f, 0.2f), At.X + 18.f, At.Y + 14.f, GEngine->GetMediumFont());
+        float W = 0.f, H = 0.f;
+        GetTextSize(Text, W, H, GEngine->GetMediumFont());
+        DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), At.X + 12.f, At.Y + 11.f, W + 12.f, H + 6.f);
+        DrawText(Text, Color, At.X + 18.f, At.Y + 14.f, GEngine->GetMediumFont());
+        At.Y += H + 8.f;
+    };
+    const FLinearColor Amber(1.f, 0.65f, 0.2f);
+    bool bValid = false;
+    const FString Prompt = Controller.OrderPrompt(bValid);
+    if (!Prompt.IsEmpty()) { Line(Prompt, bValid ? FLinearColor::White : Amber); }
+    // Under it, so that neither hides the other. A refused order's reason may be in the prompt already.
+    const FString Notice = Controller.GetNotice();
+    if (!Notice.IsEmpty() && !Prompt.EndsWith(Notice)) { Line(Notice, Amber); }
 }
 
 void ASandboxHUD::DrawCrosshair()

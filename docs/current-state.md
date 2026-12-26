@@ -12,7 +12,7 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 All the [planned](superpowers/plans/2026-12-25-command-controls.md) work on the [commander-first controls](superpowers/specs/2026-12-25-command-controls-design.md) is on branch `command-controls`. The bindings are in [current controls](game-design.md#controls-implemented). The sections below record each step.
 
-Run on 2026-12-26 at d77d1c3, the code this documentation describes, with no editor or game open:
+Run on 2026-12-26 at d77d1c3, before the fixes in the next section, with no editor or game open:
 
 | Command | Output |
 | --- | --- |
@@ -31,6 +31,24 @@ No person has played:
 Still to judge by hand: how the drag to face and the double tap feel, the camera when control passes on a death, enemy balance, and the frame cost of the new marks.
 
 To play it: use the game window, not the editor's Play, where Esc ends the session before the game sees it. Then defend one group, scout with another and attack-move a third while advancing ([manual play check](development-workflow.md#manual-play-check)).
+
+## Fixes after the final review (2026-12-26)
+
+On branch `command-controls`, newer than the table above:
+
+- **Ctrl + click on a Mac:** Unreal took it for a right click, so a crouched player gave orders instead of attacking. The controller switches that off while a game runs and back on when it ends (the editor's own windows use it).
+- Crouch no longer stays on after the match menu opens, or the window loses focus, with Ctrl held.
+- The order prompt and a notice show on separate lines. Selecting a group ends the "Select a group first" notice.
+- With nothing selected the order bar lights no order; Hold fire still lights for the group you control.
+- A follower that joins the Commander's attack is marked on the enemy with its number and the attack icon, on the same plate as an attack order. It was `X 3`.
+- A group holding fire during an attack on an enemy shows no route. The plate on its target stays.
+- `MoveOrder.GeneratedMapArrivalAndCost` names its map seed when it fails. **Why it fails now and then is still unknown:** a sweep over fixed seeds was stopped before it gave a result.
+
+Checked with the probe removed: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 187 passed; `scripts/ue run` RUN PASS. New: `Command.PromptBesideNotice` and `Command.CrouchLetGoWithTheKeys`, seen to fail first, and `Hud.BodyguardTarget`, not seen to fail. `Hud.StateFollowsTheSquad` asserted the old Defend highlight and was changed.
+
+In a launched game, mouse and key events (NSEvent) posted to the application's own macOS queue, which Unreal's conversion reads: with the conversion on, Ctrl + click arrived as the right button and fired nothing; with the fix each click fired, holding repeated, and a selected group kept its order. With Ctrl held, 0-3, a double 1, E, C, V, X, F, H, Q, Tab, Esc and right click did what they do without it, also with Ctrl pressed or let go in the middle of E, C or a held click. No enabled macOS shortcut on this Mac uses Ctrl with those keys. Screenshots at 1280 x 720 were looked at for each HUD change. The probe was not committed.
+
+Not observed: a physical Ctrl + click, or events sent through the window server (macOS did not allow it); the fix in the editor's Play. The bars over a group can cover the prompt at the crosshair.
 
 ## Match menu and tactical tap (2026-12-26)
 

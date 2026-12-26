@@ -419,11 +419,20 @@ void USandboxHudWidget::RefreshPlaces(const FSandboxHudState& State, APlayerCont
     {
         Stand(Sighting.At, [&Sighting](USandboxMarkerWidget& Widget) { Widget.ShowSighting(Sighting); });
     }
+    // Over the enemy, clear of its bar.
+    constexpr float OverEnemy = ASandboxEnemy::BlockSizeCm * 0.5f + 40.f;
     for (const FSandboxGroupView& Group : State.Groups)
     {
+        if (Group.Helping.IsSet())
+        {
+            // The same plate as an order to attack it.
+            FSandboxGroupView Attacks = Group;
+            Attacks.Order = EGroupOrder::AttackTarget;
+            Stand(*Group.Helping + FVector(0.f, 0.f, OverEnemy), [&Attacks](USandboxMarkerWidget& Widget) { Widget.ShowGroup(Attacks, TOptional<float>()); });
+        }
         if (!Group.Destination.IsSet()) { continue; }
-        // Over the enemy, clear of its bar; else just off the ground, where the route ends.
-        const float Lift = Group.Order == EGroupOrder::AttackTarget ? ASandboxEnemy::BlockSizeCm * 0.5f + 40.f : 20.f;
+        // Else just off the ground, where the route ends.
+        const float Lift = Group.Order == EGroupOrder::AttackTarget ? OverEnemy : 20.f;
         Stand(*Group.Destination + FVector(0.f, 0.f, Lift), [&Group](USandboxMarkerWidget& Widget) { Widget.ShowGroup(Group, TOptional<float>()); });
     }
 }

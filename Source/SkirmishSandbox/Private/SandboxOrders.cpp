@@ -67,7 +67,7 @@ void ASandboxController::ClickRecipient(int32 Group, bool bModify)
     }
     if (Group == GetActiveGroup() || Group == UnnumberedGroup() || !GetGroupAnchor(Group) || Group >= 32) { return; }
     if (bModify) { ToggleCommandGroup(Group); }
-    else { CommandMask = 1u << Group; }
+    else { SetSelection(1u << Group); }
 }
 
 void ASandboxController::BoxRecipients(TConstArrayView<int32> Groups, bool bModify)
@@ -229,7 +229,7 @@ void ASandboxController::StopSelected()
     const TArray<int32> Recipients = GetRecipients();
     if (Recipients.Num() == 0)
     {
-        Notify(*SelectHint());
+        NotifySelectFirst();
         return;
     }
     for (const int32 Group : Recipients)
@@ -247,7 +247,7 @@ void ASandboxController::FollowCommander()
     const TArray<int32> Recipients = GetRecipients();
     if (Recipients.Num() == 0)
     {
-        Notify(*SelectHint());
+        NotifySelectFirst();
         return;
     }
     FGroupOrder Order;
@@ -301,7 +301,7 @@ bool ASandboxController::OrderContext(const FSandboxAim& Aim)
     if (CurrentStep != ESandboxStep::Match || Aim.Kind == ESandboxAim::None) { return false; }
     if (GetRecipients().Num() == 0)
     {
-        Notify(*SelectHint());
+        NotifySelectFirst();
         return false;
     }
     switch (Aim.Kind)
@@ -346,9 +346,43 @@ FString ASandboxController::DescribeOrder(const FSandboxAim& Aim, bool& bValid, 
     }
 }
 
+FString ASandboxController::OrderPrompt(bool& bValid) const
+{
+    bValid = false;
+    if (GetRecipients().Num() == 0) { return FString(); }
+    // A held button keeps what it went down on.
+    const FSandboxAim* Pressed = GetPressAim();
+    FVector Start, Direction;
+    if (!Pressed && !GetAimRay(Start, Direction)) { return FString(); }
+    // While placing, or over ground where not everyone fits, say so instead.
+    const FPlacement* Planned = GetPreview();
+    if (Planned && !Planned->bValid) { return TEXT("X  ") + Planned->Reason; }
+    const EOrderVerb Verb = Pressed ? PressVerb : EOrderVerb::Smart;
+    if (IsPlacing())
+    {
+        static const TCHAR* Verbs[] = { TEXT("move"), TEXT("attack-move"), TEXT("defend"), TEXT("scout") };
+        bValid = true;
+        return FString::Printf(TEXT("Release to %s; drag to face"), Verbs[static_cast<int32>(Verb)]);
+    }
+    return DescribeOrder(Pressed ? *Pressed : ResolveAim(Start, Direction), bValid, Verb);
+}
+
+void ASandboxController::SetSelection(uint32 Mask)
+{
+    CommandMask = Mask;
+    if (Mask != 0 && bNoticeAsksToSelect) { NoticeUntil = 0.0; }   // done as it asked
+}
+
+void ASandboxController::NotifySelectFirst()
+{
+    Notify(*SelectHint());
+    bNoticeAsksToSelect = true;
+}
+
 void ASandboxController::Notify(const TCHAR* Text)
 {
     Notice = Text;
+    bNoticeAsksToSelect = false;
     NoticeUntil = GetWorld() ? GetWorld()->GetTimeSeconds() + NoticeSeconds : 0.0;
 }
 
@@ -520,7 +554,7 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw,
 {
     if (GetRecipients().Num() == 0)
     {
-        Notify(*SelectHint());
+        NotifySelectFirst();
         return 0;
     }
     // Orders go to a group's anchor; its members follow it in formation. Planned afresh: the preview may be stale.

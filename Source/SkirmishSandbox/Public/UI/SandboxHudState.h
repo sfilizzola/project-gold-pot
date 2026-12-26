@@ -28,7 +28,8 @@ struct FSandboxGroupView
     bool bUnderFire = false;    // hit in the last UnderFireSeconds
     float DistanceM = 0.f;      // from the unit the player controls
     TOptional<FVector> Destination;   // of the current order, on the ground; unset when it goes nowhere
-    TArray<FVector> Route;      // from its anchor to the destination, both included; empty without one
+    TArray<FVector> Route;      // from its anchor to the destination, both included; empty without one or while it waits
+    TOptional<FVector> Helping;   // the enemy a follower attacks along with the Commander
     bool bActive = false;
     bool bCommanded = false;
     int32 FollowNumber = 0;     // number of the group it was told to follow, 0 if none

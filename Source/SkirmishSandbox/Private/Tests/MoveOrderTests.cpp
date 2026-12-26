@@ -195,15 +195,17 @@ bool FMoveOnMapTest::RunTest(const FString&)
     ASandboxController* C = Sandbox.Controller;
     const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
     if (!TestNotNull(TEXT("map"), Map)) { return false; }
+    // The map is a random one: name it, so that a failure can be played again.
+    const FString Seed = FString::Printf(TEXT("seed %d: "), Map->GetPlan().Seed);
     C->SelectAllForCommand();
     const FVector Here = C->GetGroupAnchor(0)->GetActorLocation();
     const double Start = FPlatformTime::Seconds();
     FPlacement Planned;
     for (int32 i = 0; i < 10; ++i) { Planned = C->PreviewPlacement(Here + FVector(2000.0 + 30.0 * i, 0, 0), 0.f); }
     const double Each = 100.0 * (FPlatformTime::Seconds() - Start);
-    AddInfo(FString::Printf(TEXT("seven groups planned in %.2f ms"), Each));
-    TestTrue(FString::Printf(TEXT("cheap enough to follow the pointer (%.2f ms)"), Each), Each < 25.0);
-    if (!TestTrue(TEXT("valid on open ground"), Planned.bValid)) { AddInfo(Planned.Reason); return false; }
+    AddInfo(Seed + FString::Printf(TEXT("seven groups planned in %.2f ms"), Each));
+    TestTrue(Seed + FString::Printf(TEXT("cheap enough to follow the pointer (%.2f ms)"), Each), Each < 25.0);
+    if (!TestTrue(Seed + TEXT("valid on open ground: ") + Planned.Reason, Planned.bValid)) { return false; }
     // The dearest places: on top of the map's blockers, where many shifts are tried.
     double Worst = 0.0;
     int32 Tried = 0;
@@ -216,12 +218,14 @@ bool FMoveOnMapTest::RunTest(const FString&)
         Worst = FMath::Max(Worst, 1000.0 * (FPlatformTime::Seconds() - Before));
     }
     AddInfo(FString::Printf(TEXT("dearest of %d blocked spots planned in %.2f ms"), Tried, Worst));
-    TestTrue(FString::Printf(TEXT("no long stall (%.2f ms)"), Worst), Worst < 100.0);
-    TestEqual(TEXT("seven groups ordered"), C->OrderMoveTo(Map->GroundPoint(FVector2D(Here) + FVector2D(2270.0, 0)), 0.f), 7);
+    TestTrue(Seed + FString::Printf(TEXT("no long stall (%.2f ms)"), Worst), Worst < 100.0);
+    TestEqual(Seed + TEXT("seven groups ordered"), C->OrderMoveTo(Map->GroundPoint(FVector2D(Here) + FVector2D(2270.0, 0)), 0.f), 7);
     Sandbox.Tick(1500);
-    int32 Placed = 0;
-    for (int32 Group = 1; Group < 8; ++Group) { Placed += WorstMiss(C, Planned, Group) < 120.0 ? 1 : 0; }
-    TestEqual(TEXT("all seven stand as previewed"), Placed, 7);
+    for (int32 Group = 1; Group < 8; ++Group)
+    {
+        const double Miss = WorstMiss(C, Planned, Group);
+        TestTrue(Seed + FString::Printf(TEXT("group %d stands as previewed (%.0f cm off)"), Group, Miss), Miss < 120.0);
+    }
     return true;
 }
 

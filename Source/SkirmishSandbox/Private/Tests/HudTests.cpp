@@ -50,7 +50,12 @@ bool FSandboxHudStateTest::RunTest(const FString&)
     }
     TestEqual(TEXT("one commander portrait"), Commanders, 1);
     TestTrue(TEXT("first group is active"), State.Groups[0].bActive);
-    TestTrue(TEXT("defend is current"), State.Orders[Order_Defend].bCurrent);
+    // The controlled group stands on Defend, but it goes where the player walks it: no order to light.
+    for (int32 i = 0; i < Order_HoldFire; ++i) { TestFalse(TEXT("nothing selected: no order is current"), State.Orders[i].bCurrent); }
+    Sandbox.Controller->ToggleHoldFire();
+    State = BuildHudState(*Sandbox.Controller);
+    TestTrue(TEXT("but its hold fire is"), State.Orders[Order_HoldFire].bCurrent && !State.Orders[Order_Defend].bCurrent);
+    Sandbox.Controller->ToggleHoldFire();
     TestFalse(TEXT("follow needs another group"), State.Orders[Order_Follow].bAvailable);
 
     Sandbox.Controller->ToggleCommandGroup(1);
@@ -59,6 +64,9 @@ bool FSandboxHudStateTest::RunTest(const FString&)
     TestTrue(TEXT("group 2 is commanded"), State.Groups[1].bCommanded);
     TestTrue(TEXT("follow is available"), State.Orders[Order_Follow].bAvailable);
     TestTrue(TEXT("attack is current"), State.Orders[Order_AttackMove].bCurrent);
+    Sandbox.Controller->StopSelected();
+    Sandbox.Controller->ToggleCommandGroup(1);
+    TestTrue(TEXT("a selected group's defend is"), BuildHudState(*Sandbox.Controller).Orders[Order_Defend].bCurrent);
     return true;
 }
 
@@ -205,6 +213,16 @@ bool FHudGroupStateTest::RunTest(const FString&)
     TestTrue(TEXT("attack"), Commands->Issue(3, Attack));
     State = BuildHudState(*C);
     TestTrue(TEXT("to the enemy"), State.Groups[3].Destination.IsSet() && FVector::Dist2D(*State.Groups[3].Destination, Enemy->GetActorLocation()) < 1.0);
+    TestTrue(TEXT("by a route"), State.Groups[3].Route.Num() >= 2);
+    // Holding fire it stands where it is: the enemy stays marked as its target, with no way drawn there.
+    Commands->SetHoldFire(3, true);
+    const FVector Stood = At(C, 3);
+    Sandbox.Tick(60);
+    State = BuildHudState(*C);
+    TestTrue(TEXT("stands"), FVector::Dist2D(At(C, 3), Stood) < 10.0 && State.Groups[3].Order == EGroupOrder::AttackTarget);
+    TestTrue(TEXT("no route, but the target is marked"), State.Groups[3].Route.Num() == 0 && State.Groups[3].Destination.IsSet());
+    Commands->SetHoldFire(3, false);
+    TestTrue(TEXT("the route is back"), BuildHudState(*C).Groups[3].Route.Num() >= 2);
     Enemy->Destroy();
     Sandbox.Tick(1);
 
@@ -241,6 +259,27 @@ bool FHudGroupStateTest::RunTest(const FString&)
     TestTrue(TEXT("X works now"), State.Orders[Order_Stop].bAvailable);
     C->ToggleCommandGroup(1);
     TestFalse(TEXT("not all of them"), BuildHudState(*C).Orders[Order_HoldFire].bCurrent);
+    return true;
+}
+
+// A bodyguard keeps its order to follow; the enemy it helps with is marked.
+ORDER_TEST(FHudBodyguardTest, "Hud.BodyguardTarget")
+bool FHudBodyguardTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->ToggleCommandGroup(1);
+    C->FollowCommander();
+    ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 0)) + FVector2D(600.f, 0.f));
+    Sandbox.Tick(5);
+    TestFalse(TEXT("nothing yet"), BuildHudState(*C).Groups[1].Helping.IsSet());
+    C->GetGroupAnchor(0)->AttackToward(Enemy->GetActorLocation());
+    Sandbox.Tick(2);
+    const FSandboxHudState State = BuildHudState(*C);
+    TestTrue(TEXT("follows, and helps with this one"), State.Groups[1].Order == EGroupOrder::Follow
+        && State.Groups[1].Helping.IsSet() && State.Groups[1].Helping->Equals(Enemy->GetActorLocation(), 1.0));
+    TestFalse(TEXT("nobody else does"), State.Groups[0].Helping.IsSet() || State.Groups[2].Helping.IsSet());
     return true;
 }
 

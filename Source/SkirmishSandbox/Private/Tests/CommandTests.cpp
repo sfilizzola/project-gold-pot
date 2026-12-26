@@ -1278,6 +1278,68 @@ bool FGestureTest::RunTest(const FString&)
     return true;
 }
 
+// What an order would do stays on the screen beside a notice, and the hint to select a group goes once one is.
+ORDER_TEST(FPromptBesideNoticeTest, "Command.PromptBesideNotice")
+bool FPromptBesideNoticeTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    bool bValid = false;
+    const TPair<const TCHAR*, TFunction<void()>> Ways[] = {
+        { TEXT("a number key"), [C]() { C->TapNumber(1, false, 100.0); } },
+        { TEXT("Shift and a number"), [C]() { C->TapNumber(1, true, 200.0); } },
+        { TEXT("0"), [C]() { C->TapNumber(0, false, 300.0); } },
+        { TEXT("a click"), [C]() { C->ClickRecipient(1, false); } },
+        { TEXT("a box"), [C]() { C->BoxRecipients({ 1, 2 }, false); } } };
+    for (const TPair<const TCHAR*, TFunction<void()>>& Way : Ways)
+    {
+        Select(C, {});
+        C->StopSelected();
+        TestTrue(FString(Way.Key) + TEXT(": the hint first"), C->GetNotice() == C->SelectHint());
+        Way.Value();
+        TestTrue(FString(Way.Key) + TEXT(" ends the hint"), C->GetRecipients().Num() > 0 && C->GetNotice().IsEmpty());
+        C->StopSelected();
+        TestTrue(FString(Way.Key) + TEXT(": gone for good"), C->GetRecipients().Num() == 0 && C->GetNotice().IsEmpty());
+    }
+
+    // Another notice outlasts a selection, and hides nothing.
+    Select(C, { 2 });
+    C->ToggleHoldFire();
+    const FString Held = TEXT("2: holding fire");
+    TestTrue(TEXT("nobody selected: no prompt"), C->OrderPrompt(bValid).IsEmpty());
+    Select(C, { 1 });
+    TestEqual(TEXT("the notice stays"), C->GetNotice(), Held);
+    TestFalse(TEXT("a prompt beside it"), C->OrderPrompt(bValid).IsEmpty());
+    C->BeginOrder(OnGround(400.f, -300.f), EOrderVerb::Defend);
+    C->UpdateOrderPreview();
+    TestEqual(TEXT("placing"), C->OrderPrompt(bValid), FString(TEXT("Release to defend; drag to face")));
+    TestTrue(TEXT("can be given"), bValid);
+    C->CancelPressed();
+    C->BeginOrder(OnGround(9000.f, 0.f));
+    C->UpdateOrderPreview();
+    const FString Blocked = C->OrderPrompt(bValid);
+    TestTrue(TEXT("why not: ") + Blocked, Blocked.StartsWith(TEXT("X  ")) && Blocked.Len() > 3 && !bValid);
+    TestEqual(TEXT("and the notice is still there"), C->GetNotice(), Held);
+    return true;
+}
+
+// Crouch is a held key. Losing the keyboard, to the match menu or another window, lets go of it like any other.
+ORDER_TEST(FCrouchLetGoTest, "Command.CrouchLetGoWithTheKeys")
+bool FCrouchLetGoTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->StartCrouch();
+    Sandbox.Tick(5);
+    TestTrue(TEXT("crouched"), C->GetGroupAnchor(0)->bIsCrouched);
+    C->FlushPressedKeys();
+    Sandbox.Tick(5);
+    TestFalse(TEXT("stands again"), C->GetGroupAnchor(0)->bIsCrouched);
+    return true;
+}
+
 // Told to attack, a group on hold fire attacks. No other order touches the switch.
 ORDER_TEST(FAttackEndsHoldFireTest, "Command.AttackEndsHoldFire")
 bool FAttackEndsHoldFireTest::RunTest(const FString&)
