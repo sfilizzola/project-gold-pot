@@ -11,6 +11,7 @@ Decided with the owner; details and open points in [game rules](game-rules.md).
 - Six roles (Guards, Warriors, Archers, Riders, Brute, Commander), shared by all armies; each army has its own Commander stats, a role can come in several ready-made versions the player picks, stronger ones costing more points (chosen over spending points on stats), and further army specialties come later.
 - Seven stats: Health, Melee, Ranged, Range (weapon reach), Defense, Speed, Sight (spotting).
 - Equal basic Warriors fight for about 30 s. Defense cuts 10% a point; height +25% damage; trees -25% ranged damage; walls and rocks block.
+- Each Army has its own list of squads, identical for now, so that Armies can differ later (chosen over one shared list).
 - No luck in combat.
 - Sight is shared across the Team; seeing an enemy and being able to hit it are separate. A concealed Group is revealed while it attacks.
 - The Commander comes with the army (one per army for now). Both sides total the same points; the player sees only what is left after the Commander. Round numbers.
@@ -107,7 +108,7 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 ## Open decisions
 
 - How do combat numbers (Attack, Defense, HP) turn into outcomes? Points, sizes and squad composition are decided (see below).
-- What winning conditions come after destroying the enemy army?
+- What winning conditions come after destroying the enemy Team?
 - What multiplayer modes and authority model should the game support?
 - When should hand-authored animations replace the generated clips?
 

@@ -49,7 +49,7 @@ Builder screen, spawning, combat, sight, any change a player can see.
 
 - Three armies: Dwarves, Orcs & Goblins, Elves.
 - Six roles: Guards, Warriors, Archers, Riders, Brute, Commander. Seven stats, rated 0 to 5: Health, Melee, Ranged, Range, Defense, Speed, Sight.
-- The five non-Commander roles and their versions are the same for every army. The Commander belongs to the army, one per army for now; the data must allow more later.
+- Each Army has its own list of the five non-Commander roles' versions, with its own names and stats. The three lists start identical (decided 2026-12-26, so that armies can differ later). The Commander belongs to the Army, one per Army for now; the data must allow more later.
 - A role has one or more ready-made versions, each with its own name, price and stats. Players never set stats.
 - Total per army: 1,200, Commander included. Its price comes off first; only the remainder is shown.
 - Up to 8 Groups, the Commander being one. It is present automatically and cannot be removed or bought.

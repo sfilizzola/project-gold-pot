@@ -136,7 +136,7 @@ Speed is stored in cm/s (6.0 m/s = 600). Values live in Project Settings > Game 
 The first match rules are being drafted in [game rules](game-rules.md).
 
 - How do combat numbers use Attack, Defense and HP? (Team building and stats are defined above.)
-- What winning conditions come after destroying the enemy army ([game rules](game-rules.md#5-objective-and-victory))?
+- What winning conditions come after destroying the enemy Team ([game rules](game-rules.md#5-objective-and-victory))?
 - Should multiplayer be online, local, or both? How many players per match?
 - What does losing the Commander cost? It does not end the match; today control passes on, as a placeholder.
 

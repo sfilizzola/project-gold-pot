@@ -103,7 +103,8 @@ Rule:
 | Brute | Raw power, breaking a line | Archers and being surrounded |
 | Commander | Strong all-round fighter | Focused attack |
 
-- All armies share the same six roles. The Commander is where armies differ most: each army's Commander has its own stats, so that changing army or Commander, or mastering one, is fun.
+- Each Army has its own list of squads. All share the same six roles and start identical; an Army may name its squads and, later, give them different stats.
+- The Commander is where Armies differ most: each army's Commander has its own stats, so that changing army or Commander, or mastering one, is fun.
 - A role can have several ready-made versions with different stats, for the player to pick from. For example, excellent Archers that are not good scouts. Stronger versions cost more points. Players do not set stats themselves.
 - Every Group has seven stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies; Range is how far its weapon reaches, separate from Sight. Starting ratings, 0 to 5, not final:
 
