@@ -87,4 +87,26 @@ bool FArmyTextTest::RunTest(const FString&)
     return true;
 }
 
+ARMY_TEST(FArmyRandomTeamTest, "RandomTeam")
+bool FArmyRandomTeamTest::RunTest(const FString&)
+{
+    const FArmyRules Rules;
+    TSet<ESandboxArmy> Seen;
+    for (int32 Seed = 0; Seed < 200; ++Seed)
+    {
+        FRandomStream Stream(Seed);
+        const FArmyTeam Team = ArmyRandomTeam(Rules, Stream);
+        Seen.Add(Team.Army);
+        TestTrue(TEXT("valid"), Team.Validate(Rules));
+        for (const FArmyUnitType& Unit : Rules.FindList(Team.Army)->Units)
+        {
+            TestTrue(TEXT("nothing left to buy"), Team.CheckAdd(Rules, Unit.Id) != EArmyAddResult::Ok);
+        }
+        FRandomStream Again(Seed);
+        TestEqual(TEXT("same seed, same Team"), ArmyRandomTeam(Rules, Again).ToString(), Team.ToString());
+    }
+    TestEqual(TEXT("every Army appears"), Seen.Num(), 3);
+    return true;
+}
+
 #endif

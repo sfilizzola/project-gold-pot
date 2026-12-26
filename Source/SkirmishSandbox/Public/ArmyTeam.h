@@ -49,3 +49,6 @@ struct SKIRMISHSANDBOX_API FArmyTeam
     // False, leaving OutTeam default, if malformed or if any addition is refused.
     static bool Parse(const FString& Text, const FArmyRules& Rules, FArmyTeam& OutTeam);
 };
+
+// A random Army with random Groups bought until nothing more fits.
+SKIRMISHSANDBOX_API FArmyTeam ArmyRandomTeam(const FArmyRules& Rules, FRandomStream& Stream);

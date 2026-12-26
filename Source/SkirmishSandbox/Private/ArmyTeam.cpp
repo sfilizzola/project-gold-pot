@@ -117,3 +117,21 @@ bool FArmyTeam::Parse(const FString& Text, const FArmyRules& Rules, FArmyTeam& O
     OutTeam = MoveTemp(Result);
     return true;
 }
+
+FArmyTeam ArmyRandomTeam(const FArmyRules& Rules, FRandomStream& Stream)
+{
+    FArmyTeam Team;
+    Team.Army = static_cast<ESandboxArmy>(Stream.RandRange(0, 2));
+    const FArmyList* List = Rules.FindList(Team.Army);
+    while (List)
+    {
+        TArray<FName> Fits;
+        for (const FArmyUnitType& Unit : List->Units)
+        {
+            if (Team.CheckAdd(Rules, Unit.Id) == EArmyAddResult::Ok) { Fits.Add(Unit.Id); }
+        }
+        if (Fits.IsEmpty()) { break; }
+        Team.TryAdd(Rules, Fits[Stream.RandRange(0, Fits.Num() - 1)]);
+    }
+    return Team;
+}
