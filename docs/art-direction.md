@@ -24,6 +24,14 @@ The image guides presentation. The factions, shrine objective, abilities, minima
 
 The [Dwarven Berserker](../SourceArt/Dwarves/Berserker.blend) follows the [original pose](tripo/dwarves/berserker.png). Open the file in Blender and press F12 for the [studio view](../SourceArt/Dwarves/Berserker.png). The throwing axe has its own collection. The body uses overlapping pieces and the tattoos sit on the shoulders as separate mesh strips. This is a static study for reviewing proportions and silhouette.
 
+### Rigged Berserker
+
+Open [Berserker_Rig.blend](../SourceArt/Dwarves/Berserker_Rig.blend) and press Space to play the axe swing. Toggle overlays and select Armature in the Outliner to pose the bones. The model keeps the concept stance as its bind pose. It uses a custom skeleton, separate from Stickman. The axe follows `hand_r` through `axe_r`. It is part of the skinned mesh and cannot yet be thrown independently. The face and fingers are fixed.
+
+In Unreal, browse to `Content/Characters/Dwarves/Berserker` and double-click `A_Berserker_Axe`. Choose `SK_Berserker` as preview mesh if prompted. The character is 149 cm tall and faces +Y. Use a yaw of −90° for an actor facing +X. The clip is a motion test with no damage notify.
+
+For [FBX](../SourceArt/Dwarves/SK_Berserker.fbx) updates, export only the armature and mesh in centimetres, with leaf bones disabled, face smoothing and the active action baked at 30 fps. Import normals and replace vertex colors. The single material uses vertex RGB for base color and alpha for metallic. The UVs overlap and are unsuitable for unique texture baking.
+
 ## Faction concepts
 
 These first sketches explore different group sizes for each faction. The prototype still uses four characters per Small Group and three per Medium Group. The battle orcs use that medium default provisionally.

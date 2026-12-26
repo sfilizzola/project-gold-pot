@@ -10,7 +10,11 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 ## Dwarven Berserker study (2026-12-26)
 
-Reopened and rendered the [Blender study](art-direction.md#blender-studies) in Blender 5.3.1. The posed character has 9,762 triangles across 162 mesh objects. It has no rig or Unreal import. No gameplay changes or Unreal checks.
+The [rigged version](art-direction.md#rigged-berserker) is available in Unreal as a standalone skeletal mesh, skeleton, material and two-second axe swing. The Blender mesh has 8,004 triangles in one object with multiple closed shells. The limbs and equipment still intersect at joints. There is no locomotion set, physics asset or gameplay hookup.
+
+Verified the Blender poses and normalized weights. `scripts/ue build` passed. After import, a fresh `scripts/ue py` session loaded the assets and checked the shared 21-bone skeleton, mesh height, material connections and all 61 animation samples. The root and feet stayed planted and the axe returned to its starting position. Unreal viewport shading and play remain unchecked.
+
+Original source preserved. Reopened and rendered the [Blender study](art-direction.md#blender-studies) in Blender 5.3.1. The posed character has 9,762 triangles across 162 mesh objects. It has no rig or Unreal import. No gameplay changes or Unreal checks.
 
 ## New rules, step 1: army data (2026-12-26)
 
