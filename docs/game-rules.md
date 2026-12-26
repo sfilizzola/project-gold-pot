@@ -89,7 +89,7 @@ Rule:
 | Commander | Strong all-round fighter | Focused attack |
 
 - All armies share the same six roles. The Commander is where armies differ most: each army's Commander has its own stats, so that changing army or Commander, or mastering one, is fun.
-- A role can have several versions with different stats, for the player to choose from. For example, excellent Archers that are not good scouts.
+- A role can have several ready-made versions with different stats, for the player to pick from. For example, excellent Archers that are not good scouts. Stronger versions cost more points. Players do not set stats themselves.
 - Every Group has six stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies. Starting ratings, 0 to 5, not final:
 
 | Role | Health | Melee | Ranged | Defense | Speed | Sight |
