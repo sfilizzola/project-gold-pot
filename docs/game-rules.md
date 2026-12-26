@@ -105,7 +105,7 @@ Rule:
 
 - All armies share the same six roles. The Commander is where armies differ most: each army's Commander has its own stats, so that changing army or Commander, or mastering one, is fun.
 - A role can have several ready-made versions with different stats, for the player to pick from. For example, excellent Archers that are not good scouts. Stronger versions cost more points. Players do not set stats themselves.
-- Every Group has six stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies. Starting ratings, 0 to 5, not final:
+- Every Group has seven stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies; Range is how far its weapon reaches, separate from Sight. Starting ratings, 0 to 5, not final (Range ratings are still to be agreed):
 
 | Role | Health | Melee | Ranged | Defense | Speed | Sight |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -119,6 +119,11 @@ Rule:
 - A role is not exclusive: a Group can be good outside its main job.
 - A Group's size and number of figures are cosmetic only.
 - There is no luck: the same fight always ends the same way.
+- Two equal basic Warrior Groups on open ground take about 30 seconds until one dies.
+- Damage comes from the Melee or Ranged rating, and drops as a weakening Group loses health.
+- Each point of Defense cuts incoming damage by 10%.
+- Higher ground adds 25% damage against an enemy below.
+- Trees cut incoming ranged damage by 25%. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
 - A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.
@@ -127,7 +132,7 @@ Rule:
 Open:
 - Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
 - With figure count cosmetic, which roles stay at full strength until death? Proposed, not yet confirmed: Brute and Commander; the other four weaken.
-- Final numbers, the versions of each role, each Commander, and how damage is worked out.
+- Final numbers, the versions of each role, each Commander, and health in real numbers.
 - Do facing or flanking change damage? Height and cover are in section 10.
 - Can units hit their own side?
 
@@ -158,7 +163,6 @@ Rule:
 - Big walls and rocks can give full cover and hide a Group completely.
 
 Open:
-- How large are the height and cover advantages, and which attacks do they affect?
 - Are there places worth fighting for (tied to section 5)?
 
 ## 11. Not in the first rules
