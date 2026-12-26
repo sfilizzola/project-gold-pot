@@ -4,6 +4,10 @@ The language of a small tactical skirmish match, where a player moves one format
 
 ## Language
 
+**Army**:
+The people a player chooses to play: Dwarves, Orcs & Goblins or Elves. It sets the Commander and the look.
+_Avoid_: Faction, race; "army" for what is on the field (that is a **Team**)
+
 **Team**:
 Everything one player brings to a match: up to eight **Groups**.
 _Avoid_: Squad, roster

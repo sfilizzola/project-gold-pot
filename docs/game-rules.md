@@ -18,7 +18,7 @@ For the agent drafting the rules with the owner:
 Rule:
 - A normal match has no time limit. An official competition may set one.
 - Armies are small: up to 8 Groups.
-- The player should spend the match thinking about how to overcome the enemy army.
+- The player should spend the match thinking about how to overcome the enemy Team.
 
 Open:
 - What would make a match feel unfair or boring?
@@ -72,7 +72,7 @@ Open:
 
 ## 5. Objective and victory
 
-Rule: a side wins by destroying the whole enemy army.
+Rule: a side wins by destroying the whole enemy Team.
 
 Open:
 - Other winning conditions come later.
@@ -185,4 +185,4 @@ Later answers depend on earlier ones:
 4. Winning (5) and the Commander (6): direction set
 5. Sides (3), what each side knows (9), setup (4), battlefield (10), losses (8), out of scope (11)
 
-**Smallest playable first rule set:** destroy the enemy army to win, and one computer opponent that moves and fights. The rest can wait for play tests.
+**Smallest playable first rule set:** destroy the enemy Team to win, and one computer opponent that moves and fights. The rest can wait for play tests.
