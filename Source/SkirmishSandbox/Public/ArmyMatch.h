@@ -1,0 +1,21 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ArmyRules.h"
+
+// How a match starts and ends under the new army rules, with no world or actors. Not used by the game yet.
+
+// A Group's footprint while arranging.
+struct FArmySpot
+{
+    FVector2D Position = FVector2D::ZeroVector;
+    double RadiusCm = 0.0;
+};
+
+enum class EArmySpotResult : uint8 { Ok, Outside, Overlaps };
+enum class EArmyOutcome : uint8 { Ongoing, FirstWins, SecondWins, Draw };
+
+// Whether the Group at Index fits the start area among the others. Outside is reported before Overlaps.
+SKIRMISHSANDBOX_API EArmySpotResult ArmyCheckSpot(const FBox2D& Area, TConstArrayView<FArmySpot> Spots, int32 Index);
+
+SKIRMISHSANDBOX_API EArmyOutcome ArmyOutcomeOf(int32 FirstGroupsLeft, int32 SecondGroupsLeft);
