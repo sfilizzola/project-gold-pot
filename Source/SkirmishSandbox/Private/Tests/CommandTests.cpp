@@ -388,7 +388,7 @@ bool FOrdersTest::RunTest(const FString&)
         Run(Sandbox, 180);
         TestEqual(TEXT("no shot on hold fire"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints());
         C->GetCommands()->Issue(1, Order(EGroupOrder::AttackMove, FVector(0.f, -600.f, 0.f)));
-        TestTrue(TEXT("a new order keeps it"), C->GetCommands()->IsHoldingFire(1));
+        C->GetCommands()->SetHoldFire(1, true);   // the attack order ended it
         for (int32 i = 0; i < 600 && Is(C, 1, EGroupOrder::AttackMove); ++i) { Run(Sandbox, 1); }
         TestTrue(TEXT("it goes straight through"), FVector::Dist2D(At(C, 1), FVector(0.f, -600.f, 0.f)) < 100.0);
         TestEqual(TEXT("still no shot"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints());
@@ -1026,6 +1026,7 @@ bool FNumberKeysTest::RunTest(const FString&)
         TestFalse(Mapping.ActionName.ToString() + TEXT(" is gone"), Mapping.ActionName.ToString().StartsWith(TEXT("Select")) && Mapping.Key.IsDigital() && !Mapping.Key.IsGamepadKey());
     }
 
+    Sandbox.Tick(200);   // the notices of those presses are gone
     Press(EKeys::Zero);
     TestEqual(TEXT("0 selects both"), C->GetRecipients().Num(), 2);
     Press(EKeys::Two);
@@ -1034,6 +1035,16 @@ bool FNumberKeysTest::RunTest(const FString&)
     TestEqual(TEXT("twice takes it"), C->GetActiveGroup(), 2);
     Press(EKeys::Tab);
     TestEqual(TEXT("Tab returns"), C->GetActiveGroup(), 0);
+    TestTrue(TEXT("without a word"), C->GetNotice().IsEmpty());
+    Press(EKeys::One);
+    Press(EKeys::Tab);
+    TestEqual(TEXT("Tab as the Commander stays"), C->GetActiveGroup(), 0);
+    TestEqual(TEXT("and says so"), C->GetNotice(), FString(TEXT("You already control the Commander")));
+    TestTrue(TEXT("keeping the selection"), C->GetRecipients() == TArray<int32>({ 1 }));
+    Press(EKeys::Two);
+    Press(EKeys::Two);
+    TestEqual(TEXT("off to another group"), C->GetActiveGroup(), 2);
+    TestTrue(TEXT("which ends that notice"), C->GetNotice().IsEmpty());
     return true;
 }
 
@@ -1264,6 +1275,68 @@ bool FGestureTest::RunTest(const FString&)
     for (ASandboxDummy* Member : C->GetGroupMembers(1)) { Member->Destroy(); }
     Sandbox.Tick(5);
     TestTrue(TEXT("the other is ordered"), C->EndOrder() && Is(C, 2, EGroupOrder::AttackMove));
+    return true;
+}
+
+// Told to attack, a group on hold fire attacks. No other order touches the switch.
+ORDER_TEST(FAttackEndsHoldFireTest, "Command.AttackEndsHoldFire")
+bool FAttackEndsHoldFireTest::RunTest(const FString&)
+{
+    for (const bool bTarget : { false, true })
+    {
+        const FString What = bTarget ? TEXT("attack target") : TEXT("attack-move");
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        const UGroupCommandComponent* Commands = C->GetCommands();
+        ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(600.f, -600.f));
+        Select(C, { 1, 3 });
+        C->ToggleHoldFire();
+        Select(C, { 1, 2 });
+        C->BeginOrder(bTarget ? Aimed(ESandboxAim::Enemy, Enemy->GetActorLocation(), INDEX_NONE, Enemy) : OnGround(600.f, -300.f),
+            bTarget ? EOrderVerb::Smart : EOrderVerb::AttackMove);
+        TestTrue(What + TEXT(": ordered"), C->EndOrder());
+        TestFalse(What + TEXT(": hold fire is off"), Commands->IsHoldingFire(1));
+        TestTrue(What + TEXT(": not for a group that got no order"), Commands->IsHoldingFire(3));
+        TestEqual(What + TEXT(": the notice names the group released"), C->GetNotice(), FString(TEXT("1: attacking, hold fire off")));
+        C->GetCommands()->SetHoldFire(2, true);   // so that any damage is group 1's
+        C->GetCommands()->SetHoldFire(0, true);
+        for (int32 i = 0; i < 900 && !IsGone(Enemy) && Enemy->GetHitPoints() == Enemy->GetMaxHitPoints(); ++i) { Run(Sandbox, 1); }
+        TestTrue(What + TEXT(": it attacks"), IsGone(Enemy) || Enemy->GetHitPoints() < Enemy->GetMaxHitPoints());
+
+        Sandbox.Tick(200);
+        Select(C, { 1 });
+        C->BeginOrder(OnGround(-600.f, -300.f), EOrderVerb::AttackMove);
+        TestTrue(What + TEXT(": again"), C->EndOrder());
+        TestTrue(What + TEXT(": nothing to say when it was off"), C->GetNotice().IsEmpty());
+    }
+
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->GetCommands()->SetHoldFire(1, true);
+    const FVector Goal(500.f, -300.f, 0.f);
+    for (const EGroupOrder Kind : { EGroupOrder::Move, EGroupOrder::Defend, EGroupOrder::Scout })
+    {
+        TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, Order(Kind, Goal)));
+        TestTrue(FString(GroupOrderName(Kind)) + TEXT(" keeps hold fire"), C->GetCommands()->IsHoldingFire(1));
+    }
+    Select(C, { 1 });
+    C->FollowCommander();
+    TestTrue(TEXT("Follow keeps it"), Follows(C, 1, 0) && C->GetCommands()->IsHoldingFire(1));
+    TestFalse(TEXT("a refused attack"), C->GetCommands()->Issue(1, Attack(nullptr)));
+    TestTrue(TEXT("keeps it"), C->GetCommands()->IsHoldingFire(1));
+
+    // A scout going back to its attack was not told to attack anew.
+    C->GetCommands()->Issue(1, Order(EGroupOrder::AttackMove, FVector(1500.f, -600.f, 0.f)));
+    C->GetCommands()->SetHoldFire(1, true);
+    C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, Goal));
+    ASandboxEnemy* Seen = SpawnEnemy(Sandbox, FVector2D(At(C, 1).X + 800.f, At(C, 1).Y));
+    Run(Sandbox, 5);
+    TestTrue(TEXT("back to its attack-move"), Is(C, 1, EGroupOrder::AttackMove));
+    TestTrue(TEXT("still holding fire"), C->GetCommands()->IsHoldingFire(1));
+    TestTrue(TEXT("in its members too"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::None);
+    TestNotNull(TEXT("the enemy seen"), Seen);
     return true;
 }
 

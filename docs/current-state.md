@@ -8,9 +8,21 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
-## Command controls, ready for the owner to play (2026-12-25)
+## Fixes after the owner's first play test (2026-12-26)
 
-**Nobody has play-tested any of this.** On branch `command-controls`, the first six tasks of the [plan](superpowers/plans/2026-12-25-command-controls.md):
+On branch `command-controls`:
+
+- **Hold fire:** an attack-move or attack order now switches it off for the groups that receive it, with the notice `1: attacking, hold fire off`. Before, the order was accepted and the group walked on or stood without attacking. Other orders leave the switch alone.
+- **Tab did not reproduce as broken.** Key events sent to a running game from the menus on, through Slate and through the macOS event queue, took control on a double tap (150 and 250 ms apart) and returned to the Commander on Tab, in action view and with Q held in tactical view. The owner's two game logs from 00:02 and 00:17 never show control of any group but the Commander's, and there Tab did nothing and said nothing. It now says `You already control the Commander`. Why control was never taken is not known; two taps 400 ms apart only select, because the limit is 0.3 s.
+- **"Only 2 enemies walking":** all four walk. In launched games on three map seeds the two hunting enemies crossed the 170 m at 3 m/s, came into range after 50 to 60 s, and were gone by 75 s. The two patrols stay at the far end. Nothing was changed.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 171 passed; `scripts/ue run` RUN PASS. `Command.AttackEndsHoldFire` (new) and the new Tab assertions in `Command.NumberKeys` were seen to fail first. In a launched game, 1 H then 1 E sent as key events ended hold fire and showed the notice. The probe that sent the events was not committed. An earlier full run failed `MoveOrder.GeneratedMapArrivalAndCost` once (6 of 7 groups placed): it plays on a random map seed and is known to fail now and then; not looked into here.
+
+Not observed: the owner playing this version, or a physical key press.
+
+## Command controls, first version (2026-12-25)
+
+The owner first played this on 2026-12-26 (see above). On branch `command-controls`, the first six tasks of the [plan](superpowers/plans/2026-12-25-command-controls.md):
 
 - Defend fights back from its post.
 - Test enemies have four states, so some move and fire, and units can die.

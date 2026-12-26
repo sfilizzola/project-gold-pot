@@ -41,6 +41,11 @@ namespace
         for (const int32 Group : Groups) { Out += (Out.IsEmpty() ? TEXT("") : TEXT(", ")) + Controller.GroupLabel(Group); }
         return Out;
     }
+
+    TArray<int32> Holding(const ASandboxController& Controller, const TArray<int32>& Groups)
+    {
+        return Groups.FilterByPredicate([&Controller](int32 Group) { return Controller.GetCommands()->IsHoldingFire(Group); });
+    }
 }
 
 TArray<int32> ASandboxController::GetRecipients() const
@@ -277,8 +282,11 @@ bool ASandboxController::OrderPriorityAttack(ASandboxEnemy* Enemy)
     FGroupOrder Order;
     Order.Kind = EGroupOrder::AttackTarget;
     Order.Target = Enemy;
-    for (const int32 Group : GetRecipients()) { bAny |= Commands->Issue(Group, Order); }
+    const TArray<int32> Recipients = GetRecipients();
+    const TArray<int32> Held = Holding(*this, Recipients);
+    for (const int32 Group : Recipients) { bAny |= Commands->Issue(Group, Order); }
     if (!bAny) { Notify(TEXT("These groups cannot attack")); }
+    NotifyReleased(Held);
     return bAny;
 }
 
@@ -336,6 +344,12 @@ void ASandboxController::Notify(const TCHAR* Text)
 {
     Notice = Text;
     NoticeUntil = GetWorld() ? GetWorld()->GetTimeSeconds() + NoticeSeconds : 0.0;
+}
+
+void ASandboxController::NotifyReleased(const TArray<int32>& Held)
+{
+    const TArray<int32> Released = Held.FilterByPredicate([this](int32 Group) { return !Commands->IsHoldingFire(Group); });
+    if (Released.Num() > 0) { Notify(*(Labels(*this, Released) + TEXT(": attacking, hold fire off"))); }
 }
 
 FString ASandboxController::GetNotice() const
@@ -495,6 +509,7 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw,
         return 0;
     }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    const TArray<int32> Held = Holding(*this, GetRecipients());
     for (const FPlacedGroup& Group : Planned.Groups)
     {
         FGroupOrder Order;
@@ -503,6 +518,7 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw,
         Order.Yaw = Group.Yaw;
         Commands->Issue(Group.Group, Order);
     }
+    NotifyReleased(Held);
     return Planned.Groups.Num();
 }
 

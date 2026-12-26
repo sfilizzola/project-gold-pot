@@ -23,7 +23,7 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | Space / Left Ctrl (hold) | Jump / crouch |
 | 1-7 | Select that group only. The groups are numbered in team order; the Commander has no number |
 | Same number twice within 0.3 s | Take control of that group |
-| Tab | Back to the Commander |
+| Tab | Back to the Commander. A notice says so if you already control the Commander |
 | Mouse wheel | Move the camera closer or farther, within limits |
 | Middle mouse | Turn the view back behind the group at the default pitch |
 | Q (hold) | Tactical view: higher camera with a cursor while play goes on. There, a middle click recentres, a middle drag orbits and the wheel zooms |
@@ -31,7 +31,7 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | E / C / V | Selected groups: attack-move there / defend there / scout there |
 | X | Selected groups: stop and defend where each stands |
 | F | Selected groups: follow the Commander |
-| H | Hold fire on or off, with a notice, for the selected groups (all hold if any of them was firing), or with none selected for the group you control |
+| H | Hold fire on or off, with a notice, for the selected groups (all hold if any of them was firing), or with none selected for the group you control. An attack-move or an attack on an enemy also switches it off for the groups ordered |
 | Shift + 1-7 | Add or remove a group from the recipients |
 | 0 | Select all groups but the Commander and the one you control |
 | Esc | Drop a drag in progress, else clear the recipients |

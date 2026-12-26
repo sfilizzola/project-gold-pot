@@ -143,6 +143,8 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
         if (Groups[Group].Order.Kind != EGroupOrder::Scout) { Groups[Group].Before = Groups[Group].Order; }
         Groups[Group].ScoutHitPoints = GroupHitPoints(Group);
     }
+    // Told to attack, it attacks.
+    if (Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget) { Groups[Group].bHoldFire = false; }
     Groups[Group].Order = Order;
     Apply(Group);
     UpdateFormations();
@@ -281,7 +283,10 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASandboxDummy& Anchor)
     Sightings.Add({ Seen ? Seen->GetActorLocation() : Anchor.GetActorLocation(), GetWorld()->GetTimeSeconds(), Group });
     OnSighting.Broadcast(Group);
     const FGroupOrder Before = Groups[Group].Before;
+    const bool bHeldFire = Groups[Group].bHoldFire;
     if (!Issue(Group, Before)) { DefendHere(Group); }
+    // Going back to an attack is not being told to attack.
+    SetHoldFire(Group, bHeldFire);
 }
 
 void UGroupCommandComponent::TickAttackMove(int32 Group, ASandboxDummy& Anchor)

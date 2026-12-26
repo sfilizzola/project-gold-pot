@@ -21,6 +21,8 @@
 #include "Engine/LocalPlayer.h"
 #include "Widgets/SViewport.h"
 
+namespace { const TCHAR* const AlreadyCommander = TEXT("You already control the Commander"); }
+
 ASandboxController::ASandboxController()
 {
     Commands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("Commands"));
@@ -190,6 +192,7 @@ void ASandboxController::SelectGroup(int32 Group)
     CommandMask = 0;   // only switching control starts a fresh selection
     bSelecting = false;
     bOrdering = false;
+    if (Notice == AlreadyCommander) { NoticeUntil = 0.0; }   // no longer true
     PossessSlot(Slot);
 }
 
@@ -697,6 +700,11 @@ void ASandboxController::TakeCommander()
     if (Commander == INDEX_NONE)
     {
         Notify(TEXT("There is no Commander to return to"));
+        return;
+    }
+    if (Commander == GetActiveGroup())
+    {
+        Notify(AlreadyCommander);
         return;
     }
     SelectGroup(Commander);

@@ -96,7 +96,7 @@ Each group has exactly one order, plus an independent hold-fire switch.
 | **Follow** | Trail the Commander or a named group, shooting what comes in range from the formation spot. Groups following the Commander also attack whatever the Commander attacks, running to it if it is within 8 m of the Commander, then return | Until replaced; a lost leader means Defend |
 
 - Groups start a match following the Commander, so advancing needs no orders. Idle no longer exists.
-- Hold fire: the group never attacks on its own, under any order, until switched off. It stays set when you take control; your left click still fires. With nothing selected, H toggles the group you control *(call)*.
+- Hold fire: the group never attacks on its own until it is switched off, by H or by an attack order: Attack-move or Attack target switches it off for the groups that receive it, and the notice says so (owner's decision after play-testing, 2026-12-26). Move, Defend, Scout and Follow leave it as it is, and so does a scout going back to an attack. H during an attack holds fire again. It stays set when you take control; your left click still fires. With nothing selected, H toggles the group you control *(call)*.
 - Unreachable destinations are refused as today, for all recipients at once.
 
 ## Fighting

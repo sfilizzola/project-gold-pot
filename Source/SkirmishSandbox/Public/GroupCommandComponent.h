@@ -32,7 +32,7 @@ public:
     // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order
     // cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
     // A Scout that runs into the enemy goes back to the order held before it, and to Defend if that one no longer can
-    // be carried out.
+    // be carried out. AttackMove and AttackTarget switch hold fire off; the other orders leave it as it is.
     bool Issue(int32 Group, const FGroupOrder& Order);
     // Keeps formations and moves orders on; call once a frame.
     void TickOrders(float DeltaSeconds);
@@ -42,7 +42,7 @@ public:
     // The group somebody moves by hand, INDEX_NONE for none. It takes no orders; the one let go defends where it stands.
     // Call it again when the group's anchor changes.
     void SetControlled(int32 Group);
-    // A group on hold fire never attacks on its own, whatever its order.
+    // A group on hold fire never attacks on its own, whatever its order, until switched off or issued an attack order.
     void SetHoldFire(int32 Group, bool bHold);
     // False if Leader is gone, is Group itself, or follows it, directly or through others.
     bool CanFollow(int32 Group, int32 Leader) const;

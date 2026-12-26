@@ -266,6 +266,8 @@ private:
     double NoticeUntil = 0.0;
     bool BoxTo(const FVector2D& End, FBox2D& OutBox) const;
     void Notify(const TCHAR* Text);
+    // After an order to groups that held fire: names those it set free, if any.
+    void NotifyReleased(const TArray<int32>& Held);
     bool HasSight(const ASandboxEnemy& Enemy) const;
     // The recipients that may follow Leader: not itself, and no cycle of named leaders.
     TArray<int32> FollowersFor(int32 Leader) const;
