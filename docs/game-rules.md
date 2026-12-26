@@ -149,6 +149,7 @@ Open:
 
 Rule:
 - Enemies that none of your Groups can see are hidden.
+- A Group sees all around; the way it faces does not matter for sight.
 - Sight is shared: a Group may shoot an enemy that only an ally can see, if it is within Range and nothing solid is in the way.
 - A concealed Group is revealed while it attacks, and is hidden again shortly after it stops (starting value: 3 seconds).
 - Seeing and hitting are separate. A concealed Group in a good position can see, and report, an enemy that is too far away for it to hit.
