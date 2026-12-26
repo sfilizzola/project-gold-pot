@@ -54,13 +54,7 @@ Rule:
 - Both sides end up spending the same total.
 - Up to 8 Groups, the Commander included.
 - Points are round numbers, easy to understand.
-- Each role has a basic and an elite version. Starting prices, which balancing may change to other round values such as 150:
-
-| Role | Basic | Elite |
-| --- | --- | --- |
-| Guards, Warriors, Archers, Riders | 100 | 200 |
-| Brute | 200 | 300 |
-
+- A Unit type's price follows its strength, so that about the same points give about the same strength. Starting prices are 100 or 200, and 200 or 300 for a Brute; balancing may change them, to values such as 150.
 - The Commander costs 200 or 300, depending on the army; the player only sees the points left.
 - Before the match, each player arranges their Groups inside their own start area.
 
@@ -105,7 +99,7 @@ Rule:
 
 - Each Army has its own list of squads. All share the same six roles and start identical; an Army may name its squads and, later, give them different stats.
 - The Commander is where Armies differ most: each army's Commander has its own stats, so that changing army or Commander, or mastering one, is fun.
-- A role can have several ready-made versions with different stats, for the player to pick from. For example, excellent Archers that are not good scouts. Stronger versions cost more points. Players do not set stats themselves.
+- A Role can have several ready-made Unit types with different stats, for the player to pick from. For example, excellent Archers that are not good scouts. There are no basic and elite tiers: a stronger Unit type costs more points to keep the balance. Players do not set stats themselves.
 - Every Group has seven stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies; Range is how far its weapon reaches, separate from Sight. Starting ratings, 0 to 5, not final:
 
 | Role | Health | Melee | Ranged | Range | Defense | Speed | Sight |

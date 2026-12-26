@@ -50,7 +50,7 @@ Builder screen, spawning, combat, sight, any change a player can see.
 - Three armies: Dwarves, Orcs & Goblins, Elves.
 - Six roles: Guards, Warriors, Archers, Riders, Brute, Commander. Seven stats, rated 0 to 5: Health, Melee, Ranged, Range, Defense, Speed, Sight.
 - Each Army has its own list of the five non-Commander roles' versions, with its own names and stats. The three lists start identical (decided 2026-12-26, so that armies can differ later). The Commander belongs to the Army, one per Army for now; the data must allow more later.
-- A role has one or more ready-made versions, each with its own name, price and stats. Players never set stats.
+- A Role has one or more ready-made Unit types, each with its own name, price and stats. There are no basic or elite tiers; a price follows strength. Players never set stats.
 - Total per army: 1,200, Commander included. Its price comes off first; only the remainder is shown.
 - Up to 8 Groups, the Commander being one. It is present automatically and cannot be removed or bought.
 - A team is complete when it has spent exactly the total. Slots may stay empty. An incomplete team is valid while editing.
@@ -59,7 +59,7 @@ Builder screen, spawning, combat, sight, any change a player can see.
 
 ### First numbers
 
-Order of stats: Health / Melee / Ranged / Range / Defense / Speed / Sight. Basic versions are the agreed ratings. **Elite versions, names, Commander stats and Commander prices are the agent's first guesses.**
+Order of stats: Health / Melee / Ranged / Range / Defense / Speed / Sight. The first Unit type of each Role carries the agreed ratings. **The others, the names, Commander stats and Commander prices are the agent's first guesses**, to be tuned once fights can be tested. "Basic" and "Elite" below are only placeholder names.
 
 | Role | Version | Price | Stats |
 | --- | --- | ---: | --- |

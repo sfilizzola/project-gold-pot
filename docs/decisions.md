@@ -8,14 +8,14 @@ Decided with the owner; details and open points in [game rules](game-rules.md).
 - No time limit in normal play; official competition may set one.
 - Up to 8 Groups a side. A Group has one health bar; a damaged Group weakens as its figures fall, while a single figure stays at full strength until it dies.
 - The Commander is the main piece, but its death does not end the match, so it can be sacrificed.
-- Six roles (Guards, Warriors, Archers, Riders, Brute, Commander), shared by all armies; each army has its own Commander stats, a role can come in several ready-made versions the player picks, stronger ones costing more points (chosen over spending points on stats), and further army specialties come later.
+- Six roles (Guards, Warriors, Archers, Riders, Brute, Commander), shared by all armies; each army has its own Commander stats, a Role can have several ready-made Unit types the player picks, stronger ones costing more points (chosen over spending points on stats), and further army specialties come later.
 - Seven stats: Health, Melee, Ranged, Range (weapon reach), Defense, Speed, Sight (spotting).
 - Equal basic Warriors fight for about 30 s. Defense cuts 10% a point; height +25% damage; trees -25% ranged damage; walls and rocks block.
 - Each Army has its own list of squads, identical for now, so that Armies can differ later (chosen over one shared list).
 - No luck in combat.
 - Sight is shared across the Team; seeing an enemy and being able to hit it are separate. A concealed Group is revealed while it attacks.
 - The Commander comes with the army (one per army for now). Both sides total the same points; the player sees only what is left after the Commander. Round numbers.
-- Starting prices: basic 100 and elite 200; Brute 200 and 300. Hundreds are not a fixed rule. Size and figure count are cosmetic.
+- No basic or elite tiers. A Unit type's price follows its strength. Starting prices are 100 or 200 (Brute 200 or 300); hundreds are not a fixed rule. Size and figure count are cosmetic.
 - Points and values will be re-evaluated.
 
 ## Commander-first controls (2026-12-25, built 2026-12-26)
