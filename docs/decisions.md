@@ -1,5 +1,15 @@
 # Project decisions
 
+## First match rules (2026-12-26)
+
+Decided with the owner; details and open points in [game rules](game-rules.md).
+
+- A side wins by destroying the whole enemy army. Other conditions may come later.
+- No time limit in normal play; official competition may set one.
+- Up to 8 Groups a side. The number of figures in a Group is cosmetic only.
+- The Commander is the main piece, but its death does not end the match, so it can be sacrificed.
+- Unit types differ in role, and points and values will be re-evaluated.
+
 ## Commander-first controls (2026-12-25, built 2026-12-26)
 
 Decided with the owner. Design: [spec](superpowers/specs/2026-12-25-command-controls-design.md), [plan](superpowers/plans/2026-12-25-command-controls.md). Built on branch `command-controls`.
@@ -90,7 +100,7 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 ## Open decisions
 
 - How do combat numbers (Attack, Defense, HP) turn into outcomes? Points, sizes and squad composition are decided (see below).
-- What are the match objectives and victory conditions?
+- What winning conditions come after destroying the enemy army?
 - What multiplayer modes and authority model should the game support?
 - When should hand-authored animations replace the generated clips?
 

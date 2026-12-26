@@ -17,7 +17,7 @@ Start here when joining the project. This wiki is the shared source of project c
 11. [Controls and camera implementation plan](controls-and-camera-plan.md) — phased agent handoff, checks and progress.
 12. [Fantasy battle UI](menu-style.md) — menu typography, controls, popup layouts and interactive reference.
 
-13. [Game rules](game-rules.md) — skeleton for drafting the first match rules; nothing decided yet.
+13. [Game rules](game-rules.md) — draft of the first match rules, with the owner's decisions so far.
 
 ## Keeping the wiki current
 

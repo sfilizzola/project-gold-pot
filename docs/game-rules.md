@@ -1,6 +1,6 @@
-# Game rules (skeleton)
+# Game rules (draft)
 
-Status: **skeleton, nothing decided** (2026-12-26). This is for discussing and drafting the first game rules. Section 2 records what the game does today; everything after it is open. The options listed are starting points for discussion, not proposals the owner has accepted.
+Status: **draft, first answers from the owner** (2026-12-26). This is for discussing and drafting the first game rules. Section 2 records what the game does today; everything after it is open. The options listed are starting points for discussion, not proposals the owner has accepted.
 
 ## How to use this document
 
@@ -15,10 +15,14 @@ For the agent drafting the rules with the owner:
 
 ## 1. What the rules should feel like
 
+Rule:
+- A normal match has no time limit. An official competition may set one.
+- Armies are small: up to 8 Groups.
+- The player should spend the match thinking about how to overcome the enemy army.
+
 Open:
-- What should a good match make the player think about: position, timing, scouting, keeping the Commander alive?
-- How long should a match last?
 - What would make a match feel unfair or boring?
+- With a time limit, who wins when it runs out?
 
 ## 2. What exists today
 
@@ -55,38 +59,37 @@ Open:
 
 ## 5. Objective and victory
 
-Rule: none yet.
+Rule: a side wins by destroying the whole enemy army.
 
-Open: how is a match won? Possible starting points:
-
-| Option | Win by | Effect on play |
-| --- | --- | --- |
-| Elimination | Destroying the enemy Team | Simple; can end in a long hunt for the last Group |
-| Commander kill | Killing the enemy Commander | Clear and tense; rewards rushing |
-| Hold ground | Holding one or more points for long enough | Makes Defend and Scout matter |
-| Attack and defend | One side takes a place, the other holds it until time runs out | Asymmetric; needs two role sets |
-
-- Is there a time limit? Who wins when it runs out?
+Open:
+- Other winning conditions come later.
 - Can a match be drawn?
 
 ## 6. The Commander
 
-Rule: none yet.
+Rule: the Commander is the main piece, but losing it does not end the match. It should feel like losing the queen in chess, so that sacrificing it can be a strategy. The match still ends only as in section 5.
 
 Open:
-- What does the Commander's death mean: defeat, a penalty, or nothing?
+- What does the Commander's death cost during play, beyond the loss of a strong piece?
 - Should the Commander give nearby Groups anything (an aura, morale, faster orders)?
 - Can orders reach any Group at any distance?
 
+Considered and not adopted for now: an army "breaking" at a morale score, with the Commander worth several Groups.
+
 ## 7. Combat
 
-Rule: none yet.
+Rule:
+- Different Unit types are suited to different things: ranged attack, close attack, speed, power, defence.
+- An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
+- A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
+- How many figures a Group shows is cosmetic only. A Group may look like one figure or several.
 
 Open:
-- What do Ranged, Melee and Defense do? How is damage worked out?
+- Does "cosmetic only" mean a Group has one pool of health and one strength, with figures falling only as a visual effect? Today each character has its own HP and fights on its own.
+- Each Unit type's stats, what the Defense rating does, and how damage is worked out. To be settled in a later step.
+- The point system and every Unit type's price are to be re-evaluated.
 - Is there any chance involved, or do equal fights always end the same way?
 - Do cover, height, facing or flanking change damage?
-- Are Small, Medium and Large good against different things?
 - Can units hit their own side?
 
 ## 8. Losses and endurance
@@ -123,12 +126,10 @@ Proposed, for the owner to confirm: progression, equipment, abilities, hero cust
 
 Later answers depend on earlier ones:
 
-1. Objective and victory (5)
-2. The Commander (6)
-3. Sides and who the first opponent is (3)
-4. What each side knows (9)
-5. Combat (7)
-6. Losses (8), setup (4), battlefield (10)
-7. Feel (1) as a check against the draft, and out of scope (11)
+1. Shape of a match (1): answered
+2. Unit roles, then combat (7)
+3. Stats and points
+4. Winning (5) and the Commander (6): direction set
+5. Sides (3), what each side knows (9), setup (4), battlefield (10), losses (8), out of scope (11)
 
-**Smallest playable first rule set:** a way to win, a way to lose, what the Commander's death does and one opponent that moves and fights. The rest can wait for play tests.
+**Smallest playable first rule set:** destroy the enemy army to win, and one opponent that moves and fights. The rest can wait for play tests.
