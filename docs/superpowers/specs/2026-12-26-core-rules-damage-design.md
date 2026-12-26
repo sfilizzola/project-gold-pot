@@ -25,12 +25,13 @@ Work out a fight from the new rules ([game rules](../../game-rules.md), sections
 - A Group that has been reached fights with Melee, even if its Ranged is higher.
 - A Group stays on the first enemy it engaged.
 - No friendly fire for now.
+- The side and rear bonuses apply to shots too.
 
 ## Calls made by the agent, for the owner to check
 
 - **Real numbers:** health is Health × 280 and a blow is Melee or Ranged × 10, before modifiers. Equal basic Warriors: 840 health, 28 a blow, 30 blows.
 - **Which attack:** out of contact a Group shoots, if it has Ranged and the target is within Range. So Archers who are reached fight badly.
-- **Side and behind:** measured from where the struck Group faces. Front is within 45° of it, behind is beyond 135°, side is between. The bonus applies to shots too.
+- **Side and behind:** measured from where the struck Group faces. Front is within 45° of it, behind is beyond 135°, side is between.
 - **Stacking:** bonuses and cuts multiply, then the blow is rounded to a whole number.
 - **One target:** a Group strikes one Group at a time.
 
