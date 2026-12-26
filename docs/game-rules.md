@@ -117,6 +117,7 @@ Rule:
 | Commander | 4 | 4 | 2 | 4 | 3 | 3 |
 - A role is not exclusive: a Group can be good outside its main job.
 - A Group's size and number of figures are cosmetic only.
+- There is no luck: the same fight always ends the same way.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
 - A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.
@@ -127,7 +128,6 @@ Open:
 - With figure count cosmetic, which roles stay at full strength until death? Proposed, not yet confirmed: Brute and Commander; the other four weaken.
 - Final numbers, the versions of each role, each Commander, and how damage is worked out.
 - The point system and every Unit type's price are to be re-evaluated.
-- Is there any chance involved, or do equal fights always end the same way?
 - Do facing or flanking change damage? Height and cover are in section 10.
 - Can units hit their own side?
 
