@@ -23,7 +23,7 @@ The agent recommended A. The owner chose C, with the enemy army last.
 Each step gets its own design and plan.
 
 1. **Army data** (this document).
-2. **Squad health and damage:** one health bar per Group, weakening, Defense, height and cover modifiers, about 30 s between equal basic Warriors, no luck.
+2. **Squad health and damage:** one health bar per Group, Defense, height and cover modifiers, about 30 s between equal basic Warriors, no luck.
 3. **Sight and concealment:** shared sight, hidden enemies, revealed while attacking.
 4. **Match:** arranging Groups in a start area, winning by destroying the enemy army.
 5. **Move the game over:** units, builder and screens use the new rules; the old types go.
@@ -54,7 +54,7 @@ Builder screen, spawning, combat, sight, any change a player can see.
 - Total per army: 1,200, Commander included. Its price comes off first; only the remainder is shown.
 - Up to 8 Groups, the Commander being one. It is present automatically and cannot be removed or bought.
 - A Team may spend up to the total; there is no need to spend it all or to fill every slot (decided 2026-12-26: exact spending could trap a player once prices such as 150 exist).
-- Brute and Commander fight at full strength until they die; the other four weaken. This is a property of the role. Figure count and size are looks only and are not part of the rules.
+- As first built, Brute and Commander fought at full strength and the other four weakened (`FArmyRules::Weakens`). The owner has since set weakening aside: every Group fights at full strength, and step 2 removes `Weakens`. Figure count and size are looks only and are not part of the rules.
 - Prices need not be hundreds.
 - A Unit type can be bought any number of times, within points and slots.
 - A Team belongs to one Army; changing Army empties it (the agent's call, following from each Army having its own list).

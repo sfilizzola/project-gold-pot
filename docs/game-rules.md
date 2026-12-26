@@ -116,16 +116,17 @@ Rule:
 - A Group's size and number of figures are cosmetic only.
 - There is no luck: the same fight always ends the same way.
 - Two equal basic Warrior Groups on open ground take about 30 seconds until one dies.
-- Damage comes from the Melee or Ranged rating, and drops as a weakening Group loses health.
+- Damage comes from the Melee or Ranged rating. A damaged Group hits as hard as a fresh one.
 - Each point of Defense cuts incoming damage by 10%.
 - Higher ground adds 25% damage against an enemy below.
 - Trees cut incoming ranged damage by 25%. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
 - A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.
-- Guards, Warriors, Archers and Riders weaken as their figures fall. The Brute and the Commander fight at full strength until they die.
+- Every Group fights at full strength until it dies. How many figures it shows, and how many are left, is looks only.
 
 Open:
+- Weakening damaged Groups is set aside for now. The idea discussed: power drops one step for each figure lost, which would make the figure count matter.
 - Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
 - Final numbers, the Unit types of each Role, each Commander, and health in real numbers.
 - Do facing or flanking change damage? Height and cover are in section 10.

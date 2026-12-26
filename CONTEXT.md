@@ -13,7 +13,7 @@ Everything one player brings to a match: up to eight **Groups**.
 _Avoid_: Squad, roster
 
 **Role**:
-The job a **Unit type** does: Guards, Warriors, Archers, Riders, Brute or Commander. It sets the general strengths and whether a damaged **Group** weakens.
+The job a **Unit type** does: Guards, Warriors, Archers, Riders, Brute or Commander. It sets the general strengths.
 _Avoid_: Class, category
 
 **Unit type**:
