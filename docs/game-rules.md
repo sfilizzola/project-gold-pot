@@ -44,7 +44,7 @@ Rule: the first version is played against the computer. The end goal is playing 
 
 Open:
 - Do both sides build Teams under the same budget? Does the computer get the same Orders as a player?
-- Do the armies (Dwarves, Orcs & Goblins, Elves) differ in rules, or only in looks?
+- Which specialties each army gets later (section 7).
 
 ## 4. Setup and deployment
 
@@ -77,14 +77,29 @@ Considered and not adopted for now: an army "breaking" at a morale score, with t
 ## 7. Combat
 
 Rule:
-- Different Unit types are suited to different things: ranged attack, close attack, speed, power, defence.
+- There are six roles. A Team has up to 8 Groups, with exactly one Commander; the other roles may repeat.
+
+| Role | Good at | Weak against |
+| --- | --- | --- |
+| Guards | Holding a position, stopping Riders | Brute |
+| Warriors | Close fighting | Archers on the way in |
+| Archers | Shooting from distance and height | Anyone who reaches them |
+| Riders | Speed: scouting, flanking, catching Archers | Guards |
+| Brute | Raw power, breaking a line | Archers and being surrounded |
+| Commander | Strong all-round fighter | Focused attack |
+
+- All armies share the same roles and stats for now.
+- A role is not exclusive: a Group can be good outside its main job.
+- A Group's size and number of figures are cosmetic only.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
 - A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.
 - A damaged Group of several figures weakens as figures fall. A single figure fights at full strength until it dies.
 
 Open:
-- Each Unit type's stats, what the Defense rating does, and how damage is worked out. To be settled in a later step.
+- Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
+- With figure count cosmetic, which roles stay at full strength until death? Proposed, not yet confirmed: Brute and Commander; the other four weaken.
+- Each role's stats, what the Defense rating does, and how damage is worked out. To be settled in a later step.
 - The point system and every Unit type's price are to be re-evaluated.
 - Is there any chance involved, or do equal fights always end the same way?
 - Do facing or flanking change damage? Height and cover are in section 10.
