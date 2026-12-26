@@ -1,11 +1,12 @@
 #include "UI/SandboxBuilderWidget.h"
 #include "SandboxController.h"
 #include "SandboxMenu.h"
-#include "SkirmishTeam.h"
+#include "ArmyRulesSettings.h"
 #include "UI/SandboxHudState.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/ProgressBar.h"
+#include "Components/ScrollBox.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
 
@@ -16,16 +17,33 @@ namespace
     bool WholeButton(const USandboxButtonWidget* Button) { return Button && Button->IsComplete(); }
     bool Usable(const USandboxButtonWidget* Button) { return Button->Button->GetIsEnabled(); }
 
-    const TCHAR* Reason(ESkirmishAddResult Result)
+    const TCHAR* Reason(EArmyAddResult Result)
     {
         switch (Result)
         {
-        case ESkirmishAddResult::Ok: return TEXT("");
-        case ESkirmishAddResult::SecondCommander: return TEXT("Only one Commander");
-        case ESkirmishAddResult::NoFreeSlot: return TEXT("No free slot");
-        case ESkirmishAddResult::OverBudget: return TEXT("Not enough points");
+        case EArmyAddResult::Ok: return TEXT("");
+        case EArmyAddResult::NoFreeSlot: return TEXT("No free Group");
+        case EArmyAddResult::OverBudget: return TEXT("Not enough points");
         default: return TEXT("Not available");
         }
+    }
+
+    ESandboxPortrait PortraitOf(EArmyRole Role)
+    {
+        switch (Role)
+        {
+        case EArmyRole::Guards: return ESandboxPortrait::Small;
+        case EArmyRole::Brute: return ESandboxPortrait::Large;
+        case EArmyRole::Commander: return ESandboxPortrait::Commander;
+        default: return ESandboxPortrait::Medium;
+        }
+    }
+
+    FString StatsLine(const FArmyUnitType& Unit)
+    {
+        const FArmyStats& S = Unit.Stats;
+        return FString::Printf(TEXT("Health %d, Melee %d, Ranged %d, Range %d, Defense %d, Speed %d, Sight %d"),
+            S.Health, S.Melee, S.Ranged, S.Range, S.Defense, S.Speed, S.Sight);
     }
 }
 
@@ -36,24 +54,17 @@ bool USandboxBuilderRowWidget::IsComplete() const
 
 bool USandboxBuilderWidget::IsComplete() const
 {
-    for (const USandboxBuilderRowWidget* Row : Rows())
-    {
-        if (!Row || !Row->IsComplete()) { return false; }
-    }
-    return HeadingText && ArmyText && PointsText && PointsBar && SlotsText && HintText && WholeButton(BackButton) && WholeButton(StartButton);
-}
-
-TArray<USandboxBuilderRowWidget*, TInlineAllocator<SkirmishSelectionTypeCount>> USandboxBuilderWidget::Rows() const
-{
-    return { SmallRow, MediumRow, LargeRow, CommanderRow };
+    return HeadingText && ArmyText && PointsText && PointsBar && SlotsText && CommanderText && UnitList && HintText
+        && WholeButton(BackButton) && WholeButton(StartButton);
 }
 
 bool USandboxBuilderWidget::Initialize()
 {
     const bool bFirst = Super::Initialize();
     if (!bFirst || !IsComplete()) { return bFirst; }
+    RowClass = LoadClass<USandboxBuilderRowWidget>(nullptr, TEXT("/Game/UI/WBP_BuilderRow.WBP_BuilderRow_C"));
     HeadingText->SetText(BuilderText(TEXT("Build your team")));
-    HintText->SetText(BuilderText(TEXT("1-4 add, Shift+1-4 remove, Backspace undo, Esc or B back")));
+    HintText->SetText(BuilderText(TEXT("1-9 add, Shift+1-9 remove, Backspace undo, Esc or B back")));
     BackButton->Setup(BuilderText(TEXT("Back")), ESandboxButtonKind::Normal);
     StartButton->Setup(BuilderText(TEXT("Start match")), ESandboxButtonKind::Primary);
     BackButton->OnPressed.BindUObject(this, &USandboxBuilderWidget::HandleBack);
@@ -61,22 +72,31 @@ bool USandboxBuilderWidget::Initialize()
     {
         if (Controller.IsValid()) { Controller->BuilderStart(); }
     });
-    const auto AllRows = Rows();
-    for (int32 i = 0; i < AllRows.Num(); ++i)
-    {
-        const ESkirmishSelectionType Type = static_cast<ESkirmishSelectionType>(i);
-        AllRows[i]->RemoveButton->Setup(BuilderText(TEXT("-")), ESandboxButtonKind::Normal);
-        AllRows[i]->AddButton->Setup(BuilderText(TEXT("+")), ESandboxButtonKind::Normal);
-        AllRows[i]->RemoveButton->OnPressed.BindWeakLambda(this, [this, Type]()
-        {
-            if (Controller.IsValid()) { Controller->BuilderRemove(Type); Refresh(); }
-        });
-        AllRows[i]->AddButton->OnPressed.BindWeakLambda(this, [this, Type]()
-        {
-            if (Controller.IsValid()) { Controller->BuilderAdd(Type); Refresh(); }
-        });
-    }
     return bFirst;
+}
+
+void USandboxBuilderWidget::ListUnits(const FArmyList& List)
+{
+    UnitList->ClearChildren();
+    UnitRows.Reset();
+    for (const FArmyUnitType& Unit : List.Units)
+    {
+        USandboxBuilderRowWidget* Row = CreateWidget<USandboxBuilderRowWidget>(this, RowClass);
+        if (!Row || !Row->IsComplete()) { continue; }
+        const FName Id = Unit.Id;
+        Row->RemoveButton->Setup(BuilderText(TEXT("-")), ESandboxButtonKind::Normal);
+        Row->AddButton->Setup(BuilderText(TEXT("+")), ESandboxButtonKind::Normal);
+        Row->RemoveButton->OnPressed.BindWeakLambda(this, [this, Id]()
+        {
+            if (Controller.IsValid()) { Controller->BuilderRemove(Id); Refresh(); }
+        });
+        Row->AddButton->OnPressed.BindWeakLambda(this, [this, Id]()
+        {
+            if (Controller.IsValid()) { Controller->BuilderAdd(Id); Refresh(); }
+        });
+        UnitList->AddChild(Row);
+        UnitRows.Add(Row);
+    }
 }
 
 void USandboxBuilderWidget::SetController(ASandboxController* InController)
@@ -87,43 +107,43 @@ void USandboxBuilderWidget::SetController(ASandboxController* InController)
 
 void USandboxBuilderWidget::Refresh()
 {
-    if (!Controller.IsValid() || !IsComplete()) { return; }
-    const FSkirmishRules Rules = Controller->GetTeamRules();
-    const FSkirmishTeam& Team = Controller->GetTeam();
-    const ESandboxArmy Army = Controller->GetArmy();
+    if (!Controller.IsValid() || !IsComplete() || !RowClass) { return; }
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    const FArmyTeam& Team = Controller->GetTeam();
+    const ESandboxArmy Army = Team.Army;
+    const FArmyList* List = Rules.FindList(Army);
+    if (!List) { return; }
+    if (ListedArmy != Army)
+    {
+        ListUnits(*List);
+        ListedArmy = Army;
+    }
 
     static const TCHAR* Armies[] = { TEXT("Dwarves"), TEXT("Orcs & Goblins"), TEXT("Elves") };
     ArmyText->SetText(BuilderText(Armies[static_cast<int32>(Army)]));
-    const int32 Spent = Team.SpentPoints(Rules);
-    PointsText->SetText(BuilderText(FString::Printf(TEXT("Points %d / %d"), Spent, Rules.PointBudget)));
-    PointsBar->SetPercent(Rules.PointBudget > 0 ? FMath::Clamp(float(Spent) / Rules.PointBudget, 0.f, 1.f) : 0.f);
-    const int32 Characters = Team.TotalCharacters(Rules);
-    SlotsText->SetText(BuilderText(FString::Printf(TEXT("Command slots %d / %d, %d character%s"),
-        Team.OccupiedSlots(Rules), Rules.MaxCommandSlots, Characters, Characters == 1 ? TEXT("") : TEXT("s"))));
+    const int32 Allowance = Team.Allowance(Rules);
+    PointsText->SetText(BuilderText(FString::Printf(TEXT("Points left %d of %d"), Team.Remaining(Rules), Allowance)));
+    PointsBar->SetPercent(Allowance > 0 ? FMath::Clamp(float(Team.Spent(Rules)) / Allowance, 0.f, 1.f) : 0.f);
+    SlotsText->SetText(BuilderText(FString::Printf(TEXT("Groups %d / %d"), Team.NumGroups(), Rules.MaxGroups)));
+    const FArmyUnitType* Commander = Rules.FindCommander(Army);
+    CommanderText->SetText(BuilderText(Commander
+        ? FString::Printf(TEXT("%s comes with the army. %s"), *Commander->Name, *StatsLine(*Commander)) : FString()));
 
-    static const TCHAR* Names[] = { TEXT("Small group"), TEXT("Medium group"), TEXT("Large unit"), TEXT("Commander") };
-    static const TCHAR* Sizes[] = { TEXT("Small"), TEXT("Medium"), TEXT("Large") };
-    const auto AllRows = Rows();
-    for (int32 i = 0; i < AllRows.Num(); ++i)
+    for (int32 i = 0; i < UnitRows.Num() && i < List->Units.Num(); ++i)
     {
-        USandboxBuilderRowWidget& Row = *AllRows[i];
-        const ESkirmishSelectionType Type = static_cast<ESkirmishSelectionType>(i);
-        const FSkirmishSelectionDefinition& Def = Rules.GetDefinition(Type);
-        const FSkirmishCharacterStats& Stats = Def.Stats;
-        const bool bBerserkers = Controller->UsesBerserkers(Type);
-        Row.NameText->SetText(BuilderText(FString::Printf(TEXT("%s (%d)"), bBerserkers ? TEXT("Berserkers") : Names[i], i + 1)));
-        Row.DetailText->SetText(BuilderText(FString::Printf(TEXT("%d points, %d x %s, HP %d, Ranged %d, Melee %d, Defense %d, %.1f m/s"),
-            Def.Cost, Def.CharacterCount, Sizes[static_cast<int32>(Stats.Size)], Stats.HitPoints, Stats.RangedAttack,
-            Stats.MeleeAttack, Stats.Defense, Stats.GetSpeedMetersPerSecond())));
-        Row.CountText->SetText(BuilderText(FString::FromInt(Team.CountOf(Type))));
-        const ESkirmishAddResult Add = Team.CheckAdd(Rules, Type);
-        const bool bMissing = Type == ESkirmishSelectionType::Commander && Team.CommanderCount() == 0 && Add == ESkirmishAddResult::Ok;
-        Row.ReasonText->SetText(BuilderText(bMissing ? TEXT("Needed to start") : Reason(Add)));
-        Row.AddButton->Button->SetIsEnabled(Add == ESkirmishAddResult::Ok);
-        Row.RemoveButton->Button->SetIsEnabled(Team.CountOf(Type) > 0);
+        USandboxBuilderRowWidget& Row = *UnitRows[i];
+        const FArmyUnitType& Unit = List->Units[i];
+        Row.NameText->SetText(BuilderText(i < 9 ? FString::Printf(TEXT("%s (%d)"), *Unit.Name, i + 1) : Unit.Name));
+        Row.DetailText->SetText(BuilderText(FString::Printf(TEXT("%d points. %s"), Unit.Cost, *StatsLine(Unit))));
+        int32 Count = 0;
+        for (const FName& Id : Team.Units) { Count += Id == Unit.Id; }
+        Row.CountText->SetText(BuilderText(FString::FromInt(Count)));
+        const EArmyAddResult Add = Team.CheckAdd(Rules, Unit.Id);
+        Row.ReasonText->SetText(BuilderText(Reason(Add)));
+        Row.AddButton->Button->SetIsEnabled(Add == EArmyAddResult::Ok);
+        Row.RemoveButton->Button->SetIsEnabled(Count > 0);
 
-        // The row types are in the order of the portraits.
-        const FString Picture = PortraitTextureName(Army, static_cast<ESandboxPortrait>(i));
+        const FString Picture = PortraitTextureName(Army, PortraitOf(Unit.Role));
         if (Row.ShownPortrait != Picture)
         {
             Row.ShownPortrait = Picture;
@@ -134,14 +154,14 @@ void USandboxBuilderWidget::Refresh()
             }
         }
     }
-    StartButton->Button->SetIsEnabled(Team.HasExactlyOneCommander());
+    StartButton->Button->SetIsEnabled(Team.Validate(Rules));
     LinkButtons();
 }
 
-TArray<USandboxButtonWidget*, TInlineAllocator<12>> USandboxBuilderWidget::Grid() const
+TArray<USandboxButtonWidget*> USandboxBuilderWidget::Grid() const
 {
-    TArray<USandboxButtonWidget*, TInlineAllocator<12>> Buttons;
-    for (const USandboxBuilderRowWidget* Row : Rows()) { Buttons.Append({ Row->RemoveButton, Row->AddButton }); }
+    TArray<USandboxButtonWidget*> Buttons;
+    for (const USandboxBuilderRowWidget* Row : UnitRows) { Buttons.Append({ Row->RemoveButton, Row->AddButton }); }
     Buttons.Append({ BackButton, StartButton });
     return Buttons;
 }
@@ -151,8 +171,8 @@ USandboxButtonWidget* USandboxBuilderWidget::Neighbour(USandboxButtonWidget* Fro
     const auto Buttons = Grid();
     const int32 At = Buttons.IndexOfByKey(From);
     if (At == INDEX_NONE) { return From; }
-    // The selection rows are pairs; the last line runs Back, Start match.
-    constexpr int32 Bottom = SkirmishSelectionTypeCount;
+    // The Unit rows are pairs; the last line runs Back, Start match.
+    const int32 Bottom = UnitRows.Num();
     const int32 Line = FMath::Min(At / 2, Bottom), In = At - Line * 2;
     const auto Width = [](int32) { return 2; };
     if (Direction == EUINavigation::Left || Direction == EUINavigation::Right)
@@ -192,14 +212,13 @@ void USandboxBuilderWidget::LinkButtons()
 
 USandboxButtonWidget* USandboxBuilderWidget::FocusAfter(const USandboxButtonWidget* Lost) const
 {
-    const auto AllRows = Rows();
     // The other button of the same row first, then anything that can be removed.
-    for (const USandboxBuilderRowWidget* Row : AllRows)
+    for (const USandboxBuilderRowWidget* Row : UnitRows)
     {
         if (Lost == Row->AddButton && Usable(Row->RemoveButton)) { return Row->RemoveButton; }
         if (Lost == Row->RemoveButton && Usable(Row->AddButton)) { return Row->AddButton; }
     }
-    for (const USandboxBuilderRowWidget* Row : AllRows)
+    for (const USandboxBuilderRowWidget* Row : UnitRows)
     {
         if (Usable(Row->RemoveButton)) { return Row->RemoveButton; }
         if (Usable(Row->AddButton)) { return Row->AddButton; }
@@ -220,6 +239,11 @@ void USandboxBuilderWidget::NativeTick(const FGeometry& Geometry, float DeltaTim
             break;
         }
     }
+    // A row that takes focus is brought into the list's view.
+    for (USandboxBuilderRowWidget* Row : UnitRows)
+    {
+        if (Row->HasFocusedDescendants()) { UnitList->ScrollWidgetIntoView(Row, false); }
+    }
 }
 
 bool USandboxBuilderWidget::HandleKey(const FKey& Key, bool bShift)
@@ -230,13 +254,13 @@ bool USandboxBuilderWidget::HandleKey(const FKey& Key, bool bShift)
         Controller->BuilderStart();
         return true;
     }
-    const FKey Numbers[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four };
-    for (int32 i = 0; i < SkirmishSelectionTypeCount; ++i)
+    const FKey Numbers[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
+    const FArmyList* List = UArmyRulesSettings::GetRules().FindList(Controller->GetTeam().Army);
+    for (int32 i = 0; List && i < UE_ARRAY_COUNT(Numbers) && i < List->Units.Num(); ++i)
     {
         if (Key != Numbers[i]) { continue; }
-        const ESkirmishSelectionType Type = static_cast<ESkirmishSelectionType>(i);
-        if (bShift) { Controller->BuilderRemove(Type); }
-        else { Controller->BuilderAdd(Type); }
+        if (bShift) { Controller->BuilderRemove(List->Units[i].Id); }
+        else { Controller->BuilderAdd(List->Units[i].Id); }
         Refresh();
         return true;
     }

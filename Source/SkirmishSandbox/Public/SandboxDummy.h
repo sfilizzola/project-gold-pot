@@ -4,7 +4,7 @@
 #include "GameFramework/Character.h"
 #include "GroupOrders.h"
 #include "SandboxAnimInstance.h"
-#include "SkirmishRules.h"
+#include "ArmyRules.h"
 #include "SandboxDummy.generated.h"
 
 class UAnimSequence;
@@ -17,6 +17,16 @@ enum class EFireRule : uint8
     None,      // nothing
     FromSpot,  // what it can reach from where it stands: ranged units do not move, melee units step out and come back
     Seek       // walks to the enemy
+};
+
+// How a figure moves and how near it must get, taken from its Group's Unit type.
+struct FSandboxReach
+{
+    float SpeedCmPerSecond = 450.f;
+    bool bShoots = false;
+    float RangeCm = 0.f;
+    float MeleeCm = 150.f;
+    float SecondsPerAttack = 1.f;
 };
 
 UCLASS()
@@ -32,33 +42,27 @@ public:
     virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
     virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
     void SetSlot(int32 InSlot);
-    // Gives this dummy a size: the body scale (S half, M normal, L 50% larger), the walk speed and the other stats.
-    // Without a call a dummy is a Medium with the default rules.
-    void ApplySize(ESkirmishSize InSize, const FSkirmishCharacterStats& InStats);
-    ESkirmishSize GetSize() const { return SizeClass; }
-    const FSkirmishCharacterStats& GetStats() const { return Stats; }
-    int32 GetHitPoints() const { return HitPoints; }
-    int32 GetMaxHitPoints() const { return Stats.HitPoints; }
+    // Gives this figure its Group's Unit type: how it looks, moves and reaches. Health belongs to the Group.
+    // Without a call a figure is basic Orc Archers.
+    void ApplyUnit(const FArmyUnitType& InUnit, const FArmyRules& Rules);
+    const FArmyUnitType& GetUnit() const { return Unit; }
+    const FSandboxReach& GetReach() const { return Reach; }
     // 0 the player's Team, 1 the enemy's.
     void SetSide(int32 InSide);
     int32 GetSide() const { return Side; }
     bool IsHostileTo(const ASandboxDummy& Other) const { return Side != Other.Side; }
-    bool IsDead() const { return HitPoints <= 0 || IsActorBeingDestroyed(); }
+    bool IsDead() const { return bFallen || IsActorBeingDestroyed(); }
+    // Takes the figure off the field.
+    void Fall();
     virtual void Destroyed() override;
     // Horizontal distance (cm) from a point to this body's surface (0 when inside it).
     float DistanceToSurface2D(const FVector& From) const;
-    // Removes Damage hit points; the unit is destroyed at 0. Returns the damage actually dealt.
-    int32 ApplyHit(int32 Damage);
-    // Game seconds since the last hit, very large if never hit.
-    float GetSecondsSinceHit() const;
     // The team's Commander, which the HUD gives its own portrait.
-    void SetCommander(bool bInCommander) { bCommander = bInCommander; }
-    bool IsCommander() const { return bCommander; }
+    bool IsCommander() const { return Unit.Role == EArmyRole::Commander; }
     // Relative standing height drives formation spacing and camera framing. The imported mesh stays at native scale.
     float GetBodyScale() const { return BodyScale; }
-    float StandingScale(ESkirmishSize InSize) const;
-    float ScaleForSize(ESkirmishSize InSize) const;
-    static const TCHAR* SizeLetter(ESkirmishSize InSize);
+    float StandingScale(EArmyRole Role) const;
+    float ScaleForRole(EArmyRole Role) const;
     // Makes this dummy walk after Target, holding Offset (cm, in Target's facing frame). Pass nullptr to stop.
     void SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset = FVector2D::ZeroVector);
     bool IsFollowing() const { return FollowTarget != nullptr; }
@@ -99,7 +103,7 @@ public:
     void SetPriorityTarget(ASandboxDummy* Target);
     // The target of the order while it lives, else nullptr.
     ASandboxDummy* GetPriorityTarget() const;
-    bool CanAttack() const { return Stats.bRangedEnabled || Stats.bMeleeEnabled; }
+    bool CanAttack() const { return Reach.MeleeCm > 0.f || Reach.bShoots; }
     // How far this body keeps from blockers when it finds its own way.
     float PathClearance() const;
     // Where to walk now to get to Goal: the next waypoint round the generated map's blockers, or Goal itself with no
@@ -140,8 +144,8 @@ public:
     ESandboxGait GetGait() const;
     // The swing clip's blow frame. Damage is dealt by the battle, not by the animation.
     void Strike() {}
-    // Small and Medium jog; Large walks.
-    bool UsesJog() const { return SizeClass != ESkirmishSize::Large; }
+    // The Brute walks; everyone else jogs.
+    bool UsesJog() const { return Unit.Role != EArmyRole::Brute; }
     // How fast a moving clip plays so that a planted foot holds its place at this ground speed.
     static float GaitPlayRate(float SpeedCmPerSecond, float BodyScale, bool bJog);
     // Ground speed (cm/s) each moving clip covers at body scale 1 and rate 1: CLIPSPEED in scripts/measure_stickman_anims.py.
@@ -171,11 +175,10 @@ private:
 
     int32 GroupId = -1;
 
-    ESkirmishSize SizeClass = ESkirmishSize::Medium;
-    FSkirmishCharacterStats Stats;
-    int32 HitPoints = 0;
-    TOptional<double> LastHitTime;   // game seconds
-    bool bCommander = false;
+    UPROPERTY()
+    FArmyUnitType Unit;
+    FSandboxReach Reach;
+    bool bFallen = false;
     float BodyScale = 1.f;
 
     void ApplySlotColor();

@@ -3,7 +3,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 // Two body radii of a Medium figure.
-static constexpr float EnemySizeCm = 84.f;
 
 #include "SandboxTestWorld.h"
 #include "SandboxOrderTestHelpers.h"
@@ -165,11 +164,13 @@ namespace
         return Found;
     }
 
-    FSkirmishTeam TeamOf(const TCHAR* Text)
+    FArmyTeam TeamOf(const TCHAR* Text) { return TeamFrom(Text); }
+
+    int32 FiguresOf(const FArmyTeam& Team)
     {
-        FSkirmishTeam Team;
-        FSkirmishTeam::Parse(Text, USkirmishTeamSettings::GetRules(), Team);
-        return Team;
+        int32 Sum = 0;
+        for (const FArmyUnitType& Unit : Team.BuildGroups(UArmyRulesSettings::GetRules())) { Sum += ArmyFigures(Unit.Role); }
+        return Sum;
     }
 
     int32 OverlappingPairs(const TArray<ASandboxDummy*>& Squad)
@@ -226,7 +227,7 @@ namespace
     {
         Sandbox.Controller->EnterTeamBuilder();
         Sandbox.GameMode->SetNextSeed(Seed);
-        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, TeamOf(Text));
+        Sandbox.GameMode->SpawnTeams(Sandbox.Controller, TeamOf(Text), TeamOf(Text));
         Sandbox.Tick(30);
         TArray<ASandboxDummy*> Squad;
         for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad()) { Squad.Add(Dummy); }
@@ -456,10 +457,10 @@ bool FMapTeamSpawnTest::RunTest(const FString&)
     // C1,M7 has the widest groups.
     for (const TCHAR* Text : { TEXT("C1,S7"), TEXT("C1,L7"), TEXT("C1,M7") })
     {
-        const FSkirmishTeam Team = TeamOf(Text);
+        const FArmyTeam Team = TeamOf(Text);
         Sandbox.Controller->EnterTeamBuilder();
         Sandbox.GameMode->SetNextSeed(++Seed);
-        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        Sandbox.GameMode->SpawnTeams(Sandbox.Controller, Team, Team);
         AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
         if (!TestNotNull(TEXT("map"), Map)) { return false; }
         const FMapPlan& Plan = Map->GetPlan();
@@ -467,7 +468,7 @@ bool FMapTeamSpawnTest::RunTest(const FString&)
 
         TArray<ASandboxDummy*> Squad;
         for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad()) { Squad.Add(Dummy); }
-        TestEqual(FString::Printf(TEXT("%s: everyone spawned"), Text), Squad.Num(), Team.TotalCharacters(Sandbox.Controller->GetTeamRules()));
+        TestEqual(FString::Printf(TEXT("%s: everyone spawned"), Text), Squad.Num(), FiguresOf(Team));
         TestEqual(FString::Printf(TEXT("%s: overlapping pairs at spawn"), Text), OverlappingPairs(Squad), 0);
         Sandbox.Tick(60);
         TestEqual(FString::Printf(TEXT("%s: overlapping pairs after settling"), Text), OverlappingPairs(Squad), 0);
@@ -491,9 +492,8 @@ bool FMapEnemySpawnTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    FSkirmishTeam Team;
-    FSkirmishTeam::Parse(TEXT("C1,S1,M1,L1"), FSkirmishRules(), Team);
-    Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+    const FArmyTeam Team = TeamOf(TEXT("C1,S1,M1,L1"));
+    Sandbox.GameMode->SpawnTeams(Sandbox.Controller, Team, Team);
     const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
     if (!TestNotNull(TEXT("map"), Map)) { return false; }
     int32 Ours = 0, Theirs = 0;
@@ -520,12 +520,12 @@ bool FMapRestartTest::RunTest(const FString&)
     {
         // Leftovers of the previous match: a damaged enemy and a shot in the air.
         const TArray<ASandboxDummy*> Old = All<ASandboxDummy>(Sandbox.World);
-        if (Old.Num() > 0) { Old[0]->ApplyHit(10); }
+        if (Old.Num() > 0) { Old[0]->Fall(); }
         Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
 
         Controller->EnterTeamBuilder();
-        while (Controller->GetTeam().Num() > 0) { Controller->BuilderRemove(Controller->GetTeam().Selections.Last()); }
-        TestTrue(TEXT("add"), Controller->BuilderAdd(ESkirmishSelectionType::Commander) && Controller->BuilderAdd(ESkirmishSelectionType::SmallGroup));
+        while (Controller->GetTeam().Units.Num() > 0) { Controller->BuilderRemoveLast(); }
+        TestTrue(TEXT("add"), Controller->BuilderAdd(TEXT("Berserkers")));
         Sandbox.GameMode->SetNextSeed(20 + Round);
         TestTrue(TEXT("start"), Controller->BuilderStart());
         Sandbox.Tick(5);
@@ -535,8 +535,11 @@ bool FMapRestartTest::RunTest(const FString&)
         TestEqual(TEXT("this round's seed"), Maps[0]->GetPlan().Seed, 20 + Round);
         TestEqual(TEXT("no flat arena"), All<ASandboxArena>(Sandbox.World).Num(), 0);
         TestEqual(TEXT("no projectiles"), All<ASandboxProjectile>(Sandbox.World).Num(), 0);
-        TestEqual(TEXT("commander and three berserkers on each side"), All<ASandboxDummy>(Sandbox.World).Num(), 8);
-        for (const ASandboxDummy* Dummy : All<ASandboxDummy>(Sandbox.World)) { TestEqual(TEXT("fresh"), Dummy->GetHitPoints(), Dummy->GetMaxHitPoints()); }
+        TestEqual(TEXT("commander and three berserkers, fresh"), Controller->GetSquad().Num(), 4);
+        for (int32 Group = 0; Group < Controller->GetGroupCount(); ++Group)
+        {
+            TestEqual(TEXT("fresh"), Controller->GetCommands()->GetHealth(Group), Controller->GetCommands()->GetMaxHealth(Group));
+        }
     }
     // Without a next seed the one used last is not kept.
     Controller->EnterTeamBuilder();
@@ -613,7 +616,7 @@ bool FMapOrderBlockedTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    const TArray<ASandboxDummy*> Squad = StartTeam(Sandbox, TEXT("C1,S1,M1"), SeedWithOpenWall(600.0));
+    const TArray<ASandboxDummy*> Squad = StartTeam(Sandbox, TEXT("C1,M1,M1"), SeedWithOpenWall(600.0));
     const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
     const FMapPlan& Plan = Map->GetPlan();
     const FMapObject* Boulder = Lonely(Plan, EMapObjectKind::Boulder);
@@ -625,7 +628,7 @@ bool FMapOrderBlockedTest::RunTest(const FString&)
     TestEqual(TEXT("an unreachable goal is refused"), Sandbox.Controller->OrderMoveTo(Map->GroundPoint(FVector2D(10800, Boulder->Position.Y))), 0);
     for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("and nobody moves"), Dummy->HasMoveOrder()); }
 
-    const FVector2D Goals[] = { Boulder->Position, Wall->Position, FVector2D(10050, Boulder->Position.Y) };
+    const FVector2D Goals[] = { Boulder->Position, Wall->Position, FVector2D(10000, Boulder->Position.Y) };
     for (const FVector2D& Goal : Goals)
     {
         // Start both groups a short walk away, so each case takes seconds.
@@ -965,7 +968,7 @@ bool FMapSlowGroundTest::RunTest(const FString&)
     for (const ASandboxDummy* Dummy : Flat2.Controller->GetSquad())
     {
         TestEqual(TEXT("flat arena factor"), Dummy->GetTerrainFactor(), 1.f);
-        TestEqual(TEXT("flat arena speed"), Speed(Dummy), Dummy->GetStats().SpeedCmPerSecond);
+        TestEqual(TEXT("flat arena speed"), Speed(Dummy), Dummy->GetReach().SpeedCmPerSecond);
     }
     return true;
 }
@@ -1084,9 +1087,6 @@ bool FSightCoverTest::RunTest(const FString&)
     Cover(Sandbox, FVector(100, 0, 60), FVector(10, 150, 60));
     TestTrue(TEXT("a Medium sees over a fence"), Shooter->CanSee(Enemy));
     const double Floor = Shooter->GetActorLocation().Z - Shooter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-    Shooter->ApplySize(ESkirmishSize::Small, Shooter->GetStats());
-    Shooter->SetActorLocation(FVector(0, 0, Floor + Shooter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
-    TestFalse(TEXT("a Small unit does not"), Shooter->CanSee(Enemy));
     return true;
 }
 
@@ -1239,7 +1239,7 @@ bool FSightMeleeTest::RunTest(const FString&)
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxDummy* Brute = ClearedArena(Sandbox)[1];
-    Brute->ApplySize(ESkirmishSize::Large, FSkirmishRules().LargeUnit.Stats);
+    Become(Brute, TEXT("Brute"));
     // Within reach of the block, with a thin wall in the gap.
     Put(Brute, 452, 0);
     Brute->SetActorLocation(FVector(452, 0, Brute->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
@@ -1321,7 +1321,7 @@ bool FMapBackdropTest::RunTest(const FString&)
     if (!TestNotNull(TEXT("backdrop"), Map)) { return false; }
     TestTrue(TEXT("the backdrop is a real map"), Map->GetPlan().Objects.Num() > 0);
     TestNotEqual(TEXT("the backdrop does not take the next seed"), Map->GetPlan().Seed, 77);
-    TestTrue(TEXT("add"), Controller->BuilderAdd(ESkirmishSelectionType::SmallGroup));
+    TestTrue(TEXT("add"), Controller->BuilderAdd(TEXT("Berserkers")));
     TestTrue(TEXT("start"), Controller->BuilderStart());
     Map = TheMap();
     if (!Map) { return false; }
@@ -1388,7 +1388,7 @@ bool FMapPastBlockTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    for (const TCHAR* Text : { TEXT("C1,S1"), TEXT("C1,M1"), TEXT("C1,L1") })
+    for (const TCHAR* Text : { TEXT("C1,M1"), TEXT("C1,L1") })
     {
         StartTeam(Sandbox, Text, 5);
         const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
@@ -1425,7 +1425,7 @@ bool FMapBehindLineTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     for (const int32 Seed : { 1, 4, 5, 9, 12 })
     {
-        StartTeam(Sandbox, TEXT("C1,S1,M1,L1"), Seed);
+        StartTeam(Sandbox, TEXT("C1,M1,M1,L1"), Seed);
         const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
         for (const bool bThere : { true, false })
         {
@@ -1528,9 +1528,7 @@ bool FMapDeadBlockTest::RunTest(const FString&)
     Check(TEXT("standing"), true);
     Map->Generate(6);
     Check(TEXT("standing on a new map"), true);
-    Block->ApplyHit(Block->GetHitPoints() - 1);
-    Check(TEXT("damaged"), true);
-    Block->ApplyHit(1);
+    Block->Fall();
     Check(TEXT("dead"), false);
 
     // What the units pay for a block that dies: the next search of each size, all grids to be redone.

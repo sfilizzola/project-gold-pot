@@ -132,7 +132,7 @@ bool FPriorityAttackTest::RunTest(const FString&)
     C->StopSelected();
     Choose(C, { 1 });
     ASandboxDummy* Near = SpawnEnemy(Sandbox, FVector2D(-1200.f, -600.f));
-    ASandboxDummy* Far = SpawnEnemy(Sandbox, FVector2D(900.f, -600.f), 60);
+    ASandboxDummy* Far = SpawnEnemy(Sandbox, FVector2D(900.f, -600.f));
     TestTrue(TEXT("ordered"), C->OrderContext(Aim(ESandboxAim::Enemy, Far->GetActorLocation(), INDEX_NONE, Far)));
     TestTrue(TEXT("target set on every member"), C->GetGroupMembers(1).Last()->GetPriorityTarget() == Far);
     TestTrue(TEXT("group 3 has none"), C->GetGroupAnchor(2)->GetPriorityTarget() == nullptr);
@@ -142,7 +142,7 @@ bool FPriorityAttackTest::RunTest(const FString&)
     TestTrue(TEXT("attacks the named target, not the closest"), C->GetGroupAnchor(1)->GetAttackTarget() == Far);
     for (int32 i = 0; i < 40 && !WasAttacked(Sandbox, Far); ++i) { Sandbox.Tick(30); }
     TestTrue(TEXT("target attacked"), WasAttacked(Sandbox, Far));
-    Far->ApplyHit(60);   // blows do no damage yet
+    Far->Fall();   // blows do no damage yet
     Sandbox.Tick(30);
     TestTrue(TEXT("order over"), C->GetGroupAnchor(1)->GetPriorityTarget() == nullptr);
     TestTrue(TEXT("defends"), OrderOf(C, 1) == EGroupOrder::Defend);
@@ -220,7 +220,7 @@ bool FFollowerAttackTest::RunTest(const FString&)
     C->OrderContext(Aim(ESandboxAim::Friendly, At(C, 2), 2));
     Sandbox.Tick(2);   // far behind: catching up
     ASandboxDummy* Anchor = C->GetGroupAnchor(1);
-    const float Own = Anchor->GetStats().SpeedCmPerSecond;
+    const float Own = Anchor->GetReach().SpeedCmPerSecond;
     TestTrue(TEXT("catching up"), Anchor->GetCharacterMovement()->MaxWalkSpeed > Own * 1.1f);
     ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(900.f, -600.f));
     C->OrderContext(Aim(ESandboxAim::Enemy, Enemy->GetActorLocation(), INDEX_NONE, Enemy));

@@ -4,7 +4,7 @@
 #include "MapPath.h"
 #include "SandboxGameMode.h"
 #include "SandboxHUD.h"
-#include "SkirmishTeamSettings.h"
+#include "ArmyRulesSettings.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerInput.h"
@@ -162,16 +162,11 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     ActiveSlot = INDEX_NONE;   // a new squad is possessed afresh, whatever slot was controlled before
     for (ASandboxDummy* Dummy : InSquad) { Squad.Add(Dummy); }
     Commands->SetCharacters(InSquad);
-    GroupMaxHitPoints.Init(0, GetGroupCount());
     CommandMask = 0;
     bSelecting = false;
     bOrdering = false;
     bHasPreview = false;
     bWheel = false;
-    for (const ASandboxDummy* Dummy : Squad)
-    {
-        if (IsValid(Dummy)) { GroupMaxHitPoints[GroupIndexOf(Dummy)] += Dummy->GetStats().HitPoints; }
-    }
     SpawnCommander = GetCommanderGroup();
     bCommanderLost = false;
     Commands->OnSighting.RemoveAll(this);
@@ -678,18 +673,17 @@ void ASandboxController::LookPitchRate(float Value)
     if (bTactical) { PadAimHeight = FMath::Clamp(PadAimHeight - Value * Rules.GamepadAimScreensPerSecond * GetWorld()->GetDeltaSeconds(), 0.1f, 0.9f); }
     else { AddPitchInput(Degrees / LegacyInputScale); }
 }
-// In a match the number keys select groups. In the team builder keys 1-4 add a Small Group, Medium Group, Large Unit,
-// Commander (Shift removes one).
+// In a match the number keys select groups. In the team builder keys 1-9 buy from the Army's list (Shift removes).
 void ASandboxController::NumberKey(int32 Number)
 {
     const bool bShift = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     if (CurrentStep == ESandboxStep::Builder)
     {
-        if (Number >= 1 && Number <= SkirmishSelectionTypeCount)
+        const FArmyList* List = UArmyRulesSettings::GetRules().FindList(Team.Army);
+        if (List && List->Units.IsValidIndex(Number - 1))
         {
-            const ESkirmishSelectionType Type = static_cast<ESkirmishSelectionType>(Number - 1);
-            if (bShift) { BuilderRemove(Type); }
-            else { BuilderAdd(Type); }
+            if (bShift) { BuilderRemove(List->Units[Number - 1].Id); }
+            else { BuilderAdd(List->Units[Number - 1].Id); }
         }
         return;
     }
@@ -811,18 +805,10 @@ void ASandboxController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(Ge
 void ASandboxController::StartCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
 
-FSkirmishRules ASandboxController::GetTeamRules() const
-{
-    FSkirmishRules Rules = USkirmishTeamSettings::GetRules();
-    if (UsesBerserkers(ESkirmishSelectionType::SmallGroup)) { Rules.SmallGroup.CharacterCount = 3; }
-    return Rules;
-}
-
 void ASandboxController::EnterTeamBuilder()
 {
     CurrentStep = ESandboxStep::Builder;
-    // A new army starts with its Commander already picked.
-    if (Team.Num() == 0) { Team.TryAdd(GetTeamRules(), ESkirmishSelectionType::Commander); }
+    if (Team.Army != CurrentArmy) { Team.SetArmy(CurrentArmy); }
     LeaveMatch();
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
@@ -835,24 +821,31 @@ void ASandboxController::EnterTeamBuilder()
     }
 }
 
-bool ASandboxController::BuilderAdd(ESkirmishSelectionType Type)
+bool ASandboxController::BuilderAdd(FName Unit)
 {
-    return CurrentStep == ESandboxStep::Builder && Team.TryAdd(GetTeamRules(), Type);
+    return CurrentStep == ESandboxStep::Builder && Team.TryAdd(UArmyRulesSettings::GetRules(), Unit);
 }
 
-bool ASandboxController::BuilderRemove(ESkirmishSelectionType Type)
+bool ASandboxController::BuilderRemove(FName Unit)
 {
-    return CurrentStep == ESandboxStep::Builder && Team.Remove(Type);
+    return CurrentStep == ESandboxStep::Builder && Team.Remove(Unit);
 }
 
 void ASandboxController::BuilderRemoveLast()
 {
-    if (CurrentStep == ESandboxStep::Builder && Team.Num() > 0) { Team.Remove(Team.Selections.Last()); }
+    if (CurrentStep == ESandboxStep::Builder && Team.Units.Num() > 0) { Team.Units.Pop(); }
+}
+
+void ASandboxController::SetTeam(const FArmyTeam& InTeam)
+{
+    Team = InTeam;
+    CurrentArmy = InTeam.Army;
 }
 
 bool ASandboxController::BuilderStart()
 {
-    if (CurrentStep != ESandboxStep::Builder || !Team.HasExactlyOneCommander() || !Team.Validate(GetTeamRules())) { return false; }
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    if (CurrentStep != ESandboxStep::Builder || !Rules.Validate() || !Team.Validate(Rules)) { return false; }
     ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
     if (!Mode) { return false; }
     CurrentStep = ESandboxStep::Match;
@@ -860,7 +853,7 @@ bool ASandboxController::BuilderStart()
     SetIgnoreLookInput(false);
     bShowMouseCursor = false;
     SetInputMode(FInputModeGameOnly());
-    Mode->SpawnTeam(this, Team);
+    Mode->SpawnTeams(this, Team, Mode->MakeEnemyTeam());
     return true;
 }
 

@@ -3,7 +3,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 // Two body radii of a Medium figure.
-static constexpr float EnemySizeCm = 84.f;
 
 #include "SandboxOrderTestHelpers.h"
 #include "SandboxTestWorld.h"
@@ -18,7 +17,6 @@ namespace
     // A Large (melee) unit standing against one block, with its swing just started.
     struct FSwing
     {
-        FSkirmishRules Rules;
         FSandboxTestWorld Sandbox;
         ASandboxDummy* Brute = nullptr;
         ASandboxDummy* Target = nullptr;
@@ -30,7 +28,7 @@ namespace
             Target = SpawnEnemy(Sandbox, FVector2D(400.f, 0.f));
             if (!Target) { return false; }
             Brute = Sandbox.Controller->GetSquad()[2];
-            Brute->ApplySize(ESkirmishSize::Large, Rules.LargeUnit.Stats);
+            Become(Brute, TEXT("Brute"));
             Brute->SetActorLocation(Target->GetActorLocation() + FVector(-(EnemySizeCm * 0.5f + 70.f), 0.f, 0.f));
             Brute->TickAttack(0.1f, true);
             return true;
@@ -42,21 +40,17 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGaitBySizeTest, "SkirmishSandbox.Anim.G
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxGaitBySizeTest::RunTest(const FString&)
 {
-    const FSkirmishRules Rules;
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     Sandbox.Tick(30);
     ASandboxDummy* Dummy = Sandbox.Controller->GetSquad()[1];
 
-    const TPair<ESkirmishSize, const FSkirmishCharacterStats*> Cases[] = {
-        { ESkirmishSize::Small, &Rules.SmallGroup.Stats }, { ESkirmishSize::Medium, &Rules.MediumGroup.Stats },
-        { ESkirmishSize::Large, &Rules.LargeUnit.Stats }, { ESkirmishSize::Medium, &Rules.Commander.Stats } };
-    for (const auto& Case : Cases)
+    for (const TCHAR* Unit : { TEXT("Guards"), TEXT("Archers"), TEXT("Brute"), TEXT("Commander") })
     {
-        const bool bLarge = Case.Key == ESkirmishSize::Large;
-        // The size is applied after spawning, as the team builder does.
-        Dummy->ApplySize(Case.Key, *Case.Value);
-        TestEqual(FString::Printf(TEXT("%s jogs"), ASandboxDummy::SizeLetter(Case.Key)), Dummy->UsesJog(), !bLarge);
+        const bool bLarge = FName(Unit) == TEXT("Brute");
+        // The Unit type is applied after spawning, as the team builder does.
+        Become(Dummy, Unit);
+        TestEqual(FString::Printf(TEXT("%s jogs"), Unit), Dummy->UsesJog(), !bLarge);
 
         Dummy->SetMoveOrder(Dummy->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
         Sandbox.Tick(20);

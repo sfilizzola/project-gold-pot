@@ -395,12 +395,7 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
         const FVector Above = Members[0]->GetActorLocation() + FVector(0.f, 0.f, OverEnemyCm);
         // Far bars would pile into one unreadable strip.
         if (FVector::Dist(Eye, Above) > EnemyBarRangeCm) { continue; }
-        int32 Left = 0, Full = 0;
-        for (const ASandboxDummy* Member : Members)
-        {
-            Left += Member->GetHitPoints();
-            Full += Member->GetStats().HitPoints;
-        }
+        const int32 Left = Enemy->GetHealth(Group), Full = Enemy->GetMaxHealth(Group);
         Place(Above, [Left, Full, &State](USandboxOverheadWidget& Widget)
         {
             Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Left, Full)));

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ArmyRules.h"
 #include "Components/ActorComponent.h"
 #include "GroupOrders.h"
 #include "GroupCommandComponent.generated.h"
@@ -53,6 +54,11 @@ public:
     bool CanFollow(int32 Group, int32 Leader) const;
 
     // The group of the living Commander, INDEX_NONE without one.
+    const FArmyUnitType* GetUnit(int32 Group) const { return Groups.IsValidIndex(Group) ? &Groups[Group].Unit : nullptr; }
+    int32 GetHealth(int32 Group) const { return Groups.IsValidIndex(Group) ? Groups[Group].Health : 0; }
+    int32 GetMaxHealth(int32 Group) const { return Groups.IsValidIndex(Group) ? Groups[Group].MaxHealth : 0; }
+    // Takes health from the Group's pool; figures fall as it drops, the one being led last.
+    void DamageGroup(int32 Group, int32 Damage);
     int32 GetCommanderGroup() const;
     TConstArrayView<FScoutSighting> GetSightings() const { return Sightings; }
     FOnScoutSighting OnSighting;
@@ -86,9 +92,12 @@ private:
         TWeakObjectPtr<ASandboxDummy> Joined;        // Follow: the Commander's enemy it is attacking
         TWeakObjectPtr<ASandboxDummy> Unreachable;   // Follow: one it found no way to attack, left alone for a while
         double UnreachableUntil = 0.0;
-        int32 HitPoints = 0;                    // at the last look
+        FArmyUnitType Unit;
+        int32 Health = 0;                       // one pool for the whole Group
+        int32 MaxHealth = 0;
+        int32 Figures = 0;                      // how many it took the field with
         TOptional<double> HurtAt;               // game seconds
-        int32 ScoutHitPoints = 0;               // Scout: what the group had when sent; less means it was hit
+        int32 ScoutHealth = 0;                  // Scout: what the group had when sent; less means it was hit
     };
 
     UPROPERTY()
@@ -107,7 +116,6 @@ private:
     void DefendHere(int32 Group);
     void TickAttackMove(int32 Group, ASandboxDummy& Anchor);
     bool HasFight(int32 Group, const ASandboxDummy& Anchor) const;
-    int32 GroupHitPoints(int32 Group) const;
     // The nearest living figure of the same side and Group as Fallen, or nullptr.
     static ASandboxDummy* NextOfGroup(const ASandboxDummy& Fallen);
     // What the groups following the Commander should attack with it, or nullptr.

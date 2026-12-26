@@ -21,11 +21,10 @@ namespace
     bool SpawnTeamInto(FSandboxTestWorld& Sandbox, const TCHAR* Text)
     {
         if (!Sandbox.IsReady()) { return false; }
-        FSkirmishTeam Team;
-        FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
-        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        SpawnCodes(Sandbox, Text);
         Sandbox.Tick(60);
-        return Sandbox.Controller->GetGroupCount() == Team.Num();
+        const bool bCommander = FCString::Strchr(Text, TEXT('C')) != nullptr;
+        return Sandbox.Controller->GetGroupCount() == TeamFrom(Text).NumGroups() - (bCommander ? 0 : 1);
     }
 
     float ArmOf(const ASandboxController* Controller)

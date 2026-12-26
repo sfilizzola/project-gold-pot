@@ -105,13 +105,13 @@ void SandboxDebug::DumpState(UWorld* World)
             TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
             Entry->SetNumberField(TEXT("slot"), Dummy->GetSlot());
             Entry->SetNumberField(TEXT("group"), Controller->GroupIndexOf(Dummy));
-            Entry->SetStringField(TEXT("size"), ASandboxDummy::SizeLetter(Dummy->GetSize()));
+            Entry->SetStringField(TEXT("unit"), Dummy->GetUnit().Id.ToString());
             Entry->SetNumberField(TEXT("scale"), Dummy->GetActorScale3D().X);
-            Entry->SetNumberField(TEXT("hp"), Dummy->GetHitPoints());
+            Entry->SetNumberField(TEXT("hp"), Controller->GetCommands()->GetHealth(Controller->GroupIndexOf(Dummy)));
             Entry->SetNumberField(TEXT("maxWalkSpeed"), Dummy->GetCharacterMovement()->MaxWalkSpeed);
-            Entry->SetNumberField(TEXT("ranged"), Dummy->GetStats().RangedAttack);
-            Entry->SetNumberField(TEXT("melee"), Dummy->GetStats().MeleeAttack);
-            Entry->SetNumberField(TEXT("defense"), Dummy->GetStats().Defense);
+            Entry->SetNumberField(TEXT("ranged"), Dummy->GetUnit().Stats.Ranged);
+            Entry->SetNumberField(TEXT("melee"), Dummy->GetUnit().Stats.Melee);
+            Entry->SetNumberField(TEXT("defense"), Dummy->GetUnit().Stats.Defense);
             Entry->SetField(TEXT("location"), Vec3(Dummy->GetActorLocation()));
             Entry->SetNumberField(TEXT("yaw"), Dummy->GetActorRotation().Yaw);
             Entry->SetNumberField(TEXT("speed"), Dummy->GetVelocity().Size2D());
@@ -132,7 +132,7 @@ void SandboxDebug::DumpState(UWorld* World)
         {
             if (It->GetSide() == 0) { continue; }
             TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
-            Entry->SetNumberField(TEXT("hp"), It->GetHitPoints());
+            Entry->SetStringField(TEXT("unit"), It->GetUnit().Id.ToString());
             Entry->SetField(TEXT("location"), Vec3(It->GetActorLocation()));
             Enemies.Add(MakeShared<FJsonValueObject>(Entry));
         }
@@ -181,7 +181,7 @@ void SandboxDebug::GiveOrders(ASandboxController& Controller, const FString& Lis
         case TEXT('M'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
         case TEXT('X'): Controller.StopSelected(); break;
         case TEXT('H'): Controller.ToggleHoldFire(); break;
-        case TEXT('!'): Controller.GetGroupAnchor(Group)->ApplyHit(1); break;
+        case TEXT('!'): Controller.GetCommands()->DamageGroup(Group, 1); break;
         default: UE_LOG(LogSandbox, Warning, TEXT("-SandboxOrders: unknown order in %s"), *Item); break;
         }
         Controller.ClickRecipient(INDEX_NONE, false);

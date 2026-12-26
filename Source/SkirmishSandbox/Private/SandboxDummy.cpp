@@ -3,7 +3,7 @@
 #include "GeneratedMap.h"
 #include "MapPath.h"
 #include "SandboxProjectile.h"
-#include "SkirmishTeamSettings.h"
+#include "ArmyRulesSettings.h"
 #include "Engine/World.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimSequence.h"
@@ -50,6 +50,20 @@ namespace
     constexpr double FailedVantageCm = 100.0;
 }
 
+namespace
+{
+    FSandboxReach ReachOf(const FArmyUnitType& Unit, const FArmyRules& Rules)
+    {
+        FSandboxReach Reach;
+        Reach.SpeedCmPerSecond = ArmySpeedCm(Unit.Stats, Rules.Field);
+        Reach.bShoots = Unit.Stats.Range > 0 && Unit.Stats.Ranged > 0;
+        Reach.RangeCm = Unit.Stats.Range * Rules.Sight.RangeMetresPerPoint * 100.f;
+        Reach.MeleeCm = Rules.Field.ContactCm;
+        Reach.SecondsPerAttack = Rules.Combat.SecondsPerBlow;
+        return Reach;
+    }
+}
+
 ASandboxDummy::ASandboxDummy()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -59,10 +73,11 @@ ASandboxDummy::ASandboxDummy()
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
-    // Medium baseline. ApplySize replaces these with the size's real stats.
-    GetCharacterMovement()->MaxWalkSpeed = 450.f;
-    Stats = FSkirmishRules().MediumGroup.Stats;
-    HitPoints = Stats.HitPoints;
+    // Basic Archers until ApplyUnit says otherwise.
+    const FArmyRules Rules;
+    if (const FArmyUnitType* Basic = Rules.FindUnit(ESandboxArmy::OrcsAndGoblins, TEXT("Archers"))) { Unit = *Basic; }
+    Reach = ReachOf(Unit, Rules);
+    GetCharacterMovement()->MaxWalkSpeed = Reach.SpeedCmPerSecond;
     // Dummies the player is not possessing still need to fall, settle and walk (follow mode).
     GetCharacterMovement()->bRunPhysicsWithNoController = true;
     // Jump peaks at about 1.3 m (v^2 / 2g with g = 980). Crouching shrinks the capsule from 96 to 60 cm half height.
@@ -301,7 +316,7 @@ bool ASandboxDummy::CanSee(const ASandboxDummy* Enemy) const
 
 float ASandboxDummy::AttackReachCm() const
 {
-    return FMath::Max(Stats.bRangedEnabled ? Stats.RangedRangeCm : 0.f, Stats.bMeleeEnabled ? Stats.MeleeReachCm : 0.f);
+    return FMath::Max(Reach.bShoots ? Reach.RangeCm : 0.f, Reach.MeleeCm);
 }
 
 ASandboxDummy* ASandboxDummy::FindTarget(bool& bOutSeen, const FVector& From, float WithinCm) const
@@ -319,14 +334,14 @@ ASandboxDummy* ASandboxDummy::FindTarget(bool& bOutSeen, const FVector& From, fl
     }
     if (Enemies.Num() == 0) { return nullptr; }
     Enemies.StableSort([](const TPair<float, ASandboxDummy*>& A, const TPair<float, ASandboxDummy*>& B) { return A.Key < B.Key; });
-    const float Reach = AttackReachCm() + GetCapsuleComponent()->GetScaledCapsuleRadius();
-    if (Enemies[0].Key <= Reach)
+    const float ReachableCm = AttackReachCm() + GetCapsuleComponent()->GetScaledCapsuleRadius();
+    if (Enemies[0].Key <= ReachableCm)
     {
         const FVector Eye = EyeLocation();
         const FCollisionQueryParams Params = SightParams();
         for (const TPair<float, ASandboxDummy*>& Enemy : Enemies)
         {
-            if (Enemy.Key > Reach) { break; }
+            if (Enemy.Key > ReachableCm) { break; }
             if (IsSightClear(Eye, Enemy.Value->GetActorLocation(), Params))
             {
                 bOutSeen = true;
@@ -411,7 +426,7 @@ FVector ASandboxDummy::ApproachPoint(const ASandboxDummy& Target) const
     const FVector2D Middle(Centre.X, Centre.Y);
     const double Half = Target.GetCapsuleComponent()->GetScaledCapsuleRadius();
     // A little off the surface, and well within a melee unit's reach.
-    const double Off = GetCapsuleComponent()->GetScaledCapsuleRadius() + (Stats.bMeleeEnabled ? FMath::Clamp(0.5 * Stats.MeleeReachCm, 1.0, 15.0) : 15.0);
+    const double Off = GetCapsuleComponent()->GetScaledCapsuleRadius() + FMath::Clamp(0.5 * Reach.MeleeCm, 1.0, 15.0);
     const auto SpotToward = [Middle, Off, Half](const FVector2D& Local)
     {
         return Middle + Local.GetSafeNormal() * (Half + Off);
@@ -449,12 +464,12 @@ void ASandboxDummy::ResetApproach()
 
 bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
 {
-    if (!Stats.bRangedEnabled && !Stats.bMeleeEnabled) { return false; }
+    if (!CanAttack()) { return false; }
     ASandboxDummy* Priority = GetPriorityTarget();
     const bool bFromSpot = !Priority && FireRule == EFireRule::FromSpot;
     // Which enemies the rule takes on, and from where that is measured.
     const FVector From = Post.Get(GetActorLocation());
-    const float Within = bFromSpot ? (Stats.bRangedEnabled ? 0.f : DefendReachCm) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
+    const float Within = bFromSpot ? (Reach.bShoots ? 0.f : DefendReachCm) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
     bool bSeen = false;
     ASandboxDummy* Target = Priority ? Priority : FindTarget(bSeen, From, Within);
     if (!Target) { return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds); }
@@ -477,8 +492,8 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     // Gap between the edge of this body and the edge of the block.
     const float Gap = FMath::Max(0.f, Target->DistanceToSurface2D(GetActorLocation()) - GetCapsuleComponent()->GetScaledCapsuleRadius());
     const FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
-    const bool bCanShoot = bSeen && Stats.bRangedEnabled && Gap <= Stats.RangedRangeCm;
-    const bool bCanHit = bSeen && Stats.bMeleeEnabled && Gap <= Stats.MeleeReachCm;
+    const bool bCanShoot = bSeen && Reach.bShoots && Gap <= Reach.RangeCm && Gap > Reach.MeleeCm;
+    const bool bCanHit = bSeen && Gap <= Reach.MeleeCm;
 
     if (bCanShoot || bCanHit)
     {
@@ -508,12 +523,12 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         {
             PlayAttackAnim(bCanShoot ? ShootAnim : MeleeAnim);
             NoteAttack(Target);
-            AttackCooldown = Stats.AttackIntervalSeconds;
+            AttackCooldown = Reach.SecondsPerAttack;
         }
         return bMayMove;
     }
     // Ranged units do not leave their spot under FromSpot.
-    if (!bMayMove || (bFromSpot && Stats.bRangedEnabled))
+    if (!bMayMove || (bFromSpot && Reach.bShoots))
     {
         ResetApproach();
         return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds);
@@ -765,7 +780,7 @@ void ASandboxDummy::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAd
 // Own speed on this ground, held to the group's cap, times the catch-up boost. Crouching keeps its old proportion (200 of 450).
 void ASandboxDummy::ApplyWalkSpeed()
 {
-    const float Own = Stats.SpeedCmPerSecond * TerrainFactor;
+    const float Own = Reach.SpeedCmPerSecond * TerrainFactor;
     const float Base = GroupSpeedCap > 0.f ? FMath::Min(Own, GroupSpeedCap) : Own;
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     Movement->MaxWalkSpeed = Base * SpeedBoost;
@@ -794,56 +809,30 @@ void ASandboxDummy::SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offs
     // Followers keep their own size's speed: a stat is the real speed, with no catch-up bonus.
 }
 
-float ASandboxDummy::StandingScale(ESkirmishSize InSize) const
+float ASandboxDummy::StandingScale(EArmyRole Role) const
 {
     const ASandboxDummy* Defaults = GetClass()->GetDefaultObject<ASandboxDummy>();
-    return Defaults->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() * ScaleForSize(InSize) / 96.f;
+    return Defaults->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() * ScaleForRole(Role) / 96.f;
 }
 
-float ASandboxDummy::ScaleForSize(ESkirmishSize InSize) const
+float ASandboxDummy::ScaleForRole(EArmyRole Role) const
 {
-    if (!bStickman) { return 1.f; }
-    switch (InSize)
-    {
-    case ESkirmishSize::Small: return 0.5f;
-    case ESkirmishSize::Large: return 1.5f;
-    default: return 1.f;
-    }
+    // Only the placeholder is scaled: it has no model of its own for the Brute.
+    return bStickman && Role == EArmyRole::Brute ? 1.5f : 1.f;
 }
 
-const TCHAR* ASandboxDummy::SizeLetter(ESkirmishSize InSize)
+void ASandboxDummy::Fall()
 {
-    switch (InSize)
-    {
-    case ESkirmishSize::Small: return TEXT("S");
-    case ESkirmishSize::Large: return TEXT("L");
-    default: return TEXT("M");
-    }
+    bFallen = true;
+    Destroy();
 }
 
-int32 ASandboxDummy::ApplyHit(int32 Damage)
+void ASandboxDummy::ApplyUnit(const FArmyUnitType& InUnit, const FArmyRules& Rules)
 {
-    if (Damage <= 0 || HitPoints <= 0 || IsActorBeingDestroyed()) { return 0; }
-    const int32 Dealt = FMath::Min(Damage, HitPoints);
-    HitPoints -= Dealt;
-    if (const UWorld* World = GetWorld()) { LastHitTime = World->GetTimeSeconds(); }
-    if (HitPoints <= 0) { Destroy(); }
-    return Dealt;
-}
-
-float ASandboxDummy::GetSecondsSinceHit() const
-{
-    const UWorld* World = GetWorld();
-    return World && LastHitTime.IsSet() ? static_cast<float>(World->GetTimeSeconds() - LastHitTime.GetValue()) : TNumericLimits<float>::Max();
-}
-
-void ASandboxDummy::ApplySize(ESkirmishSize InSize, const FSkirmishCharacterStats& InStats)
-{
-    SizeClass = InSize;
-    Stats = InStats;
-    HitPoints = InStats.HitPoints;
-    BodyScale = StandingScale(InSize);
-    SetActorScale3D(FVector(ScaleForSize(InSize)));
+    Unit = InUnit;
+    Reach = ReachOf(Unit, Rules);
+    BodyScale = StandingScale(Unit.Role);
+    SetActorScale3D(FVector(ScaleForRole(Unit.Role)));
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     // The stat is the real speed in the arena (cm/s). Crouching is slower, in the same proportion as before (200 of 450).

@@ -34,9 +34,7 @@ bool FSandboxHudStateTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    FSkirmishTeam Team;
-    if (!TestTrue(TEXT("team"), FSkirmishTeam::Parse(TEXT("C1,S1,L1"), USkirmishTeamSettings::GetRules(), Team))) { return false; }
-    Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+    SpawnCodes(Sandbox, TEXT("C1,S1,L1"));
     Sandbox.Tick(5);
 
     FSandboxHudState State = BuildHudState(*Sandbox.Controller);
@@ -77,9 +75,7 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    FSkirmishTeam Team;
-    if (!TestTrue(TEXT("team"), FSkirmishTeam::Parse(TEXT("C1,S7"), USkirmishTeamSettings::GetRules(), Team))) { return false; }
-    Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+    SpawnCodes(Sandbox, TEXT("C1,S7"));
 
     UClass* Class = LoadClass<USandboxHudWidget>(nullptr, TEXT("/Game/UI/WBP_Hud.WBP_Hud_C"));
     if (!TestNotNull(TEXT("WBP_Hud"), Class)) { return false; }
@@ -227,7 +223,7 @@ bool FHudGroupStateTest::RunTest(const FString&)
     Sandbox.Tick(1);
 
     // One group hit: that group alone, for 3 s.
-    C->GetGroupMembers(1).Last()->ApplyHit(1);
+    C->GetCommands()->DamageGroup(1, 1);
     Sandbox.Tick(1);
     State = BuildHudState(*C);
     TestTrue(TEXT("under fire"), State.Groups[1].bUnderFire);
@@ -237,14 +233,13 @@ bool FHudGroupStateTest::RunTest(const FString&)
     Sandbox.Tick(20);
     TestFalse(TEXT("3.1 s later no more"), BuildHudState(*C).Groups[1].bUnderFire);
     // A hit that kills leaves only survivors nobody hit.
-    ASandboxDummy* Victim = C->GetGroupMembers(2).Last();
-    Victim->ApplyHit(Victim->GetHitPoints());
+    C->GetCommands()->DamageGroup(2, C->GetCommands()->GetMaxHealth(2) / 4);
     Sandbox.Tick(1);
     State = BuildHudState(*C);
-    TestEqual(TEXT("one berserker down"), State.Groups[2].Members, 2);
+    TestEqual(TEXT("one of the four Guards down"), State.Groups[2].Members, 3);
     TestTrue(TEXT("a loss is fire too"), State.Groups[2].bUnderFire);
     // So is a hit on the group the player controls.
-    C->GetGroupAnchor(0)->ApplyHit(1);
+    C->GetCommands()->DamageGroup(0, 1);
     Sandbox.Tick(1);
     TestTrue(TEXT("yours too"), BuildHudState(*C).Groups[0].bUnderFire);
 
@@ -298,7 +293,7 @@ bool FHudSightingsTest::RunTest(const FString&)
     };
     // Hit with nobody in sight: the place is the scout's, and it is not shown as an enemy's.
     Scout(1);
-    C->GetGroupAnchor(1)->ApplyHit(1);
+    C->GetCommands()->DamageGroup(1, 1);
     Sandbox.Tick(1);
     FSandboxHudState State = BuildHudState(*C);
     if (!TestEqual(TEXT("one mark"), State.Sightings.Num(), 1)) { return false; }

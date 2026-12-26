@@ -4,6 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "ArmyRulesSettings.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxGameMode.h"
@@ -101,6 +102,54 @@ struct FSandboxTestWorld
         }
     }
 };
+
+constexpr float EnemySizeCm = 84.f;
+
+// A short code for a test Team, on the Orc list: M = Archers (3 figures, shoot and strike, 4.5 m/s), L = Brute (1),
+// S = Guards (4), each with a count. The Commander always comes first; "C1" only says it is wanted. Prices are not
+// checked: tests field more than a match allows.
+inline FArmyTeam TeamFrom(const TCHAR* Codes)
+{
+    FArmyTeam Team;
+    Team.SetArmy(ESandboxArmy::OrcsAndGoblins);
+    TArray<FString> Items;
+    FString(Codes).ParseIntoArray(Items, TEXT(","));
+    for (const FString& Item : Items)
+    {
+        const TCHAR Code = Item[0];
+        const FName Unit = Code == TEXT('M') ? FName(TEXT("Archers")) : Code == TEXT('L') ? FName(TEXT("Brute")) : Code == TEXT('S') ? FName(TEXT("Guards")) : FName();
+        for (int32 i = 0; !Unit.IsNone() && i < FCString::Atoi(*Item + 1); ++i) { Team.Units.Add(Unit); }
+    }
+    return Team;
+}
+
+// Fields the Team of a code on both sides. A code without C leaves the player's Commander out.
+inline void SpawnCodes(const FSandboxTestWorld& Sandbox, const TCHAR* Codes)
+{
+    const FArmyTeam Team = TeamFrom(Codes);
+    Sandbox.GameMode->SpawnTeams(Sandbox.Controller, Team, Team);
+    if (FCString::Strchr(Codes, TEXT('C'))) { return; }
+    TArray<ASandboxDummy*> Rest;
+    for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad())
+    {
+        if (!IsValid(Dummy)) { continue; }
+        if (Dummy->IsCommander()) { Dummy->Destroy(); }
+        else { Rest.Add(Dummy); }
+    }
+    Sandbox.Controller->SetSquad(Rest);
+}
+
+// A basic Unit type of the Orc list, or its Commander for "Commander".
+inline FArmyUnitType TestUnit(const TCHAR* Id)
+{
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    const FArmyUnitType* Unit = FName(Id) == TEXT("Commander") ? Rules.FindCommander(ESandboxArmy::OrcsAndGoblins)
+        : Rules.FindUnit(ESandboxArmy::OrcsAndGoblins, Id);
+    return Unit ? *Unit : FArmyUnitType();
+}
+
+// Gives a figure already on the field another Unit type.
+inline void Become(ASandboxDummy* Dummy, const TCHAR* Id) { Dummy->ApplyUnit(TestUnit(Id), UArmyRulesSettings::GetRules()); }
 
 // Every figure of the other side.
 inline TArray<ASandboxDummy*> EnemiesIn(const FSandboxTestWorld& Sandbox)

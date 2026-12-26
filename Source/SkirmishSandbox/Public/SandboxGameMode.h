@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
-#include "SkirmishRules.h"
+#include "ArmyTeam.h"
 #include "SkirmishTeam.h"
 #include "SandboxGameMode.generated.h"
 
@@ -31,7 +31,9 @@ public:
     void SetTeamBuilderEnabled(bool bEnabled) { bTeamBuilderEnabled = bEnabled; }
     // Spawns the team in formations at the -X end (on a generated map: a new map's first start zone), each dummy sized and
     // statted by its size, and hands them to the controller.
-    void SpawnTeam(class ASandboxController* Controller, const FSkirmishTeam& Team);
+    void SpawnTeams(class ASandboxController* Controller, const FArmyTeam& Player, const FArmyTeam& Enemy);
+    // The Team named by -SandboxEnemyTeam=, else a random one.
+    FArmyTeam MakeEnemyTeam() const;
     // Removes every dummy (placed in the level or spawned), the enemy's included.
     void ClearDummies();
     // Points the controller's view at a fixed camera above the team's end.
@@ -65,7 +67,7 @@ public:
     float EnemyLineX() const;
 private:
     // Team from the -SandboxTeam=S4,M4,L3 launch flag, if given and valid.
-    bool ReadCommandLineTeam(FSkirmishTeam& OutTeam) const;
+    bool ReadCommandLineTeam(const TCHAR* Switch, FArmyTeam& OutTeam) const;
     bool bTeamBuilderEnabled = true;
     bool bGeneratedMapEnabled = true;
     TOptional<int32> NextSeed;

@@ -1,7 +1,6 @@
 #include "UI/SandboxHudState.h"
 #include "MapPlan.h"
 #include "SandboxController.h"
-#include "SkirmishTeamSettings.h"
 #include "Components/CapsuleComponent.h"
 
 FString EmblemTextureName(ESandboxArmy PlayerArmy, bool bEnemy)
@@ -53,13 +52,6 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
     State.Army = Controller.GetArmy();
     const UGroupCommandComponent& Commands = *Controller.GetCommands();
     const ASandboxDummy* Controlled = Controller.GetGroupAnchor(Controller.GetActiveGroup());
-    const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
-    int32 TopDefense = 1;
-    for (int32 i = 0; i < SkirmishSelectionTypeCount; ++i)
-    {
-        TopDefense = FMath::Max(TopDefense, Rules.GetDefinition(static_cast<ESkirmishSelectionType>(i)).Stats.Defense);
-    }
-
     bool bAnyTarget = false, bAllSame = true, bAllHoldFire = true;
     EGroupOrder Shared = EGroupOrder::Defend;
     for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
@@ -69,22 +61,23 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         const ASandboxDummy* Anchor = Members[0];
         FSandboxGroupView& View = State.Groups.AddDefaulted_GetRef();
         View.Number = Controller.NumberForGroup(Group);
-        View.Portrait = Anchor->IsCommander() ? ESandboxPortrait::Commander
-            : Anchor->GetSize() == ESkirmishSize::Small ? ESandboxPortrait::Small
-            : Anchor->GetSize() == ESkirmishSize::Large ? ESandboxPortrait::Large : ESandboxPortrait::Medium;
+        const EArmyRole Role = Anchor->GetUnit().Role;
+        View.Portrait = Role == EArmyRole::Commander ? ESandboxPortrait::Commander
+            : Role == EArmyRole::Guards ? ESandboxPortrait::Small
+            : Role == EArmyRole::Brute ? ESandboxPortrait::Large : ESandboxPortrait::Medium;
         View.Members = Members.Num();
         for (const ASandboxDummy* Member : Members)
         {
-            View.HitPoints += Member->GetHitPoints();
             View.Centre += Member->GetActorLocation();
             View.HeadZ = FMath::Max(View.HeadZ,
                 Member->GetActorLocation().Z + Member->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
         }
         View.Centre /= Members.Num();
-        View.MaxHitPoints = Controller.GetGroupMaxHitPoints(Group);
+        View.HitPoints = Commands.GetHealth(Group);
+        View.MaxHitPoints = Commands.GetMaxHealth(Group);
         View.HealthFraction = View.MaxHitPoints > 0 ? FMath::Clamp(float(View.HitPoints) / View.MaxHitPoints, 0.f, 1.f) : 0.f;
-        View.Defense = Anchor->GetStats().Defense;
-        View.DefenseFraction = FMath::Clamp(float(View.Defense) / TopDefense, 0.f, 1.f);
+        View.Defense = Anchor->GetUnit().Stats.Defense;
+        View.DefenseFraction = FMath::Clamp(float(View.Defense) / ArmyMaxStat, 0.f, 1.f);
         View.Order = Commands.GetOrder(Group).Kind;
         View.bHoldFire = Commands.IsHoldingFire(Group);
         View.bUnderFire = Commands.GetSecondsSinceHurt(Group) < FSandboxHudState::UnderFireSeconds;

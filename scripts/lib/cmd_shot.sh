@@ -12,7 +12,7 @@ mkdir -p "$(dirname "$OUT")"
 touch "$MARK"
 # A menu shot has no team: -SandboxMenu=<screen> opens that screen instead.
 MODE=""
-TEAM_ARGS=(-SandboxTeam=S1,M1,L1 -SandboxDumpAfter=3)
+TEAM_ARGS=(-SandboxTeam=Elves:Guards,Warriors,Brute -SandboxDumpAfter=3)
 case " $* " in
   *" -SandboxMenu="*) MODE=menu; TEAM_ARGS=() ;;
   *" -SandboxTeam="*) MODE=team; TEAM_ARGS=(-SandboxDumpAfter=3) ;;

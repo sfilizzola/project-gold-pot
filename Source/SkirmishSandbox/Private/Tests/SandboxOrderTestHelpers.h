@@ -5,7 +5,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "SandboxTestWorld.h"
-#include "SkirmishTeam.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -17,14 +16,8 @@
 inline bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
 {
     if (!Sandbox.IsReady()) { return false; }
-    FSkirmishTeam Team;
-    FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
-    Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
-    for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It)
-    {
-        if (It->GetSide() != 0) { It->Destroy(); }
-    }
-    Sandbox.Controller->SetEnemySquad({});
+    SpawnCodes(Sandbox, Text);
+    RemoveEnemies(Sandbox);
     ASandboxController* C = Sandbox.Controller;
     for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
     {
@@ -36,11 +29,12 @@ inline bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
         C->GetCommands()->Issue(Group, Hold);
     }
     Sandbox.Tick(30);
-    return C->GetGroupCount() == Team.Num();
+    const bool bCommander = FCString::Strchr(Text, TEXT('C')) != nullptr;
+    return C->GetGroupCount() == TeamFrom(Text).NumGroups() - (bCommander ? 0 : 1);
 }
 
 // A one-figure enemy Group that stands there and does not fight.
-inline ASandboxDummy* SpawnEnemy(FSandboxTestWorld& Sandbox, const FVector2D& At, int32 HitPoints = 100000)
+inline ASandboxDummy* SpawnEnemy(FSandboxTestWorld& Sandbox, const FVector2D& At)
 {
     const FTransform Spot(FRotator(0.f, 180.f, 0.f), FVector(At.X, At.Y, 98.f));
     FActorSpawnParameters Params;
@@ -50,9 +44,6 @@ inline ASandboxDummy* SpawnEnemy(FSandboxTestWorld& Sandbox, const FVector2D& At
     static int32 NextGroup = 100;
     Enemy->SetSide(1);
     Enemy->SetGroupId(NextGroup++);
-    FSkirmishCharacterStats Stats = Enemy->GetStats();
-    Stats.HitPoints = HitPoints;
-    Enemy->ApplySize(ESkirmishSize::Medium, Stats);
     return Enemy;
 }
 

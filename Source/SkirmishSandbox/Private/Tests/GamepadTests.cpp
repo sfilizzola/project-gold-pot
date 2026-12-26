@@ -13,9 +13,7 @@ namespace
     bool SpawnFour(FSandboxTestWorld& Sandbox)
     {
         if (!Sandbox.IsReady()) { return false; }
-        FSkirmishTeam Team;
-        FSkirmishTeam::Parse(TEXT("C1,M1,M1,M1"), FSkirmishRules(), Team);
-        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        SpawnCodes(Sandbox, TEXT("C1,M1,M1,M1"));
         Sandbox.Tick(30);
         return Sandbox.Controller->GetGroupCount() == 4;
     }
@@ -136,9 +134,7 @@ PAD_TEST(FPadHandOverTest, "MouseCursorWheelAndHeldOrders")
 bool FPadHandOverTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
-    FSkirmishTeam Team;
-    FSkirmishTeam::Parse(TEXT("C1,M1"), FSkirmishRules(), Team);
-    Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+    SpawnCodes(Sandbox, TEXT("C1,M1"));
     ASandboxController* C = Sandbox.Controller;
 
     // In the tactical view and the builder the mouse is not captured, so only its cursor shows that it moved.

@@ -4,6 +4,7 @@
 
 #include "SandboxTestWorld.h"
 #include "SandboxOrderTestHelpers.h"
+#include "ArmyRulesSettings.h"
 #include "SandboxMenu.h"
 #include "SkirmishTeam.h"
 #include "GeneratedMap.h"
@@ -44,7 +45,7 @@ MENU_TEST(FMenuStepsTest, "StepsForwardAndBack")
     TestTrue(TEXT("new game"), C->GetStep() == ESandboxStep::NewGame);
     C->ContinueToBuilder();
     TestTrue(TEXT("builder"), C->GetStep() == ESandboxStep::Builder && C->IsInTeamBuilder());
-    TestEqual(TEXT("only the Commander"), C->GetTeam().Num(), 1);
+    TestEqual(TEXT("only the Commander"), C->GetTeam().NumGroups(), 1);
     const FString Team = C->GetTeam().ToString();
 
     C->MenuBack();
@@ -85,7 +86,7 @@ MENU_TEST(FMenuInputTest, "MatchInputIgnored")
         C->ReturnToTeamBuilder();
         C->GamepadMenuPressed();
         TestFalse(TEXT("no start"), C->BuilderStart());
-        TestFalse(TEXT("no add"), C->BuilderAdd(ESkirmishSelectionType::SmallGroup));
+        TestFalse(TEXT("no add"), C->BuilderAdd(TEXT("Guards")));
         TestTrue(TEXT("same screen"), C->GetStep() == Step);
         TestEqual(TEXT("same team"), C->GetTeam().ToString(), Team);
     }
@@ -300,8 +301,8 @@ MENU_TEST(FMenuIncompleteTest, "IncompleteScreen")
     Without(NewGame, NewGame->Minimap, TEXT("no minimap"));
     Without(NewGame, NewGame->ElfButton, TEXT("no army button"));
     Without(NewGame, NewGame->ContinueButton, TEXT("no continue"));
-    Without(Builder, Builder->MediumRow, TEXT("no row"));
-    Without(Builder, Builder->SmallRow->AddButton, TEXT("row without its button"));
+    Without(Builder, Builder->UnitList, TEXT("no list"));
+    Without(Builder, Builder->CommanderText, TEXT("no Commander line"));
     Without(Builder, Builder->StartButton, TEXT("no start"));
     return true;
 }
@@ -537,68 +538,57 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     Screen->SetController(C);
     const auto Words = [](const UTextBlock* Block) { return Block->GetText().ToString(); };
     const auto Click = [](const USandboxButtonWidget* Button) { Button->Button->OnClicked.Broadcast(); };
-    USandboxBuilderRowWidget* Small = Screen->SmallRow;
-    USandboxBuilderRowWidget* Commander = Screen->CommanderRow;
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    if (!TestEqual(TEXT("a row per Unit type"), Screen->UnitRows.Num(), Rules.FindList(ESandboxArmy::Elves)->Units.Num())) { return false; }
+    USandboxBuilderRowWidget* Guards = Screen->UnitRows[0];
+    USandboxBuilderRowWidget* Last = Screen->UnitRows.Last();
 
     TestEqual(TEXT("heading"), Words(Screen->HeadingText), FString(TEXT("Build your team")));
     TestEqual(TEXT("army"), Words(Screen->ArmyText), FString(TEXT("Elves")));
-    TestEqual(TEXT("points"), Words(Screen->PointsText), FString(TEXT("Points 150 / 1200")));
-    TestEqual(TEXT("slots"), Words(Screen->SlotsText), FString(TEXT("Command slots 1 / 8, 1 character")));
-    TestEqual(TEXT("small"), Words(Small->NameText), FString(TEXT("Small group (1)")));
-    TestEqual(TEXT("its stats"), Words(Small->DetailText),
-        FString(TEXT("150 points, 4 x Small, HP 12, Ranged 2, Melee 3, Defense 5, 6.0 m/s")));
-    TestEqual(TEXT("commander chosen"), Words(Commander->CountText), FString(TEXT("1")));
-    TestEqual(TEXT("why no second"), Words(Commander->ReasonText), FString(TEXT("Only one Commander")));
-    TestFalse(TEXT("second refused"), Commander->AddButton->Button->GetIsEnabled());
-    TestFalse(TEXT("nothing to remove"), Small->RemoveButton->Button->GetIsEnabled());
+    TestEqual(TEXT("points"), Words(Screen->PointsText), FString(TEXT("Points left 1000 of 1000")));
+    TestEqual(TEXT("groups"), Words(Screen->SlotsText), FString(TEXT("Groups 1 / 8")));
+    TestTrue(TEXT("the Commander is stated"), Words(Screen->CommanderText).Contains(TEXT("comes with the army")));
+    TestEqual(TEXT("first row"), Words(Guards->NameText), FString(TEXT("Guards (1)")));
+    TestTrue(TEXT("its price"), Words(Guards->DetailText).StartsWith(TEXT("100 points.")));
+    TestFalse(TEXT("nothing to remove"), Guards->RemoveButton->Button->GetIsEnabled());
     TestTrue(TEXT("start allowed"), Screen->StartButton->Button->GetIsEnabled());
-    // With only the Commander, a controller must still reach the other rows from its - button.
-    USandboxBuilderRowWidget* Large = Screen->LargeRow;
-    TestTrue(TEXT("up from Start"), Screen->Neighbour(Screen->StartButton, EUINavigation::Up) == Commander->RemoveButton);
-    TestTrue(TEXT("up past a switched-off column"), Screen->Neighbour(Commander->RemoveButton, EUINavigation::Up) == Large->AddButton);
-    TestTrue(TEXT("up the + column"), Screen->Neighbour(Large->AddButton, EUINavigation::Up) == Screen->MediumRow->AddButton);
-    TestTrue(TEXT("down the + column"), Screen->Neighbour(Large->AddButton, EUINavigation::Down) == Commander->RemoveButton);
-    TestTrue(TEXT("down to Start"), Screen->Neighbour(Commander->RemoveButton, EUINavigation::Down) == Screen->BackButton);
-    TestTrue(TEXT("no further up"), Screen->Neighbour(Small->AddButton, EUINavigation::Up) == Small->AddButton);
-    TestTrue(TEXT("left of a + with nothing to remove"), Screen->Neighbour(Large->AddButton, EUINavigation::Left) == Large->AddButton);
+    // With nothing bought, a controller goes up and down the + column.
+    TestTrue(TEXT("up from Start"), Screen->Neighbour(Screen->StartButton, EUINavigation::Up) == Last->AddButton);
+    TestTrue(TEXT("up the + column"), Screen->Neighbour(Screen->UnitRows[1]->AddButton, EUINavigation::Up) == Guards->AddButton);
+    TestTrue(TEXT("down to Back or Start"), Screen->Neighbour(Last->AddButton, EUINavigation::Down) == Screen->StartButton);
+    TestTrue(TEXT("no further up"), Screen->Neighbour(Guards->AddButton, EUINavigation::Up) == Guards->AddButton);
+    TestTrue(TEXT("left of a + with nothing to remove"), Screen->Neighbour(Guards->AddButton, EUINavigation::Left) == Guards->AddButton);
     TestTrue(TEXT("Back to Start"), Screen->Neighbour(Screen->BackButton, EUINavigation::Right) == Screen->StartButton);
-    const UObject* Picture = Small->Portrait->GetBrush().GetResourceObject();
+    const UObject* Picture = Guards->Portrait->GetBrush().GetResourceObject();
     TestEqual(TEXT("the army's portrait"), Picture ? Picture->GetName() : FString(), FString(TEXT("T_Portrait_Elf_Small")));
 
-    Click(Small->AddButton);
-    TestEqual(TEXT("added"), C->GetTeam().Num(), 2);
-    TestEqual(TEXT("counted"), Words(Small->CountText), FString(TEXT("1")));
-    TestEqual(TEXT("elf commander and four"), Words(Screen->SlotsText), FString(TEXT("Command slots 2 / 8, 5 characters")));
-    C->SetArmy(ESandboxArmy::Dwarves);
-    Screen->Refresh();
-    TestEqual(TEXT("dwarf small group"), Words(Small->NameText), FString(TEXT("Berserkers (1)")));
-    TestTrue(TEXT("three per group"), Words(Small->DetailText).Contains(TEXT("3 x Small")));
-    TestEqual(TEXT("dwarf commander and three"), Words(Screen->SlotsText), FString(TEXT("Command slots 2 / 8, 4 characters")));
-    C->SetArmy(ESandboxArmy::Elves);
-    Screen->Refresh();
-    TestEqual(TEXT("points follow"), Words(Screen->PointsText), FString(TEXT("Points 300 / 1200")));
-    Click(Small->RemoveButton);
-    TestEqual(TEXT("removed"), C->GetTeam().Num(), 1);
+    Click(Guards->AddButton);
+    TestEqual(TEXT("added"), C->GetTeam().Units.Num(), 1);
+    TestEqual(TEXT("counted"), Words(Guards->CountText), FString(TEXT("1")));
+    TestEqual(TEXT("points follow"), Words(Screen->PointsText), FString(TEXT("Points left 900 of 1000")));
+    Click(Guards->RemoveButton);
+    TestEqual(TEXT("removed"), C->GetTeam().Units.Num(), 0);
 
     TestTrue(TEXT("key 1"), Screen->HandleKey(EKeys::One, false));
     TestTrue(TEXT("key 2"), Screen->HandleKey(EKeys::Two, false));
-    TestEqual(TEXT("two added"), C->GetTeam().Num(), 3);
+    TestEqual(TEXT("two added"), C->GetTeam().Units.Num(), 2);
     Screen->HandleKey(EKeys::One, true);
-    TestEqual(TEXT("shift removes"), C->GetTeam().CountOf(ESkirmishSelectionType::SmallGroup), 0);
+    TestEqual(TEXT("shift removes"), C->GetTeam().Units.Num(), 1);
     Screen->HandleKey(EKeys::BackSpace, false);
-    TestEqual(TEXT("undo"), C->GetTeam().Num(), 1);
+    TestEqual(TEXT("undo"), C->GetTeam().Units.Num(), 0);
     TestFalse(TEXT("other keys pass"), Screen->HandleKey(EKeys::Q, false));
 
-    for (int32 i = 0; i < 7; ++i) { Screen->HandleKey(EKeys::Three, false); }
-    TestEqual(TEXT("full"), Words(Small->ReasonText), FString(TEXT("No free slot")));
-    TestFalse(TEXT("no more"), Small->AddButton->Button->GetIsEnabled());
+    for (int32 i = 0; i < 7; ++i) { Screen->HandleKey(EKeys::One, false); }
+    TestEqual(TEXT("full"), Words(Guards->ReasonText), FString(TEXT("No free Group")));
+    TestFalse(TEXT("no more"), Guards->AddButton->Button->GetIsEnabled());
     // Focus must not jump to Start match when the focused button switches off: A would start the match.
-    TestTrue(TEXT("from a full Large + to its -"), Screen->FocusAfter(Screen->LargeRow->AddButton) == Screen->LargeRow->RemoveButton);
-    TestTrue(TEXT("from a row with nothing on it to another row"),
-        Screen->FocusAfter(Small->AddButton) == Screen->LargeRow->RemoveButton);
+    TestTrue(TEXT("from a full + to its -"), Screen->FocusAfter(Guards->AddButton) == Guards->RemoveButton);
+    TestTrue(TEXT("from a row with nothing on it to another row"), Screen->FocusAfter(Last->AddButton) == Guards->RemoveButton);
 
-    while (C->GetTeam().Num() > 0) { Screen->HandleKey(EKeys::BackSpace, false); }
-    TestFalse(TEXT("an empty team cannot start"), Screen->StartButton->Button->GetIsEnabled());
+    C->SetArmy(ESandboxArmy::Dwarves);
+    Screen->Refresh();
+    TestEqual(TEXT("the other army's points"), Words(Screen->PointsText), FString(TEXT("Points left 900 of 900")));
+    TestEqual(TEXT("its Archers are Berserkers"), Words(Screen->UnitRows[4]->NameText), FString(TEXT("Berserkers (5)")));
 
     Click(Screen->BackButton);
     TestTrue(TEXT("back"), C->GetStep() == ESandboxStep::NewGame);
@@ -623,21 +613,21 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         const FString Where = bGenerated ? TEXT("generated map") : TEXT("flat arena");
         C->EnterTeamBuilder();
         TestTrue(TEXT("start"), C->BuilderStart());
-        const TArray<ASandboxDummy*> First = MenuActors<ASandboxDummy>(Sandbox.World);
-        const int32 Count = First.Num();
-        if (!TestTrue(TEXT("enemies to hurt"), Count >= 2)) { return false; }
-        First[0]->ApplyHit(First[0]->GetMaxHitPoints());
-        First[1]->ApplyHit(1);
+        const int32 Figures = C->GetSquad().Num();
+        C->GetCommands()->DamageGroup(0, 10);
+        C->GetEnemyCommands()->DamageGroup(0, 10);
         Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
 
         C->ReturnToTeamBuilder();
         TestTrue(TEXT("rematch"), C->BuilderStart());
-        const TArray<ASandboxDummy*> Again = MenuActors<ASandboxDummy>(Sandbox.World);
-        TestEqual(*(Where + TEXT(": all there again")), Again.Num(), Count);
+        TestEqual(*(Where + TEXT(": ours all there again")), C->GetSquad().Num(), Figures);
         TestEqual(*(Where + TEXT(": no old shots")), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
-        for (const ASandboxDummy* Enemy : Again)
+        for (const UGroupCommandComponent* Commands : { C->GetCommands(), C->GetEnemyCommands() })
         {
-            TestEqual(*(Where + TEXT(": unhurt")), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints());
+            for (int32 Group = 0; Group < Commands->GetGroupCount(); ++Group)
+            {
+                TestEqual(*(Where + TEXT(": unhurt")), Commands->GetHealth(Group), Commands->GetMaxHealth(Group));
+            }
         }
     }
     return true;
@@ -708,7 +698,7 @@ MENU_TEST(FMenuLaunchTest, "LaunchOpensMainMenu")
     ASandboxController* C = Sandbox.Controller;
     const FString Launch = FCommandLine::Get();
     Sandbox.GameMode->SetTeamBuilderEnabled(true);
-    FCommandLine::Set(*(Launch + TEXT(" -SandboxTeam=C1")));
+    FCommandLine::Set(*(Launch + TEXT(" -SandboxTeam=Elves:")));
     C->UnPossess();
     Sandbox.GameMode->RestartPlayer(C);
     TestTrue(TEXT("a launch team skips the menu"), C->GetStep() == ESandboxStep::Match);

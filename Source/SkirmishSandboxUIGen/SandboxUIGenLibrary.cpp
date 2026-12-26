@@ -10,6 +10,7 @@
 #include "Blueprint/WidgetBlueprintGeneratedClass.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
+#include "Components/ScrollBox.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/HorizontalBox.h"
@@ -412,9 +413,7 @@ namespace
             Add(Sized(B, TEXT("AddSize"), Menu::Px(72.f), 0.f, Make<USandboxButtonWidget>(B, TEXT("AddButton"), ButtonClass)), Menu::Px(4.f));
         }, Report);
         if (!Row) { return false; }
-        UClass* RowClass = Row->GeneratedClass;
-
-        return FindOrCreate(TEXT("WBP_Builder"), USandboxBuilderWidget::StaticClass(), [ButtonClass, RowClass](UWidgetBlueprint& B)
+        return FindOrCreate(TEXT("WBP_Builder"), USandboxBuilderWidget::StaticClass(), [ButtonClass](UWidgetBlueprint& B)
         {
             UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
             B.WidgetTree->RootWidget = Root;
@@ -439,17 +438,16 @@ namespace
                 MenuText(B, TEXT("ArmyText"), TEXT("Dwarves"), 22.f, Menu::Gold()), Menu::Px(4.f));
             Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(4.f));
             Ends(TEXT("Budget"), MenuText(B, TEXT("PointsText"), TEXT("Points 0 / 1200"), 22.f, Menu::Cream()),
-                MenuText(B, TEXT("SlotsText"), TEXT("Command slots 0 / 8"), 18.f, Menu::Muted(), true), Menu::Px(4.f));
+                MenuText(B, TEXT("SlotsText"), TEXT("Groups 0 / 8"), 18.f, Menu::Muted(), true), Menu::Px(4.f));
             UProgressBar* Points = Make<UProgressBar>(B, TEXT("PointsBar"));
             FProgressBarStyle BarStyle = Points->GetWidgetStyle();
             BarStyle.BackgroundImage.TintColor = FSlateColor(Menu::Well());
             Points->SetWidgetStyle(BarStyle);
             Points->SetFillColorAndOpacity(Menu::Gold());
             Stack(*Column, Sized(B, TEXT("PointsBarSize"), 0.f, Menu::Px(8.f), Points), Menu::Px(8.f));
-            for (const TCHAR* Name : { TEXT("SmallRow"), TEXT("MediumRow"), TEXT("LargeRow"), TEXT("CommanderRow") })
-            {
-                Stack(*Column, Make<USandboxBuilderRowWidget>(B, Name, RowClass), Menu::Px(6.f));
-            }
+            Stack(*Column, MenuText(B, TEXT("CommanderText"), TEXT("Commander"), 18.f, Menu::Gold(), true), Menu::Px(6.f));
+            // The rows are made at run time, one per Unit type of the chosen army.
+            Stack(*Column, Sized(B, TEXT("UnitListSize"), 0.f, Menu::Px(430.f), Make<UScrollBox>(B, TEXT("UnitList"))), Menu::Px(6.f));
             UTextBlock* Hint = MenuText(B, TEXT("HintText"), TEXT("Hint"), 18.f, Menu::Muted(), true);
             Hint->SetJustification(ETextJustify::Center);
             Stack(*Column, Hint, Menu::Px(8.f));

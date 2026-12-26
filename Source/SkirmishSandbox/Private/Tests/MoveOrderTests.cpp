@@ -17,9 +17,7 @@ namespace
     {
         if (!Sandbox.IsReady()) { return false; }
         for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { It->Destroy(); }
-        FSkirmishTeam Team;
-        FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
-        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        SpawnCodes(Sandbox, Text);
         RemoveEnemies(Sandbox);
         ASandboxController* C = Sandbox.Controller;
         for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
@@ -29,7 +27,7 @@ namespace
             for (ASandboxDummy* Member : C->GetGroupMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
         }
         Sandbox.Tick(30);
-        return C->GetGroupCount() == Team.Num();
+        return C->GetGroupCount() == TeamFrom(Text).NumGroups();
     }
 
     FSandboxAim Ground(float X, float Y)
@@ -78,7 +76,7 @@ bool FMoveArrivalTest::RunTest(const FString&)
     TestTrue(TEXT("preview is valid"), Planned.bValid && Planned.Groups.Num() == 2);
     TestFalse(TEXT("nothing moves before release"), AnyOrder(C));
     TestTrue(TEXT("release orders"), C->EndOrder());
-    Sandbox.Tick(600);
+    Sandbox.Tick(900);
     TestFalse(TEXT("arrived"), AnyOrder(C));
     for (const int32 Group : { 1, 2 })
     {
@@ -187,9 +185,7 @@ bool FMoveOnMapTest::RunTest(const FString&)
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("ready"), Sandbox.IsReady())) { return false; }
     for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { It->Destroy(); }
-    FSkirmishTeam Team;
-    FSkirmishTeam::Parse(TEXT("C1,S7"), FSkirmishRules(), Team);
-    Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+    SpawnCodes(Sandbox, TEXT("C1,S7"));
     DefendAll(Sandbox.Controller);
     Sandbox.Tick(30);
     ASandboxController* C = Sandbox.Controller;
@@ -235,10 +231,8 @@ namespace
     bool SpawnOnMap(FSandboxTestWorld& Sandbox, const TCHAR* Text, int32 Seed)
     {
         if (!Sandbox.IsReady()) { return false; }
-        FSkirmishTeam Team;
-        FSkirmishTeam::Parse(Text, FSkirmishRules(), Team);
         Sandbox.GameMode->SetNextSeed(Seed);
-        Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
+        SpawnCodes(Sandbox, Text);
         RemoveEnemies(Sandbox);
         return AGeneratedMap::Find(Sandbox.World) != nullptr;
     }

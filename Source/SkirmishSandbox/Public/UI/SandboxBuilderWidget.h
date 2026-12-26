@@ -1,16 +1,17 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "SkirmishRules.h"
+#include "ArmyRules.h"
 #include "UI/SandboxMenuWidgets.h"
 #include "SandboxBuilderWidget.generated.h"
 
 class ASandboxController;
 class UImage;
 class UProgressBar;
+class UScrollBox;
 class UTextBlock;
 
-// One selection type in the team builder: the army's portrait, its stats and how many the team has.
+// One Unit type in the team builder: the army's portrait, its stats and how many the team has.
 UCLASS(Abstract)
 class SKIRMISHSANDBOX_API USandboxBuilderRowWidget : public UUserWidget
 {
@@ -31,7 +32,7 @@ public:
     FString ShownPortrait;
 };
 
-// The team builder: budget, one row per selection type, Back, the enemy picker and Start match.
+// The team builder: points, the Commander that comes with the Army, a row per Unit type it can buy, Back and Start match.
 UCLASS(Abstract)
 class SKIRMISHSANDBOX_API USandboxBuilderWidget : public USandboxScreenWidget
 {
@@ -43,7 +44,7 @@ public:
     virtual bool IsComplete() const override;
     void SetController(ASandboxController* InController);
     void Refresh();
-    // 1-4 add (with Shift remove), Backspace undoes, controller Menu starts. False for any other key.
+    // 1-9 add (with Shift remove), Backspace undoes, controller Menu starts. False for any other key.
     bool HandleKey(const FKey& Key, bool bShift);
     // Where focus goes from a button that has just been switched off.
     USandboxButtonWidget* FocusAfter(const USandboxButtonWidget* Lost) const;
@@ -55,15 +56,14 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PointsText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UProgressBar> PointsBar;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SlotsText;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxBuilderRowWidget> SmallRow;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxBuilderRowWidget> MediumRow;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxBuilderRowWidget> LargeRow;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxBuilderRowWidget> CommanderRow;
+    // Comes with the Army, so it is stated and not bought.
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CommanderText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UScrollBox> UnitList;
+    // One per Unit type of the Army, in the order of its list.
+    UPROPERTY(Transient) TArray<TObjectPtr<USandboxBuilderRowWidget>> UnitRows;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HintText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> BackButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> StartButton;
-    // The picked enemy state between its two arrows.
-
 protected:
     virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override;
     virtual FReply NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
@@ -71,9 +71,10 @@ protected:
 
 private:
     TWeakObjectPtr<ASandboxController> Controller;
-    // In the order of ESkirmishSelectionType.
-    TArray<USandboxBuilderRowWidget*, TInlineAllocator<SkirmishSelectionTypeCount>> Rows() const;
-    // Every button: - and + of each row, then Back, the enemy arrows and Start match.
-    TArray<USandboxButtonWidget*, TInlineAllocator<12>> Grid() const;
+    UPROPERTY(Transient) TSubclassOf<USandboxBuilderRowWidget> RowClass;
+    TOptional<ESandboxArmy> ListedArmy;
+    void ListUnits(const FArmyList& List);
+    // Every button: - and + of each row, then Back and Start match.
+    TArray<USandboxButtonWidget*> Grid() const;
     void LinkButtons();
 };

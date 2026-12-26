@@ -1,4 +1,6 @@
 #include "GroupCommandComponent.h"
+#include "ArmyCombat.h"
+#include "ArmyRulesSettings.h"
 #include "SandboxDummy.h"
 #include "SkirmishFormation.h"
 #include "Components/CapsuleComponent.h"
@@ -21,7 +23,7 @@ namespace
 
     float EngageCm(const ASandboxDummy& Dummy)
     {
-        return Dummy.GetStats().bRangedEnabled ? Dummy.GetStats().RangedRangeCm : UGroupCommandComponent::MeleeEngageCm;
+        return Dummy.GetReach().bShoots ? Dummy.GetReach().RangeCm : UGroupCommandComponent::MeleeEngageCm;
     }
 
     // The ground a group covers round its anchor, facing +X.
@@ -58,9 +60,14 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InChara
         Characters.Add(Dummy);
         if (GroupIndexOf(Dummy) == INDEX_NONE) { Groups.AddDefaulted_GetRef().Id = Dummy->GetGroupId(); }
     }
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     for (int32 Group = 0; Group < Groups.Num(); ++Group)
     {
-        Groups[Group].HitPoints = GroupHitPoints(Group);
+        const TArray<ASandboxDummy*> Members = GetMembers(Group);
+        Groups[Group].Unit = Members[0]->GetUnit();
+        Groups[Group].Figures = Members.Num();
+        Groups[Group].MaxHealth = ArmyMaxHealth(Groups[Group].Unit.Stats, Rules.Combat);
+        Groups[Group].Health = Groups[Group].MaxHealth;
         DefendHere(Group);
     }
     FGroupOrder Follow;
@@ -97,11 +104,25 @@ ASandboxDummy* UGroupCommandComponent::NextOfGroup(const ASandboxDummy& Fallen)
     return Best;
 }
 
-int32 UGroupCommandComponent::GroupHitPoints(int32 Group) const
+void UGroupCommandComponent::DamageGroup(int32 Group, int32 Damage)
 {
-    int32 Sum = 0;
-    for (const ASandboxDummy* Member : GetMembers(Group)) { Sum += Member->GetHitPoints(); }
-    return Sum;
+    if (!Groups.IsValidIndex(Group) || Damage <= 0 || Groups[Group].Health <= 0) { return; }
+    FGroupState& State = Groups[Group];
+    State.Health = FMath::Max(0, State.Health - Damage);
+    State.HurtAt = GetWorld()->GetTimeSeconds();
+    TArray<ASandboxDummy*> Members = GetMembers(Group);
+    if (Members.Num() == 0) { return; }
+    const int32 Standing = State.Health > 0 ? FMath::DivideAndRoundUp(State.Health * State.Figures, State.MaxHealth) : 0;
+    // The one the player leads, else the anchor, outlasts the others.
+    ASandboxDummy* const* Led = Members.FindByPredicate([](const ASandboxDummy* Member) { return Member->IsPlayerControlled(); });
+    const ASandboxDummy* Last = Led ? *Led : Members[0];
+    int32 Left = Members.Num();
+    for (int32 i = Members.Num() - 1; i >= 0 && Left > Standing; --i)
+    {
+        if (Standing > 0 && Members[i] == Last) { continue; }
+        Members[i]->Fall();
+        --Left;
+    }
 }
 
 int32 UGroupCommandComponent::GroupIndexOf(const ASandboxDummy* Dummy) const
@@ -170,7 +191,7 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
     {
         // A scout sent again still goes back to what it did before the first time.
         if (Groups[Group].Order.Kind != EGroupOrder::Scout) { Groups[Group].Before = Groups[Group].Order; }
-        Groups[Group].ScoutHitPoints = GroupHitPoints(Group);
+        Groups[Group].ScoutHealth = Groups[Group].Health;
     }
     // Told to attack, it attacks.
     if (Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget) { Groups[Group].bHoldFire = false; }
@@ -263,13 +284,6 @@ void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
 
 void UGroupCommandComponent::TickOrders(float DeltaSeconds)
 {
-    // By what the group has left: whoever took a deadly hit is no longer there to ask.
-    for (int32 Group = 0; Group < Groups.Num(); ++Group)
-    {
-        const int32 Left = GroupHitPoints(Group);
-        if (Left < Groups[Group].HitPoints) { Groups[Group].HurtAt = GetWorld()->GetTimeSeconds(); }
-        Groups[Group].HitPoints = Left;
-    }
     ASandboxDummy* CommandersEnemy = FindBodyguardTarget();
     for (int32 Group = 0; Group < Groups.Num(); ++Group)
     {
@@ -349,7 +363,7 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASandboxDummy& Anchor)
         Seen = Member->FindSeenEnemy(ScoutSightCm);
         if (Seen) { break; }
     }
-    if (!Seen && GroupHitPoints(Group) >= Groups[Group].ScoutHitPoints)
+    if (!Seen && Groups[Group].Health >= Groups[Group].ScoutHealth)
     {
         if (!Anchor.HasMoveOrder()) { DefendHere(Group); }
         return;
@@ -398,7 +412,7 @@ bool UGroupCommandComponent::HasFight(int32 Group, const ASandboxDummy& Anchor) 
     for (const ASandboxDummy* Member : GetMembers(Group))
     {
         // Only the anchor walks up to an enemy, so a melee member's sighting is no use to the group.
-        if ((Member == &Anchor || Member->GetStats().bRangedEnabled) && Member->FindSeenEnemy(EngageCm(*Member))) { return true; }
+        if ((Member == &Anchor || Member->GetReach().bShoots) && Member->FindSeenEnemy(EngageCm(*Member))) { return true; }
     }
     return false;
 }
@@ -415,7 +429,7 @@ void UGroupCommandComponent::UpdateFormations()
         const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Anchor->GetBodyScale());
         // One pace for the whole group: whoever is slowest right now, ground included, sets it.
         float Slowest = TNumericLimits<float>::Max();
-        for (const ASandboxDummy* Member : Members) { Slowest = FMath::Min(Slowest, Member->GetStats().SpeedCmPerSecond * Member->GetTerrainFactor()); }
+        for (const ASandboxDummy* Member : Members) { Slowest = FMath::Min(Slowest, Member->GetReach().SpeedCmPerSecond * Member->GetTerrainFactor()); }
         for (ASandboxDummy* Member : Members) { Member->SetGroupSpeedCap(Slowest); }
         for (int32 i = 1; i < Members.Num(); ++i) { Members[i]->SetFollowTarget(Anchor, Offsets[i]); }
 

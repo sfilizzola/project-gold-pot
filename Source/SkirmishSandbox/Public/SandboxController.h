@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ArmyTeam.h"
 #include "GameFramework/PlayerController.h"
 #include "GroupCommandComponent.h"
 #include "SandboxDummy.h"
@@ -37,7 +38,6 @@ public:
     void SetEnemySquad(const TArray<ASandboxDummy*>& InSquad);
     void SetSquad(const TArray<ASandboxDummy*>& InSquad);
     // The hit points the group started with, so losses show on its bar.
-    int32 GetGroupMaxHitPoints(int32 Group) const { return GroupMaxHitPoints.IsValidIndex(Group) ? GroupMaxHitPoints[Group] : 0; }
     int32 GetActiveSlot() const { return ActiveSlot; }
     const TArray<TObjectPtr<ASandboxDummy>>& GetSquad() const { return Squad; }
     // Controls the group the character at this squad index belongs to (the player never controls a member:
@@ -175,13 +175,13 @@ public:
     // Menus before the builder (SandboxMenu.cpp). Match input is ignored outside a match.
     ESandboxStep GetStep() const { return CurrentStep; }
     // Builder and match spawning must expand a selection into the same number of characters.
-    FSkirmishRules GetTeamRules() const;
-    bool UsesBerserkers(ESkirmishSelectionType Type) const
-    {
-        return CurrentArmy == ESandboxArmy::Dwarves && Type == ESkirmishSelectionType::SmallGroup;
-    }
     ESandboxArmy GetArmy() const { return CurrentArmy; }
-    void SetArmy(ESandboxArmy InArmy) { CurrentArmy = InArmy; }
+    // A Team belongs to one Army, so choosing another empties it.
+    void SetArmy(ESandboxArmy InArmy)
+    {
+        CurrentArmy = InArmy;
+        if (Team.Army != InArmy) { Team.SetArmy(InArmy); }
+    }
     void EnterMainMenu();
     void EnterNewGame();
     // For -SandboxMenu=Main|NewGame|Settings|Quit: opens that screen so it can be captured.
@@ -195,11 +195,11 @@ public:
     int32 GetPreviewSeed() const;
     // One screen back: New game to the main menu, the builder to New game. Elsewhere nothing.
     void MenuBack();
-    const FSkirmishTeam& GetTeam() const { return Team; }
-    void SetTeam(const FSkirmishTeam& InTeam) { Team = InTeam; }
+    const FArmyTeam& GetTeam() const { return Team; }
+    void SetTeam(const FArmyTeam& InTeam);
     void EnterTeamBuilder();
-    bool BuilderAdd(ESkirmishSelectionType Type);
-    bool BuilderRemove(ESkirmishSelectionType Type);
+    bool BuilderAdd(FName Unit);
+    bool BuilderRemove(FName Unit);
     void BuilderRemoveLast();   // undo
     // Starts the match with the current team. False if the builder is closed or the team is invalid or has no Commander.
     bool BuilderStart();
@@ -260,7 +260,6 @@ private:
     UPROPERTY()
     TArray<TObjectPtr<ASandboxDummy>> Squad;
     int32 ActiveSlot = INDEX_NONE;
-    TArray<int32> GroupMaxHitPoints;   // per group number, set with the squad
     bool IsInActiveGroup(const ASandboxDummy* Dummy) const;
     void PossessSlot(int32 Slot);
     uint32 CommandMask = 0;
@@ -298,7 +297,7 @@ private:
     TArray<int32> FollowersFor(int32 Leader) const;
     bool OrderFollow(int32 Leader);
     bool OrderPriorityAttack(ASandboxDummy* Enemy);
-    FSkirmishTeam Team;
+    FArmyTeam Team;
     ESandboxStep CurrentStep = ESandboxStep::Match;
     bool bMatchMenu = false;
     // In a match with nothing over it: the player's keys act on the match.
