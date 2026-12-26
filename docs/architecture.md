@@ -2,7 +2,7 @@
 
 ## Current prototype
 
-Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshComponent plugin). The battlefield is built at runtime: a generated map by default, the flat arena behind `-SandboxFlatArena`. The dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, playing generated walk, jog, idle and combat animations through `ABP_Stickman`. The pack itself has no animation assets; scripts/create_stickman_anims.py builds them. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
+Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshComponent plugin). The battlefield is built at runtime: a generated map by default, the flat arena behind `-SandboxFlatArena`. Dwarf Small Groups use the [Berserker](art-direction.md#rigged-berserker). Other dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, playing generated walk, jog, idle and combat animations through `ABP_Stickman`. The pack itself has no animation assets; scripts/create_stickman_anims.py builds them. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
 
 | Class | Responsibility |
 | --- | --- |
@@ -16,7 +16,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | SandboxMenu.cpp | The rest of ASandboxController before a match: the step (`ESandboxStep`: main menu, new game, builder, match), the chosen `ESandboxArmy`, map preview and going back. |
 | SkirmishPlacement | Pure planning of where ordered groups stand: facing, line abreast, adjustment, routes. Used by both the preview and the order. |
 | SandboxCamera | Camera tunables (USandboxCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
-| ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
+| ASandboxDummy, ASandboxBerserker | Character movement, collision, skeletal mesh and follow camera. The Berserker keeps its native scale and uses a 75 cm capsule half-height. |
 | USandboxAnimInstance, UAnimNotify_SandboxStrike | Feed `ABP_Stickman` the gait and play rate; land a melee blow at the swing's strike frame. |
 | ASandboxHUD | Creates the UMG match HUD and feeds it; draws routes, order previews, crosshair, hint and map seed on the canvas. |
 | ASandboxEnemy | A red block with HP, the placeholder opponent. Its `EEnemyState` decides whether it patrols, hunts and shoots. |

@@ -4,15 +4,21 @@ Last reviewed 2026-12-26. Each verification entry below says what was observed o
 
 ## Goal
 
-Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves, Orcs & Goblins, Elves, Humans and Undead](art-direction.md#faction-concepts) have initial concept sheets. Every unit across the five rosters has a Tripo reference and prompt. The prototype still uses placeholder art. The final name remains open.
+Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves, Orcs & Goblins, Elves, Humans and Undead](art-direction.md#faction-concepts) have initial concept sheets. Every unit across the five rosters has a Tripo reference and prompt. Dwarf Small Groups use the Berserker. The other selections still use placeholder art. The final name remains open.
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
+
+## Dwarf Small Groups (2026-12-26)
+
+Choose Dwarves and add Berserkers with the first builder row or key 1. Each selection adds a three-member group at native scale. The 149 cm mesh stands in a 150 cm capsule. The new animation blueprint uses the existing gait and attack system. Small Groups retain ranged stats and the sandbox projectile. The throw animation has a later release than the projectile launch, and the walk clip can slide at the current 6 m/s speed.
+
+Verified with `scripts/ue build` and `scripts/ue test` (197 passed). The standalone menu check on seed 1169013927 showed four characters for the Commander plus one Berserker group. Double-tapping 1 and moving forward showed three dwarves in formation with 36/36 HP. Combat timing and the rest of the manual checklist were not checked in this run.
 
 ## Dwarven Berserker study (2026-12-26)
 
 The [rigged Berserker](art-direction.md#rigged-berserker) has standalone Unreal sequences for movement, melee, throwing and guarding. The axe blade faces forward at contact. Blender checks found 8,004 triangles in one object with multiple closed shells and normalized weights. The limbs and equipment still intersect at joints.
 
-Checked the four Blender actions from multiple angles. Unreal Editor imported the mesh and animation FBXs. The editor build passed. A headless `scripts/ue py` check sampled the clips at 30 fps and verified skeleton and material assignment, root stability, foot lift during movement, planted feet for the other clips, matching endpoints and axe visibility timing. No physics asset, projectile hookup or playable character changes. Unreal viewport shading and play remain unchecked.
+Checked the four Blender actions from multiple angles. Unreal Editor imported the mesh and animation FBXs. The editor build passed. A headless `scripts/ue py` check sampled the clips at 30 fps and verified skeleton and material assignment, root stability, foot lift during movement, planted feet for the other clips, matching endpoints and axe visibility timing. This initial asset check preceded the Small Group integration above.
 
 Original source preserved. Reopened and rendered the [Blender study](art-direction.md#blender-studies) in Blender 5.3.1. The posed character has 9,762 triangles across 162 mesh objects. It has no rig or Unreal import. No gameplay changes or Unreal checks.
 

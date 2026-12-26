@@ -808,11 +808,18 @@ void ASandboxController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(Ge
 void ASandboxController::StartCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
 
+FSkirmishRules ASandboxController::GetTeamRules() const
+{
+    FSkirmishRules Rules = USkirmishTeamSettings::GetRules();
+    if (UsesBerserkers(ESkirmishSelectionType::SmallGroup)) { Rules.SmallGroup.CharacterCount = 3; }
+    return Rules;
+}
+
 void ASandboxController::EnterTeamBuilder()
 {
     CurrentStep = ESandboxStep::Builder;
     // A new army starts with its Commander already picked.
-    if (Team.Num() == 0) { Team.TryAdd(USkirmishTeamSettings::GetRules(), ESkirmishSelectionType::Commander); }
+    if (Team.Num() == 0) { Team.TryAdd(GetTeamRules(), ESkirmishSelectionType::Commander); }
     LeaveMatch();
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
@@ -827,7 +834,7 @@ void ASandboxController::EnterTeamBuilder()
 
 bool ASandboxController::BuilderAdd(ESkirmishSelectionType Type)
 {
-    return CurrentStep == ESandboxStep::Builder && Team.TryAdd(USkirmishTeamSettings::GetRules(), Type);
+    return CurrentStep == ESandboxStep::Builder && Team.TryAdd(GetTeamRules(), Type);
 }
 
 bool ASandboxController::BuilderRemove(ESkirmishSelectionType Type)
@@ -842,7 +849,7 @@ void ASandboxController::BuilderRemoveLast()
 
 bool ASandboxController::BuilderStart()
 {
-    if (CurrentStep != ESandboxStep::Builder || !Team.HasExactlyOneCommander() || !Team.Validate(USkirmishTeamSettings::GetRules())) { return false; }
+    if (CurrentStep != ESandboxStep::Builder || !Team.HasExactlyOneCommander() || !Team.Validate(GetTeamRules())) { return false; }
     ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
     if (!Mode) { return false; }
     CurrentStep = ESandboxStep::Match;

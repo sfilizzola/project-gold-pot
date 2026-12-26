@@ -10,6 +10,7 @@
 #include "SkirmishFormation.h"
 #include "SkirmishTeamSettings.h"
 #include "Camera/CameraActor.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "SandboxDebug.h"
 #include "TimerManager.h"
@@ -59,10 +60,10 @@ namespace
 
     // Standing on the map at P, a little above the ground so it settles instead of starting inside it. The scale is part of
     // the spawn: a full-size capsule spawned at a Small character's height would be pushed up out of the ground.
-    FTransform StandingSpawn(const AGeneratedMap& Map, const FVector2D& P, ESkirmishSize Size)
+    FTransform StandingSpawn(const AGeneratedMap& Map, const FVector2D& P, ESkirmishSize Size, const ASandboxDummy* Body)
     {
-        const float Scale = ASandboxDummy::ScaleForSize(Size);
-        return FTransform(FRotator::ZeroRotator, Map.GroundPoint(P) + FVector(0.f, 0.f, 96.f * Scale + 2.f), FVector(Scale));
+        const float Scale = Body->ScaleForSize(Size);
+        return FTransform(FRotator::ZeroRotator, Map.GroundPoint(P) + FVector(0.f, 0.f, Body->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() * Scale + 2.f), FVector(Scale));
     }
 }
 
@@ -405,12 +406,12 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
     if (Map)
     {
         TArray<FBox2D> Bounds;
-        Bounds.Init(GroupBounds({ FVector2D::ZeroVector }, 42.f * ASandboxDummy::ScaleForSize(Medium.Size)), 4);
+        Bounds.Init(GroupBounds({ FVector2D::ZeroVector }, 42.f * GetDefault<ASandboxDummy>()->ScaleForSize(Medium.Size)), 4);
         Anchors = PackGroups(Map->GetPlan().StartZones[0], Bounds);
     }
     for (int32 Index = 0; Index < 4; ++Index)
     {
-        const FTransform Spot = Map ? StandingSpawn(*Map, Anchors[Index], Medium.Size) : FTransform(FormationSpot(Index, 4));
+        const FTransform Spot = Map ? StandingSpawn(*Map, Anchors[Index], Medium.Size, GetDefault<ASandboxDummy>()) : FTransform(FormationSpot(Index, 4));
         ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(ASandboxDummy::StaticClass(), Spot, Params);
         if (!Dummy) { continue; }
         Dummy->SetSlot(Index);
@@ -444,7 +445,7 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
 {
     if (!Controller || !GetWorld()) { return; }
     ClearDummies();
-    const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
+    const FSkirmishRules Rules = Controller->GetTeamRules();
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     TArray<ASandboxDummy*> Squad;
@@ -456,9 +457,17 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
     TArray<int32> GroupSizes;
     GroupSizes.Init(0, Team.Num());
     for (int32 Index = 0; Index < Roster.Num(); ++Index) { MemberIndex[Index] = GroupSizes[Roster[Index].SelectionIndex]++; }
-    const auto OffsetsOf = [&Roster, &GroupSizes](int32 Index)
+    const auto BodyOf = [&Roster, Controller](int32 Index) -> const ASandboxDummy*
     {
-        return SkirmishFormationOffsets(GroupSizes[Roster[Index].SelectionIndex], SkirmishSpacingCm * ASandboxDummy::ScaleForSize(Roster[Index].Stats.Size));
+        if (Controller->UsesBerserkers(Roster[Index].Type))
+        {
+            return GetDefault<ASandboxBerserker>();
+        }
+        return GetDefault<ASandboxDummy>();
+    };
+    const auto OffsetsOf = [&Roster, &GroupSizes, &BodyOf](int32 Index)
+    {
+        return SkirmishFormationOffsets(GroupSizes[Roster[Index].SelectionIndex], SkirmishSpacingCm * BodyOf(Index)->StandingScale(Roster[Index].Stats.Size));
     };
     const AGeneratedMap* Map = bGeneratedMapEnabled ? StartGeneratedMatch() : nullptr;
     TArray<FVector2D> Anchors;
@@ -469,7 +478,9 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
         for (int32 Index = 0; Index < Roster.Num(); ++Index)
         {
             if (MemberIndex[Index] > 0) { continue; }
-            Bounds[Roster[Index].SelectionIndex] = GroupBounds(OffsetsOf(Index), 42.f * ASandboxDummy::ScaleForSize(Roster[Index].Stats.Size));
+            const ASandboxDummy* Body = BodyOf(Index);
+            const float Radius = Body->GetCapsuleComponent()->GetUnscaledCapsuleRadius() * Body->ScaleForSize(Roster[Index].Stats.Size);
+            Bounds[Roster[Index].SelectionIndex] = GroupBounds(OffsetsOf(Index), Radius);
         }
         Anchors = PackGroups(Map->GetPlan().StartZones[0], Bounds);
     }
@@ -477,9 +488,9 @@ void ASandboxGameMode::SpawnTeam(ASandboxController* Controller, const FSkirmish
     {
         const int32 Group = Roster[Index].SelectionIndex;
         const FVector2D Offset = OffsetsOf(Index)[MemberIndex[Index]];
-        const FTransform Spot = Map ? StandingSpawn(*Map, Anchors[Group] + Offset, Roster[Index].Stats.Size)
+        const FTransform Spot = Map ? StandingSpawn(*Map, Anchors[Group] + Offset, Roster[Index].Stats.Size, BodyOf(Index))
             : FTransform(FormationSpot(Group, Team.Num()) + FVector(Offset.X, Offset.Y, 0.f));
-        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(ASandboxDummy::StaticClass(), Spot, Params);
+        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(BodyOf(Index)->GetClass(), Spot, Params);
         if (!Dummy) { continue; }
         Dummy->SetSlot(Group);   // colour and number follow the group
         Dummy->SetGroupId(Group);

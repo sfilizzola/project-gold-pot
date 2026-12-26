@@ -580,6 +580,14 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     Click(Small->AddButton);
     TestEqual(TEXT("added"), C->GetTeam().Num(), 2);
     TestEqual(TEXT("counted"), Words(Small->CountText), FString(TEXT("1")));
+    TestEqual(TEXT("elf commander and four"), Words(Screen->SlotsText), FString(TEXT("Command slots 2 / 8, 5 characters")));
+    C->SetArmy(ESandboxArmy::Dwarves);
+    Screen->Refresh();
+    TestEqual(TEXT("dwarf small group"), Words(Small->NameText), FString(TEXT("Berserkers (1)")));
+    TestTrue(TEXT("three per group"), Words(Small->DetailText).Contains(TEXT("3 x Small")));
+    TestEqual(TEXT("dwarf commander and three"), Words(Screen->SlotsText), FString(TEXT("Command slots 2 / 8, 4 characters")));
+    C->SetArmy(ESandboxArmy::Elves);
+    Screen->Refresh();
     TestEqual(TEXT("points follow"), Words(Screen->PointsText), FString(TEXT("Points 300 / 1200")));
     Click(Small->RemoveButton);
     TestEqual(TEXT("removed"), C->GetTeam().Num(), 1);

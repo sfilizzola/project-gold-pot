@@ -241,7 +241,7 @@ bool FHudGroupStateTest::RunTest(const FString&)
     Victim->ApplyHit(Victim->GetHitPoints());
     Sandbox.Tick(1);
     State = BuildHudState(*C);
-    TestEqual(TEXT("one down"), State.Groups[2].Members, 3);
+    TestEqual(TEXT("one berserker down"), State.Groups[2].Members, 2);
     TestTrue(TEXT("a loss is fire too"), State.Groups[2].bUnderFire);
     // So is a hit on the group the player controls.
     C->GetGroupAnchor(0)->ApplyHit(1);

@@ -18,6 +18,7 @@
 #include "Engine/EngineBaseTypes.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Level.h"
+#include "Engine/SkeletalMesh.h"
 #include "EngineUtils.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
@@ -306,6 +307,44 @@ bool FSandboxMoveOrderTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxBerserkerTest, "SkirmishSandbox.Team.DwarfSmallGroup",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxBerserkerTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->SetArmy(ESandboxArmy::Dwarves);
+    C->EnterTeamBuilder();
+    for (int32 i = 0; i < 2; ++i) { TestTrue(TEXT("add small group"), C->BuilderAdd(ESkirmishSelectionType::SmallGroup)); }
+    TestEqual(TEXT("builder counts the commander and six dwarves"), C->GetTeam().TotalCharacters(C->GetTeamRules()), 7);
+    Sandbox.GameMode->SetNextSeed(5);
+    if (!TestTrue(TEXT("start"), C->BuilderStart())) { return false; }
+    Sandbox.Tick(30);
+    TestEqual(TEXT("one command slot per selection"), C->GetGroupCount(), 3);
+    TestFalse(TEXT("commander unchanged"), C->GetGroupAnchor(0)->IsA<ASandboxBerserker>());
+    for (int32 Group : {1, 2})
+    {
+        const auto Members = C->GetGroupMembers(Group);
+        if (!TestEqual(TEXT("three members"), Members.Num(), 3)) { return false; }
+        for (const ASandboxDummy* Unit : Members)
+        {
+            const USkeletalMeshComponent* Body = Unit->GetMesh();
+            TestTrue(TEXT("berserker mesh"), Body->GetSkeletalMeshAsset() && Body->GetSkeletalMeshAsset()->GetName() == TEXT("SK_Berserker"));
+            TestTrue(TEXT("animation blueprint"), Body->GetAnimInstance() && Body->GetAnimInstance()->GetClass()->GetName() == TEXT("ABP_Berserker_C"));
+            TestTrue(TEXT("native size"), Body->GetComponentScale().Equals(FVector::OneVector));
+            TestEqual(TEXT("standing half height"), Unit->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(), Unit->bIsCrouched ? 66.f : 75.f);
+            TestEqual(TEXT("feet at capsule bottom"), Body->GetRelativeLocation().Z, -double(Unit->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), 0.1);
+        }
+    }
+    C->ReturnToTeamBuilder();
+    C->SetArmy(ESandboxArmy::OrcsAndGoblins);
+    if (!TestTrue(TEXT("switch armies and restart"), C->BuilderStart())) { return false; }
+    TestEqual(TEXT("orc groups still have four members"), C->GetGroupMembers(1).Num(), 4);
+    TestEqual(TEXT("orc scale"), C->GetGroupAnchor(1)->GetBodyScale(), 0.5f);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTeamSpawnTest, "SkirmishSandbox.Team.SpawnsSizedDummiesWithRealStats",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxTeamSpawnTest::RunTest(const FString&)
@@ -313,6 +352,7 @@ bool FSandboxTeamSpawnTest::RunTest(const FString&)
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
 
+    Sandbox.Controller->SetArmy(ESandboxArmy::Elves); // The four-member Stickman formation.
     FSkirmishTeam Team;
     if (!TestTrue(TEXT("team parses"), FSkirmishTeam::Parse(TEXT("S1,M1,L1"), FSkirmishRules(), Team))) { return false; }
     Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
@@ -400,7 +440,7 @@ bool FSandboxBuilderFlowTest::RunTest(const FString&)
 
     TestTrue(TEXT("start the match"), Controller->BuilderStart());
     TestFalse(TEXT("builder closed"), Controller->IsInTeamBuilder());
-    TestEqual(TEXT("the team is the squad (1 + 5 + 4 + 3 characters)"), Controller->GetSquad().Num(), Controller->GetTeam().TotalCharacters(FSkirmishRules()));
+    TestEqual(TEXT("the team is the squad (1 + 5 + 3 + 3 characters)"), Controller->GetSquad().Num(), Controller->GetTeam().TotalCharacters(Controller->GetTeamRules()));
     TestTrue(TEXT("first dummy is possessed"), Controller->GetPawn() == Controller->GetSquad()[0]);
     int32 Larges = 0, Smalls = 0;
     for (const ASandboxDummy* Dummy : Controller->GetSquad())
@@ -409,7 +449,7 @@ bool FSandboxBuilderFlowTest::RunTest(const FString&)
         Smalls += Dummy->GetSize() == ESkirmishSize::Small;
     }
     TestEqual(TEXT("5 larges spawned"), Larges, 5);
-    TestEqual(TEXT("4 smalls spawned"), Smalls, 4);
+    TestEqual(TEXT("3 berserkers spawned"), Smalls, 3);
     TestFalse(TEXT("builder edits are ignored during a match"), Controller->BuilderAdd(ESkirmishSelectionType::SmallGroup));
 
     Controller->ReturnToTeamBuilder();
@@ -439,6 +479,7 @@ bool FSandboxFormationTest::RunTest(const FString&)
     // The biggest team (a Commander and seven Small Groups, 29 characters) really spawns, and every one is selectable and in the command group.
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.Controller->SetArmy(ESandboxArmy::Elves); // The four-member Stickman formation.
     FSkirmishTeam Team;
     FSkirmishTeam::Parse(TEXT("C1,S7"), FSkirmishRules(), Team);
     Sandbox.GameMode->SpawnTeam(Sandbox.Controller, Team);
@@ -464,6 +505,7 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
     ASandboxController* Controller = Sandbox.Controller;
 
     // A Commander, a Small Group (4) and a Medium Group (3): three groups, eight characters.
+    Sandbox.Controller->SetArmy(ESandboxArmy::Elves); // The four-member Stickman formation.
     FSkirmishTeam Team;
     FSkirmishTeam::Parse(TEXT("C1,S1,M1"), FSkirmishRules(), Team);
     Sandbox.GameMode->SpawnTeam(Controller, Team);

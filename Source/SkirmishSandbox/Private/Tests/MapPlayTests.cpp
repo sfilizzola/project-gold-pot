@@ -464,7 +464,7 @@ bool FMapTeamSpawnTest::RunTest(const FString&)
 
         TArray<ASandboxDummy*> Squad;
         for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad()) { Squad.Add(Dummy); }
-        TestEqual(FString::Printf(TEXT("%s: everyone spawned"), Text), Squad.Num(), Team.TotalCharacters(USkirmishTeamSettings::GetRules()));
+        TestEqual(FString::Printf(TEXT("%s: everyone spawned"), Text), Squad.Num(), Team.TotalCharacters(Sandbox.Controller->GetTeamRules()));
         TestEqual(FString::Printf(TEXT("%s: overlapping pairs at spawn"), Text), OverlappingPairs(Squad), 0);
         Sandbox.Tick(60);
         TestEqual(FString::Printf(TEXT("%s: overlapping pairs after settling"), Text), OverlappingPairs(Squad), 0);
@@ -535,7 +535,7 @@ bool FMapRestartTest::RunTest(const FString&)
         TestEqual(TEXT("this round's seed"), Maps[0]->GetPlan().Seed, 20 + Round);
         TestEqual(TEXT("no flat arena"), All<ASandboxArena>(Sandbox.World).Num(), 0);
         TestEqual(TEXT("no projectiles"), All<ASandboxProjectile>(Sandbox.World).Num(), 0);
-        TestEqual(TEXT("dummies"), All<ASandboxDummy>(Sandbox.World).Num(), 5);
+        TestEqual(TEXT("commander and three berserkers"), All<ASandboxDummy>(Sandbox.World).Num(), 4);
         const TArray<ASandboxEnemy*> Enemies = All<ASandboxEnemy>(Sandbox.World);
         TestEqual(TEXT("enemies"), Enemies.Num(), EnemyCount);
         for (const ASandboxEnemy* Enemy : Enemies) { TestEqual(TEXT("fresh enemy"), Enemy->GetHitPoints(), Enemy->GetMaxHitPoints()); }

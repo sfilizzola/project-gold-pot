@@ -108,6 +108,26 @@ ASandboxDummy::ASandboxDummy()
     FollowCamera->bUsePawnControlRotation = false;
 }
 
+ASandboxBerserker::ASandboxBerserker()
+{
+    bStickman = false;
+    // The imported 149 cm body stands at Z=0 and faces +Y, like the Stickman.
+    constexpr float HalfHeight = 75.f;
+    GetCapsuleComponent()->InitCapsuleSize(42.f, HalfHeight);
+    GetCharacterMovement()->SetCrouchedHalfHeight(66.f);
+    CameraArm->SetRelativeLocation(FVector(0, 0, 45));
+    static ConstructorHelpers::FObjectFinder<USkeletalMesh> Body(TEXT("/Game/Characters/Dwarves/Berserker/SK_Berserker.SK_Berserker"));
+    static ConstructorHelpers::FClassFinder<UAnimInstance> Blueprint(TEXT("/Game/Characters/Dwarves/Berserker/ABP_Berserker"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Axe(TEXT("/Game/Characters/Dwarves/Berserker/A_Berserker_Axe.A_Berserker_Axe"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Throw(TEXT("/Game/Characters/Dwarves/Berserker/A_Berserker_Throw.A_Berserker_Throw"));
+    GetMesh()->SetSkeletalMesh(Body.Object);
+    GetMesh()->SetRelativeLocation(FVector(0, 0, -HalfHeight));
+    AnimClass = Blueprint.Class;
+    IdleAnim = Axe.Object; // The first pose of the chop is the ready stance.
+    MeleeAnim = Axe.Object;
+    ShootAnim = Throw.Object;
+}
+
 void ASandboxDummy::BeginPlay()
 {
     Super::BeginPlay();
@@ -855,7 +875,7 @@ ASandboxEnemy* ASandboxDummy::GetAttackedEnemy() const
 void ASandboxDummy::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
 {
     Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
-    GetMesh()->SetRelativeScale3D(FVector(1.f, 1.f, 0.65f));
+    if (bStickman) { GetMesh()->SetRelativeScale3D(FVector(1.f, 1.f, 0.65f)); }
 }
 
 void ASandboxDummy::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
@@ -896,8 +916,15 @@ void ASandboxDummy::SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offs
     // Followers keep their own size's speed: a stat is the real speed, with no catch-up bonus.
 }
 
-float ASandboxDummy::ScaleForSize(ESkirmishSize InSize)
+float ASandboxDummy::StandingScale(ESkirmishSize InSize) const
 {
+    const ASandboxDummy* Defaults = GetClass()->GetDefaultObject<ASandboxDummy>();
+    return Defaults->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() * ScaleForSize(InSize) / 96.f;
+}
+
+float ASandboxDummy::ScaleForSize(ESkirmishSize InSize) const
+{
+    if (!bStickman) { return 1.f; }
     switch (InSize)
     {
     case ESkirmishSize::Small: return 0.5f;
@@ -937,8 +964,8 @@ void ASandboxDummy::ApplySize(ESkirmishSize InSize, const FSkirmishCharacterStat
     SizeClass = InSize;
     Stats = InStats;
     HitPoints = InStats.HitPoints;
-    BodyScale = ScaleForSize(InSize);
-    SetActorScale3D(FVector(BodyScale));
+    BodyScale = StandingScale(InSize);
+    SetActorScale3D(FVector(ScaleForSize(InSize)));
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     // The stat is the real speed in the arena (cm/s). Crouching is slower, in the same proportion as before (200 of 450).
@@ -992,7 +1019,7 @@ void ASandboxDummy::SetSlot(int32 InSlot)
 void ASandboxDummy::ApplySlotColor()
 {
     USkeletalMeshComponent* Body = GetMesh();
-    if (Body && Body->GetSkeletalMeshAsset() && Slot >= 0)
+    if (bStickman && Body && Body->GetSkeletalMeshAsset() && Slot >= 0)
     {
         // The pack material takes its tint from BaseColorFactor.
         UMaterialInstanceDynamic* Tint = Body->CreateAndSetMaterialInstanceDynamic(0);

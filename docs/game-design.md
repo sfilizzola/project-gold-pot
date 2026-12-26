@@ -46,7 +46,7 @@ A group on Defend fights back from where it stands: ranged units shoot what they
 
 The screen shows what each group is doing. Its card has the order, members left, distance from you, and red "Under fire" (someone was hit in the last 3 s) and gold "Hold fire" plates, repeated over the group. Beyond 40 m only its tag shows there, without bars. A plate with number and order icon stands where each group is bound, joined to it by its route. A group off the screen gets an arrow with its number, red with `!` under fire. A sighting stays 5 s: `! Enemy` where the enemy was, or `? Hit here` where the scout was hit by something it did not see. The minimap shows the same places. A follower attacking along with the Commander has a plate with the attack icon on that enemy. The order bar has a button per order, lit when all the selected groups have it; Hold fire lights while everyone selected (or your own group, with none selected) holds fire.
 
-You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
+You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Dwarf Small and all Medium groups in triangles, other Small groups in squares, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
 Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X smart order at the reticle (press, drag, release like RT), Y follow the Commander, LB / RB previous / next group (a carousel that wraps), D-pad Up attack-move (press, drag, release), D-pad Left stop, D-pad Right select all, Menu (Start) starts the match from the builder and opens or closes the match menu in a match.
 
@@ -94,7 +94,7 @@ The model is chess-like: both players get the same budget and fixed stat presets
 
 ### Why a selection holds several characters
 
-The player commands tactical selections, not individual characters. A Small Group (4 characters, square) or Medium Group (3, triangle) is seen from behind and moved as one formation; the player never possesses or switches between its members. A Large Unit and the Commander are single characters. A team therefore has up to 8 *command slots* (controllable selections) but a varying number of characters (8 to 29). Each character has its own HP; a group shares nothing and, when it loses a member, keeps its command slot (survivors will later close the gaps).
+The player commands tactical selections, not individual characters. A Small Group (3 Berserkers in a triangle for Dwarves, 4 characters in a square for other armies) or Medium Group (3, triangle) is seen from behind and moved as one formation; the player never possesses or switches between its members. A Large Unit and the Commander are single characters. A team therefore has up to 8 *command slots* (controllable selections) but a varying number of characters (8 to 29). Each character has its own HP; a group shares nothing and, when it loses a member, keeps its command slot (survivors will later close the gaps).
 
 ### Rules
 
@@ -107,14 +107,14 @@ The player commands tactical selections, not individual characters. A Small Grou
 
 | Selection | Characters | Size | Cost | Slots | Ranged | Melee | Defense | Speed | HP each |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Small Group | 4 | S | 150 | 1 | 2 | 3 | 5 | 6.0 m/s | 12 |
+| Small Group | 3 for Dwarves, 4 otherwise | S | 150 | 1 | 2 | 3 | 5 | 6.0 m/s | 12 |
 | Medium Group | 3 | M | 150 | 1 | 3 | 4 | 12 | 4.5 m/s | 18 |
 | Large Unit | 1 | L | 150 | 1 | 8 | 12 | 18 | 3.0 m/s | 54 |
 | Commander | 1 | M | 150 | 1 | 8 | 12 | 18 | 4.5 m/s | 54 |
 
 The Commander row is a placeholder (the Large Unit's numbers at Medium size and 4.5 m/s), editable now and the future home of hero customization. Combined starting stats: 4 Small = 48 HP, 3 Medium = 54 HP, 1 Large = 54 HP; ranged 8 / 9 / 8; melee 12 / 12 / 12. All values are provisional and unplayed.
 
-Example complete teams (Commander + 7): Swarm 7 Small Groups (29 characters), Balanced 7 Medium Groups (22), Heavy 7 Large Units (8), Mixed 3S/2M/2L (21), Mobile 5S/1M/1L (25), Defensive 1S/2M/4L (15). Not part of this version: stat upgrades, hero customization, equipment, progression, random stats, abilities.
+The Dwarves field three full-size Berserkers per Small Group. Seven such groups plus the Commander give 22 characters. Example complete teams for the other armies (Commander + 7): Swarm 7 Small Groups (29 characters), Balanced 7 Medium Groups (22), Heavy 7 Large Units (8), Mixed 3S/2M/2L (21), Mobile 5S/1M/1L (25), Defensive 1S/2M/4L (15). Not part of this version: stat upgrades, hero customization, equipment, progression, random stats, abilities.
 
 ### Flow in the sandbox (temporary)
 

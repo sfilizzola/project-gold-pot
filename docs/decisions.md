@@ -1,5 +1,9 @@
 # Project decisions
 
+## Dwarf Small Groups (2026-12-26)
+
+A Dwarf Small Group fields three Berserkers in a triangle at the model's native height. Small still selects the same points cost, command slot and per-character stats. The other armies keep their four half-size Stickmen. Formation spacing follows standing capsule height independently of mesh scaling.
+
 ## First match rules (2026-12-26)
 
 - Trees cut the distance from which a Group can be spotted by 66%.

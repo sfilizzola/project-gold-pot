@@ -107,7 +107,7 @@ void SandboxDebug::DumpState(UWorld* World)
             Entry->SetNumberField(TEXT("slot"), Dummy->GetSlot());
             Entry->SetNumberField(TEXT("group"), Controller->GroupIndexOf(Dummy));
             Entry->SetStringField(TEXT("size"), ASandboxDummy::SizeLetter(Dummy->GetSize()));
-            Entry->SetNumberField(TEXT("scale"), Dummy->GetBodyScale());
+            Entry->SetNumberField(TEXT("scale"), Dummy->GetActorScale3D().X);
             Entry->SetNumberField(TEXT("hp"), Dummy->GetHitPoints());
             Entry->SetNumberField(TEXT("maxWalkSpeed"), Dummy->GetCharacterMovement()->MaxWalkSpeed);
             Entry->SetNumberField(TEXT("ranged"), Dummy->GetStats().RangedAttack);

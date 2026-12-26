@@ -37,7 +37,7 @@ In Unreal, open `Content/Characters/Dwarves/Berserker` and double-click a sequen
 | A_Berserker_Throw | Overarm throw, 32 frames. Use the grip at frame 15 for projectile release. The skinned axe shrinks out of sight on frames 16–29 and returns on frame 30. |
 | A_Berserker_Guard | Two-second breathing loop with knees bent and axe held across the body. |
 
-Frame numbers above start at zero in Unreal. The sequences have no gameplay events. The face and fingers are fixed. The axe follows `hand_r` through `axe_r`. Spawn a separate projectile for flight.
+Frame numbers above start at zero in Unreal. Dwarf Small Groups use `ABP_Berserker` with the ready pose at the start of Axe, Move for locomotion, Guard for defense and upper-body attack montages. The Unreal Axe sequence has a Strike notify at frame 10. The default Small stats enable ranged attacks only. The face and fingers are fixed. The axe follows `hand_r` through `axe_r`. The game still fires the sandbox projectile when the attack begins. It does not simulate the hatchet in flight.
 
 Export the [mesh FBX](../SourceArt/Dwarves/SK_Berserker.fbx) in the bind pose with the armature, centimetres, face smoothing and no leaf bones. Export each action separately with just the armature and its active action baked at 30 fps. Import normals and replace vertex colors on the mesh. The single material uses vertex RGB for base color and alpha for metallic. The UVs overlap and are unsuitable for unique texture baking.
 

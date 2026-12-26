@@ -2,7 +2,6 @@
 #include "SandboxController.h"
 #include "SandboxMenu.h"
 #include "SkirmishTeam.h"
-#include "SkirmishTeamSettings.h"
 #include "UI/SandboxHudState.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
@@ -94,7 +93,7 @@ void USandboxBuilderWidget::SetController(ASandboxController* InController)
 void USandboxBuilderWidget::Refresh()
 {
     if (!Controller.IsValid() || !IsComplete()) { return; }
-    const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
+    const FSkirmishRules Rules = Controller->GetTeamRules();
     const FSkirmishTeam& Team = Controller->GetTeam();
     const ESandboxArmy Army = Controller->GetArmy();
 
@@ -116,7 +115,8 @@ void USandboxBuilderWidget::Refresh()
         const ESkirmishSelectionType Type = static_cast<ESkirmishSelectionType>(i);
         const FSkirmishSelectionDefinition& Def = Rules.GetDefinition(Type);
         const FSkirmishCharacterStats& Stats = Def.Stats;
-        Row.NameText->SetText(BuilderText(FString::Printf(TEXT("%s (%d)"), Names[i], i + 1)));
+        const bool bBerserkers = Controller->UsesBerserkers(Type);
+        Row.NameText->SetText(BuilderText(FString::Printf(TEXT("%s (%d)"), bBerserkers ? TEXT("Berserkers") : Names[i], i + 1)));
         Row.DetailText->SetText(BuilderText(FString::Printf(TEXT("%d points, %d x %s, HP %d, Ranged %d, Melee %d, Defense %d, %.1f m/s"),
             Def.Cost, Def.CharacterCount, Sizes[static_cast<int32>(Stats.Size)], Stats.HitPoints, Stats.RangedAttack,
             Stats.MeleeAttack, Stats.Defense, Stats.GetSpeedMetersPerSecond())));

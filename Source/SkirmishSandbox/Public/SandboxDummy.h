@@ -46,8 +46,10 @@ public:
     // The team's Commander, which the HUD gives its own portrait.
     void SetCommander(bool bInCommander) { bCommander = bInCommander; }
     bool IsCommander() const { return bCommander; }
+    // Relative standing height drives formation spacing and camera framing. The imported mesh stays at native scale.
     float GetBodyScale() const { return BodyScale; }
-    static float ScaleForSize(ESkirmishSize InSize);
+    float StandingScale(ESkirmishSize InSize) const;
+    float ScaleForSize(ESkirmishSize InSize) const;
     static const TCHAR* SizeLetter(ESkirmishSize InSize);
     // Makes this dummy walk after Target, holding Offset (cm, in Target's facing frame). Pass nullptr to stop.
     void SetFollowTarget(ASandboxDummy* Target, const FVector2D& Offset = FVector2D::ZeroVector);
@@ -180,7 +182,11 @@ private:
 
     void ApplySlotColor();
 
-    // ABP_Stickman (scripts/create_stickman_animbp.py) blends the legs by gait; attacks play over the upper body.
+protected:
+    // Only the placeholder mesh needs size scaling, slot tint and a compressed crouch pose.
+    bool bStickman = true;
+
+    // The animation blueprint blends the legs by gait and layers attacks over the upper body.
     UPROPERTY()
     TSubclassOf<UAnimInstance> AnimClass;
 
@@ -194,6 +200,7 @@ private:
     UPROPERTY()
     TObjectPtr<UAnimSequence> ShootAnim;
 
+private:
     void PlayAttackAnim(UAnimSequence* Anim, float Rate = 1.f);
     TObjectPtr<UAnimSequence> CurrentAttack;
     float AttackAnimRemaining = 0.f;
@@ -306,4 +313,13 @@ private:
     // One that gets nowhere for any other reason is given up.
     FVector2D ProgressFrom = FVector2D::ZeroVector;
     float ProgressSeconds = 0.f;
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASandboxBerserker : public ASandboxDummy
+{
+    GENERATED_BODY()
+
+public:
+    ASandboxBerserker();
 };

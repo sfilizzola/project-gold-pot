@@ -238,7 +238,7 @@ bool FUnitsDieTest::RunTest(const FString&)
     TestEqual(TEXT("no more than what is left"), Unit->ApplyHit(FSkirmishRules().EnemyDamage + 1), 4);
     TestFalse(TEXT("destroyed"), IsValid(Unit));
     Sandbox.Tick(1);
-    TestEqual(TEXT("three left"), C->GetGroupMembers(1).Num(), 3);
+    TestEqual(TEXT("two berserkers left"), C->GetGroupMembers(1).Num(), 2);
     return true;
 }
 

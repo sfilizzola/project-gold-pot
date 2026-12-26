@@ -176,6 +176,12 @@ public:
     bool IsInTeamBuilder() const { return CurrentStep == ESandboxStep::Builder; }
     // Menus before the builder (SandboxMenu.cpp). Match input is ignored outside a match.
     ESandboxStep GetStep() const { return CurrentStep; }
+    // Builder and match spawning must expand a selection into the same number of characters.
+    FSkirmishRules GetTeamRules() const;
+    bool UsesBerserkers(ESkirmishSelectionType Type) const
+    {
+        return CurrentArmy == ESandboxArmy::Dwarves && Type == ESkirmishSelectionType::SmallGroup;
+    }
     ESandboxArmy GetArmy() const { return CurrentArmy; }
     void SetArmy(ESandboxArmy InArmy) { CurrentArmy = InArmy; }
     void EnterMainMenu();
