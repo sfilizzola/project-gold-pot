@@ -123,6 +123,7 @@ Rule:
 - An attack from the side does 25% more damage, and from behind 30% more. A Group turns to face whoever it is fighting.
 - Trees cut incoming ranged damage by 25%. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
+- Once an enemy reaches a Group, it fights with its Melee rating, even if its Ranged is higher.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
 - A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.
 - Every Group fights at full strength until it dies. How many figures it shows, and how many are left, is looks only.
