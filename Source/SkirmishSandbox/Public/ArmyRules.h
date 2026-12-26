@@ -72,6 +72,21 @@ struct FArmyCombatRules
     UPROPERTY(EditAnywhere, Category = "Combat") float SecondsPerBlow = 1.f;
 };
 
+// Distances, concealment and how long an enemy stays known.
+USTRUCT()
+struct FArmySightRules
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 SightMetresPerPoint = 10;
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 RangeMetresPerPoint = 5;
+    // Off the spotting distance, for trees around the target or in the way.
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 TreeConcealPercent = 66;
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 HigherGroundPercent = 25;
+    UPROPERTY(EditAnywhere, Category = "Sight") float RevealSeconds = 3.f;
+    UPROPERTY(EditAnywhere, Category = "Sight") float MarkerSeconds = 5.f;
+};
+
 USTRUCT()
 struct SKIRMISHSANDBOX_API FArmyRules
 {
@@ -81,6 +96,7 @@ struct SKIRMISHSANDBOX_API FArmyRules
     UPROPERTY(EditAnywhere, Category = "Rules") int32 MaxGroups = 8;
     UPROPERTY(EditAnywhere, Category = "Rules") TArray<FArmyList> Armies;
     UPROPERTY(EditAnywhere, Category = "Rules") FArmyCombatRules Combat;
+    UPROPERTY(EditAnywhere, Category = "Rules") FArmySightRules Sight;
 
     FArmyRules();
 

@@ -104,6 +104,12 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
     Within(TEXT("Higher ground percent"), Combat.HigherGroundPercent, 0, 1000);
     Within(TEXT("Tree cover percent"), Combat.TreeCoverPercent, 0, 99);
     if (!(Combat.SecondsPerBlow > 0.f)) { Problems.Add(TEXT("Seconds per blow must be above zero.")); }
+    Within(TEXT("Sight metres per point"), Sight.SightMetresPerPoint, 1, 1000);
+    Within(TEXT("Range metres per point"), Sight.RangeMetresPerPoint, 1, 1000);
+    Within(TEXT("Tree concealment percent"), Sight.TreeConcealPercent, 0, 99);
+    Within(TEXT("Higher ground sight percent"), Sight.HigherGroundPercent, 0, 1000);
+    if (!(Sight.RevealSeconds >= 0.f)) { Problems.Add(TEXT("Reveal seconds cannot be negative.")); }
+    if (!(Sight.MarkerSeconds >= 0.f)) { Problems.Add(TEXT("Marker seconds cannot be negative.")); }
 
     for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
     {
