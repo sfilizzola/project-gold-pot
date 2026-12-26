@@ -130,6 +130,7 @@ Rule:
 - An attack from the side does 25% more damage, and from behind 30% more, for shots as well as close combat. A Group turns to face whoever it is fighting. It stays on the first enemy it engaged until that one dies or leaves, unless ordered to turn; of two arriving together it takes the one nearest to where it already faces.
 - Trees cut incoming ranged damage by 25%, whether the target is among them or they are in the way; it counts once. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
+- The Controlled group fights by itself like any other; the player moves it and may pick its target.
 - Every attack has one target Group. For now nothing hits several Groups at once.
 - There is no friendly fire for now: shooting into a fight harms only the enemy.
 - Once an enemy reaches a Group, it fights with its Melee rating, even if its Ranged is higher.
