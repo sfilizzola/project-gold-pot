@@ -121,25 +121,30 @@ bool ASandboxController::HasSight(const ASandboxEnemy& Enemy) const
     return false;
 }
 
+bool ASandboxController::TraceAim(const FVector& Start, const FVector& Direction, FHitResult& Hit) const
+{
+    const UWorld* World = GetWorld();
+    if (!World) { return false; }
+    const FVector End = Start + Direction.GetSafeNormal() * AimRangeCm;
+    // An enemy nobody can see is not there, so that the cursor gives nothing away.
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxAim), false);
+    for (const ASandboxDummy* Dummy : Squad) { Params.AddIgnoredActor(Dummy); }
+    for (;;)
+    {
+        const bool bHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+        const ASandboxEnemy* Enemy = bHit ? Cast<ASandboxEnemy>(Hit.GetActor()) : nullptr;
+        if (!Enemy || (!Enemy->IsDead() && HasSight(*Enemy))) { return bHit; }
+        Params.AddIgnoredActor(Enemy);
+    }
+}
+
 FSandboxAim ASandboxController::ResolveAim(const FVector& Start, const FVector& Direction) const
 {
     FSandboxAim Aim;
-    UWorld* World = GetWorld();
-    if (!World) { return Aim; }
-    const FVector End = Start + Direction.GetSafeNormal() * AimRangeCm;
-    // Friends are tested by hand below. An enemy nobody can see is not there, so that the cursor gives nothing away.
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(SandboxAim), false);
-    for (const ASandboxDummy* Dummy : Squad) { Params.AddIgnoredActor(Dummy); }
     FHitResult Hit;
-    bool bHit = false;
-    for (;;)
-    {
-        bHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
-        const ASandboxEnemy* Enemy = bHit ? Cast<ASandboxEnemy>(Hit.GetActor()) : nullptr;
-        if (!Enemy || (!Enemy->IsDead() && HasSight(*Enemy))) { break; }
-        Params.AddIgnoredActor(Enemy);
-    }
-    const FVector Reach = bHit ? Hit.ImpactPoint : End;
+    const bool bHit = TraceAim(Start, Direction, Hit);
+    const FVector Reach = bHit ? Hit.ImpactPoint : Start + Direction.GetSafeNormal() * AimRangeCm;
+    // Friends, which the trace leaves out.
 
     double Nearest = TNumericLimits<double>::Max();
     for (const ASandboxDummy* Dummy : Squad)
@@ -373,16 +378,32 @@ bool ASandboxController::BoxTo(const FVector2D& End, FBox2D& OutBox) const
 void ASandboxController::SelectPressed()
 {
     if (CurrentStep != ESandboxStep::Match) { return; }
-    // In action view the left button is left free.
     if (bTactical)
     {
         bSelecting = true;
         SelectStart = LeftPressedAt;
+        return;
     }
+    bFiring = true;
+    TickFire();   // now: a quick click may be let go before the next frame
+}
+
+void ASandboxController::TickFire()
+{
+    ASandboxDummy* Unit = Cast<ASandboxDummy>(GetPawn());
+    FVector Start, Direction;
+    if (!bFiring || bTactical || CurrentStep != ESandboxStep::Match || !Unit || Unit->GetAttackCooldown() > 0.f || !GetAimRay(Start, Direction)) { return; }
+    // From beside the unit on: what stands between it and the camera is not in its way.
+    Start += Direction * FMath::Max(0.0, (Unit->GetActorLocation() - Start) | Direction);
+    FHitResult Hit;
+    FVector Point = Start + Direction * AimRangeCm;
+    if (TraceAim(Start, Direction, Hit)) { Point = Cast<ASandboxEnemy>(Hit.GetActor()) ? Hit.GetActor()->GetActorLocation() : Hit.ImpactPoint; }
+    Unit->AttackToward(Point);
 }
 
 void ASandboxController::SelectReleased()
 {
+    bFiring = false;
     if (!bSelecting) { return; }
     FBox2D Box;
     const bool bBox = BoxTo(LeftReleasedAt, Box);

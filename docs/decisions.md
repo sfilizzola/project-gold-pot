@@ -229,7 +229,7 @@ The owner asked for the in-match HUD to be built with Unreal's widget editor, fo
 - A priority attack lives on each member of the group and ends with the anchor's: target gone, or nowhere to attack it from. A new move or stance, or taking control, drops it.
 - Priority targets need sight from any living friendly unit, at any range. An unseen enemy reads as whatever is behind it, so the cursor gives nothing away.
 - Clicking your own group changes nothing. Shift toggles a click and adds a box.
-- The left button selects only in tactical view; in action view it is left free.
+- The left button selects only in tactical view; in action view it is left free (since 2026-12-26 it attacks there).
 
 Sandbox visibility gaps: every enemy block, its health bar and its minimap dot are still shown whether or not anyone can see it. Competitive visibility belongs to the match prototype milestone.
 
@@ -253,3 +253,12 @@ Sandbox visibility gaps: every enemy block, its health bar and its minimap dot a
 - Where the mouse is not captured (tactical view, builder), 4 pixels of cursor travel hands control back to the mouse.
 - A held order takes its facing only from the device that pressed it.
 - Travel direction for placement is measured from the formation's middle; under 1 m of travel a group keeps its facing.
+
+## Left click attacks (2026-12-26)
+
+The [command controls design](superpowers/specs/2026-12-25-command-controls-design.md) left these open; the owner has not confirmed them.
+
+- A shot by hand ends at the unit's ranged reach, like the units' own fire. Without that the player could hit enemies across the map.
+- Leaving a group on hold fire always means Defend, even in the middle of a fight: hold fire means it never attacks on its own.
+- The Commander always defends where it is left, never chasing the enemy it last attacked.
+- Bodyguards stop once the enemy is more than 8 m from the Commander, and join again on its next attack.

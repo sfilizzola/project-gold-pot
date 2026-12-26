@@ -540,13 +540,13 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
     TestEqual(TEXT("two groups sent"), Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove), 2);
     for (const ASandboxDummy* Dummy : Controller->GetSquad())
     {
-        const EFireRule Wanted = Controller->GroupIndexOf(Dummy) == 0 ? EFireRule::FromSpot : EFireRule::Seek;
+        const EFireRule Wanted = Controller->GroupIndexOf(Dummy) == 0 ? EFireRule::None : EFireRule::Seek;   // group 0 is the Commander, in the player's hands
         TestTrue(TEXT("the attack reached the other groups only"), Dummy->GetFireRule() == Wanted);
     }
     Controller->StopSelected();
     for (const ASandboxDummy* Dummy : Controller->GetSquad())
     {
-        TestTrue(TEXT("defend reached every member"), Dummy->GetFireRule() == EFireRule::FromSpot);
+        TestTrue(TEXT("defend reached every member"), Dummy->GetFireRule() == (Controller->GroupIndexOf(Dummy) == 0 ? EFireRule::None : EFireRule::FromSpot));
     }
     Controller->SelectAllForCommand();
 

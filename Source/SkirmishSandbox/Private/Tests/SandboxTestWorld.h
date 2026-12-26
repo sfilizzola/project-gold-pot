@@ -84,6 +84,7 @@ struct FSandboxTestWorld
             World->Tick(LEVELTICK_All, DeltaSeconds);
             // PlayerTick does not run here either, so do what it does each frame.
             Controller->HandleLosses();
+            Controller->TickFire();
             Controller->GetCommands()->TickOrders(DeltaSeconds);
             Controller->UpdateGroupCamera(DeltaSeconds);
             for (TActorIterator<ASandboxEnemy> It(World); It; ++It) { It->Tick(DeltaSeconds); }

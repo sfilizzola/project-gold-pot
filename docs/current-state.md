@@ -8,6 +8,19 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Left click attacks (2026-12-26)
+
+On branch `command-controls`: in the action view the left button makes the controlled unit attack toward the crosshair, repeating while held. Before this it did nothing there, which is what the owner reported. Groups following the Commander join its attack, and a group left in the middle of a fight goes on with it. See [controls](game-design.md#controls-implemented). The key hints name it.
+
+- A shot aimed at a walking enemy leads it, like the units' own shots. A shot by hand ends at the unit's range (10 m by default), so it does not reach enemies across the map.
+- A bodyguard that finds no way to an enemy leaves it alone for 10 s.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 177 passed; `scripts/ue run` RUN PASS. New: `Command.ManualAttack`, `Command.Bodyguard`, `Command.LeaveWhileFighting`, all seen to fail first. `Team.PlayerControlsWholeGroups` changed: the controlled unit now has no fire rule.
+
+In a launched game on seed 1, mouse events sent through Slate (`FSlateApplication::OnMouseDown`, `OnMouseUp`, `OnMouseDoubleClick`), from the menu buttons on: a click, a double-click event, a press and release in one frame, and a click while walking each fired one shot that hit; 3.2 s held fired four. In the tactical view clicking a group selected it and nothing was fired, held or not; the first click after it fired again. Also seen there: a controlled Medium Group and Large Unit attacking, Tab leaving a fighting group on its target, the Large Unit running to the Commander's target and back, and hits on a patrolling enemy. The probe was not committed.
+
+Not observed: a person clicking, a physical mouse, a match on hills or behind cover, how the aiming and the 10 m range feel. The gamepad has no attack button.
+
 ## Enemy picker in the team builder (2026-12-26)
 
 On branch `command-controls`: the builder has a picker next to Start match for the test enemies' state (Stopped; Stopped, fighting; Moving; Moving, fighting; Mixed). It starts on what `-SandboxEnemies=` or the project setting gives and lasts until the game closes. `WBP_Builder` was regenerated from `SandboxUIGenLibrary` to add it.
@@ -45,7 +58,7 @@ Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 166 passed
 
 Not observed: a person pressing any key or button, a drag with a real mouse, a physical controller, the pad hints on screen.
 
-Not built yet: the new group cards, world markers, off-screen arrows and scout markers (hold fire and scout sightings show only as a short notice), followers joining the Commander's attack, attacking with left click, and the Esc menu. B still leaves a match at once.
+Not built yet: the new group cards, world markers, off-screen arrows and scout markers (hold fire and scout sightings show only as a short notice) and the Esc menu. Left click attacks came later (see above). B still leaves a match at once.
 
 ## Fixes after the review of the whole branch (2026-12-25)
 

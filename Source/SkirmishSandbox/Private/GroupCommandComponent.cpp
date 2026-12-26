@@ -11,6 +11,8 @@ namespace
     constexpr double AtGoalCm = 50.0;
     // After giving up on an enemy an attack-move gets at least this much nearer its goal before it stops for one again.
     constexpr double PassCm = 500.0;
+    // How long a bodyguard leaves alone an enemy it found no way to attack.
+    constexpr double UnreachableSeconds = 10.0;
     // Following groups: from the leader's last body to the first of theirs, from one group to the next, and from the
     // leader's line to either column.
     constexpr double LeaderRoomCm = 100.0;
@@ -49,6 +51,7 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InChara
     Groups.Reset();
     Sightings.Reset();
     Controlled = INDEX_NONE;
+    BrokenOffAt = -1.0;
     for (ASandboxDummy* Dummy : InCharacters)
     {
         if (!IsValid(Dummy)) { continue; }
@@ -158,6 +161,7 @@ void UGroupCommandComponent::Apply(int32 Group)
     if (Members.Num() == 0) { return; }
     State.Anchor = Members[0];
     State.bEngaged = false;
+    State.Joined = nullptr;
     State.FightWithinCm = TNumericLimits<double>::Max();
     for (ASandboxDummy* Member : Members)
     {
@@ -181,9 +185,10 @@ void UGroupCommandComponent::ApplyFire(int32 Group)
     const EFireRule Rule = State.bHoldFire ? EFireRule::None
         : Kind == EGroupOrder::Defend || Kind == EGroupOrder::Follow ? EFireRule::FromSpot
         : Kind == EGroupOrder::AttackMove || Kind == EGroupOrder::AttackTarget ? EFireRule::Seek : EFireRule::None;
+    const ASandboxDummy* ByHand = Group == Controlled ? GetAnchor(Group) : nullptr;
     for (ASandboxDummy* Member : GetMembers(Group))
     {
-        Member->SetFireRule(Rule, Kind == EGroupOrder::AttackMove ? EngageCm(*Member) : 0.f);
+        Member->SetFireRule(Member == ByHand ? EFireRule::None : Rule, Kind == EGroupOrder::AttackMove ? EngageCm(*Member) : 0.f);
         if (Kind == EGroupOrder::AttackTarget) { Member->SetPriorityTarget(State.bHoldFire ? nullptr : State.Order.Target.Get()); }
     }
 }
@@ -214,11 +219,27 @@ void UGroupCommandComponent::SetControlled(int32 Group)
 {
     const int32 Left = Controlled;
     Controlled = Groups.IsValidIndex(Group) ? Group : INDEX_NONE;
-    if (Left != Controlled) { DefendHere(Left); }
+    if (Left != Controlled)
+    {
+        FGroupOrder Fight;
+        Fight.Kind = EGroupOrder::AttackTarget;
+        Fight.Target = FightLeft(Left);
+        if (!Fight.Target.IsValid() || !Issue(Left, Fight)) { DefendHere(Left); }
+        ControlledSince = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+    }
     // Whatever the group was doing is over: it moves with whoever controls it.
     for (ASandboxDummy* Member : GetMembers(Controlled)) { Member->ClearFacing(); }
     DefendHere(Controlled);
     UpdateFormations();
+}
+
+ASandboxEnemy* UGroupCommandComponent::FightLeft(int32 Group) const
+{
+    const ASandboxDummy* Anchor = GetAnchor(Group);
+    if (!Anchor || !GetWorld() || Group == GetCommanderGroup() || IsHoldingFire(Group)) { return nullptr; }
+    // Before it was taken over it attacked on its own.
+    const double At = Anchor->GetAttackedAt();
+    return At >= ControlledSince && GetWorld()->GetTimeSeconds() - At <= LeaveFightSeconds ? Anchor->GetAttackedEnemy() : nullptr;
 }
 
 void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
@@ -232,6 +253,7 @@ void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
 
 void UGroupCommandComponent::TickOrders(float DeltaSeconds)
 {
+    ASandboxEnemy* CommandersEnemy = FindBodyguardTarget();
     for (int32 Group = 0; Group < Groups.Num(); ++Group)
     {
         ASandboxDummy* Anchor = GetAnchor(Group);
@@ -256,6 +278,7 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
         }
         case EGroupOrder::Follow:
             if (!GetAnchor(State.Order.Leader)) { DefendHere(Group); }
+            else { TickBodyguard(Group, *Anchor, CommandersEnemy); }
             break;
         case EGroupOrder::Scout:
             TickScout(Group, *Anchor);
@@ -264,6 +287,34 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
         }
     }
     UpdateFormations();
+}
+
+ASandboxEnemy* UGroupCommandComponent::FindBodyguardTarget()
+{
+    const ASandboxDummy* Commander = GetAnchor(GetCommanderGroup());
+    ASandboxEnemy* Enemy = Commander ? Commander->GetAttackedEnemy() : nullptr;
+    if (!Enemy) { return nullptr; }
+    // Once they are too far apart it takes a new attack to join.
+    if (Enemy->DistanceToSurface2D(Commander->GetActorLocation()) > BodyguardCm) { BrokenOffAt = Commander->GetAttackedAt(); }
+    return Commander->GetAttackedAt() > BrokenOffAt ? Enemy : nullptr;
+}
+
+void UGroupCommandComponent::TickBodyguard(int32 Group, const ASandboxDummy& Anchor, ASandboxEnemy* Target)
+{
+    FGroupState& State = Groups[Group];
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (State.bHoldFire || State.Order.Leader != GetCommanderGroup() || !Anchor.CanAttack()) { Target = nullptr; }
+    // The anchor drops a target it finds no way to attack.
+    if (Target && Target == State.Joined && Anchor.GetPriorityTarget() != Target)
+    {
+        State.Unreachable = Target;
+        State.UnreachableUntil = Now + UnreachableSeconds;
+    }
+    if (Target && Target == State.Unreachable && Now < State.UnreachableUntil) { Target = nullptr; }
+    if (Target == State.Joined.Get()) { return; }
+    State.Joined = Target;
+    // Without one, each goes back to its formation spot.
+    for (ASandboxDummy* Member : GetMembers(Group)) { Member->SetPriorityTarget(Target); }
 }
 
 void UGroupCommandComponent::TickScout(int32 Group, const ASandboxDummy& Anchor)

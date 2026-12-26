@@ -1414,7 +1414,7 @@ bool FOrderKeysTest::RunTest(const FString&)
     TestTrue(TEXT("E attack-moves"), Is(C, 1, EGroupOrder::AttackMove));
 
     const FString Keys = ASandboxController::ControlHints(false, false);
-    for (const TCHAR* Part : { TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire") })
+    for (const TCHAR* Part : { TEXT("Left click attack"), TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire") })
     {
         TestTrue(FString::Printf(TEXT("keyboard hints name %s"), Part), Keys.Contains(Part));
     }
@@ -1422,6 +1422,393 @@ bool FOrderKeysTest::RunTest(const FString&)
     for (const TCHAR* Part : { TEXT("RT / X"), TEXT("D-pad up attack-move"), TEXT("D-pad left stop"), TEXT("Y follow") })
     {
         TestTrue(FString::Printf(TEXT("pad hints name %s"), Part), Pad.Contains(Part));
+    }
+    return true;
+}
+
+namespace
+{
+    // Runs the world and counts the shots each unit fires.
+    TMap<const AActor*, int32> CountShots(FSandboxTestWorld& Sandbox, int32 Frames)
+    {
+        TMap<const AActor*, int32> Fired;
+        TSet<const ASandboxProjectile*> Seen;
+        for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { Seen.Add(*It); }
+        for (int32 Frame = 0; Frame < Frames; ++Frame)
+        {
+            Run(Sandbox, 1);
+            for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It)
+            {
+                if (!Seen.Contains(*It)) { Seen.Add(*It); ++Fired.FindOrAdd(It->GetOwner()); }
+            }
+        }
+        return Fired;
+    }
+
+    int32 ShotsInAir(FSandboxTestWorld& Sandbox)
+    {
+        int32 Count = 0;
+        for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { ++Count; }
+        return Count;
+    }
+
+    bool IsUnhurt(const ASandboxEnemy* Enemy) { return Enemy->GetHitPoints() == Enemy->GetMaxHitPoints(); }
+
+    // Turns the view so that the crosshair is on At.
+    void LookAt(FSandboxTestWorld& Sandbox, const FVector& Where)
+    {
+        ASandboxController* C = Sandbox.Controller;
+        for (int32 i = 0; i < 20; ++i)
+        {
+            FVector Eye; FRotator Look;
+            C->GetPlayerViewPoint(Eye, Look);
+            C->SetControlRotation((Where - Eye).Rotation());
+            Run(Sandbox, 1);
+            if (C->PlayerCameraManager) { C->PlayerCameraManager->UpdateCamera(1.f / 60.f); }
+        }
+    }
+}
+
+ORDER_TEST(FManualAttackTest, "Command.ManualAttack")
+bool FManualAttackTest::RunTest(const FString&)
+{
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(1, true);
+        ASandboxDummy* Commander = C->GetGroupAnchor(0);
+        ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 0).X + 600.f, At(C, 0).Y));
+        Run(Sandbox, 120);
+        TestTrue(TEXT("the Commander under the player's hands does not attack"), IsUnhurt(Enemy));
+        TestTrue(TEXT("it has no fire rule"), Commander->GetFireRule() == EFireRule::None);
+        TestTrue(TEXT("it attacks when told"), Commander->AttackToward(Enemy->GetActorLocation()));
+        TestFalse(TEXT("not again within the interval"), Commander->AttackToward(Enemy->GetActorLocation()));
+        Run(Sandbox, 50);
+        TestEqual(TEXT("one hit"), Enemy->GetMaxHitPoints() - Enemy->GetHitPoints(), Commander->GetStats().RangedDamage);
+        TestFalse(TEXT("still within it"), Commander->AttackToward(Enemy->GetActorLocation()));
+        Run(Sandbox, 15);
+        TestTrue(TEXT("again after it"), Commander->AttackToward(Enemy->GetActorLocation()));
+        Run(Sandbox, 65);
+
+        // Beyond the 10 m of the ranged attack the shot is spent.
+        Enemy->Destroy();
+        ASandboxEnemy* Far = SpawnEnemy(Sandbox, FVector2D(At(C, 0).X + 1400.f, At(C, 0).Y));
+        TestTrue(TEXT("fires at a far one"), Commander->AttackToward(Far->GetActorLocation()));
+        // Timers do not run in a bare test world, so read how far the shot gets before its life is over.
+        for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It)
+        {
+            const double Reach = FVector::Dist2D(It->GetActorLocation(), At(C, 0)) + It->GetLifeSpan() * It->GetVelocity().Size();
+            TestEqual(TEXT("whose shot ends at its range"), Reach, static_cast<double>(Commander->GetStats().RangedRangeCm), 60.0);
+        }
+        Run(Sandbox, 65);
+        Far->Destroy();
+
+        // Aimed at one that walks across, the shot meets it.
+        ASandboxEnemy* Walker = SpawnEnemy(Sandbox, FVector2D(At(C, 0).X + 800.f, At(C, 0).Y));
+        Walker->SetState(EEnemyState::Moving);
+        Run(Sandbox, 30);
+        TestTrue(TEXT("walking"), Walker->GetVelocity().Size2D() > 100.0);
+        TestTrue(TEXT("fires at the walker"), Commander->AttackToward(Walker->GetActorLocation()));
+        Run(Sandbox, 60);
+        TestFalse(TEXT("and hits it"), IsUnhurt(Walker));
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(0, true);
+        C->SelectGroup(1);
+        const ASandboxDummy* Anchor = C->GetGroupAnchor(1);
+        ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 1).X + 500.f, At(C, 1).Y));
+        const TMap<const AActor*, int32> Fired = CountShots(Sandbox, 120);
+        TestFalse(TEXT("the lead unit waits for the player"), Fired.Contains(Anchor));
+        TestEqual(TEXT("the other two shoot at will"), Fired.Num(), 2);
+        TestFalse(TEXT("and hit"), IsUnhurt(Enemy));
+
+        C->GetCommands()->SetHoldFire(1, true);
+        Run(Sandbox, 60);
+        const int32 Hp = Enemy->GetHitPoints();
+        Run(Sandbox, 120);
+        TestEqual(TEXT("on hold fire they do not"), Enemy->GetHitPoints(), Hp);
+        TestTrue(TEXT("the player still can"), C->GetGroupAnchor(1)->AttackToward(Enemy->GetActorLocation()));
+        Run(Sandbox, 60);
+        TestTrue(TEXT("and hits"), Enemy->GetHitPoints() < Hp);
+        TestTrue(TEXT("which does not end hold fire"), C->GetCommands()->IsHoldingFire(1));
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,L1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(0, true);
+        C->SelectGroup(1);
+        ASandboxDummy* Brute = C->GetGroupAnchor(1);
+        const FVector Spot = Brute->GetActorLocation();
+        ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(Spot.X + 0.5f * ASandboxEnemy::BlockSizeCm + Brute->GetCapsuleComponent()->GetScaledCapsuleRadius() + 15.f, Spot.Y));
+        TestTrue(TEXT("swings away from it"), Brute->AttackToward(Spot - FVector(500.f, 0.f, 0.f)));
+        Run(Sandbox, 65);
+        TestTrue(TEXT("and misses"), IsUnhurt(Enemy));
+        TestTrue(TEXT("swings at it"), Brute->AttackToward(Spot + FVector(500.f, 0.f, 0.f)));
+        Run(Sandbox, 65);
+        TestEqual(TEXT("and hits once"), Enemy->GetMaxHitPoints() - Enemy->GetHitPoints(), Brute->GetStats().MeleeDamage);
+        TestTrue(TEXT("facing it"), FMath::Abs(FMath::UnwindDegrees(Brute->GetActorRotation().Yaw)) < 10.f);
+    }
+    {
+        // The left button.
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(1, true);
+        ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 0).X + 700.f, At(C, 0).Y));
+        LookAt(Sandbox, Enemy->GetActorLocation());
+
+        C->TacticalPressed();
+        Run(Sandbox, 5);
+        C->SelectPressed();
+        TestEqual(TEXT("tactical view: nothing is fired"), CountShots(Sandbox, 80).Num(), 0);
+        C->TacticalReleased();
+        TestEqual(TEXT("nor by letting go of the view first"), CountShots(Sandbox, 80).Num(), 0);
+        C->SelectReleased();
+
+        LookAt(Sandbox, Enemy->GetActorLocation());
+        C->SelectPressed();
+        TestEqual(TEXT("a press fires at once"), ShotsInAir(Sandbox), 1);
+        C->SelectReleased();
+        TestEqual(TEXT("a click fires once"), CountShots(Sandbox, 130).Num(), 0);
+        TestFalse(TEXT("at what the crosshair is on"), IsUnhurt(Enemy));
+        C->SelectPressed();
+        const TMap<const AActor*, int32> Fired = CountShots(Sandbox, 130);
+        TestEqual(TEXT("held, it repeats at the interval"), Fired.FindRef(C->GetGroupAnchor(0)), 2);
+        C->TacticalPressed();
+        TestEqual(TEXT("until the tactical view opens"), CountShots(Sandbox, 80).Num(), 0);
+        C->TacticalReleased();
+        C->SelectReleased();
+        Run(Sandbox, 60);
+
+        // A friend in the crosshair is shot past, not at.
+        LookAt(Sandbox, Enemy->GetActorLocation());
+        const int32 Hp = Enemy->GetHitPoints();
+        C->GetGroupAnchor(1)->SetActorLocation(FMath::Lerp(At(C, 0), Enemy->GetActorLocation(), 0.5) + FVector(0.f, 0.f, 40.f));
+        C->SelectPressed();
+        C->SelectReleased();
+        Run(Sandbox, 40);
+        TestTrue(TEXT("past a friend"), Enemy->GetHitPoints() < Hp);
+    }
+    TestTrue(TEXT("the hints name it"), ASandboxController::ControlHints(false, false).Contains(TEXT("Left click attack")));
+    return true;
+}
+
+ORDER_TEST(FBodyguardTest, "Command.Bodyguard")
+bool FBodyguardTest::RunTest(const FString&)
+{
+    // The Commander attacks an enemy Away cm ahead of it (to its middle) once; the melee group is group 1.
+    const auto Start = [this](FSandboxTestWorld& Sandbox, const TCHAR* Team, float Away, int32 HitPoints) -> ASandboxEnemy*
+    {
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, Team))) { return nullptr; }
+        return SpawnEnemy(Sandbox, FVector2D(At(Sandbox.Controller, 0).X + Away, At(Sandbox.Controller, 0).Y), HitPoints);
+    };
+    const auto Strayed = [](FSandboxTestWorld& Sandbox, const FVector& Spot, int32 Frames)
+    {
+        double Farthest = 0.0;
+        for (int32 i = 0; i < Frames; ++i)
+        {
+            Run(Sandbox, 1);
+            Farthest = FMath::Max(Farthest, FVector::Dist2D(At(Sandbox.Controller, 1), Spot));
+        }
+        return Farthest;
+    };
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, TEXT("C1,L1,M1"), 700.f, 300);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        const FVector Melee = At(C, 1), Ranged = At(C, 2);
+        TestTrue(TEXT("before the attack the melee group stays"), Strayed(Sandbox, Melee, 60) < 20.0);
+        TestTrue(TEXT("attack"), C->GetGroupAnchor(0)->AttackToward(Enemy->GetActorLocation()));
+        const int32 Blow = C->GetGroupAnchor(1)->GetStats().MeleeDamage;
+        bool bStruck = false, bShot = false;
+        double Farthest = 0.0;
+        for (int32 i = 0; i < 1500 && !IsGone(Enemy); ++i)
+        {
+            const int32 Hp = Enemy->GetHitPoints();
+            Run(Sandbox, 1);
+            Farthest = FMath::Max(Farthest, FVector::Dist2D(At(C, 1), Melee));
+            bStruck |= !IsGone(Enemy) && Hp - Enemy->GetHitPoints() >= Blow;
+            for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { bShot |= C->GroupIndexOf(Cast<ASandboxDummy>(It->GetOwner())) == 2; }
+        }
+        TestTrue(TEXT("destroyed"), IsGone(Enemy));
+        TestTrue(FString::Printf(TEXT("the melee group ran to it (%.0f cm)"), Farthest), Farthest > 300.0);
+        TestTrue(TEXT("and struck it"), bStruck);
+        TestTrue(TEXT("the ranged group shot it"), bShot);
+        Run(Sandbox, 600);
+        TestTrue(TEXT("both follow still"), Follows(C, 1, 0) && Follows(C, 2, 0));
+        const double MeleeOff = FVector::Dist2D(At(C, 1), Melee), RangedOff = FVector::Dist2D(At(C, 2), Ranged);
+        TestTrue(FString::Printf(TEXT("the melee group is back (%.0f cm off)"), MeleeOff), MeleeOff < 60.0);
+        TestTrue(FString::Printf(TEXT("so is the ranged one (%.0f cm off)"), RangedOff), RangedOff < 60.0);
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, TEXT("C1,L1"), 900.f, 100000);
+        if (!Enemy) { return false; }
+        const FVector Spot = At(Sandbox.Controller, 1);
+        TestTrue(TEXT("attack at 9 m"), Sandbox.Controller->GetGroupAnchor(0)->AttackToward(Enemy->GetActorLocation()));
+        TestTrue(TEXT("an enemy 9 m off is not run to"), Strayed(Sandbox, Spot, 180) < 20.0);
+        TestFalse(TEXT("though it was hit"), IsUnhurt(Enemy));
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, TEXT("C1,L1"), 700.f, 100000);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        const FVector Spot = At(C, 1);
+        C->GetCommands()->SetHoldFire(1, true);
+        C->GetGroupAnchor(0)->AttackToward(Enemy->GetActorLocation());
+        TestTrue(TEXT("a group on hold fire stays"), Strayed(Sandbox, Spot, 180) < 20.0);
+        C->GetCommands()->SetHoldFire(1, false);
+        TestTrue(TEXT("let loose it goes"), Strayed(Sandbox, Spot, 120) > 100.0);
+        C->GetCommands()->SetHoldFire(1, true);
+        Run(Sandbox, 300);
+        TestTrue(TEXT("called off it comes back"), FVector::Dist2D(At(C, 1), Spot) < 60.0);
+        C->GetCommands()->SetHoldFire(1, false);
+        Run(Sandbox, 60);
+        // The Commander walks away from the enemy: its guards come along.
+        C->GetGroupAnchor(0)->SetActorLocation(At(C, 0) - FVector(600.f, 0.f, 0.f));
+        Run(Sandbox, 2);
+        TestNull(TEXT("too far from the Commander, it lets go"), C->GetGroupAnchor(1)->GetPriorityTarget());
+        C->GetGroupAnchor(0)->SetActorLocation(At(C, 0) + FVector(600.f, 0.f, 0.f));
+        Run(Sandbox, 2);
+        TestNull(TEXT("for good, until the next attack"), C->GetGroupAnchor(1)->GetPriorityTarget());
+        TestTrue(TEXT("which comes"), C->GetGroupAnchor(0)->AttackToward(Enemy->GetActorLocation()));
+        Run(Sandbox, 2);
+        TestTrue(TEXT("and it joins again"), C->GetGroupAnchor(1)->GetPriorityTarget() == Enemy);
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, TEXT("C1,L1,M1"), 700.f, 100000);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        FGroupOrder Follow;
+        Follow.Kind = EGroupOrder::Follow;
+        Follow.Leader = 2;
+        TestTrue(TEXT("follow a named group"), C->GetCommands()->Issue(1, Follow));
+        Run(Sandbox, 300);
+        const FVector Spot = At(C, 1);
+        C->GetGroupAnchor(0)->AttackToward(Enemy->GetActorLocation());
+        TestTrue(TEXT("a group following another does not join"), Strayed(Sandbox, Spot, 180) < 20.0);
+    }
+    {
+        // Behind low walls: it can be shot at but not reached.
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, TEXT("C1,L1"), 400.f, 100000);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        const FVector Middle = Enemy->GetActorLocation();
+        for (const float Side : { -1.f, 1.f })
+        {
+            SpawnWall(Sandbox.World, FVector(Middle.X + Side * 200.f, Middle.Y, 40.f), FVector(0.2f, 4.2f, 0.8f));
+            SpawnWall(Sandbox.World, FVector(Middle.X, Middle.Y + Side * 200.f, 40.f), FVector(4.2f, 0.2f, 0.8f));
+        }
+        const FVector Spot = At(C, 1);
+        bool bTried = false, bLetGo = false;
+        for (int32 i = 0; i < 30 * 60 && !bLetGo; ++i)
+        {
+            C->GetGroupAnchor(0)->AttackToward(Middle);
+            Run(Sandbox, 1);
+            bTried |= C->GetGroupAnchor(1)->GetPriorityTarget() == Enemy;
+            bLetGo = bTried && !C->GetGroupAnchor(1)->GetPriorityTarget();
+        }
+        TestTrue(TEXT("tries the unreachable one, then lets go"), bLetGo);
+        for (int32 i = 0; i < 8 * 60; ++i)
+        {
+            C->GetGroupAnchor(0)->AttackToward(Middle);
+            Run(Sandbox, 1);
+        }
+        const double Off = FVector::Dist2D(At(C, 1), Spot);
+        TestTrue(FString::Printf(TEXT("and is back though the attack goes on (%.0f cm off)"), Off), Off < 60.0);
+    }
+    return true;
+}
+
+ORDER_TEST(FLeaveWhileFightingTest, "Command.LeaveWhileFighting")
+bool FLeaveWhileFightingTest::RunTest(const FString&)
+{
+    // The controlled group 1 with an enemy 500 cm ahead; the Commander keeps out of it.
+    const auto Start = [this](FSandboxTestWorld& Sandbox, int32 HitPoints, bool bControl = true) -> ASandboxEnemy*
+    {
+        if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return nullptr; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(0, true);
+        if (bControl) { C->SelectGroup(1); }
+        return SpawnEnemy(Sandbox, FVector2D(At(C, 1).X + 500.f, At(C, 1).Y), HitPoints);
+    };
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, 200);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        TestTrue(TEXT("attack"), C->GetGroupAnchor(1)->AttackToward(Enemy->GetActorLocation()));
+        Run(Sandbox, 120);
+        C->TakeCommander();
+        TestTrue(TEXT("left in a fight, it goes on"), Is(C, 1, EGroupOrder::AttackTarget) && C->GetCommands()->GetOrder(1).Target == Enemy);
+        for (int32 i = 0; i < 1200 && !IsGone(Enemy); ++i) { Run(Sandbox, 1); }
+        TestTrue(TEXT("until it is won"), IsGone(Enemy));
+        Run(Sandbox, 2);
+        TestTrue(TEXT("then defends"), Is(C, 1, EGroupOrder::Defend));
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, 100000);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetGroupAnchor(1)->AttackToward(Enemy->GetActorLocation());
+        Run(Sandbox, 240);
+        const FVector Spot = At(C, 1);
+        C->TakeCommander();
+        TestTrue(TEXT("4 s after the last attack it defends"), Is(C, 1, EGroupOrder::Defend));
+        TestTrue(TEXT("where it stands"), FVector::Dist2D(C->GetCommands()->GetOrder(1).Goal, Spot) < 1.0);
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, 10);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetGroupAnchor(1)->AttackToward(Enemy->GetActorLocation());
+        for (int32 i = 0; i < 60 && !IsGone(Enemy); ++i) { Run(Sandbox, 1); }
+        TestTrue(TEXT("dead"), IsGone(Enemy));
+        C->TakeCommander();
+        TestTrue(TEXT("after it died it defends"), Is(C, 1, EGroupOrder::Defend));
+    }
+    {
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, 100000);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetCommands()->SetHoldFire(1, true);
+        C->GetGroupAnchor(1)->AttackToward(Enemy->GetActorLocation());
+        Run(Sandbox, 30);
+        C->TakeCommander();
+        TestTrue(TEXT("on hold fire it defends"), Is(C, 1, EGroupOrder::Defend));
+        TestTrue(TEXT("still holding"), C->GetCommands()->IsHoldingFire(1));
+    }
+    {
+        // What the group shot at before you took it over is not your attack.
+        FSandboxTestWorld Sandbox;
+        ASandboxEnemy* Enemy = Start(Sandbox, 100000, false);
+        if (!Enemy) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        Run(Sandbox, 90);
+        TestFalse(TEXT("shooting on its own"), IsUnhurt(Enemy));
+        C->SelectGroup(1);
+        Run(Sandbox, 40);
+        C->TakeCommander();
+        TestTrue(TEXT("passing through leaves it defending"), Is(C, 1, EGroupOrder::Defend));
+
+        // The Commander holds where you left it.
+        Enemy->SetActorLocation(At(C, 0) + FVector(500.f, 0.f, 0.f));
+        C->GetGroupAnchor(0)->AttackToward(Enemy->GetActorLocation());
+        Run(Sandbox, 10);
+        C->SelectGroup(1);
+        TestTrue(TEXT("the Commander defends"), Is(C, 0, EGroupOrder::Defend));
     }
     return true;
 }

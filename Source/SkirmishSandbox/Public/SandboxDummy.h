@@ -113,6 +113,14 @@ public:
     bool TickAttack(float DeltaSeconds, bool bMayMove);
     // Fires one projectile to meet the enemy where it will be and restarts the attack timer.
     void FireAt(ASandboxEnemy* Target);
+    // One attack by hand, whatever the fire rule: a ranged unit fires at Point, or to meet the enemy standing on that
+    // line, as far as its range; a melee unit swings at the enemy in front of it within reach, or at nothing. False
+    // while the attack timer runs.
+    bool AttackToward(const FVector& Point);
+    // The last enemy it attacked, by hand or on its own, while that lives, and when (game seconds).
+    ASandboxEnemy* GetAttackedEnemy() const;
+    double GetAttackedAt() const { return AttackedAt; }
+    void NoteAttack(ASandboxEnemy* Enemy);
     // The enemy the attack is on now, and the vantage searches made so far (tests read these).
     const ASandboxEnemy* GetAttackTarget() const { return AttackTarget.Get(); }
     // It found no way to attack that enemy and is standing until something changes.
@@ -186,6 +194,17 @@ private:
     float AttackAnimRemaining = 0.f;
     // The target of the melee swing under way; the strike notify lands the blow.
     TWeakObjectPtr<ASandboxEnemy> PendingStrike;
+
+    // Starts a melee swing whose blow lands on Target, or on nobody.
+    void Swing(ASandboxEnemy* Target);
+    // LifeSeconds 0 keeps the shot's own.
+    void Shoot(const FVector& Direction, double AheadCm, float LifeSeconds = 0.f);
+    TWeakObjectPtr<ASandboxEnemy> AttackedEnemy;
+    double AttackedAt = 0.0;
+    // After an attack by hand the body is turned that way for a while, even on the move.
+    float HandAimYaw = 0.f;
+    float HandAimSeconds = 0.f;
+    void TickHandAim(float DeltaSeconds);
 
     bool bWalking = false;
     float AttackCooldown = 0.f;

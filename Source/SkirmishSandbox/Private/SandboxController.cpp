@@ -60,7 +60,7 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASandboxController::TakeCommander);
     // Team builder: click the buttons, or Enter starts the match and Backspace removes the last character.
     // B returns to the builder from a match.
-    // In a match: Esc cancel; the left button selects in tactical view.
+    // In a match: Esc cancel; the left button attacks, and selects in tactical view.
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ASandboxController::SelectPressed);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ASandboxController::SelectReleased);
     // Placed orders: press, drag, release. The pad's trigger does the same from HandleGamepadKey.
@@ -136,6 +136,7 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     GroupMaxHitPoints.Init(0, GetGroupCount());
     CommandMask = 0;
     bSelecting = false;
+    bFiring = false;
     bOrdering = false;
     bHasPreview = false;
     bWheel = false;
@@ -191,6 +192,7 @@ void ASandboxController::SelectGroup(int32 Group)
     if (Slot == INDEX_NONE || Slot == ActiveSlot) { return; }
     CommandMask = 0;   // only switching control starts a fresh selection
     bSelecting = false;
+    bFiring = false;
     bOrdering = false;
     if (Notice == AlreadyCommander) { NoticeUntil = 0.0; }   // no longer true
     PossessSlot(Slot);
@@ -222,6 +224,7 @@ void ASandboxController::PlayerTick(float DeltaTime)
     TickMouseSettle(DeltaTime, !bTactical && (!Viewport || Viewport->HasMouseCapture()));
     Super::PlayerTick(DeltaTime);
     HandleLosses();
+    TickFire();
     if (CurrentStep == ESandboxStep::Match) { Commands->TickOrders(DeltaTime); }
     UpdateGroupCamera(DeltaTime);
     UpdateOrderPreview();
@@ -397,6 +400,7 @@ void ASandboxController::EnterTacticalView()
     bRecentering = false;
     bMiddleDown = false;
     bSelecting = false;
+    bFiring = false;
     bOrdering = false;
     PadAimHeight = PadAimStart;
     SetCursorMode(true);
@@ -409,6 +413,7 @@ void ASandboxController::ExitTacticalView()
     bRecentering = false;
     bMiddleDown = false;   // a drag in progress is discarded
     bSelecting = false;
+    bFiring = false;
     bOrdering = false;
     SetCursorMode(false);
 }
@@ -474,6 +479,7 @@ void ASandboxController::FlushPressedKeys()
 {
     bMiddleDown = false;   // before the simulated releases arrive
     bSelecting = false;
+    bFiring = false;
     bOrdering = false;
     Super::FlushPressedKeys();
 }

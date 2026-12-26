@@ -107,8 +107,12 @@ public:
     FString GetNotice() const;
     // The box being dragged in tactical view, in viewport pixels.
     bool GetSelectionBox(FBox2D& OutBox) const;
+    // The left button: in action view the controlled unit attacks toward the crosshair, again at its interval while the
+    // button is held; in tactical view it selects.
     void SelectPressed();
     void SelectReleased();
+    // The next attack of a held button; PlayerTick calls it each frame.
+    void TickFire();
     // An order key, mouse button or pad button going down and up: press, drag and release on what the key's ray finds.
     // Only the release of the key that began the gesture ends it.
     void PressOrder(FKey Key, EOrderVerb Verb);
@@ -261,6 +265,9 @@ private:
     FPlacement PlanOrder(const FVector& Destination, TOptional<float> Yaw) const;
     void GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPlacementWorld& OutWorld) const;
     bool bSelecting = false;
+    bool bFiring = false;   // the left button is held in action view
+    // What the ray hits past friends, enemies nobody sees left out.
+    bool TraceAim(const FVector& Start, const FVector& Direction, FHitResult& Hit) const;
     FVector2D LeftPressedAt = FVector2D::ZeroVector;
     FVector2D LeftReleasedAt = FVector2D::ZeroVector;
     FVector2D RightPressedAt = FVector2D::ZeroVector;

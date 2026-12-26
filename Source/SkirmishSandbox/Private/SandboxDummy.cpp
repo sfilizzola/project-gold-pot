@@ -148,6 +148,8 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     if (bWalking && !bAiming) { AimedFromYaw.Reset(); }
     bAiming = false;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
+    AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
+    TickHandAim(DeltaSeconds);
     if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
     RefreshPosture();
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
@@ -439,7 +441,6 @@ void ASandboxDummy::ResetApproach()
 
 bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
 {
-    AttackCooldown = FMath::Max(0.f, AttackCooldown - DeltaSeconds);
     if (!Stats.bRangedEnabled && !Stats.bMeleeEnabled) { return false; }
     ASandboxEnemy* Priority = GetPriorityTarget();
     const bool bFromSpot = !Priority && FireRule == EFireRule::FromSpot;
@@ -499,13 +500,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         if (AttackCooldown <= 0.f && (!bCanShoot || TargetVelocity.IsNearlyZero() || IsSightClear(EyeLocation(), LeadPoint(*Target), SightParams())))
         {
             if (bCanShoot) { FireAt(Target); }
-            else
-            {
-                // An interval shorter than the swing speeds it up, so the blow lands before the next one starts.
-                const float Rate = MeleeAnim ? FMath::Max(1.f, MeleeAnim->GetPlayLength() / Stats.AttackIntervalSeconds) : 1.f;
-                PendingStrike = Target;
-                PlayAttackAnim(MeleeAnim, Rate);
-            }
+            else { Swing(Target); }
             AttackCooldown = Stats.AttackIntervalSeconds;
         }
         return bMayMove;
@@ -730,20 +725,109 @@ FVector ASandboxDummy::LeadPoint(const ASandboxEnemy& Target) const
 
 void ASandboxDummy::FireAt(ASandboxEnemy* Target)
 {
-    UWorld* World = GetWorld();
-    if (!World || !Target) { return; }
-    PlayAttackAnim(ShootAnim);
+    if (!Target) { return; }
     // Along the segment swept before firing, which for a block that stands is the one CanSee sweeps.
-    const FVector Eye = EyeLocation();
-    const FVector Direction = (LeadPoint(*Target) - Eye).GetSafeNormal();
-    const FVector Muzzle = Eye + Direction * (MuzzleAheadCm(*Target) / FMath::Max(Direction.Size2D(), 0.1));
+    const FVector Direction = (LeadPoint(*Target) - EyeLocation()).GetSafeNormal();
+    Shoot(Direction, MuzzleAheadCm(*Target) / FMath::Max(Direction.Size2D(), 0.1));
+    NoteAttack(Target);
+}
+
+void ASandboxDummy::Shoot(const FVector& Direction, double AheadCm, float LifeSeconds)
+{
+    UWorld* World = GetWorld();
+    if (!World) { return; }
+    PlayAttackAnim(ShootAnim);
+    const FVector Muzzle = EyeLocation() + Direction * AheadCm;
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     Params.Owner = this;
     if (ASandboxProjectile* Bullet = World->SpawnActor<ASandboxProjectile>(Muzzle, Direction.Rotation(), Params))
     {
         Bullet->Launch(Direction, USkirmishTeamSettings::GetRules().ProjectileSpeedCmPerSecond, Stats.RangedDamage, this);
+        if (LifeSeconds > 0.f) { Bullet->SetLifeSpan(LifeSeconds); }
     }
+}
+
+void ASandboxDummy::Swing(ASandboxEnemy* Target)
+{
+    // An interval shorter than the swing speeds it up, so the blow lands before the next one starts.
+    const float Rate = MeleeAnim ? FMath::Max(1.f, MeleeAnim->GetPlayLength() / Stats.AttackIntervalSeconds) : 1.f;
+    PendingStrike = Target;
+    PlayAttackAnim(MeleeAnim, Rate);
+    if (Target) { NoteAttack(Target); }
+}
+
+bool ASandboxDummy::AttackToward(const FVector& Point)
+{
+    if (AttackCooldown > 0.f || !CanAttack() || HitPoints <= 0 || !GetWorld()) { return false; }
+    const FVector Eye = EyeLocation();
+    const FVector Way = (Point - Eye).GetSafeNormal(UE_SMALL_NUMBER, GetActorForwardVector());
+    const double Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+    if (Stats.bRangedEnabled)
+    {
+        const double Reach = Radius + Stats.RangedRangeCm;
+        FVector Direction = Way;
+        double Ahead = Radius + 20.0;
+        FHitResult Hit;
+        if (GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Way * Reach, FQuat::Identity, ECC_Visibility,
+            FCollisionShape::MakeSphere(ASandboxProjectile::RadiusCm), FCollisionQueryParams(SCENE_QUERY_STAT(SandboxHandShot), false, this)))
+        {
+            // Not from beyond what it is about to hit.
+            Ahead = FMath::Clamp(Hit.Distance - 1.0, 0.0, Ahead);
+            if (ASandboxEnemy* Enemy = Cast<ASandboxEnemy>(Hit.GetActor()))
+            {
+                Direction = (LeadPoint(*Enemy) - Eye).GetSafeNormal();
+                NoteAttack(Enemy);
+            }
+        }
+        Shoot(Direction, Ahead, (Reach - Ahead) / FMath::Max(USkirmishTeamSettings::GetRules().ProjectileSpeedCmPerSecond, 1.f));
+    }
+    else
+    {
+        ASandboxEnemy* Front = nullptr;
+        double Nearest = Radius + Stats.MeleeReachCm;
+        const FVector2D Ahead = FVector2D(Way).GetSafeNormal();
+        for (TActorIterator<ASandboxEnemy> It(GetWorld()); It; ++It)
+        {
+            const double Distance = It->DistanceToSurface2D(GetActorLocation());
+            // In front is within 60 degrees of the way it strikes.
+            if (It->IsDead() || Distance > Nearest || (FVector2D(It->GetActorLocation() - GetActorLocation()).GetSafeNormal() | Ahead) < 0.5 || !CanSee(*It)) { continue; }
+            Nearest = Distance;
+            Front = *It;
+        }
+        Swing(Front);
+    }
+    AttackCooldown = Stats.AttackIntervalSeconds;
+    HandAimYaw = Way.Rotation().Yaw;
+    // To the next attack if the button is held, so that the body does not turn back in between.
+    HandAimSeconds = Stats.AttackIntervalSeconds + 0.1f;
+    return true;
+}
+
+void ASandboxDummy::TickHandAim(float DeltaSeconds)
+{
+    HandAimSeconds = IsPlayerControlled() ? FMath::Max(0.f, HandAimSeconds - DeltaSeconds) : 0.f;
+    const bool bTurn = HandAimSeconds > 0.f;
+    GetCharacterMovement()->bOrientRotationToMovement = !bTurn;
+    if (!bTurn) { return; }
+    bAiming = true;
+    // The group keeps its formation while its lead unit turns.
+    if (bWalking) { AimedFromYaw = GetVelocity().Rotation().Yaw; }
+    else if (!AimedFromYaw.IsSet()) { AimedFromYaw = GetActorRotation().Yaw; }
+    const FRotator Now = GetActorRotation();
+    SetActorRotation(FRotator(Now.Pitch, FMath::FixedTurn(Now.Yaw, HandAimYaw, 540.f * DeltaSeconds), Now.Roll));
+}
+
+void ASandboxDummy::NoteAttack(ASandboxEnemy* Enemy)
+{
+    AttackedEnemy = Enemy;
+    AttackedAt = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+}
+
+ASandboxEnemy* ASandboxDummy::GetAttackedEnemy() const
+{
+    ASandboxEnemy* Enemy = AttackedEnemy.Get();
+    return Enemy && !Enemy->IsDead() ? Enemy : nullptr;
 }
 
 // The Stickman has no crouch animation, so a crouch squashes the mesh toward the feet.

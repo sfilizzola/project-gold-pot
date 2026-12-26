@@ -62,7 +62,12 @@ void ASandboxProjectile::OnProjectileHit(UPrimitiveComponent*, AActor* Other, UP
 {
     if (!bFromEnemy)
     {
-        if (ASandboxEnemy* Enemy = Cast<ASandboxEnemy>(Other)) { Enemy->ApplyHit(Damage); }
+        if (ASandboxEnemy* Enemy = Cast<ASandboxEnemy>(Other))
+        {
+            // A shot led by hand names its enemy only when it lands.
+            if (ASandboxDummy* Shooter = Cast<ASandboxDummy>(GetOwner())) { Shooter->NoteAttack(Enemy); }
+            Enemy->ApplyHit(Damage);
+        }
     }
     Destroy();
 }

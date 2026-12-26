@@ -6,6 +6,7 @@
 #include "GroupCommandComponent.generated.h"
 
 class ASandboxDummy;
+class ASandboxEnemy;
 
 // Where a scout ran into the enemy.
 struct FScoutSighting
@@ -39,7 +40,9 @@ public:
     // Defend for a group that does not exist.
     const FGroupOrder& GetOrder(int32 Group) const;
     bool IsHoldingFire(int32 Group) const;
-    // The group somebody moves by hand, INDEX_NONE for none. It takes no orders; the one let go defends where it stands.
+    // The group somebody moves by hand, INDEX_NONE for none. It takes no orders, and its anchor attacks only by hand; the
+    // others shoot at will. The one let go defends where it stands, or goes on attacking the enemy its anchor attacked by
+    // hand in the last LeaveFightSeconds. The Commander, and a group on hold fire, always defend.
     // Call it again when the group's anchor changes.
     void SetControlled(int32 Group);
     // A group on hold fire never attacks on its own, whatever its order, until switched off or issued an attack order.
@@ -62,6 +65,9 @@ public:
     static constexpr float MeleeEngageCm = 800.f;
     // How near an enemy a scout must see before it turns back (cm, to the enemy's surface).
     static constexpr float ScoutSightCm = 2500.f;
+    // Groups following the Commander join its attack on an enemy this near it (cm, to the enemy's surface).
+    static constexpr float BodyguardCm = 800.f;
+    static constexpr double LeaveFightSeconds = 3.0;
 
 private:
     struct FGroupState
@@ -76,6 +82,9 @@ private:
         // gets past one it cannot reach.
         double FightWithinCm = TNumericLimits<double>::Max();
         FGroupOrder Before;                     // Scout: the order to go back to
+        TWeakObjectPtr<ASandboxEnemy> Joined;        // Follow: the Commander's enemy it is attacking
+        TWeakObjectPtr<ASandboxEnemy> Unreachable;   // Follow: one it found no way to attack, left alone for a while
+        double UnreachableUntil = 0.0;
         int32 ScoutHitPoints = 0;               // Scout: what the group had when sent; less means it was hit
     };
 
@@ -84,6 +93,8 @@ private:
     TArray<FGroupState> Groups;
     TArray<FScoutSighting> Sightings;
     int32 Controlled = INDEX_NONE;
+    double ControlledSince = 0.0;
+    double BrokenOffAt = -1.0;   // the Commander's last attack that its bodyguards have dropped
 
     // Sets the group's characters to work on its order, from the start.
     void Apply(int32 Group);
@@ -95,6 +106,11 @@ private:
     void TickAttackMove(int32 Group, ASandboxDummy& Anchor);
     bool HasFight(int32 Group, const ASandboxDummy& Anchor) const;
     int32 GroupHitPoints(int32 Group) const;
+    // What the groups following the Commander should attack with it, or nullptr.
+    ASandboxEnemy* FindBodyguardTarget();
+    void TickBodyguard(int32 Group, const ASandboxDummy& Anchor, ASandboxEnemy* Target);
+    // The enemy a group just let go was fighting by hand, or nullptr.
+    ASandboxEnemy* FightLeft(int32 Group) const;
     // On contact: records a sighting and restores the order held before.
     void TickScout(int32 Group, const ASandboxDummy& Anchor);
     // Every member holds formation around its anchor at the group's pace, and following groups line up behind their leader.

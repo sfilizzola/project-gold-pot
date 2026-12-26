@@ -73,7 +73,7 @@ On a generated map (the default), also check: the seed shows top right and chang
 3. Press 1, 2, 3 or 4 to select a dummy, and the same number twice quickly to control it. (The four-dummy sandbox has no Commander; in a team match Tab returns to the Commander.)
 4. Press 2, then F: group 2 follows the Commander. Press 2, then X: it stops and defends.
 4. Confirm the HUD slot changes and the previous dummy stays where you left it.
-5. Press Space to jump and hold Left Ctrl to crouch. Select groups with numbers, then try E (attack-move), C (defend there) and V (scout) with a drag to face; the selection clears after each. H toggles hold fire.
+5. Press Space to jump and hold Left Ctrl to crouch. Select groups with numbers, then try E (attack-move), C (defend there) and V (scout) with a drag to face; the selection clears after each. H toggles hold fire. Left click an enemy within 10 m: the unit you control attacks it, and again while you hold the button.
 6. Select a group, aim at the floor and right click. It walks there; flags and lines show in the dummies' colours. X mid-walk stops it.
 7. HUD: a card per group on the left, the controlled group larger bottom-left, the current order lit, blue and red dots on the minimap, bars over your groups and over enemy blocks within 60 m.
 8. Stop Play and report any build errors or unexpected behavior.
