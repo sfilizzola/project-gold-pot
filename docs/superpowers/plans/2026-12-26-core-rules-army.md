@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The new army rules (roles, versions, stats, points, army Commanders) and team composing, as tested data with no effect on the running game.
+**Goal:** The new army rules (Roles, Unit types per Army, stats, points, Army Commanders) and team composing, as tested data with no effect on the running game.
 
 **Architecture:** Plain structs beside the current `FSkirmishRules` / `FSkirmishTeam`, which stay untouched and keep running the game. A `UDeveloperSettings` page holds the numbers, as `USkirmishTeamSettings` does today.
 
@@ -14,7 +14,9 @@
 
 - Do not change `SkirmishRules.*`, `SkirmishTeam.*` or any current behaviour. All existing tests stay passing.
 - No world, actors or UI in the new code.
-- Total 1,200 per army, Commander included. At most 8 Groups, the Commander being one.
+- 1,200 points per Army, Commander included; a Team may spend less, never more. At most 8 Groups, the Commander being one.
+- Each Army has its own list of Unit types; the three start identical. No limit on copies. No basic or elite tiers.
+- Use the words in `CONTEXT.md`: Army, Team, Group, Role, Unit type.
 - Seven stats in this order: Health, Melee, Ranged, Range, Defense, Speed, Sight; each 0 to 5.
 - Numbers are editable in Project Settings, without code changes.
 - Branch from dev (`git switch -c core-rules-army dev`), no worktrees; merge back into `dev`, never `main`. Leave the uncommitted `.claude/settings.json` and `unreal-engine-skills/` alone.
@@ -23,11 +25,11 @@
 
 ## Review Focus
 
-- Army changed after composing (Elves 1,000 to Dwarves 900): the team is reported over, nothing is removed on its own (Task 2).
-- A price edit that makes spending exactly the total impossible: rules validation says so (Task 1).
-- A team holding a unit id that no longer exists (renamed in settings): reported invalid, no crash (Task 2).
+- Changing Army with Groups already bought: the Team is emptied, not carried over (Task 2).
+- A settings edit that leaves an Army without a list, a Commander or one of the five Roles: rules validation says so (Task 1).
+- A Team holding a Unit type id that no longer exists (renamed in settings): reported invalid, no crash (Task 2).
 - An attempt to add or remove the Commander: refused (Task 2).
-- Team text with an unknown army or unit, a Commander id or an overspend: rejected, output empty (Task 3).
+- Team text with an unknown Army or Unit type, a Commander id or an overspend: rejected, output empty (Task 3).
 
 ---
 
@@ -44,15 +46,20 @@
 UENUM() enum class EArmyRole : uint8 { Guards, Warriors, Archers, Riders, Brute, Commander };
 USTRUCT() struct FArmyStats { int32 Health, Melee, Ranged, Range, Defense, Speed, Sight; };
 USTRUCT() struct FArmyUnitType { FName Id; FString Name; EArmyRole Role; int32 Cost; FArmyStats Stats; };
-USTRUCT() struct FArmyCommander { ESandboxArmy Army; FArmyUnitType Unit; };
+USTRUCT() struct FArmyList
+{
+    ESandboxArmy Army;
+    TArray<FArmyUnitType> Units;          // what can be bought; never Role Commander
+    TArray<FArmyUnitType> Commanders;     // the first is the Army's Commander
+};
 USTRUCT() struct SKIRMISHSANDBOX_API FArmyRules
 {
     int32 TotalPoints = 1200;
     int32 MaxGroups = 8;
-    TArray<FArmyUnitType> Units;          // never role Commander
-    TArray<FArmyCommander> Commanders;    // the first entry for an army is its Commander
+    TArray<FArmyList> Armies;             // one per Army
     FArmyRules();                         // fills the defaults below
-    const FArmyUnitType* FindUnit(FName Id) const;                 // Units only
+    const FArmyList* FindList(ESandboxArmy Army) const;
+    const FArmyUnitType* FindUnit(ESandboxArmy Army, FName Id) const;     // Units only
     const FArmyUnitType* FindCommander(ESandboxArmy Army) const;
     static bool Weakens(EArmyRole Role);  // false for Brute and Commander
     bool Validate(TArray<FString>* OutProblems = nullptr) const;
@@ -63,26 +70,31 @@ class UArmyRulesSettings : public UDeveloperSettings  // Category "Game", sectio
 
 All struct fields are `UPROPERTY(EditAnywhere)`. `UArmyRulesSettings` follows `SkirmishTeamSettings.cpp`, including the warning on a bad edit.
 
-**Defaults** (stats as Health/Melee/Ranged/Range/Defense/Speed/Sight):
+**Defaults:** all three lists hold these (stats as Health/Melee/Ranged/Range/Defense/Speed/Sight):
 
-| Id | Name | Cost | Stats |
+| Id | Name | Role | Cost | Stats |
+| --- | --- | --- | ---: | --- |
+| `Guards` | Guards | Guards | 100 | 4/3/0/0/5/2/2 |
+| `EliteGuards` | Elite Guards | Guards | 200 | 5/4/0/0/5/2/2 |
+| `Warriors` | Warriors | Warriors | 100 | 3/4/0/0/3/3/2 |
+| `EliteWarriors` | Elite Warriors | Warriors | 200 | 4/5/0/0/3/3/2 |
+| `Archers` | Archers | Archers | 100 | 2/1/4/4/1/3/4 |
+| `Marksmen` | Marksmen | Archers | 200 | 2/1/5/5/1/3/2 |
+| `Pathfinders` | Pathfinders | Archers | 200 | 3/2/4/4/1/4/5 |
+| `Riders` | Riders | Riders | 100 | 3/3/0/0/2/5/4 |
+| `EliteRiders` | Elite Riders | Riders | 200 | 4/4/0/0/2/5/4 |
+| `Brute` | Brute | Brute | 200 | 5/5/0/0/3/2/1 |
+| `EliteBrute` | Elite Brute | Brute | 300 | 5/5/0/0/4/3/1 |
+
+Commanders, each with id `Commander`:
+
+| Army | Name | Cost | Stats |
 | --- | --- | ---: | --- |
-| `Guards.Basic` | Guards | 100 | 4/3/0/0/5/2/2 |
-| `Guards.Elite` | Elite Guards | 200 | 5/4/0/0/5/2/2 |
-| `Warriors.Basic` | Warriors | 100 | 3/4/0/0/3/3/2 |
-| `Warriors.Elite` | Elite Warriors | 200 | 4/5/0/0/3/3/2 |
-| `Archers.Basic` | Archers | 100 | 2/1/4/4/1/3/4 |
-| `Archers.Marksmen` | Marksmen | 200 | 2/1/5/5/1/3/2 |
-| `Archers.Pathfinders` | Pathfinders | 200 | 3/2/4/4/1/4/5 |
-| `Riders.Basic` | Riders | 100 | 3/3/0/0/2/5/4 |
-| `Riders.Elite` | Elite Riders | 200 | 4/4/0/0/2/5/4 |
-| `Brute.Basic` | Brute | 200 | 5/5/0/0/3/2/1 |
-| `Brute.Elite` | Elite Brute | 300 | 5/5/0/0/4/3/1 |
-| `Commander.Dwarves` | Dwarf Commander | 300 | 5/4/2/2/5/2/3 |
-| `Commander.Orcs` | Orc Commander | 200 | 4/5/0/0/3/3/2 |
-| `Commander.Elves` | Elf Commander | 200 | 3/3/4/4/2/4/4 |
+| Dwarves | Dwarf Commander | 300 | 5/4/2/2/5/2/3 |
+| Orcs & Goblins | Orc Commander | 200 | 4/5/0/0/3/3/2 |
+| Elves | Elf Commander | 200 | 3/3/4/4/2/4/4 |
 
-**Validate reports:** total or max groups not positive; an id that is `None`, repeated, or containing `,` `:` or a space; cost not positive; a stat outside 0 to 5, or Health or Speed below 1; a Commander role in `Units`, or another role in `Commanders`; an army without a Commander, or whose Commander costs the total or more; one of the five other roles with no version; an army for which no choice of at most `MaxGroups - 1` units costs exactly the total less its Commander.
+**Validate reports:** total or max groups not positive; an Army with no list or more than one; within a list, an id that is `None`, repeated, or containing `,` `:` or a space; cost not positive; a stat outside 0 to 5, or Health or Speed below 1; a Commander Role in `Units`, or another Role in `Commanders`; a list without a Commander, or whose Commander costs the total or more; one of the five other Roles with no Unit type.
 
 - [ ] **Step 1: Write the failing tests** (`SkirmishSandbox.Army.*`, with the same flags macro as `SkirmishTeamTests.cpp`)
 
@@ -94,15 +106,18 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestTrue(TEXT("valid"), Rules.Validate());
     TestEqual(TEXT("total"), Rules.TotalPoints, 1200);
     TestEqual(TEXT("groups"), Rules.MaxGroups, 8);
-    TestEqual(TEXT("unit types"), Rules.Units.Num(), 11);
-    TestEqual(TEXT("marksmen cost"), Rules.FindUnit("Archers.Marksmen")->Cost, 200);
-    TestEqual(TEXT("marksmen range"), Rules.FindUnit("Archers.Marksmen")->Stats.Range, 5);
-    TestEqual(TEXT("marksmen sight"), Rules.FindUnit("Archers.Marksmen")->Stats.Sight, 2);
-    TestEqual(TEXT("elite brute"), Rules.FindUnit("Brute.Elite")->Cost, 300);
+    for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
+    {
+        TestEqual(TEXT("unit types"), Rules.FindList(Army)->Units.Num(), 11);
+        TestEqual(TEXT("marksmen cost"), Rules.FindUnit(Army, "Marksmen")->Cost, 200);
+        TestEqual(TEXT("marksmen range"), Rules.FindUnit(Army, "Marksmen")->Stats.Range, 5);
+        TestEqual(TEXT("marksmen sight"), Rules.FindUnit(Army, "Marksmen")->Stats.Sight, 2);
+        TestEqual(TEXT("elite brute"), Rules.FindUnit(Army, "EliteBrute")->Cost, 300);
+        TestNull(TEXT("commander is not bought"), Rules.FindUnit(Army, "Commander"));
+    }
     TestEqual(TEXT("dwarf commander"), Rules.FindCommander(ESandboxArmy::Dwarves)->Cost, 300);
     TestEqual(TEXT("orc commander"), Rules.FindCommander(ESandboxArmy::OrcsAndGoblins)->Cost, 200);
     TestEqual(TEXT("elf commander sight"), Rules.FindCommander(ESandboxArmy::Elves)->Stats.Sight, 4);
-    TestNull(TEXT("commander is not a unit"), Rules.FindUnit("Commander.Dwarves"));
     TestTrue(TEXT("guards weaken"), FArmyRules::Weakens(EArmyRole::Guards));
     TestFalse(TEXT("brute does not"), FArmyRules::Weakens(EArmyRole::Brute));
     TestFalse(TEXT("commander does not"), FArmyRules::Weakens(EArmyRole::Commander));
@@ -120,21 +135,24 @@ bool FArmyBadRulesTest::RunTest(const FString&)
         TestFalse(What, Rules.Validate(&Problems));
         TestTrue(What, Problems.Num() > 0);
     };
-    Fails(TEXT("stat over 5"), [](FArmyRules& R) { R.Units[0].Stats.Melee = 6; });
-    Fails(TEXT("free unit"), [](FArmyRules& R) { R.Units[0].Cost = 0; });
-    Fails(TEXT("repeated id"), [](FArmyRules& R) { R.Units[1].Id = R.Units[0].Id; });
-    Fails(TEXT("no commander"), [](FArmyRules& R) { R.Commanders.RemoveAt(0); });
-    Fails(TEXT("total cannot be spent exactly"), [](FArmyRules& R) { R.TotalPoints = 1250; });
-    Fails(TEXT("too few groups to spend it"), [](FArmyRules& R) { R.MaxGroups = 3; });
-    FArmyRules Cheap;
-    Cheap.Units[0].Cost = 150;
-    TestTrue(TEXT("a 150 price is allowed"), Cheap.Validate());
+    Fails(TEXT("stat over 5"), [](FArmyRules& R) { R.Armies[0].Units[0].Stats.Melee = 6; });
+    Fails(TEXT("free unit"), [](FArmyRules& R) { R.Armies[0].Units[0].Cost = 0; });
+    Fails(TEXT("repeated id"), [](FArmyRules& R) { R.Armies[0].Units[1].Id = R.Armies[0].Units[0].Id; });
+    Fails(TEXT("no commander"), [](FArmyRules& R) { R.Armies[0].Commanders.Empty(); });
+    Fails(TEXT("army without a list"), [](FArmyRules& R) { R.Armies.RemoveAt(2); });
+    Fails(TEXT("role with nothing to buy"), [](FArmyRules& R)
+    {
+        R.Armies[0].Units.RemoveAll([](const FArmyUnitType& U) { return U.Role == EArmyRole::Riders; });
+    });
+    FArmyRules Changed;
+    Changed.Armies[0].Units[0].Cost = 150;
+    TestTrue(TEXT("a 150 price is allowed"), Changed.Validate());
     return true;
 }
 ```
 
 - [ ] **Step 2:** Run `scripts/ue build`. Expected: `BUILD FAIL`, `ArmyRules.h` not found.
-- [ ] **Step 3:** Implement the files above. The exact-total check is a reachable-sums pass over `Units`, repeated `MaxGroups - 1` times.
+- [ ] **Step 3:** Implement the files above.
 - [ ] **Step 4:** Run `scripts/ue build` (expected `BUILD PASS`), then `scripts/ue test SkirmishSandbox.Army` (expected `TESTS PASS: 2 passed`).
 - [ ] **Step 5:** Commit: `Add the new army rules data`.
 
@@ -153,7 +171,8 @@ enum class EArmyAddResult : uint8 { Ok, UnknownUnit, NoFreeSlot, OverBudget };
 USTRUCT() struct SKIRMISHSANDBOX_API FArmyTeam
 {
     ESandboxArmy Army = ESandboxArmy::Dwarves;
-    TArray<FName> Units;                                   // bought units in order; never the Commander
+    TArray<FName> Units;                                   // bought Unit type ids in order; never the Commander
+    void SetArmy(ESandboxArmy InArmy);                     // empties Units if the Army changes
     int32 NumGroups() const;                               // Units + the Commander
     int32 Allowance(const FArmyRules&) const;              // total less Commander: the number the player sees
     int32 Spent(const FArmyRules&) const;                  // bought units only
@@ -162,12 +181,11 @@ USTRUCT() struct SKIRMISHSANDBOX_API FArmyTeam
     bool TryAdd(const FArmyRules&, FName Id, EArmyAddResult* OutResult = nullptr);
     bool Remove(FName Id);                                 // the last one of that id
     bool Validate(const FArmyRules&, TArray<FString>* OutProblems = nullptr) const;
-    bool IsComplete(const FArmyRules&) const;              // valid and Remaining == 0
     TArray<FArmyUnitType> BuildGroups(const FArmyRules&) const;   // Commander first, then Units; unknown ids skipped
 };
 ```
 
-`Validate` reports unusable rules, an unknown id, more than `MaxGroups` Groups and overspending. Incomplete teams pass.
+`Validate` reports unusable rules, an id not in the Army's list, more than `MaxGroups` Groups and overspending. Unspent points and empty slots are fine.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -179,16 +197,16 @@ bool FArmyComposeTest::RunTest(const FString&)
     FArmyTeam Team;                                        // Dwarves
     TestEqual(TEXT("dwarves see"), Team.Allowance(Rules), 900);
     TestEqual(TEXT("commander already there"), Team.NumGroups(), 1);
-    TestTrue(TEXT("empty is valid"), Team.Validate(Rules));
-    TestFalse(TEXT("empty is not complete"), Team.IsComplete(Rules));
-    for (int32 i = 0; i < 3; ++i) { TestTrue(TEXT("add brute"), Team.TryAdd(Rules, "Brute.Elite")); }
-    TestEqual(TEXT("nothing left"), Team.Remaining(Rules), 0);
-    TestTrue(TEXT("complete with 4 groups"), Team.IsComplete(Rules));
-    TestTrue(TEXT("over"), Team.CheckAdd(Rules, "Guards.Basic") == EArmyAddResult::OverBudget);
+    TestTrue(TEXT("commander alone is valid"), Team.Validate(Rules));
+    for (int32 i = 0; i < 2; ++i) { TestTrue(TEXT("add brute"), Team.TryAdd(Rules, "EliteBrute")); }
+    TestEqual(TEXT("left unspent"), Team.Remaining(Rules), 300);
+    TestTrue(TEXT("unspent points are fine"), Team.Validate(Rules));
+    TestTrue(TEXT("any number of copies"), Team.TryAdd(Rules, "EliteBrute"));
+    TestTrue(TEXT("over"), Team.CheckAdd(Rules, "Guards") == EArmyAddResult::OverBudget);
     const TArray<FArmyUnitType> Groups = Team.BuildGroups(Rules);
     TestEqual(TEXT("groups"), Groups.Num(), 4);
     TestTrue(TEXT("commander first"), Groups[0].Role == EArmyRole::Commander);
-    TestTrue(TEXT("remove"), Team.Remove("Brute.Elite"));
+    TestTrue(TEXT("remove"), Team.Remove("EliteBrute"));
     TestEqual(TEXT("300 back"), Team.Remaining(Rules), 300);
     return true;
 }
@@ -199,8 +217,8 @@ bool FArmySlotsTest::RunTest(const FString&)
     FArmyRules Rules;
     Rules.TotalPoints = 2000;
     FArmyTeam Team;
-    for (int32 i = 0; i < 7; ++i) { TestTrue(TEXT("add"), Team.TryAdd(Rules, "Guards.Basic")); }
-    TestTrue(TEXT("full"), Team.CheckAdd(Rules, "Guards.Basic") == EArmyAddResult::NoFreeSlot);
+    for (int32 i = 0; i < 7; ++i) { TestTrue(TEXT("add"), Team.TryAdd(Rules, "Guards")); }
+    TestTrue(TEXT("full"), Team.CheckAdd(Rules, "Guards") == EArmyAddResult::NoFreeSlot);
     return true;
 }
 
@@ -209,20 +227,18 @@ bool FArmyRefusalsTest::RunTest(const FString&)
 {
     const FArmyRules Rules;
     FArmyTeam Team;
-    TestFalse(TEXT("commander cannot be bought"), Team.TryAdd(Rules, "Commander.Dwarves"));
-    TestFalse(TEXT("commander cannot be removed"), Team.Remove("Commander.Dwarves"));
-    TestTrue(TEXT("unknown"), Team.CheckAdd(Rules, "Dragons.Basic") == EArmyAddResult::UnknownUnit);
+    TestFalse(TEXT("commander cannot be bought"), Team.TryAdd(Rules, "Commander"));
+    TestFalse(TEXT("commander cannot be removed"), Team.Remove("Commander"));
+    TestTrue(TEXT("unknown"), Team.CheckAdd(Rules, "Dragons") == EArmyAddResult::UnknownUnit);
 
-    Team.Army = ESandboxArmy::Elves;
-    for (int32 i = 0; i < 5; ++i) { Team.TryAdd(Rules, "Guards.Elite"); }
-    TestTrue(TEXT("elves complete"), Team.IsComplete(Rules));
-    Team.Army = ESandboxArmy::Dwarves;
-    TestEqual(TEXT("over by 100"), Team.Remaining(Rules), -100);
-    TestFalse(TEXT("over is invalid"), Team.Validate(Rules));
-    TestEqual(TEXT("nothing removed"), Team.Units.Num(), 5);
+    TestTrue(TEXT("add"), Team.TryAdd(Rules, "Guards"));
+    Team.SetArmy(ESandboxArmy::Dwarves);
+    TestEqual(TEXT("same army keeps them"), Team.Units.Num(), 1);
+    Team.SetArmy(ESandboxArmy::Elves);
+    TestEqual(TEXT("new army starts empty"), Team.Units.Num(), 0);
 
     FArmyTeam Stale;
-    Stale.Units.Add("Guards.Old");
+    Stale.Units.Add("OldGuards");
     TestFalse(TEXT("stale id invalid"), Stale.Validate(Rules));
     TestEqual(TEXT("stale id costs nothing"), Stale.Spent(Rules), 0);
     TestEqual(TEXT("stale id not fielded"), Stale.BuildGroups(Rules).Num(), 1);
@@ -242,7 +258,7 @@ bool FArmyRefusalsTest::RunTest(const FString&)
 
 **Interfaces (Produces):** `FString FArmyTeam::ToString() const;` and `static bool FArmyTeam::Parse(const FString& Text, const FArmyRules& Rules, FArmyTeam& OutTeam);`
 
-Text is `<Army>:<id>,<id>` in buying order, `<Army>` being `Dwarves`, `Orcs` or `Elves` (case ignored), for example `Elves:Archers.Marksmen,Guards.Basic`. `Dwarves:` is a team with only the Commander. `Parse` builds through `TryAdd`, so incomplete teams parse; on failure `OutTeam` is a default `FArmyTeam`.
+Text is `<Army>:<id>,<id>` in buying order, `<Army>` being `Dwarves`, `Orcs` or `Elves` (case ignored), for example `Elves:Marksmen,Guards`. `Dwarves:` is a team with only the Commander. `Parse` builds through `TryAdd`; on failure `OutTeam` is a default `FArmyTeam`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -252,16 +268,16 @@ bool FArmyTextTest::RunTest(const FString&)
 {
     const FArmyRules Rules;
     FArmyTeam Team;
-    TestTrue(TEXT("parse"), FArmyTeam::Parse(TEXT("elves:Archers.Marksmen, Guards.Basic"), Rules, Team));
+    TestTrue(TEXT("parse"), FArmyTeam::Parse(TEXT("elves:Marksmen, Guards"), Rules, Team));
     TestTrue(TEXT("army"), Team.Army == ESandboxArmy::Elves);
-    TestEqual(TEXT("round trip"), Team.ToString(), FString(TEXT("Elves:Archers.Marksmen,Guards.Basic")));
+    TestEqual(TEXT("round trip"), Team.ToString(), FString(TEXT("Elves:Marksmen,Guards")));
     TestTrue(TEXT("commander only"), FArmyTeam::Parse(TEXT("Orcs:"), Rules, Team));
     TestEqual(TEXT("one group"), Team.NumGroups(), 1);
-    for (const TCHAR* Bad : { TEXT(""), TEXT("Guards.Basic"), TEXT("Humans:Guards.Basic"), TEXT("Elves:Dragons.Basic"),
-        TEXT("Elves:Commander.Elves"), TEXT("Dwarves:Brute.Elite,Brute.Elite,Brute.Elite,Guards.Basic") })
+    for (const TCHAR* Bad : { TEXT(""), TEXT("Guards"), TEXT("Humans:Guards"), TEXT("Elves:Dragons"),
+        TEXT("Elves:Commander"), TEXT("Dwarves:EliteBrute,EliteBrute,EliteBrute,Guards") })
     {
         Team.Army = ESandboxArmy::Elves;
-        Team.Units.Add("Guards.Basic");
+        Team.Units.Add("Guards");
         TestFalse(Bad, FArmyTeam::Parse(Bad, Rules, Team));
         TestEqual(Bad, Team.Units.Num(), 0);
     }

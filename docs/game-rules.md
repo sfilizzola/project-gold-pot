@@ -60,6 +60,8 @@ Rule:
 Open:
 - The total (1,200 today, assumed so far).
 - A player does not have to fill all 8 slots.
+- A Unit type can be bought any number of times, within points and slots.
+- A Team belongs to one Army; changing Army starts an empty Team.
 - Does each side see the other's Team before the match?
 - Should maps be mirrored or otherwise balanced?
 

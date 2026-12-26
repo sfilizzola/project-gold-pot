@@ -56,24 +56,26 @@ Builder screen, spawning, combat, sight, any change a player can see.
 - A Team may spend up to the total; there is no need to spend it all or to fill every slot (decided 2026-12-26: exact spending could trap a player once prices such as 150 exist).
 - Brute and Commander fight at full strength until they die; the other four weaken. This is a property of the role. Figure count and size are looks only and are not part of the rules.
 - Prices need not be hundreds.
+- A Unit type can be bought any number of times, within points and slots.
+- A Team belongs to one Army; changing Army empties it (the agent's call, following from each Army having its own list).
 
 ### First numbers
 
-Order of stats: Health / Melee / Ranged / Range / Defense / Speed / Sight. The first Unit type of each Role carries the agreed ratings. **The others, the names, Commander stats and Commander prices are the agent's first guesses**, to be tuned once fights can be tested. "Basic" and "Elite" below are only placeholder names.
+Order of stats: Health / Melee / Ranged / Range / Defense / Speed / Sight. All three Armies start with this list. The first Unit type of each Role carries the agreed ratings. **The others, the names, Commander stats and Commander prices are the agent's first guesses**, to be tuned once fights can be tested.
 
-| Role | Version | Price | Stats |
+| Role | Unit type | Price | Stats |
 | --- | --- | ---: | --- |
-| Guards | Basic | 100 | 4/3/0/0/5/2/2 |
-| Guards | Elite | 200 | 5/4/0/0/5/2/2 |
-| Warriors | Basic | 100 | 3/4/0/0/3/3/2 |
-| Warriors | Elite | 200 | 4/5/0/0/3/3/2 |
-| Archers | Basic | 100 | 2/1/4/4/1/3/4 |
-| Archers | Marksmen (elite) | 200 | 2/1/5/5/1/3/2 |
-| Archers | Pathfinders (elite) | 200 | 3/2/4/4/1/4/5 |
-| Riders | Basic | 100 | 3/3/0/0/2/5/4 |
-| Riders | Elite | 200 | 4/4/0/0/2/5/4 |
-| Brute | Basic | 200 | 5/5/0/0/3/2/1 |
-| Brute | Elite | 300 | 5/5/0/0/4/3/1 |
+| Guards | Guards | 100 | 4/3/0/0/5/2/2 |
+| Guards | Elite Guards | 200 | 5/4/0/0/5/2/2 |
+| Warriors | Warriors | 100 | 3/4/0/0/3/3/2 |
+| Warriors | Elite Warriors | 200 | 4/5/0/0/3/3/2 |
+| Archers | Archers | 100 | 2/1/4/4/1/3/4 |
+| Archers | Marksmen | 200 | 2/1/5/5/1/3/2 |
+| Archers | Pathfinders | 200 | 3/2/4/4/1/4/5 |
+| Riders | Riders | 100 | 3/3/0/0/2/5/4 |
+| Riders | Elite Riders | 200 | 4/4/0/0/2/5/4 |
+| Brute | Brute | 200 | 5/5/0/0/3/2/1 |
+| Brute | Elite Brute | 300 | 5/5/0/0/4/3/1 |
 
 | Army | Commander price | Stats | Player sees |
 | --- | ---: | --- | ---: |
