@@ -35,4 +35,40 @@ bool FArmySpottingTest::RunTest(const FString&)
     return true;
 }
 
+ARMY_SIGHT_TEST(FArmyKnowledgeTest, "Knowledge")
+bool FArmyKnowledgeTest::RunTest(const FString&)
+{
+    const FArmySightRules R;
+    const FVector2D A(100, 0), B(200, 0);
+    FArmyKnowledge K;
+    K.Update(1.f, false, false, A, R);
+    TestFalse(TEXT("unknown is hidden"), K.bVisible);
+    TestFalse(TEXT("and unmarked"), K.HasMarker());
+
+    K.Update(1.f, true, false, A, R);
+    TestTrue(TEXT("spotted"), K.bVisible);
+    K.Update(1.f, false, false, B, R);
+    TestFalse(TEXT("lost"), K.bVisible);
+    TestTrue(TEXT("marked"), K.HasMarker());
+    TestTrue(TEXT("where last seen"), K.LastSeen.Equals(A));
+    for (int32 i = 0; i < 4; ++i) { K.Update(1.f, false, false, B, R); }
+    TestTrue(TEXT("still marked at 4 s"), K.HasMarker());
+    K.Update(1.f, false, false, B, R);
+    TestFalse(TEXT("gone at 5 s"), K.HasMarker());
+
+    K.Update(1.f, false, true, B, R);
+    TestTrue(TEXT("an attacker is seen unspotted"), K.bVisible);
+    K.Update(1.f, false, false, B, R);
+    K.Update(1.f, false, false, B, R);
+    TestTrue(TEXT("still revealed after 2 s"), K.bVisible);
+    K.Update(1.f, false, false, B, R);
+    TestFalse(TEXT("hidden after 3 s"), K.bVisible);
+    TestTrue(TEXT("leaves a marker"), K.HasMarker() && K.LastSeen.Equals(B));
+
+    K.Update(1.f, true, false, A, R);
+    TestFalse(TEXT("seeing it again clears the marker"), K.HasMarker());
+    TestTrue(TEXT("and moves the last seen"), K.LastSeen.Equals(A));
+    return true;
+}
+
 #endif

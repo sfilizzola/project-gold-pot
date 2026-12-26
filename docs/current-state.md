@@ -34,6 +34,12 @@ Health, blows, the side, height and tree modifiers and simultaneous resolution a
 
 Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 196 passed (three new `Army.*` tests, each seen to fail to compile before its code existed).
 
+## New rules, step 3: sight and concealment (2026-12-26)
+
+Range, spotting with trees, height and obstacles, revealing by attacking and last-seen markers are in source as `ArmySight` ([design](superpowers/specs/2026-12-26-core-rules-sight-design.md), [plan](superpowers/plans/2026-12-26-core-rules-sight.md)). The game does not use it yet, so nothing changed for a player.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 199 passed (two new `Army.*` tests, each seen to fail to compile before its code existed).
+
 ## Commander-first controls: where they stand (2026-12-26)
 
 **Owner play test (2026-12-26):** the owner played the game window on 70e6ea4 with a 25-item check list (orders, fighting, enemy states, screen and menu) and reported all items checked. No failures were reported. Statements below that say something has not been played by a person describe the state before this test. The gamepad and the editor's Play were not on the list.

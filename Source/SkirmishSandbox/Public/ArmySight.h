@@ -25,3 +25,17 @@ SKIRMISHSANDBOX_API double ArmySpotCm(const FArmyStats& Observer, bool bTrees, b
 // A Team sees an enemy if any of its Groups spots it.
 SKIRMISHSANDBOX_API bool ArmySpots(const FArmyStats& Observer, const FArmySightContext& Context,
     const FArmySightRules& Rules);
+
+// What one Team knows about one enemy Group. The caller keeps one per enemy and drops it when the Group dies.
+struct SKIRMISHSANDBOX_API FArmyKnowledge
+{
+    bool bVisible = false;
+    float RevealLeft = 0.f;
+    float MarkerLeft = 0.f;
+    FVector2D LastSeen = FVector2D::ZeroVector;
+
+    bool HasMarker() const { return !bVisible && MarkerLeft > 0.f; }
+
+    // bSpotted: any Group of the Team spots it now. bAttacked: it struck since the last update.
+    void Update(float DeltaSeconds, bool bSpotted, bool bAttacked, const FVector2D& Position, const FArmySightRules& Rules);
+};

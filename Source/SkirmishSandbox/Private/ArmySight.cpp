@@ -19,3 +19,22 @@ bool ArmySpots(const FArmyStats& Observer, const FArmySightContext& Context, con
     return !Context.bBlocked
         && Context.DistanceCm <= ArmySpotCm(Observer, Context.bTrees, Context.bObserverHigher, Rules);
 }
+
+void FArmyKnowledge::Update(float DeltaSeconds, bool bSpotted, bool bAttacked, const FVector2D& Position,
+    const FArmySightRules& Rules)
+{
+    const float Delta = FMath::Max(0.f, DeltaSeconds);
+    const bool bWasVisible = bVisible;
+    RevealLeft = bAttacked ? Rules.RevealSeconds : FMath::Max(0.f, RevealLeft - Delta);
+    bVisible = bSpotted || bAttacked || RevealLeft > 0.f;
+
+    if (bVisible)
+    {
+        LastSeen = Position;
+        MarkerLeft = 0.f;
+    }
+    else
+    {
+        MarkerLeft = bWasVisible ? Rules.MarkerSeconds : FMath::Max(0.f, MarkerLeft - Delta);
+    }
+}
