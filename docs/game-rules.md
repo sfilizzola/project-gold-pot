@@ -133,6 +133,7 @@ Rule:
 - Trees cut incoming ranged damage by 25%, whether the target is among them or they are in the way; it counts once. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
 - The Controlled group fights by itself like any other; the player moves it and may pick its target. The pick sets whom it strikes; while that enemy is out of reach it strikes others. A Group the player leaves carries on attacking the pick. Groups following the Commander join whoever the Commander is striking.
+- A Group following or on Attack-move that is attacked stops to fight, then carries on. One on Move or Scout keeps going.
 - A Group must stand still to strike. It may walk away from a fight, taking the rear bonus on the way.
 - Every attack has one target Group. For now nothing hits several Groups at once.
 - There is no friendly fire for now: shooting into a fight harms only the enemy.
