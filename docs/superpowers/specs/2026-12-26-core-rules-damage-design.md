@@ -1,6 +1,6 @@
 # Core rules, step 2: squad health and damage
 
-Status: **waiting for the owner's approval** (2026-12-26). "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
+Status: **approved by the owner** (2026-12-26). "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
 
 ## Intent
 
