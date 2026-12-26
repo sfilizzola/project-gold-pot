@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "UI/SandboxHudState.h"
 #include "SandboxHUD.generated.h"
 
 UCLASS()
@@ -19,7 +20,9 @@ private:
     TObjectPtr<class USandboxHudWidget> HudWidget;
     bool bTriedHudWidget = false;
     void ShowHudWidget(const class ASandboxController& Controller);
-    void DrawMoveMarkers(const class ASandboxController& Controller);
+    FSandboxHudState State;   // of this frame
+    // The way of each group to where it is bound, along the ground. The plates at the end are widgets.
+    void DrawRoutes();
     void DrawCrosshair();
     void DrawMapSeed();
     void DrawHints();

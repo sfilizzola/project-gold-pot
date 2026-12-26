@@ -1,4 +1,5 @@
 #include "UI/SandboxHudWidgets.h"
+#include "UI/SandboxMenuStyle.h"
 #include "GeneratedMap.h"
 #include "SandboxEnemy.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
@@ -11,7 +12,9 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Texture2D.h"
+#include "Engine/LocalPlayer.h"
 #include "EngineUtils.h"
+#include "SceneView.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 
@@ -37,6 +40,87 @@ namespace
         // Brackets as well as the card colour, so recipients read without colour.
         return Group.bCommanded ? FString::Printf(TEXT("> %s <"), *Tag) : Tag;
     }
+
+    void ShowIcon(UImage& Image, FString& Shown, const TCHAR* Name)
+    {
+        if (Shown == Name) { return; }
+        Shown = Name;
+        SetOptionalTexture(Image, TEXT("Icons"), Name);
+    }
+
+    ESlateVisibility ShownIf(bool bShow) { return bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed; }
+
+    // World points as the player's screen shows them, in the units widgets are laid out in.
+    struct FScreen
+    {
+        FVector2D Size = FVector2D::ZeroVector;
+
+        explicit FScreen(const APlayerController& Player)
+        {
+            const ULocalPlayer* Local = Player.GetLocalPlayer();
+            FSceneViewProjectionData Data;
+            if (!Local || !Local->ViewportClient || !Local->GetProjectionData(Local->ViewportClient->Viewport, Data)) { return; }
+            ToClip = Data.ComputeViewProjectionMatrix();
+            Rect = Data.GetConstrainedViewRect();
+            Scale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(&Player), 0.01f);
+            Size = FVector2D(Rect.Size()) / Scale;
+        }
+
+        // Everything below the key hints, which the canvas draws at a fixed size in pixels: no mark covers them.
+        FBox2D BelowHints() const
+        {
+            constexpr double HintPixels = 76.0, Far = 1.0e6;
+            return FBox2D(FVector2D(-Far, Offset().Y + HintPixels / Scale), FVector2D(Far, Far));
+        }
+        bool IsValid() const { return Size.X > 0.0 && Size.Y > 0.0; }
+        FVector2D Offset() const { return FVector2D(Rect.Min) / Scale; }
+        // Where At is; behind the camera (bOutBehind) mirrored through the middle.
+        FVector2D Project(const FVector& At, bool& bOutBehind) const
+        {
+            const FVector4 Clip = ToClip.TransformFVector4(FVector4(At, 1.0));
+            bOutBehind = Clip.W <= 0.0;
+            const double W = FMath::Abs(Clip.W) < 1.0 ? (bOutBehind ? -1.0 : 1.0) : Clip.W;
+            return FVector2D(0.5 + 0.5 * Clip.X / W, 0.5 - 0.5 * Clip.Y / W) * Size;
+        }
+
+    private:
+        FMatrix ToClip = FMatrix::Identity;
+        FIntRect Rect;
+        float Scale = 1.f;
+    };
+
+    // Puts a widget on its canvas with its middle at At, or if something is there already, one Step after another away.
+    void PlaceMark(UUserWidget& Widget, const FVector2D& At, const FVector2D& Step, TArray<FBox2D>& Taken, const FBox2D* Within)
+    {
+        const FVector2D Size = Widget.GetDesiredSize();
+        const FVector2D Middle = PlaceClear(Taken, At, Size, Step, Within);
+        Taken.Emplace(Middle - Size * 0.5, Middle + Size * 0.5);
+        CastChecked<UCanvasPanelSlot>(Widget.Slot)->SetPosition(Middle);
+    }
+
+    // The Used-th widget of a pool that grows on the canvas, shown; nullptr without a class.
+    template <class T>
+    T* NextFrom(TArray<TObjectPtr<T>>& Pool, int32& Used, const TSubclassOf<T>& Class, UUserWidget& Owner, UCanvasPanel& Layer)
+    {
+        if (!Pool.IsValidIndex(Used))
+        {
+            T* Widget = Class ? CreateWidget<T>(&Owner, Class) : nullptr;
+            if (!Widget) { return nullptr; }
+            UCanvasPanelSlot* CanvasSlot = Layer.AddChildToCanvas(Widget);
+            CanvasSlot->SetAutoSize(true);
+            CanvasSlot->SetAlignment(FVector2D(0.5, 0.5));
+            Pool.Add(Widget);
+        }
+        T* Widget = Pool[Used++];
+        Widget->SetVisibility(ESlateVisibility::HitTestInvisible);
+        return Widget;
+    }
+
+    template <class T>
+    void HideRest(const TArray<TObjectPtr<T>>& Pool, int32 Used)
+    {
+        for (int32 i = Used; i < Pool.Num(); ++i) { Pool[i]->SetVisibility(ESlateVisibility::Collapsed); }
+    }
 }
 
 void USandboxBarsWidget::Show(float HealthFraction, float DefenseFraction, bool bEnemy)
@@ -52,7 +136,15 @@ void USandboxCardWidget::Show(const FSandboxGroupView& Group, ESandboxArmy Army)
     Frame->SetBrushColor(Group.bActive ? ActiveColor : Group.bCommanded ? CommandedColor : FrameColor);
     NumberText->SetText(NumberLabel(Group.Number));
     NumberText->SetColorAndOpacity(FSlateColor(Group.Color));
-    LabelText->SetText(FText::FromString(FString::Printf(TEXT("%s x%d"), *GroupTag(Group), Group.Members)));
+    LabelText->SetText(FText::FromString(GroupTag(Group)));
+    CountText->SetText(FText::FromString(FString::Printf(TEXT("x%d"), Group.Members)));
+    // The group you move by hand carries out no order.
+    ShowIcon(*OrderIcon, ShownIcon, OrderIconName(Group.Order));
+    if (Group.bActive) { OrderIcon->SetVisibility(ESlateVisibility::Collapsed); ShownIcon.Reset(); }
+    DistanceText->SetText(FText::FromString(FString::Printf(TEXT("%.0f m"), Group.DistanceM)));
+    DistanceText->SetVisibility(ShownIf(!Group.bActive));
+    HoldFireChip->SetVisibility(ShownIf(Group.bHoldFire));
+    UnderFireChip->SetVisibility(ShownIf(Group.bUnderFire));
     if (HealthText) { HealthText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Group.HitPoints, Group.MaxHitPoints))); }
     Bars->Show(Group.HealthFraction, Group.DefenseFraction);
     const FString Face = PortraitTextureName(Army, Group.Portrait);
@@ -65,24 +157,21 @@ void USandboxCardWidget::Show(const FSandboxGroupView& Group, ESandboxArmy Army)
 
 void USandboxOrderWidget::Show(ESandboxOrder Order, const FSandboxOrderView& View, bool bGamepad)
 {
-    // Idle is no order and has no key.
-    if (Order == Order_Idle)
-    {
-        SetVisibility(ESlateVisibility::Collapsed);
-        return;
-    }
-    static const TCHAR* Keys[Order_Count] = { TEXT(""), TEXT("C / X"), TEXT("E"), TEXT("F"), TEXT("Right click") };
-    static const TCHAR* Buttons[Order_Count] = { TEXT(""), TEXT("D-left"), TEXT("D-up"), TEXT("Y"), TEXT("X") };
+    static const TCHAR* Keys[] = { TEXT("C"), TEXT("E"), TEXT("V"), TEXT("F"), TEXT("R-click"), TEXT("X"), TEXT("H") };
+    // A dash where the pad has no button yet.
+    static const TCHAR* Buttons[] = { TEXT("-"), TEXT("D-up"), TEXT("-"), TEXT("Y"), TEXT("X"), TEXT("D-left"), TEXT("-") };
+    static_assert(UE_ARRAY_COUNT(Keys) == Order_Count && UE_ARRAY_COUNT(Buttons) == Order_Count);
     KeyText->SetText(FText::FromString(bGamepad ? Buttons[Order] : Keys[Order]));
     if (!bSetUp)
     {
         bSetUp = true;
-        static const TCHAR* Names[Order_Count] = { TEXT("Idle"), TEXT("Defend"), TEXT("Attack"), TEXT("Follow"), TEXT("Move") };
+        static const TCHAR* Names[] = { TEXT("Defend"), TEXT("Attack"), TEXT("Scout"), TEXT("Follow"), TEXT("Move"), TEXT("Stop"), TEXT("Hold fire") };
+        static_assert(UE_ARRAY_COUNT(Names) == Order_Count);
         NameText->SetText(FText::FromString(Names[Order]));
-        SetOptionalTexture(*Icon, TEXT("Icons"), FString::Printf(TEXT("T_Order_%s"), Names[Order]));
+        SetOptionalTexture(*Icon, TEXT("Icons"), TEXT("T_Order_") + FString(Names[Order]).Replace(TEXT("Hold fire"), TEXT("HoldFire")));
     }
     Frame->SetBrushColor(View.bCurrent ? CurrentColor : FrameColor);
-    SetRenderOpacity(View.bAvailable ? 1.f : 0.4f);
+    SetRenderOpacity(View.bAvailable ? 1.f : 0.55f);
 }
 
 void USandboxOverheadWidget::ShowSide(bool bEnemy, ESandboxArmy Army)
@@ -93,9 +182,46 @@ void USandboxOverheadWidget::ShowSide(bool bEnemy, ESandboxArmy Army)
     SetOptionalTexture(*Emblem, TEXT("Emblems"), Name);
 }
 
+void USandboxOverheadWidget::ShowAlerts(bool bUnderFire, bool bHoldFire)
+{
+    UnderFireChip->SetVisibility(ShownIf(bUnderFire));
+    HoldFireChip->SetVisibility(ShownIf(bHoldFire));
+}
+
+void USandboxOverheadWidget::ShowBrief(bool bBrief)
+{
+    Bars->SetVisibility(ShownIf(!bBrief));
+    if (Emblem && Emblem->GetVisibility() != ESlateVisibility::Hidden) { Emblem->SetVisibility(ShownIf(!bBrief)); }   // hidden: no art
+}
+
+void USandboxMarkerWidget::ShowGroup(const FSandboxGroupView& Group, TOptional<float> ArrowDegrees)
+{
+    const bool bAlarm = ArrowDegrees.IsSet() && Group.bUnderFire;
+    Frame->SetBrushColor(bAlarm ? SandboxMenuStyle::Danger() : FrameColor);
+    LabelText->SetText(FText::FromString(NumberLabel(Group.Number).ToString() + (bAlarm ? TEXT(" !") : TEXT(""))));
+    LabelText->SetColorAndOpacity(FSlateColor(bAlarm ? SandboxMenuStyle::Cream() : Group.Color));
+    ShowIcon(*Icon, ShownIcon, OrderIconName(Group.Order));
+    Arrow->SetVisibility(ShownIf(ArrowDegrees.IsSet()));
+    Arrow->SetRenderTransformAngle(ArrowDegrees.Get(0.f));
+    SetRenderOpacity(1.f);
+}
+
+void USandboxMarkerWidget::ShowSighting(const FSandboxSightingView& Sighting)
+{
+    Frame->SetBrushColor(Sighting.bEnemySeen ? SandboxMenuStyle::Danger() : FrameColor);
+    LabelText->SetText(FText::FromString(Sighting.bEnemySeen ? TEXT("! Enemy") : TEXT("? Hit here")));
+    LabelText->SetColorAndOpacity(FSlateColor(SandboxMenuStyle::Cream()));
+    Icon->SetVisibility(ESlateVisibility::Collapsed);
+    ShownIcon.Reset();
+    Arrow->SetVisibility(ESlateVisibility::Collapsed);
+    // Readable for most of its time, then gone quickly.
+    SetRenderOpacity(FMath::Clamp(Sighting.Fade * 2.f, 0.f, 1.f));
+}
+
 void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
 {
     Markers.Reset();
+    Routes.Reset();
     UWorld* World = GetWorld();
     if (!World) { return; }
     const AGeneratedMap* Map = AGeneratedMap::Find(World);
@@ -105,6 +231,20 @@ void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
     for (TActorIterator<ASandboxEnemy> It(World); It; ++It)
     {
         Markers.Add({ WorldToMinimap(FVector2D(It->GetActorLocation()), SizeCm), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
+    }
+    for (const FSandboxSightingView& Sighting : State.Sightings)
+    {
+        // Round the enemy's own dot; hollow and pale where only the scout's place is known.
+        const float Alpha = FMath::Clamp(Sighting.Fade * 2.f, 0.f, 1.f);
+        Markers.Add({ WorldToMinimap(FVector2D(Sighting.At), SizeCm),
+            Sighting.bEnemySeen ? FLinearColor(1.f, 0.75f, 0.05f, Alpha) : FLinearColor(1.f, 0.9f, 0.7f, Alpha), 20.f, true });
+    }
+    for (const FSandboxGroupView& Group : State.Groups)
+    {
+        if (!Group.Destination.IsSet()) { continue; }
+        TArray<FVector2D>& Route = Routes.AddDefaulted_GetRef();
+        for (const FVector& Point : Group.Route) { Route.Add(WorldToMinimap(FVector2D(Point), SizeCm)); }
+        Markers.Add({ WorldToMinimap(FVector2D(*Group.Destination), SizeCm), FLinearColor(0.35f, 0.7f, 1.f), 11.f, true });
     }
     for (const FSandboxGroupView& Group : State.Groups)
     {
@@ -117,6 +257,7 @@ void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
 void USandboxMinimapWidget::ShowMapOnly()
 {
     Markers.Reset();
+    Routes.Reset();
     UpdatePicture(AGeneratedMap::Find(GetWorld()));
 }
 
@@ -150,9 +291,22 @@ int32 USandboxMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry
     const FVector2D MapSize = Map.GetLocalSize();
     const FVector2D Origin = Geometry.AbsoluteToLocal(Map.GetAbsolutePosition());
     const FSlateBrush* Brush = FCoreStyle::Get().GetBrush("WhiteBrush");
+    for (const TArray<FVector2D>& Route : Routes)
+    {
+        TArray<FVector2f> Points;
+        for (const FVector2D& Point : Route) { Points.Emplace(Origin + Point * MapSize); }
+        FSlateDrawElement::MakeLines(Elements, ++Layer, Geometry.ToPaintGeometry(), MoveTemp(Points), ESlateDrawEffect::None, FLinearColor(0.35f, 0.7f, 1.f), true, 2.f);
+    }
     for (const FSandboxMinimapMarker& Marker : Markers)
     {
         const FVector2D Size(Marker.Size, Marker.Size);
+        if (Marker.bHollow)
+        {
+            const FVector2f Low(Origin + Marker.At * MapSize - Size * 0.5), High(Origin + Marker.At * MapSize + Size * 0.5);
+            FSlateDrawElement::MakeLines(Elements, ++Layer, Geometry.ToPaintGeometry(),
+                TArray<FVector2f>{ Low, FVector2f(High.X, Low.Y), High, FVector2f(Low.X, High.Y), Low }, ESlateDrawEffect::None, Marker.Color, true, 3.f);
+            continue;
+        }
         const FVector2D At = Origin + Marker.At * MapSize - Size * 0.5;
         FSlateDrawElement::MakeBox(Elements, ++Layer, Geometry.ToPaintGeometry(FVector2f(Size), FSlateLayoutTransform(FVector2f(At))),
             Brush, ESlateDrawEffect::None, Marker.Color);
@@ -181,45 +335,49 @@ void USandboxHudWidget::Refresh(const FSandboxHudState& State, APlayerController
         ActiveCard->SetVisibility(ESlateVisibility::HitTestInvisible);
         ActiveCard->Show(Group, State.Army);
     }
-    USandboxOrderWidget* Orders[Order_Count] = { IdleOrder, DefendOrder, AttackOrder, FollowOrder, MoveOrder };
+    USandboxOrderWidget* Orders[Order_Count] = { DefendOrder, AttackOrder, ScoutOrder, FollowOrder, MoveOrder, StopOrder, HoldFireOrder };
     for (int32 Order = 0; Order < Order_Count; ++Order)
     {
         Orders[Order]->Show(static_cast<ESandboxOrder>(Order), State.Orders[Order], State.bGamepad);
     }
     Minimap->Refresh(State);
+    Taken.Reset();
+    // Places first: a plate that had to give way would name the wrong one.
+    int32 Used = 0;
+    RefreshPlaces(State, Player, Used);
     RefreshOverheads(State, Player);
+    RefreshArrows(State, Player, Used);
+    HideRest(Markers, Used);
 }
 
 void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerController& Player)
 {
     int32 Used = 0;
-    const auto Place = [this, &Player, &Used](const FVector& Above) -> USandboxOverheadWidget*
+    const FScreen Screen(Player);
+    const FVector2D Up(0.0, -16.0);
+    const FBox2D Below = Screen.BelowHints();
+    // Fills a widget and stands it on the point. Nothing for a point off the screen: a group there gets an arrow.
+    const auto Place = [this, &Screen, &Used, &Below, &Up](const FVector& Above, TFunctionRef<void(USandboxOverheadWidget&)> Fill)
     {
-        FVector2D Screen;
-        // False for a point behind the camera: no bar.
-        if (!UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(&Player, Above, Screen, false)) { return nullptr; }
-        if (!Overheads.IsValidIndex(Used))
-        {
-            USandboxOverheadWidget* Widget = OverheadClass ? CreateWidget<USandboxOverheadWidget>(this, OverheadClass) : nullptr;
-            if (!Widget) { return nullptr; }
-            UCanvasPanelSlot* CanvasSlot = OverheadLayer->AddChildToCanvas(Widget);
-            CanvasSlot->SetAutoSize(true);
-            CanvasSlot->SetAlignment(FVector2D(0.5, 1.0));
-            Overheads.Add(Widget);
-        }
-        USandboxOverheadWidget* Widget = Overheads[Used++];
-        Widget->SetVisibility(ESlateVisibility::HitTestInvisible);
-        CastChecked<UCanvasPanelSlot>(Widget->Slot)->SetPosition(Screen);
-        return Widget;
+        bool bBehind = false;
+        FVector2D Off;
+        const FVector2D On = Screen.Project(Above, bBehind);
+        if (!Screen.IsValid() || EdgePoint(On, bBehind, Screen.Size, 0.f, Off)) { return; }
+        USandboxOverheadWidget* Widget = NextFrom(Overheads, Used, OverheadClass, *this, *OverheadLayer);
+        if (!Widget) { return; }
+        Fill(*Widget);
+        PlaceMark(*Widget, Screen.Offset() + On - FVector2D(0.0, Widget->GetDesiredSize().Y * 0.5), Up, Taken, &Below);
     };
     for (const FSandboxGroupView& Group : State.Groups)
     {
-        if (USandboxOverheadWidget* Widget = Place(FVector(Group.Centre.X, Group.Centre.Y, Group.HeadZ + 40.f)))
+        Place(Group.OverHead(), [this, &Group, &State](USandboxOverheadWidget& Widget)
         {
-            Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%s %s"), *NumberLabel(Group.Number).ToString(), *GroupTag(Group))));
-            Widget->Bars->Show(Group.HealthFraction, Group.DefenseFraction);
-            Widget->ShowSide(false, State.Army);
-        }
+            Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%s %s"), *NumberLabel(Group.Number).ToString(), *GroupTag(Group))));
+            Widget.ShowAlerts(Group.bUnderFire, Group.bHoldFire);
+            Widget.Bars->Show(Group.HealthFraction, Group.DefenseFraction);
+            Widget.ShowSide(false, State.Army);
+            Widget.ShowBrief(Group.DistanceM > GroupBarRangeM);
+        });
     }
     FVector Eye;
     FRotator Look;
@@ -229,12 +387,73 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
         const FVector Above = It->GetActorLocation() + FVector(0, 0, ASandboxEnemy::BlockSizeCm * 0.5f + 40.f);
         // Far bars would pile into one unreadable strip.
         if (FVector::Dist(Eye, Above) > EnemyBarRangeCm) { continue; }
-        if (USandboxOverheadWidget* Widget = Place(Above))
+        Place(Above, [&It, &State](USandboxOverheadWidget& Widget)
         {
-            Widget->TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), It->GetHitPoints(), It->GetMaxHitPoints())));
-            Widget->Bars->Show(float(It->GetHitPoints()) / FMath::Max(It->GetMaxHitPoints(), 1), 0.f, true);
-            Widget->ShowSide(true, State.Army);
-        }
+            Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), It->GetHitPoints(), It->GetMaxHitPoints())));
+            Widget.ShowAlerts(false, false);
+            Widget.Bars->Show(float(It->GetHitPoints()) / FMath::Max(It->GetMaxHitPoints(), 1), 0.f, true);
+            Widget.ShowSide(true, State.Army);
+            Widget.ShowBrief(false);
+        });
     }
-    for (int32 i = Used; i < Overheads.Num(); ++i) { Overheads[i]->SetVisibility(ESlateVisibility::Collapsed); }
+    HideRest(Overheads, Used);
+}
+
+void USandboxHudWidget::RefreshPlaces(const FSandboxHudState& State, APlayerController& Player, int32& Used)
+{
+    const FScreen Screen(Player);
+    // Fills a plate and stands it on the point, if that is on the screen.
+    const FBox2D Below = Screen.BelowHints();
+    const auto Stand = [this, &Screen, &Used, &Below](const FVector& At, TFunctionRef<void(USandboxMarkerWidget&)> Fill)
+    {
+        bool bBehind = false;
+        FVector2D Off;
+        const FVector2D On = Screen.Project(At, bBehind);
+        if (!Screen.IsValid() || EdgePoint(On, bBehind, Screen.Size, 0.f, Off)) { return; }
+        USandboxMarkerWidget* Widget = NextFrom(Markers, Used, MarkerClass, *this, *OverheadLayer);
+        if (!Widget) { return; }
+        Fill(*Widget);
+        PlaceMark(*Widget, Screen.Offset() + On - FVector2D(0.0, Widget->GetDesiredSize().Y * 0.5), FVector2D(0.0, -8.0), Taken, &Below);
+    };
+    for (const FSandboxSightingView& Sighting : State.Sightings)
+    {
+        Stand(Sighting.At, [&Sighting](USandboxMarkerWidget& Widget) { Widget.ShowSighting(Sighting); });
+    }
+    for (const FSandboxGroupView& Group : State.Groups)
+    {
+        if (!Group.Destination.IsSet()) { continue; }
+        // Over the enemy, clear of its bar; else just off the ground, where the route ends.
+        const float Lift = Group.Order == EGroupOrder::AttackTarget ? ASandboxEnemy::BlockSizeCm * 0.5f + 40.f : 20.f;
+        Stand(*Group.Destination + FVector(0.f, 0.f, Lift), [&Group](USandboxMarkerWidget& Widget) { Widget.ShowGroup(Group, TOptional<float>()); });
+    }
+}
+
+void USandboxHudWidget::RefreshArrows(const FSandboxHudState& State, APlayerController& Player, int32& Used)
+{
+    const FScreen Screen(Player);
+    // The minimap is in the way of these alone: a plate that stands for a place stays there, even under it.
+    const FGeometry& Layer = OverheadLayer->GetCachedGeometry();
+    const FGeometry& Map = Minimap->GetCachedGeometry();
+    Taken.Emplace(Layer.AbsoluteToLocal(Map.GetAbsolutePosition()), Layer.AbsoluteToLocal(Map.GetAbsolutePositionAtCoordinates(FVector2f(1.f, 1.f))));
+    const FBox2D Inner(FVector2D(ArrowInset.Left, ArrowInset.Top), Screen.Size - FVector2D(ArrowInset.Right, ArrowInset.Bottom));
+    for (const FSandboxGroupView& Group : State.Groups)
+    {
+        bool bBehind = false;
+        FVector2D At;
+        const FVector2D On = Screen.Project(Group.OverHead(), bBehind);
+        if (Group.bActive || !Screen.IsValid() || Inner.Min.X >= Inner.Max.X || Inner.Min.Y >= Inner.Max.Y
+            || !EdgePoint(On, bBehind, Screen.Size, 0.f, At)) { continue; }
+        USandboxMarkerWidget* Widget = NextFrom(Markers, Used, MarkerClass, *this, *OverheadLayer);
+        if (!Widget) { break; }
+        // Off the screen, so off the smaller rectangle inside it too. That has another middle to mirror through.
+        const FVector2D InInner = bBehind ? Inner.GetSize() - (Screen.Size - On - Inner.Min) : On - Inner.Min;
+        EdgePoint(InInner, bBehind, Inner.GetSize(), 0.f, At);
+        At += Inner.Min;
+        const FVector2D Way = At - Inner.GetCenter();
+        Widget->ShowGroup(Group, static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X))));
+        // Aside along the edge it is on.
+        const bool bSide = FMath::Min(At.X - Inner.Min.X, Inner.Max.X - At.X) < FMath::Min(At.Y - Inner.Min.Y, Inner.Max.Y - At.Y);
+        const FBox2D Room = Inner.ExpandBy(Widget->GetDesiredSize() * 0.5 + 1.0).ShiftBy(Screen.Offset());
+        PlaceMark(*Widget, Screen.Offset() + At, bSide ? FVector2D(0.0, 8.0) : FVector2D(8.0, 0.0), Taken, &Room);
+    }
 }

@@ -58,7 +58,11 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InChara
         Characters.Add(Dummy);
         if (GroupIndexOf(Dummy) == INDEX_NONE) { Groups.AddDefaulted_GetRef().Id = Dummy->GetGroupId(); }
     }
-    for (int32 Group = 0; Group < Groups.Num(); ++Group) { DefendHere(Group); }
+    for (int32 Group = 0; Group < Groups.Num(); ++Group)
+    {
+        Groups[Group].HitPoints = GroupHitPoints(Group);
+        DefendHere(Group);
+    }
     FGroupOrder Follow;
     Follow.Kind = EGroupOrder::Follow;
     Follow.Leader = GetCommanderGroup();
@@ -112,6 +116,11 @@ const FGroupOrder& UGroupCommandComponent::GetOrder(int32 Group) const
 }
 
 bool UGroupCommandComponent::IsHoldingFire(int32 Group) const { return Groups.IsValidIndex(Group) && Groups[Group].bHoldFire; }
+
+double UGroupCommandComponent::GetSecondsSinceHurt(int32 Group) const
+{
+    return Groups.IsValidIndex(Group) && Groups[Group].HurtAt.IsSet() ? GetWorld()->GetTimeSeconds() - Groups[Group].HurtAt.GetValue() : TNumericLimits<double>::Max();
+}
 
 bool UGroupCommandComponent::CanFollow(int32 Group, int32 Leader) const
 {
@@ -250,6 +259,13 @@ void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
 
 void UGroupCommandComponent::TickOrders(float DeltaSeconds)
 {
+    // By what the group has left: whoever took a deadly hit is no longer there to ask.
+    for (int32 Group = 0; Group < Groups.Num(); ++Group)
+    {
+        const int32 Left = GroupHitPoints(Group);
+        if (Left < Groups[Group].HitPoints) { Groups[Group].HurtAt = GetWorld()->GetTimeSeconds(); }
+        Groups[Group].HitPoints = Left;
+    }
     ASandboxEnemy* CommandersEnemy = FindBodyguardTarget();
     for (int32 Group = 0; Group < Groups.Num(); ++Group)
     {
@@ -328,7 +344,7 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASandboxDummy& Anchor)
         return;
     }
     // Hit by something unseen: what can be marked is where it happened.
-    Sightings.Add({ Seen ? Seen->GetActorLocation() : Anchor.GetActorLocation(), GetWorld()->GetTimeSeconds(), Group });
+    Sightings.Add({ Seen ? Seen->GetActorLocation() : Anchor.GetActorLocation(), GetWorld()->GetTimeSeconds(), Group, Seen != nullptr });
     OnSighting.Broadcast(Group);
     const FGroupOrder Before = Groups[Group].Before;
     const bool bHeldFire = Groups[Group].bHoldFire;

@@ -600,6 +600,11 @@ float ASandboxDummy::PathClearance() const
     return GetCapsuleComponent()->GetScaledCapsuleRadius() + FMapPathfinder::MarginCm;
 }
 
+TArray<FVector2D> ASandboxDummy::GetRouteCorners() const
+{
+    return bHasMoveOrder && bOnPath ? TArray<FVector2D>(Path.GetData(), Path.Num() - 1) : TArray<FVector2D>();
+}
+
 FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds, const ASandboxEnemy* Beside)
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
@@ -613,6 +618,7 @@ FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds, const
     RepathIn -= DeltaSeconds;
     // The cached path is kept: should the line close again before the next search, it is at most that old.
     const float Need = Paths.ClearanceFrom(At, Clearance, Near);
+    bOnPath = false;
     if (Paths.IsLineClear(At, Open, Need, Near) || (FVector2D::Distance(At, Open) < ShortHopCm && Paths.IsWayOpen(At, Open, Need, Near)))
     {
         return FVector(Open.X, Open.Y, Goal.Z);
@@ -634,7 +640,8 @@ FVector ASandboxDummy::SteerPoint(const FVector& Goal, float DeltaSeconds, const
     // On the last leg head for the goal as it is now, not where it was at the last search. Slow ground is no reason
     // to hold back here: the search has already weighed it.
     if (Path.Num() <= 1 && Paths.IsWayOpen(At, Open, Need, Near)) { return FVector(Open.X, Open.Y, Goal.Z); }
-    const FVector2D Next = Path.Num() > 0 ? Path[0] : Open;
+    bOnPath = Path.Num() > 0;
+    const FVector2D Next = bOnPath ? Path[0] : Open;
     return FVector(Next.X, Next.Y, Goal.Z);
 }
 

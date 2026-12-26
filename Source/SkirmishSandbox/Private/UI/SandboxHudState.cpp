@@ -1,6 +1,7 @@
 #include "UI/SandboxHudState.h"
 #include "MapPlan.h"
 #include "SandboxController.h"
+#include "SandboxEnemy.h"
 #include "SkirmishTeamSettings.h"
 #include "Components/CapsuleComponent.h"
 
@@ -19,10 +20,40 @@ FString PortraitTextureName(ESandboxArmy PlayerArmy, ESandboxPortrait Portrait)
     return FString::Printf(TEXT("T_Portrait_%s%s"), Armies[static_cast<int32>(PlayerArmy)], Names[static_cast<int32>(Portrait)]);
 }
 
+const TCHAR* OrderIconName(EGroupOrder Order)
+{
+    switch (Order)
+    {
+    case EGroupOrder::Move: return TEXT("T_Order_Move");
+    case EGroupOrder::AttackMove:
+    case EGroupOrder::AttackTarget: return TEXT("T_Order_Attack");
+    case EGroupOrder::Scout: return TEXT("T_Order_Scout");
+    case EGroupOrder::Follow: return TEXT("T_Order_Follow");
+    default: return TEXT("T_Order_Defend");
+    }
+}
+
+namespace
+{
+    // Where the order takes the group; unset for one that stays, or that trails another.
+    TOptional<FVector> DestinationOf(const FGroupOrder& Order, const ASandboxDummy& Anchor)
+    {
+        switch (Order.Kind)
+        {
+        case EGroupOrder::Follow: return {};
+        case EGroupOrder::AttackTarget: return Order.Target.IsValid() ? Order.Target->GetActorLocation() : TOptional<FVector>();
+        case EGroupOrder::Defend: return Anchor.HasMoveOrder() ? Order.Goal : TOptional<FVector>();
+        default: return Order.Goal;
+        }
+    }
+}
+
 FSandboxHudState BuildHudState(const ASandboxController& Controller)
 {
     FSandboxHudState State;
     State.Army = Controller.GetArmy();
+    const UGroupCommandComponent& Commands = *Controller.GetCommands();
+    const ASandboxDummy* Controlled = Controller.GetGroupAnchor(Controller.GetActiveGroup());
     const FSkirmishRules& Rules = USkirmishTeamSettings::GetRules();
     int32 TopDefense = 1;
     for (int32 i = 0; i < SkirmishSelectionTypeCount; ++i)
@@ -30,7 +61,7 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         TopDefense = FMath::Max(TopDefense, Rules.GetDefinition(static_cast<ESkirmishSelectionType>(i)).Stats.Defense);
     }
 
-    bool bAnyTarget = false, bAllSame = true, bOtherSelected = false;
+    bool bAnyTarget = false, bAllSame = true, bAllHoldFire = true;
     EGroupOrder Shared = EGroupOrder::Defend;
     for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
     {
@@ -55,7 +86,17 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         View.HealthFraction = View.MaxHitPoints > 0 ? FMath::Clamp(float(View.HitPoints) / View.MaxHitPoints, 0.f, 1.f) : 0.f;
         View.Defense = Anchor->GetStats().Defense;
         View.DefenseFraction = FMath::Clamp(float(View.Defense) / TopDefense, 0.f, 1.f);
-        View.Order = Controller.GetCommands()->GetOrder(Group).Kind;
+        View.Order = Commands.GetOrder(Group).Kind;
+        View.bHoldFire = Commands.IsHoldingFire(Group);
+        View.bUnderFire = Commands.GetSecondsSinceHurt(Group) < FSandboxHudState::UnderFireSeconds;
+        View.DistanceM = Controlled ? static_cast<float>(FVector::Dist2D(Controlled->GetActorLocation(), Anchor->GetActorLocation()) / 100.0) : 0.f;
+        View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor);
+        if (View.Destination.IsSet())
+        {
+            View.Route.Add(Anchor->GetActorLocation());
+            for (const FVector2D& Corner : Anchor->GetRouteCorners()) { View.Route.Emplace(Corner, View.Destination->Z); }
+            View.Route.Add(*View.Destination);
+        }
         View.bActive = Group == Controller.GetActiveGroup();
         View.bCommanded = !View.bActive && Controller.IsInCommandGroup(Group);
         const int32 Leader = Controller.GetFollowLeader(Group);
@@ -63,20 +104,31 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         View.Color = ASandboxDummy::SlotColor(Anchor->GetSlot());
 
         if (!Controller.IsCommandTarget(Group)) { continue; }
-        bOtherSelected |= !View.bActive;
+        bAllHoldFire &= View.bHoldFire;
         bAllSame &= !bAnyTarget || Shared == View.Order;
         Shared = View.Order;
         bAnyTarget = true;
     }
 
-    // Orders need a group other than the controlled one.
-    for (int32 Order = Order_Defend; Order < Order_Count; ++Order) { State.Orders[Order].bAvailable = bOtherSelected; }
-    if (bAnyTarget && bAllSame && Shared != EGroupOrder::Scout)
+    // Orders need a group other than the controlled one; hold fire falls back on that one.
+    for (FSandboxOrderView& Order : State.Orders) { Order.bAvailable = Controller.GetRecipients().Num() > 0; }
+    State.Orders[Order_HoldFire] = { bAnyTarget, bAnyTarget && bAllHoldFire };
+    if (bAnyTarget && bAllSame)
     {
         const ESandboxOrder Current = Shared == EGroupOrder::Defend ? Order_Defend
             : Shared == EGroupOrder::Move ? Order_Move
-            : Shared == EGroupOrder::Follow ? Order_Follow : Order_Attack;
+            : Shared == EGroupOrder::Scout ? Order_Scout
+            : Shared == EGroupOrder::Follow ? Order_Follow : Order_AttackMove;
         State.Orders[Current].bCurrent = true;
+    }
+    const double Now = Controller.GetWorld()->GetTimeSeconds();
+    for (const FScoutSighting& Sighting : Commands.GetSightings())
+    {
+        const double Age = Now - Sighting.Time;
+        if (Age < FSandboxHudState::SightingSeconds)
+        {
+            State.Sightings.Add({ Sighting.At, Sighting.bEnemySeen, static_cast<float>(1.0 - Age / FSandboxHudState::SightingSeconds) });
+        }
     }
     State.bGamepad = Controller.IsUsingGamepad();
     return State;
@@ -86,6 +138,37 @@ FVector2D WorldToMinimap(const FVector2D& World, float SizeCm)
 {
     if (SizeCm <= 0.f) { return FVector2D(0.5, 0.5); }
     return FVector2D(FMath::Clamp(0.5 + World.Y / SizeCm, 0.0, 1.0), FMath::Clamp(0.5 - World.X / SizeCm, 0.0, 1.0));
+}
+
+bool EdgePoint(const FVector2D& Screen, bool bBehind, const FVector2D& Size, float Margin, FVector2D& Out)
+{
+    if (!bBehind && Screen.X >= 0.0 && Screen.Y >= 0.0 && Screen.X <= Size.X && Screen.Y <= Size.Y) { return false; }
+    const FVector2D Middle = Size * 0.5;
+    const FVector2D Half = FVector2D::Max(Middle - FVector2D(Margin, Margin), FVector2D::ZeroVector);
+    FVector2D Way = bBehind ? Middle - Screen : Screen - Middle;
+    // Straight behind is no way at all: down, where you would turn to look.
+    if (Way.IsNearlyZero()) { Way = FVector2D(0.0, 1.0); }
+    const double AcrossX = FMath::Abs(Way.X) > UE_DOUBLE_SMALL_NUMBER ? Half.X / FMath::Abs(Way.X) : TNumericLimits<double>::Max();
+    const double AcrossY = FMath::Abs(Way.Y) > UE_DOUBLE_SMALL_NUMBER ? Half.Y / FMath::Abs(Way.Y) : TNumericLimits<double>::Max();
+    Out = Middle + Way * FMath::Min(AcrossX, AcrossY);
+    return true;
+}
+
+FVector2D PlaceClear(TConstArrayView<FBox2D> Taken, const FVector2D& Wanted, const FVector2D& Size, const FVector2D& Step, const FBox2D* Within)
+{
+    constexpr int32 MaxSteps = 40;
+    const auto IsFree = [&](const FVector2D& At)
+    {
+        const FBox2D Box(At - Size * 0.5, At + Size * 0.5);
+        if (Within && !(Within->IsInsideOrOn(Box.Min) && Within->IsInsideOrOn(Box.Max))) { return false; }
+        return !Taken.ContainsByPredicate([&Box](const FBox2D& Other) { return Box.Intersect(Other); });
+    };
+    for (int32 i = 0; i <= MaxSteps; ++i)
+    {
+        if (IsFree(Wanted + Step * i)) { return Wanted + Step * i; }
+        if (Within && IsFree(Wanted - Step * i)) { return Wanted - Step * i; }
+    }
+    return Wanted;
 }
 
 TArray<FColor> MinimapPixels(const FMapPlan& Plan, int32 Side)

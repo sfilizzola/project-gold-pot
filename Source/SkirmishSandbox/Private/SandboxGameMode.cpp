@@ -257,6 +257,20 @@ void ASandboxGameMode::BeginPlay()
             }
         }), 1.5f, false);
     }
+    // -SandboxOrders=<group><what>[x/y]+... sets groups to work, to see them all at once: C defend, E attack-move, V scout
+    // and M move with metres ahead and to the right of you, X stop, H hold fire, ! one hit, S select (put these last). Group 0
+    // is you, for H and !. For example 1E60/-20+2V40/30+3H.
+    FString OrderList;
+    if (FParse::Value(FCommandLine::Get(), TEXT("SandboxOrders="), OrderList))
+    {
+        FTimerHandle Unused;
+        float After = 1.5f;
+        FParse::Value(FCommandLine::Get(), TEXT("SandboxOrdersAfter="), After);
+        GetWorldTimerManager().SetTimer(Unused, FTimerDelegate::CreateWeakLambda(this, [this, OrderList]()
+        {
+            if (ASandboxController* Sandbox = Cast<ASandboxController>(GetWorld()->GetFirstPlayerController())) { SandboxDebug::GiveOrders(*Sandbox, OrderList); }
+        }), After, false);
+    }
     // -SandboxOverview views the squad from the fixed builder camera (screenshots of sizes side by side).
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxOverview")))
     {

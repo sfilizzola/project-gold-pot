@@ -13,9 +13,15 @@ touch "$MARK"
 # A menu shot has no team: -SandboxMenu=<screen> opens that screen instead.
 MODE=""
 TEAM_ARGS=(-SandboxTeam=S1,M1,L1 -SandboxDumpAfter=3)
-case " $* " in *" -SandboxMenu="*) MODE=menu; TEAM_ARGS=() ;; esac
-"$EDITOR_APP" "$UPROJECT" -game -windowed -ResX=1280 -ResY=720 -log -unattended -nosplash \
-  ${TEAM_ARGS[@]+"${TEAM_ARGS[@]}"} -SandboxShotAfter=5 -abslog="$LOG" "$@" >/dev/null 2>&1 &
+case " $* " in
+  *" -SandboxMenu="*) MODE=menu; TEAM_ARGS=() ;;
+  *" -SandboxTeam="*) MODE=team; TEAM_ARGS=(-SandboxDumpAfter=3) ;;
+esac
+RES_ARGS=(-ResX=1280 -ResY=720)
+case " $* " in *" -ResX="*) RES_ARGS=(-ForceRes) ;; esac   # larger than this display too
+# The game reads the first occurrence of a flag, so the caller's go first and win.
+"$EDITOR_APP" "$UPROJECT" -game "$@" -windowed ${RES_ARGS[@]+"${RES_ARGS[@]}"} -log -unattended -nosplash \
+  ${TEAM_ARGS[@]+"${TEAM_ARGS[@]}"} -SandboxShotAfter=5 -abslog="$LOG" >/dev/null 2>&1 &
 PID=$!
 FOUND=""
 DEADLINE=$((SECONDS + MAX_SECONDS))

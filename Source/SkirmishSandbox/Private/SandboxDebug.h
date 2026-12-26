@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+class ASandboxController;
 class UWorld;
 
 namespace SandboxDebug
@@ -10,4 +11,8 @@ namespace SandboxDebug
     // and writes it to Saved/AgentLogs/state.json. A null world falls back to the Game or PIE world.
     // Compiled to a no-op in shipping builds.
     void DumpState(UWorld* World);
+#if !UE_BUILD_SHIPPING
+    // For -SandboxOrders= (see SandboxGameMode.cpp).
+    void GiveOrders(ASandboxController& Controller, const FString& List);
+#endif
 }

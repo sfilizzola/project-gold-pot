@@ -22,15 +22,21 @@ After adding PNGs, close Unreal Editor and run `scripts/ue py scripts/create_hud
 
 ## Order icons (done)
 
-Five square icons, 256x256, transparent background. One bold symbol each, filling about 80% of the canvas, readable at 72 px. Cream and gold shapes with a dark outline; vary the silhouette, not only the colour.
+Square icons, 256x256, transparent background. One bold symbol each, filling about 80% of the canvas, readable at 72 px. Cream and gold shapes with a dark outline; vary the silhouette, not only the colour.
 
 | File | Order (key) | Description |
 | --- | --- | --- |
-| `T_Order_Idle.png` | Idle (Z) | An axe resting head-down with its haft upright: the group stands at ease. |
-| `T_Order_Defend.png` | Defend (X) | A round dwarven shield seen from the front, iron rim and central boss. |
-| `T_Order_Attack.png` | Attack (C) | Two crossed battle axes with angular blades, edges outward. |
+| `T_Order_Idle.png` | none | Unused since Idle was removed. An axe resting head-down. |
+| `T_Order_Defend.png` | Defend (C) | A round dwarven shield seen from the front, iron rim and central boss. |
+| `T_Order_Attack.png` | Attack-move (E), attack | Two crossed battle axes with angular blades, edges outward. |
 | `T_Order_Follow.png` | Follow (F) | A war banner on a pole with two boot prints or chevrons trailing it. |
-| `T_Order_Move.png` | Move (G) | A planted flag with a downward arrow marking the destination. |
+| `T_Order_Move.png` | Move (right click) | A planted flag with a downward arrow marking the destination. |
+| `T_Order_Scout.png` | Scout (V) | An open eye. |
+| `T_Order_Stop.png` | Stop (X) | An octagon with two bars. |
+| `T_Order_HoldFire.png` | Hold fire (H) | An arrow struck through in red. |
+| `T_Icon_EdgeArrow.png` | none | An arrow pointing right, turned by the code towards a group off the screen. |
+
+The last four were rendered from their SVGs with headless Chrome (`--default-background-color=00000000 --window-size=256,256 --screenshot`).
 
 ## Unit portraits (needed)
 

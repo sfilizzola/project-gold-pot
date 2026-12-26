@@ -18,25 +18,26 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | SandboxCamera | Camera tunables (USandboxCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
 | ASandboxDummy | Character movement, collision, Stickman skeletal mesh and follow camera. |
 | USandboxAnimInstance, UAnimNotify_SandboxStrike | Feed `ABP_Stickman` the gait and play rate; land a melee blow at the swing's strike frame. |
-| ASandboxHUD | Creates the UMG match HUD and feeds it; draws move flags, crosshair, hint and map seed on the canvas. |
+| ASandboxHUD | Creates the UMG match HUD and feeds it; draws routes, order previews, crosshair, hint and map seed on the canvas. |
 | ASandboxEnemy | A static red block with HP: the placeholder opponent. |
 | ASandboxProjectile | A ranged shot flying in a straight line. |
 | ASandboxArena | The flat 40 m arena. |
 
 ### Match HUD (UMG)
 
-`BuildHudState` (UI/SandboxHudState.h) reads the controller into plain data each frame: a view per group and the state of the five orders. The classes in UI/SandboxHudWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets.
+`BuildHudState` (UI/SandboxHudState.h) reads the controller into plain data each frame: a view per group (order, hold fire, under fire, distance, destination and route), the state of the seven order buttons and the scout sightings of the last 5 s. The classes in UI/SandboxHudWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets.
 
 | Asset (Content/UI) | C++ base | Shows |
 | --- | --- | --- |
 | WBP_Hud | USandboxHudWidget | Roster, active group, order buttons, minimap, overhead layer. |
-| WBP_UnitCard | USandboxCardWidget | Number, portrait, stance, count, bars, HP. Used by the roster and the active group. |
+| WBP_UnitCard | USandboxCardWidget | Number, portrait, order and icon, count, bars, HP, distance; "Under fire" and "Hold fire" plates beside it. Used by the roster and the active group. |
 | WBP_UnitBars | USandboxBarsWidget | Health and defense. |
 | WBP_OrderButton | USandboxOrderWidget | Key, name, icon; lit when current, dimmed when it cannot be given. |
-| WBP_Overhead | USandboxOverheadWidget | Tag and bars over a group or an enemy block. |
-| WBP_Minimap | USandboxMinimapWidget | Picture of the map plan (+X up) with group and enemy dots. |
+| WBP_Overhead | USandboxOverheadWidget | Tag, alerts and bars over a group or an enemy block. |
+| WBP_Marker | USandboxMarkerWidget | A plate on the world: a destination, a scout sighting, or an arrow to a group off the screen. |
+| WBP_Minimap | USandboxMinimapWidget | Picture of the map plan (+X up) with group and enemy dots, routes, destinations (hollow blue) and sightings (hollow yellow, pale if the enemy was not seen). |
 
-Widgets bound with `BindWidget` must keep their names, or the blueprint will not compile. Textures are looked up by name and may be missing: `/Game/UI/Portraits/T_Portrait_{Small,Medium,Large,Commander}`, `/Game/UI/Icons/T_Order_{Idle,Defend,Attack,Follow,Move}` and `/Game/UI/Emblems/T_Emblem_{Dwarves,Orcs}`. The frames and font are set on the assets by the generator.
+Widgets bound with `BindWidget` must keep their names, or the blueprint will not compile. Textures are looked up by name and may be missing: `/Game/UI/Portraits/T_Portrait_{Small,Medium,Large,Commander}`, `/Game/UI/Icons/T_Order_{Defend,Attack,Scout,Follow,Move,Stop,HoldFire}` and `/Game/UI/Emblems/T_Emblem_{Dwarves,Orcs}`. The frames and font are set on the assets by the generator.
 
 `scripts/ue py scripts/create_hud_assets.py` imports the PNGs in SourceArt/UI and generates any missing `WBP_*` through the editor-only module SkirmishSandboxUIGen. It never overwrites an asset. The defense bar is the Defense rating over the highest configured one; it does not affect combat. Enemy bars show within `EnemyBarRangeCm` (60 m) of the camera. Tests: Private/Tests/HudTests.cpp.
 

@@ -199,6 +199,20 @@ namespace
         return Block;
     }
 
+    // Words on a plate of their own colour. The code shows it only while it is true.
+    UBorder* AlertChip(UWidgetBlueprint& Blueprint, const TCHAR* Name, const TCHAR* TextName, const TCHAR* Label, const FLinearColor& Color, const FLinearColor& Ink)
+    {
+        UBorder* Border = Panel(Blueprint, Name, Color, 0.f);
+        Border->SetPadding(FMargin(8.f, 2.f));
+        UTextBlock* Words = Text(Blueprint, TextName, Label, 14);
+        Words->SetColorAndOpacity(FSlateColor(Ink));
+        Words->SetShadowColorAndOpacity(FLinearColor::Transparent);
+        Border->AddChild(Words);
+        return Border;
+    }
+    UBorder* UnderFireChip(UWidgetBlueprint& B) { return AlertChip(B, TEXT("UnderFireChip"), TEXT("UnderFireText"), TEXT("Under fire"), Menu::Danger(), Menu::Cream()); }
+    UBorder* HoldFireChip(UWidgetBlueprint& B) { return AlertChip(B, TEXT("HoldFireChip"), TEXT("HoldFireText"), TEXT("Hold fire"), Menu::Gold(), Menu::Well()); }
+
     // A plain coloured rectangle.
     UImage* Block(UWidgetBlueprint& Blueprint, const TCHAR* Name, const FLinearColor& Color, float Width, float Height)
     {
@@ -536,7 +550,16 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
     UWidgetBlueprint* Card = FindOrCreate(TEXT("WBP_UnitCard"), USandboxCardWidget::StaticClass(), [BarsClass](UWidgetBlueprint& B)
     {
         UBorder* Edge = FramedPanel(B);
-        B.WidgetTree->RootWidget = Sized(B, TEXT("CardSize"), 260.f, 100.f, Edge);
+        // The alerts hang on its right side, outside the frame, so that they stand out and nothing else moves.
+        UHorizontalBox* Outer = Make<UHorizontalBox>(B, TEXT("Outer"));
+        B.WidgetTree->RootWidget = Outer;
+        Outer->AddChildToHorizontalBox(Sized(B, TEXT("CardSize"), 300.f, 100.f, Edge));
+        UVerticalBox* Alerts = Make<UVerticalBox>(B, TEXT("Alerts"));
+        UHorizontalBoxSlot* AlertSlot = Outer->AddChildToHorizontalBox(Alerts);
+        AlertSlot->SetPadding(FMargin(4.f, 0.f, 0.f, 0.f));
+        AlertSlot->SetVerticalAlignment(VAlign_Center);
+        Alerts->AddChildToVerticalBox(UnderFireChip(B))->SetPadding(FMargin(0.f, 2.f));
+        Alerts->AddChildToVerticalBox(HoldFireChip(B))->SetPadding(FMargin(0.f, 2.f));
         UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 4.f);
         Edge->AddChild(Frame);
         UHorizontalBox* Row = Make<UHorizontalBox>(B, TEXT("Row"));
@@ -551,9 +574,19 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
         UHorizontalBox* Title = Make<UHorizontalBox>(B, TEXT("Title"));
         Column->AddChildToVerticalBox(Title);
         Title->AddChildToHorizontalBox(Text(B, TEXT("NumberText"), TEXT("1"), 17))->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
-        Title->AddChildToHorizontalBox(Text(B, TEXT("LabelText"), TEXT("IDLE x4"), 13))->SetVerticalAlignment(VAlign_Center);
+        UHorizontalBoxSlot* IconSlot = Title->AddChildToHorizontalBox(Sized(B, TEXT("OrderIconSize"), 26.f, 26.f, Make<UImage>(B, TEXT("OrderIcon"))));
+        IconSlot->SetVerticalAlignment(VAlign_Center);
+        IconSlot->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+        UHorizontalBoxSlot* LabelSlot = Title->AddChildToHorizontalBox(Text(B, TEXT("LabelText"), TEXT("DEFEND"), 13));
+        LabelSlot->SetVerticalAlignment(VAlign_Center);
+        LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        Title->AddChildToHorizontalBox(Text(B, TEXT("CountText"), TEXT("x4"), 13))->SetVerticalAlignment(VAlign_Center);
         Column->AddChildToVerticalBox(Make<USandboxBarsWidget>(B, TEXT("Bars"), BarsClass));
-        Column->AddChildToVerticalBox(Text(B, TEXT("HealthText"), TEXT("48 / 48"), 11));
+        UHorizontalBox* Foot = Make<UHorizontalBox>(B, TEXT("Foot"));
+        Column->AddChildToVerticalBox(Foot);
+        UHorizontalBoxSlot* HealthSlot = Foot->AddChildToHorizontalBox(Text(B, TEXT("HealthText"), TEXT("48 / 48"), 13));
+        HealthSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        Foot->AddChildToHorizontalBox(Text(B, TEXT("DistanceText"), TEXT("34 m"), 13));
     }, Report);
 
     UWidgetBlueprint* Order = FindOrCreate(TEXT("WBP_OrderButton"), USandboxOrderWidget::StaticClass(), [](UWidgetBlueprint& B)
@@ -566,8 +599,8 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
         Frame->AddChild(Box);
         UImage* Icon = Make<UImage>(B, TEXT("Icon"));
         Box->AddChildToVerticalBox(Sized(B, TEXT("IconSize"), 80.f, 80.f, Icon))->SetHorizontalAlignment(HAlign_Center);
-        Box->AddChildToVerticalBox(Text(B, TEXT("KeyText"), TEXT("Z"), 16))->SetHorizontalAlignment(HAlign_Center);
-        Box->AddChildToVerticalBox(Text(B, TEXT("NameText"), TEXT("Idle"), 14))->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Text(B, TEXT("KeyText"), TEXT("C"), 16))->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Text(B, TEXT("NameText"), TEXT("Defend"), 14))->SetHorizontalAlignment(HAlign_Center);
     }, Report);
 
     UWidgetBlueprint* Overhead = FindOrCreate(TEXT("WBP_Overhead"), USandboxOverheadWidget::StaticClass(), [BarsClass](UWidgetBlueprint& B)
@@ -576,8 +609,42 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
         B.WidgetTree->RootWidget = Box;
         UImage* Emblem = Make<UImage>(B, TEXT("Emblem"));
         Box->AddChildToVerticalBox(Sized(B, TEXT("EmblemSize"), 36.f, 36.f, Emblem))->SetHorizontalAlignment(HAlign_Center);
-        Box->AddChildToVerticalBox(Text(B, TEXT("TagText"), TEXT("2 ATTACK"), 13))->SetHorizontalAlignment(HAlign_Center);
+        // Straight on the scenery, so outlined.
+        UTextBlock* Tag = Text(B, TEXT("TagText"), TEXT("2 ATTACK"), 14);
+        FSlateFontInfo Font = Tag->GetFont();
+        Font.OutlineSettings = FFontOutlineSettings(2, FLinearColor(0.f, 0.f, 0.f, 0.85f));
+        Tag->SetFont(Font);
+        Box->AddChildToVerticalBox(Tag)->SetHorizontalAlignment(HAlign_Center);
+        UHorizontalBox* Alerts = Make<UHorizontalBox>(B, TEXT("Alerts"));
+        Alerts->AddChildToHorizontalBox(UnderFireChip(B))->SetPadding(FMargin(2.f, 0.f));
+        Alerts->AddChildToHorizontalBox(HoldFireChip(B))->SetPadding(FMargin(2.f, 0.f));
+        Box->AddChildToVerticalBox(Alerts)->SetHorizontalAlignment(HAlign_Center);
         Box->AddChildToVerticalBox(Sized(B, TEXT("BarsSize"), 110.f, 0.f, Make<USandboxBarsWidget>(B, TEXT("Bars"), BarsClass)));
+    }, Report);
+
+    UWidgetBlueprint* Marker = FindOrCreate(TEXT("WBP_Marker"), USandboxMarkerWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UBorder* Edge = Panel(B, TEXT("Edge"), Menu::Bronze(), 2.f);
+        B.WidgetTree->RootWidget = Edge;
+        UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 0.f);
+        Frame->SetPadding(FMargin(6.f, 2.f));
+        Edge->AddChild(Frame);
+        UHorizontalBox* Row = Make<UHorizontalBox>(B, TEXT("Row"));
+        Frame->AddChild(Row);
+        const auto Add = [Row](UWidget* Widget, float Left)
+        {
+            UHorizontalBoxSlot* RowSlot = Row->AddChildToHorizontalBox(Widget);
+            RowSlot->SetVerticalAlignment(VAlign_Center);
+            RowSlot->SetPadding(FMargin(Left, 0.f, 0.f, 0.f));
+        };
+        UImage* Arrow = Make<UImage>(B, TEXT("Arrow"));
+        if (UTexture2D* Texture = Art(TEXT("Icons"), TEXT("T_Icon_EdgeArrow"))) { Arrow->SetBrushFromTexture(Texture); }
+        Arrow->SetDesiredSizeOverride(FVector2D(30.0, 30.0));
+        Add(Arrow, 0.f);
+        Add(Text(B, TEXT("LabelText"), TEXT("1"), 18), 4.f);
+        UImage* Icon = Make<UImage>(B, TEXT("Icon"));
+        Icon->SetDesiredSizeOverride(FVector2D(30.0, 30.0));
+        Add(Icon, 5.f);
     }, Report);
 
     UWidgetBlueprint* Minimap = FindOrCreate(TEXT("WBP_Minimap"), USandboxMinimapWidget::StaticClass(), [](UWidgetBlueprint& B)
@@ -598,7 +665,7 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
             OverSlot->SetVerticalAlignment(VAlign_Fill);
         }
     }, Report);
-    if (!Card || !Order || !Overhead || !Minimap) { return Report; }
+    if (!Card || !Order || !Overhead || !Marker || !Minimap) { return Report; }
 
     UClass* CardClass = Card->GeneratedClass;
     UClass* OrderClass = Order->GeneratedClass;
@@ -625,10 +692,11 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
         USandboxCardWidget* Active = Make<USandboxCardWidget>(B, TEXT("ActiveCard"), CardClass);
         // Larger than the roster cards, growing from its bottom-left corner.
         Active->SetRenderTransformPivot(FVector2D(0.0, 1.0));
-        Active->SetRenderScale(FVector2D(1.4, 1.4));
+        Active->SetRenderScale(FVector2D(1.25, 1.25));
         Pin(Active, FVector2D(0, 1), FVector2D(24, -24));
         UHorizontalBox* Orders = Make<UHorizontalBox>(B, TEXT("Orders"));
-        for (const TCHAR* Name : { TEXT("IdleOrder"), TEXT("DefendOrder"), TEXT("AttackOrder"), TEXT("FollowOrder"), TEXT("MoveOrder") })
+        for (const TCHAR* Name : { TEXT("DefendOrder"), TEXT("AttackOrder"), TEXT("ScoutOrder"), TEXT("FollowOrder"),
+            TEXT("MoveOrder"), TEXT("StopOrder"), TEXT("HoldFireOrder") })
         {
             Orders->AddChildToHorizontalBox(Make<USandboxOrderWidget>(B, Name, OrderClass))->SetPadding(FMargin(5.f, 0.f));
         }
@@ -640,6 +708,7 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
         USandboxHudWidget* Defaults = CastChecked<USandboxHudWidget>(Hud->GeneratedClass->GetDefaultObject());
         Defaults->CardClass = CardClass;
         Defaults->OverheadClass = Overhead->GeneratedClass;
+        Defaults->MarkerClass = Marker->GeneratedClass;
         Report += Save(*Hud) ? TEXT("set WBP_Hud classes\n") : TEXT("FAILED to save WBP_Hud classes\n");
     }
     MenuAssets(Report);

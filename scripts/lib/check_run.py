@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Judge a game run from its log: no errors/crash, and a state dump with the expected dummies.
 
-Usage: check_run.py <logfile> [--dummies N]
+Usage: check_run.py <logfile> [--dummies N|any]
 Prints RUN PASS or RUN FAIL: <reason>, plus the dummy positions. Exit 0 only on pass.
 """
 import json
@@ -35,7 +35,7 @@ def main(argv):
     expected = 4
     if "--dummies" in args:
         i = args.index("--dummies")
-        expected = int(args[i + 1])
+        expected = None if args[i + 1] == "any" else int(args[i + 1])
         del args[i:i + 2]
     if len(args) != 1:
         print("usage: check_run.py <logfile> [--dummies N]", file=sys.stderr)
@@ -59,8 +59,8 @@ def main(argv):
         return fail(f"state dump is not valid JSON: {e}")
 
     dummies = state.get("dummies", [])
-    if len(dummies) != expected:
-        return fail(f"expected {expected} dummies, dump has {len(dummies)}")
+    if (expected is None and not dummies) or (expected is not None and len(dummies) != expected):
+        return fail(f"expected {expected or 'some'} dummies, dump has {len(dummies)}")
     for d in dummies:
         x, y, z = d["location"]
         print(f"  slot {d['slot']}: ({x:.0f}, {y:.0f}, {z:.0f}){' [possessed]' if d.get('possessed') else ''}")

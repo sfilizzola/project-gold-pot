@@ -119,9 +119,10 @@ FString ASandboxController::ControlHints(bool bGamepad, bool bTacticalToggle)
             TEXT("D-pad left stop   Y follow me   B cancel"),
             bTacticalToggle ? TEXT("LT") : TEXT("Hold LT"));
     }
-    return FString::Printf(TEXT("1-7 select (twice to control)   Shift+1-7 add / remove   0 all groups   Tab Commander   %s tactical view   Wheel zoom   Middle click recentre   B new team\n")
-        TEXT("Left click attack (hold to repeat)   Right click move / attack / follow   E attack-move   C defend there   V scout   (hold and drag to face)\n")
-        TEXT("X stop   F follow me   H hold fire   Esc cancel / clear   Tactical: click or drag to select"),
+    return FString::Printf(TEXT("1-7 select (twice to control)   Shift+1-7 add / remove   0 all groups   Esc cancel / clear\n")
+        TEXT("Right click move / attack / follow   E attack-move   C defend there   V scout   (hold and drag to face)\n")
+        TEXT("X stop   F follow me   H hold fire on / off   Left click attack (hold to repeat)   Tab Commander\n")
+        TEXT("%s tactical view (click or drag to select)   Wheel zoom   Middle click recentre   B new team"),
         bTacticalToggle ? TEXT("Q") : TEXT("Hold Q"));
 }
 

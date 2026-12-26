@@ -150,6 +150,44 @@ void SandboxDebug::DumpState(UWorld* World)
     FFileHelper::SaveStringToFile(Json, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AgentLogs/state.json")));
 }
 
+void SandboxDebug::GiveOrders(ASandboxController& Controller, const FString& List)
+{
+    TArray<FString> Items;
+    List.ParseIntoArray(Items, TEXT("+"));
+    for (const FString& Item : Items)
+    {
+        const int32 Group = Item.Len() < 2 ? INDEX_NONE
+            : Item[0] == TEXT('0') ? Controller.GetActiveGroup() : Controller.GroupForNumber(Item[0] - TEXT('0'));
+        const APawn* You = Controller.GetPawn();
+        if (!You || !Controller.GetGroupAnchor(Group))
+        {
+            UE_LOG(LogSandbox, Warning, TEXT("-SandboxOrders: no group for %s"), *Item);
+            continue;
+        }
+        FString Ahead, Right;
+        Item.Mid(2).Split(TEXT("/"), &Ahead, &Right);
+        const FVector Goal = You->GetActorLocation() + FVector(FCString::Atof(*Ahead), FCString::Atof(*Right), 0.f) * 100.f;
+        if (Item[1] == TEXT('S'))
+        {
+            Controller.ToggleCommandGroup(Group);
+            continue;
+        }
+        Controller.ClickRecipient(Group, false);
+        switch (Item[1])
+        {
+        case TEXT('C'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::Defend); break;
+        case TEXT('E'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::AttackMove); break;
+        case TEXT('V'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::Scout); break;
+        case TEXT('M'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
+        case TEXT('X'): Controller.StopSelected(); break;
+        case TEXT('H'): Controller.ToggleHoldFire(); break;
+        case TEXT('!'): Controller.GetGroupAnchor(Group)->ApplyHit(1); break;
+        default: UE_LOG(LogSandbox, Warning, TEXT("-SandboxOrders: unknown order in %s"), *Item); break;
+        }
+        Controller.ClickRecipient(INDEX_NONE, false);
+    }
+}
+
 static FAutoConsoleCommandWithWorldAndArgs GSandboxDumpCommand(
     TEXT("Sandbox.Dump"),
     TEXT("Log the sandbox game state as JSON (agent tooling)."),

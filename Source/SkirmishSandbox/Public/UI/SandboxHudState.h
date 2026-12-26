@@ -10,8 +10,8 @@ struct FMapPlan;
 // Everything the HUD widgets show, read from the game once a frame. No widgets here, so it can be tested.
 enum class ESandboxPortrait : uint8 { Small, Medium, Large, Commander };
 
-// Idle is no longer an order: its button is hidden until the order bar is redone.
-enum ESandboxOrder : uint8 { Order_Idle, Order_Defend, Order_Attack, Order_Follow, Order_Move, Order_Count };
+// The buttons of the order bar, from left to right.
+enum ESandboxOrder : uint8 { Order_Defend, Order_AttackMove, Order_Scout, Order_Follow, Order_Move, Order_Stop, Order_HoldFire, Order_Count };
 
 struct FSandboxGroupView
 {
@@ -24,12 +24,20 @@ struct FSandboxGroupView
     float HealthFraction = 0.f;
     float DefenseFraction = 0.f;   // against the highest defense any selection has
     EGroupOrder Order = EGroupOrder::Defend;
+    bool bHoldFire = false;
+    bool bUnderFire = false;    // hit in the last UnderFireSeconds
+    float DistanceM = 0.f;      // from the unit the player controls
+    TOptional<FVector> Destination;   // of the current order, on the ground; unset when it goes nowhere
+    TArray<FVector> Route;      // from its anchor to the destination, both included; empty without one
     bool bActive = false;
     bool bCommanded = false;
     int32 FollowNumber = 0;     // number of the group it was told to follow, 0 if none
     FLinearColor Color = FLinearColor::White;
     FVector Centre = FVector::ZeroVector;   // middle of the group
     float HeadZ = 0.f;                      // top of its tallest member
+
+    // Where its bars stand.
+    FVector OverHead() const { return FVector(Centre.X, Centre.Y, HeadZ + 40.f); }
 };
 
 struct FSandboxOrderView
@@ -38,10 +46,22 @@ struct FSandboxOrderView
     bool bCurrent = false;
 };
 
+// Where a scout met the enemy.
+struct FSandboxSightingView
+{
+    FVector At = FVector::ZeroVector;
+    bool bEnemySeen = true;   // else At is where the scout was hit, and where the enemy is nobody knows
+    float Fade = 1.f;         // 1 when new, 0 when it goes
+};
+
 struct SKIRMISHSANDBOX_API FSandboxHudState
 {
+    static constexpr float UnderFireSeconds = 3.f;
+    static constexpr float SightingSeconds = 5.f;
+
     TArray<FSandboxGroupView> Groups;
     FSandboxOrderView Orders[Order_Count];
+    TArray<FSandboxSightingView> Sightings;   // of the last SightingSeconds
     bool bGamepad = false;   // which keys the buttons name
     ESandboxArmy Army = ESandboxArmy::Dwarves;   // the player's; the enemy is the other one
 };
@@ -49,8 +69,17 @@ struct SKIRMISHSANDBOX_API FSandboxHudState
 // Art names in /Game/UI. The emblem's symbol follows the army, its colour the side: blue yours, red the enemy's.
 SKIRMISHSANDBOX_API FString EmblemTextureName(ESandboxArmy PlayerArmy, bool bEnemy);
 SKIRMISHSANDBOX_API FString PortraitTextureName(ESandboxArmy PlayerArmy, ESandboxPortrait Portrait);
+// The icon of an order in /Game/UI/Icons.
+SKIRMISHSANDBOX_API const TCHAR* OrderIconName(EGroupOrder Order);
 SKIRMISHSANDBOX_API FSandboxHudState BuildHudState(const ASandboxController& Controller);
 // 0..1 across the minimap, +X (the enemy end) up and +Y right, for a square map centred on the origin.
 SKIRMISHSANDBOX_API FVector2D WorldToMinimap(const FVector2D& World, float SizeCm);
+// Where to mark something the screen does not show: false if Screen is on it, else Out is on the rectangle Margin inside
+// its edge, on the line from the middle. Behind the camera a projection comes out mirrored through the middle; that is
+// undone here.
+SKIRMISHSANDBOX_API bool EdgePoint(const FVector2D& Screen, bool bBehind, const FVector2D& Size, float Margin, FVector2D& Out);
+// The middle of a Size box near Wanted that touches none of Taken, trying one Step after another; with Within also the
+// other way, and never outside it. Wanted itself if there is no room.
+SKIRMISHSANDBOX_API FVector2D PlaceClear(TConstArrayView<FBox2D> Taken, const FVector2D& Wanted, const FVector2D& Size, const FVector2D& Step, const FBox2D* Within = nullptr);
 // Side x Side picture of the plan's ground, water, slow patches and blockers, row by row from the top.
 SKIRMISHSANDBOX_API TArray<FColor> MinimapPixels(const FMapPlan& Plan, int32 Side);

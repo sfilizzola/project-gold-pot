@@ -29,7 +29,7 @@ void ASandboxHUD::DrawHUD()
     if (Controller->GetStep() != ESandboxStep::Match) { return; }   // the menus are widgets
     DrawOrderMarks(*Controller);
     DrawPlacement(*Controller);
-    DrawMoveMarkers(*Controller);
+    DrawRoutes();
     DrawCrosshair();
     DrawOrderPrompt(*Controller);
     DrawWheel(*Controller);
@@ -62,25 +62,39 @@ void ASandboxHUD::ShowHudWidget(const ASandboxController& Controller)
         if (HudWidget) { HudWidget->AddToViewport(); }
         else { UE_LOG(LogTemp, Warning, TEXT("SANDBOX_HUD /Game/UI/WBP_Hud is missing: run scripts/ue py scripts/create_hud_assets.py")); }
     }
-    if (!HudWidget) { return; }
     const bool bShow = Controller.GetStep() == ESandboxStep::Match;
+    if (bShow) { State = BuildHudState(Controller); }
+    if (!HudWidget) { return; }
     HudWidget->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-    if (bShow && Player) { HudWidget->Refresh(BuildHudState(Controller), *Player); }
+    if (bShow && Player) { HudWidget->Refresh(State, *Player); }
 }
 
-// A flag in the dummy's colour where it is heading, joined to the dummy by a thin line.
-void ASandboxHUD::DrawMoveMarkers(const ASandboxController& Controller)
+void ASandboxHUD::DrawRoutes()
 {
-    for (const ASandboxDummy* Dummy : Controller.GetSquad())
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    const float Scale = Canvas->SizeY / 1080.f;
+    constexpr double StepCm = 400.0;
+    for (const FSandboxGroupView& Group : State.Groups)
     {
-        if (!IsValid(Dummy) || !Dummy->HasMoveOrder()) { continue; }
-        const FVector From = Project(Dummy->GetActorLocation());
-        const FVector To = Project(Dummy->GetMoveGoal());
-        if (To.Z <= 0.f) { continue; }   // behind the camera
-        const FLinearColor Color = ASandboxDummy::SlotColor(Dummy->GetSlot());
-        if (From.Z > 0.f) { DrawLine(From.X, From.Y, To.X, To.Y, FLinearColor(Color.R, Color.G, Color.B, 0.6f), 2.f); }
-        DrawRect(Color, To.X - 7.f, To.Y - 7.f, 14.f, 14.f);
-        DrawText(Controller.GroupLabel(Controller.GroupIndexOf(Dummy)), FLinearColor::White, To.X - 4.f, To.Y - 28.f, GEngine->GetSmallFont());
+        FVector Last = FVector::ZeroVector;
+        for (int32 Leg = 0; Leg + 1 < Group.Route.Num(); ++Leg)
+        {
+            // In short steps, so that it follows the hills and only what is behind the camera is left out.
+            const FVector From = Group.Route[Leg], To = Group.Route[Leg + 1];
+            const int32 Steps = FMath::Max(1, FMath::CeilToInt32(FVector::Dist2D(From, To) / StepCm));
+            for (int32 i = Leg == 0 ? 0 : 1; i <= Steps; ++i)
+            {
+                FVector At = FMath::Lerp(From, To, static_cast<double>(i) / Steps);
+                At.Z = Map ? Map->GroundPoint(FVector2D(At)).Z + 10.0 : 10.0;
+                const FVector Now = Project(At);
+                if (Last.Z > 0.f && Now.Z > 0.f)
+                {
+                    DrawLine(Last.X, Last.Y, Now.X, Now.Y, FLinearColor(0.f, 0.f, 0.f, 0.5f), 6.f * Scale);
+                    DrawLine(Last.X, Last.Y, Now.X, Now.Y, Group.Color, 3.f * Scale);
+                }
+                Last = Now;
+            }
+        }
     }
 }
 
@@ -122,7 +136,9 @@ void ASandboxHUD::DrawOrderMarks(const ASandboxController& Controller)
             const FVector From = Project(Feet(*Members[0])), To = Project(Feet(*Ahead));
             if (From.Z > 0.f && To.Z > 0.f) { DrawLine(From.X, From.Y, To.X, To.Y, FLinearColor(0.2f, 0.7f, 1.f, 0.5f), 1.f); }
         }
-        if (const ASandboxEnemy* Target = Members[0]->GetPriorityTarget())
+        // An order to attack has its own plate on the enemy; this is a bodyguard joining in.
+        const ASandboxEnemy* Target = Controller.GetCommands()->GetOrder(Group).Kind == EGroupOrder::Follow ? Members[0]->GetPriorityTarget() : nullptr;
+        if (Target)
         {
             const FVector Above = Project(Target->GetActorLocation() + FVector(0.f, 0.f, ASandboxEnemy::BlockSizeCm));
             if (Above.Z > 0.f) { DrawText(FString::Printf(TEXT("X %s"), *Controller.GroupLabel(Group)), FLinearColor(1.f, 0.6f, 0.1f), Above.X - 10.f, Above.Y - 16.f * (Group % 4), GEngine->GetMediumFont()); }
@@ -264,6 +280,9 @@ void ASandboxHUD::DrawOrderPrompt(const ASandboxController& Controller)
         }
     }
     if (Text.IsEmpty()) { return; }
+    float W = 0.f, H = 0.f;
+    GetTextSize(Text, W, H, GEngine->GetMediumFont());
+    DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), At.X + 12.f, At.Y + 11.f, W + 12.f, H + 6.f);
     DrawText(Text, bValid ? FLinearColor::White : FLinearColor(1.f, 0.65f, 0.2f), At.X + 18.f, At.Y + 14.f, GEngine->GetMediumFont());
 }
 
@@ -283,5 +302,7 @@ void ASandboxHUD::DrawHints()
     const FString Hint = ASandboxController::ControlHints(Controller && Controller->IsUsingGamepad(), USandboxCameraSettings::GetRules().bTacticalViewToggle);
     float W = 0.f, H = 0.f;
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());
-    DrawText(Hint, FLinearColor(1.f, 1.f, 1.f, 0.7f), (Canvas->SizeX - W) * 0.5f, 8.f, GEngine->GetSmallFont());
+    const float X = (Canvas->SizeX - W) * 0.5f;
+    DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), X - 8.f, 4.f, W + 16.f, H + 8.f);
+    DrawText(Hint, FLinearColor(1.f, 1.f, 1.f, 0.9f), X, 8.f, GEngine->GetSmallFont());
 }

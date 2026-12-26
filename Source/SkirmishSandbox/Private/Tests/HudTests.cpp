@@ -2,7 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "SandboxTestWorld.h"
+#include "SandboxOrderTestHelpers.h"
 #include "MapPlan.h"
 #include "SkirmishTeam.h"
 #include "SkirmishTeamSettings.h"
@@ -58,7 +58,7 @@ bool FSandboxHudStateTest::RunTest(const FString&)
     State = BuildHudState(*Sandbox.Controller);
     TestTrue(TEXT("group 2 is commanded"), State.Groups[1].bCommanded);
     TestTrue(TEXT("follow is available"), State.Orders[Order_Follow].bAvailable);
-    TestTrue(TEXT("attack is current"), State.Orders[Order_Attack].bCurrent);
+    TestTrue(TEXT("attack is current"), State.Orders[Order_AttackMove].bCurrent);
     return true;
 }
 
@@ -77,16 +77,20 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     if (!TestNotNull(TEXT("WBP_Hud"), Class)) { return false; }
     USandboxHudWidget* Hud = CreateWidget<USandboxHudWidget>(Sandbox.World, Class);
     if (!TestNotNull(TEXT("widget"), Hud)) { return false; }
-    if (!TestTrue(TEXT("bindings"), Hud->Roster && Hud->ActiveCard && Hud->IdleOrder && Hud->MoveOrder
-        && Hud->Minimap && Hud->OverheadLayer && Hud->CardClass && Hud->OverheadClass)) { return false; }
+    if (!TestTrue(TEXT("bindings"), Hud->Roster && Hud->ActiveCard && Hud->DefendOrder && Hud->AttackOrder
+        && Hud->ScoutOrder && Hud->FollowOrder && Hud->MoveOrder && Hud->StopOrder && Hud->HoldFireOrder && Hud->MarkerClass && Hud->Minimap && Hud->OverheadLayer && Hud->CardClass && Hud->OverheadClass)) { return false; }
 
     Hud->Refresh(BuildHudState(*Sandbox.Controller), *Sandbox.Controller);
-    // The order buttons name the keys that work, and the order that is gone has no button.
-    TestTrue(TEXT("no Idle button"), Hud->IdleOrder->GetVisibility() == ESlateVisibility::Collapsed);
-    TestEqual(TEXT("Defend keys"), Hud->DefendOrder->KeyText->GetText().ToString(), FString(TEXT("C / X")));
+    // The order buttons name the keys that work.
+    TestEqual(TEXT("Defend key"), Hud->DefendOrder->KeyText->GetText().ToString(), FString(TEXT("C")));
+    TestEqual(TEXT("Scout key"), Hud->ScoutOrder->KeyText->GetText().ToString(), FString(TEXT("V")));
+    TestEqual(TEXT("Stop key"), Hud->StopOrder->KeyText->GetText().ToString(), FString(TEXT("X")));
+    TestEqual(TEXT("Hold fire key"), Hud->HoldFireOrder->KeyText->GetText().ToString(), FString(TEXT("H")));
+    TestTrue(TEXT("every order has its icon"), Hud->ScoutOrder->Icon->GetVisibility() != ESlateVisibility::Hidden
+        && Hud->StopOrder->Icon->GetVisibility() != ESlateVisibility::Hidden && Hud->HoldFireOrder->Icon->GetVisibility() != ESlateVisibility::Hidden);
     TestEqual(TEXT("Attack key"), Hud->AttackOrder->KeyText->GetText().ToString(), FString(TEXT("E")));
     TestEqual(TEXT("Follow key"), Hud->FollowOrder->KeyText->GetText().ToString(), FString(TEXT("F")));
-    TestEqual(TEXT("Move key"), Hud->MoveOrder->KeyText->GetText().ToString(), FString(TEXT("Right click")));
+    TestEqual(TEXT("Move key"), Hud->MoveOrder->KeyText->GetText().ToString(), FString(TEXT("R-click")));
     TestEqual(TEXT("eight cards"), Hud->Roster->GetChildrenCount(), 8);
     TestEqual(TEXT("the Commander's card has a letter for a number"), Hud->ActiveCard->NumberText->GetText().ToString(), FString(TEXT("C")));
     TestEqual(TEXT("health bar full"), Hud->ActiveCard->Bars->HealthBar->GetPercent(), 1.f);
@@ -111,12 +115,211 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     Overhead->ShowSide(false, ESandboxArmy::OrcsAndGoblins);
     TestEqual(TEXT("your orcs"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Orcs_Blue")));
     FSandboxGroupView View = BuildHudState(*Sandbox.Controller).Groups[0];
+    // Danger and hold fire are words, so that they read without colour, and both can show at once.
+    const auto Shown = [](const UWidget* Widget) { return Widget->GetVisibility() == ESlateVisibility::HitTestInvisible; };
+    Hud->ActiveCard->Show(View, ESandboxArmy::Dwarves);
+    TestFalse(TEXT("no alerts"), Shown(Hud->ActiveCard->HoldFireChip) || Shown(Hud->ActiveCard->UnderFireChip));
+    View.bHoldFire = View.bUnderFire = true;
+    View.bActive = false;
+    View.DistanceM = 34.4f;
+    Hud->ActiveCard->Show(View, ESandboxArmy::Dwarves);
+    TestTrue(TEXT("both alerts"), Shown(Hud->ActiveCard->HoldFireChip) && Shown(Hud->ActiveCard->UnderFireChip));
+    TestEqual(TEXT("distance"), Hud->ActiveCard->DistanceText->GetText().ToString(), FString(TEXT("34 m")));
+    Overhead->ShowAlerts(true, true);
+    TestTrue(TEXT("over its head too"), Shown(Overhead->HoldFireChip) && Shown(Overhead->UnderFireChip));
+    Overhead->ShowAlerts(false, false);
+    Overhead->ShowBrief(true);
+    TestFalse(TEXT("far off: the tag alone"), Shown(Overhead->Bars) || Shown(Overhead->Emblem));
+    Overhead->ShowBrief(false);
+    TestTrue(TEXT("near: all of it"), Shown(Overhead->Bars) && Shown(Overhead->Emblem));
+    USandboxMarkerWidget* Marker = CreateWidget<USandboxMarkerWidget>(Sandbox.World, Hud->MarkerClass);
+    if (!TestNotNull(TEXT("marker"), Marker)) { return false; }
+    View.Number = 3;
+    View.Order = EGroupOrder::Scout;
+    Marker->ShowGroup(View, TOptional<float>());
+    TestEqual(TEXT("a destination has the number"), Marker->LabelText->GetText().ToString(), FString(TEXT("3")));
+    TestEqual(TEXT("and the order"), NameOf(Marker->Icon->GetBrush().GetResourceObject()), FString(TEXT("T_Order_Scout")));
+    TestFalse(TEXT("and no arrow"), Shown(Marker->Arrow));
+    Marker->ShowGroup(View, 90.f);
+    TestTrue(TEXT("off the screen: an arrow, and the alarm"), Shown(Marker->Arrow) && Marker->LabelText->GetText().ToString() == TEXT("3 !"));
+    FSandboxSightingView Sighting;
+    Marker->ShowSighting(Sighting);
+    TestEqual(TEXT("an enemy seen"), Marker->LabelText->GetText().ToString(), FString(TEXT("! Enemy")));
+    Sighting.bEnemySeen = false;
+    Marker->ShowSighting(Sighting);
+    TestEqual(TEXT("one not seen"), Marker->LabelText->GetText().ToString(), FString(TEXT("? Hit here")));
+    TestFalse(TEXT("and gone again"), Shown(Overhead->HoldFireChip) || Shown(Overhead->UnderFireChip));
     Hud->ActiveCard->Show(View, ESandboxArmy::Dwarves);
     const FString DwarfFace = NameOf(Hud->ActiveCard->Portrait->GetBrush().GetResourceObject());
     Hud->ActiveCard->Show(View, ESandboxArmy::OrcsAndGoblins);
     const FString OrcFace = NameOf(Hud->ActiveCard->Portrait->GetBrush().GetResourceObject());
     TestTrue(TEXT("dwarf face first"), !DwarfFace.StartsWith(TEXT("T_Portrait_Orc_")));
     TestTrue(TEXT("then an orc face"), OrcFace.StartsWith(TEXT("T_Portrait_Orc_")));
+    return true;
+}
+
+ORDER_TEST(FHudGroupStateTest, "Hud.GroupState")
+bool FHudGroupStateTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,S1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    UGroupCommandComponent* Commands = C->GetCommands();
+    FSandboxHudState State = BuildHudState(*C);
+    if (!TestEqual(TEXT("four groups"), State.Groups.Num(), 4)) { return false; }
+    for (int32 Group = 0; Group < 4; ++Group)
+    {
+        const FSandboxGroupView& View = State.Groups[Group];
+        TestEqual(TEXT("number"), View.Number, Group);
+        TestTrue(TEXT("defends, all quiet"), View.Order == EGroupOrder::Defend && !View.bHoldFire && !View.bUnderFire);
+        TestFalse(TEXT("goes nowhere"), View.Destination.IsSet() || View.Route.Num() > 0);
+        TestEqual(TEXT("distance"), View.DistanceM, static_cast<float>(FVector::Dist2D(At(C, 0), At(C, Group)) / 100.0), 0.01f);
+    }
+    TestFalse(TEXT("nobody holds fire"), State.Orders[Order_HoldFire].bCurrent);
+    TestTrue(TEXT("H works with none selected"), State.Orders[Order_HoldFire].bAvailable);
+    TestFalse(TEXT("X does not"), State.Orders[Order_Stop].bAvailable);
+
+    // Each kind that goes to a place.
+    const FVector Goal = At(C, 1) + FVector(1500.f, 0.f, 0.f);
+    for (const EGroupOrder Kind : { EGroupOrder::Move, EGroupOrder::AttackMove, EGroupOrder::Scout, EGroupOrder::Defend })
+    {
+        FGroupOrder Order;
+        Order.Kind = Kind;
+        Order.Goal = Goal;
+        Commands->Issue(1, Order);
+        Sandbox.Tick(1);
+        const FSandboxGroupView View = BuildHudState(*C).Groups[1];
+        const FString What = GroupOrderName(Kind);
+        TestTrue(What, View.Order == Kind);
+        TestTrue(What + TEXT(": bound for its goal"), View.Destination.IsSet() && View.Destination->Equals(Goal, 1.0));
+        TestTrue(What + TEXT(": the route joins them"), View.Route.Num() >= 2 && FVector::Dist2D(View.Route[0], At(C, 1)) < 1.0 && FVector::Dist2D(View.Route.Last(), Goal) < 1.0);
+    }
+    for (int32 i = 0; i < 1200 && C->GetGroupAnchor(1)->HasMoveOrder(); ++i) { Sandbox.Tick(1); }
+    TestFalse(TEXT("there: nothing left to mark"), BuildHudState(*C).Groups[1].Destination.IsSet());
+
+    // An attack is bound for the enemy.
+    ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(1500.f, 1500.f));
+    FGroupOrder Attack;
+    Attack.Kind = EGroupOrder::AttackTarget;
+    Attack.Target = Enemy;
+    TestTrue(TEXT("attack"), Commands->Issue(3, Attack));
+    State = BuildHudState(*C);
+    TestTrue(TEXT("to the enemy"), State.Groups[3].Destination.IsSet() && FVector::Dist2D(*State.Groups[3].Destination, Enemy->GetActorLocation()) < 1.0);
+    Enemy->Destroy();
+    Sandbox.Tick(1);
+
+    // One group hit: that group alone, for 3 s.
+    C->GetGroupMembers(1).Last()->ApplyHit(1);
+    Sandbox.Tick(1);
+    State = BuildHudState(*C);
+    TestTrue(TEXT("under fire"), State.Groups[1].bUnderFire);
+    TestFalse(TEXT("the others are not"), State.Groups[0].bUnderFire || State.Groups[2].bUnderFire || State.Groups[3].bUnderFire);
+    Sandbox.Tick(168);
+    TestTrue(TEXT("2.8 s later still"), BuildHudState(*C).Groups[1].bUnderFire);
+    Sandbox.Tick(20);
+    TestFalse(TEXT("3.1 s later no more"), BuildHudState(*C).Groups[1].bUnderFire);
+    // A hit that kills leaves only survivors nobody hit.
+    ASandboxDummy* Victim = C->GetGroupMembers(2).Last();
+    Victim->ApplyHit(Victim->GetHitPoints());
+    Sandbox.Tick(1);
+    State = BuildHudState(*C);
+    TestEqual(TEXT("one down"), State.Groups[2].Members, 3);
+    TestTrue(TEXT("a loss is fire too"), State.Groups[2].bUnderFire);
+    // So is a hit on the group the player controls.
+    C->GetGroupAnchor(0)->ApplyHit(1);
+    Sandbox.Tick(1);
+    TestTrue(TEXT("yours too"), BuildHudState(*C).Groups[0].bUnderFire);
+
+    // Hold fire, on the card and on its button: for the selection, or your own group without one.
+    Commands->SetHoldFire(2, true);
+    State = BuildHudState(*C);
+    TestTrue(TEXT("holds fire"), State.Groups[2].bHoldFire && !State.Groups[1].bHoldFire);
+    TestFalse(TEXT("not the group you control"), State.Orders[Order_HoldFire].bCurrent);
+    C->ToggleCommandGroup(2);
+    State = BuildHudState(*C);
+    TestTrue(TEXT("the selected one does"), State.Orders[Order_HoldFire].bCurrent);
+    TestTrue(TEXT("X works now"), State.Orders[Order_Stop].bAvailable);
+    C->ToggleCommandGroup(1);
+    TestFalse(TEXT("not all of them"), BuildHudState(*C).Orders[Order_HoldFire].bCurrent);
+    return true;
+}
+
+ORDER_TEST(FHudSightingsTest, "Hud.Sightings")
+bool FHudSightingsTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    const auto Scout = [C](int32 Group)
+    {
+        FGroupOrder Order;
+        Order.Kind = EGroupOrder::Scout;
+        Order.Goal = At(C, Group) + FVector(1500.f, 0.f, 0.f);
+        C->GetCommands()->Issue(Group, Order);
+    };
+    // Hit with nobody in sight: the place is the scout's, and it is not shown as an enemy's.
+    Scout(1);
+    C->GetGroupAnchor(1)->ApplyHit(1);
+    Sandbox.Tick(1);
+    FSandboxHudState State = BuildHudState(*C);
+    if (!TestEqual(TEXT("one mark"), State.Sightings.Num(), 1)) { return false; }
+    TestFalse(TEXT("no enemy seen"), State.Sightings[0].bEnemySeen);
+    TestTrue(TEXT("where the scout was"), FVector::Dist2D(State.Sightings[0].At, At(C, 1)) < 20.0);
+    TestTrue(TEXT("new"), State.Sightings[0].Fade > 0.95f);
+    TestEqual(TEXT("and the notice does not claim one"), C->GetNotice(), FString(TEXT("Group 1: hit, enemy not seen")));
+
+    Sandbox.Tick(150);
+    ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 2)) + FVector2D(1500.f, 0.f));
+    Scout(2);
+    Sandbox.Tick(1);
+    State = BuildHudState(*C);
+    if (!TestEqual(TEXT("two marks"), State.Sightings.Num(), 2)) { return false; }
+    TestTrue(TEXT("this one is the enemy"), State.Sightings[1].bEnemySeen && State.Sightings[1].At.Equals(Enemy->GetActorLocation(), 1.0));
+    TestTrue(TEXT("the old one is fading"), State.Sightings[0].Fade < 0.6f && State.Sightings[0].Fade > 0.3f);
+    Sandbox.Tick(155);
+    State = BuildHudState(*C);
+    TestTrue(TEXT("past 5 s the old one is gone"), State.Sightings.Num() == 1 && State.Sightings[0].bEnemySeen);
+    Sandbox.Tick(150);
+    TestEqual(TEXT("then the other"), BuildHudState(*C).Sightings.Num(), 0);
+    return true;
+}
+
+ORDER_TEST(FHudEdgeArrowTest, "Hud.EdgeArrow")
+bool FHudEdgeArrowTest::RunTest(const FString&)
+{
+    const FVector2D Size(1000.0, 500.0);
+    const auto Edge = [this, &Size](const TCHAR* What, const FVector2D& Screen, bool bBehind, const FVector2D& Expected)
+    {
+        FVector2D Out(-1.0, -1.0);
+        TestTrue(What, EdgePoint(Screen, bBehind, Size, 50.f, Out));
+        TestTrue(FString::Printf(TEXT("%s: %s, expected %s"), What, *Out.ToString(), *Expected.ToString()), Out.Equals(Expected, 0.01));
+    };
+    FVector2D Out;
+    TestFalse(TEXT("on screen"), EdgePoint(FVector2D(400, 200), false, Size, 50.f, Out));
+    TestFalse(TEXT("inside the margin is still on screen"), EdgePoint(FVector2D(10, 250), false, Size, 50.f, Out));
+    Edge(TEXT("right"), FVector2D(2000, 250), false, FVector2D(950, 250));
+    Edge(TEXT("just off the left"), FVector2D(-1, 250), false, FVector2D(50, 250));
+    Edge(TEXT("above"), FVector2D(500, -1000), false, FVector2D(500, 50));
+    Edge(TEXT("off the corner"), FVector2D(2500, 1250), false, FVector2D(900, 450));
+    // Behind you to the left it projects to the right, on screen or not.
+    Edge(TEXT("behind, on screen"), FVector2D(800, 250), true, FVector2D(50, 250));
+    Edge(TEXT("behind, off screen"), FVector2D(500, -300), true, FVector2D(500, 450));
+    Edge(TEXT("right behind"), FVector2D(500, 250), true, FVector2D(500, 450));
+    return true;
+}
+
+ORDER_TEST(FHudPlaceClearTest, "Hud.MarksKeepApart")
+bool FHudPlaceClearTest::RunTest(const FString&)
+{
+    const FVector2D Size(20.0, 10.0);
+    TArray<FBox2D> Taken;
+    TestEqual(TEXT("free"), PlaceClear(Taken, FVector2D(50, 50), Size, FVector2D(0, -12)), FVector2D(50, 50));
+    Taken.Emplace(FVector2D(40, 45), FVector2D(60, 55));
+    TestEqual(TEXT("moves up"), PlaceClear(Taken, FVector2D(50, 50), Size, FVector2D(0, -12)), FVector2D(50, 38));
+    const FBox2D Within(FVector2D(0, 0), FVector2D(70, 100));
+    TestEqual(TEXT("the other way where the first leaves the box"), PlaceClear(Taken, FVector2D(50, 50), Size, FVector2D(22, 0), &Within), FVector2D(28, 50));
+    const FBox2D Tight(FVector2D(38, 0), FVector2D(62, 100));
+    TestEqual(TEXT("no room: stays"), PlaceClear(Taken, FVector2D(50, 50), Size, FVector2D(22, 0), &Tight), FVector2D(50, 50));
     return true;
 }
 

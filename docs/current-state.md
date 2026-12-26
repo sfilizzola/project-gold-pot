@@ -8,6 +8,18 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Seeing your groups (2026-12-26)
+
+On branch `command-controls`: cards with order, distance and "Under fire" / "Hold fire" plates (also over each group), a plate and route for each destination, arrows to groups off the screen, scout sightings in the world and on the minimap, and an order bar with a button for each order. See [game design](game-design.md#controls-implemented). Hold fire therefore shows on the card, over the group and on the H button. A scout hit by something it did not see now says so (`Group 3: hit, enemy not seen`) and is marked `? Hit here`, not as an enemy.
+
+`WBP_Hud`, `WBP_UnitCard`, `WBP_OrderButton` and `WBP_Overhead` were regenerated from `SandboxUIGenLibrary`; `WBP_Marker` and four icons are new. `scripts/ue shot` now lets its arguments override the team, delay and window size.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 181 passed; `scripts/ue run` RUN PASS. New: `Hud.GroupState`, `Hud.Sightings`, `Hud.EdgeArrow`, `Hud.MarksKeepApart`, seen to fail first with the new behaviour stubbed out. The new assertions in `Hud.WidgetAssetsFill` were not seen to fail. Screenshots looked at: 1280 x 720 with five and eight groups on different orders, some holding fire, hit or off the screen, after 8 to 24 s of a match, and on the flat arena with a sighting; 1920 x 1080 and 2560 x 1080. The orders and hits came from the new `-SandboxOrders=` flag.
+
+Known limits: an attack-move that has stopped to fight shows a straight line to its destination, not the way round walls. A group on the screen but behind the cards or minimap gets no arrow. Marks that would overlap jump apart, so with several groups in one direction a tag may stand well off its group. On a gamepad, Defend, Scout and Hold fire show a dash: they have no button.
+
+Not observed: a person playing it, the marks in motion, the tactical view with them, the marks' cost in frame time, the gamepad prompts on the new order bar.
+
 ## Left click attacks (2026-12-26)
 
 On branch `command-controls`: in the action view the left button makes the controlled unit attack toward the crosshair, repeating while held. Before this it did nothing there, which is what the owner reported. Groups following the Commander join its attack, and a group left in the middle of a fight goes on with it. See [controls](game-design.md#controls-implemented). The key hints name it.
@@ -60,7 +72,7 @@ Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 166 passed
 
 Not observed: a person pressing any key or button, a drag with a real mouse, a physical controller, the pad hints on screen.
 
-Not built yet: the new group cards, world markers, off-screen arrows and scout markers (hold fire and scout sightings show only as a short notice) and the Esc menu. Left click attacks came later (see above). B still leaves a match at once.
+Not built yet: the Esc menu. Group cards, markers and left click attacks came later (see above). B still leaves a match at once.
 
 ## Fixes after the review of the whole branch (2026-12-25)
 

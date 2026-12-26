@@ -96,6 +96,8 @@ public:
     // map or a clear line. A goal nobody can stand on is replaced by the nearest open spot. Enemy blocks are gone round
     // like anything else; only to Beside, the one being attacked, does the unit walk right up.
     FVector SteerPoint(const FVector& Goal, float DeltaSeconds, const ASandboxEnemy* Beside = nullptr);
+    // The corners still ahead on the way to its move order's goal, the goal left out. Empty when it walks straight there.
+    TArray<FVector2D> GetRouteCorners() const;
     // Path searches made so far, and the spot a follower on a generated map is walking to (tests read these).
     int32 GetPathSearches() const { return PathSearches; }
     FVector2D GetFollowSpot() const { return FollowSpot; }
@@ -284,6 +286,7 @@ private:
     int32 VantageSearches = 0;
 
     TArray<FVector2D> Path;
+    bool bOnPath = false;   // walking it, not straight to the goal
     FVector2D PathGoal = FVector2D::ZeroVector;
     uint32 PathSerial = 0;
     float RepathIn = 0.f;

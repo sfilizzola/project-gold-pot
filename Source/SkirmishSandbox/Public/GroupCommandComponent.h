@@ -12,8 +12,9 @@ class ASandboxEnemy;
 struct FScoutSighting
 {
     FVector At;
-    double Time;   // game seconds
-    int32 Group;   // the scout
+    double Time;        // game seconds
+    int32 Group;        // the scout
+    bool bEnemySeen;    // At is the enemy; else the scout, hit by something it did not see
 };
 
 // A scout has just reported: its group.
@@ -40,6 +41,8 @@ public:
     // Defend for a group that does not exist.
     const FGroupOrder& GetOrder(int32 Group) const;
     bool IsHoldingFire(int32 Group) const;
+    // Game seconds since anyone in the group took damage, the fallen included; very large if nobody has.
+    double GetSecondsSinceHurt(int32 Group) const;
     // The group somebody moves by hand, INDEX_NONE for none. It takes no orders, and its anchor attacks only by hand; the
     // others shoot at will. The one let go defends where it stands, or goes on attacking the enemy its anchor attacked by
     // hand in the last LeaveFightSeconds. The Commander, and a group on hold fire, always defend.
@@ -85,6 +88,8 @@ private:
         TWeakObjectPtr<ASandboxEnemy> Joined;        // Follow: the Commander's enemy it is attacking
         TWeakObjectPtr<ASandboxEnemy> Unreachable;   // Follow: one it found no way to attack, left alone for a while
         double UnreachableUntil = 0.0;
+        int32 HitPoints = 0;                    // at the last look
+        TOptional<double> HurtAt;               // game seconds
         int32 ScoutHitPoints = 0;               // Scout: what the group had when sent; less means it was hit
     };
 
