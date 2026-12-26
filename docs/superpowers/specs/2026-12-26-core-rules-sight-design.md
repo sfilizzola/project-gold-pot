@@ -11,7 +11,7 @@ Decide which enemy Groups a Team can see, under the new rules ([game rules](../.
 - Unseen enemies are hidden. A Team's sight is shared: a Group may shoot what an ally sees, if it is in Range and nothing solid is in the way.
 - Sight sets how far a Group spots, 10 m a point. Range sets how far it shoots, 5 m a point.
 - A Group sees all around.
-- A Group among trees is spotted from 66% less distance.
+- A Group among trees, or behind them, is spotted from 66% less distance. Trees count once.
 - Walls, rocks and hills in the way hide a Group completely.
 - A Group on higher ground spots an enemy below from 25% farther.
 - A concealed Group is revealed while it attacks, to the whole enemy Team at any distance, and hides again 3 seconds after.
@@ -23,7 +23,6 @@ Pure functions and a small record of what a Team knows, fed by the caller, as in
 
 ## Calls made by the agent, for the owner to check
 
-- **Trees count where the target stands.** Trees merely between two Groups do not hide anything.
 - **Touching means seen:** a Group in close combat is always visible.
 - **Stacking:** trees and height multiply. A 40 m spotter looking downhill at a Group in trees sees it from 17 m.
 - **Height and weapons:** higher ground does not lengthen Range.
@@ -35,7 +34,7 @@ Pure functions and a small record of what a Team knows, fed by the caller, as in
 - The distances, percentages and times in `FArmyRules`, editable under Project Settings > Game > Army Rules, and checked by `Validate`.
 - Automation tests.
 
-The caller says how far apart two Groups are, whether something solid is between them, whether the target is among trees and whether the observer is higher.
+The caller says how far apart two Groups are, whether something solid is between them, whether trees are around the target or in the way and whether the observer is higher.
 
 ## Not in this step
 

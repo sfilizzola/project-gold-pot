@@ -14,6 +14,7 @@
 
 - Do not change `SkirmishRules.*`, `SkirmishTeam.*`, any actor, UI or current behaviour. All existing tests stay passing.
 - Numbers: Sight 10 m a point; Range 5 m a point; trees −66% spotting distance; higher ground +25%; revealed 3 s after attacking; marker 5 s.
+- Trees around the target or in the way cut spotting distance, once.
 - A Group sees all around. Higher ground does not lengthen Range.
 - Branch from dev (`git switch -c core-rules-sight dev`), no worktrees; merge back into `dev`, never `main`.
 - Other work may be uncommitted in this checkout: stage only the files this plan names.
@@ -95,13 +96,13 @@ struct FArmySightContext
 {
     double DistanceCm = 0.0;
     bool bBlocked = false;        // a wall, rock or hill between them
-    bool bTargetInTrees = false;
+    bool bTrees = false;          // the target is among trees, or trees are in the way
     bool bObserverHigher = false;
     bool bContact = false;        // close combat
 };
 
 SKIRMISHSANDBOX_API double ArmyRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules);
-SKIRMISHSANDBOX_API double ArmySpotCm(const FArmyStats& Observer, bool bTargetInTrees, bool bObserverHigher,
+SKIRMISHSANDBOX_API double ArmySpotCm(const FArmyStats& Observer, bool bTrees, bool bObserverHigher,
     const FArmySightRules& Rules);
 SKIRMISHSANDBOX_API bool ArmySpots(const FArmyStats& Observer, const FArmySightContext& Context,
     const FArmySightRules& Rules);
