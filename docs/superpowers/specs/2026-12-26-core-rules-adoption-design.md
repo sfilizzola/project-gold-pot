@@ -1,6 +1,6 @@
 # Core rules, step 5 (a and b): new squads and new fighting in the game
 
-Status: **waiting for the owner's approval** (2026-12-26). "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
+Status: **approved by the owner** (2026-12-26). "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
 
 ## Intent
 
