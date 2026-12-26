@@ -55,7 +55,7 @@ Rule:
 - Points are round numbers, easy to understand.
 - A Unit type's price follows its strength, so that about the same points give about the same strength. Starting prices are 100 or 200, and 200 or 300 for a Brute; balancing may change them, to values such as 150.
 - The Commander costs 200 or 300, depending on the army; the player only sees the points left.
-- Before the match, each player arranges their Groups inside their own start area.
+- Before the match, each player arranges their Groups inside their own start area, setting each one's spot, facing and first Order.
 - While arranging, a player is told only which Army the enemy is, not their Team or Commander.
 - The total is 1,200, the Commander included.
 - A player does not have to fill all 8 slots.
