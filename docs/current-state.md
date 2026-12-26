@@ -8,6 +8,10 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Dwarven Berserker study (2026-12-26)
+
+Reopened and rendered the [Blender study](art-direction.md#blender-studies) in Blender 5.3.1. The posed character has 9,762 triangles across 162 mesh objects. It has no rig or Unreal import. No gameplay changes or Unreal checks.
+
 ## New rules, step 1: army data (2026-12-26)
 
 The first of six steps that rebuild the [game rules](game-rules.md) is in source: `FArmyRules`, `FArmyTeam` and Project Settings > Game > Army Rules ([design](superpowers/specs/2026-12-26-core-rules-army-design.md), [plan](superpowers/plans/2026-12-26-core-rules-army.md)). The game does not use them yet, so nothing changed for a player, and nobody has opened the new settings page in the editor.

@@ -20,6 +20,10 @@ Use the [UI style guide](menu-style.md) for menus, forms and popups.
 
 The image guides presentation. The factions, shrine objective, abilities, minimap and example values are illustrative. [Game design](game-design.md) defines the rules and controls.
 
+## Blender studies
+
+The [Dwarven Berserker](../SourceArt/Dwarves/Berserker.blend) follows the [original pose](tripo/dwarves/berserker.png). Open the file in Blender and press F12 for the [studio view](../SourceArt/Dwarves/Berserker.png). The throwing axe has its own collection. The body uses overlapping pieces and the tattoos sit on the shoulders as separate mesh strips. This is a static study for reviewing proportions and silhouette.
+
 ## Faction concepts
 
 These first sketches explore different group sizes for each faction. The prototype still uses four characters per Small Group and three per Medium Group. The battle orcs use that medium default provisionally.
