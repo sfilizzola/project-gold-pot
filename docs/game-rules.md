@@ -56,12 +56,12 @@ Rule:
 - A Unit type's price follows its strength, so that about the same points give about the same strength. Starting prices are 100 or 200, and 200 or 300 for a Brute; balancing may change them, to values such as 150.
 - The Commander costs 200 or 300, depending on the army; the player only sees the points left.
 - Before the match, each player arranges their Groups inside their own start area.
-
-Open:
-- The total (1,200 today, assumed so far).
+- The total is 1,200, the Commander included.
 - A player does not have to fill all 8 slots.
 - A Unit type can be bought any number of times, within points and slots.
 - A Team belongs to one Army; changing Army starts an empty Team.
+
+Open:
 - Does each side see the other's Team before the match?
 - Should maps be mirrored or otherwise balanced?
 
@@ -123,11 +123,10 @@ Rule:
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
 - A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.
-- A damaged Group of several figures weakens as figures fall. A single figure fights at full strength until it dies.
+- Guards, Warriors, Archers and Riders weaken as their figures fall. The Brute and the Commander fight at full strength until they die.
 
 Open:
 - Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
-- With figure count cosmetic, which roles stay at full strength until death? Proposed, not yet confirmed: Brute and Commander; the other four weaken.
 - Final numbers, the Unit types of each Role, each Commander, and health in real numbers.
 - Do facing or flanking change damage? Height and cover are in section 10.
 - Can units hit their own side?
