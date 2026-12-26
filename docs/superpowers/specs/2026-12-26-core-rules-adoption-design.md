@@ -68,6 +68,7 @@ Make the game play by the new rules for Teams and fighting ([game rules](../../g
 - A Group on Defend strikes what is in reach where it stands; a melee Group still steps out to an enemy within 3 m and returns.
 - Hold fire stops shooting. A reached Group still fights.
 - Scout keeps today's behaviour.
+- Today's distances stay: a melee Group on Attack-move, and Commander bodyguards, turn to enemies within 8 m. Shooting Groups use their Range.
 - Picking a target: click an enemy. With none picked, your Group takes the first enemy it engaged.
 
 **The match**
