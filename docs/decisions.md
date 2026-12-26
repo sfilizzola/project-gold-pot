@@ -10,7 +10,8 @@ Decided with the owner; details and open points in [game rules](game-rules.md).
 - The Commander is the main piece, but its death does not end the match, so it can be sacrificed.
 - Six roles (Guards, Warriors, Archers, Riders, Brute, Commander), shared by all armies; each army has its own Commander stats, a role can come in several ready-made versions the player picks, stronger ones costing more points (chosen over spending points on stats), and further army specialties come later.
 - Six stats: Health, Melee, Ranged, Defense, Speed, Sight.
-- The Commander comes with the army (one per army for now). Both sides total the same points; the player sees only what is left after the Commander. Round numbers. Size and figure count are cosmetic.
+- The Commander comes with the army (one per army for now). Both sides total the same points; the player sees only what is left after the Commander. Round numbers.
+- Starting prices: basic 100 and elite 200; Brute 200 and 300. Hundreds are not a fixed rule. Size and figure count are cosmetic.
 - Points and values will be re-evaluated.
 
 ## Commander-first controls (2026-12-25, built 2026-12-26)

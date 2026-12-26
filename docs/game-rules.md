@@ -54,11 +54,19 @@ Rule:
 - Both sides end up spending the same total.
 - Up to 8 Groups, the Commander included.
 - Points are round numbers, easy to understand.
+- Each role has a basic and an elite version. Starting prices, which balancing may change to other round values such as 150:
+
+| Role | Basic | Elite |
+| --- | --- | --- |
+| Guards, Warriors, Archers, Riders | 100 | 200 |
+| Brute | 200 | 300 |
+
+- The Commander costs 200 or 300, depending on the army; the player only sees the points left.
 - Before the match, each player arranges their Groups inside their own start area.
 
 Open:
-- Squad prices, and the total (1,200 today).
-- Must all 8 slots be filled?
+- The total (1,200 today, assumed so far).
+- A player does not have to fill all 8 slots (proposed, not yet confirmed).
 - Does each side see the other's Team before the match?
 - Should maps be mirrored or otherwise balanced?
 
