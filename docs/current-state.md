@@ -40,6 +40,12 @@ Range, spotting with trees, height and obstacles, revealing by attacking and las
 
 Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 199 passed (two new `Army.*` tests, each seen to fail to compile before its code existed).
 
+## New rules, step 4: the match (2026-12-26)
+
+Start-area fit, win, loss and draw, and the quiet-spell reveal are in source as `ArmyMatch` ([design](superpowers/specs/2026-12-26-core-rules-match-design.md), [plan](superpowers/plans/2026-12-26-core-rules-match.md)). The game does not use it yet, so a match still never ends. The arranging screen, first Orders and giving up come with step 5.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 202 passed (three new `Army.*` tests, each seen to fail to compile before its code existed).
+
 ## Commander-first controls: where they stand (2026-12-26)
 
 **Owner play test (2026-12-26):** the owner played the game window on 70e6ea4 with a 25-item check list (orders, fighting, enemy states, screen and menu) and reported all items checked. No failures were reported. Statements below that say something has not been played by a person describe the state before this test. The gamepad and the editor's Play were not on the list.

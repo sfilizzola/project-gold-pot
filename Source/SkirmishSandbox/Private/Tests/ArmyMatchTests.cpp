@@ -38,4 +38,22 @@ bool FArmyOutcomeTest::RunTest(const FString&)
     return true;
 }
 
+ARMY_MATCH_TEST(FArmyQuietClockTest, "QuietClock")
+bool FArmyQuietClockTest::RunTest(const FString&)
+{
+    const FArmyMatchRules R;
+    FArmyQuietClock C;
+    TestFalse(TEXT("not at the start"), C.IsRevealing(R));
+    for (int32 i = 0; i < 119; ++i) { C.Update(1.f, false); }
+    TestFalse(TEXT("not at 119 s"), C.IsRevealing(R));
+    C.Update(1.f, false);
+    TestTrue(TEXT("at 120 s"), C.IsRevealing(R));
+    C.Update(-500.f, false);
+    TestTrue(TEXT("never runs backwards"), C.IsRevealing(R));
+    C.Update(1.f, true);
+    TestFalse(TEXT("a blow ends it"), C.IsRevealing(R));
+    TestEqual(TEXT("and restarts"), C.QuietSeconds, 0.f);
+    return true;
+}
+
 #endif

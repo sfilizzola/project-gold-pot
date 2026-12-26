@@ -19,3 +19,12 @@ enum class EArmyOutcome : uint8 { Ongoing, FirstWins, SecondWins, Draw };
 SKIRMISHSANDBOX_API EArmySpotResult ArmyCheckSpot(const FBox2D& Area, TConstArrayView<FArmySpot> Spots, int32 Index);
 
 SKIRMISHSANDBOX_API EArmyOutcome ArmyOutcomeOf(int32 FirstGroupsLeft, int32 SecondGroupsLeft);
+
+// Time since any blow landed, on either side. While revealing, the caller treats every enemy as spotted.
+struct SKIRMISHSANDBOX_API FArmyQuietClock
+{
+    float QuietSeconds = 0.f;
+
+    bool IsRevealing(const FArmyMatchRules& Rules) const { return QuietSeconds >= Rules.QuietRevealSeconds; }
+    void Update(float DeltaSeconds, bool bAnyBlowLanded);
+};

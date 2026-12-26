@@ -25,3 +25,8 @@ EArmyOutcome ArmyOutcomeOf(int32 FirstGroupsLeft, int32 SecondGroupsLeft)
     if (bFirst) { return EArmyOutcome::FirstWins; }
     return bSecond ? EArmyOutcome::SecondWins : EArmyOutcome::Draw;
 }
+
+void FArmyQuietClock::Update(float DeltaSeconds, bool bAnyBlowLanded)
+{
+    QuietSeconds = bAnyBlowLanded ? 0.f : QuietSeconds + FMath::Max(0.f, DeltaSeconds);
+}
