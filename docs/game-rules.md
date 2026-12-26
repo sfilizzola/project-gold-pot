@@ -42,6 +42,8 @@ Open:
 
 Rule: the first version is played against the computer. The end goal is playing against another person.
 
+Rule: until the computer opponent exists, the enemy is a random Team each match, of a random Army, that stands its ground.
+
 Open:
 - Do both sides build Teams under the same budget? Does the computer get the same Orders as a player?
 - Which other specialties each army gets later (section 7).
