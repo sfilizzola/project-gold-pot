@@ -1,0 +1,68 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "ArmyTeam.h"
+
+// Army rules are pure data, so these tests need no world.
+
+#define ARMY_TEST(Class, Name) \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Army." Name, \
+        EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+ARMY_TEST(FArmyComposeTest, "ComposingSpendsTheAllowance")
+bool FArmyComposeTest::RunTest(const FString&)
+{
+    const FArmyRules Rules;
+    FArmyTeam Team;                                        // Dwarves
+    TestEqual(TEXT("dwarves see"), Team.Allowance(Rules), 900);
+    TestEqual(TEXT("commander already there"), Team.NumGroups(), 1);
+    TestTrue(TEXT("commander alone is valid"), Team.Validate(Rules));
+    for (int32 i = 0; i < 2; ++i) { TestTrue(TEXT("add brute"), Team.TryAdd(Rules, "EliteBrute")); }
+    TestEqual(TEXT("left unspent"), Team.Remaining(Rules), 300);
+    TestTrue(TEXT("unspent points are fine"), Team.Validate(Rules));
+    TestTrue(TEXT("any number of copies"), Team.TryAdd(Rules, "EliteBrute"));
+    TestTrue(TEXT("over"), Team.CheckAdd(Rules, "Guards") == EArmyAddResult::OverBudget);
+    const TArray<FArmyUnitType> Groups = Team.BuildGroups(Rules);
+    TestEqual(TEXT("groups"), Groups.Num(), 4);
+    TestTrue(TEXT("commander first"), Groups[0].Role == EArmyRole::Commander);
+    TestTrue(TEXT("remove"), Team.Remove("EliteBrute"));
+    TestEqual(TEXT("300 back"), Team.Remaining(Rules), 300);
+    return true;
+}
+
+ARMY_TEST(FArmySlotsTest, "EightGroupsAtMost")
+bool FArmySlotsTest::RunTest(const FString&)
+{
+    FArmyRules Rules;
+    Rules.TotalPoints = 2000;
+    FArmyTeam Team;
+    for (int32 i = 0; i < 7; ++i) { TestTrue(TEXT("add"), Team.TryAdd(Rules, "Guards")); }
+    TestTrue(TEXT("full"), Team.CheckAdd(Rules, "Guards") == EArmyAddResult::NoFreeSlot);
+    return true;
+}
+
+ARMY_TEST(FArmyRefusalsTest, "RefusesWhatItCannotField")
+bool FArmyRefusalsTest::RunTest(const FString&)
+{
+    const FArmyRules Rules;
+    FArmyTeam Team;
+    TestFalse(TEXT("commander cannot be bought"), Team.TryAdd(Rules, "Commander"));
+    TestFalse(TEXT("commander cannot be removed"), Team.Remove("Commander"));
+    TestTrue(TEXT("unknown"), Team.CheckAdd(Rules, "Dragons") == EArmyAddResult::UnknownUnit);
+
+    TestTrue(TEXT("add"), Team.TryAdd(Rules, "Guards"));
+    Team.SetArmy(ESandboxArmy::Dwarves);
+    TestEqual(TEXT("same army keeps them"), Team.Units.Num(), 1);
+    Team.SetArmy(ESandboxArmy::Elves);
+    TestEqual(TEXT("new army starts empty"), Team.Units.Num(), 0);
+
+    FArmyTeam Stale;
+    Stale.Units.Add("OldGuards");
+    TestFalse(TEXT("stale id invalid"), Stale.Validate(Rules));
+    TestEqual(TEXT("stale id costs nothing"), Stale.Spent(Rules), 0);
+    TestEqual(TEXT("stale id not fielded"), Stale.BuildGroups(Rules).Num(), 1);
+    return true;
+}
+
+#endif
