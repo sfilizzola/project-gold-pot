@@ -129,13 +129,14 @@ Rule:
 - Each point of Defense cuts incoming damage by 10%.
 - Higher ground adds 25% damage against an enemy below.
 - A Group strikes with a regular blow once a second, and blows due at the same moment land together. A Unit type may get a faster or slower rate later.
-- An attack from the side does 25% more damage, and from behind 30% more, for shots as well as close combat. A Group turns to face whoever it is fighting. It stays on the first enemy it engaged until that one dies or leaves, unless ordered to turn; of two arriving together it takes the one nearest to where it already faces.
+- An attack from the side does 25% more damage, and from behind 30% more, for shots as well as close combat. A Group turns to face whoever it is fighting. It stays on the first enemy it engaged until that one dies or leaves, unless ordered to turn; of two arriving together it takes the one nearest to where it already faces. If another enemy reaches it while it is shooting, it turns to fight that one, then goes back.
 - Trees cut incoming ranged damage by 25%, whether the target is among them or they are in the way; it counts once. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
-- The Controlled group fights by itself like any other; the player moves it and may pick its target.
+- The Controlled group fights by itself like any other; the player moves it and may pick its target. The pick sets whom it strikes; while that enemy is out of reach it strikes others. A Group the player leaves carries on attacking the pick. Groups following the Commander join whoever the Commander is striking.
 - A Group must stand still to strike. It may walk away from a fight, taking the rear bonus on the way.
 - Every attack has one target Group. For now nothing hits several Groups at once.
 - There is no friendly fire for now: shooting into a fight harms only the enemy.
+- Ordered to attack, a Group whose Ranged is at least its Melee stops within Range and shoots; one with higher Melee walks in. On Defend, any Group with Range shoots what it can.
 - Once an enemy reaches a Group, it fights with its Melee rating, even if its Ranged is higher.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
 - A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.

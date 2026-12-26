@@ -1,6 +1,6 @@
 # Core rules, step 5 (a and b): new squads and new fighting in the game
 
-Status: **draft** (2026-12-26). "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
+Status: **waiting for the owner's approval** (2026-12-26). "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
 
 ## Intent
 
@@ -37,6 +37,9 @@ Make the game play by the new rules for Teams and fighting ([game rules](../../g
 - The enemy is a random Team of a random Army each match, standing its ground.
 - All fighting rules already in the game rules: blows once a second, reached means Melee, stays on its first enemy, one target, no friendly fire, side and rear bonuses, height, trees, walls.
 - A player may give up at any time.
+- Ordered to attack, a Group whose Ranged is at least its Melee stops within Range and shoots; one with higher Melee walks in. On Defend, any Group with Range shoots what it can.
+- An enemy that reaches a shooting Group takes its attention until it dies or leaves; then the Group goes back to the first.
+- A clicked enemy is whom the Group strikes; while it is out of reach the Group strikes others. A Group the player leaves carries on attacking it. Groups following the Commander join whoever the Commander strikes.
 
 ## Calls made by the agent, for the owner to check
 
@@ -64,12 +67,12 @@ Make the game play by the new rules for Teams and fighting ([game rules](../../g
 - Side and rear: from the way the struck Group faces. A Group turns to its first enemy.
 
 **Orders**
-- Orders keep their meaning. A Group ordered to attack walks to contact, or to within Range if it shoots, then stands and strikes.
+- Orders keep their meaning. A Group ordered to attack walks to where it can strike as above, then stands.
 - A Group on Defend strikes what is in reach where it stands; a melee Group still steps out to an enemy within 3 m and returns.
 - Hold fire stops shooting. A reached Group still fights.
 - Scout keeps today's behaviour.
 - Today's distances stay: a melee Group on Attack-move, and Commander bodyguards, turn to enemies within 8 m. Shooting Groups use their Range.
-- Picking a target: click an enemy. With none picked, your Group takes the first enemy it engaged.
+- With no enemy picked, your Group takes the first enemy it engaged.
 
 **The match**
 - A result screen says Victory, Defeat or Draw, with rematch and main menu. Give up is in the match menu.
