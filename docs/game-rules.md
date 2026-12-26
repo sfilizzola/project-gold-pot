@@ -117,7 +117,7 @@ Rule:
 | Brute | 5 | 5 | 0 | 0 | 3 | 2 | 1 |
 | Commander | 4 | 4 | 2 | 2 | 4 | 3 | 3 |
 
-- The Dwarves' Archers are the Berserkers: they throw axes where others shoot arrows.
+- The Dwarves' Archers are the Berserkers: they throw axes where others shoot arrows. They are short-range skirmishers, tougher up close than other Archers: starting ratings Health 3, Melee 3, Ranged 3, Range 2, with Defense, Speed and Sight as other Archers, for the same 100 points.
 - A role is not exclusive: a Group can be good outside its main job.
 - A Group's size and number of figures are cosmetic only.
 - There is no luck: the same fight always ends the same way.
