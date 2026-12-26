@@ -148,7 +148,12 @@ Open:
 
 ## 9. What each side knows
 
-Rule: enemies that none of your Groups can see are hidden. The [roadmap](roadmap.md) puts competitive visibility in the match prototype.
+Rule:
+- Enemies that none of your Groups can see are hidden.
+- Sight is shared: a Group may shoot an enemy that only an ally can see, if it is within Range and nothing solid is in the way.
+- Seeing and hitting are separate. A concealed Group in a good position can see, and report, an enemy that is too far away for it to hit.
+
+The [roadmap](roadmap.md) puts competitive visibility in the match prototype.
 
 Open:
 - How long does a last-seen position stay on screen?
