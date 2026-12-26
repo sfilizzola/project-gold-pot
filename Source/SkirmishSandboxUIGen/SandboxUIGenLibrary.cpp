@@ -348,7 +348,7 @@ namespace
             Stack(*Column, MenuText(B, TEXT("HeadingText"), TEXT("Menu"), 36.f, Menu::Cream()), Menu::Px(4.f), HAlign_Center);
             Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(8.f));
             Stack(*Column, MenuText(B, TEXT("NoteText"), TEXT("Note"), 20.f, Menu::Muted(), true), Menu::Px(12.f), HAlign_Center);
-            for (const TCHAR* Name : { TEXT("ResumeButton"), TEXT("ControlsButton"), TEXT("BuilderButton"), TEXT("ExitButton") })
+            for (const TCHAR* Name : { TEXT("ResumeButton"), TEXT("ControlsButton"), TEXT("GiveUpButton"), TEXT("BuilderButton"), TEXT("ExitButton") })
             {
                 Stack(*Column, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(4.f));
             }
@@ -375,6 +375,31 @@ namespace
                 Make<USandboxButtonWidget>(B, TEXT("ControlsBackButton"), ButtonClass)), 0.f, HAlign_Left);
 
             Cover(Make<USandboxPopupWidget>(B, TEXT("Popup"), PopupClass));
+        }, Report) != nullptr;
+    }
+
+    bool ResultAsset(UClass* ButtonClass, FString& Report)
+    {
+        return FindOrCreate(TEXT("WBP_Result"), USandboxResultWidget::StaticClass(), [ButtonClass](UWidgetBlueprint& B)
+        {
+            UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+            B.WidgetTree->RootWidget = Root;
+            UCanvasPanelSlot* Full = Root->AddChildToCanvas(Block(B, TEXT("Dim"), FLinearColor(0.f, 0.f, 0.f, 0.55f), 8.f, 8.f));
+            Full->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+            Full->SetOffsets(FMargin(0.f));
+            UBorder* Edge = MenuPanel(B);
+            UCanvasPanelSlot* Middle = Root->AddChildToCanvas(Sized(B, TEXT("ResultPanel"), Menu::Px(400.f), 0.f, Edge));
+            Middle->SetAnchors(FAnchors(0.5f, 0.5f));
+            Middle->SetAlignment(FVector2D(0.5, 0.5));
+            Middle->SetAutoSize(true);
+            UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
+            CastChecked<UBorder>(Edge->GetChildAt(0))->AddChild(Column);
+            Stack(*Column, MenuText(B, TEXT("HeadingText"), TEXT("Victory"), 56.f, Menu::Cream()), Menu::Px(8.f), HAlign_Center);
+            Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(12.f));
+            for (const TCHAR* Name : { TEXT("RematchButton"), TEXT("MainMenuButton") })
+            {
+                Stack(*Column, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(4.f));
+            }
         }, Report) != nullptr;
     }
 
@@ -568,7 +593,7 @@ namespace
             PopupSlot->SetOffsets(FMargin(0.f));
         }, Report);
         return Main != nullptr && NewGameAsset(ButtonClass, Report) && BuilderAssets(ButtonClass, Report)
-            && MatchMenuAsset(ButtonClass, PopupClass, Report);
+            && MatchMenuAsset(ButtonClass, PopupClass, Report) && ResultAsset(ButtonClass, Report);
     }
 }
 

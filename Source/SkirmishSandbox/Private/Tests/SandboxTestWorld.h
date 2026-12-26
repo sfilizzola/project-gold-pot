@@ -87,7 +87,11 @@ struct FSandboxTestWorld
             Controller->HandleLosses();
             Controller->GetCommands()->TickOrders(DeltaSeconds);
             Controller->GetEnemyCommands()->TickOrders(DeltaSeconds);
-            if (bFight) { Controller->GetBattle()->Advance(DeltaSeconds); }
+            if (bFight)
+            {
+                Controller->GetBattle()->Advance(DeltaSeconds);
+                Controller->UpdateOutcome();
+            }
             Controller->UpdateGroupCamera(DeltaSeconds);
             // In this bare test world the engine scheduler never ticks the actors' components
             // (measured: pending input is never consumed), so tick the movement explicitly.

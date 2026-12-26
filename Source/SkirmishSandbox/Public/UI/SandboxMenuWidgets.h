@@ -168,6 +168,7 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NoteText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ResumeButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ControlsButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> GiveUpButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> BuilderButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ExitButton;
     // The controls, one line per key in two pairs of columns. They take the place of the buttons.
@@ -188,8 +189,35 @@ protected:
 private:
     TWeakObjectPtr<ASandboxController> Controller;
     TWeakObjectPtr<USandboxButtonWidget> Opener;   // of the popup, to return focus to
-    bool bExiting = false;                         // what the popup asks about
+    // What the popup asks about.
+    enum class EAsk : uint8 { Leave, GiveUp, Exit };
+    EAsk Asked = EAsk::Leave;
     void ShowControls(bool bShow);
-    void Ask(bool bExit);
+    void AskToLeave(bool bExit);
+    void AskToGiveUp();
+    void Ask(EAsk What, USandboxButtonWidget* From);
     void Confirmed();
+};
+
+// Over a finished match: who won, another go, or the main menu.
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxResultWidget : public USandboxScreenWidget
+{
+    GENERATED_BODY()
+
+public:
+    virtual bool Initialize() override;
+    virtual bool IsComplete() const override;
+    // The controller it acts on; also names the result from it.
+    void SetController(ASandboxController* InController);
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HeadingText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> RematchButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> MainMenuButton;
+
+protected:
+    virtual USandboxButtonWidget* DefaultFocus() const override;
+
+private:
+    TWeakObjectPtr<ASandboxController> Controller;
 };

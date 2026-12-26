@@ -860,6 +860,7 @@ bool FGestureTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1,M1")))) { return false; }
+    Sandbox.bFight = false;   // the orders alone: nobody falls, so the match does not end
     ASandboxController* C = Sandbox.Controller;
     const auto Nobody = [this, C](const TCHAR* After)
     {

@@ -243,6 +243,98 @@ namespace
     }
 }
 
+namespace
+{
+    // Takes everything from every Group of one side.
+    void Wipe(UGroupCommandComponent* Side)
+    {
+        for (int32 Group = 0; Group < Side->GetGroupCount(); ++Group) { Side->DamageGroup(Group, 1000000); }
+    }
+}
+
+MENU_TEST(FMenuOutcomeTest, "MatchEndsInAResult")
+{
+    const struct { bool bOurs, bTheirs; EArmyOutcome Outcome; const TCHAR* Name; } Cases[] = {
+        { false, true, EArmyOutcome::FirstWins, TEXT("victory") },
+        { true, false, EArmyOutcome::SecondWins, TEXT("defeat") },
+        { true, true, EArmyOutcome::Draw, TEXT("draw") } };
+    for (const auto& Case : Cases)
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        SpawnCodes(Sandbox, TEXT("C1,M1"));
+        Sandbox.Tick(2);
+        TestTrue(TEXT("running"), C->GetOutcome() == EArmyOutcome::Ongoing && C->GetStep() == ESandboxStep::Match);
+        if (Case.bOurs) { Wipe(C->GetCommands()); }
+        if (Case.bTheirs) { Wipe(C->GetEnemyCommands()); }
+        Sandbox.Tick(1);
+        TestTrue(Case.Name, C->GetOutcome() == Case.Outcome);
+        TestTrue(TEXT("the result is shown"), C->GetStep() == ESandboxStep::Result);
+        TestFalse(TEXT("match input stops"), C->OrderContext(FSandboxAim()));
+        C->OpenMatchMenu();
+        TestFalse(TEXT("no match menu"), C->IsMatchMenuOpen());
+    }
+    return true;
+}
+
+MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->EnterNewGame();
+    C->ContinueToBuilder();
+    C->GiveUp();
+    TestTrue(TEXT("nothing to give up in the builder"), C->GetStep() == ESandboxStep::Builder && C->GetOutcome() == EArmyOutcome::Ongoing);
+    C->Rematch();
+    TestTrue(TEXT("nothing to repeat either"), C->GetStep() == ESandboxStep::Builder);
+    TestTrue(TEXT("bought"), C->BuilderAdd(TEXT("Guards")));
+    TestTrue(TEXT("start"), C->BuilderStart());
+    Sandbox.Tick(2);
+    const FString Team = C->GetTeam().ToString();
+    C->GetCommands()->DamageGroup(1, 100);
+    C->OpenMatchMenu();
+    C->GiveUp();
+    TestTrue(TEXT("a defeat"), C->GetOutcome() == EArmyOutcome::SecondWins && C->GetStep() == ESandboxStep::Result);
+    TestFalse(TEXT("the menu closed"), C->IsMatchMenuOpen());
+
+    C->Rematch();
+    Sandbox.Tick(2);
+    TestTrue(TEXT("a new match"), C->GetStep() == ESandboxStep::Match && C->GetOutcome() == EArmyOutcome::Ongoing);
+    TestEqual(TEXT("the same Team"), C->GetTeam().ToString(), Team);
+    TestEqual(TEXT("at full strength"), C->GetCommands()->GetHealth(1), C->GetCommands()->GetMaxHealth(1));
+    TestTrue(TEXT("against an enemy"), C->GetEnemyCommands()->GetGroupCount() > 0);
+    TestEqual(TEXT("and no figures left over"), EnemiesIn(Sandbox).Num() > 0, true);
+    for (int32 Group = 0; Group < C->GetEnemyCommands()->GetGroupCount(); ++Group)
+    {
+        TestEqual(TEXT("enemy at full strength"), C->GetEnemyCommands()->GetHealth(Group), C->GetEnemyCommands()->GetMaxHealth(Group));
+    }
+
+    C->GiveUp();
+    C->EnterMainMenu();
+    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESandboxStep::MainMenu && C->GetOutcome() == EArmyOutcome::Ongoing);
+    return true;
+}
+
+MENU_TEST(FMenuResultScreenTest, "ResultAssets")
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    USandboxResultWidget* Screen = MakeMenuWidget<USandboxResultWidget>(Sandbox.World, TEXT("WBP_Result"));
+    if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Screen)) { return false; }
+    if (!TestTrue(TEXT("complete"), Screen->IsComplete())) { return false; }
+    C->GiveUp();
+    Screen->SetController(C);
+    TestEqual(TEXT("heading"), Screen->HeadingText->GetText().ToString(), FString(TEXT("Defeat")));
+    TestEqual(TEXT("first"), Screen->RematchButton->Label->GetText().ToString(), FString(TEXT("Rematch")));
+    TestEqual(TEXT("second"), Screen->MainMenuButton->Label->GetText().ToString(), FString(TEXT("Main menu")));
+    Screen->MainMenuButton->Button->OnClicked.Broadcast();
+    TestTrue(TEXT("main menu"), C->GetStep() == ESandboxStep::MainMenu);
+    return true;
+}
+
 MENU_TEST(FMenuMainScreenTest, "MainMenuAssets")
 {
     FSandboxTestWorld Sandbox;

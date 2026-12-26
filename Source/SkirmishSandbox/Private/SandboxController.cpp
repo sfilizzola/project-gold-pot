@@ -266,6 +266,7 @@ void ASandboxController::PlayerTick(float DeltaTime)
         Commands->TickOrders(DeltaTime);
         EnemyCommands->TickOrders(DeltaTime);
         Battle->Advance(DeltaTime);
+        UpdateOutcome();
     }
     UpdateGroupCamera(DeltaTime);
     UpdateOrderPreview();
@@ -864,13 +865,67 @@ bool ASandboxController::BuilderStart()
     if (CurrentStep != ESandboxStep::Builder || !Rules.Validate() || !Team.Validate(Rules)) { return false; }
     ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
     if (!Mode) { return false; }
+    return StartMatch();
+}
+
+bool ASandboxController::StartMatch()
+{
+    ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
+    if (!Mode) { return false; }
     CurrentStep = ESandboxStep::Match;
+    Outcome = EArmyOutcome::Ongoing;
     ShowScreen();
-    SetIgnoreLookInput(false);
+    ResetIgnoreLookInput();
     bShowMouseCursor = false;
     SetInputMode(FInputModeGameOnly());
     Mode->SpawnTeams(this, Team, Mode->MakeEnemyTeam());
     return true;
+}
+
+void ASandboxController::UpdateOutcome()
+{
+    // A side that never took the field has not lost.
+    if (CurrentStep != ESandboxStep::Match || Commands->GetGroupCount() == 0 || EnemyCommands->GetGroupCount() == 0) { return; }
+    const auto Left = [](const UGroupCommandComponent& Side)
+    {
+        int32 Count = 0;
+        for (int32 Group = 0; Group < Side.GetGroupCount(); ++Group) { Count += Side.GetAnchor(Group) ? 1 : 0; }
+        return Count;
+    };
+    const EArmyOutcome Result = ArmyOutcomeOf(Left(*Commands), Left(*EnemyCommands));
+    if (Result != EArmyOutcome::Ongoing) { EndMatch(Result); }
+}
+
+void ASandboxController::GiveUp()
+{
+    if (CurrentStep == ESandboxStep::Match) { EndMatch(EArmyOutcome::SecondWins); }
+}
+
+void ASandboxController::Rematch()
+{
+    if (CurrentStep == ESandboxStep::Result) { StartMatch(); }
+}
+
+void ASandboxController::EndMatch(EArmyOutcome Result)
+{
+    Outcome = Result;
+    if (TacticalPressedAt.IsSet()) { ExitTacticalView(); }
+    bSelecting = false;
+    bOrdering = false;
+    bMiddleDown = false;
+    bWheel = false;
+    bHasPreview = false;
+    bMatchMenu = false;
+    CommandMask = 0;
+    CurrentStep = ESandboxStep::Result;
+    CurrentMouseCursor = EMouseCursor::Default;
+    ForgetCursor();
+    bShowMouseCursor = true;
+    SetIgnoreLookInput(true);
+    SetInputMode(FInputModeUIOnly());
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_MATCH over: %s"), Result == EArmyOutcome::FirstWins ? TEXT("victory")
+        : Result == EArmyOutcome::SecondWins ? TEXT("defeat") : TEXT("draw"));
+    ShowScreen();
 }
 
 void ASandboxController::ReturnToTeamBuilder()

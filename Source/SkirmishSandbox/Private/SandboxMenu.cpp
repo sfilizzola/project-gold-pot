@@ -12,6 +12,7 @@ void ASandboxController::LeaveMatch()
 {
     CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
     ForgetCursor();
+    Outcome = EArmyOutcome::Ongoing;
     if (ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr)
     {
         Mode->ClearDummies();
@@ -50,6 +51,7 @@ void ASandboxController::ShowScreen()
     const TCHAR* Asset = CurrentStep == ESandboxStep::MainMenu ? TEXT("WBP_MainMenu")
         : CurrentStep == ESandboxStep::NewGame ? TEXT("WBP_NewGame")
         : CurrentStep == ESandboxStep::Builder ? TEXT("WBP_Builder")
+        : CurrentStep == ESandboxStep::Result ? TEXT("WBP_Result")
         : bMatchMenu ? TEXT("WBP_MatchMenu") : nullptr;
     if (!Asset || !GetLocalPlayer()) { return; }
     UClass* Class = LoadClass<USandboxScreenWidget>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -66,6 +68,7 @@ void ASandboxController::ShowScreen()
     if (USandboxBuilderWidget* Builder = Cast<USandboxBuilderWidget>(MenuScreen)) { Builder->SetController(this); }
     if (USandboxNewGameWidget* NewGame = Cast<USandboxNewGameWidget>(MenuScreen)) { NewGame->SetController(this); }
     if (USandboxMatchMenuWidget* Menu = Cast<USandboxMatchMenuWidget>(MenuScreen)) { Menu->SetController(this); }
+    if (USandboxResultWidget* Result = Cast<USandboxResultWidget>(MenuScreen)) { Result->SetController(this); }
     MenuScreen->AddToViewport(10);
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_MENU %s"), Asset);
 }

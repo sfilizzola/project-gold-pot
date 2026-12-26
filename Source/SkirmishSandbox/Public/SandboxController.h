@@ -8,6 +8,7 @@
 #include "SandboxMenu.h"
 #include "SkirmishPlacement.h"
 #include "SkirmishTeam.h"
+#include "ArmyMatch.h"
 #include "SandboxController.generated.h"
 
 // What an aim ray found, and so what a context order there would do.
@@ -186,6 +187,13 @@ public:
         CurrentArmy = InArmy;
         if (Team.Army != InArmy) { Team.SetArmy(InArmy); }
     }
+    // Ongoing until a side has no Group left, or the player gives up.
+    EArmyOutcome GetOutcome() const { return Outcome; }
+    // Call once a moment has resolved: ends the match if a side is gone.
+    void UpdateOutcome();
+    void GiveUp();
+    // From the result: the same Team again, a new enemy and a new map.
+    void Rematch();
     void EnterMainMenu();
     void EnterNewGame();
     // For -SandboxMenu=Main|NewGame|Settings|Quit: opens that screen so it can be captured.
@@ -310,6 +318,10 @@ private:
     // In a match with nothing over it: the player's keys act on the match.
     bool IsPlaying() const { return CurrentStep == ESandboxStep::Match && !bMatchMenu; }
     ESandboxArmy CurrentArmy = ESandboxArmy::Dwarves;
+    EArmyOutcome Outcome = EArmyOutcome::Ongoing;
+    void EndMatch(EArmyOutcome Result);
+    // Takes the field with the current Team against a new enemy.
+    bool StartMatch();
     // The menu widget of the current step, if it has one and there is a screen to show it on.
     UPROPERTY(Transient)
     TObjectPtr<class USandboxScreenWidget> MenuScreen;

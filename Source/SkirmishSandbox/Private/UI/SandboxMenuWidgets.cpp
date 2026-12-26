@@ -337,7 +337,7 @@ USandboxButtonWidget* USandboxNewGameWidget::DefaultFocus() const
 
 bool USandboxMatchMenuWidget::IsComplete() const
 {
-    return MenuPanel && HeadingText && NoteText && Whole(ResumeButton) && Whole(ControlsButton) && Whole(BuilderButton) && Whole(ExitButton)
+    return MenuPanel && HeadingText && NoteText && Whole(ResumeButton) && Whole(ControlsButton) && Whole(GiveUpButton) && Whole(BuilderButton) && Whole(ExitButton)
         && ControlsPanel && ControlsHeadingText && LeftKeysText && LeftActionsText && RightKeysText && RightActionsText && ControlsNoteText
         && Whole(ControlsBackButton) && Popup && Popup->IsComplete();
 }
@@ -350,6 +350,7 @@ bool USandboxMatchMenuWidget::Initialize()
     NoteText->SetText(Words(TEXT("The battle goes on.")));
     ResumeButton->Setup(Words(TEXT("Resume")), ESandboxButtonKind::Primary);
     ControlsButton->Setup(Words(TEXT("Controls")), ESandboxButtonKind::Normal);
+    GiveUpButton->Setup(Words(TEXT("Give up")), ESandboxButtonKind::Normal);
     BuilderButton->Setup(Words(TEXT("Back to team builder")), ESandboxButtonKind::Normal);
     ExitButton->Setup(Words(TEXT("Exit")), ESandboxButtonKind::Normal);
     ControlsHeadingText->SetText(Words(TEXT("Controls")));
@@ -361,8 +362,9 @@ bool USandboxMatchMenuWidget::Initialize()
     });
     ControlsButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::ShowControls, true);
     ControlsBackButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::ShowControls, false);
-    BuilderButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::Ask, false);
-    ExitButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::Ask, true);
+    GiveUpButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::AskToGiveUp);
+    BuilderButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::AskToLeave, false);
+    ExitButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::AskToLeave, true);
     Popup->OnConfirm.BindUObject(this, &USandboxMatchMenuWidget::Confirmed);
     Popup->OnClosed.BindWeakLambda(this, [this]()
     {
@@ -405,19 +407,32 @@ void USandboxMatchMenuWidget::ShowControls(bool bShow)
     (bShow ? ControlsBackButton : ControlsButton)->Focus();
 }
 
-void USandboxMatchMenuWidget::Ask(bool bExit)
+void USandboxMatchMenuWidget::AskToLeave(bool bExit)
 {
-    bExiting = bExit;
-    Opener = bExit ? ExitButton : BuilderButton;
+    Ask(bExit ? EAsk::Exit : EAsk::Leave, bExit ? ExitButton : BuilderButton);
+}
+
+void USandboxMatchMenuWidget::AskToGiveUp()
+{
+    Ask(EAsk::GiveUp, GiveUpButton);
+}
+
+void USandboxMatchMenuWidget::Ask(EAsk What, USandboxButtonWidget* From)
+{
+    Asked = What;
+    Opener = From;
     MenuPanel->SetIsEnabled(false);   // keeps focus and clicks inside the popup
-    if (bExit) { Popup->Open(Words(TEXT("Quit game?")), Words(TEXT("The match ends and you return to the desktop.")), Words(TEXT("Cancel")), Words(TEXT("Quit game"))); }
+    if (What == EAsk::Exit) { Popup->Open(Words(TEXT("Quit game?")), Words(TEXT("The match ends and you return to the desktop.")), Words(TEXT("Cancel")), Words(TEXT("Quit game"))); }
+    else if (What == EAsk::GiveUp) { Popup->Open(Words(TEXT("Give up?")), Words(TEXT("The enemy wins this match.")), Words(TEXT("Cancel")), Words(TEXT("Give up"))); }
     else { Popup->Open(Words(TEXT("Leave the match?")), Words(TEXT("The match ends. Your team is kept in the team builder.")), Words(TEXT("Cancel")), Words(TEXT("Leave match"))); }
 }
 
 void USandboxMatchMenuWidget::Confirmed()
 {
-    if (bExiting) { UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); }
-    else if (Controller.IsValid()) { Controller->ReturnToTeamBuilder(); }
+    if (Asked == EAsk::Exit) { UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); }
+    else if (!Controller.IsValid()) { return; }
+    else if (Asked == EAsk::GiveUp) { Controller->GiveUp(); }
+    else { Controller->ReturnToTeamBuilder(); }
 }
 
 void USandboxMatchMenuWidget::HandleBack()
@@ -442,4 +457,40 @@ USandboxButtonWidget* USandboxMatchMenuWidget::DefaultFocus() const
 {
     return Popup->IsOpen() ? Popup->CancelButton.Get()
         : ControlsPanel->GetVisibility() != ESlateVisibility::Collapsed ? ControlsBackButton.Get() : ResumeButton.Get();
+}
+
+bool USandboxResultWidget::IsComplete() const
+{
+    return HeadingText && Whole(RematchButton) && Whole(MainMenuButton);
+}
+
+bool USandboxResultWidget::Initialize()
+{
+    const bool bFirst = Super::Initialize();
+    if (!bFirst || !IsComplete()) { return bFirst; }
+    RematchButton->Setup(Words(TEXT("Rematch")), ESandboxButtonKind::Primary);
+    MainMenuButton->Setup(Words(TEXT("Main menu")), ESandboxButtonKind::Normal);
+    RematchButton->OnPressed.BindWeakLambda(this, [this]()
+    {
+        if (Controller.IsValid()) { Controller->Rematch(); }
+    });
+    MainMenuButton->OnPressed.BindWeakLambda(this, [this]()
+    {
+        if (Controller.IsValid()) { Controller->EnterMainMenu(); }
+    });
+    return bFirst;
+}
+
+void USandboxResultWidget::SetController(ASandboxController* InController)
+{
+    Controller = InController;
+    if (!Controller.IsValid() || !HeadingText) { return; }
+    const EArmyOutcome Outcome = Controller->GetOutcome();
+    HeadingText->SetText(Words(Outcome == EArmyOutcome::FirstWins ? TEXT("Victory")
+        : Outcome == EArmyOutcome::SecondWins ? TEXT("Defeat") : TEXT("Draw")));
+}
+
+USandboxButtonWidget* USandboxResultWidget::DefaultFocus() const
+{
+    return RematchButton.Get();
 }
