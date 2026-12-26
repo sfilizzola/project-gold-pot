@@ -133,6 +133,8 @@ Speed is stored in cm/s (6.0 m/s = 600). Values live in Project Settings > Game 
 
 ## Open design questions
 
+The first match rules are being drafted in [game rules](game-rules.md).
+
 - How do combat numbers use Attack, Defense and HP? (Team building and stats are defined above.)
 - What are the match objectives and victory conditions?
 - Should multiplayer be online, local, or both? How many players per match?
