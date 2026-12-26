@@ -14,7 +14,7 @@ Decide which enemy Groups a Team can see, under the new rules ([game rules](../.
 - A Group among trees is spotted from 66% less distance.
 - Walls, rocks and hills in the way hide a Group completely.
 - A Group on higher ground spots an enemy below from 25% farther.
-- A concealed Group is revealed while it attacks, and hides again 3 seconds after.
+- A concealed Group is revealed while it attacks, to the whole enemy Team at any distance, and hides again 3 seconds after.
 - A marker stays where an enemy was last seen, for 5 seconds.
 
 ## Approach
@@ -23,7 +23,6 @@ Pure functions and a small record of what a Team knows, fed by the caller, as in
 
 ## Calls made by the agent, for the owner to check
 
-- **An attacker is seen at any distance** by the whole enemy Team, while it attacks and for 3 seconds after. This follows "revealed while firing": a Brute shot by Marksmen from 25 m sees them, although its own Sight is 10 m.
 - **Trees count where the target stands.** Trees merely between two Groups do not hide anything.
 - **Touching means seen:** a Group in close combat is always visible.
 - **Stacking:** trees and height multiply. A 40 m spotter looking downhill at a Group in trees sees it from 17 m.

@@ -154,7 +154,7 @@ Rule:
 - Each point of Sight spots 10 m, and each point of Range shoots 5 m (starting values).
 - A Group sees all around; the way it faces does not matter for sight.
 - Sight is shared: a Group may shoot an enemy that only an ally can see, if it is within Range and nothing solid is in the way.
-- A concealed Group is revealed while it attacks, and is hidden again shortly after it stops (starting value: 3 seconds).
+- A concealed Group is revealed while it attacks: the whole enemy Team sees it, at any distance, and it is hidden again shortly after it stops (starting value: 3 seconds).
 - Seeing and hitting are separate. A concealed Group in a good position can see, and report, an enemy that is too far away for it to hit.
 
 The [roadmap](roadmap.md) puts competitive visibility in the match prototype.
