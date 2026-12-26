@@ -6,6 +6,8 @@ A Dwarf Small Group fields three Berserkers in a triangle at the model's native 
 
 ## First match rules (2026-12-26)
 
+- Moving the game to the new rules: the new squads and the new fighting arrive together (steps 5a and 5b merged), so no temporary translation into the old combat is built. Sight (5c) and setup (5d) follow.
+
 - The Berserkers are the Dwarf Archers: short-range skirmishers, the first difference between Army lists.
 
 - Match, proposed in the step 4 design and approved with it: the start area is the one each map already has (20 m by 40 m); arranging has no time limit (the owner added first Orders to spot and facing); the quiet clock starts with the match.
