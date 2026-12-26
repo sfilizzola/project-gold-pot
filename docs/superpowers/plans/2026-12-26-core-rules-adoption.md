@@ -123,7 +123,7 @@ An order on a Group moves to another living figure of it when the named one fall
 
 Old attacking is removed here; nothing deals damage until Task 6.
 
-**Files:** modify `SandboxController`, `SandboxGameMode`, `SandboxDummy`, `GroupCommandComponent`, `SkirmishFormation` users, `SandboxCamera` users, `UI/SandboxBuilderWidget`, `UI/SandboxHudState`, `UI/SandboxHudWidgets`, `SandboxUIGenLibrary.cpp`, `Content/UI/WBP_Builder*` (regenerate with `scripts/create_hud_assets.py`), `scripts/lib/cmd_run.sh`, `cmd_shot.sh`; tests.
+**Files:** modify `SandboxController`, `SandboxGameMode`, `SandboxDummy`, `GroupCommandComponent`, `SkirmishFormation` users, `SandboxCamera` users, `UI/SandboxBuilderWidget`, `UI/SandboxHudState`, `UI/SandboxHudWidgets`, `SandboxUIGenLibrary.cpp`, `Content/UI/WBP_Builder*` (the script only creates missing widgets: delete the changed ones, then `scripts/ue py scripts/create_hud_assets.py`), `scripts/lib/cmd_run.sh`, `cmd_shot.sh`; tests.
 
 **Interfaces (Produces):**
 
@@ -170,7 +170,7 @@ Each tick, per living Group that stands still: candidates from the other side; c
 
 ### Task 7: Winning, losing, giving up
 
-**Files:** modify `SandboxController`, `SandboxMenu`, `UI/SandboxMenuWidgets`, `SandboxUIGenLibrary.cpp` (result panel, Give up button, regenerate assets); tests `MenuTests.cpp`.
+**Files:** modify `SandboxController`, `SandboxMenu`, `UI/SandboxMenuWidgets`, `SandboxUIGenLibrary.cpp` (result panel, Give up button; delete and regenerate the changed widgets as in Task 5); tests `MenuTests.cpp`.
 
 **Produces:** `EArmyOutcome ASandboxController::GetOutcome() const; void GiveUp();` with `ESandboxStep::Result`.
 
