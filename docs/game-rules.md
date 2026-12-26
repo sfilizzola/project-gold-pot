@@ -149,6 +149,7 @@ Open:
 
 Rule:
 - Enemies that none of your Groups can see are hidden.
+- When an enemy goes out of sight, a marker stays where it was last seen for 5 seconds.
 - A Group on higher ground spots an enemy below from 25% farther.
 - A Group sees all around; the way it faces does not matter for sight.
 - Sight is shared: a Group may shoot an enemy that only an ally can see, if it is within Range and nothing solid is in the way.
@@ -158,7 +159,6 @@ Rule:
 The [roadmap](roadmap.md) puts competitive visibility in the match prototype.
 
 Open:
-- How long does a last-seen position stay on screen?
 - With no time limit, how is a last hidden Group kept from stalling the match?
 
 ## 10. Battlefield
