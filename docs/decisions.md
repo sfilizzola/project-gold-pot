@@ -2,6 +2,8 @@
 
 ## First match rules (2026-12-26)
 
+- Attacking from the side does 25% more damage, and from behind 30% more.
+
 Decided with the owner; details and open points in [game rules](game-rules.md).
 
 - A side wins by destroying the whole enemy Team. Other conditions may come later.

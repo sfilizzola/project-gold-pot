@@ -119,6 +119,7 @@ Rule:
 - Damage comes from the Melee or Ranged rating. A damaged Group hits as hard as a fresh one.
 - Each point of Defense cuts incoming damage by 10%.
 - Higher ground adds 25% damage against an enemy below.
+- An attack from the side does 25% more damage, and from behind 30% more. A Group turns to face whoever it is fighting.
 - Trees cut incoming ranged damage by 25%. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
@@ -129,7 +130,6 @@ Open:
 - Weakening damaged Groups is set aside for now. The idea discussed: power drops one step for each figure lost, which would make the figure count matter.
 - Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
 - Final numbers, the Unit types of each Role, each Commander, and health in real numbers.
-- Do facing or flanking change damage? Height and cover are in section 10.
 - Can units hit their own side?
 
 ## 8. Losses and endurance
