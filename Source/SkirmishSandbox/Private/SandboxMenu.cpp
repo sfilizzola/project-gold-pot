@@ -24,6 +24,7 @@ void ASandboxController::LeaveMatch()
     bOrdering = false;
     bSelecting = false;
     bHasPreview = false;
+    bMatchMenu = false;
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
     SpawnCommander = INDEX_NONE;
@@ -47,7 +48,8 @@ void ASandboxController::ShowScreen()
     }
     const TCHAR* Asset = CurrentStep == ESandboxStep::MainMenu ? TEXT("WBP_MainMenu")
         : CurrentStep == ESandboxStep::NewGame ? TEXT("WBP_NewGame")
-        : CurrentStep == ESandboxStep::Builder ? TEXT("WBP_Builder") : nullptr;
+        : CurrentStep == ESandboxStep::Builder ? TEXT("WBP_Builder")
+        : bMatchMenu ? TEXT("WBP_MatchMenu") : nullptr;
     if (!Asset || !GetLocalPlayer()) { return; }
     UClass* Class = LoadClass<USandboxScreenWidget>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
     if (Class) { MenuScreen = CreateWidget<USandboxScreenWidget>(this, Class); }
@@ -56,11 +58,13 @@ void ASandboxController::ShowScreen()
         MenuScreen = nullptr;
         // Without its screen a menu step would leave the player with nothing to press.
         UE_LOG(LogTemp, Warning, TEXT("SANDBOX_MENU missing %s: run scripts/ue py scripts/create_hud_assets.py"), Asset);
-        if (CurrentStep != ESandboxStep::Builder) { EnterTeamBuilder(); }
+        if (bMatchMenu) { CloseMatchMenu(); }
+        else if (CurrentStep != ESandboxStep::Builder) { EnterTeamBuilder(); }
         return;
     }
     if (USandboxBuilderWidget* Builder = Cast<USandboxBuilderWidget>(MenuScreen)) { Builder->SetController(this); }
     if (USandboxNewGameWidget* NewGame = Cast<USandboxNewGameWidget>(MenuScreen)) { NewGame->SetController(this); }
+    if (USandboxMatchMenuWidget* Menu = Cast<USandboxMatchMenuWidget>(MenuScreen)) { Menu->SetController(this); }
     MenuScreen->AddToViewport(10);
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_MENU %s"), Asset);
 }
@@ -127,4 +131,31 @@ void ASandboxController::MenuBack()
 {
     if (CurrentStep == ESandboxStep::NewGame) { EnterMainMenu(); }
     else if (CurrentStep == ESandboxStep::Builder) { EnterNewGame(); }
+}
+
+void ASandboxController::OpenMatchMenu()
+{
+    if (!IsPlaying()) { return; }
+    // The releases of keys held now go to the menu, so nothing may wait for one.
+    if (TacticalPressedAt.IsSet()) { ExitTacticalView(); }
+    bSelecting = false;
+    bFiring = false;
+    bOrdering = false;
+    bMiddleDown = false;
+    bWheel = false;
+    LastTap = INDEX_NONE;
+    bMatchMenu = true;
+    CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
+    ForgetCursor();
+    bShowMouseCursor = true;
+    SetInputMode(FInputModeUIOnly());
+    ShowScreen();
+}
+
+void ASandboxController::CloseMatchMenu()
+{
+    if (!bMatchMenu) { return; }
+    bMatchMenu = false;
+    ShowScreen();
+    SetCursorMode(bTactical);
 }

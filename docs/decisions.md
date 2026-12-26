@@ -254,6 +254,16 @@ Sandbox visibility gaps: every enemy block, its health bar and its minimap dot a
 - A held order takes its facing only from the device that pressed it.
 - Travel direction for placement is measured from the formation's middle; under 1 m of travel a group keeps its facing.
 
+## Match menu and tactical tap (2026-12-26)
+
+The [design](superpowers/specs/2026-12-25-command-controls-design.md#menu) sets the four entries, that the match runs on, and that Q taps or peeks. Made by the agent, open to change:
+
+- The controller's Menu button opens the match menu instead of leaving at once: it was the pad's only way out.
+- Q held for 0.25 s or more is a peek. Any press while the view is up leaves it at once.
+- Opening the menu ends a peek, because the release of Q goes to the menu.
+- `bTacticalViewToggle` is gone from the project settings; tap and hold replace it.
+- In the editor Esc still ends Play. That is an editor shortcut handled before the game, and the game does not override it.
+
 ## Left click attacks (2026-12-26)
 
 The [command controls design](superpowers/specs/2026-12-25-command-controls-design.md) left these open; the owner has not confirmed them.

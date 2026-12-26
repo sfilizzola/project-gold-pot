@@ -26,7 +26,7 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | Tab | Back to the Commander. A notice says so if you already control the Commander |
 | Mouse wheel | Move the camera closer or farther, within limits |
 | Middle mouse | Turn the view back behind the group at the default pitch |
-| Q (hold) | Tactical view: higher camera with a cursor while play goes on. There, a middle click recentres, a middle drag orbits and the wheel zooms |
+| Q | Tactical view: higher camera with a cursor while play goes on. A tap switches to it and back; holding Q for 0.25 s or more only peeks, until you let go. There, a middle click recentres, a middle drag orbits and the wheel zooms |
 | Left click (action view) | The unit you control attacks toward the crosshair; hold to repeat at its attack interval. Ranged units fire up to their range, melee units strike the enemy in front. It works on hold fire too and does not end it |
 | Right click | Smart order for the selected groups: ground moves, a visible enemy is attacked, a friendly group is followed |
 | E / C / V | Selected groups: attack-move there / defend there / scout there |
@@ -35,10 +35,9 @@ See [Controls and camera](controls-and-camera.md) for the agreed future design a
 | H | Hold fire on or off, with a notice, for the selected groups (all hold if any of them was firing), or with none selected for the group you control. An attack-move or an attack on an enemy also switches it off for the groups ordered |
 | Shift + 1-7 | Add or remove a group from the recipients |
 | 0 | Select all groups but the Commander and the one you control |
-| Esc | Drop a drag in progress, else clear the recipients |
+| Esc | Drop a drag in progress, else clear the recipients, else open the [match menu](#match-menu) |
 | Left click / drag (tactical view) | Select a friendly group / box-select. Shift toggles a click and adds a box. Empty ground clears |
 | Placing an order | Right click, E, C and V work alike: press on the spot under the crosshair (action view) or cursor (tactical), drag or turn to set the facing, release to give the order. E, C and V aimed at an enemy or a friendly group go to the ground where it stands |
-| B | Back to the team builder |
 | Esc (menus, builder) | One screen back; on the main menu it does nothing |
 
 The unit you control attacks only on your click; the other members of its group shoot at will unless the group holds fire. Groups following the Commander join its attack on an enemy within 8 m of it: melee groups run there, then come back once the enemy is gone or more than 8 m from the Commander. A group you leave within 3 s of your last attack goes on attacking that enemy while it lives; otherwise, or on hold fire, it defends where it stands. The Commander always defends where you leave it.
@@ -49,11 +48,17 @@ The screen shows what each group is doing. Its card has the order, members left,
 
 You control a whole group, not a character: the third-person camera follows the centre of the group (6 to 9 m back, centred below the crosshair) or sits over the shoulder of a lone Commander or single unit (3.5 to 5 m). The other members keep formation around it (Small Group square, Medium Group triangle, a lone Large Unit or Commander just itself). You cannot possess or switch to a member. If a member is lost the survivors re-form, so a group of 3 Small becomes a triangle; the group keeps its slot.
 
-Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X smart order at the reticle (press, drag, release like RT), Y follow the Commander, LB / RB previous / next group (a carousel that wraps), D-pad Up attack-move (press, drag, release), D-pad Left stop, D-pad Right select all, Menu (Start) starts the match from the builder and returns to the builder from a match.
+Gamepad (Xbox layout): left stick move, right stick look, A jump, B crouch, X smart order at the reticle (press, drag, release like RT), Y follow the Commander, LB / RB previous / next group (a carousel that wraps), D-pad Up attack-move (press, drag, release), D-pad Left stop, D-pad Right select all, Menu (Start) starts the match from the builder and opens or closes the match menu in a match.
 
-Tactical on a gamepad: hold LT for the tactical view (or toggle, as for Q). Click L3 for the selection wheel, point the right stick at a group or All, A toggles it, B closes; letting the stick go keeps what was lit, and nothing else responds while the wheel is open. RT is the contextual order: press on the target, turn the view or move the reticle to set facing, release to give it; B cancels. R3 recentres. In the tactical view the right stick's left and right turns the view and up and down moves a reticle, because the screen centre is always your own group. The on-screen hints follow whichever device was used last.
+Tactical on a gamepad: tap LT for the tactical view or hold it to peek, as for Q. Click L3 for the selection wheel, point the right stick at a group or All, A toggles it, B closes; letting the stick go keeps what was lit, and nothing else responds while the wheel is open. RT is the contextual order: press on the target, turn the view or move the reticle to set facing, release to give it; B cancels. R3 recentres. In the tactical view the right stick's left and right turns the view and up and down moves a reticle, because the screen centre is always your own group. The on-screen hints follow whichever device was used last.
 
 The menus and the team builder work with mouse, keyboard and gamepad (D-pad or stick to move, A to press, B one screen back; Menu starts the match from the builder).
+
+### Match menu
+
+Resume, Controls (the keys, or the buttons if a gamepad was used last), Back to team builder and Exit. The last two ask first. The match keeps running behind it and your groups carry on, but you do not: opening it lets go of the attack button, a held order and movement. Esc and controller B go back one step, which on the menu itself resumes; controller Menu closes it from anywhere. The tactical view is still there afterwards if you had tapped it on, but not if you were only peeking.
+
+### Placing groups
 
 Ordered groups stand in a line abreast in their left-to-right order, a second row behind when the line passes 20 m. Without a drag each faces the way it walks. A preview shows every member's spot, the facing and the route: green solid `OK`, amber dashed `!` (moved up to 3 m, or slow ground), red crossed `X`. If any group cannot fit, nobody moves and earlier orders stay.
 
@@ -108,7 +113,7 @@ The builder spawns the characters in each selection together. Each selection occ
 2. The team builder opens with the Commander already in an empty team: the army's name, points and command slots, one row per selection type with the army's portrait, its stats and - and + buttons, BACK, the enemy picker and START MATCH. The arrows of the picker go round Stopped, Stopped fighting, Moving, Moving fighting and Mixed (the four in turn) for the [test enemies](superpowers/specs/2026-12-25-command-controls-design.md#test-enemies). A refused addition switches + off and says why. Keys 1-4 add Small Group, Medium Group, Large Unit, Commander; Shift+1-4 remove; Backspace undoes; Esc goes back; Enter presses the focused button, which is START MATCH when the screen opens. Starting needs a Commander; competitive readiness is not required in the sandbox.
 3. Start spawns each group in its formation, side by side in the start zone at the -X end, facing +X. You control the Commander.
 4. Each character takes its size: body height Small x0.5, Medium x1.0, Large x1.5, walk speed and HP from its stats. Attacks use each size's damage and range settings; the Ranged, Melee and Defense ratings are stored but unused.
-5. B returns to the builder with the same team. Keys 1-7 select the other groups and Tab returns to the Commander (up to 29 characters in 8 groups).
+5. Back to team builder in the match menu (Esc) returns there with the same team. Keys 1-7 select the other groups and Tab returns to the Commander (up to 29 characters in 8 groups).
 6. `-SandboxTeam=C1,S3,M2,L2` skips the menus and the builder (S Small Group, M Medium Group, L Large Unit, C Commander, each with a count). Without C it still spawns, for debugging: the first group is controlled and every group has a number.
 
 Speed is stored in cm/s (6.0 m/s = 600). Values live in Project Settings > Game > Skirmish Team Rules (Config/DefaultGame.ini).

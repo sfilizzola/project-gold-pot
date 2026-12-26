@@ -21,7 +21,7 @@ After a successful build, open the editor with
 "$ENGINE_ROOT/Engine/Binaries/Mac/UnrealEditor" "$PWD/SkirmishSandbox.uproject"
 ```
 
-If the editor asks to rebuild the module, allow it. Use the Play button and click the viewport to capture input. Escape ends Play.
+If the editor asks to rebuild the module, allow it. Use the Play button and click the viewport to capture input. Escape ends Play before the game sees it, so in the editor Esc neither cancels an order nor opens the match menu. To play with it, launch the game window (the command under [Measuring frame rate](#measuring-frame-rate), only as far as `-windowed`), or give Stop another key under Editor Preferences > Keyboard Shortcuts > Play World.
 
 ## Agent verification tools
 
@@ -67,7 +67,7 @@ The log says where the CSV went (on macOS under `~/Library/Application Support/E
 
 On a generated map (the default), also check: the seed shows top right and changes with each Start; units rest on the ground; water and brush slow you; ordered groups walk round walls and enemy blocks; Attack groups stop to shoot only when they can see. Add `-SandboxFlatArena` for the steps that mention the arena.
 
-0. Start Play. The team builder opens with a visible cursor. Click + on Small Group, Medium Group, Large Unit and Commander (or press 1-4), watch the points bar and the greyed buttons at the budget, click - to remove, then START MATCH (or Enter). Confirm the characters appear in rows with Small half height and Large 50% taller, and that Large is visibly slower than Small. Press B to return to the builder.
+0. Start Play. The team builder opens with a visible cursor. Click + on Small Group, Medium Group, Large Unit and Commander (or press 1-4), watch the points bar and the greyed buttons at the budget, click - to remove, then START MATCH (or Enter). Confirm the characters appear in rows with Small half height and Large 50% taller, and that Large is visibly slower than Small. Press Esc and choose Back to team builder to return (in the editor, see [Escape](#build-on-macos)).
 1. With a team spawned, confirm colored, full-body dummies appear in an enclosed arena.
 2. Move using WASD and look around with the mouse. Check that the legs alternate and the arms swing while moving, then return to rest when stopped.
 3. Press 1, 2, 3 or 4 to select a dummy, and the same number twice quickly to control it. (The four-dummy sandbox has no Commander; in a team match Tab returns to the Commander.)
@@ -75,6 +75,7 @@ On a generated map (the default), also check: the seed shows top right and chang
 4. Confirm the HUD slot changes and the previous dummy stays where you left it.
 5. Press Space to jump and hold Left Ctrl to crouch. Select groups with numbers, then try E (attack-move), C (defend there) and V (scout) with a drag to face; the selection clears after each. H toggles hold fire. Left click an enemy within 10 m: the unit you control attacks it, and again while you hold the button.
 6. Select a group, aim at the floor and right click. It walks there; flags and lines show in the dummies' colours. X mid-walk stops it.
+7. Tap Q: the tactical view stays until the next tap; hold it and it ends when you let go. Press Esc with nothing selected: the menu opens and the groups go on. Try Controls, Resume, and both ways out with Cancel.
 7. HUD: a card per group on the left with its order and distance, the controlled group larger bottom-left, the current order lit, blue and red dots on the minimap, bars over your groups and over enemy blocks within 60 m. Send groups to different places: each has a plate and a route there, and an arrow once it is off the screen. H shows "Hold fire" on the card and over the group.
 8. Stop Play and report any build errors or unexpected behavior.
 

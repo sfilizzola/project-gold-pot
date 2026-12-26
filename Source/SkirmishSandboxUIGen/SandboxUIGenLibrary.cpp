@@ -110,9 +110,9 @@ namespace
     }
 
     // The outer panel: the bronze 9-slice frame when imported, else a flat bronze border.
-    UBorder* FramedPanel(UWidgetBlueprint& Blueprint)
+    UBorder* FramedPanel(UWidgetBlueprint& Blueprint, const TCHAR* Name = TEXT("Edge"))
     {
-        UBorder* Edge = Panel(Blueprint, TEXT("Edge"), Bronze, 5.f);
+        UBorder* Edge = Panel(Blueprint, Name, Bronze, 5.f);
         if (UTexture2D* Texture = Art(TEXT("Frames"), TEXT("T_Frame_Panel")))
         {
             FSlateBrush Brush;
@@ -248,9 +248,10 @@ namespace
     }
 
     // The outer panel of a screen or popup: the frame, 32 px to the content.
-    UBorder* MenuPanel(UWidgetBlueprint& Blueprint)
+    // Prefix tells the panels of a screen with several apart.
+    UBorder* MenuPanel(UWidgetBlueprint& Blueprint, const FString& Prefix = FString())
     {
-        UBorder* Edge = FramedPanel(Blueprint);
+        UBorder* Edge = FramedPanel(Blueprint, *(Prefix + TEXT("Edge")));
         Edge->SetPadding(FMargin(Menu::Px(16.f)));
         FSlateBrush Brush = Edge->Background;
         if (Brush.GetResourceObject())
@@ -258,7 +259,7 @@ namespace
             Brush.ImageSize = FVector2D(Menu::Px(16.f) * 256.f / 40.f);   // 16 px corners
             Edge->SetBrush(Brush);
         }
-        UBorder* Inner = Panel(Blueprint, TEXT("Frame"), Menu::Iron(), Menu::Px(16.f));
+        UBorder* Inner = Panel(Blueprint, *(Prefix + TEXT("Frame")), Menu::Iron(), Menu::Px(16.f));
         Edge->AddChild(Inner);
         return Edge;
     }
@@ -315,6 +316,64 @@ namespace
                 Fill(*Actions, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(5.f));
             }
             Stack(*Column, Actions, 0.f);
+        }, Report) != nullptr;
+    }
+
+    bool MatchMenuAsset(UClass* ButtonClass, UClass* PopupClass, FString& Report)
+    {
+        return FindOrCreate(TEXT("WBP_MatchMenu"), USandboxMatchMenuWidget::StaticClass(), [ButtonClass, PopupClass](UWidgetBlueprint& B)
+        {
+            UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+            B.WidgetTree->RootWidget = Root;
+            const auto Cover = [Root](UWidget* Widget)
+            {
+                UCanvasPanelSlot* Full = Root->AddChildToCanvas(Widget);
+                Full->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+                Full->SetOffsets(FMargin(0.f));
+            };
+            // Lighter than a popup's: the match goes on behind it.
+            Cover(Block(B, TEXT("Dim"), FLinearColor(0.f, 0.f, 0.f, 0.35f), 8.f, 8.f));
+            const auto Centre = [&B, Root](const TCHAR* Name, float Width, UBorder* Edge)
+            {
+                UCanvasPanelSlot* Middle = Root->AddChildToCanvas(Sized(B, Name, Menu::Px(Width), 0.f, Edge));
+                Middle->SetAnchors(FAnchors(0.5f, 0.5f));
+                Middle->SetAlignment(FVector2D(0.5, 0.5));
+                Middle->SetAutoSize(true);
+            };
+            UBorder* Edge = MenuPanel(B);
+            Centre(TEXT("MenuPanel"), 400.f, Edge);
+            UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
+            CastChecked<UBorder>(Edge->GetChildAt(0))->AddChild(Column);
+            Stack(*Column, MenuText(B, TEXT("HeadingText"), TEXT("Menu"), 36.f, Menu::Cream()), Menu::Px(4.f), HAlign_Center);
+            Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(8.f));
+            Stack(*Column, MenuText(B, TEXT("NoteText"), TEXT("Note"), 20.f, Menu::Muted(), true), Menu::Px(12.f), HAlign_Center);
+            for (const TCHAR* Name : { TEXT("ResumeButton"), TEXT("ControlsButton"), TEXT("BuilderButton"), TEXT("ExitButton") })
+            {
+                Stack(*Column, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(4.f));
+            }
+
+            UBorder* SheetEdge = MenuPanel(B, TEXT("Sheet"));
+            Centre(TEXT("ControlsPanel"), 960.f, SheetEdge);
+            UVerticalBox* Sheet = Make<UVerticalBox>(B, TEXT("SheetColumn"));
+            CastChecked<UBorder>(SheetEdge->GetChildAt(0))->AddChild(Sheet);
+            Stack(*Sheet, MenuText(B, TEXT("ControlsHeadingText"), TEXT("Controls"), 36.f, Menu::Cream()), Menu::Px(4.f));
+            Stack(*Sheet, Rule(B, TEXT("SheetDivider")), Menu::Px(12.f));
+            UHorizontalBox* Lists = Make<UHorizontalBox>(B, TEXT("Lists"));
+            const auto List = [&B, Lists](const TCHAR* Keys, const TCHAR* KeysSize, const TCHAR* Actions)
+            {
+                // The same face and size for both, or the lines would drift apart.
+                Lists->AddChildToHorizontalBox(Sized(B, KeysSize, Menu::Px(128.f), 0.f, MenuText(B, Keys, TEXT("Key"), 20.f, Menu::Gold(), true)));
+                UHorizontalBoxSlot* ActionSlot = Lists->AddChildToHorizontalBox(MenuText(B, Actions, TEXT("Action"), 20.f, Menu::Cream(), true));
+                ActionSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+            };
+            List(TEXT("LeftKeysText"), TEXT("LeftKeysSize"), TEXT("LeftActionsText"));
+            List(TEXT("RightKeysText"), TEXT("RightKeysSize"), TEXT("RightActionsText"));
+            Stack(*Sheet, Lists, Menu::Px(12.f));
+            Stack(*Sheet, MenuText(B, TEXT("ControlsNoteText"), TEXT("Note"), 18.f, Menu::Muted(), true), Menu::Px(12.f));
+            Stack(*Sheet, Sized(B, TEXT("ControlsBackSize"), Menu::Px(220.f), 0.f,
+                Make<USandboxButtonWidget>(B, TEXT("ControlsBackButton"), ButtonClass)), 0.f, HAlign_Left);
+
+            Cover(Make<USandboxPopupWidget>(B, TEXT("Popup"), PopupClass));
         }, Report) != nullptr;
     }
 
@@ -526,7 +585,8 @@ namespace
             PopupSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
             PopupSlot->SetOffsets(FMargin(0.f));
         }, Report);
-        return Main != nullptr && NewGameAsset(ButtonClass, Report) && BuilderAssets(ButtonClass, Report);
+        return Main != nullptr && NewGameAsset(ButtonClass, Report) && BuilderAssets(ButtonClass, Report)
+            && MatchMenuAsset(ButtonClass, PopupClass, Report);
     }
 }
 

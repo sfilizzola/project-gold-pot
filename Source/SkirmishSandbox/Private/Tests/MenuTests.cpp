@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "SandboxTestWorld.h"
+#include "SandboxOrderTestHelpers.h"
 #include "SandboxMenu.h"
 #include "SkirmishTeam.h"
 #include "GeneratedMap.h"
@@ -17,6 +18,8 @@
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerInput.h"
+#include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
 
 #define MENU_TEST(Class, Name) \
@@ -303,6 +306,231 @@ MENU_TEST(FMenuIncompleteTest, "IncompleteScreen")
     Without(Builder, Builder->StartButton, TEXT("no start"));
     Without(Builder, Builder->EnemyText, TEXT("no enemy value"));
     Without(Builder, Builder->NextEnemyButton, TEXT("no enemy arrow"));
+    return true;
+}
+
+// Esc peels off one thing at a time, then opens the menu. The match goes on behind it, without the player's hands.
+MENU_TEST(FMenuMatchTest, "MatchMenu")
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    FSandboxAim Ground;
+    Ground.Kind = ESandboxAim::Ground;
+    Ground.Point = FVector(600.f, 0.f, 0.f);
+
+    C->ClickRecipient(1, false);
+    C->BeginOrder(Ground, EOrderVerb::AttackMove);
+    C->CancelPressed();
+    TestFalse(TEXT("first the gesture"), C->IsPlacing());
+    TestEqual(TEXT("not the selection"), C->GetRecipients().Num(), 1);
+    TestFalse(TEXT("no menu yet"), C->IsMatchMenuOpen());
+    C->CancelPressed();
+    TestEqual(TEXT("then the selection"), C->GetRecipients().Num(), 0);
+    TestFalse(TEXT("still no menu"), C->IsMatchMenuOpen());
+    C->ClickRecipient(1, false);
+    C->OrderMoveTo(FVector(1200.f, -600.f, 0.f));
+    C->ClickRecipient(INDEX_NONE, false);
+    C->CancelPressed();
+    TestTrue(TEXT("then the menu"), C->IsMatchMenuOpen());
+    TestTrue(TEXT("still in the match"), C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("with a cursor"), C->bShowMouseCursor);
+
+    // The match goes on; nothing reaches it from the player.
+    const FVector Walker = At(C, 1), Own = At(C, 0);
+    const FRotator Look = C->GetControlRotation();
+    const double Before = Sandbox.World->GetTimeSeconds();
+    for (int32 i = 0; i < 60; ++i)
+    {
+        C->MoveForward(1.f);
+        C->MoveRight(1.f);
+        C->LookYaw(1.f);
+        C->LookPitch(1.f);
+        C->LookYawRate(1.f);
+        C->LookPitchRate(1.f);
+        Sandbox.Tick(1);
+    }
+    TestFalse(TEXT("not paused"), Sandbox.World->IsPaused());
+    TestEqual(TEXT("time runs as before"), Sandbox.World->GetTimeSeconds() - Before, 1.0, 0.02);
+    TestTrue(TEXT("an ordered group walks on"), FVector::Dist2D(Walker, At(C, 1)) > 100.0);
+    TestTrue(TEXT("you do not"), FVector::Dist2D(Own, At(C, 0)) < 5.0);
+    TestTrue(TEXT("nor turn"), C->GetControlRotation().Equals(Look, 0.5));
+    C->SelectPressed();
+    Sandbox.Tick(5);
+    TestEqual(TEXT("no attack"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
+    C->SelectReleased();
+    C->TapNumber(1, false, 0.0);
+    TestEqual(TEXT("no selection"), C->GetRecipients().Num(), 0);
+    C->TacticalPressed(0.0);
+    TestFalse(TEXT("no tactical view"), C->IsTacticalView());
+    C->SelectAllForCommand();
+    C->BeginOrder(Ground);
+    TestFalse(TEXT("no order"), C->IsPlacing());
+    C->ClickRecipient(INDEX_NONE, false);
+    C->ToggleWheel();
+    TestFalse(TEXT("no wheel"), C->IsWheelOpen());
+
+    C->CloseMatchMenu();
+    TestFalse(TEXT("closed"), C->IsMatchMenuOpen());
+    TestFalse(TEXT("the cursor goes"), C->bShowMouseCursor);
+    for (int32 i = 0; i < 30; ++i) { C->MoveForward(1.f); Sandbox.Tick(1); }
+    TestTrue(TEXT("you walk again"), FVector::Dist2D(Own, At(C, 0)) > 50.0);
+
+    // Whatever was held is let go.
+    C->SelectPressed();
+    const int32 Shots = MenuActors<ASandboxProjectile>(Sandbox.World).Num();
+    TestTrue(TEXT("a held button fires"), Shots > 0);
+    C->OpenMatchMenu();
+    Sandbox.Tick(130);
+    TestEqual(TEXT("until the menu opens"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), Shots);
+    C->CloseMatchMenu();
+    Sandbox.Tick(130);
+    TestEqual(TEXT("and does not start again"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), Shots);
+    C->SelectAllForCommand();
+    C->BeginOrder(Ground);
+    C->OpenMatchMenu();
+    TestFalse(TEXT("a gesture is dropped"), C->IsPlacing() || C->EndOrder());
+    C->CloseMatchMenu();
+    C->ClickRecipient(INDEX_NONE, false);
+    C->ToggleWheel();
+    C->OpenMatchMenu();
+    TestFalse(TEXT("the wheel closes"), C->IsWheelOpen());
+    C->CloseMatchMenu();
+
+    // A view that stays up is there again afterwards; one held up by Q is not, since its release never arrives.
+    C->TacticalPressed(0.0);
+    C->TacticalReleased(0.1);
+    C->OpenMatchMenu();
+    C->CloseMatchMenu();
+    TestTrue(TEXT("tactical view kept"), C->IsTacticalView() && C->bShowMouseCursor);
+    C->TacticalPressed(1.0);
+    C->TacticalReleased(1.1);
+    C->TacticalPressed(2.0);
+    C->OpenMatchMenu();
+    C->CloseMatchMenu();
+    TestFalse(TEXT("a peek ends"), C->IsTacticalView() || C->bShowMouseCursor);
+
+    // A controller's Menu button opens and closes it.
+    C->GamepadMenuPressed();
+    TestTrue(TEXT("Menu opens"), C->IsMatchMenuOpen() && C->GetStep() == ESandboxStep::Match);
+    C->GamepadMenuPressed();
+    TestFalse(TEXT("and closes"), C->IsMatchMenuOpen());
+
+    // Everyone lost behind it: the menu keeps its cursor.
+    C->TacticalPressed(0.0);
+    C->TacticalReleased(0.1);
+    C->OpenMatchMenu();
+    for (ASandboxDummy* Dummy : TArray<TObjectPtr<ASandboxDummy>>(C->GetSquad())) { if (IsValid(Dummy)) { Dummy->Destroy(); } }
+    Sandbox.Tick(5);
+    TestTrue(TEXT("still open, with its cursor"), C->IsMatchMenuOpen() && C->bShowMouseCursor);
+    C->CloseMatchMenu();
+    TestFalse(TEXT("then none"), C->bShowMouseCursor);
+    C->CancelPressed();
+    TestTrue(TEXT("Esc still opens it with nobody left"), C->IsMatchMenuOpen());
+
+    C->ReturnToTeamBuilder();
+    TestFalse(TEXT("gone in the builder"), C->IsMatchMenuOpen());
+    C->OpenMatchMenu();
+    TestFalse(TEXT("and only for a match"), C->IsMatchMenuOpen());
+    TestTrue(TEXT("rematch"), C->BuilderStart());
+    TestFalse(TEXT("which starts without it"), C->IsMatchMenuOpen() || C->bShowMouseCursor);
+    return true;
+}
+
+// A key still down from closing the menu repeats into the match, where the engine takes the first repeat for a press.
+MENU_TEST(FMenuMatchHeldKeyTest, "HeldKeyDoesNotReopenMatchMenu")
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    if (!TestNotNull(TEXT("player input"), C->PlayerInput.Get())) { return false; }
+    const auto Send = [C](const FKey& Key, EInputEvent Event)
+    {
+        static_cast<APlayerController*>(C)->InputKey(FInputKeyEventArgs(nullptr, FInputDeviceId::CreateFromInternalId(0), Key, Event, 1.f, false, 0));
+        C->PlayerInput->ProcessInputStack({ C->InputComponent.Get() }, 1.f / 60.f, false);
+    };
+    for (const FKey& Key : { EKeys::Escape, EKeys::Gamepad_Special_Right })
+    {
+        Send(Key, IE_Repeat);
+        TestFalse(Key.ToString() + TEXT(" repeating does not open it"), C->IsMatchMenuOpen());
+        Send(Key, IE_Released);
+        Send(Key, IE_Pressed);
+        TestTrue(Key.ToString() + TEXT(" pressed does"), C->IsMatchMenuOpen());
+        Send(Key, IE_Released);
+        C->CloseMatchMenu();
+    }
+    return true;
+}
+
+MENU_TEST(FMenuMatchScreenTest, "MatchMenuAssets")
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    USandboxMatchMenuWidget* Menu = MakeMenuWidget<USandboxMatchMenuWidget>(Sandbox.World, TEXT("WBP_MatchMenu"));
+    if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Menu)) { return false; }
+    if (!TestTrue(TEXT("complete"), Menu->IsComplete())) { return false; }
+    Menu->SetController(C);
+    const auto Label = [](const USandboxButtonWidget* Button) { return Button->Label->GetText().ToString(); };
+    const auto Click = [](const USandboxButtonWidget* Button) { Button->Button->OnClicked.Broadcast(); };
+    const auto Shown = [](const UWidget* Widget) { return Widget->GetVisibility() != ESlateVisibility::Collapsed; };
+    TestEqual(TEXT("first"), Label(Menu->ResumeButton), FString(TEXT("Resume")));
+    TestEqual(TEXT("second"), Label(Menu->ControlsButton), FString(TEXT("Controls")));
+    TestEqual(TEXT("third"), Label(Menu->BuilderButton), FString(TEXT("Back to team builder")));
+    TestEqual(TEXT("last"), Label(Menu->ExitButton), FString(TEXT("Exit")));
+
+    C->OpenMatchMenu();
+    Click(Menu->ResumeButton);
+    TestFalse(TEXT("Resume closes"), C->IsMatchMenuOpen());
+
+    C->OpenMatchMenu();
+    TestTrue(TEXT("the buttons, not the controls"), Shown(Menu->MenuPanel) && !Shown(Menu->ControlsPanel));
+    Click(Menu->ControlsButton);
+    TestTrue(TEXT("the controls, not the buttons"), !Shown(Menu->MenuPanel) && Shown(Menu->ControlsPanel));
+    const FString Keys = Menu->LeftKeysText->GetText().ToString() + TEXT("\n") + Menu->RightKeysText->GetText().ToString();
+    TArray<FString> Lines;
+    Keys.ParseIntoArrayLines(Lines);
+    for (const TCHAR* Key : { TEXT("1-7"), TEXT("Shift + 1-7"), TEXT("0 (zero)"), TEXT("Right click"), TEXT("E"), TEXT("C"), TEXT("X"), TEXT("V"),
+        TEXT("F"), TEXT("H"), TEXT("Left click"), TEXT("Q"), TEXT("Tab"), TEXT("Esc") })
+    {
+        TestTrue(FString::Printf(TEXT("lists %s"), Key), Lines.Contains(Key));
+    }
+    const auto Count = [](const UTextBlock* Block)
+    {
+        TArray<FString> Rows;
+        return Block->GetText().ToString().ParseIntoArrayLines(Rows, false);
+    };
+    TestEqual(TEXT("each key has its line"), Count(Menu->LeftKeysText), Count(Menu->LeftActionsText));
+    TestEqual(TEXT("on both sides"), Count(Menu->RightKeysText), Count(Menu->RightActionsText));
+    Menu->HandleBack();
+    TestTrue(TEXT("back from the controls"), C->IsMatchMenuOpen() && Shown(Menu->MenuPanel) && !Shown(Menu->ControlsPanel));
+    C->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
+    Click(Menu->ControlsButton);
+    TestTrue(TEXT("a controller's own buttons"), Menu->LeftKeysText->GetText().ToString().Contains(TEXT("LT")));
+    TestEqual(TEXT("as many lines"), Count(Menu->LeftKeysText) + Count(Menu->RightKeysText), Count(Menu->LeftActionsText) + Count(Menu->RightActionsText));
+    Click(Menu->ControlsBackButton);
+
+    Menu->HandleBack();
+    TestFalse(TEXT("Esc on the menu closes it"), C->IsMatchMenuOpen());
+    C->OpenMatchMenu();
+
+    // Exit asks, and cancelling changes nothing. (Saying yes would quit the test run.)
+    Click(Menu->ExitButton);
+    TestTrue(TEXT("Exit asks"), Menu->Popup->IsOpen());
+    TestEqual(TEXT("naming it"), Label(Menu->Popup->ConfirmButton), FString(TEXT("Quit game")));
+    TestFalse(TEXT("the menu behind is off"), Menu->MenuPanel->GetIsEnabled());
+    Click(Menu->Popup->CancelButton);
+    TestTrue(TEXT("cancelled"), !Menu->Popup->IsOpen() && Menu->MenuPanel->GetIsEnabled() && C->IsMatchMenuOpen());
+
+    Click(Menu->BuilderButton);
+    TestTrue(TEXT("leaving asks"), Menu->Popup->IsOpen() && C->GetStep() == ESandboxStep::Match);
+    TestEqual(TEXT("naming it"), Label(Menu->Popup->ConfirmButton), FString(TEXT("Leave match")));
+    Menu->HandleBack();
+    TestTrue(TEXT("Esc cancels the question only"), !Menu->Popup->IsOpen() && C->IsMatchMenuOpen());
+    Click(Menu->BuilderButton);
+    Click(Menu->Popup->ConfirmButton);
+    TestTrue(TEXT("yes goes to the builder"), C->IsInTeamBuilder() && !C->IsMatchMenuOpen());
+
     return true;
 }
 

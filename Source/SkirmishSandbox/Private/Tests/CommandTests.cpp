@@ -1262,8 +1262,8 @@ bool FGestureTest::RunTest(const FString&)
     };
     Dropped(TEXT("lost focus"), [C]() { C->FlushPressedKeys(); });
     Dropped(TEXT("Esc"), [C]() { C->CancelPressed(); });
-    Dropped(TEXT("to tactical"), [C]() { C->TacticalPressed(); });
-    Dropped(TEXT("from tactical"), [C]() { C->TacticalReleased(); });
+    Dropped(TEXT("to tactical"), [C]() { C->TacticalPressed(0.0); });
+    Dropped(TEXT("from tactical"), [C]() { C->TacticalReleased(1.0); });
     C->BeginOrder(OnGround(400.f, -300.f), EOrderVerb::Defend);
     C->BeginOrder(OnGround(-1000.f, 1000.f), EOrderVerb::Scout);
     TestTrue(TEXT("the first key's order"), C->EndOrder() && Is(C, 1, EGroupOrder::Defend));
@@ -1391,7 +1391,7 @@ bool FOrderKeysTest::RunTest(const FString&)
     {
         TestEqual(Key.ToString() + TEXT(" is bound"), Fire(Key, IE_Pressed), 1);
     }
-    for (const FKey& Key : { EKeys::Z, EKeys::G, EKeys::Gamepad_DPad_Down }) { TestEqual(Key.ToString() + TEXT(" is free"), Fire(Key, IE_Pressed), 0); }
+    for (const FKey& Key : { EKeys::Z, EKeys::G, EKeys::B, EKeys::Gamepad_DPad_Down }) { TestEqual(Key.ToString() + TEXT(" is free"), Fire(Key, IE_Pressed), 0); }
     for (const FInputActionKeyMapping& Mapping : GetDefault<UInputSettings>()->GetActionMappings())
     {
         const FString Name = Mapping.ActionName.ToString();
@@ -1413,12 +1413,12 @@ bool FOrderKeysTest::RunTest(const FString&)
     Fire(EKeys::E, IE_Released);
     TestTrue(TEXT("E attack-moves"), Is(C, 1, EGroupOrder::AttackMove));
 
-    const FString Keys = ASandboxController::ControlHints(false, false);
-    for (const TCHAR* Part : { TEXT("Left click attack"), TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire") })
+    const FString Keys = ASandboxController::ControlHints(false);
+    for (const TCHAR* Part : { TEXT("Left click attack"), TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire"), TEXT("Q tactical view"), TEXT("menu") })
     {
         TestTrue(FString::Printf(TEXT("keyboard hints name %s"), Part), Keys.Contains(Part));
     }
-    const FString Pad = ASandboxController::ControlHints(true, false);
+    const FString Pad = ASandboxController::ControlHints(true);
     for (const TCHAR* Part : { TEXT("RT / X"), TEXT("D-pad up attack-move"), TEXT("D-pad left stop"), TEXT("Y follow") })
     {
         TestTrue(FString::Printf(TEXT("pad hints name %s"), Part), Pad.Contains(Part));
@@ -1562,11 +1562,11 @@ bool FManualAttackTest::RunTest(const FString&)
         ASandboxEnemy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 0).X + 700.f, At(C, 0).Y));
         LookAt(Sandbox, Enemy->GetActorLocation());
 
-        C->TacticalPressed();
+        C->TacticalPressed(0.0);
         Run(Sandbox, 5);
         C->SelectPressed();
         TestEqual(TEXT("tactical view: nothing is fired"), CountShots(Sandbox, 80).Num(), 0);
-        C->TacticalReleased();
+        C->TacticalReleased(1.0);
         TestEqual(TEXT("nor by letting go of the view first"), CountShots(Sandbox, 80).Num(), 0);
         C->SelectReleased();
 
@@ -1579,9 +1579,9 @@ bool FManualAttackTest::RunTest(const FString&)
         C->SelectPressed();
         const TMap<const AActor*, int32> Fired = CountShots(Sandbox, 130);
         TestEqual(TEXT("held, it repeats at the interval"), Fired.FindRef(C->GetGroupAnchor(0)), 2);
-        C->TacticalPressed();
+        C->TacticalPressed(0.0);
         TestEqual(TEXT("until the tactical view opens"), CountShots(Sandbox, 80).Num(), 0);
-        C->TacticalReleased();
+        C->TacticalReleased(1.0);
         C->SelectReleased();
         Run(Sandbox, 60);
 
@@ -1611,7 +1611,7 @@ bool FManualAttackTest::RunTest(const FString&)
         C->GetGroupAnchor(1)->ApplyHit(1000);
         TestTrue(TEXT("the next in line of the same group goes on firing"), CountShots(Sandbox, 130).FindRef(C->GetGroupAnchor(1)) > 0);
     }
-    TestTrue(TEXT("the hints name it"), ASandboxController::ControlHints(false, false).Contains(TEXT("Left click attack")));
+    TestTrue(TEXT("the hints name it"), ASandboxController::ControlHints(false).Contains(TEXT("Left click attack")));
     return true;
 }
 

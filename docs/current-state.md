@@ -8,6 +8,27 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Match menu and tactical tap (2026-12-26)
+
+On branch `command-controls`: Esc with nothing to cancel opens a menu over the running match (Resume, Controls, Back to team builder, Exit), and Q taps or peeks. B no longer leaves a match; the controller's Menu button opens the menu instead. See [game design](game-design.md#match-menu). `WBP_MatchMenu` is new, made by `SandboxUIGenLibrary`.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 184 passed; `scripts/ue run` RUN PASS. New: `Tactical.TapOrHold`, `Menu.MatchMenu`, `Menu.MatchMenuAssets`, `Menu.HeldKeyDoesNotReopenMatchMenu`, each seen to fail first; `Tactical.ToggleOption` is gone with its setting.
+
+In a launched game on seed 1 with stopped enemies, key, mouse and controller events sent through Slate by a temporary probe that was not committed:
+
+- Esc dropped a held E order, then the selection, then opened the menu with W and the left button still down: walking and firing stopped, and game time ran on. Q, 1, X, B, mouse movement and a click beside the panel did nothing to the match.
+- Focus started on Resume; arrows and Enter, the mouse, and controller D-pad, A, B and Menu worked, and popups and the controls returned focus to their opener.
+- After Resume by key and by click, mouse look and walking worked, and one click made one attack. Leave match went to the builder, Enter started a match from there, and Quit game ended the program.
+- Q for 0.1 s kept the tactical view and the next tap left it; held 0.6 s it ended on release. The menu over a tapped view gave it back, with WASD and E working.
+
+The probe found two faults, both fixed and run again: after closing the menu over the tactical view nothing had keyboard focus, and Esc held down to close the menu opened it again.
+
+Screenshots looked at: menu at 1280 x 720 and 2560 x 1080, controls at 1280 x 720 (keyboard and controller) and 1920 x 1080, the Leave match question at 1280 x 720.
+
+Known limit: in the editor's Play, Esc ends Play before the game sees it (tried), so the menu cannot be opened with it there. See [development workflow](development-workflow.md#build-on-macos).
+
+Not observed: a person's hands, a physical controller, the menu during a fight or while the group you control dies in a launched game (tests cover the loss).
+
 ## Seeing your groups (2026-12-26)
 
 On branch `command-controls`: cards with order, distance and "Under fire" / "Hold fire" plates (also over each group), a plate and route for each destination, arrows to groups off the screen, scout sightings in the world and on the minimap, and an order bar with a button for each order. See [game design](game-design.md#controls-implemented). Hold fire therefore shows on the card, over the group and on the H button. A scout hit by something it did not see now says so (`Group 3: hit, enemy not seen`) and is marked `? Hit here`, not as an enemy.
@@ -72,7 +93,7 @@ Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 166 passed
 
 Not observed: a person pressing any key or button, a drag with a real mouse, a physical controller, the pad hints on screen.
 
-Not built yet: the Esc menu. Group cards, markers and left click attacks came later (see above). B still leaves a match at once.
+The Esc menu, group cards, markers and left click attacks came later (see above).
 
 ## Fixes after the review of the whole branch (2026-12-25)
 
@@ -153,7 +174,7 @@ The game opens on a Fantasy Battles main menu, then army and map selection, then
 
 Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 134 passed (new: `Menu.*`, each seen to fail first). `scripts/tests/selftest.sh` has one failure that predates this work (the `shot` case expects 8 dummies, its fixture has 4). Screenshots at 1280 x 720 (all four `-SandboxMenu=` screens) and at 1920 x 1080 and 2560 x 1080 (main menu and new game). In a real 1280 x 720 window, with keyboard, gamepad and mouse events injected by a temporary probe that was not committed: focus moved between the menu controls, popups returned it to their opener, B did nothing on the main menu, the builder keys worked after the menus, and matches started for Orcs and Elves with their emblem, portraits and the previewed seed. With `WBP_MainMenu`, `WBP_MenuButton`, `WBP_MenuPopup` or `WBP_Minimap` moved away the game logged the missing screen and did not show it. A review found that the last three gave a screen with no buttons or a crash; fixed, and each was re-run.
 
-Known and not fixed: `-SandboxSeed=0` makes New game read the map as missing; holding Esc or B can go back two screens; no test presses the New game button (the window walk-through did).
+Known and not fixed: `-SandboxSeed=0` makes New game read the map as missing; holding Esc or B can go back two screens (since 2026-12-26 screens ignore repeats of those keys; not tried again between these screens); no test presses the New game button (the window walk-through did).
 
 Seen and left as is: at 2560 x 1080 the 3D view has black side bars behind the menu.
 

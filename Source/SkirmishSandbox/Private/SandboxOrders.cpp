@@ -109,7 +109,8 @@ void ASandboxController::CancelPressed()
         bMiddleDown = false;
         return;
     }
-    CommandMask = 0;
+    if (CommandMask != 0) { CommandMask = 0; }
+    else { OpenMatchMenu(); }
 }
 
 bool ASandboxController::HasSight(const ASandboxEnemy& Enemy) const
@@ -224,7 +225,7 @@ bool ASandboxController::OrderFollow(int32 Leader)
 
 void ASandboxController::StopSelected()
 {
-    if (CurrentStep != ESandboxStep::Match) { return; }
+    if (!IsPlaying()) { return; }
     const TArray<int32> Recipients = GetRecipients();
     if (Recipients.Num() == 0)
     {
@@ -242,7 +243,7 @@ void ASandboxController::StopSelected()
 
 void ASandboxController::FollowCommander()
 {
-    if (CurrentStep != ESandboxStep::Match) { return; }
+    if (!IsPlaying()) { return; }
     const TArray<int32> Recipients = GetRecipients();
     if (Recipients.Num() == 0)
     {
@@ -266,7 +267,7 @@ void ASandboxController::FollowCommander()
 
 void ASandboxController::ToggleHoldFire()
 {
-    if (CurrentStep != ESandboxStep::Match) { return; }
+    if (!IsPlaying()) { return; }
     TArray<int32> Groups = GetRecipients();
     if (Groups.Num() == 0 && GetGroupAnchor(GetActiveGroup())) { Groups.Add(GetActiveGroup()); }
     if (Groups.Num() == 0) { return; }
@@ -377,7 +378,7 @@ bool ASandboxController::BoxTo(const FVector2D& End, FBox2D& OutBox) const
 
 void ASandboxController::SelectPressed()
 {
-    if (CurrentStep != ESandboxStep::Match) { return; }
+    if (!IsPlaying()) { return; }
     if (bTactical)
     {
         bSelecting = true;
@@ -392,7 +393,7 @@ void ASandboxController::TickFire()
 {
     ASandboxDummy* Unit = Cast<ASandboxDummy>(GetPawn());
     FVector Start, Direction;
-    if (!bFiring || bTactical || CurrentStep != ESandboxStep::Match || !Unit || Unit->GetAttackCooldown() > 0.f || !GetAimRay(Start, Direction)) { return; }
+    if (!bFiring || bTactical || !IsPlaying() || !Unit || Unit->GetAttackCooldown() > 0.f || !GetAimRay(Start, Direction)) { return; }
     // From beside the unit on: what stands between it and the camera is not in its way.
     Start += Direction * FMath::Max(0.0, (Unit->GetActorLocation() - Start) | Direction);
     FHitResult Hit;
@@ -545,7 +546,7 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw,
 
 void ASandboxController::BeginOrder(const FSandboxAim& Aim, EOrderVerb Verb)
 {
-    if (CurrentStep != ESandboxStep::Match || Aim.Kind == ESandboxAim::None || bOrdering) { return; }
+    if (!IsPlaying() || Aim.Kind == ESandboxAim::None || bOrdering) { return; }
     bOrdering = true;
     bPressedOnPad = bUsingGamepad;
     PressAim = Aim;
@@ -605,7 +606,7 @@ bool ASandboxController::EndOrder()
 void ASandboxController::UpdateOrderPreview()
 {
     // A button held on an enemy or a group previews no destination.
-    if (CurrentStep != ESandboxStep::Match || GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
+    if (!IsPlaying() || GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
     {
         bHasPreview = false;
         return;
@@ -632,7 +633,7 @@ void ASandboxController::UpdateOrderPreview()
 void ASandboxController::PressOrder(FKey Key, EOrderVerb Verb)
 {
     FVector Start, Direction;
-    if (CurrentStep != ESandboxStep::Match || bOrdering) { return; }
+    if (!IsPlaying() || bOrdering) { return; }
     // A click in tactical view aims where the button went down; the cursor may have moved since.
     const bool bClick = Key == EKeys::RightMouseButton && bTactical && !bUsingGamepad;
     const bool bRay = bClick ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);

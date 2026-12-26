@@ -60,7 +60,7 @@ bool FGamepadWheelTest::RunTest(const FString&)
     Press(C, EKeys::Gamepad_FaceButton_Bottom);
     TestTrue(TEXT("two recipients"), C->GetRecipients() == TArray<int32>({ 1, 2 }));
     TestTrue(TEXT("X does nothing under the wheel"), C->HandleGamepadKey(EKeys::Gamepad_FaceButton_Left, true));
-    TestFalse(TEXT("Menu still works"), C->HandleGamepadKey(EKeys::Gamepad_Special_Right, true));
+    TestFalse(TEXT("the Menu button still works"), C->HandleGamepadKey(EKeys::Gamepad_Special_Right, true));
     TestFalse(TEXT("releases get through"), C->HandleGamepadKey(EKeys::Gamepad_FaceButton_Left, false));
 
     const FVector Own = C->GetPawn()->GetActorLocation();
@@ -104,17 +104,17 @@ bool FGamepadCancelTest::RunTest(const FString&)
     C->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
     TestTrue(TEXT("controller"), C->IsUsingGamepad());
     TestTrue(TEXT("its hint"), C->SelectHint().Contains(TEXT("L3")));
-    TestTrue(TEXT("its hints"), ASandboxController::ControlHints(true, false).Contains(TEXT("LT")));
+    TestTrue(TEXT("its hints"), ASandboxController::ControlHints(true).Contains(TEXT("LT")));
     C->ToggleWheel();
     C->NoteInput(EKeys::R, IE_Pressed, 1.f);
     TestFalse(TEXT("keyboard takes over"), C->IsUsingGamepad());
     TestFalse(TEXT("and closes the wheel"), C->IsWheelOpen());
     TestTrue(TEXT("keyboard hint"), C->SelectHint().Contains(TEXT("Shift")));
-    TestTrue(TEXT("keyboard hints"), ASandboxController::ControlHints(false, false).Contains(TEXT("Hold Q")));
+    TestTrue(TEXT("keyboard hints"), ASandboxController::ControlHints(false).Contains(TEXT("Q tactical view")));
 
     // In tactical view the right stick's up and down moves the aim, since the screen centre is always the own group.
     C->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
-    C->TacticalPressed();
+    C->TacticalPressed(0.0);
     Sandbox.Tick(30);
     const float Start = C->GetPadAimHeight();
     TestTrue(TEXT("starts above the group"), Start < 0.45f);
@@ -126,8 +126,8 @@ bool FGamepadCancelTest::RunTest(const FString&)
     for (int32 i = 0; i < 300; ++i) { C->LookPitchRate(1.f); Sandbox.Tick(1); }
     TestEqual(TEXT("at both ends"), C->GetPadAimHeight(), 0.1f, 0.001f);
     TestEqual(TEXT("without tilting the view"), static_cast<float>(FRotator::NormalizeAxis(C->GetControlRotation().Pitch)), Pitch, 0.1f);
-    C->TacticalReleased();
-    C->TacticalPressed();
+    C->TacticalReleased(1.0);
+    C->TacticalPressed(0.0);
     TestEqual(TEXT("a new look starts afresh"), C->GetPadAimHeight(), Start, 0.001f);
     return true;
 }

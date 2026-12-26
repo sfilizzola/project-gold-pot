@@ -22,6 +22,47 @@ namespace
     FText Words(const TCHAR* Text) { return FText::FromString(Text); }
 
     bool Whole(const USandboxButtonWidget* Button) { return Button && Button->IsComplete(); }
+
+    struct FControlLine { const TCHAR* Key; const TCHAR* Action; };
+    const FControlLine KeysYou[] = {
+        { TEXT("W A S D"), TEXT("Move") },
+        { TEXT("Mouse"), TEXT("Look and aim") },
+        { TEXT("Left click"), TEXT("Attack, hold to repeat") },
+        { TEXT("Space"), TEXT("Jump") },
+        { TEXT("Left Ctrl"), TEXT("Crouch") },
+        { TEXT("Tab"), TEXT("Back to the Commander") },
+        { TEXT("Q"), TEXT("Tactical view, hold to peek") },
+        { TEXT("Q, then click"), TEXT("Select a group, drag for several") },
+        { TEXT("Wheel"), TEXT("Zoom") },
+        { TEXT("Middle click"), TEXT("Recentre the view") },
+        { TEXT("Esc"), TEXT("Cancel, clear selection, menu") } };
+    const FControlLine KeysGroups[] = {
+        { TEXT("1-7"), TEXT("Select a group, twice to control it") },
+        { TEXT("Shift + 1-7"), TEXT("Add or remove a group") },
+        { TEXT("0 (zero)"), TEXT("Select all groups") },
+        { TEXT("Right click"), TEXT("Move, attack or follow") },
+        { TEXT("E"), TEXT("Attack-move") },
+        { TEXT("C"), TEXT("Defend there") },
+        { TEXT("V"), TEXT("Scout") },
+        { TEXT("X"), TEXT("Stop and defend here") },
+        { TEXT("F"), TEXT("Follow the Commander") },
+        { TEXT("H"), TEXT("Hold fire on or off") } };
+    const FControlLine PadYou[] = {
+        { TEXT("Left stick"), TEXT("Move") },
+        { TEXT("Right stick"), TEXT("Look and aim") },
+        { TEXT("A"), TEXT("Jump") },
+        { TEXT("B"), TEXT("Cancel an order, else crouch") },
+        { TEXT("LB / RB"), TEXT("Control another group") },
+        { TEXT("LT"), TEXT("Tactical view, hold to peek") },
+        { TEXT("R3"), TEXT("Recentre the view") },
+        { TEXT("Menu"), TEXT("This menu") } };
+    const FControlLine PadGroups[] = {
+        { TEXT("L3"), TEXT("Selection wheel") },
+        { TEXT("D-pad right"), TEXT("Select all groups") },
+        { TEXT("RT or X"), TEXT("Move, attack or follow") },
+        { TEXT("D-pad up"), TEXT("Attack-move") },
+        { TEXT("D-pad left"), TEXT("Stop and defend here") },
+        { TEXT("Y"), TEXT("Follow the Commander") } };
 }
 
 bool USandboxButtonWidget::IsComplete() const
@@ -157,7 +198,8 @@ FReply USandboxScreenWidget::NativeOnKeyDown(const FGeometry& Geometry, const FK
 {
     if (Event.GetKey() == EKeys::Escape || Event.GetKey() == EKeys::Gamepad_FaceButton_Right)
     {
-        HandleBack();
+        // One press, one step back: the Esc that opened a menu may still be down.
+        if (!Event.IsRepeat()) { HandleBack(); }
         return FReply::Handled();
     }
     return Super::NativeOnKeyDown(Geometry, Event);
@@ -291,4 +333,113 @@ void USandboxNewGameWidget::HandleBack()
 USandboxButtonWidget* USandboxNewGameWidget::DefaultFocus() const
 {
     return ContinueButton;
+}
+
+bool USandboxMatchMenuWidget::IsComplete() const
+{
+    return MenuPanel && HeadingText && NoteText && Whole(ResumeButton) && Whole(ControlsButton) && Whole(BuilderButton) && Whole(ExitButton)
+        && ControlsPanel && ControlsHeadingText && LeftKeysText && LeftActionsText && RightKeysText && RightActionsText && ControlsNoteText
+        && Whole(ControlsBackButton) && Popup && Popup->IsComplete();
+}
+
+bool USandboxMatchMenuWidget::Initialize()
+{
+    const bool bFirst = Super::Initialize();
+    if (!bFirst || !IsComplete()) { return bFirst; }
+    HeadingText->SetText(Words(TEXT("Menu")));
+    NoteText->SetText(Words(TEXT("The battle goes on.")));
+    ResumeButton->Setup(Words(TEXT("Resume")), ESandboxButtonKind::Primary);
+    ControlsButton->Setup(Words(TEXT("Controls")), ESandboxButtonKind::Normal);
+    BuilderButton->Setup(Words(TEXT("Back to team builder")), ESandboxButtonKind::Normal);
+    ExitButton->Setup(Words(TEXT("Exit")), ESandboxButtonKind::Normal);
+    ControlsHeadingText->SetText(Words(TEXT("Controls")));
+    ControlsBackButton->Setup(Words(TEXT("Back")), ESandboxButtonKind::Normal);
+    ControlsPanel->SetVisibility(ESlateVisibility::Collapsed);
+    ResumeButton->OnPressed.BindWeakLambda(this, [this]()
+    {
+        if (Controller.IsValid()) { Controller->CloseMatchMenu(); }
+    });
+    ControlsButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::ShowControls, true);
+    ControlsBackButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::ShowControls, false);
+    BuilderButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::Ask, false);
+    ExitButton->OnPressed.BindUObject(this, &USandboxMatchMenuWidget::Ask, true);
+    Popup->OnConfirm.BindUObject(this, &USandboxMatchMenuWidget::Confirmed);
+    Popup->OnClosed.BindWeakLambda(this, [this]()
+    {
+        MenuPanel->SetIsEnabled(true);
+        if (Opener.IsValid()) { Opener->Focus(); }
+    });
+    return bFirst;
+}
+
+void USandboxMatchMenuWidget::SetController(ASandboxController* InController)
+{
+    Controller = InController;
+}
+
+void USandboxMatchMenuWidget::ShowControls(bool bShow)
+{
+    if (bShow)
+    {
+        const bool bGamepad = Controller.IsValid() && Controller->IsUsingGamepad();
+        const auto Fill = [](TConstArrayView<FControlLine> Lines, UTextBlock& Keys, UTextBlock& Actions)
+        {
+            FString Left, Right;
+            for (const FControlLine& Line : Lines)
+            {
+                const TCHAR* Break = Left.IsEmpty() ? TEXT("") : TEXT("\n");
+                Left += FString(Break) + Line.Key;
+                Right += FString(Break) + Line.Action;
+            }
+            Keys.SetText(FText::FromString(Left));
+            Actions.SetText(FText::FromString(Right));
+        };
+        Fill(bGamepad ? MakeArrayView(PadYou) : MakeArrayView(KeysYou), *LeftKeysText, *LeftActionsText);
+        Fill(bGamepad ? MakeArrayView(PadGroups) : MakeArrayView(KeysGroups), *RightKeysText, *RightActionsText);
+        ControlsNoteText->SetText(Words(bGamepad
+            ? TEXT("Hold RT, X or D-pad up and aim to set which way the groups face.")
+            : TEXT("Hold right click, E, C or V and drag to set which way the groups face.")));
+    }
+    MenuPanel->SetVisibility(bShow ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+    ControlsPanel->SetVisibility(bShow ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+    (bShow ? ControlsBackButton : ControlsButton)->Focus();
+}
+
+void USandboxMatchMenuWidget::Ask(bool bExit)
+{
+    bExiting = bExit;
+    Opener = bExit ? ExitButton : BuilderButton;
+    MenuPanel->SetIsEnabled(false);   // keeps focus and clicks inside the popup
+    if (bExit) { Popup->Open(Words(TEXT("Quit game?")), Words(TEXT("The match ends and you return to the desktop.")), Words(TEXT("Cancel")), Words(TEXT("Quit game"))); }
+    else { Popup->Open(Words(TEXT("Leave the match?")), Words(TEXT("The match ends. Your team is kept in the team builder.")), Words(TEXT("Cancel")), Words(TEXT("Leave match"))); }
+}
+
+void USandboxMatchMenuWidget::Confirmed()
+{
+    if (bExiting) { UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); }
+    else if (Controller.IsValid()) { Controller->ReturnToTeamBuilder(); }
+}
+
+void USandboxMatchMenuWidget::HandleBack()
+{
+    if (Popup->IsOpen()) { Popup->Close(); }
+    else if (ControlsPanel->GetVisibility() != ESlateVisibility::Collapsed) { ShowControls(false); }
+    else if (Controller.IsValid()) { Controller->CloseMatchMenu(); }
+}
+
+FReply USandboxMatchMenuWidget::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
+{
+    // The controller button that opened the menu closes it, from anywhere in it.
+    if (Event.GetKey() == EKeys::Gamepad_Special_Right)
+    {
+        if (!Event.IsRepeat() && Controller.IsValid()) { Controller->CloseMatchMenu(); }
+        return FReply::Handled();
+    }
+    return Super::NativeOnKeyDown(Geometry, Event);
+}
+
+USandboxButtonWidget* USandboxMatchMenuWidget::DefaultFocus() const
+{
+    return Popup->IsOpen() ? Popup->CancelButton.Get()
+        : ControlsPanel->GetVisibility() != ESlateVisibility::Collapsed ? ControlsBackButton.Get() : ResumeButton.Get();
 }

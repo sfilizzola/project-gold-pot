@@ -34,8 +34,6 @@ struct FSandboxCameraRules
     UPROPERTY(EditAnywhere, Category = "Tactical") float TacticalMinPitchDeg = 45.f;
     UPROPERTY(EditAnywhere, Category = "Tactical") float TacticalMaxPitchDeg = 60.f;
     UPROPERTY(EditAnywhere, Category = "Tactical") float TacticalSeconds = 0.3f;
-    // Off: hold Q. On: Q switches between the views.
-    UPROPERTY(EditAnywhere, Category = "Tactical") bool bTacticalViewToggle = false;
     // Mouse travel (axis units) that turns a middle click into an orbit drag.
     UPROPERTY(EditAnywhere, Category = "Tactical") float OrbitDragThreshold = 0.35f;
     // Horizontal field of view, degrees at 16:9.

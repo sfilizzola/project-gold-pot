@@ -150,3 +150,46 @@ private:
     TWeakObjectPtr<ASandboxController> Controller;
     void Choose(ESandboxArmy Army);
 };
+
+// Over a running match: resume, the controls, or leave it. Both ways out ask first.
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxMatchMenuWidget : public USandboxScreenWidget
+{
+    GENERATED_BODY()
+
+public:
+    virtual bool Initialize() override;
+    virtual void HandleBack() override;
+    virtual bool IsComplete() const override;
+    void SetController(ASandboxController* InController);
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> MenuPanel;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HeadingText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NoteText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ResumeButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ControlsButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> BuilderButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ExitButton;
+    // The controls, one line per key in two pairs of columns. They take the place of the buttons.
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ControlsPanel;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ControlsHeadingText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LeftKeysText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LeftActionsText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> RightKeysText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> RightActionsText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ControlsNoteText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ControlsBackButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxPopupWidget> Popup;
+
+protected:
+    virtual USandboxButtonWidget* DefaultFocus() const override;
+    virtual FReply NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
+
+private:
+    TWeakObjectPtr<ASandboxController> Controller;
+    TWeakObjectPtr<USandboxButtonWidget> Opener;   // of the popup, to return focus to
+    bool bExiting = false;                         // what the popup asks about
+    void ShowControls(bool bShow);
+    void Ask(bool bExit);
+    void Confirmed();
+};

@@ -91,7 +91,7 @@ public:
     void BoxRecipients(TConstArrayView<int32> Groups, bool bModify);
     // The groups that may be selected with a member inside the screen box, each once.
     TArray<int32> GroupsInBox(const FBox2D& Box, TFunctionRef<bool(const FVector&, FVector2D&)> ToScreen) const;
-    // Esc: drops a gesture in progress, else clears the recipients.
+    // Esc: drops a gesture in progress, else clears the recipients, else opens the match menu.
     void CancelPressed();
     // What the ray finds first: a friendly group, an enemy a friendly unit can see, or ground.
     FSandboxAim ResolveAim(const FVector& Start, const FVector& Direction) const;
@@ -154,7 +154,7 @@ public:
     static constexpr int32 WheelEntries = 9;
     static constexpr int32 WheelAll = 8;
     // The key hints and the "select first" hint for the device in use.
-    static FString ControlHints(bool bGamepad, bool bTacticalToggle);
+    static FString ControlHints(bool bGamepad);
     FString SelectHint() const;
     // Gamepad right stick: a deflection (-1..1) turned into a turn rate, so look speed is frame-rate independent.
     void LookYawRate(float Value);
@@ -203,6 +203,10 @@ public:
     // Back from a match to the builder (keeps the team so it can be edited). Does nothing in the builder.
     void ReturnToTeamBuilder();
     void GamepadMenuPressed();
+    // The menu over a match, which goes on behind it. It takes all input: whatever was held is let go.
+    void OpenMatchMenu();
+    void CloseMatchMenu();
+    bool IsMatchMenuOpen() const { return bMatchMenu; }
     // Frames the controlled group by its expected formation (see SandboxCamera.h): a lone body over the shoulder, a
     // formation centred below the crosshair. Also runs the switch transition, recentring and wall avoidance.
     void UpdateGroupCamera(float DeltaTime);
@@ -216,10 +220,11 @@ public:
     void ZoomOut() { ZoomCamera(1); }
     // Turns the view back behind the controlled group at the default pitch.
     void RecenterCamera();
-    // Tactical view: a higher camera over the same group with a cursor, while play goes on. Q is held by default;
-    // Project Settings > Game > Skirmish Camera makes it a toggle.
-    void TacticalPressed();
-    void TacticalReleased();
+    // Tactical view: a higher camera over the same group with a cursor, while play goes on. Q at Now (game seconds): a
+    // tap switches between the views, holding it for TacticalTapSeconds or longer only peeks.
+    void TacticalPressed(double Now);
+    void TacticalReleased(double Now);
+    static constexpr double TacticalTapSeconds = 0.25;
     bool IsTacticalView() const { return bTactical; }
     // Middle mouse: recentres. In tactical view a drag orbits instead, and only a click recentres.
     void MiddlePressed();
@@ -285,6 +290,9 @@ private:
     bool OrderPriorityAttack(ASandboxEnemy* Enemy);
     FSkirmishTeam Team;
     ESandboxStep CurrentStep = ESandboxStep::Match;
+    bool bMatchMenu = false;
+    // In a match with nothing over it: the player's keys act on the match.
+    bool IsPlaying() const { return CurrentStep == ESandboxStep::Match && !bMatchMenu; }
     ESandboxArmy CurrentArmy = ESandboxArmy::Dwarves;
     // The menu widget of the current step, if it has one and there is a screen to show it on.
     UPROPERTY(Transient)
@@ -337,6 +345,9 @@ private:
     // Tactical view. ViewBlend runs from 0 (action) to 1 (tactical). While it is above 0 the pitch belongs to the
     // view: a blend of the action pitch kept from entry and the tactical pitch.
     bool bTactical = false;
+    TOptional<double> TacticalPressedAt;   // when the press that raised the view began, until its release
+    void TacticalKeyDown();
+    void TacticalKeyUp();
     float ViewBlend = 0.f;
     bool bViewOwnsPitch = false;
     float ActionPitch = 0.f;   // control pitch, negative is down

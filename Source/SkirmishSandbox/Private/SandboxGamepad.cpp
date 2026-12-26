@@ -87,7 +87,7 @@ void ASandboxController::ToggleWheel()
         bWheel = false;
         return;
     }
-    if (CurrentStep != ESandboxStep::Match || !GetPawn()) { return; }
+    if (!IsPlaying() || !GetPawn()) { return; }
     bWheel = true;
     WheelHighlight = INDEX_NONE;
     WheelStick = FVector2D::ZeroVector;
@@ -110,20 +110,18 @@ void ASandboxController::ConfirmWheel()
     else { ToggleCommandGroup(WheelHighlight); }
 }
 
-FString ASandboxController::ControlHints(bool bGamepad, bool bTacticalToggle)
+FString ASandboxController::ControlHints(bool bGamepad)
 {
     if (bGamepad)
     {
-        return FString::Printf(TEXT("LB / RB group   %s tactical view   RS click recentre   Menu new team\n")
+        return TEXT("LB / RB group   LT tactical view (hold to peek)   RS click recentre   Menu button opens the menu\n")
             TEXT("L3 select wheel   D-pad right all groups   RT / X move / attack / follow   D-pad up attack-move (hold and aim to face)\n")
-            TEXT("D-pad left stop   Y follow me   B cancel"),
-            bTacticalToggle ? TEXT("LT") : TEXT("Hold LT"));
+            TEXT("D-pad left stop   Y follow me   B cancel");
     }
-    return FString::Printf(TEXT("1-7 select (twice to control)   Shift+1-7 add / remove   0 all groups   Esc cancel / clear\n")
+    return TEXT("1-7 select (twice to control)   Shift+1-7 add / remove   0 all groups   Esc cancel / clear / menu\n")
         TEXT("Right click move / attack / follow   E attack-move   C defend there   V scout   (hold and drag to face)\n")
         TEXT("X stop   F follow me   H hold fire on / off   Left click attack (hold to repeat)   Tab Commander\n")
-        TEXT("%s tactical view (click or drag to select)   Wheel zoom   Middle click recentre   B new team"),
-        bTacticalToggle ? TEXT("Q") : TEXT("Hold Q"));
+        TEXT("Q tactical view (hold to peek; click or drag to select)   Wheel zoom   Middle click recentre");
 }
 
 FString ASandboxController::SelectHint() const

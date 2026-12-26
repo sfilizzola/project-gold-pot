@@ -47,8 +47,8 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindAction(TEXT("ZoomOut"), IE_Pressed, this, &ASandboxController::ZoomOut);
     InputComponent->BindAction(TEXT("Recenter"), IE_Pressed, this, &ASandboxController::MiddlePressed);
     InputComponent->BindAction(TEXT("Recenter"), IE_Released, this, &ASandboxController::MiddleReleased);
-    InputComponent->BindAction(TEXT("TacticalView"), IE_Pressed, this, &ASandboxController::TacticalPressed);
-    InputComponent->BindAction(TEXT("TacticalView"), IE_Released, this, &ASandboxController::TacticalReleased);
+    InputComponent->BindAction(TEXT("TacticalView"), IE_Pressed, this, &ASandboxController::TacticalKeyDown);
+    InputComponent->BindAction(TEXT("TacticalView"), IE_Released, this, &ASandboxController::TacticalKeyUp);
     // Keys rather than mapped actions: a number key means the same group with Shift held, which is read when it lands.
     const FKey Numbers[] = { EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven };
     for (int32 Number = 0; Number < UE_ARRAY_COUNT(Numbers); ++Number)
@@ -59,8 +59,7 @@ void ASandboxController::SetupInputComponent()
     }
     InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASandboxController::TakeCommander);
     // Team builder: click the buttons, or Enter starts the match and Backspace removes the last character.
-    // B returns to the builder from a match.
-    // In a match: Esc cancel; the left button attacks, and selects in tactical view.
+    // In a match: Esc cancels, clears or opens the menu; the left button attacks, and selects in tactical view.
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ASandboxController::SelectPressed);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ASandboxController::SelectReleased);
     // Placed orders: press, drag, release. The pad's trigger does the same from HandleGamepadKey.
@@ -84,8 +83,7 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASandboxController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASandboxController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, this, &ASandboxController::BuilderRemoveLast);
-    InputComponent->BindKey(EKeys::B, IE_Pressed, this, &ASandboxController::ReturnToTeamBuilder);
-    // Gamepad Menu (Start): starts the match from the builder, returns to the builder from a match. One handler, so a single press never does both.
+    // Gamepad Menu (Start): starts the match from the builder, opens the menu in a match. One handler, so a single press never does both.
     InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ASandboxController::GamepadMenuPressed);
 
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxLogInput")) && PlayerInput)
@@ -112,6 +110,9 @@ bool ASandboxController::InputKey(const FInputKeyEventArgs& Params)
     {
         UE_LOG(LogTemp, Display, TEXT("SANDBOX_INPUT key %s event %d amount %.2f"), *Params.Key.ToString(), static_cast<int32>(Params.Event), Params.AmountDepressed);
     }
+    // Still down from the menu it closed: the engine would take the repeat for a press, and open the menu again (or crouch).
+    if (Params.Event == IE_Repeat && !IsInputKeyDown(Params.Key)
+        && (Params.Key == EKeys::Escape || Params.Key == EKeys::Gamepad_Special_Right || Params.Key == EKeys::Gamepad_FaceButton_Right)) { return true; }
     // Where a button went down or up: by the time the binding runs, the cursor may have moved on.
     if (Params.Key == EKeys::LeftMouseButton) { GetMousePosition(Params.Event == IE_Released ? LeftReleasedAt.X : LeftPressedAt.X, Params.Event == IE_Released ? LeftReleasedAt.Y : LeftPressedAt.Y); }
     if (Params.Key == EKeys::RightMouseButton && Params.Event == IE_Pressed) { GetMousePosition(RightPressedAt.X, RightPressedAt.Y); }
@@ -230,10 +231,10 @@ void ASandboxController::PlayerTick(float DeltaTime)
     UpdateOrderPreview();
     CursorQuietSeconds = FMath::Max(0.f, CursorQuietSeconds - DeltaTime);
     FVector2D Cursor;
-    if ((bTactical || CurrentStep != ESandboxStep::Match) && CursorQuietSeconds <= 0.f && GetMousePosition(Cursor.X, Cursor.Y)) { NoteCursor(Cursor); }
+    if ((bTactical || !IsPlaying()) && CursorQuietSeconds <= 0.f && GetMousePosition(Cursor.X, Cursor.Y)) { NoteCursor(Cursor); }
     // No cursor during a drag, however the mouse came to be captured.
     // None for a controller either: it aims with the screen centre.
-    if (CurrentStep == ESandboxStep::Match) { CurrentMouseCursor = bUsingGamepad || (bMiddleDown && bMiddleDragged) ? EMouseCursor::None : EMouseCursor::Default; }
+    if (IsPlaying()) { CurrentMouseCursor = bUsingGamepad || (bMiddleDown && bMiddleDragged) ? EMouseCursor::None : EMouseCursor::Default; }
 }
 
 void ASandboxController::SettleMouse()
@@ -379,20 +380,30 @@ void ASandboxController::ZoomCamera(int32 Steps)
     Zoom = FMath::Clamp(Zoom + Steps * USandboxCameraSettings::GetRules().ZoomStep, -1.f, 1.f);
 }
 
-void ASandboxController::TacticalPressed()
+void ASandboxController::TacticalKeyDown() { TacticalPressed(GetWorld()->GetTimeSeconds()); }
+void ASandboxController::TacticalKeyUp() { TacticalReleased(GetWorld()->GetTimeSeconds()); }
+
+void ASandboxController::TacticalPressed(double Now)
 {
-    if (bTactical && USandboxCameraSettings::GetRules().bTacticalViewToggle) { ExitTacticalView(); }
-    else { EnterTacticalView(); }
+    if (bTactical) { ExitTacticalView(); }
+    else
+    {
+        EnterTacticalView();
+        if (bTactical) { TacticalPressedAt = Now; }
+    }
 }
 
-void ASandboxController::TacticalReleased()
+void ASandboxController::TacticalReleased(double Now)
 {
-    if (!USandboxCameraSettings::GetRules().bTacticalViewToggle) { ExitTacticalView(); }
+    // Only the press that raised the view can turn out to be a peek.
+    const bool bPeek = TacticalPressedAt.IsSet() && Now - TacticalPressedAt.GetValue() >= TacticalTapSeconds;
+    TacticalPressedAt.Reset();
+    if (bPeek) { ExitTacticalView(); }
 }
 
 void ASandboxController::EnterTacticalView()
 {
-    if (bTactical || CurrentStep != ESandboxStep::Match || !Cast<ASandboxDummy>(GetPawn())) { return; }
+    if (bTactical || !IsPlaying() || !Cast<ASandboxDummy>(GetPawn())) { return; }
     // Turning back half way down keeps the pitch from before the first entry.
     if (!bViewOwnsPitch) { ActionPitch = FRotator::NormalizeAxis(GetControlRotation().Pitch); }
     bTactical = true;
@@ -408,6 +419,7 @@ void ASandboxController::EnterTacticalView()
 
 void ASandboxController::ExitTacticalView()
 {
+    TacticalPressedAt.Reset();
     if (!bTactical) { return; }
     bTactical = false;
     bRecentering = false;
@@ -430,6 +442,7 @@ void ASandboxController::ResetViewMode()
 
 void ASandboxController::SetCursorMode(bool bCursor)
 {
+    if (bMatchMenu) { return; }   // the menu has the cursor and the input; closing it sets what the view needs
     bShowMouseCursor = bCursor;
     if (!bCursor)
     {
@@ -440,6 +453,9 @@ void ASandboxController::SetCursorMode(bool bCursor)
     // The cursor stays visible while the left button drags a box; InputKey hides it for a middle drag.
     FInputModeGameAndUI Mode;
     Mode.SetHideCursorDuringCapture(false);
+    // Unlike GameOnly this mode leaves the focus alone, which a menu just closed took with it.
+    const ULocalPlayer* Local = GetLocalPlayer();
+    if (Local && Local->ViewportClient) { Mode.SetWidgetToFocus(Local->ViewportClient->GetGameViewportWidget()); }
     SetInputMode(Mode);
     ForgetCursor();
     int32 Width = 0, Height = 0;
@@ -494,7 +510,7 @@ bool ASandboxController::OrbitTravel(float Value)
 
 void ASandboxController::RecenterCamera()
 {
-    if (CurrentStep != ESandboxStep::Match || !Cast<ASandboxDummy>(GetPawn())) { return; }
+    if (!IsPlaying() || !Cast<ASandboxDummy>(GetPawn())) { return; }
     bRecentering = true;
     RecenterElapsed = 0.f;
     RecenterFrom = GetControlRotation();
@@ -565,7 +581,7 @@ void ASandboxController::HoldView()
 
 void ASandboxController::MoveForward(float Value)
 {
-    APawn* Pawn = bWheel ? nullptr : GetPawn();
+    APawn* Pawn = bWheel || bMatchMenu ? nullptr : GetPawn();
     if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
@@ -575,7 +591,7 @@ void ASandboxController::MoveForward(float Value)
 
 void ASandboxController::MoveRight(float Value)
 {
-    APawn* Pawn = bWheel ? nullptr : GetPawn();
+    APawn* Pawn = bWheel || bMatchMenu ? nullptr : GetPawn();
     if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
@@ -585,13 +601,13 @@ void ASandboxController::MoveRight(float Value)
 
 void ASandboxController::LookYaw(float Value)
 {
-    if (Value == 0.f || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
+    if (Value == 0.f || bMatchMenu || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
     bRecentering = false;
     AddYawInput(Value);
 }
 void ASandboxController::LookPitch(float Value)
 {
-    if (Value == 0.f || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
+    if (Value == 0.f || bMatchMenu || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
     bRecentering = false;
     if (bTactical)
     {
@@ -614,7 +630,7 @@ void ASandboxController::LookYawRate(float Value)
         WheelStick.X = Value;   // aimed once the pitch axis, bound after this one, has its value too
         return;
     }
-    if (Value == 0.f || !GetWorld()) { return; }
+    if (Value == 0.f || bMatchMenu || !GetWorld()) { return; }
     bRecentering = false;
     AddYawInput(Value * USandboxCameraSettings::GetRules().GamepadYawDegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale);
 }
@@ -627,7 +643,7 @@ void ASandboxController::LookPitchRate(float Value)
         AimWheel(WheelStick.X, WheelStick.Y);
         return;
     }
-    if (Value == 0.f || !GetWorld()) { return; }
+    if (Value == 0.f || bMatchMenu || !GetWorld()) { return; }
     bRecentering = false;
     const FSandboxCameraRules& Rules = USandboxCameraSettings::GetRules();
     const float Degrees = Value * Rules.GamepadPitchDegreesPerSecond * GetWorld()->GetDeltaSeconds();
@@ -685,7 +701,7 @@ FString ASandboxController::GroupLabel(int32 Group) const
 
 void ASandboxController::TapNumber(int32 Number, bool bShift, double Now)
 {
-    if (CurrentStep != ESandboxStep::Match) { return; }
+    if (!IsPlaying()) { return; }
     const bool bTwice = !bShift && Number == LastTap && Now - LastTapAt <= DoubleTapSeconds;
     LastTap = bShift ? INDEX_NONE : Number;
     LastTapAt = Now;
@@ -707,7 +723,7 @@ void ASandboxController::TapNumber(int32 Number, bool bShift, double Now)
 
 void ASandboxController::TakeCommander()
 {
-    if (CurrentStep != ESandboxStep::Match) { return; }
+    if (!IsPlaying()) { return; }
     LastTap = INDEX_NONE;
     const int32 Commander = GetCommanderGroup();
     if (Commander == INDEX_NONE)
@@ -837,5 +853,6 @@ void ASandboxController::ReturnToTeamBuilder()
 void ASandboxController::GamepadMenuPressed()
 {
     if (CurrentStep == ESandboxStep::Builder) { BuilderStartPressed(); }
-    else { ReturnToTeamBuilder(); }
+    else if (bMatchMenu) { CloseMatchMenu(); }
+    else { OpenMatchMenu(); }
 }

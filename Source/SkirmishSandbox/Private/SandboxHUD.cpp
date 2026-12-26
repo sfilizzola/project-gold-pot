@@ -1,5 +1,4 @@
 #include "SandboxHUD.h"
-#include "SandboxCamera.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "UI/SandboxHudWidgets.h"
@@ -299,7 +298,7 @@ void ASandboxHUD::DrawCrosshair()
 void ASandboxHUD::DrawHints()
 {
     const ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayerController());
-    const FString Hint = ASandboxController::ControlHints(Controller && Controller->IsUsingGamepad(), USandboxCameraSettings::GetRules().bTacticalViewToggle);
+    const FString Hint = ASandboxController::ControlHints(Controller && Controller->IsUsingGamepad());
     float W = 0.f, H = 0.f;
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());
     const float X = (Canvas->SizeX - W) * 0.5f;
