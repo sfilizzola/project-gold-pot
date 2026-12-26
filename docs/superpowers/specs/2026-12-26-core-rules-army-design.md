@@ -53,7 +53,7 @@ Builder screen, spawning, combat, sight, any change a player can see.
 - A Role has one or more ready-made Unit types, each with its own name, price and stats. There are no basic or elite tiers; a price follows strength. Players never set stats.
 - Total per army: 1,200, Commander included. Its price comes off first; only the remainder is shown.
 - Up to 8 Groups, the Commander being one. It is present automatically and cannot be removed or bought.
-- A team is complete when it has spent exactly the total. Slots may stay empty. An incomplete team is valid while editing.
+- A Team may spend up to the total; there is no need to spend it all or to fill every slot (decided 2026-12-26: exact spending could trap a player once prices such as 150 exist).
 - Brute and Commander fight at full strength until they die; the other four weaken. This is a property of the role. Figure count and size are looks only and are not part of the rules.
 - Prices need not be hundreds.
 

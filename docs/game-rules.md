@@ -50,8 +50,7 @@ Open:
 
 Rule:
 - Each army comes with its Commander; the player does not pick it. There is one Commander per army for now, maybe more to choose from later.
-- Every side has the same total points. The Commander's price comes off first, and the player sees only what is left for squads: for example 900 with a strong Commander, 1,000 with a weaker one.
-- Both sides end up spending the same total.
+- Every side has the same total points to spend. A player may spend up to it; points left over are simply unused. The Commander's price comes off first, and the player sees only what is left for squads: for example 900 with a strong Commander, 1,000 with a weaker one.
 - Up to 8 Groups, the Commander included.
 - Points are round numbers, easy to understand.
 - A Unit type's price follows its strength, so that about the same points give about the same strength. Starting prices are 100 or 200, and 200 or 300 for a Brute; balancing may change them, to values such as 150.
@@ -60,7 +59,7 @@ Rule:
 
 Open:
 - The total (1,200 today, assumed so far).
-- A player does not have to fill all 8 slots (proposed, not yet confirmed).
+- A player does not have to fill all 8 slots.
 - Does each side see the other's Team before the match?
 - Should maps be mirrored or otherwise balanced?
 
@@ -127,7 +126,7 @@ Rule:
 Open:
 - Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
 - With figure count cosmetic, which roles stay at full strength until death? Proposed, not yet confirmed: Brute and Commander; the other four weaken.
-- Final numbers, the versions of each role, each Commander, and health in real numbers.
+- Final numbers, the Unit types of each Role, each Commander, and health in real numbers.
 - Do facing or flanking change damage? Height and cover are in section 10.
 - Can units hit their own side?
 
