@@ -12,7 +12,7 @@ Decided with the owner; details and open points in [game rules](game-rules.md).
 - Seven stats: Health, Melee, Ranged, Range (weapon reach), Defense, Speed, Sight (spotting).
 - Equal basic Warriors fight for about 30 s. Defense cuts 10% a point; height +25% damage; trees -25% ranged damage; walls and rocks block.
 - No luck in combat.
-- Sight is shared across the Team; seeing an enemy and being able to hit it are separate.
+- Sight is shared across the Team; seeing an enemy and being able to hit it are separate. A concealed Group is revealed while it attacks.
 - The Commander comes with the army (one per army for now). Both sides total the same points; the player sees only what is left after the Commander. Round numbers.
 - Starting prices: basic 100 and elite 200; Brute 200 and 300. Hundreds are not a fixed rule. Size and figure count are cosmetic.
 - Points and values will be re-evaluated.
