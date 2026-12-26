@@ -44,7 +44,7 @@ Rule: the first version is played against the computer. The end goal is playing 
 
 Open:
 - Do both sides build Teams under the same budget? Does the computer get the same Orders as a player?
-- Which specialties each army gets later (section 7).
+- Which other specialties each army gets later (section 7).
 
 ## 4. Setup and deployment
 
@@ -88,7 +88,18 @@ Rule:
 | Brute | Raw power, breaking a line | Archers and being surrounded |
 | Commander | Strong all-round fighter | Focused attack |
 
-- All armies share the same roles and stats for now.
+- All armies share the same six roles. The Commander is where armies differ most: each army's Commander has its own stats, so that changing army or Commander, or mastering one, is fun.
+- A role can have several versions with different stats, for the player to choose from. For example, excellent Archers that are not good scouts.
+- Every Group has six stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies. Starting ratings, 0 to 5, not final:
+
+| Role | Health | Melee | Ranged | Defense | Speed | Sight |
+| --- | --- | --- | --- | --- | --- | --- |
+| Guards | 4 | 3 | 0 | 5 | 2 | 2 |
+| Warriors | 3 | 4 | 0 | 3 | 3 | 2 |
+| Archers | 2 | 1 | 4 | 1 | 3 | 4 |
+| Riders | 3 | 3 | 0 | 2 | 5 | 4 |
+| Brute | 5 | 5 | 0 | 3 | 2 | 1 |
+| Commander | 4 | 4 | 2 | 4 | 3 | 3 |
 - A role is not exclusive: a Group can be good outside its main job.
 - A Group's size and number of figures are cosmetic only.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
@@ -99,7 +110,7 @@ Rule:
 Open:
 - Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
 - With figure count cosmetic, which roles stay at full strength until death? Proposed, not yet confirmed: Brute and Commander; the other four weaken.
-- Each role's stats, what the Defense rating does, and how damage is worked out. To be settled in a later step.
+- Final numbers, the versions of each role, each Commander, and how damage is worked out.
 - The point system and every Unit type's price are to be re-evaluated.
 - Is there any chance involved, or do equal fights always end the same way?
 - Do facing or flanking change damage? Height and cover are in section 10.

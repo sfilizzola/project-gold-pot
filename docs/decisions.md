@@ -8,7 +8,8 @@ Decided with the owner; details and open points in [game rules](game-rules.md).
 - No time limit in normal play; official competition may set one.
 - Up to 8 Groups a side. A Group has one health bar; a damaged Group weakens as its figures fall, while a single figure stays at full strength until it dies.
 - The Commander is the main piece, but its death does not end the match, so it can be sacrificed.
-- Six roles (Guards, Warriors, Archers, Riders, Brute, Commander), shared by all armies for now; army specialties later. Size and figure count are cosmetic.
+- Six roles (Guards, Warriors, Archers, Riders, Brute, Commander), shared by all armies; each army has its own Commander stats, a role can come in several versions the player picks, and further army specialties come later.
+- Six stats: Health, Melee, Ranged, Defense, Speed, Sight. Size and figure count are cosmetic.
 - Points and values will be re-evaluated.
 
 ## Commander-first controls (2026-12-25, built 2026-12-26)
