@@ -121,7 +121,7 @@ Rule:
 - Higher ground adds 25% damage against an enemy below.
 - A Group strikes with a regular blow once a second, and blows due at the same moment land together. A Unit type may get a faster or slower rate later.
 - An attack from the side does 25% more damage, and from behind 30% more, for shots as well as close combat. A Group turns to face whoever it is fighting. It stays on the first enemy it engaged until that one dies or leaves, unless ordered to turn; of two arriving together it takes the one nearest to where it already faces.
-- Trees cut incoming ranged damage by 25%. Big walls and rocks block shots completely.
+- Trees cut incoming ranged damage by 25%, whether the target is among them or they are in the way; it counts once. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
 - Every attack has one target Group. For now nothing hits several Groups at once.
 - There is no friendly fire for now: shooting into a fight harms only the enemy.
