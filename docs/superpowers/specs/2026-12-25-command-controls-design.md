@@ -131,7 +131,7 @@ Today enemies are static blocks that never fire, so the orders cannot be judged.
 | Moving | Patrols 15 m side to side around where it started *(call)* | No |
 | Moving, fighting | Walks toward the nearest unit, stops in range and sight to fire | Yes |
 
-A match holds a mix of all four by default; a launch flag or a project setting picks one state for every enemy *(call)*. They stay as blocks and have no tactics: a real computer opponent is separate work. Since enemies are always visible today, Scout is only a probe until fog of war exists.
+The team builder has an enemy picker next to Start match (owner's request after play-testing, 2026-12-26): Stopped; Stopped, fighting; Moving; Moving, fighting; or Mixed, which deals the four in turn. It starts on the value of the `-SandboxEnemies=` launch flag, else of the project setting (Mixed by default), and the pick lasts until the game closes. Every match starts with fresh enemies in the picked state. They stay as blocks and have no tactics: a real computer opponent is separate work. Since enemies are always visible today, Scout is only a probe until fog of war exists.
 
 ## Gamepad meanwhile
 

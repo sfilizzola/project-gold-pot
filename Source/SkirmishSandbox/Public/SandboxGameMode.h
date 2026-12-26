@@ -71,6 +71,10 @@ public:
     float EnemyLineX() const;
     // The states of the enemies spawned from now on; call before spawning. Without it: the project setting.
     void SetEnemyMix(EEnemyMix Mix) { EnemyMix = Mix; }
+    // The states the next spawn gives: what was set last, else the project setting.
+    EEnemyMix GetEnemyMix() const;
+    // Puts fresh enemies on the flat arena, which outlives a match. A generated map replaces them with each match.
+    void ResetFlatArenaEnemies();
 private:
     // Team from the -SandboxTeam=S4,M4,L3 launch flag, if given and valid.
     bool ReadCommandLineTeam(FSkirmishTeam& OutTeam) const;

@@ -31,7 +31,7 @@ public:
     FString ShownPortrait;
 };
 
-// The team builder: budget, one row per selection type, Back and Start match.
+// The team builder: budget, one row per selection type, Back, the enemy picker and Start match.
 UCLASS(Abstract)
 class SKIRMISHSANDBOX_API USandboxBuilderWidget : public USandboxScreenWidget
 {
@@ -62,6 +62,10 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HintText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> BackButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> StartButton;
+    // The picked enemy state between its two arrows.
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> EnemyText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> PreviousEnemyButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> NextEnemyButton;
 
 protected:
     virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override;
@@ -72,7 +76,8 @@ private:
     TWeakObjectPtr<ASandboxController> Controller;
     // In the order of ESkirmishSelectionType.
     TArray<USandboxBuilderRowWidget*, TInlineAllocator<SkirmishSelectionTypeCount>> Rows() const;
-    // Every button in pairs: - and + of each row, then Back and Start match.
-    TArray<USandboxButtonWidget*, TInlineAllocator<10>> Grid() const;
+    // Every button: - and + of each row, then Back, the enemy arrows and Start match.
+    TArray<USandboxButtonWidget*, TInlineAllocator<12>> Grid() const;
+    void StepEnemyMix(int32 Step);
     void LinkButtons();
 };

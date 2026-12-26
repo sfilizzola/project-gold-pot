@@ -191,6 +191,9 @@ public:
     bool BuilderAdd(ESkirmishSelectionType Type);
     bool BuilderRemove(ESkirmishSelectionType Type);
     void BuilderRemoveLast();   // undo
+    // The test enemies' states for the next match. The game mode holds the pick, so it lasts between matches.
+    EEnemyMix GetEnemyMix() const;
+    bool BuilderSetEnemyMix(EEnemyMix Mix);
     // Starts the match with the current team. False if the builder is closed or the team is invalid or has no Commander.
     bool BuilderStart();
     // Back from a match to the builder (keeps the team so it can be edited). Does nothing in the builder.

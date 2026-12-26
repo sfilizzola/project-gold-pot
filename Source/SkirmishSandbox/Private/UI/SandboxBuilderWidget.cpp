@@ -41,7 +41,8 @@ bool USandboxBuilderWidget::IsComplete() const
     {
         if (!Row || !Row->IsComplete()) { return false; }
     }
-    return HeadingText && ArmyText && PointsText && PointsBar && SlotsText && HintText && WholeButton(BackButton) && WholeButton(StartButton);
+    return HeadingText && ArmyText && PointsText && PointsBar && SlotsText && HintText && EnemyText && WholeButton(BackButton) && WholeButton(StartButton)
+        && WholeButton(PreviousEnemyButton) && WholeButton(NextEnemyButton);
 }
 
 TArray<USandboxBuilderRowWidget*, TInlineAllocator<SkirmishSelectionTypeCount>> USandboxBuilderWidget::Rows() const
@@ -57,6 +58,10 @@ bool USandboxBuilderWidget::Initialize()
     HintText->SetText(BuilderText(TEXT("1-4 add, Shift+1-4 remove, Backspace undo, Esc or B back")));
     BackButton->Setup(BuilderText(TEXT("Back")), ESandboxButtonKind::Normal);
     StartButton->Setup(BuilderText(TEXT("Start match")), ESandboxButtonKind::Primary);
+    PreviousEnemyButton->Setup(BuilderText(TEXT("<")), ESandboxButtonKind::Normal);
+    NextEnemyButton->Setup(BuilderText(TEXT(">")), ESandboxButtonKind::Normal);
+    PreviousEnemyButton->OnPressed.BindUObject(this, &USandboxBuilderWidget::StepEnemyMix, -1);
+    NextEnemyButton->OnPressed.BindUObject(this, &USandboxBuilderWidget::StepEnemyMix, 1);
     BackButton->OnPressed.BindUObject(this, &USandboxBuilderWidget::HandleBack);
     StartButton->OnPressed.BindWeakLambda(this, [this]()
     {
@@ -134,15 +139,18 @@ void USandboxBuilderWidget::Refresh()
             }
         }
     }
+    // In the order of EEnemyMix.
+    static const TCHAR* Mixes[] = { TEXT("Mixed"), TEXT("Stopped"), TEXT("Stopped, fighting"), TEXT("Moving"), TEXT("Moving, fighting") };
+    EnemyText->SetText(BuilderText(Mixes[static_cast<int32>(Controller->GetEnemyMix())]));
     StartButton->Button->SetIsEnabled(Team.HasExactlyOneCommander());
     LinkButtons();
 }
 
-TArray<USandboxButtonWidget*, TInlineAllocator<10>> USandboxBuilderWidget::Grid() const
+TArray<USandboxButtonWidget*, TInlineAllocator<12>> USandboxBuilderWidget::Grid() const
 {
-    TArray<USandboxButtonWidget*, TInlineAllocator<10>> Buttons;
+    TArray<USandboxButtonWidget*, TInlineAllocator<12>> Buttons;
     for (const USandboxBuilderRowWidget* Row : Rows()) { Buttons.Append({ Row->RemoveButton, Row->AddButton }); }
-    Buttons.Append({ BackButton, StartButton });
+    Buttons.Append({ BackButton, PreviousEnemyButton, NextEnemyButton, StartButton });
     return Buttons;
 }
 
@@ -151,23 +159,41 @@ USandboxButtonWidget* USandboxBuilderWidget::Neighbour(USandboxButtonWidget* Fro
     const auto Buttons = Grid();
     const int32 At = Buttons.IndexOfByKey(From);
     if (At == INDEX_NONE) { return From; }
-    const int32 Line = At / 2, Column = At % 2;
+    // The selection rows are pairs; the last line runs Back, the enemy arrows, Start match.
+    constexpr int32 Bottom = SkirmishSelectionTypeCount;
+    const int32 Line = FMath::Min(At / 2, Bottom), In = At - Line * 2;
+    const auto Width = [](int32 Of) { return Of == Bottom ? 4 : 2; };
     if (Direction == EUINavigation::Left || Direction == EUINavigation::Right)
     {
-        USandboxButtonWidget* Beside = Buttons[Line * 2 + (Direction == EUINavigation::Left ? 0 : 1)];
-        return Usable(Beside) ? Beside : From;
+        const int32 Step = Direction == EUINavigation::Left ? -1 : 1;
+        for (int32 Next = In + Step; Next >= 0 && Next < Width(Line); Next += Step)
+        {
+            if (Usable(Buttons[Line * 2 + Next])) { return Buttons[Line * 2 + Next]; }
+        }
+        return From;
     }
     if (Direction != EUINavigation::Up && Direction != EUINavigation::Down) { return From; }
     const int32 Step = Direction == EUINavigation::Up ? -1 : 1;
-    for (int32 Next = Line + Step; Next >= 0 && Next < Buttons.Num() / 2; Next += Step)
+    // Left or right half. In the last line that is Back and < against > and Start match.
+    const int32 Column = Line == Bottom ? In / 2 : In;
+    for (int32 Next = Line + Step; Next >= 0 && Next <= Bottom; Next += Step)
     {
-        // The same column when it can be pressed, else the other one of that line.
+        // The same column when it can be pressed, else the other one of that line. Down to the last line lands on its ends.
         for (const int32 Try : { Column, 1 - Column })
         {
-            if (Usable(Buttons[Next * 2 + Try])) { return Buttons[Next * 2 + Try]; }
+            USandboxButtonWidget* There = Buttons[Next * 2 + (Next == Bottom ? Try * 3 : Try)];
+            if (Usable(There)) { return There; }
         }
     }
     return From;
+}
+
+void USandboxBuilderWidget::StepEnemyMix(int32 Step)
+{
+    if (!Controller.IsValid()) { return; }
+    const int32 Count = static_cast<int32>(EEnemyMix::MovingFighting) + 1;
+    Controller->BuilderSetEnemyMix(static_cast<EEnemyMix>((static_cast<int32>(Controller->GetEnemyMix()) + Step + Count) % Count));
+    Refresh();
 }
 
 void USandboxBuilderWidget::LinkButtons()

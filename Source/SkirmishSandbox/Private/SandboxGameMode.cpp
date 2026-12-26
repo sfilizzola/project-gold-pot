@@ -343,10 +343,22 @@ void ASandboxGameMode::SpawnEnemies()
         {
             Enemy->SetHitPoints(Rules.EnemyHitPoints);
             // Mixed deals the states in turn along the line.
-            const EEnemyMix Mix = EnemyMix.Get(Rules.EnemyMix);
+            const EEnemyMix Mix = GetEnemyMix();
             Enemy->SetState(static_cast<EEnemyState>(Mix == EEnemyMix::Mixed ? Index % 4 : static_cast<int32>(Mix) - 1));
         }
     }
+}
+
+EEnemyMix ASandboxGameMode::GetEnemyMix() const
+{
+    return EnemyMix.Get(USkirmishTeamSettings::GetRules().EnemyMix);
+}
+
+void ASandboxGameMode::ResetFlatArenaEnemies()
+{
+    if (bGeneratedMapEnabled) { return; }
+    ClearMatchActors();
+    SpawnEnemies();
 }
 
 bool ASandboxGameMode::ReadCommandLineTeam(FSkirmishTeam& OutTeam) const

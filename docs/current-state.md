@@ -8,6 +8,16 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Enemy picker in the team builder (2026-12-26)
+
+On branch `command-controls`: the builder has a picker next to Start match for the test enemies' state (Stopped; Stopped, fighting; Moving; Moving, fighting; Mixed). It starts on what `-SandboxEnemies=` or the project setting gives and lasts until the game closes. `WBP_Builder` was regenerated from `SandboxUIGenLibrary` to add it.
+
+Second matches: on a generated map the enemies and shots of the last match were already replaced. On the flat arena they were not: a destroyed enemy stayed gone, a damaged one stayed damaged, an old shot stayed, and the enemies kept their states (seen in `Menu.RematchResetsEnemies` before the fix). The builder's Start now replaces them there too.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 174 passed; `scripts/ue run` RUN PASS; a `scripts/ue shot -SandboxMenu=Builder` screenshot at 1280 x 720 showed the picker reading Mixed. New: `Menu.EnemyPickIsKept`, `Menu.RematchResetsEnemies`, `Menu.EnemyPicker`; all were seen to fail first (the screen test by crashing on the missing widgets). One assertion in `Menu.BuilderAssets` changed: Right from Back now reaches the picker, not Start match.
+
+Not observed: a person using the picker, real mouse, key or pad input on it (the tests call the button events and the navigation function), a match started from the picker in a launched game, other resolutions.
+
 ## Fixes after the owner's first play test (2026-12-26)
 
 On branch `command-controls`:

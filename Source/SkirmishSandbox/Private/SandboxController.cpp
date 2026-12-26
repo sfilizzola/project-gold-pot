@@ -797,7 +797,22 @@ bool ASandboxController::BuilderStart()
     SetIgnoreLookInput(false);
     bShowMouseCursor = false;
     SetInputMode(FInputModeGameOnly());
+    Mode->ResetFlatArenaEnemies();   // before the squad, which finds them on the map
     Mode->SpawnTeam(this, Team);
+    return true;
+}
+
+EEnemyMix ASandboxController::GetEnemyMix() const
+{
+    const ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
+    return Mode ? Mode->GetEnemyMix() : USkirmishTeamSettings::GetRules().EnemyMix;
+}
+
+bool ASandboxController::BuilderSetEnemyMix(EEnemyMix Mix)
+{
+    ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
+    if (CurrentStep != ESandboxStep::Builder || !Mode) { return false; }
+    Mode->SetEnemyMix(Mix);
     return true;
 }
 
