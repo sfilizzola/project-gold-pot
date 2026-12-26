@@ -81,3 +81,39 @@ TArray<FArmyUnitType> FArmyTeam::BuildGroups(const FArmyRules& Rules) const
     }
     return Groups;
 }
+
+FString FArmyTeam::ToString() const
+{
+    TArray<FString> Ids;
+    for (const FName Id : Units) { Ids.Add(Id.ToString()); }
+    return FString::Printf(TEXT("%s:%s"), LexToString(Army), *FString::Join(Ids, TEXT(",")));
+}
+
+bool FArmyTeam::Parse(const FString& Text, const FArmyRules& Rules, FArmyTeam& OutTeam)
+{
+    OutTeam = FArmyTeam();
+    FString ArmyName, List;
+    if (!Text.Split(TEXT(":"), &ArmyName, &List)) { return false; }
+    ArmyName.TrimStartAndEndInline();
+
+    FArmyTeam Result;
+    bool bKnown = false;
+    for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
+    {
+        if (ArmyName.Equals(LexToString(Army), ESearchCase::IgnoreCase))
+        {
+            Result.Army = Army;
+            bKnown = true;
+        }
+    }
+    if (!bKnown) { return false; }
+
+    TArray<FString> Ids;
+    List.ParseIntoArray(Ids, TEXT(","), true);
+    for (const FString& Id : Ids)
+    {
+        if (!Result.TryAdd(Rules, FName(*Id.TrimStartAndEnd()))) { return false; }
+    }
+    OutTeam = MoveTemp(Result);
+    return true;
+}

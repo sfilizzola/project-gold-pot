@@ -78,6 +78,9 @@ Tests: Private/Tests/MapPlanTests.cpp (the plan alone, including 500 seeds) and 
 | FSkirmishSelectionDefinition | Character count, cost, command slots and the character stats of one selection type. |
 | FSkirmishRules | Point budget (1200), max command slots (8) and one definition per selection type (the Commander's is its own preset). `GetDefinition`, `Validate` (configuration check). Defaults come from its constructor. |
 | USkirmishTeamSettings | Project Settings page (UDeveloperSettings, Config/DefaultGame.ini) holding one FSkirmishRules. `GetRules()` reads it; editing an invalid value logs a warning. |
+| FArmyRules | The new army rules as data: each Army's Unit types, its Commander, points and Group limit. **The game does not use it yet**; FSkirmishRules still runs matches. |
+| FArmyTeam | One Team under the new rules: what was bought, points left, the Groups to field and team text such as `Elves:Marksmen,Guards`. Pure data, not used by the game yet. |
+| UArmyRulesSettings | Project Settings > Game > Army Rules, holding one FArmyRules. |
 | FSkirmishTeam | A list of selection types. `TryAdd`/`CheckAdd` (reasons: invalid selection, second Commander, no free slot, over budget), `Remove`, `SpentPoints`, `RemainingPoints`, `TotalCharacters`, `OccupiedSlots`, `AvailableSlots`, `HasExactlyOneCommander`, `Validate` (editing validity), `IsReadyForCompetitivePlay`, `BuildRoster`. Every call takes the rules as an argument. No actors, no world. |
 | SkirmishFormationOffsets | Pure function: where each member of a group stands relative to its anchor for a member count (square, triangle, pair, grid). Used by the spawner and by the controller, so survivors re-form by calling it with the new count. |
 | FSkirmishRosterEntry | One character a team will field (selection index, type, stats). `BuildRoster` is the only place a selection turns into characters, so future spawning and formations start there. |

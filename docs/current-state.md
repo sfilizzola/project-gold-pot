@@ -8,6 +8,12 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## New rules, step 1: army data (2026-12-26)
+
+The first of six steps that rebuild the [game rules](game-rules.md) is in source: `FArmyRules`, `FArmyTeam` and Project Settings > Game > Army Rules ([design](superpowers/specs/2026-12-26-core-rules-army-design.md), [plan](superpowers/plans/2026-12-26-core-rules-army.md)). The game does not use them yet, so nothing changed for a player, and nobody has opened the new settings page in the editor.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 193 passed (six new `Army.*` tests, each seen to fail to compile before its code existed).
+
 ## Commander-first controls: where they stand (2026-12-26)
 
 **Owner play test (2026-12-26):** the owner played the game window on 70e6ea4 with a 25-item check list (orders, fighting, enemy states, screen and menu) and reported all items checked. No failures were reported. Statements below that say something has not been played by a person describe the state before this test. The gamepad and the editor's Play were not on the list.

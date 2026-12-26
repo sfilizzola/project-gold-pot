@@ -1,6 +1,6 @@
 # Core rules rebuild, step 1: army data
 
-Status: **draft, awaiting the owner's approval** (2026-12-26).
+Status: **approved and built** (2026-12-26). The game does not use it yet.
 
 ## Intent
 

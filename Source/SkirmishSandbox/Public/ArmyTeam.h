@@ -43,4 +43,9 @@ struct SKIRMISHSANDBOX_API FArmyTeam
 
     // The Unit types to field, Commander first. Ids no longer in the list are skipped.
     TArray<FArmyUnitType> BuildGroups(const FArmyRules& Rules) const;
+
+    // Text like "Elves:Marksmen,Guards", in buying order. "Dwarves:" is the Commander alone.
+    FString ToString() const;
+    // False, leaving OutTeam default, if malformed or if any addition is refused.
+    static bool Parse(const FString& Text, const FArmyRules& Rules, FArmyTeam& OutTeam);
 };

@@ -65,4 +65,25 @@ bool FArmyRefusalsTest::RunTest(const FString&)
     return true;
 }
 
+ARMY_TEST(FArmyTextTest, "TeamTextRoundTrips")
+bool FArmyTextTest::RunTest(const FString&)
+{
+    const FArmyRules Rules;
+    FArmyTeam Team;
+    TestTrue(TEXT("parse"), FArmyTeam::Parse(TEXT("elves:Marksmen, Guards"), Rules, Team));
+    TestTrue(TEXT("army"), Team.Army == ESandboxArmy::Elves);
+    TestEqual(TEXT("round trip"), Team.ToString(), FString(TEXT("Elves:Marksmen,Guards")));
+    TestTrue(TEXT("commander only"), FArmyTeam::Parse(TEXT("Orcs:"), Rules, Team));
+    TestEqual(TEXT("one group"), Team.NumGroups(), 1);
+    for (const TCHAR* Bad : { TEXT(""), TEXT("Guards"), TEXT("Humans:Guards"), TEXT("Elves:Dragons"),
+        TEXT("Elves:Commander"), TEXT("Dwarves:EliteBrute,EliteBrute,EliteBrute,Guards") })
+    {
+        Team.Army = ESandboxArmy::Elves;
+        Team.Units.Add("Guards");
+        TestFalse(Bad, FArmyTeam::Parse(Bad, Rules, Team));
+        TestEqual(Bad, Team.Units.Num(), 0);
+    }
+    return true;
+}
+
 #endif
