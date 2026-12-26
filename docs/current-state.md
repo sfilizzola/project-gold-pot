@@ -46,6 +46,13 @@ Start-area fit, win, loss and draw, and the quiet-spell reveal are in source as 
 
 Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 202 passed (three new `Army.*` tests, each seen to fail to compile before its code existed).
 
+For step 5's design, from the step 4 review:
+
+- The starting layout must pass `ArmyCheckSpot`, which uses circles; today's `PackGroups` packs rectangles.
+- `ArmyResolveBlows` does not say whether anything was hit, which the quiet clock needs.
+- No rule yet turns Speed into cm/s, gives a Group's footprint or says how close counts as contact.
+- When a hit ends a reveal, every unseen enemy leaves a 5 s last-seen marker. Confirm that is wanted.
+
 ## Commander-first controls: where they stand (2026-12-26)
 
 **Owner play test (2026-12-26):** the owner played the game window on 70e6ea4 with a 25-item check list (orders, fighting, enemy states, screen and menu) and reported all items checked. No failures were reported. Statements below that say something has not been played by a person describe the state before this test. The gamepad and the editor's Play were not on the list.
