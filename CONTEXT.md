@@ -68,6 +68,13 @@ A **Group** seen because it attacked, at any distance.
 The mark left for a short while where a **Group** became **Hidden**.
 _Avoid_: Ghost, sighting
 
+**Patrol**:
+A sandbox enemy **Group** that walks back and forth about the spot where it started.
+
+**Advance**:
+A sandbox enemy **Group** that walks toward the player's end of the map.
+_Avoid_: Hunt, charge
+
 ## Flagged ambiguities
 
 - "Selection" meant both a bought unit and the picking of recipients. It now means only the act of picking **Recipients**.

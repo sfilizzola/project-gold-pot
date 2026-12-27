@@ -15,7 +15,7 @@ The owner wants to test one unit at a time, without building a Team and playing 
 ## Not wanted
 
 - No change to the normal match, its 200 m generated map or `-SandboxTeam=`.
-- No computer opponent: enemies never hunt you across the map.
+- No computer opponent: enemies have no tactics.
 - No points budget, arranging step or Victory/Defeat screen in the sandbox.
 - No random test map and no map editor.
 
@@ -26,9 +26,10 @@ The owner wants to test one unit at a time, without building a Team and playing 
 - **Attacks: No.** The Group never strikes or shoots, not even when reached or hit, and does not turn to face you, so side and rear bonuses can be tested against it.
 - **Attacks: Yes.** It fights what it can reach: ranged Groups shoot from where they are when they see you; melee Groups strike what reaches them.
 - **Moves: No.** It never leaves its spot, even to fight.
-- **Moves: Yes.** It patrols side to side, 5 m each way from its spot. With Attacks Yes it stops to fight; a melee Group may step out after a unit it sees within 8 m of its patrol spot, then returns and resumes the patrol.
+- **Moves: Patrol.** It walks side to side, 5 m each way from its spot. With Attacks Yes it stops to fight; a melee Group may step out after a unit it sees within 8 m of its patrol spot, then returns and resumes the patrol.
+- **Moves: Advance.** It walks toward your end of the course.
 - An enemy Dwarf Commander, who both strikes and throws, throws from where it is like other ranged Groups.
-- Moves and Attacks are each Yes, No or Random. Random is rolled separately for each enemy Group.
+- Moves is No, Patrol, Advance or Random; Attacks is Yes, No or Random. Random is rolled separately for each enemy Group.
 - Sight, hidden enemies, damage and movement work as in a match.
 
 ## Releasing control
@@ -57,7 +58,7 @@ SANDBOX
 Your unit    < Dwarves >    < Berserkers >
 Enemy        < Random >     < Any >
 Squads       < Random | 1 | 2 | 3 >
-Moves        < Random | Yes | No >
+Moves        < Random | No | Patrol | Advance >
 Attacks      < Random | Yes | No >
 Control      < You | On its own >
                          [Back]  [Start]
@@ -72,7 +73,7 @@ Fields cycle through their values. With Enemy army Random, the enemy unit is Any
 | `-SandboxUnit=` | `Army:Unit`, such as `Dwarves:Berserkers` or `Dwarves:Commander` | no sandbox; the game starts as today |
 | `-SandboxFoe=` | `Army:Unit` or `Army:Any` | random army, any type |
 | `-SandboxFoes=` | 1, 2 or 3 | random |
-| `-SandboxFoeMoves=` | `yes` or `no` | random |
+| `-SandboxFoeMoves=` | `no`, `patrol` or `advance` | random |
 | `-SandboxFoeAttacks=` | `yes` or `no` | random |
 | `-SandboxControl=` | `you` or `free` (the unit on its own) | `you` |
 
