@@ -2,5 +2,5 @@
   "enabledMcpjsonServers": [
     "unreal-mcp"
   ],
-  "worktree.bgIsolation": "none"
+  "worktree": { "bgIsolation": "none" }
 }
