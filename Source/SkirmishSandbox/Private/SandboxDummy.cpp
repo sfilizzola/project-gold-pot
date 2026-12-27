@@ -1,4 +1,5 @@
 #include "SandboxDummy.h"
+#include "ArmyEngage.h"
 #include "EngineUtils.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
@@ -57,6 +58,7 @@ namespace
         FSandboxReach Reach;
         Reach.SpeedCmPerSecond = ArmySpeedCm(Unit.Stats, Rules.Field);
         Reach.bShoots = Unit.Stats.Range > 0 && Unit.Stats.Ranged > 0;
+        Reach.bPrefersShooting = ArmyPrefersShooting(Unit.Stats);
         Reach.RangeCm = Unit.Stats.Range * Rules.Sight.RangeMetresPerPoint * 100.f;
         Reach.MeleeCm = Rules.Field.ContactCm;
         return Reach;
@@ -490,7 +492,9 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     // Gap between the edge of this body and the edge of the block.
     const float Gap = FMath::Max(0.f, Target->DistanceToSurface2D(GetActorLocation()) - GetCapsuleComponent()->GetScaledCapsuleRadius());
     const FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
-    const bool bCanShoot = bSeen && Reach.bShoots && Gap <= Reach.RangeCm && Gap > Reach.MeleeCm;
+    // Ordered to attack, a figure that hits harder by hand does not stop to shoot.
+    const bool bWalkIn = bMayMove && !bFromSpot && !Reach.bPrefersShooting && (Priority || FireRule == EFireRule::Seek);
+    const bool bCanShoot = bSeen && Reach.bShoots && !bWalkIn && Gap <= Reach.RangeCm && Gap > Reach.MeleeCm;
     const bool bCanHit = bSeen && Gap <= Reach.MeleeCm;
 
     if (bCanShoot || bCanHit)

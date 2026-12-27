@@ -243,4 +243,85 @@ bool FBattleLeftPickTest::RunTest(const FString&)
     return true;
 }
 
+namespace
+{
+    // Turns the view so that the crosshair is on At.
+    void Face(FSandboxTestWorld& Sandbox, const FVector& Where)
+    {
+        ASandboxController* C = Sandbox.Controller;
+        for (int32 i = 0; i < 20; ++i)
+        {
+            FVector Eye; FRotator Look;
+            C->GetPlayerViewPoint(Eye, Look);
+            C->SetControlRotation((Where - Eye).Rotation());
+            Sandbox.Tick(1);
+            if (C->PlayerCameraManager) { C->PlayerCameraManager->UpdateCamera(1.f / 60.f); }
+        }
+    }
+}
+
+BATTLE_TEST(FBattleClickTest, "ClickingAnEnemyPicksIt")
+bool FBattleClickTest::RunTest(const FString&)
+{
+    // Hold fire, so that neither side moves or dies while the view turns.
+    {
+        BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+        Face(Sandbox, Them->GetAnchor(0)->GetActorLocation());
+        C->SelectPressed();
+        C->SelectReleased();
+        TestEqual(TEXT("left click in the action view"), Battle->GetPick(0), 0);
+    }
+    {
+        BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+        Face(Sandbox, Them->GetAnchor(0)->GetActorLocation());
+        C->PressOrder(EKeys::RightMouseButton, EOrderVerb::Smart);
+        C->ReleaseOrder(EKeys::RightMouseButton);
+        TestEqual(TEXT("order button with nobody selected"), Battle->GetPick(0), 0);
+    }
+    {
+        BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+        Face(Sandbox, Them->GetAnchor(0)->GetActorLocation());
+        C->PressOrder(EKeys::Gamepad_RightTrigger, EOrderVerb::Smart);
+        C->ReleaseOrder(EKeys::Gamepad_RightTrigger);
+        TestEqual(TEXT("trigger with nobody selected"), Battle->GetPick(0), 0);
+    }
+    return true;
+}
+
+BATTLE_TEST(FBattleCaughtOrderTest, "CaughtGroupDoesNotMarchOut")
+bool FBattleCaughtOrderTest::RunTest(const FString&)
+{
+    BATTLE_SETUP({ { TEXT("Warriors"), { -1000, 1000 } }, { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Guards"), { 130, 0 }, 180.f } });
+    Sandbox.Tick(30);
+    FGroupOrder March;
+    March.Kind = EGroupOrder::AttackMove;
+    March.Goal = FVector(-2000, 0, 98);
+    TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, March));
+    const FVector Stood = Us->GetAnchor(1)->GetActorLocation();
+    Sandbox.Tick(90);
+    TestTrue(TEXT("stays to fight"), FVector::Dist2D(Stood, Us->GetAnchor(1)->GetActorLocation()) < 60.0);
+    for (ASandboxDummy* Enemy : EnemiesIn(Sandbox)) { Enemy->Destroy(); }
+    Sandbox.Tick(120);
+    TestTrue(TEXT("then marches"), Us->GetAnchor(1) && Us->GetAnchor(1)->GetActorLocation().X < -300.0);
+    return true;
+}
+
+BATTLE_TEST(FBattleChargeTest, "HigherMeleeWalksInToStrike")
+bool FBattleChargeTest::RunTest(const FString&)
+{
+    // The Dwarf Commander can throw from 10 m, but strikes harder by hand.
+    BATTLE_SETUP({ { TEXT("Warriors"), { -1000, 1000 } }, { TEXT("Commander"), { 0, 0 } } }, { { TEXT("Guards"), { 900, 0 }, 180.f } });
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    Us->GetAnchor(1)->ApplyUnit(*Rules.FindCommander(ESandboxArmy::Dwarves), Rules);
+    C->SelectSlot(0);
+    TestEqual(TEXT("the Commander is left to take orders"), C->GetActiveGroup(), 0);
+    FGroupOrder Attack;
+    Attack.Kind = EGroupOrder::AttackTarget;
+    Attack.Target = Them->GetAnchor(0);
+    TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, Attack));
+    Sandbox.Tick(240);
+    TestTrue(TEXT("walked in"), Us->GetAnchor(1) && Us->GetAnchor(1)->GetActorLocation().X > 600.0);
+    return true;
+}
+
 #endif

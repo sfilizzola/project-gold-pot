@@ -23,7 +23,7 @@ namespace
 
     float EngageCm(const ASandboxDummy& Dummy)
     {
-        return Dummy.GetReach().bShoots ? Dummy.GetReach().RangeCm : UGroupCommandComponent::MeleeEngageCm;
+        return Dummy.GetReach().bShoots && Dummy.GetReach().bPrefersShooting ? Dummy.GetReach().RangeCm : UGroupCommandComponent::MeleeEngageCm;
     }
 
     // The ground a group covers round its anchor, facing +X.
@@ -245,7 +245,9 @@ void UGroupCommandComponent::Apply(int32 Group)
     }
     ApplyFire(Group);
     if (State.Order.Kind == EGroupOrder::Defend) { TakePost(Group); }
-    else if (State.Order.Kind == EGroupOrder::Move || State.Order.Kind == EGroupOrder::AttackMove || State.Order.Kind == EGroupOrder::Scout)
+    // Caught by an enemy, an attack-move waits until it is rid of it (SetReached sends it on).
+    else if (State.Order.Kind == EGroupOrder::Move || State.Order.Kind == EGroupOrder::Scout
+        || (State.Order.Kind == EGroupOrder::AttackMove && !State.bReached))
     {
         Members[0]->SetMoveOrder(State.Order.Goal, State.Order.Yaw);
     }

@@ -12,13 +12,16 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 Matches now use the new [Teams and fighting rules](game-rules.md) ([design](superpowers/specs/2026-12-26-core-rules-adoption-design.md), [plan](superpowers/plans/2026-12-26-core-rules-adoption.md)). You build a Team from your Army's Unit types, face a random enemy Team that stands its ground, and the match ends in Victory, Defeat or Draw, or when you give up. The old test blocks, Small/Medium/Large Unit types and their settings are removed. Entries below that mention them describe the source as it was then. Hidden enemies and arranging your Team before the match are not built yet.
 
-Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 193 passed; `scripts/ue run 90` RUN PASS. Screenshots of the game window showed the Dwarf builder (900 of 900 points), the Defeat screen, the match menu with Give up, the start of a match and one fight started unusually close (Group health down, two fallen archers, enemy health bars). The Victory and Draw screens and Rematch were only run by tests. Nobody has played a match by hand, so feel and balance are unjudged.
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 196 passed after the review fixes; `scripts/ue run 90` RUN PASS. The final review found that an enemy could not be picked by clicking or by gamepad, that a squad in contact would march out on a new attack-move, and that the Dwarf Commander threw instead of charging; each now has a test that failed first. Clicking has been run only by tests, not by hand. Screenshots of the game window showed the Dwarf builder (900 of 900 points), the Defeat screen, the match menu with Give up, the start of a match and one fight started unusually close (Group health down, two fallen archers, enemy health bars). The Victory and Draw screens and Rematch were only run by tests. Nobody has played a match by hand, so feel and balance are unjudged.
 
 Known limits:
 
 - The enemy never advances, so shooting Groups can wear its melee Groups down without reply.
 - A follower of a four-figure Group can end up stuck behind a neighbouring Group, because followers do not path round other Groups.
 - A controller picks a target only through the order button with no Group selected.
+- A follower next to an enemy across a fence or thin wall stops, and neither can strike.
+- The view may jump behind the Defeat or Draw screen (seen in the code, not on screen).
+- An Elf Commander shooting from beyond 8 m is not joined by followers.
 
 ## Dwarf Small Groups (2026-12-26)
 

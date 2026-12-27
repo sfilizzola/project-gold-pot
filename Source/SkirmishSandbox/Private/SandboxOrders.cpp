@@ -150,7 +150,8 @@ FSandboxAim ASandboxController::ResolveAim(const FVector& Start, const FVector& 
         FMath::SegmentDistToSegmentSafe(Start, Reach, At - Spine, At + Spine, OnRay, OnBody);
         const double Along = FVector::Dist(Start, OnRay);
         if (FVector::Dist(OnRay, OnBody) > Radius + AimSlackCm || Along >= Nearest) { return false; }
-        Nearest = Along;
+        // A body the eye is inside (the camera pushed into it) hides nothing behind it.
+        if (FMath::PointDistToSegment(Start, At - Spine, At + Spine) > Radius) { Nearest = Along; }
         return true;
     };
     for (const ASandboxDummy* Dummy : Squad)
@@ -307,14 +308,15 @@ bool ASandboxController::OrderContext(const FSandboxAim& Aim)
     if (CurrentStep != ESandboxStep::Match || Aim.Kind == ESandboxAim::None) { return false; }
     if (GetRecipients().Num() == 0)
     {
+        // With nobody selected an enemy is for the group being controlled.
+        if (Aim.Kind == ESandboxAim::Enemy) { return PickEnemy(Aim.Enemy.Get()); }
         NotifySelectFirst();
         return false;
     }
     switch (Aim.Kind)
     {
     case ESandboxAim::Friendly: return OrderFollow(Aim.Group);
-    // With nobody selected the enemy is for the group being controlled.
-    case ESandboxAim::Enemy: return GetRecipients().Num() == 0 ? PickEnemy(Aim.Enemy.Get()) : OrderPriorityAttack(Aim.Enemy.Get());
+    case ESandboxAim::Enemy: return OrderPriorityAttack(Aim.Enemy.Get());
     default: return OrderMoveTo(Aim.Point) > 0;
     }
 }
@@ -419,7 +421,16 @@ bool ASandboxController::BoxTo(const FVector2D& End, FBox2D& OutBox) const
 
 void ASandboxController::SelectPressed()
 {
-    if (!IsPlaying() || !bTactical) { return; }
+    if (!IsPlaying()) { return; }
+    // In the action view the click is on whatever the crosshair is on.
+    if (!bTactical)
+    {
+        FVector Start, Direction;
+        if (!GetAimRay(Start, Direction)) { return; }
+        const FSandboxAim Aim = ResolveAim(Start, Direction);
+        if (Aim.Kind == ESandboxAim::Enemy) { PickEnemy(Aim.Enemy.Get()); }
+        return;
+    }
     bSelecting = true;
     SelectStart = LeftPressedAt;
 }

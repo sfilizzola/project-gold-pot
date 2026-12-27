@@ -24,6 +24,8 @@ struct FSandboxReach
 {
     float SpeedCmPerSecond = 450.f;
     bool bShoots = false;
+    // Ranged at least its Melee: ordered to attack, it stays at range. Else it walks in.
+    bool bPrefersShooting = false;
     float RangeCm = 0.f;
     float MeleeCm = 150.f;
 };
