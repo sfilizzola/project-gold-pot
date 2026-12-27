@@ -1,6 +1,6 @@
 # Core rules, step 5d: arranging the Team before a match
 
-Status: **draft, waiting for the owner's approval.** "Squad" in conversation is a Group ([glossary](../../../CONTEXT.md)).
+Status: **approved by the owner** (2026-12-27), with the two answers below. "Squad" in conversation is a Group ([glossary](../../../CONTEXT.md)).
 
 ## Intent
 
@@ -14,11 +14,14 @@ Before a match, the player lays out their Team and gives each Group its first Or
 - There is no time limit. The Team starts already laid out, so the player may begin at once.
 - While arranging, the player is told only the enemy's Army.
 - Arranging is done from a top-down view, dragging Groups to move and face them.
+- A Group on the default Follow holds its arranged spot and facing until the Commander first moves or fights, then
+  follows as usual.
+- The start area is whatever the map generates: hills, hiding places and water included. A lucky or unlucky start is
+  part of the map's randomness.
 
 ## Approaches
 
 - **Top-down view over the start area (chosen).** Shows the whole area at once and reuses the order controls of a match.
-  The start area itself is kept flat and clear by the map; trees and hills are seen around it.
 - Walking the Commander around and placing Groups: slow with up to 8 Groups, and the layout is hard to judge.
 - A flat plan screen with tokens: a new screen, on which trees and height are hard to read.
 
@@ -49,13 +52,14 @@ Before a match, the player lays out their Team and gives each Group its first Or
 - **Gamepad:** no arranging with a pad for now. A pad player sees the view and presses START with the layout as it is.
 - **The enemy** keeps today's packed layout until the computer opponent arranges its own.
 
-## Open, for the owner
+## The map generator
 
-1. A Group on the default Follow would leave its arranged spot at START, because followers form a column behind the
-   Commander even when it stands still. Proposed: it holds its spot and facing until the Commander first moves or
-   fights, then follows as usual.
-2. The start area is flat and empty, so arranging only decides where Groups stand relative to each other and which way
-   they face. Proposed: leave the map generator as it is in this step.
+Start areas stop being kept flat, dry and free of objects and of the road's reach, and are generated like the rest of
+the map. The agent's calls:
+
+- A map is planned again if either start area has too little standable ground (under half of it) to hold a Team.
+- The cleared route between the two areas stays, so both sides can always reach each other.
+- The starting layout and a drag never put a figure in water or inside a solid object.
 
 ## Not in this step
 

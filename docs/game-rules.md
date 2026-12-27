@@ -59,6 +59,8 @@ Rule:
 - The Commander costs 200 or 300, depending on the army; the player only sees the points left.
 - Before the match, each player arranges their Groups inside their own start area, setting each one's spot, facing and first Order.
 - While arranging, a player is told only which Army the enemy is, not their Team or Commander.
+- The start area is whatever the map generates, hiding places and water included.
+- A Group with no chosen first Order holds its spot until the Commander first moves or fights, then follows.
 - The total is 1,200, the Commander included.
 - A player does not have to fill all 8 slots.
 - A Unit type can be bought any number of times, within points and slots.
