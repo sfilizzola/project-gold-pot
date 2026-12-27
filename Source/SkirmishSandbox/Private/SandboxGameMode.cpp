@@ -284,6 +284,21 @@ void ASandboxGameMode::BeginPlay()
             if (Player && Above) { Player->SetViewTarget(Above); }
         }), 1.5f, false);
     }
+    // -SandboxTactical raises the tactical view, for screenshots of it.
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxTactical")))
+    {
+        FTimerHandle Unused;
+        GetWorldTimerManager().SetTimer(Unused, FTimerDelegate::CreateWeakLambda(this, [this]()
+        {
+            if (ASandboxController* Player = Cast<ASandboxController>(GetWorld()->GetFirstPlayerController()))
+            {
+                // A tap: pressed and released at once.
+                const double Now = GetWorld()->GetTimeSeconds();
+                Player->TacticalPressed(Now);
+                Player->TacticalReleased(Now);
+            }
+        }), 1.5f, false);
+    }
     // -SandboxShotAfter=<seconds> requests a screenshot (saved under Saved/Screenshots).
     float ShotAfterSeconds = 0.f;
     if (FParse::Value(FCommandLine::Get(), TEXT("SandboxShotAfter="), ShotAfterSeconds) && ShotAfterSeconds > 0.f)
