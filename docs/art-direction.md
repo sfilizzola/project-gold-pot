@@ -47,92 +47,93 @@ Export the [mesh FBX](../SourceArt/Dwarves/SK_Berserker.fbx) in the bind pose wi
 
 ## Faction concepts
 
-These first sketches explore different group sizes for each faction. The prototype still uses four characters per Small Group and three per Medium Group. The battle orcs use that medium default provisionally.
+Each sheet shows one example per role. The [draft match rules](game-rules.md) call for four Guards, three Warriors or Archers, two Riders and one Brute or Commander per Group. The original formation studies use earlier counts. The [first four additions](images/roster-additions.png) are now part of the Dwarf and Orcs & Goblins concepts. The additions for the other three armies are proposals.
+
+The tables link to individual references where available. For a new design, use the named figure on the faction sheet with its Tripo prompt. These are art references only. See [current state](current-state.md) for playable units and imported meshes.
+
+Reuse one model per infantry type within a Group. Keep mount and rider together in mounted references.
 
 ### Dwarves
 
-Use one infantry model per type and repeat it for the group. The mounted reference includes both rider and boar.
+Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. The Gate Wardens form a straight gold-edged shield wall. The Forge Golem echoes the Commander’s beard in carved stone.
 
-| Unit | Reference | Tripo prompt |
-| --- | --- | --- |
-| Small · Berserker | [PNG](tripo/dwarves/berserker.png) | [Text](tripo/dwarves/berserker.txt) |
-| Medium · Warrior | [PNG](tripo/dwarves/warrior.png) | [Text](tripo/dwarves/warrior.txt) |
-| Large · Boar rider | [PNG](tripo/dwarves/boar-rider.png) | [Text](tripo/dwarves/boar-rider.txt) |
-| Commander | [PNG](images/dwarf-commander.png) | [Text](dwarf-commander-tripo.txt) |
+![Dwarves — Commander, Warrior, Berserker, Gate Warden, Boar Rider, Forge Golem](images/dwarves-roster.png)
 
-Blue enamel, gold trim and angular axe blades tie the roster together. The berserkers carry the same blue on their bare shoulders as the warriors wear on their armor.
+[Original formation study](images/dwarves.png)
 
-![Three shirtless berserkers with throwing axes, four armored warriors with waraxes, a hammer-wielding war boar rider and a commander with belt handaxes and a double-bladed greataxe.](images/dwarves.png)
+| Role | Unit | Reference | Tripo prompt |
+| --- | --- | --- | --- |
+| Commander | Commander | [PNG](images/dwarf-commander.png) | [Text](dwarf-commander-tripo.txt) |
+| Warriors | Warrior | [PNG](tripo/dwarves/warrior.png) | [Text](tripo/dwarves/warrior.txt) |
+| Archers | Berserker | [PNG](tripo/dwarves/berserker.png) | [Text](tripo/dwarves/berserker.txt) |
+| Guards | Gate Warden | [Sheet](images/dwarves-roster.png) | [Text](tripo/dwarves/gate-warden.txt) |
+| Riders | Boar Rider | [PNG](tripo/dwarves/boar-rider.png) | [Text](tripo/dwarves/boar-rider.txt) |
+| Brute | Forge Golem | [Sheet](images/dwarves-roster.png) | [Text](tripo/dwarves/forge-golem.txt) |
 
 ### Orcs & Goblins
 
-Red cloth and dark iron run through the ranks. The troll’s long arms and heavy club give it a hunched silhouette distinct from the commander’s low, charging worg.
+The Goblin Spearman fills the Archer role with thrown spears. A red chevron between ivory tusks repeats across the Guards’ shields. Low red hoods and tawny wolves leave the high plume and dark worg distinctive at a distance.
 
-![Six goblins with short spears, three battle orcs with axes, a troll with a wooden club and an orc commander riding a worg with a battlehammer raised.](images/orcs-goblins.png)
+![Orcs & Goblins — Worg Commander, Battle Orc, Goblin Spearman, Tuskwall Orc, Goblin Wolf Rider, Troll](images/orcs-goblins-roster.png)
 
-Reuse the hooded spearman for the six goblins and the axe fighter for the three battle orcs. The commander reference includes the worg.
+[Original formation study](images/orcs-goblins.png)
 
-| Unit | Reference | Tripo prompt |
-| --- | --- | --- |
-| Small · Goblin spearman | [PNG](tripo/orcs-goblins/goblin-spearman.png) | [Text](tripo/orcs-goblins/goblin-spearman.txt) |
-| Medium · Battle orc | [PNG](tripo/orcs-goblins/battle-orc.png) | [Text](tripo/orcs-goblins/battle-orc.txt) |
-| Large · Troll | [PNG](tripo/orcs-goblins/troll.png) | [Text](tripo/orcs-goblins/troll.txt) |
-| Commander · Worg rider | [PNG](tripo/orcs-goblins/worg-commander.png) | [Text](tripo/orcs-goblins/worg-commander.txt) |
-
-### Proposed additions for Dwarves and Orcs & Goblins
-
-![Gate Warden, Tuskwall Orc, Forge Golem and Goblin Wolf Rider](images/roster-additions.png)
-
-These are concept proposals only. Figure counts follow the [draft match rules](game-rules.md).
-
-| Role | Unit | Visual cue in a Group |
-| --- | --- | --- |
-| Dwarf Guards | Gate Warden | Four flat blue shields form a continuous gold-edged line. Spear points show above the rim when braced against Riders. |
-| Orc Guards | Tuskwall Orc | Four timber shields repeat a red chevron between ivory tusks. Hooked polearms give the line a jagged edge. |
-| Dwarf Brute | Forge Golem | One carved granite ancestor breaks the line with two massive fists. A stepped beard and blue enamel shoulders identify it from either side. |
-| Goblin Riders | Goblin Wolf Rider | Two red hoods crouch low over tawny wolves. Light tack and curved blades keep the Commander’s dark worg, high plume and hammer distinctive. |
+| Role | Unit | Reference | Tripo prompt |
+| --- | --- | --- | --- |
+| Commander | Worg Commander | [PNG](tripo/orcs-goblins/worg-commander.png) | [Text](tripo/orcs-goblins/worg-commander.txt) |
+| Warriors | Battle Orc | [PNG](tripo/orcs-goblins/battle-orc.png) | [Text](tripo/orcs-goblins/battle-orc.txt) |
+| Archers | Goblin Spearman | [PNG](tripo/orcs-goblins/goblin-spearman.png) | [Text](tripo/orcs-goblins/goblin-spearman.txt) |
+| Guards | Tuskwall Orc | [Sheet](images/orcs-goblins-roster.png) | [Text](tripo/orcs-goblins/tuskwall-orc.txt) |
+| Riders | Goblin Wolf Rider | [Sheet](images/orcs-goblins-roster.png) | [Text](tripo/orcs-goblins/goblin-wolf-rider.txt) |
+| Brute | Troll | [PNG](tripo/orcs-goblins/troll.png) | [Text](tripo/orcs-goblins/troll.txt) |
 
 ### Elves
 
-The rangers wear muted green cloaks and carry plain wooden bows. Overlapping leaf plates broaden the swordsmen’s shoulders and echo the Ent’s canopy. Ivory armor and a gilded bow distinguish the High Archer from the rangers.
+The Oak Sentinel carries the leaf shape from the Swordsman’s shoulder plates down to the ground. A branching rack of antlers echoes the Ent’s canopy above the Riders. Reserve ivory armor and the gilded bow for the High Archer. Vary hair and hood placement as in the original formation study. Check the Commander’s bowstring and arrow for unwanted connections to the cape after generation.
 
-![Five rangers, four woodland swordsmen, an oak Ent and the High Archer commander.](images/elves.png)
+![Elves — High Archer, Woodland Swordsman, Ranger, Oak Sentinel, Stag Rider, Ent](images/elves-roster.png)
 
-Use one model per infantry type for the concept formations. Vary hair and hood placement as shown on the sheet. Check the commander’s bowstring and arrow for unwanted connections to the cape after generation.
+[Original formation study](images/elves.png)
 
-| Unit | Reference | Tripo prompt |
-| --- | --- | --- |
-| Small · Ranger | [PNG](tripo/elves/ranger.png) | [Text](tripo/elves/ranger.txt) |
-| Medium · Woodland swordsman | [PNG](tripo/elves/woodland-swordsman.png) | [Text](tripo/elves/woodland-swordsman.txt) |
-| Large · Ent | [PNG](tripo/elves/ent.png) | [Text](tripo/elves/ent.txt) |
-| Commander · High Archer | [PNG](tripo/elves/commander.png) | [Text](tripo/elves/commander.txt) |
+| Role | Unit | Reference | Tripo prompt |
+| --- | --- | --- | --- |
+| Commander | High Archer | [PNG](tripo/elves/commander.png) | [Text](tripo/elves/commander.txt) |
+| Warriors | Woodland Swordsman | [PNG](tripo/elves/woodland-swordsman.png) | [Text](tripo/elves/woodland-swordsman.txt) |
+| Archers | Ranger | [PNG](tripo/elves/ranger.png) | [Text](tripo/elves/ranger.txt) |
+| Guards | Oak Sentinel | [Sheet](images/elves-roster.png) | [Text](tripo/elves/oak-sentinel.txt) |
+| Riders | Stag Rider | [Sheet](images/elves-roster.png) | [Text](tripo/elves/stag-rider.txt) |
+| Brute | Ent | [PNG](tripo/elves/ent.png) | [Text](tripo/elves/ent.txt) |
 
 ### Humans
 
-A gold sun on violet cloth connects the crossbowman’s clasp, the swordsman’s shield and the warhorse’s caparison. The knight carries an upright lance. The bareheaded paladin grips a long warhammer with both hands.
+The Sun Guard’s tall rectangular shield and pike distinguish it from the Swordsman’s tapered shield and blade. The riderless Siege Bear carries the same gold sun as the Knight on a much lower, wider frame.
 
-![Four crossbowmen, three swordsmen with shields, a knight on a warhorse and a paladin commander.](images/humans.png)
+![Humans — Paladin, Swordsman, Crossbowman, Sun Guard, Mounted Knight, Siege Bear](images/humans-roster.png)
 
-Use one model per infantry type for the groups of four and three. The mounted reference includes both knight and horse.
+[Original formation study](images/humans.png)
 
-| Unit | Reference | Tripo prompt |
-| --- | --- | --- |
-| Small · Crossbowman | [PNG](tripo/humans/crossbowman.png) | [Text](tripo/humans/crossbowman.txt) |
-| Medium · Swordsman | [PNG](tripo/humans/swordsman.png) | [Text](tripo/humans/swordsman.txt) |
-| Large · Mounted knight | [PNG](tripo/humans/knight.png) | [Text](tripo/humans/knight.txt) |
-| Commander · Paladin | [PNG](tripo/humans/paladin.png) | [Text](tripo/humans/paladin.txt) |
+| Role | Unit | Reference | Tripo prompt |
+| --- | --- | --- | --- |
+| Commander | Paladin | [PNG](tripo/humans/paladin.png) | [Text](tripo/humans/paladin.txt) |
+| Warriors | Swordsman | [PNG](tripo/humans/swordsman.png) | [Text](tripo/humans/swordsman.txt) |
+| Archers | Crossbowman | [PNG](tripo/humans/crossbowman.png) | [Text](tripo/humans/crossbowman.txt) |
+| Guards | Sun Guard | [Sheet](images/humans-roster.png) | [Text](tripo/humans/sun-guard.txt) |
+| Riders | Mounted Knight | [PNG](tripo/humans/knight.png) | [Text](tripo/humans/knight.txt) |
+| Brute | Siege Bear | [Sheet](images/humans-roster.png) | [Text](tripo/humans/siege-bear.txt) |
 
 ### Undead
 
-Dark teal cloth and mint-green eyes tie the army together. The ghouls’ curved claws and low stance contrast with the golem’s heavy fists and broad shoulders. The necromancer’s crown and crystal-tipped staff rise above the infantry.
+Mint eyes and dark teal cloth connect the ranks. The Crypt Guards stand upright behind coffin-shaped shields beside the crouching Ghouls. The Dread Rider’s exposed horse ribs carry the bone motif through the cavalry. After generation, check the arrow against the Archer’s thigh and the staff against the robe hem for fused geometry.
 
-![Four skeleton archers, three razor-clawed ghouls, a stitched flesh golem and a crowned necromancer.](images/undead.png)
+![Undead — Necromancer, Ghoul, Skeleton Archer, Crypt Guard, Dread Rider, Flesh Golem](images/undead-roster.png)
 
-Reuse one model per infantry type for the groups of four and three. After generation, check the arrow against the archer’s thigh and the staff against the robe hem for fused geometry.
+[Original formation study](images/undead.png)
 
-| Unit | Reference | Tripo prompt |
-| --- | --- | --- |
-| Small · Skeleton archer | [PNG](tripo/undead/skeleton-archer.png) | [Text](tripo/undead/skeleton-archer.txt) |
-| Medium · Ghoul | [PNG](tripo/undead/ghoul.png) | [Text](tripo/undead/ghoul.txt) |
-| Large · Flesh golem | [PNG](tripo/undead/flesh-golem.png) | [Text](tripo/undead/flesh-golem.txt) |
-| Commander · Necromancer | [PNG](tripo/undead/necromancer.png) | [Text](tripo/undead/necromancer.txt) |
+| Role | Unit | Reference | Tripo prompt |
+| --- | --- | --- | --- |
+| Commander | Necromancer | [PNG](tripo/undead/necromancer.png) | [Text](tripo/undead/necromancer.txt) |
+| Warriors | Ghoul | [PNG](tripo/undead/ghoul.png) | [Text](tripo/undead/ghoul.txt) |
+| Archers | Skeleton Archer | [PNG](tripo/undead/skeleton-archer.png) | [Text](tripo/undead/skeleton-archer.txt) |
+| Guards | Crypt Guard | [Sheet](images/undead-roster.png) | [Text](tripo/undead/crypt-guard.txt) |
+| Riders | Dread Rider | [Sheet](images/undead-roster.png) | [Text](tripo/undead/dread-rider.txt) |
+| Brute | Flesh Golem | [PNG](tripo/undead/flesh-golem.png) | [Text](tripo/undead/flesh-golem.txt) |
