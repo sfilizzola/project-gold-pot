@@ -950,6 +950,7 @@ void ASandboxController::UpdateOutcome()
         if (Result != EArmyOutcome::Ongoing && !bSandboxOver)
         {
             bSandboxOver = true;
+            if (FightStart.IsSet()) { FightEnd = GetWorld()->GetTimeSeconds(); }
             Notify(Left(*Commands) > 0 ? TEXT("All enemies down \u2014 R to restart") : TEXT("Your unit is down \u2014 R to restart"));
         }
         return;

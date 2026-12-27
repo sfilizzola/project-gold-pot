@@ -1,6 +1,7 @@
 #include "SandboxUIGenLibrary.h"
 #include "UI/SandboxBuilderWidget.h"
 #include "UI/SandboxHudWidgets.h"
+#include "UI/SandboxLogWidget.h"
 #include "UI/SandboxMenuStyle.h"
 #include "UI/SandboxMenuWidgets.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -815,6 +816,22 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
         Defaults->MarkerClass = Marker->GeneratedClass;
         Report += Save(*Hud) ? TEXT("set WBP_Hud classes\n") : TEXT("FAILED to save WBP_Hud classes\n");
     }
+    // The sandbox combat log, right of the screen above the minimap.
+    FindOrCreate(TEXT("WBP_CombatLog"), USandboxLogWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+        B.WidgetTree->RootWidget = Root;
+        UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
+        Stack(*Box, Text(B, TEXT("TimeText"), TEXT("Fight  0s"), 14), 4.f, HAlign_Left);
+        Stack(*Box, Text(B, TEXT("LinesText"), TEXT("12s  Berserkers \u2192 Orc Warriors  18  shot, side"), 11), 0.f, HAlign_Left);
+        UBorder* Back = Panel(B, TEXT("Back"), FLinearColor(0.f, 0.f, 0.f, 0.55f), 8.f);
+        Back->AddChild(Box);
+        UCanvasPanelSlot* CanvasSlot = Root->AddChildToCanvas(Sized(B, TEXT("Width"), 400.f, 0.f, Back));
+        CanvasSlot->SetAnchors(FAnchors(1.f, 0.f));
+        CanvasSlot->SetAlignment(FVector2D(1.f, 0.f));
+        CanvasSlot->SetPosition(FVector2D(-24.f, 100.f));
+        CanvasSlot->SetAutoSize(true);
+    }, Report);
     MenuAssets(Report);
     return Report;
 }

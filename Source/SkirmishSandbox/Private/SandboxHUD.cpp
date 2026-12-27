@@ -3,6 +3,7 @@
 #include "SandboxDummy.h"
 #include "UI/SandboxHudWidgets.h"
 #include "UI/SandboxHudState.h"
+#include "UI/SandboxLogWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "GeneratedMap.h"
 #include "Engine/Canvas.h"
@@ -15,6 +16,7 @@ void ASandboxHUD::DrawHUD()
     const ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayerController());
     if (!Controller || !GEngine || !Canvas) { return; }
     ShowHudWidget(*Controller);
+    ShowLogWidget(*Controller);
     if (Controller->IsInTeamBuilder())
     {
         if (!Controller->HasMenuScreen())
@@ -49,6 +51,25 @@ void ASandboxHUD::DrawMapSeed()
     float W = 0.f, H = 0.f;
     GetTextSize(Label, W, H, GEngine->GetMediumFont());
     DrawText(Label, FLinearColor::White, Canvas->SizeX - W - 24.f, 20.f, GEngine->GetMediumFont());
+}
+
+void ASandboxHUD::ShowLogWidget(const ASandboxController& Controller)
+{
+    APlayerController* Player = GetOwningPlayerController();
+    const bool bShow = Controller.IsSandboxTest() && Controller.GetStep() == ESandboxStep::Match;
+    if (bShow && !LogWidget && !bTriedLogWidget && Player && Player->GetLocalPlayer())
+    {
+        bTriedLogWidget = true;
+        if (UClass* Class = LoadClass<USandboxLogWidget>(nullptr, TEXT("/Game/UI/WBP_CombatLog.WBP_CombatLog_C")))
+        {
+            LogWidget = CreateWidget<USandboxLogWidget>(Player, Class);
+        }
+        if (LogWidget) { LogWidget->AddToViewport(); }
+        else { UE_LOG(LogTemp, Warning, TEXT("SANDBOX_HUD /Game/UI/WBP_CombatLog is missing: run scripts/ue py scripts/create_hud_assets.py")); }
+    }
+    if (!LogWidget) { return; }
+    LogWidget->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+    if (bShow) { LogWidget->Show(Controller.GetFightSeconds(), Controller.GetCombatLog()); }
 }
 
 // The roster, orders, minimap and overhead bars are UMG; the canvas keeps the builder, flags, crosshair and hint.

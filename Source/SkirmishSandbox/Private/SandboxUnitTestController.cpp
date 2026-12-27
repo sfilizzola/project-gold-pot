@@ -1,3 +1,4 @@
+#include "ArmyBattleComponent.h"
 #include "SandboxController.h"
 #include "ArmyRulesSettings.h"
 #include "ArmySightComponent.h"
@@ -34,6 +35,9 @@ void ASandboxController::FieldSandboxTest()
     bSandboxOver = false;
     Sight->bNoQuietReveal = true;
     Mode->SpawnSandboxTest(this, SandboxFight.GetValue(), SandboxSpot);
+    ResetCombatLog();
+    Battle->OnBlow.RemoveAll(this);
+    Battle->OnBlow.AddUObject(this, &ASandboxController::NoteBlow);
     bSandboxHeld = true;
     Commands->Hold();
     EnemyCommands->Hold();
@@ -52,6 +56,7 @@ void ASandboxController::BeginSandboxFight()
     Commands->Release();
     EnemyCommands->Release();
     SetShowHidden(false);
+    FightStart = GetWorld()->GetTimeSeconds();
     Notify(TEXT("Fight"));
 }
 
@@ -99,6 +104,8 @@ void ASandboxController::SetShowHidden(bool bShow)
 void ASandboxController::EndSandboxTest()
 {
     bShowHidden = false;
+    ResetCombatLog();
+    if (Battle) { Battle->OnBlow.RemoveAll(this); }
     SandboxFight.Reset();
     SandboxSpot.Reset();
     bSandboxHeld = false;

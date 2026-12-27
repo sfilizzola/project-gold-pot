@@ -20,6 +20,10 @@ private:
     TObjectPtr<class USandboxHudWidget> HudWidget;
     bool bTriedHudWidget = false;
     void ShowHudWidget(const class ASandboxController& Controller);
+    UPROPERTY(Transient)
+    TObjectPtr<class USandboxLogWidget> LogWidget;
+    bool bTriedLogWidget = false;
+    void ShowLogWidget(const class ASandboxController& Controller);
     FSandboxHudState State;   // of this frame
     // The way of each group to where it is bound, along the ground. The plates at the end are widgets.
     // The edge of the area the Team may be arranged in, following the ground.

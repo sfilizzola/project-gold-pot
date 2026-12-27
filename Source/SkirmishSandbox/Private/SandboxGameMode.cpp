@@ -371,7 +371,8 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
     if (bSandbox)
     {
         Controller->StartSandboxTest(Sandbox);
-        // For screenshots: the G view from the first frame.
+        // For screenshots: the fight already begun, or the G view from the first frame.
+        if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFight"))) { Controller->BeginSandboxFight(); }
         if (FParse::Param(FCommandLine::Get(), TEXT("SandboxShowHidden"))) { Controller->ToggleShowHidden(); }
         return;
     }

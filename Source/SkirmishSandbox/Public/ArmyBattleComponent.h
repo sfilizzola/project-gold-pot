@@ -1,11 +1,23 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ArmyCombat.h"
 #include "ArmyEngage.h"
 #include "Components/ActorComponent.h"
 #include "ArmyBattleComponent.generated.h"
 
 class UGroupCommandComponent;
+
+// One blow that dealt damage, as Resolve struck it.
+struct FArmyBlowReport
+{
+    int32 AttackerSide = 0;
+    int32 AttackerGroup = 0;
+    int32 TargetGroup = 0;      // on the other side
+    int32 Damage = 0;
+    FArmyBlowContext Context;
+};
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnArmyBlow, const FArmyBlowReport&);
 
 // The fighting between two sides: who each Group strikes, and the blows that all land together on one clock.
 UCLASS()
@@ -14,6 +26,7 @@ class SKIRMISHSANDBOX_API UArmyBattleComponent : public UActorComponent
     GENERATED_BODY()
 
 public:
+    FOnArmyBlow OnBlow;
     void SetSides(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy);
     // New Teams took the field: forget whom anyone was fighting.
     void Reset();

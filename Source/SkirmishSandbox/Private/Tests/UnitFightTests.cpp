@@ -1,3 +1,5 @@
+#include "ArmyBattleComponent.h"
+#include "SandboxCombatLog.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -364,6 +366,68 @@ bool FUnitShowHiddenTest::RunTest(const FString&)
     Match.Tick(2);
     Match.Controller->ToggleShowHidden();
     TestFalse(TEXT("sandbox only"), Match.Controller->IsShowingHidden());
+    return true;
+}
+
+UNIT_TEST(FUnitBlowLineTest, "BlowLine")
+bool FUnitBlowLineTest::RunTest(const FString&)
+{
+    FArmyBlowReport Report;
+    Report.Damage = 30;
+    Report.Context.bContact = true;
+    Report.Context.Side = EArmySide::Behind;
+    Report.Context.bHigherGround = true;
+    Report.Context.bTargetInTrees = true;   // trees only cover against shots
+    TestEqual(TEXT("melee"), SandboxBlowLine(12.7f, TEXT("Berserkers"), TEXT("Orc Warriors"), Report),
+        FString(TEXT("12s  Berserkers \u2192 Orc Warriors  30  melee, rear, higher ground")));
+    Report.Damage = 9;
+    Report.Context = FArmyBlowContext();
+    Report.Context.bInRange = true;
+    Report.Context.Side = EArmySide::Side;
+    Report.Context.bTargetInTrees = true;
+    TestEqual(TEXT("shot"), SandboxBlowLine(3.f, TEXT("Berserkers"), TEXT("Orc Warriors"), Report),
+        FString(TEXT("3s  Berserkers \u2192 Orc Warriors  9  shot, side, trees")));
+    return true;
+}
+
+UNIT_TEST(FUnitBlowReportsTest, "BlowReports")
+bool FUnitBlowReportsTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    FSandboxTestSetup Picks = Setup(1, ESandboxMove::No, ESandboxChoice::Yes);
+    Picks.Unit = TEXT("Warriors");
+    C->StartSandboxTest(Picks);
+    Sandbox.Tick(2);
+    Put(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(150, 0));
+    TArray<FArmyBlowReport> Reports;
+    C->GetBattle()->OnBlow.AddLambda([&Reports](const FArmyBlowReport& Report) { Reports.Add(Report); });
+    Sandbox.Tick(60);
+    TestEqual(TEXT("no time runs while held"), C->GetFightSeconds(), 0.f);
+    C->BeginSandboxFight();
+    const int32 Mine = C->GetCommands()->GetHealth(0), Theirs = C->GetEnemyCommands()->GetHealth(0);
+    C->GetBattle()->Resolve();
+    if (!TestEqual(TEXT("one report each way"), Reports.Num(), 2)) { return false; }
+    for (const FArmyBlowReport& Report : Reports)
+    {
+        const int32 Lost = Report.AttackerSide == 0 ? Theirs - C->GetEnemyCommands()->GetHealth(0) : Mine - C->GetCommands()->GetHealth(0);
+        TestEqual(TEXT("the damage is what was lost"), Report.Damage, Lost);
+    }
+    TestEqual(TEXT("one line each"), C->GetCombatLog().Num(), 2);
+    TestTrue(TEXT("names"), C->GetCombatLog()[0].Contains(TEXT("Orc Warriors")));
+    for (int32 i = 0; i < 10; ++i) { C->GetBattle()->Resolve(); }
+    TestTrue(TEXT("keeps the last 12"), C->GetCombatLog().Num() <= 12);
+    Sandbox.Tick(120);
+    TestTrue(TEXT("the fight is timed"), C->GetFightSeconds() > 1.5f);
+    C->GetEnemyCommands()->DamageGroup(0, 100000);
+    Sandbox.Tick(5);
+    const float Ended = C->GetFightSeconds();
+    Sandbox.Tick(60);
+    TestEqual(TEXT("time stops when a side is gone"), C->GetFightSeconds(), Ended);
+    C->RestartSandboxTest();
+    Sandbox.Tick(2);
+    TestEqual(TEXT("log cleared"), C->GetCombatLog().Num(), 0);
+    TestEqual(TEXT("time cleared"), C->GetFightSeconds(), 0.f);
     return true;
 }
 

@@ -222,6 +222,10 @@ public:
     // Sandbox only: leaves the unit to act on its own, or takes it back.
     void ToggleSandboxControl();
     // G in the sandbox: draws Hidden enemies faded. Off when a fight starts or restarts.
+    void NoteBlow(const struct FArmyBlowReport& Report);
+    // The last lines of the sandbox combat log, and the time since Enter; it stops when a side is gone.
+    const TArray<FString>& GetCombatLog() const { return CombatLog; }
+    float GetFightSeconds() const;
     void ToggleShowHidden();
     bool IsShowingHidden() const { return bShowHidden; }
     bool IsControlReleased() const { return IsSandboxTest() && bSandboxReleased; }
@@ -359,6 +363,9 @@ private:
     TOptional<FSandboxTestFight> SandboxFight;
     TOptional<FVector2D> SandboxSpot;   // where the unit stood when the fight last began
     bool bSandboxHeld = false;
+    TArray<FString> CombatLog;
+    TOptional<double> FightStart, FightEnd;
+    void ResetCombatLog();
     bool bShowHidden = false;
     void SetShowHidden(bool bShow);
     bool bSandboxReleased = false;

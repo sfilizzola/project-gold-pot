@@ -251,7 +251,18 @@ void UArmyBattleComponent::Resolve()
         Context.bTargetInTrees = ArmyInTrees(Pines, Reaches[i].Mine->GetActorLocation(), Reaches[i].Theirs->GetActorLocation(), Rules.Field.TreeNearCm);
         Blows.Add({ i, Targets[i], Context });
     }
+    const TArray<FArmyFighter> Before = Fighters;
     ArmyResolveBlows(Fighters, Blows, Rules.Combat);
+    // The same test ArmyResolveBlows makes: nobody strikes, or is struck, at no health.
+    for (const FArmyBlow& Blow : Blows)
+    {
+        const FArmyFighter& Attacker = Before[Blow.Attacker];
+        const FArmyFighter& Target = Before[Blow.Target];
+        if (Attacker.Health <= 0 || Target.Health <= 0) { continue; }
+        const int32 Damage = ArmyBlowDamage(Attacker.Stats, Target.Stats, Blow.Context, Rules.Combat);
+        if (Damage <= 0) { continue; }
+        OnBlow.Broadcast({ All[Blow.Attacker].Side, All[Blow.Attacker].Group, All[Blow.Target].Group, Damage, Blow.Context });
+    }
     // Whoever struck gave itself away.
     if (const ASandboxController* Controller = Cast<ASandboxController>(GetOwner()))
     {
