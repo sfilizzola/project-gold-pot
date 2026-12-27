@@ -120,15 +120,18 @@ bool FArmyTeam::Parse(const FString& Text, const FArmyRules& Rules, FArmyTeam& O
 
 FArmyTeam ArmyRandomTeam(const FArmyRules& Rules, FRandomStream& Stream)
 {
+    TArray<const FArmyList*> Lists;
+    for (const FArmyList& List : Rules.Armies) { if (List.Offered().Num() > 0) { Lists.Add(&List); } }
     FArmyTeam Team;
-    Team.Army = static_cast<ESandboxArmy>(Stream.RandRange(0, 2));
-    const FArmyList* List = Rules.FindList(Team.Army);
-    while (List)
+    if (Lists.IsEmpty()) { return Team; }
+    const FArmyList& List = *Lists[Stream.RandRange(0, Lists.Num() - 1)];
+    Team.Army = List.Army;
+    while (true)
     {
         TArray<FName> Fits;
-        for (const FArmyUnitType& Unit : List->Units)
+        for (const FArmyUnitType* Unit : List.Offered())
         {
-            if (Team.CheckAdd(Rules, Unit.Id) == EArmyAddResult::Ok) { Fits.Add(Unit.Id); }
+            if (Team.CheckAdd(Rules, Unit->Id) == EArmyAddResult::Ok) { Fits.Add(Unit->Id); }
         }
         if (Fits.IsEmpty()) { break; }
         Team.TryAdd(Rules, Fits[Stream.RandRange(0, Fits.Num() - 1)]);

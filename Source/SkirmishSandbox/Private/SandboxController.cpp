@@ -722,10 +722,11 @@ void ASandboxController::NumberKey(int32 Number)
     if (CurrentStep == ESandboxStep::Builder)
     {
         const FArmyList* List = UArmyRulesSettings::GetRules().FindList(Team.Army);
-        if (List && List->Units.IsValidIndex(Number - 1))
+        const TArray<const FArmyUnitType*> Offered = List ? List->Offered() : TArray<const FArmyUnitType*>();
+        if (Offered.IsValidIndex(Number - 1))
         {
-            if (bShift) { BuilderRemove(List->Units[Number - 1].Id); }
-            else { BuilderAdd(List->Units[Number - 1].Id); }
+            if (bShift) { BuilderRemove(Offered[Number - 1]->Id); }
+            else { BuilderAdd(Offered[Number - 1]->Id); }
         }
         return;
     }

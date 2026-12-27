@@ -1,5 +1,11 @@
 # Project decisions
 
+## First version roster (2026-12-27)
+
+The owner removed, for the first version, every Elite Unit type and every Unit type without a model of its own. That leaves Dwarves with Warriors, Berserkers, Marksmen, Pathfinders and Riders, and Orcs & Goblins with Warriors, Archers, Marksmen, Pathfinders and Brute, each with its Commander. Elves have no models, so they are not offered.
+
+Made by the agent: entries are switched off (`bInGame` on the Unit type), not deleted, so a role comes back when its model arrives. Launch flags and tests can still field them.
+
 ## Army models in play (2026-12-27)
 
 The owner chose Goblin Spearmen as the Orc & Goblin Archers and asked for the new models to replace the placeholders in their armies.

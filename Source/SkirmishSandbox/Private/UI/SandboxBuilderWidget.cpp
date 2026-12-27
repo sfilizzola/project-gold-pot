@@ -79,8 +79,9 @@ void USandboxBuilderWidget::ListUnits(const FArmyList& List)
 {
     UnitList->ClearChildren();
     UnitRows.Reset();
-    for (const FArmyUnitType& Unit : List.Units)
+    for (const FArmyUnitType* Offer : List.Offered())
     {
+        const FArmyUnitType& Unit = *Offer;
         USandboxBuilderRowWidget* Row = CreateWidget<USandboxBuilderRowWidget>(this, RowClass);
         if (!Row || !Row->IsComplete()) { continue; }
         const FName Id = Unit.Id;
@@ -129,10 +130,11 @@ void USandboxBuilderWidget::Refresh()
     CommanderText->SetText(BuilderText(Commander
         ? FString::Printf(TEXT("%s comes with the army. %s"), *Commander->Name, *StatsLine(*Commander)) : FString()));
 
-    for (int32 i = 0; i < UnitRows.Num() && i < List->Units.Num(); ++i)
+    const TArray<const FArmyUnitType*> Offered = List->Offered();
+    for (int32 i = 0; i < UnitRows.Num() && i < Offered.Num(); ++i)
     {
         USandboxBuilderRowWidget& Row = *UnitRows[i];
-        const FArmyUnitType& Unit = List->Units[i];
+        const FArmyUnitType& Unit = *Offered[i];
         Row.NameText->SetText(BuilderText(i < 9 ? FString::Printf(TEXT("%s (%d)"), *Unit.Name, i + 1) : Unit.Name));
         Row.DetailText->SetText(BuilderText(FString::Printf(TEXT("%d points. %s"), Unit.Cost, *StatsLine(Unit))));
         int32 Count = 0;
@@ -256,11 +258,12 @@ bool USandboxBuilderWidget::HandleKey(const FKey& Key, bool bShift)
     }
     const FKey Numbers[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
     const FArmyList* List = UArmyRulesSettings::GetRules().FindList(Controller->GetTeam().Army);
-    for (int32 i = 0; List && i < UE_ARRAY_COUNT(Numbers) && i < List->Units.Num(); ++i)
+    const TArray<const FArmyUnitType*> Offered = List ? List->Offered() : TArray<const FArmyUnitType*>();
+    for (int32 i = 0; i < UE_ARRAY_COUNT(Numbers) && i < Offered.Num(); ++i)
     {
         if (Key != Numbers[i]) { continue; }
-        if (bShift) { Controller->BuilderRemove(List->Units[i].Id); }
-        else { Controller->BuilderAdd(List->Units[i].Id); }
+        if (bShift) { Controller->BuilderRemove(Offered[i]->Id); }
+        else { Controller->BuilderAdd(Offered[i]->Id); }
         Refresh();
         return true;
     }

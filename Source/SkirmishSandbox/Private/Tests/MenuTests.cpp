@@ -629,7 +629,7 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     ASandboxController* C = Sandbox.Controller;
-    C->SetArmy(ESandboxArmy::Elves);
+    C->SetArmy(ESandboxArmy::OrcsAndGoblins);
     C->EnterMainMenu();
     C->EnterNewGame();
     C->ContinueToBuilder();
@@ -640,34 +640,34 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     const auto Words = [](const UTextBlock* Block) { return Block->GetText().ToString(); };
     const auto Click = [](const USandboxButtonWidget* Button) { Button->Button->OnClicked.Broadcast(); };
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
-    if (!TestEqual(TEXT("a row per Unit type"), Screen->UnitRows.Num(), Rules.FindList(ESandboxArmy::Elves)->Units.Num())) { return false; }
-    USandboxBuilderRowWidget* Guards = Screen->UnitRows[0];
+    if (!TestEqual(TEXT("a row per Unit type"), Screen->UnitRows.Num(), Rules.FindList(ESandboxArmy::OrcsAndGoblins)->Offered().Num())) { return false; }
+    USandboxBuilderRowWidget* First = Screen->UnitRows[0];
     USandboxBuilderRowWidget* Last = Screen->UnitRows.Last();
 
     TestEqual(TEXT("heading"), Words(Screen->HeadingText), FString(TEXT("Build your team")));
-    TestEqual(TEXT("army"), Words(Screen->ArmyText), FString(TEXT("Elves")));
+    TestEqual(TEXT("army"), Words(Screen->ArmyText), FString(TEXT("Orcs & Goblins")));
     TestEqual(TEXT("points"), Words(Screen->PointsText), FString(TEXT("Points left 1000 of 1000")));
     TestEqual(TEXT("groups"), Words(Screen->SlotsText), FString(TEXT("Groups 1 / 8")));
     TestTrue(TEXT("the Commander is stated"), Words(Screen->CommanderText).Contains(TEXT("comes with the army")));
-    TestEqual(TEXT("first row"), Words(Guards->NameText), FString(TEXT("Guards (1)")));
-    TestTrue(TEXT("its price"), Words(Guards->DetailText).StartsWith(TEXT("100 points.")));
-    TestFalse(TEXT("nothing to remove"), Guards->RemoveButton->Button->GetIsEnabled());
+    TestEqual(TEXT("first row"), Words(First->NameText), FString(TEXT("Warriors (1)")));
+    TestTrue(TEXT("its price"), Words(First->DetailText).StartsWith(TEXT("100 points.")));
+    TestFalse(TEXT("nothing to remove"), First->RemoveButton->Button->GetIsEnabled());
     TestTrue(TEXT("start allowed"), Screen->StartButton->Button->GetIsEnabled());
     // With nothing bought, a controller goes up and down the + column.
     TestTrue(TEXT("up from Start"), Screen->Neighbour(Screen->StartButton, EUINavigation::Up) == Last->AddButton);
-    TestTrue(TEXT("up the + column"), Screen->Neighbour(Screen->UnitRows[1]->AddButton, EUINavigation::Up) == Guards->AddButton);
+    TestTrue(TEXT("up the + column"), Screen->Neighbour(Screen->UnitRows[1]->AddButton, EUINavigation::Up) == First->AddButton);
     TestTrue(TEXT("down to Back or Start"), Screen->Neighbour(Last->AddButton, EUINavigation::Down) == Screen->StartButton);
-    TestTrue(TEXT("no further up"), Screen->Neighbour(Guards->AddButton, EUINavigation::Up) == Guards->AddButton);
-    TestTrue(TEXT("left of a + with nothing to remove"), Screen->Neighbour(Guards->AddButton, EUINavigation::Left) == Guards->AddButton);
+    TestTrue(TEXT("no further up"), Screen->Neighbour(First->AddButton, EUINavigation::Up) == First->AddButton);
+    TestTrue(TEXT("left of a + with nothing to remove"), Screen->Neighbour(First->AddButton, EUINavigation::Left) == First->AddButton);
     TestTrue(TEXT("Back to Start"), Screen->Neighbour(Screen->BackButton, EUINavigation::Right) == Screen->StartButton);
-    const UObject* Picture = Guards->Portrait->GetBrush().GetResourceObject();
-    TestEqual(TEXT("the army's portrait"), Picture ? Picture->GetName() : FString(), FString(TEXT("T_Portrait_Elf_Small")));
+    const UObject* Picture = First->Portrait->GetBrush().GetResourceObject();
+    TestEqual(TEXT("the army's portrait"), Picture ? Picture->GetName() : FString(), FString(TEXT("T_Portrait_Orc_Medium")));
 
-    Click(Guards->AddButton);
+    Click(First->AddButton);
     TestEqual(TEXT("added"), C->GetTeam().Units.Num(), 1);
-    TestEqual(TEXT("counted"), Words(Guards->CountText), FString(TEXT("1")));
+    TestEqual(TEXT("counted"), Words(First->CountText), FString(TEXT("1")));
     TestEqual(TEXT("points follow"), Words(Screen->PointsText), FString(TEXT("Points left 900 of 1000")));
-    Click(Guards->RemoveButton);
+    Click(First->RemoveButton);
     TestEqual(TEXT("removed"), C->GetTeam().Units.Num(), 0);
 
     TestTrue(TEXT("key 1"), Screen->HandleKey(EKeys::One, false));
@@ -680,16 +680,16 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     TestFalse(TEXT("other keys pass"), Screen->HandleKey(EKeys::Q, false));
 
     for (int32 i = 0; i < 7; ++i) { Screen->HandleKey(EKeys::One, false); }
-    TestEqual(TEXT("full"), Words(Guards->ReasonText), FString(TEXT("No free Group")));
-    TestFalse(TEXT("no more"), Guards->AddButton->Button->GetIsEnabled());
+    TestEqual(TEXT("full"), Words(First->ReasonText), FString(TEXT("No free Group")));
+    TestFalse(TEXT("no more"), First->AddButton->Button->GetIsEnabled());
     // Focus must not jump to Start match when the focused button switches off: A would start the match.
-    TestTrue(TEXT("from a full + to its -"), Screen->FocusAfter(Guards->AddButton) == Guards->RemoveButton);
-    TestTrue(TEXT("from a row with nothing on it to another row"), Screen->FocusAfter(Last->AddButton) == Guards->RemoveButton);
+    TestTrue(TEXT("from a full + to its -"), Screen->FocusAfter(First->AddButton) == First->RemoveButton);
+    TestTrue(TEXT("from a row with nothing on it to another row"), Screen->FocusAfter(Last->AddButton) == First->RemoveButton);
 
     C->SetArmy(ESandboxArmy::Dwarves);
     Screen->Refresh();
     TestEqual(TEXT("the other army's points"), Words(Screen->PointsText), FString(TEXT("Points left 900 of 900")));
-    TestEqual(TEXT("its Archers are Berserkers"), Words(Screen->UnitRows[4]->NameText), FString(TEXT("Berserkers (5)")));
+    TestEqual(TEXT("its Archers are Berserkers"), Words(Screen->UnitRows[1]->NameText), FString(TEXT("Berserkers (2)")));
 
     Click(Screen->BackButton);
     TestTrue(TEXT("back"), C->GetStep() == ESandboxStep::NewGame);
@@ -772,7 +772,7 @@ MENU_TEST(FMenuNewGameScreenTest, "NewGameAssets")
     Screen->OrcButton->Button->OnClicked.Broadcast();
     TestTrue(TEXT("orcs chosen"), C->GetArmy() == ESandboxArmy::OrcsAndGoblins);
     TestTrue(TEXT("orcs marked"), Screen->OrcButton->Mark->GetVisibility() != ESlateVisibility::Collapsed);
-    TestEqual(TEXT("elves"), Screen->ElfButton->Label->GetText().ToString(), FString(TEXT("Elves")));
+    TestTrue(TEXT("Elves have nothing to field, so no button"), Screen->ElfButton->GetVisibility() == ESlateVisibility::Collapsed);
     Screen->ElfButton->Button->OnClicked.Broadcast();
     TestTrue(TEXT("elves chosen"), C->GetArmy() == ESandboxArmy::Elves);
     TestTrue(TEXT("only elves marked"), Screen->ElfButton->Mark->GetVisibility() != ESlateVisibility::Collapsed

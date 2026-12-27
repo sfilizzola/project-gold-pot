@@ -14,6 +14,10 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 The editor build passed. The Unreal import and a separate scripts/ue py scripts/verify_armies.py run passed with four authored LODs, vertex colors and the material assigned on every mesh. A one-time comparison of 59,454 bone positions across all clip frames found a maximum difference of approximately 0.05 cm after axis conversion. scripts/ue test SkirmishSandbox.Army passed 21 tests. Visual review in Unreal and gameplay integration were pending at that point.
 
+## First version roster (2026-12-27)
+
+The team builder, number keys, random enemy and new-game menu offer only Unit types marked `bInGame` ([decision](decisions.md#first-version-roster-2026-12-27)). Elves are hidden from the menu. `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 242 passed; screenshots showed two armies on the new-game screen and five Dwarf rows in the builder. Builder portraits still show one picture per size class, so all five Dwarf rows look alike.
+
 ## Army models in matches (2026-12-27)
 
 Dwarf Commander, Warriors, Archers (Berserkers) and Riders, and Orc & Goblin Commander, Warriors, Archers (Goblin Spearmen) and Brute (Troll) now take the field with their own models at native size, each with an `ABP_<unit>` built by `scripts/create_army_animbps.py`. Every Unit type of a role uses the same model. Dwarf Guards and Brute, Orc Guards and Riders, and all Elves are still the Stickman. Stats and prices are unchanged.

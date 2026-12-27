@@ -87,6 +87,23 @@ bool FArmyTextTest::RunTest(const FString&)
     return true;
 }
 
+ARMY_TEST(FArmyOfferedTest, "OfferedUnits")
+bool FArmyOfferedTest::RunTest(const FString&)
+{
+    // First version: no Elite types, and nothing that has no model of its own. Elves have no models at all.
+    const FArmyRules Rules;
+    const auto Offered = [&Rules](ESandboxArmy Army)
+    {
+        TArray<FString> Ids;
+        for (const FArmyUnitType* Unit : Rules.FindList(Army)->Offered()) { Ids.Add(Unit->Id.ToString()); }
+        return FString::Join(Ids, TEXT(","));
+    };
+    TestEqual(TEXT("dwarves"), Offered(ESandboxArmy::Dwarves), FString(TEXT("Warriors,Berserkers,Marksmen,Pathfinders,Riders")));
+    TestEqual(TEXT("orcs"), Offered(ESandboxArmy::OrcsAndGoblins), FString(TEXT("Warriors,Archers,Marksmen,Pathfinders,Brute")));
+    TestEqual(TEXT("elves"), Offered(ESandboxArmy::Elves), FString());
+    return true;
+}
+
 ARMY_TEST(FArmyRandomTeamTest, "RandomTeam")
 bool FArmyRandomTeamTest::RunTest(const FString&)
 {
@@ -98,14 +115,15 @@ bool FArmyRandomTeamTest::RunTest(const FString&)
         const FArmyTeam Team = ArmyRandomTeam(Rules, Stream);
         Seen.Add(Team.Army);
         TestTrue(TEXT("valid"), Team.Validate(Rules));
-        for (const FArmyUnitType& Unit : Rules.FindList(Team.Army)->Units)
+        for (const FArmyUnitType* Unit : Rules.FindList(Team.Army)->Offered())
         {
-            TestTrue(TEXT("nothing left to buy"), Team.CheckAdd(Rules, Unit.Id) != EArmyAddResult::Ok);
+            TestTrue(TEXT("nothing left to buy"), Team.CheckAdd(Rules, Unit->Id) != EArmyAddResult::Ok);
         }
+        for (const FName Id : Team.Units) { TestTrue(TEXT("only what is offered"), Rules.FindUnit(Team.Army, Id)->bInGame); }
         FRandomStream Again(Seed);
         TestEqual(TEXT("same seed, same Team"), ArmyRandomTeam(Rules, Again).ToString(), Team.ToString());
     }
-    TestEqual(TEXT("every Army appears"), Seen.Num(), 3);
+    TestEqual(TEXT("every offered Army appears"), Seen.Num(), 2);
     return true;
 }
 

@@ -41,6 +41,15 @@ namespace
                 if (Unit.Id == TEXT("Archers")) { Unit = Make(TEXT("Berserkers"), TEXT("Berserkers"), R::Archers, 100, 3, 3, 3, 2, 1, 3, 4); }
             }
         }
+        // First version: no Elite types, and nothing still on the Stickman. Give a role its model, then offer it here.
+        for (FArmyUnitType& Unit : List.Units)
+        {
+            const bool bElite = Unit.Id.ToString().StartsWith(TEXT("Elite"));
+            const bool bNoModel = Army == ESandboxArmy::Elves
+                || (Army == ESandboxArmy::Dwarves && (Unit.Role == R::Guards || Unit.Role == R::Brute))
+                || (Army == ESandboxArmy::OrcsAndGoblins && (Unit.Role == R::Guards || Unit.Role == R::Riders));
+            Unit.bInGame = !bElite && !bNoModel;
+        }
         List.Commanders = { Commander };
         return List;
     }

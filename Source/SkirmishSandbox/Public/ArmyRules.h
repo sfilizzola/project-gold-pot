@@ -41,6 +41,8 @@ struct FArmyUnitType
     UPROPERTY(EditAnywhere, Category = "Unit type") EArmyRole Role = EArmyRole::Guards;
     UPROPERTY(EditAnywhere, Category = "Unit type") int32 Cost = 100;
     UPROPERTY(EditAnywhere, Category = "Unit type") FArmyStats Stats;
+    // Off: the game does not offer it to anyone. Test fixtures and launch flags can still field it.
+    UPROPERTY(EditAnywhere, Category = "Unit type") bool bInGame = true;
 };
 
 USTRUCT()
@@ -53,6 +55,14 @@ struct FArmyList
     UPROPERTY(EditAnywhere, Category = "Army") TArray<FArmyUnitType> Units;
     // The first is the Army's Commander. More are for later.
     UPROPERTY(EditAnywhere, Category = "Army") TArray<FArmyUnitType> Commanders;
+
+    // The Units the game offers, in list order. An Army with none cannot be chosen.
+    TArray<const FArmyUnitType*> Offered() const
+    {
+        TArray<const FArmyUnitType*> Result;
+        for (const FArmyUnitType& Unit : Units) { if (Unit.bInGame) { Result.Add(&Unit); } }
+        return Result;
+    }
 };
 
 // The numbers a fight runs on. Percentages are whole numbers.

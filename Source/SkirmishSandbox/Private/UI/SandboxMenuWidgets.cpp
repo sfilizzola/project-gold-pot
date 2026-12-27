@@ -1,6 +1,7 @@
 #include "UI/SandboxMenuWidgets.h"
 #include "UI/SandboxMenuStyle.h"
 #include "SandboxController.h"
+#include "ArmyRulesSettings.h"
 #include "UI/SandboxHudWidgets.h"
 #include "Engine/Texture2D.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -272,6 +273,9 @@ bool USandboxNewGameWidget::Initialize()
     DwarfButton->Setup(Words(TEXT("Dwarves")), ESandboxButtonKind::Normal);
     OrcButton->Setup(Words(TEXT("Orcs & Goblins")), ESandboxButtonKind::Normal);
     ElfButton->Setup(Words(TEXT("Elves")), ESandboxButtonKind::Normal);
+    // An Army with nothing to field is not on the menu.
+    const FArmyList* Elves = UArmyRulesSettings::GetRules().FindList(ESandboxArmy::Elves);
+    if (!Elves || Elves->Offered().IsEmpty()) { ElfButton->SetVisibility(ESlateVisibility::Collapsed); }
     RegenerateButton->Setup(Words(TEXT("New map")), ESandboxButtonKind::Normal);
     RegenerateButton->SetIcon(LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Icons/T_Icon_Regenerate.T_Icon_Regenerate"), nullptr, LOAD_NoWarn | LOAD_Quiet));
     BackButton->Setup(Words(TEXT("Back")), ESandboxButtonKind::Normal);

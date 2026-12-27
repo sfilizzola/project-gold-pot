@@ -150,6 +150,8 @@ Open:
 - Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
 - Final numbers, the Unit types of each Role, each Commander, and health in real numbers.
 
+First version: no Elite Unit types, and only Unit types with their own model are offered ([decision](decisions.md#first-version-roster-2026-12-27)). Elves wait for models.
+
 ## 8. Losses and endurance
 
 Rule: no healing in the first rules.
