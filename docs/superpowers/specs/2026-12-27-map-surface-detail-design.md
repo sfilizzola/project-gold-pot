@@ -33,7 +33,7 @@ The work has failed, even if it runs, when: the map looks photo-real or muddy; f
 
 - Unreal Engine 5.9, C++ module, developed on macOS, PC as target.
 - The map is built at runtime by `AGeneratedMap` from `MapShapes`: procedural meshes, one section per `EMapColour`, unshared vertices, no UVs, engine `BasicShapeMaterial` with a colour parameter.
-- The map targets remain: ready within 5 seconds of Start and 60 fps on the development Mac, both measured.
+- The map is ready within 5 seconds of Start. Frame rate is judged full screen, in a fight, on a tree-heavy seed: average under 12 ms and 99th percentile no more than 2 ms worse than today's. If it fails, cut the large variation layer, then tree depth, then ambient occlusion.
 - Binary assets go through Git LFS. Texture sources must be CC0.
 - `Unseen` sections collide and are never drawn. `MeshOverrides` models keep their own materials.
 - Follow `AGENTS.md`: no worktrees, work on `dev`, verify with `scripts/ue`, never push to `main`.

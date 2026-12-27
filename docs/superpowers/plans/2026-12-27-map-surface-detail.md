@@ -16,7 +16,9 @@
 - Map planning is unchanged: the same seed gives the same plan, collision, paths, sight and slow ground.
 - Textures are CC0, 1K, in Git LFS. Sources and licence are recorded.
 - Units, HUD, the flat arena and `MeshOverrides` models get no textures. `Unseen` sections are never drawn.
-- Map ready within 5 seconds of Start; 60 fps on the development Mac, both measured against a fresh baseline.
+- Map ready within 5 seconds of Start.
+- Frame rate pass mark (owner's decision), full screen, during a fight (`-SandboxAttack`), on a tree-heavy seed: average `FrameTime` under 12 ms, and 99th percentile no more than 2 ms above a fresh baseline with the same settings.
+- If it fails, cut in this order: the large faint variation layer, then tree branch depth, then ambient occlusion.
 - Work on `dev` (no worktrees), commit after each task, never push to or merge into `main`.
 - `scripts/ue` refuses to run while the editor has the project open: ask the owner to close it.
 - Do not claim a build, test or look passed without observing it. The owner judges looks.
@@ -50,7 +52,7 @@ scripts/ue shot Saved/SurfaceShots/before_tactical.png -SandboxSeed=1 -SandboxTa
 scripts/ue shot Saved/SurfaceShots/before_above.png    -SandboxSeed=1 -SandboxMapShot
 ```
 
-- [ ] **Step 4:** Measure the baseline as in "Measuring frame rate" (seed 1, 3600 frames). Note median and 99th percentile `FrameTime`, and `buildMs` from the `SANDBOX_MAP` log line.
+- [ ] **Step 4:** Measure the baseline as in "Measuring frame rate" (3600 frames, full screen, `-SandboxAttack`, on the seed among 1–20 with the most pines; record the seed and resolution). Note median and 99th percentile `FrameTime`, and `buildMs` from the `SANDBOX_MAP` log line.
 - [ ] **Step 5:** Commit the flag and the doc line.
 
 ### Task 2: Texture sources
