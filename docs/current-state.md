@@ -8,6 +8,12 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Army character imports (2026-12-27)
+
+[Eight editable Blender masters and export notes](../SourceArt/Armies/README.md) accompany 8 skeletal meshes, 8 skeletons, 58 sequences and one material under Content/Characters/Armies. Current gameplay selections are unchanged.
+
+The editor build passed. The Unreal import and a separate scripts/ue py scripts/verify_armies.py run passed with four authored LODs, vertex colors and the material assigned on every mesh. A one-time comparison of 59,454 bone positions across all clip frames found a maximum difference of approximately 0.05 cm after axis conversion. scripts/ue test SkirmishSandbox.Army passed 21 tests. Visual review in Unreal and gameplay integration are pending.
+
 ## Next step
 
 The [computer opponent](superpowers/specs/2026-12-27-computer-opponent-brief.md), saved for later and not designed. Play a match by hand first.

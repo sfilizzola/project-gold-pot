@@ -1,0 +1,294 @@
+{
+  "0": {
+    "SK_Boar_LOD0": {
+      "triangles": 1952,
+      "min_area_cm2": 0.08904300630092621,
+      "max_influences": 2
+    },
+    "SK_Rider_LOD0": {
+      "triangles": 1996,
+      "min_area_cm2": 0.04714646190404892,
+      "max_influences": 2
+    },
+    "Hammer_LOD0": {
+      "triangles": 268,
+      "min_area_cm2": 1.50259530544281,
+      "max_influences": 1
+    },
+    "Idle": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Walk": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Run": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 2.861,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Guard": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Chop": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Hit": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Death": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 286.6309,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    }
+  },
+  "1": {
+    "SK_Boar_LOD1": {
+      "triangles": 1508,
+      "min_area_cm2": 0.1309805065393448,
+      "max_influences": 2
+    },
+    "SK_Rider_LOD1": {
+      "triangles": 1088,
+      "min_area_cm2": 0.04714646190404892,
+      "max_influences": 2
+    },
+    "Hammer_LOD1": {
+      "triangles": 140,
+      "min_area_cm2": 3.999967336654663,
+      "max_influences": 1
+    },
+    "Idle": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Walk": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Run": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 2.861,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Guard": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Chop": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Hit": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Death": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 286.6309,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    }
+  },
+  "2": {
+    "SK_Boar_LOD2": {
+      "triangles": 776,
+      "min_area_cm2": 0.4900006055831909,
+      "max_influences": 2
+    },
+    "SK_Rider_LOD2": {
+      "triangles": 476,
+      "min_area_cm2": 0.43301087617874146,
+      "max_influences": 2
+    },
+    "Hammer_LOD2": {
+      "triangles": 40,
+      "min_area_cm2": 15.999982833862305,
+      "max_influences": 1
+    },
+    "Idle": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Walk": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Run": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 2.861,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Guard": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Chop": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Hit": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Death": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 285.645,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    }
+  },
+  "3": {
+    "SK_Boar_LOD3": {
+      "triangles": 478,
+      "min_area_cm2": 0.4900006055831909,
+      "max_influences": 2
+    },
+    "SK_Rider_LOD3": {
+      "triangles": 312,
+      "min_area_cm2": 0.9999991059303284,
+      "max_influences": 2
+    },
+    "Hammer_LOD3": {
+      "triangles": 40,
+      "min_area_cm2": 15.999982833862305,
+      "max_influences": 1
+    },
+    "Idle": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Walk": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Run": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 2.861,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Guard": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Chop": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Hit": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 0.0,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    },
+    "Death": {
+      "contacts": {},
+      "lowest_z_cm": -0.0,
+      "max_ground_distance_cm": 0.0,
+      "endpoint_difference_cm": 285.645,
+      "rein_marker_error_cm": 0.0,
+      "ground_errors": []
+    }
+  }
+}

@@ -1,0 +1,112 @@
+"""Blender background exporter. Run from the checkout. Never saves a Blender scene."""
+from pathlib import Path
+import json
+import bpy
+
+ROOT = Path(__file__).resolve().parents[1] / "SourceArt/Armies"
+
+
+def select(*objects):
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+
+
+def export(master):
+    bpy.ops.wm.open_mainfile(filepath=str(master))
+    scene = bpy.context.scene
+    unit = master.stem
+    out = master.parent / "FBX" / unit
+    out.mkdir(exist_ok=True, parents=True)
+    assert scene.render.fps == 30 and abs(scene.unit_settings.scale_length - .01) < .00001
+    for collection in bpy.data.collections:
+        collection.hide_viewport = False
+        collection.hide_render = False
+    for obj in scene.objects:
+        obj.hide_viewport = False
+        obj.hide_set(False)
+    rigs = sorted((o for o in scene.objects if o.type == 'ARMATURE'), key=lambda o: bool(o.parent))
+    actions = list(bpy.data.actions)
+    for rig in rigs:
+        rig.data.pose_position = 'REST'
+        rig.animation_data_clear()
+        if rig.name == 'Armature':
+            rig.name = 'Source'
+    scene.frame_set(1)
+
+    # Build a single export hierarchy, including the rider below the mount's seat.
+    def name(rig, bone):
+        return ('rider_' if rig.parent else '') + bone
+
+    bpy.ops.object.armature_add(enter_editmode=True, location=(0, 0, 0))
+    target = bpy.context.object
+    target.name = 'Armature'
+    bones = target.data.edit_bones
+    bones.remove(bones[0])
+    for rig in rigs:
+        for src in rig.data.bones:
+            dst = bones.new(name(rig, src.name))
+            dst.length = src.length
+            dst.matrix = rig.matrix_world @ src.matrix_local
+            if src.parent:
+                dst.parent = bones[name(rig, src.parent.name)]
+            elif rig.parent:
+                dst.parent = bones[rig.parent_bone]
+    bpy.ops.object.mode_set(mode='OBJECT')
+    info = dict(bones=len(target.data.bones), triangles=[], clips={})
+
+    def write(filename, animated):
+        result = bpy.ops.export_scene.fbx(
+            filepath=str(out / (filename + '.fbx')), use_selection=True,
+            object_types={'ARMATURE', 'MESH'}, add_leaf_bones=False,
+            apply_scale_options='FBX_SCALE_UNITS', mesh_smooth_type='FACE',
+            use_triangles=True, colors_type='LINEAR', bake_anim=animated,
+            bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False,
+            bake_anim_simplify_factor=0, use_custom_props=False)
+        assert 'FINISHED' in result
+
+    for level in range(4):
+        parts = [o for o in scene.objects if o.type == 'MESH' and o.name.endswith('_LOD'+str(level))]
+        assert len(parts) == len(rigs)+1
+        for part in parts:
+            rig = part.parent
+            world = part.matrix_world.copy()
+            for group in part.vertex_groups:
+                group.name = name(rig, group.name)
+            part.modifiers.clear()
+            part.parent = None
+            part.matrix_world = world
+        select(*parts)
+        bpy.ops.object.join()
+        mesh = parts[0]
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        mesh.parent = target
+        mesh.modifiers.new('Skin', 'ARMATURE').object = target
+        assert mesh.data.color_attributes.get('Color')
+        info['triangles'].append(sum(len(p.vertices)-2 for p in mesh.data.polygons))
+        select(target, mesh)
+        write('SK_'+unit+('_LOD'+str(level) if level else ''), False)
+
+    select(target)
+    for rig in rigs:
+        rig.data.pose_position = 'POSE'
+        rig.animation_data_create()
+        for bone in rig.data.bones:
+            constraint = target.pose.bones[name(rig, bone.name)].constraints.new('COPY_TRANSFORMS')
+            constraint.target = rig
+            constraint.subtarget = bone.name
+    for move in sorted({a.name.split('_')[-1] for a in actions}):
+        for rig in rigs:
+            action = bpy.data.actions['A_'+(unit if len(rigs)==1 else rig.name)+'_'+move]
+            rig.animation_data.action = action
+            rig.animation_data.action_slot = action.slots[0]
+        scene.frame_start, scene.frame_end = map(int, action.frame_range)
+        scene.frame_set(scene.frame_start)
+        info['clips'][move] = scene.frame_end - scene.frame_start
+        write('A_'+unit+'_'+move, True)
+    (out / 'manifest.json').write_text(json.dumps(info, indent=2)+'\n')
+
+
+for path in sorted(ROOT.glob('*/*.blend')):
+    export(path)

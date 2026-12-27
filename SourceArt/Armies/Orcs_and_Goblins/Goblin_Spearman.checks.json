@@ -1,0 +1,326 @@
+{
+  "0": {
+    "SK_Goblin_Spearman_LOD0": {
+      "vertices": 1512,
+      "triangles": 2684,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 0.00974
+    },
+    "Spear_LOD0": {
+      "vertices": 76,
+      "triangles": 144,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 2.33603
+    },
+    "Death": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 193.61352,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 1.198,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Throw": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 4e-05,
+      "below_ground_frames": [],
+      "release_frame": 26,
+      "flight_last_visible": 37,
+      "rearmed": 42
+    },
+    "Thrust": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Walk": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  },
+  "1": {
+    "SK_Goblin_Spearman_LOD1": {
+      "vertices": 842,
+      "triangles": 1424,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 0.87301
+    },
+    "Spear_LOD1": {
+      "vertices": 26,
+      "triangles": 44,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 3.15616
+    },
+    "Death": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": 0.0,
+      "max_body_ground_distance_cm": 0.477,
+      "first_last_max_delta_cm": 193.61352,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 1.198,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Throw": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 4e-05,
+      "below_ground_frames": [],
+      "release_frame": 26,
+      "flight_last_visible": 37,
+      "rearmed": 42
+    },
+    "Thrust": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Walk": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  },
+  "2": {
+    "SK_Goblin_Spearman_LOD2": {
+      "vertices": 354,
+      "triangles": 568,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 5.71691
+    },
+    "Spear_LOD2": {
+      "vertices": 26,
+      "triangles": 44,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 3.15616
+    },
+    "Death": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": 0.0,
+      "max_body_ground_distance_cm": 0.007,
+      "first_last_max_delta_cm": 193.61352,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 3.557,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Throw": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 4e-05,
+      "below_ground_frames": [],
+      "release_frame": 26,
+      "flight_last_visible": 37,
+      "rearmed": 42
+    },
+    "Thrust": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Walk": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  },
+  "3": {
+    "SK_Goblin_Spearman_LOD3": {
+      "vertices": 176,
+      "triangles": 268,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 12.0
+    },
+    "Spear_LOD3": {
+      "vertices": 14,
+      "triangles": 20,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 12.25001
+    },
+    "Death": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": 0.0,
+      "max_body_ground_distance_cm": 1.478,
+      "first_last_max_delta_cm": 193.61352,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 3.811,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Throw": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 4e-05,
+      "below_ground_frames": [],
+      "release_frame": 26,
+      "flight_last_visible": 37,
+      "rearmed": 42
+    },
+    "Thrust": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Walk": {
+      "empty_hand_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  }
+}

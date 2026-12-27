@@ -1,0 +1,282 @@
+{
+  "0": {
+    "SK_Berserker_LOD0": {
+      "vertices": 1479,
+      "triangles": 2674,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 0.34821
+    },
+    "Hatchet_LOD0": {
+      "vertices": 74,
+      "triangles": 128,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 2.52387
+    },
+    "Chop": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Death": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 196.86607,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 1.852,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Throw": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Walk": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  },
+  "1": {
+    "SK_Berserker_LOD1": {
+      "vertices": 641,
+      "triangles": 1134,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 1.37188
+    },
+    "Hatchet_LOD1": {
+      "vertices": 52,
+      "triangles": 92,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 3.24576
+    },
+    "Chop": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Death": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 196.86607,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 2.089,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Throw": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Walk": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  },
+  "2": {
+    "SK_Berserker_LOD2": {
+      "vertices": 256,
+      "triangles": 432,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 5.25731
+    },
+    "Hatchet_LOD2": {
+      "vertices": 16,
+      "triangles": 24,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 22.08998
+    },
+    "Chop": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Death": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 196.86607,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 2.603,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Throw": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Walk": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  },
+  "3": {
+    "SK_Berserker_LOD3": {
+      "vertices": 154,
+      "triangles": 240,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 8.0
+    },
+    "Hatchet_LOD3": {
+      "vertices": 16,
+      "triangles": 24,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 22.08998
+    },
+    "Chop": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Death": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 200.8314,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 2.742,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Throw": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Walk": {
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  }
+}

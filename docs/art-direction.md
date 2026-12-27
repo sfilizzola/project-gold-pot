@@ -10,6 +10,10 @@ The target is a sunlit, low-poly fantasy skirmish seen over the controlled chara
 
 Use the [UI style guide](menu-style.md) for menus, forms and popups.
 
+## Army character library
+
+[Army masters, previews and Unreal workflow](../SourceArt/Armies/README.md) covers the four Dwarves and four Orcs and Goblins units. Open Content → Characters → Armies to review their meshes and animation clips. The Berserker examples below describe the earlier gameplay prototype.
+
 ## What to carry into the game
 
 - **Camera** — Frame the controlled character low on the left. Keep the center clear for aiming and issuing orders, with enough ground visible to judge spacing between groups.

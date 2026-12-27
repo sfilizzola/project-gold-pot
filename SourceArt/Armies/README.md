@@ -1,0 +1,38 @@
+# Army models
+
+Each unit has one editable Blender master. Keep edits in that file and keep its review images, clips and checks beside it. Follow the [shared production guide](Army_Art_Standard.md) for each new unit.
+
+| Army | Blender file | Review notes |
+|---|---|---|
+| Dwarves | [Warrior](Dwarves/Warrior.blend) | [Warrior](Dwarves/Warrior_review.md) |
+| Dwarves | [Commander](Dwarves/Commander.blend) | [Commander](Dwarves/Commander_review.md) |
+| Dwarves | [Berserker](Dwarves/Berserker.blend) | [Berserker](Dwarves/Berserker_review.md) |
+| Dwarves | [Boar Rider](Dwarves/Boar_Rider.blend) | [Boar Rider](Dwarves/Boar_Rider_review.md) |
+| Orcs and Goblins | [Battle Orc](Orcs_and_Goblins/Battle_Orc.blend) | [Battle Orc](Orcs_and_Goblins/Battle_Orc_review.md) |
+| Orcs and Goblins | [Goblin Spearman](Orcs_and_Goblins/Goblin_Spearman.blend) | [Goblin Spearman](Orcs_and_Goblins/Goblin_Spearman_review.md) |
+| Orcs and Goblins | [Troll](Orcs_and_Goblins/Troll.blend) | [Troll](Orcs_and_Goblins/Troll_review.md) |
+| Orcs and Goblins | [Worg Commander](Orcs_and_Goblins/Worg_Commander.blend) | [Worg Commander](Orcs_and_Goblins/Worg_Commander_review.md) |
+
+[Full Orcs and Goblins lineup](Orcs_and_Goblins/Army_Scale.png)
+
+[Compare Goblin, Battle Orc and Troll heights](Orcs_and_Goblins/Infantry_Scale.png)
+
+## Unreal library
+
+Open Content → Characters → Armies in the Content Browser. Pick the army and unit, then double-click an A_ sequence to preview it. If Unreal asks for a preview mesh, select the SK_ mesh from the same folder. Each unit includes its weapon, one skeleton, one material slot and four authored detail levels. Both mounted units include their mount and rider in the same asset. The shared M_ArmyVertex material reads linear vertex RGB and uses alpha for metallic. Unreal generates a default UV set because these assets use solid colors.
+
+The unit reviews below the army folders describe Blender work at the time of approval. The masters here supersede their earlier staging locations. The older playable Berserker in Content/Characters/Dwarves remains on its original skeleton and animation blueprint. Use the Armies folders for new work.
+
+## Rebuilding the library
+
+Run from the checkout root with Blender 5.3 and Unreal Editor 5.9 installed. Close the Unreal project first. The import replaces generated assets in the Armies folder. Check for local edits there before running it.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/export_armies.py
+scripts/ue py scripts/import_armies.py '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
+scripts/ue py scripts/verify_armies.py
+```
+
+The exporter works in memory. It combines the meshes for each detail level, parents rider bones under the seat with a rider_ prefix, and bakes the evaluated transforms at 30 fps. FBX files and manifests live under each army's FBX folder. The import uses Unreal's FBX factory for this command only. The final command reloads the assets and checks skeletons, detail levels, vertex colors, material slots, clip lengths and pose changes.
+
+The characters face +Y in Unreal. Start with −90 degrees of mesh yaw for a +X actor and check alignment in game. The spear flight is part of the Goblin preview. Before enabling combat, coordinate held-weapon visibility with projectile spawning so the spear appears only once. Gameplay assignments, animation blueprints, attack notifications, collision, visual LOD transitions and formation profiling are separate tasks.

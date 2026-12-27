@@ -1,0 +1,306 @@
+{
+  "0": {
+    "SK_Troll_LOD0": {
+      "vertices": 1772,
+      "triangles": 3144,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 0.05082
+    },
+    "TreeClub_LOD0": {
+      "vertices": 211,
+      "triangles": 386,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 22.80571
+    },
+    "Death": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 557.77995,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 10.58,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Smash": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": [],
+      "club_clearance_cm": {
+        "31": 3.189,
+        "32": 3.064,
+        "33": 3.002,
+        "34": 3.06
+      }
+    },
+    "Walk": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  },
+  "1": {
+    "SK_Troll_LOD1": {
+      "vertices": 1073,
+      "triangles": 1846,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 1.08
+    },
+    "TreeClub_LOD1": {
+      "vertices": 69,
+      "triangles": 122,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 93.27408
+    },
+    "Death": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.942,
+      "first_last_max_delta_cm": 551.04822,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 10.58,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Smash": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": [],
+      "club_clearance_cm": {
+        "31": 4.503,
+        "32": 4.384,
+        "33": 4.33,
+        "34": 4.392
+      }
+    },
+    "Walk": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  },
+  "2": {
+    "SK_Troll_LOD2": {
+      "vertices": 473,
+      "triangles": 794,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 1.08
+    },
+    "TreeClub_LOD2": {
+      "vertices": 49,
+      "triangles": 82,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 180.61487
+    },
+    "Death": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.942,
+      "first_last_max_delta_cm": 550.16993,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 11.565,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Smash": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": [],
+      "club_clearance_cm": {
+        "31": 0.45,
+        "32": 0.315,
+        "33": 0.236,
+        "34": 0.285
+      }
+    },
+    "Walk": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  },
+  "3": {
+    "SK_Troll_LOD3": {
+      "vertices": 187,
+      "triangles": 294,
+      "max_influences": 2,
+      "min_triangle_area_cm2": 41.56923
+    },
+    "TreeClub_LOD3": {
+      "vertices": 23,
+      "triangles": 34,
+      "max_influences": 1,
+      "min_triangle_area_cm2": 288.99985
+    },
+    "Death": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.942,
+      "first_last_max_delta_cm": 550.16993,
+      "below_ground_frames": []
+    },
+    "Guard": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Hit": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Idle": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Run": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 11.565,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    },
+    "Smash": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": [],
+      "club_clearance_cm": {
+        "31": 0.45,
+        "32": 0.315,
+        "33": 0.236,
+        "34": 0.285
+      }
+    },
+    "Walk": {
+      "empty_fist_contacts_excluding_forearm": {},
+      "weapon_contacts_by_region_frames": {},
+      "min_world_z_cm": -0.0,
+      "max_body_ground_distance_cm": 0.0,
+      "first_last_max_delta_cm": 0.0,
+      "below_ground_frames": []
+    }
+  }
+}

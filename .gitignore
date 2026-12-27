@@ -22,3 +22,6 @@ xcuserdata/
 .env.*
 !.env.example
 __pycache__/
+
+# Local Blender autosave versions
+SourceArt/Armies/**/*.blend[0-9]*
