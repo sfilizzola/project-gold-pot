@@ -287,12 +287,14 @@ bool FMapSurfaceMaterialsTest::RunTest(const FString&)
     AGeneratedMap* Map = SpawnBareMap(Sandbox);
     if (!TestNotNull(TEXT("map actor"), Map)) { return false; }
     const TPair<EMapColour, const TCHAR*> Surfaces[] = { { EMapColour::Meadow, TEXT("Meadow") }, { EMapColour::DryGrass, TEXT("DryGrass") },
-        { EMapColour::Dirt, TEXT("Dirt") }, { EMapColour::Stone, TEXT("Stone") }, { EMapColour::Shadow, TEXT("Shadow") } };
+        { EMapColour::Dirt, TEXT("Dirt") }, { EMapColour::Needles, TEXT("Needles") }, { EMapColour::Tips, TEXT("Tips") },
+        { EMapColour::Timber, TEXT("Timber") }, { EMapColour::Stone, TEXT("Stone") }, { EMapColour::Shadow, TEXT("Shadow") },
+        { EMapColour::Pool, TEXT("Pool") } };
     for (const int32 Seed : { 5, 6 })
     {
         Map->Generate(Seed);
         int32 Checked = 0;
-        for (const TCHAR* Name : { TEXT("Ground"), TEXT("Solid"), TEXT("Decor") })
+        for (const TCHAR* Name : { TEXT("Ground"), TEXT("Water"), TEXT("Solid"), TEXT("Decor") })
         {
             UProceduralMeshComponent* Mesh = Named<UProceduralMeshComponent>(Map, Name);
             if (!TestNotNull(Name, Mesh)) { return false; }

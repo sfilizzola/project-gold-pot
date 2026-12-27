@@ -33,6 +33,12 @@ INSTANCES = {
     "Dirt": ("Earth", {}),
     "Stone": ("Stone", {"Scale": 250.0}),
     "Shadow": ("Stone", {"Scale": 250.0}),
+    "Needles": ("Foliage", {"Scale": 150.0}),
+    "Tips": ("Foliage", {"Scale": 150.0}),
+    "Timber": ("Bark", {"Scale": 100.0}),
+    # Still water: only a faint ripple.
+    "Pool": ("Water", {"Scale": 600.0, "NormalStrength": 0.25, "VarStrength": 0.0, "MacroStrength": 0.0,
+                       "RoughBase": 0.5, "RoughStrength": 0.0}),
 }
 
 # Textures are projected from world position along the three axes; the meshes have no UVs. Colour is the palette
