@@ -31,6 +31,8 @@ The owner wants to test one unit at a time, without building a Team and playing 
 - An enemy Dwarf Commander, who both strikes and throws, throws from where it is like other ranged Groups.
 - Moves is No, Patrol, Advance or Random; Attacks is Yes, No or Random. Random is rolled separately for each enemy Group.
 - Sight, hidden enemies, damage and movement work as in a match.
+- A key toggles a view of Hidden enemies: faded figures tagged "Hidden", on your screen only. No unit can see, target or shoot them because of it. Off when a fight starts.
+- The match rule that reveals everyone after a long quiet spell is off.
 
 ## Releasing control
 
