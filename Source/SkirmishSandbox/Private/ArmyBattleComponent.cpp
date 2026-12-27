@@ -179,8 +179,8 @@ void UArmyBattleComponent::Resolve()
         const FStanding& Mine = All[i];
         UGroupCommandComponent& Commands = *Sides[Mine.Side];
         FGroupFight& Fight = FightOf(Mine.Side, Mine.Group);
-        // On the move it strikes nothing and is no longer held by anyone.
-        if (Mine.bMoving)
+        // On the move it strikes nothing and is no longer held by anyone; a passive Group never strikes.
+        if (Mine.bMoving || Commands.IsPassive(Mine.Group))
         {
             Fight.Engagement = FArmyEngagement();
             continue;

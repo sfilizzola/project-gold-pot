@@ -4,6 +4,7 @@
 #include "ArmyRules.h"
 #include "Components/ActorComponent.h"
 #include "GroupOrders.h"
+#include "SandboxUnitTest.h"
 #include "GroupCommandComponent.generated.h"
 
 class ASandboxDummy;
@@ -76,6 +77,15 @@ public:
     // The sight rules: this Group is first to see an enemy there.
     void NoteSpotted(int32 Group, const FVector& At);
 
+    // Sandbox behaviour, forgotten by SetCharacters. A passive Group never strikes, shoots or turns to an enemy.
+    void SetPassive(int32 Group, bool bPassive);
+    bool IsPassive(int32 Group) const { return Groups.IsValidIndex(Group) && Groups[Group].bPassive; }
+    // How the Group treats Spot: No never leaves it, Patrol walks to and fro beside it, Advance walks to Goal and
+    // after whatever it sees.
+    void SetPost(int32 Group, const FVector& Spot, ESandboxMove Move, const FVector& Goal);
+    static constexpr float PatrolCm = 500.f;
+    static constexpr float StepOutCm = 800.f;
+
     int32 GetGroupCount() const { return Groups.Num(); }
     int32 GroupIndexOf(const ASandboxDummy* Dummy) const;
     // The living ones; the first is the group's anchor, which carries the order while the rest keep formation on it.
@@ -110,6 +120,11 @@ private:
         int32 ScoutHealth = 0;                  // Scout: what the group had when sent; less means it was hit
         TOptional<FVector> Spotted;             // Scout: where it was first to see an enemy
         bool bDefault = false;                  // still on the Follow it started with
+        bool bPassive = false;
+        ESandboxMove Move = ESandboxMove::Random;  // Random: no post
+        FVector Spot = FVector::ZeroVector;
+        FVector Goal = FVector::ZeroVector;     // Advance: the player's spot, then where an enemy was last seen
+        double PatrolSide = 1.0;
     };
 
     UPROPERTY()
@@ -141,6 +156,10 @@ private:
     void TickBodyguard(int32 Group, const ASandboxDummy& Anchor, ASandboxDummy* Target);
     // On contact: records a sighting and restores the order held before.
     void TickScout(int32 Group, const ASandboxDummy& Anchor);
+    void TickPatrol(int32 Group, ASandboxDummy& Anchor);
+    void TickAdvance(int32 Group, ASandboxDummy& Anchor);
+    // The enemy this side sees nearest From, or nullptr.
+    const ASandboxDummy* FindSeenFoe(const ASandboxDummy& Anchor, const FVector& From) const;
     // Every member holds formation around its anchor at the group's pace, and following groups line up behind their leader.
     void UpdateFormations();
 };

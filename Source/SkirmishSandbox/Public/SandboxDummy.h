@@ -91,6 +91,9 @@ public:
     // EngageCm: Seek only, how near an enemy must be to be taken on (0 = any distance).
     void SetFireRule(EFireRule Rule, float EngageCm = 0.f);
     EFireRule GetFireRule() const { return FireRule; }
+    // FromSpot: measured from Centre and taking on only what is within Cm of it; Cm 0 never leaves its spot. Unset
+    // Centre lifts it.
+    void SetLeash(TOptional<FVector> Centre, float Cm = 0.f) { LeashCentre = Centre; LeashCm = Cm; }
     // A move order beats the fire rule until the dummy arrives (or the order is cleared). Goal is a world location; Z is ignored.
     // ArrivalYaw is the way to face on arrival; the formation turns with it.
     void SetMoveOrder(const FVector& Goal, TOptional<float> ArrivalYaw = TOptional<float>());
@@ -249,6 +252,8 @@ private:
     bool IsGuarding() const { return Posture == EGroupOrder::Defend && FireRule != EFireRule::Seek && !bHasPriority; }
     EFireRule FireRule = EFireRule::None;
     float EngageCm = 0.f;
+    TOptional<FVector> LeashCentre;
+    float LeashCm = 0.f;
     bool bHasMoveOrder = false;
     TOptional<float> OrderYaw;    // wanted on arrival
     TOptional<float> FacingYaw;   // arrived

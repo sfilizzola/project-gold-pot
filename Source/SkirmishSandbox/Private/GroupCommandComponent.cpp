@@ -11,6 +11,9 @@ namespace
 {
     // A defender this near its goal is there: where a move order ends.
     constexpr double AtGoalCm = 50.0;
+    // How near the end of its beat a patrol turns back, and how near its goal an advance counts as there.
+    constexpr double PatrolTurnCm = 60.0;
+    constexpr double AdvanceSlackCm = 200.0;
     // After giving up on an enemy an attack-move gets at least this much nearer its goal before it stops for one again.
     constexpr double PassCm = 500.0;
     // How far the Commander walks before the Groups waiting on it follow.
@@ -283,7 +286,9 @@ void UGroupCommandComponent::ApplyFire(int32 Group)
     const ASandboxDummy* ByHand = Group == Controlled ? GetAnchor(Group) : nullptr;
     for (ASandboxDummy* Member : GetMembers(Group))
     {
-        Member->SetFireRule(Member == ByHand ? EFireRule::None : Rule, Kind == EGroupOrder::AttackMove ? EngageCm(*Member) : 0.f);
+        Member->SetFireRule(Member == ByHand || State.bPassive ? EFireRule::None : Rule, Kind == EGroupOrder::AttackMove ? EngageCm(*Member) : 0.f);
+        const bool bRooted = State.Move == ESandboxMove::No;
+        Member->SetLeash(bRooted || State.Move == ESandboxMove::Patrol ? TOptional<FVector>(State.Spot) : TOptional<FVector>(), bRooted ? 0.f : StepOutCm);
         if (Kind == EGroupOrder::AttackTarget) { Member->SetPriorityTarget(State.bHoldFire ? nullptr : State.Order.Target.Get()); }
     }
 }
@@ -387,6 +392,8 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
         const FGroupState& State = Groups[Group];
         // Whoever carried the order fell: the next in line takes it up.
         if (State.Anchor != Anchor) { Apply(Group); }
+        if (State.Move == ESandboxMove::Patrol && !bHeld) { TickPatrol(Group, *Anchor); }
+        else if (State.Move == ESandboxMove::Advance && !bHeld) { TickAdvance(Group, *Anchor); }
         switch (State.Order.Kind)
         {
         case EGroupOrder::Move:
@@ -577,4 +584,93 @@ void UGroupCommandComponent::UpdateFormations()
         Anchor->SetFollowTarget(Ahead, FVector2D((*Rear)[Side] - Ground.Max.X, Side == 0 ? -ColumnRoomCm - Ground.Max.Y : ColumnRoomCm - Ground.Min.Y));
         (*Rear)[Side] -= Ground.GetSize().X + FollowGapCm;
     }
+}
+
+void UGroupCommandComponent::SetPassive(int32 Group, bool bPassive)
+{
+    if (!Groups.IsValidIndex(Group)) { return; }
+    Groups[Group].bPassive = bPassive;
+    ApplyFire(Group);
+}
+
+void UGroupCommandComponent::SetPost(int32 Group, const FVector& Spot, ESandboxMove Move, const FVector& Goal)
+{
+    const ASandboxDummy* Anchor = GetAnchor(Group);
+    if (!Anchor) { return; }
+    FGroupState& State = Groups[Group];
+    State.Move = Move;
+    State.Spot = Spot;
+    State.Goal = Goal;
+    State.PatrolSide = 1.0;
+    State.Order = FGroupOrder();
+    State.Order.Goal = Spot;
+    State.Order.Yaw = static_cast<float>(Anchor->GetActorRotation().Yaw);
+    Apply(Group);
+}
+
+void UGroupCommandComponent::TickPatrol(int32 Group, ASandboxDummy& Anchor)
+{
+    FGroupState& State = Groups[Group];
+    // It stops to fight what it can shoot from where it is, or what has come near its spot.
+    bool bFight = false;
+    if (!State.bPassive)
+    {
+        for (const ASandboxDummy* Member : GetMembers(Group))
+        {
+            const FSandboxReach& Reach = Member->GetReach();
+            bFight |= Member->FindSeenEnemy(Reach.bShoots ? Reach.RangeCm : Reach.MeleeCm) != nullptr;
+        }
+        const ASandboxDummy* Near = FindSeenFoe(Anchor, State.Spot);
+        bFight |= !Anchor.GetReach().bShoots && Near && Near->DistanceToSurface2D(State.Spot) <= StepOutCm;
+    }
+    if (bFight)
+    {
+        if (Anchor.HasMoveOrder()) { Anchor.ClearMoveOrder(); }
+        return;
+    }
+    FVector End = State.Spot + FVector(0.0, PatrolCm * State.PatrolSide, 0.0);
+    if (FVector::Dist2D(Anchor.GetActorLocation(), End) < PatrolTurnCm)
+    {
+        State.PatrolSide = -State.PatrolSide;
+        End = State.Spot + FVector(0.0, PatrolCm * State.PatrolSide, 0.0);
+    }
+    if (!Anchor.HasMoveOrder() || FVector::Dist2D(Anchor.GetMoveGoal(), End) > 1.0) { Anchor.SetMoveOrder(End); }
+}
+
+void UGroupCommandComponent::TickAdvance(int32 Group, ASandboxDummy& Anchor)
+{
+    FGroupState& State = Groups[Group];
+    // What it sees replaces where it was going; losing sight leaves it bound for the last place seen.
+    if (const ASandboxDummy* Foe = FindSeenFoe(Anchor, Anchor.GetActorLocation())) { State.Goal = Foe->GetLastSeen(); }
+    const EGroupOrder Wanted = State.bPassive ? EGroupOrder::Move : EGroupOrder::AttackMove;
+    if (State.Order.Kind != Wanted)
+    {
+        // Arrived, or not yet set off.
+        if (FVector::Dist2D(Anchor.GetActorLocation(), State.Goal) > AdvanceSlackCm)
+        {
+            FGroupOrder Go;
+            Go.Kind = Wanted;
+            Go.Goal = State.Goal;
+            Issue(Group, Go);
+        }
+        return;
+    }
+    State.Order.Goal = State.Goal;
+    if (!State.bEngaged && !State.bReached && Anchor.HasMoveOrder() && FVector::Dist2D(Anchor.GetMoveGoal(), State.Goal) > 100.0)
+    {
+        Anchor.SetMoveOrder(State.Goal);
+    }
+}
+
+const ASandboxDummy* UGroupCommandComponent::FindSeenFoe(const ASandboxDummy& Anchor, const FVector& From) const
+{
+    const ASandboxDummy* Best = nullptr;
+    double Nearest = TNumericLimits<double>::Max();
+    for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
+    {
+        if (!IsValid(*It) || It->IsDead() || !Anchor.IsHostileTo(**It) || !It->IsSeen()) { continue; }
+        const double Distance = FVector::DistSquared2D(From, It->GetActorLocation());
+        if (Distance < Nearest) { Nearest = Distance; Best = *It; }
+    }
+    return Best;
 }

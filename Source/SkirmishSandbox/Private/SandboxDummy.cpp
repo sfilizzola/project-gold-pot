@@ -513,8 +513,12 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     ASandboxDummy* Priority = GetPriorityTarget();
     const bool bFromSpot = !Priority && FireRule == EFireRule::FromSpot;
     // Which enemies the rule takes on, and from where that is measured.
-    const FVector From = Post.Get(GetActorLocation());
-    const float Within = bFromSpot ? (Reach.bShoots ? 0.f : Reach.SightCm) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
+    // A leash says how far from its own spot a melee figure may go; at none it does not move at all.
+    const bool bLeashed = bFromSpot && LeashCentre.IsSet();
+    const float StepOut = bLeashed ? LeashCm : Reach.SightCm;
+    bMayMove &= !bLeashed || LeashCm > 0.f;
+    const FVector From = bLeashed ? LeashCentre.GetValue() : Post.Get(GetActorLocation());
+    const float Within = bFromSpot ? (Reach.bShoots ? 0.f : StepOut) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
     bool bSeen = false;
     ASandboxDummy* Target = Priority ? Priority : FindTarget(bSeen, From, Within);
     if (!Target) { return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds); }
@@ -548,7 +552,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         // only as far as it goes from its spot.
         const FVector TargetVelocity(Target->GetVelocity().X, Target->GetVelocity().Y, 0.f);
         const bool bKeepUp = bMayMove && !bCanShoot && TargetVelocity.SizeSquared() > 100.f
-            && (!bFromSpot || FVector::Dist2D(GetActorLocation(), From) < Reach.SightCm);
+            && (!bFromSpot || FVector::Dist2D(GetActorLocation(), From) < StepOut);
         // Stop where it saw the target: sliding on could put a corner in the way again.
         if (bApproaching && !bKeepUp) { GetCharacterMovement()->StopMovementImmediately(); }
         ResetApproach();
