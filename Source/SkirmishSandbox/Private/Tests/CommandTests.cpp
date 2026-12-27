@@ -855,7 +855,11 @@ bool FNumberKeysTest::RunTest(const FString&)
     {
         TestEqual(Key.ToString() + TEXT(" is bound once"), Press(Key), 1);
     }
-    for (const FKey& Key : { EKeys::Eight, EKeys::Nine, EKeys::R }) { TestEqual(Key.ToString() + TEXT(" is free"), Press(Key), 0); }
+    for (const FKey& Key : { EKeys::Eight, EKeys::Nine }) { TestEqual(Key.ToString() + TEXT(" is free"), Press(Key), 0); }
+    // R restarts a unit sandbox fight; in a match it does nothing.
+    const FVector Stood = C->GetGroupAnchor(1)->GetActorLocation();
+    TestEqual(TEXT("R is bound once"), Press(EKeys::R), 1);
+    TestTrue(TEXT("R does nothing in a match"), !C->IsSandboxTest() && C->GetGroupAnchor(1)->GetActorLocation() == Stood);
     for (const FInputActionKeyMapping& Mapping : GetDefault<UInputSettings>()->GetActionMappings())
     {
         TestFalse(Mapping.ActionName.ToString() + TEXT(" is gone"), Mapping.ActionName.ToString().StartsWith(TEXT("Select")) && Mapping.Key.IsDigital() && !Mapping.Key.IsGamepadKey());
