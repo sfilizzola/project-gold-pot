@@ -8,6 +8,10 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Next step
+
+The [computer opponent](superpowers/specs/2026-12-27-computer-opponent-brief.md), saved for later and not designed. Play a match by hand first.
+
 ## Arranging the Team (2026-12-27)
 
 START MATCH now opens a top-down arranging step: move and turn Groups inside your start area, give first Orders, then START ([design](superpowers/specs/2026-12-27-core-rules-arranging-design.md), [plan](superpowers/plans/2026-12-27-core-rules-arranging.md)). Start areas are generated like the rest of the map, and a map is made again if under half of either is open. How it plays is in [game design](game-design.md#arranging).
