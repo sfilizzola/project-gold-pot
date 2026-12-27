@@ -42,41 +42,68 @@ INSTANCES = {
 }
 
 # Textures are projected from world position along the three axes; the meshes have no UVs. Colour is the palette
-# Tint, made lighter or darker by the texture's brightness around its own mean (its smallest mip).
-SURFACE_CODE = """
+# colour, made lighter or darker by the texture's brightness around its own mean (its smallest mip).
+PROJECT_CODE = """
 float3 W = max(pow(abs(N), 4) - 0.02, 0); W /= dot(W, 1);
 float3 DX = ddx(P), DY = ddy(P);
 float3 L = float3(0.299, 0.587, 0.114);
-float Mean = max(dot(ColorTex.SampleLevel(ColorTexSampler, float2(0.5, 0.5), 16).rgb, L), 0.001);
-float MeanRough = RoughTex.SampleLevel(RoughTexSampler, float2(0.5, 0.5), 16).r;
-float V = 0, R = 0;
-float3 Bent = 0;
-// Only the axes that show on a face are read: flat ground takes a third of the samples.
-#define AXIS(weight, plane, normal) \
-    [branch] if (weight > 0) \
-    { \
-        float2 UV = P.plane / Scale, GX = DX.plane / Scale, GY = DY.plane / Scale; \
-        V += weight * dot(Texture2DSampleGrad(ColorTex, ColorTexSampler, UV, GX, GY).rgb, L) / Mean; \
-        R += weight * Texture2DSampleGrad(RoughTex, RoughTexSampler, UV, GX, GY).r; \
-        float3 T = UnpackNormalMap(Texture2DSampleGrad(NormalTex, NormalTexSampler, UV, GX, GY)).xyz; \
-        T.xy *= NormalStrength; \
-        float3 Q = float3(T.xy + N.plane, abs(T.z) * N.normal); \
-        Bent += weight * Q; \
-    }
-float3 BentX = 0, BentY = 0, BentZ = 0;
-AXIS(W.x, yz, x) BentX = Bent; Bent = 0;
-AXIS(W.y, xz, y) BentY = Bent; Bent = 0;
-AXIS(W.z, xy, z) BentZ = Bent;
-#undef AXIS
-OutNormal = normalize(BentX.zxy + BentY.xzy + BentZ);
-OutRough = saturate(RoughBase + (R - MeanRough) * RoughStrength);
+"""
+
+
+def layer_code(p, colour, normal, rough, weight):
+    """HLSL giving p+V (brightness), p+R (roughness above the mean) and p+N (world normal) of one texture set.
+    Only the axes that show on a face are read, and nothing at all where weight is 0."""
+    axes = "".join(f"""
+    [branch] if (W.{axis} > 0)
+    {{
+        float2 UV = P.{plane} / Scale, GX = DX.{plane} / Scale, GY = DY.{plane} / Scale;
+        {p}V += W.{axis} * dot(Texture2DSampleGrad({colour}, {colour}Sampler, UV, GX, GY).rgb, L) / {p}Mean;
+        {p}R += W.{axis} * (Texture2DSampleGrad({rough}, {rough}Sampler, UV, GX, GY).r - {p}MeanRough);
+        float3 T = UnpackNormalMap(Texture2DSampleGrad({normal}, {normal}Sampler, UV, GX, GY)).xyz;
+        T.xy *= NormalStrength;
+        {p}N += W.{axis} * float3(T.xy + N.{plane}, abs(T.z) * N.{axis}).{back};
+    }}""" for axis, plane, back in (("x", "yz", "zxy"), ("y", "xz", "xzy"), ("z", "xy", "xyz")))
+    return f"""
+float {p}V = 1, {p}R = 0;
+float3 {p}N = N;
+[branch] if ({weight})
+{{
+    float {p}Mean = max(dot({colour}.SampleLevel({colour}Sampler, float2(0.5, 0.5), 16).rgb, L), 0.001);
+    float {p}MeanRough = {rough}.SampleLevel({rough}Sampler, float2(0.5, 0.5), 16).r;
+    {p}V = 0;
+    {p}N = 0;{axes}
+}}
+"""
+
+
+def macro_code(colour):
+    return f"""
 float M = 1;
 [branch] if (MacroStrength > 0)
-{
-    M = dot(Texture2DSample(ColorTex, ColorTexSampler, P.xy / MacroScale).rgb, L) / Mean;
-}
-return saturate(Tint * lerp(1, V, VarStrength) * lerp(1, M, MacroStrength));
+{{
+    M = dot(Texture2DSample({colour}, {colour}Sampler, P.xy / MacroScale).rgb, L)
+        / max(dot({colour}.SampleLevel({colour}Sampler, float2(0.5, 0.5), 16).rgb, L), 0.001);
+}}
 """
+
+
+SURFACE_CODE = (PROJECT_CODE + layer_code("S", "ColorTex", "NormalTex", "RoughTex", "true") + macro_code("ColorTex") + """
+OutNormal = normalize(SN);
+OutRough = saturate(RoughBase + SR * RoughStrength);
+return saturate(Tint * lerp(1, SV, VarStrength) * lerp(1, M, MacroStrength));
+""")
+
+# Vertex colour: R meadow, G dry grass, B dirt. The earth texture's brightness frays the edge of the dirt, only
+# where the weights are mixed, so roads and beds stay wholly dirt and meadow stays wholly grass.
+GROUND_CODE = (PROJECT_CODE + layer_code("G", "GrassColorTex", "GrassNormalTex", "GrassRoughTex", "Weights.b < 1")
+               + layer_code("E", "EarthColorTex", "EarthNormalTex", "EarthRoughTex", "Weights.b > 0")
+               + macro_code("GrassColorTex") + """
+float B = saturate(Weights.b + (EV - 1) * Weights.b * (1 - Weights.b) * 2);
+float3 Grass = (MeadowColor * Weights.r + DryColor * Weights.g) / max(Weights.r + Weights.g, 0.001);
+OutNormal = normalize(lerp(GN, EN, B));
+OutRough = saturate(RoughBase + lerp(GR, ER, B) * RoughStrength);
+return saturate(lerp(Grass * lerp(1, GV, VarStrength), DirtColor * lerp(1, EV, VarStrength), B) * lerp(1, M, MacroStrength));
+""")
 
 
 def import_textures():
@@ -189,6 +216,22 @@ def surface_material():
     return material
 
 
+def ground_material():
+    material = fresh_material("M_MapGround")
+    inputs = [("P", node(material, unreal.MaterialExpressionWorldPosition), ""),
+              ("N", node(material, unreal.MaterialExpressionVertexNormalWS), ""),
+              ("Weights", node(material, unreal.MaterialExpressionVertexColor), "")]
+    inputs += [(name, vector(material, name), "") for name in ("MeadowColor", "DryColor", "DirtColor")]
+    for set_name in ("Grass", "Earth"):
+        inputs += [(f"{set_name}{suffix}Tex", texture_parameter(material, f"{set_name}{suffix}Tex", set_name, suffix), "")
+                   for suffix in IMPORT]
+    inputs += [(name, scalar(material, name), "") for name in SCALARS]
+    finish(material, custom(material, GROUND_CODE, inputs,
+                            [("OutNormal", unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+                             ("OutRough", unreal.CustomMaterialOutputType.CMOT_FLOAT1)]))
+    return material
+
+
 def instance(name, parent):
     path = f"{ROOT}/{name}"
     if library.does_asset_exist(path):
@@ -214,4 +257,5 @@ def surface_instances(parent):
 
 import_textures()
 surface_instances(surface_material())
+library.save_loaded_asset(instance("MI_Map_Ground", ground_material()), only_if_is_dirty=False)
 print("map materials built")

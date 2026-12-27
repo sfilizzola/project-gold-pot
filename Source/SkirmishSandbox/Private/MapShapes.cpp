@@ -232,11 +232,19 @@ FColor MapColourValue(EMapColour Colour)
 
 void FMapMesh::Triangle(EMapColour Colour, FVector A, FVector B, FVector C, const FVector& Outward)
 {
+    const FColor Corners[3] = { Tint, Tint, Tint };
+    Triangle(Colour, A, B, C, Outward, Corners);
+}
+
+void FMapMesh::Triangle(EMapColour Colour, FVector A, FVector B, FVector C, const FVector& Outward, const FColor (&Corners)[3])
+{
+    FColor ColourA = Corners[0], ColourB = Corners[1], ColourC = Corners[2];
     // Unreal's front face is the side (C - A) x (B - A) points to.
     FVector Normal = FVector::CrossProduct(C - A, B - A);
     if (FVector::DotProduct(Normal, Outward) < 0)
     {
         Swap(B, C);
+        Swap(ColourB, ColourC);
         Normal = -Normal;
     }
     Normal = Normal.GetSafeNormal();
@@ -247,6 +255,7 @@ void FMapMesh::Triangle(EMapColour Colour, FVector A, FVector B, FVector C, cons
         Section.Triangles.Add(Section.Vertices.Add(Vertex));
         Section.Normals.Add(Normal);
     }
+    Section.Colors.Append({ ColourA, ColourB, ColourC });
 }
 
 FVector2D MapShapes::GroundRange(const FMapPlan& Plan, const FMapFootprint& Print)
@@ -267,7 +276,7 @@ FVector2D MapShapes::GroundRange(const FMapPlan& Plan, const FMapFootprint& Prin
     return Range;
 }
 
-void MapShapes::AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh)
+void MapShapes::AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh, bool bBlend)
 {
     const int32 Side = Plan.HeightSide();
     if (Side < 2 || Plan.Heights.Num() != Side * Side) { return; }
@@ -276,28 +285,63 @@ void MapShapes::AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& 
     {
         return FVector(-Half + X * Plan.HeightCellCm, -Half + Y * Plan.HeightCellCm, Plan.Heights[X * Side + Y]);
     };
-    const auto Face = [&Plan, &Mesh, WaterSurfaceCm](const FVector& A, const FVector& B, const FVector& C)
+    const auto Dry = [&Plan](const FVector& P)
     {
-        const FVector Centre = (A + B + C) / 3.0;
-        EMapColour Colour;
-        // Banks and beds are bare earth, and so is the road.
-        if (Centre.Z < WaterSurfaceCm || (Plan.FlagsAt(FVector2D(Centre.X, Centre.Y)) & Cell_Road)) { Colour = EMapColour::Dirt; }
-        else
-        {
-            const double Patch = FMath::PerlinNoise2D(FVector2D(Centre.X, Centre.Y) / 1700.0 + FVector2D(Plan.Seed & 255, 0.5));
-            Colour = Patch > 0.2 ? EMapColour::DryGrass : EMapColour::Meadow;
-        }
-        Mesh.Triangle(Colour, A, B, C, FVector::UpVector);
+        return FMath::PerlinNoise2D(FVector2D(P.X, P.Y) / 1700.0 + FVector2D(Plan.Seed & 255, 0.5)) > 0.2;
     };
-    for (int32 X = 0; X + 1 < Side; ++X)
+    // Banks and beds are bare earth, and so is the road.
+    const auto Bare = [&Plan, WaterSurfaceCm](const FVector& Centre)
     {
-        for (int32 Y = 0; Y + 1 < Side; ++Y)
+        return Centre.Z < WaterSurfaceCm || (Plan.FlagsAt(FVector2D(Centre.X, Centre.Y)) & Cell_Road);
+    };
+    // The two faces of each grid square, on the same diagonal as FMapPlan::HeightAt.
+    const auto ForEachFace = [Side](TFunctionRef<void(const FIntPoint (&)[3])> Visit)
+    {
+        for (int32 X = 0; X + 1 < Side; ++X)
         {
-            // The same diagonal as FMapPlan::HeightAt.
-            Face(Vertex(X, Y), Vertex(X + 1, Y), Vertex(X + 1, Y + 1));
-            Face(Vertex(X, Y), Vertex(X + 1, Y + 1), Vertex(X, Y + 1));
+            for (int32 Y = 0; Y + 1 < Side; ++Y)
+            {
+                const FIntPoint Lower[3] = { { X, Y }, { X + 1, Y }, { X + 1, Y + 1 } };
+                const FIntPoint Upper[3] = { { X, Y }, { X + 1, Y + 1 }, { X, Y + 1 } };
+                Visit(Lower);
+                Visit(Upper);
+            }
         }
+    };
+
+    // Every corner of a bare face is dirt, so bare faces stay wholly dirt and the blend reaches one square out.
+    TBitArray<> Dirty(false, Side * Side);
+    if (bBlend)
+    {
+        ForEachFace([&](const FIntPoint (&Grid)[3])
+        {
+            const FVector Centre = (Vertex(Grid[0].X, Grid[0].Y) + Vertex(Grid[1].X, Grid[1].Y) + Vertex(Grid[2].X, Grid[2].Y)) / 3.0;
+            if (Bare(Centre))
+            {
+                for (const FIntPoint& At : Grid) { Dirty[At.X * Side + At.Y] = true; }
+            }
+        });
     }
+
+    ForEachFace([&](const FIntPoint (&Grid)[3])
+    {
+        const FVector A = Vertex(Grid[0].X, Grid[0].Y), B = Vertex(Grid[1].X, Grid[1].Y), C = Vertex(Grid[2].X, Grid[2].Y);
+        if (!bBlend)
+        {
+            const FVector Centre = (A + B + C) / 3.0;
+            const EMapColour Colour = Bare(Centre) ? EMapColour::Dirt : Dry(Centre) ? EMapColour::DryGrass : EMapColour::Meadow;
+            Mesh.Triangle(Colour, A, B, C, FVector::UpVector);
+            return;
+        }
+        FColor Corners[3];
+        for (int32 i = 0; i < 3; ++i)
+        {
+            const bool bDirt = Dirty[Grid[i].X * Side + Grid[i].Y];
+            const bool bDry = !bDirt && Dry(Vertex(Grid[i].X, Grid[i].Y));
+            Corners[i] = FColor(bDirt || bDry ? 0 : 255, bDry ? 255 : 0, bDirt ? 255 : 0);
+        }
+        Mesh.Triangle(EMapColour::Meadow, A, B, C, FVector::UpVector, Corners);
+    });
 }
 
 void MapShapes::AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh)

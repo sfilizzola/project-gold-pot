@@ -9,6 +9,7 @@
 #include "GeneratedMap.h"
 #include "MapPath.h"
 #include "MapShapes.h"
+#include "MapGenSettings.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "SkirmishFormation.h"
 #include "SandboxArena.h"
@@ -307,14 +308,73 @@ bool FMapSurfaceMaterialsTest::RunTest(const FString&)
                 const FString What = FString::Printf(TEXT("seed %d %s %s"), Seed, Name, Surface.Value);
                 const UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Section));
                 if (!TestNotNull(*What, Material) || !Material->Parent) { return false; }
-                TestEqual(*(What + TEXT(" parent")), Material->Parent->GetName(), FString::Printf(TEXT("MI_Map_%s"), Surface.Value));
                 FLinearColor Colour;
+                // The ground is one section that blends the three ground colours.
+                if (FCString::Strcmp(Name, TEXT("Ground")) == 0)
+                {
+                    TestEqual(*(What + TEXT(" parent")), Material->Parent->GetName(), FString(TEXT("MI_Map_Ground")));
+                    for (const TPair<const TCHAR*, EMapColour>& Ground : { TPair<const TCHAR*, EMapColour>(TEXT("MeadowColor"), EMapColour::Meadow),
+                        TPair<const TCHAR*, EMapColour>(TEXT("DryColor"), EMapColour::DryGrass), TPair<const TCHAR*, EMapColour>(TEXT("DirtColor"), EMapColour::Dirt) })
+                    {
+                        TestTrue(*(What + Ground.Key), Material->GetVectorParameterValue(FName(Ground.Key), Colour)
+                            && Colour.Equals(FLinearColor(MapColourValue(Ground.Value)), 0.001f));
+                    }
+                    continue;
+                }
+                TestEqual(*(What + TEXT(" parent")), Material->Parent->GetName(), FString::Printf(TEXT("MI_Map_%s"), Surface.Value));
                 TestTrue(*(What + TEXT(" has Color")), Material->GetVectorParameterValue(FName(TEXT("Color")), Colour));
                 TestTrue(*(What + TEXT(" palette colour")), Colour.Equals(FLinearColor(MapColourValue(Surface.Key)), 0.001f));
             }
         }
-        TestTrue(TEXT("sections checked"), Checked >= 5);
+        TestTrue(TEXT("sections checked"), Checked >= 8);
     }
+    return true;
+}
+
+// The ground is one mesh section whose corners carry how much meadow, dry grass and dirt they are.
+MAP_PLAY_TEST(FMapGroundWeightsTest, "GroundWeights")
+bool FMapGroundWeightsTest::RunTest(const FString&)
+{
+    const FMapRules& Rules = UMapGenSettings::GetRules();
+    int32 BadSums = 0, BadDirt = 0, DirtFaces = 0, Mixed = 0, Dry = 0;
+    for (int32 Seed = 1; Seed <= 20; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, Rules);
+        FMapMesh Mesh;
+        MapShapes::AddGround(Plan, Rules.WaterSurfaceCm, Mesh, true);
+        const FMapMesh::FSection& Ground = Mesh.Sections[static_cast<int32>(EMapColour::Meadow)];
+        for (int32 i = 0; i < static_cast<int32>(EMapColour::Count); ++i)
+        {
+            if (i != static_cast<int32>(EMapColour::Meadow)) { TestEqual(TEXT("only one ground section"), Mesh.Sections[i].Vertices.Num(), 0); }
+        }
+        if (!TestEqual(TEXT("a colour for every vertex"), Ground.Colors.Num(), Ground.Vertices.Num())) { return false; }
+        for (const FColor& C : Ground.Colors)
+        {
+            BadSums += int32(C.R) + C.G + C.B == 255 ? 0 : 1;
+            Dry += C.G > 0;
+        }
+        for (int32 i = 0; i + 2 < Ground.Vertices.Num(); i += 3)
+        {
+            const FVector Centre = (Ground.Vertices[i] + Ground.Vertices[i + 1] + Ground.Vertices[i + 2]) / 3.0;
+            const uint8 B0 = Ground.Colors[i].B, B1 = Ground.Colors[i + 1].B, B2 = Ground.Colors[i + 2].B;
+            Mixed += B0 != B1 || B1 != B2;
+            if (Centre.Z < Rules.WaterSurfaceCm || (Plan.FlagsAt(FVector2D(Centre.X, Centre.Y)) & Cell_Road))
+            {
+                ++DirtFaces;
+                BadDirt += B0 == 255 && B1 == 255 && B2 == 255 ? 0 : 1;
+            }
+        }
+    }
+    TestEqual(TEXT("weights that do not add up to one"), BadSums, 0);
+    TestTrue(TEXT("roads and beds were seen"), DirtFaces > 0);
+    TestEqual(TEXT("road or bed faces not fully dirt"), BadDirt, 0);
+    TestTrue(TEXT("dry grass appears"), Dry > 0);
+    TestTrue(TEXT("some faces blend"), Mixed > 0);
+
+    // Without the blending material the ground keeps one section a colour, so roads still show.
+    FMapMesh Flat;
+    MapShapes::AddGround(PlanMap(5, Rules), Rules.WaterSurfaceCm, Flat, false);
+    TestTrue(TEXT("flat ground keeps its dirt section"), Flat.Sections[static_cast<int32>(EMapColour::Dirt)].Vertices.Num() > 0);
     return true;
 }
 

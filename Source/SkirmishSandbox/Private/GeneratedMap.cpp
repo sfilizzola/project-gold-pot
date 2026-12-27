@@ -92,9 +92,21 @@ void AGeneratedMap::Generate(int32 Seed)
     const double Planned = FPlatformTime::Seconds();
 
     FMapMesh GroundMesh, WaterMesh;
-    MapShapes::AddGround(Plan, Rules.WaterSurfaceCm, GroundMesh);
+    if (!GroundMaterial)
+    {
+        if (UMaterialInterface* Blend = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MapSurfaces/MI_Map_Ground.MI_Map_Ground"),
+            nullptr, LOAD_NoWarn | LOAD_Quiet))
+        {
+            GroundMaterial = UMaterialInstanceDynamic::Create(Blend, this);
+            GroundMaterial->SetVectorParameterValue(TEXT("MeadowColor"), FLinearColor(MapColourValue(EMapColour::Meadow)));
+            GroundMaterial->SetVectorParameterValue(TEXT("DryColor"), FLinearColor(MapColourValue(EMapColour::DryGrass)));
+            GroundMaterial->SetVectorParameterValue(TEXT("DirtColor"), FLinearColor(MapColourValue(EMapColour::Dirt)));
+        }
+    }
+    MapShapes::AddGround(Plan, Rules.WaterSurfaceCm, GroundMesh, GroundMaterial != nullptr);
     MapShapes::AddWater(Plan, Rules.WaterSurfaceCm, WaterMesh);
     ApplyMesh(Ground, GroundMesh, true);
+    if (GroundMaterial) { Ground->SetMaterial(static_cast<int32>(EMapColour::Meadow), GroundMaterial); }
     ApplyMesh(Water, WaterMesh, false);
     BuildObjects();
     PlaceEdgeWalls();
@@ -157,7 +169,7 @@ void AGeneratedMap::ApplyMesh(UProceduralMeshComponent* Component, const FMapMes
         const FMapMesh::FSection& Section = Mesh.Sections[i];
         if (Section.Vertices.Num() == 0) { continue; }
         Component->CreateMeshSection(i, Section.Vertices, Section.Triangles, Section.Normals,
-            TArray<FVector2D>(), TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+            TArray<FVector2D>(), Section.Colors, TArray<FProcMeshTangent>(), false);
         Component->SetMaterial(i, Materials[i]);
         Component->SetMeshSectionVisible(i, i != static_cast<int32>(EMapColour::Unseen));
     }

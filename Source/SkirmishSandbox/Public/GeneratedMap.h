@@ -65,4 +65,6 @@ private:
     UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Overrides;
     UPROPERTY() TObjectPtr<UMaterialInterface> BaseMaterial;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
+    // The blending ground material, or null when its asset is missing.
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
 };
