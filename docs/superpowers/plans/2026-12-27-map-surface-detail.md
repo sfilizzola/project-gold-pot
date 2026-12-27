@@ -126,8 +126,9 @@ Starting values: `Scale` grass 300, earth 300, stone 250, bark 100, foliage 150,
 **Consumes:** Task 1 baseline.
 
 - [ ] **Step 1:** Take `after_{follow,tactical,above}.png` with the Task 1 commands. Open them. Adjust the Task 3 values until surfaces show depth without tiling or mud, rerunning the script.
+- [ ] **Step 1b:** Apply the light tune in `CreateSandboxSky` (`Private/SandboxSky.cpp`): sun pitch -42 (was -55), sky light intensity 0.8, and an unbound `UPostProcessComponent` with ambient occlusion intensity 0.6 and radius 150. `scripts/ue build` and `scripts/ue test`, expected PASS (it also affects the flat arena). Take `lit_{follow,tactical,above}.png`. Commit it separately so it can be reverted alone.
 - [ ] **Step 2:** Measure frame time and `buildMs` as in Task 1. Record both sets of numbers in `docs/current-state.md`; commit.
-- [ ] **Step 3: STOP.** Show the owner the six images and the numbers. Continue only if they say the depth is right.
+- [ ] **Step 3: STOP.** Show the owner the three versions of each view (`before`, `after`, `lit`) side by side, and the numbers. Continue only if they say the depth is right.
 
 ### Task 5: Bark, foliage and water
 
@@ -158,18 +159,17 @@ Starting values: `Scale` grass 300, earth 300, stone 250, bark 100, foliage 150,
 - [ ] **Step 6:** Build, run the script, `scripts/ue test SkirmishSandbox.Map`. Expected: PASS. Shots; roads and pond banks must read clearly.
 - [ ] **Step 7:** Commit.
 
-### Task 7: Object tint and light tune
+### Task 7: Object tint
 
-**Files:** Modify `Private/MapShapes.cpp`, `Private/GeneratedMap.cpp`, `Private/SandboxSky.cpp`, `scripts/create_map_materials.py`; test `Private/Tests/MapPlayTests.cpp`.
+**Files:** Modify `Private/MapShapes.cpp`, `Private/GeneratedMap.cpp`, `scripts/create_map_materials.py`; test `Private/Tests/MapPlayTests.cpp`.
 
 **Consumes:** `FMapMesh::Tint`, `Colors` (Task 6).
 
 - [ ] **Step 1: Write the failing test** `SkirmishSandbox.Map.ObjectTint`: calling `AddObject` for every object of seed 5 twice gives identical `Colors`; every channel is in [224, 255] with R = G = B; at least two different values occur.
 - [ ] **Step 2:** Run it. Expected: FAIL (all 255).
 - [ ] **Step 3:** At the start of `AddObject` set both meshes' `Tint` to a grey from `HashCombine(Seed, Index)` in [224, 255], without consuming the `Look` stream (that would change existing shapes). In `M_MapSurface`, multiply `Color` by the vertex colour. Flat fallback materials ignore it.
-- [ ] **Step 4:** Light tune in `CreateSandboxSky`: sun pitch -42 (was -55), sky light intensity 0.8, and an unbound `UPostProcessComponent` with ambient occlusion intensity 0.6 and radius 150.
-- [ ] **Step 5:** Build, script, `scripts/ue test`. Expected: PASS (the light change also affects the arena). Shots on seeds 1, 5 and 12.
-- [ ] **Step 6:** Commit.
+- [ ] **Step 4:** Build, script, `scripts/ue test`. Expected: PASS. Shots on seeds 1, 5 and 12.
+- [ ] **Step 5:** Commit.
 
 ### Task 7b: Trees stop walking only
 
