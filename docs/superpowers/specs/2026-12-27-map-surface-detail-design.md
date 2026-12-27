@@ -1,6 +1,6 @@
 # Map surface detail with PBR textures and fractal trees: design
 
-Date: 2026-12-27. Status: draft, waiting for the project owner's approval. Nothing is built.
+Date: 2026-12-27. Status: approved by the project owner on 2026-12-27. Nothing is built.
 
 Lines marked **(my call)** were chosen by the writer, not by the project owner, and can be overruled.
 
