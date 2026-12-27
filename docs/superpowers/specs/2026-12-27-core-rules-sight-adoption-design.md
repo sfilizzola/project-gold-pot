@@ -32,6 +32,8 @@ Arranging the Team and first Orders (5d), the computer opponent (step 6), shadin
 - Enemies just appear and vanish: no shading of what you cannot see.
 - An attack Order ends when its target disappears: the squad defends where the target was last seen.
 
+- A squad's card shows "Concealed" when trees hide it, not whether the enemy has spotted it.
+
 ## Calls made by the agent, for the owner to check
 
 **Seeing**
@@ -39,6 +41,9 @@ Arranging the Team and first Orders (5d), the computer opponent (step 6), shadin
 - Trees count when a pine is on the line or within 2 m of the target figure; higher ground is 1.5 m or more above it. Both as for damage.
 - A squad in contact is always seen.
 - The enemy Team plays by the same rules, so it cannot shoot a squad of yours that it cannot see.
+
+**The "Concealed" plate**
+- Shown when every figure of your squad is within 2 m of a pine. It depends only on where your squad stands, so it gives away nothing about the enemy.
 
 **While an enemy is hidden**
 - No figures, health bar, minimap dot or off-screen arrow. It cannot be clicked, picked or ordered against, and your squads do not turn to it by themselves.

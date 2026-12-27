@@ -165,6 +165,7 @@ Rule:
 - When an enemy goes out of sight, a marker stays where it was last seen for 5 seconds.
 - Markers are also left when a quiet-spell reveal ends.
 - Unseen enemies are simply not drawn; nothing shades what a Team cannot see.
+- A Group's card shows "Concealed" when trees hide it, and never whether an enemy has spotted it.
 - An attack Order ends when its target disappears: the Group defends where it was last seen.
 - A Group on higher ground spots an enemy below from 25% farther.
 - Each point of Sight spots 10 m, and each point of Range shoots 5 m (starting values).
