@@ -38,3 +38,14 @@ scripts/ue py scripts/verify_armies.py
 The exporter works in memory. It combines the meshes for each detail level, parents rider bones under the seat with a rider_ prefix, and bakes the evaluated transforms at 30 fps. FBX files and manifests live under each army's FBX folder. The import uses Unreal's FBX factory for this command only. The final command reloads the assets and checks skeletons, detail levels, vertex colors, material slots, clip lengths and pose changes.
 
 The characters face +Y in Unreal. Start with −90 degrees of mesh yaw for a +X actor and check alignment in game. The spear flight is part of the Goblin preview. Before enabling combat, coordinate held-weapon visibility with projectile spawning so the spear appears only once. Gameplay assignments, animation blueprints, attack notifications, collision, visual LOD transitions and formation profiling are separate tasks.
+
+## Thrown weapons
+
+Content → Weapons → Projectiles contains two standalone static meshes. The 61 cm Berserker axe has its edge toward +X and handle down for rotation around Y. The 137 cm Goblin spear points along +X. Both use a volume centroid as the pivot, M_ArmyVertex and no automatic collision generation.
+
+To regenerate just these assets, close the project and run from the checkout root. The exporter reads the LOD0 bind geometry and writes SourceArt/Weapons/Projectiles without saving either master.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/export_projectiles.py
+scripts/ue py scripts/import_projectiles.py '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
+```

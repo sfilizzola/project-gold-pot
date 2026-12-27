@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-27. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Thrown weapon assets (2026-12-27)
+
+[SM_ThrowingAxe and SM_ThrowingSpear](../SourceArt/Armies/README.md#thrown-weapons) are ready in Content/Weapons/Projectiles. Gameplay still shows spheres. In a separate project copy, `scripts/ue build` passed and headless Unreal imported and reloaded both meshes. Checked dimensions, material and disabled collision generation. FBX round trips retained 128 and 144 triangles respectively and eight vertex colors each, with minor rounding. No in-game play check or visual review.
+
 ## Map surface detail and fractal trees (2026-12-27)
 
 The generated map now has CC0 PBR detail under the same palette, blended ground, a little brightness variation between objects, a tuned sun, sky light and ambient occlusion, and broadleaf trees that grow in patches among the pines ([design](superpowers/specs/2026-12-27-map-surface-detail-design.md), [plan](superpowers/plans/2026-12-27-map-surface-detail.md)). Trees no longer block shots or sight ([decision](decisions.md#2026-12-27-trees-stop-walking-not-shots-or-sight)). The owner saw the checkpoint (grass, earth, stone and light) and said to continue; **nobody has judged the finished map or played it by hand**, and the new trees' shape has only been checked in screenshots.
