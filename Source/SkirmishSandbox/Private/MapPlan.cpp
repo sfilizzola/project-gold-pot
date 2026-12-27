@@ -125,6 +125,23 @@ bool IsFullyConnected(const FMapPlan& Plan)
     return true;
 }
 
+bool IsStartAreaUsable(const FMapPlan& Plan, int32 Side)
+{
+    const FBox2D& Zone = Plan.StartZones[Side];
+    int32 Cells = 0, Open = 0;
+    for (int32 X = 0; X < Plan.FlagSide(); ++X)
+    {
+        for (int32 Y = 0; Y < Plan.FlagSide(); ++Y)
+        {
+            const FVector2D Centre = Plan.CellCentre(X, Y);
+            if (!Zone.IsInside(Centre)) { continue; }
+            ++Cells;
+            if (!(Plan.FlagsAt(Centre) & Cell_Blocked)) { ++Open; }
+        }
+    }
+    return Cells > 0 && Open * 2 >= Cells && !(Plan.FlagsAt(Zone.GetCenter()) & Cell_Blocked);
+}
+
 int32 FMapPlan::HeightSide() const
 {
     return HeightCellCm > 0.f ? FMath::RoundToInt(SizeCm / HeightCellCm) + 1 : 0;
@@ -199,7 +216,7 @@ FMapPlan PlanMap(int32 Seed, const FMapRules& Rules)
         FRandomStream Stream(Attempt == 0 ? Seed : static_cast<int32>(HashCombine(static_cast<uint32>(Seed), static_cast<uint32>(Attempt))));
         MapLayers::PlanTerrain(Plan, Rules, Stream);
         MapLayers::PlanObjects(Plan, Rules, Stream);
-        if (IsFullyConnected(Plan)) { return Plan; }
+        if (IsFullyConnected(Plan) && IsStartAreaUsable(Plan, 0) && IsStartAreaUsable(Plan, 1)) { return Plan; }
         if (Attempt == MaxRetries)
         {
             MapLayers::OpenSealedAreas(Plan);

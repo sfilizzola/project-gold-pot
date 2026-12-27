@@ -74,5 +74,8 @@ SKIRMISHSANDBOX_API float FootprintGapCm(const FMapFootprint& A, const FMapFootp
 // True if every cell without Cell_Blocked can be walked to from the middle of zone 0 in steps along X or Y.
 SKIRMISHSANDBOX_API bool IsFullyConnected(const FMapPlan& Plan);
 
+// True if at least half of a side's start area can be stood on, its middle included. Water counts.
+SKIRMISHSANDBOX_API bool IsStartAreaUsable(const FMapPlan& Plan, int32 Side);
+
 // The same seed, rules and build give the same plan. Invalid rules are replaced by the defaults.
 SKIRMISHSANDBOX_API FMapPlan PlanMap(int32 Seed, const FMapRules& Rules);

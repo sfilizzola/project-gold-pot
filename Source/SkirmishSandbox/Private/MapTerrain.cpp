@@ -134,12 +134,12 @@ namespace
         }
     }
 
-    // The road runs across the map between the two start zones, so it never enters them.
+    // The road runs across the map, anywhere between its two ends.
     void LayRoad(FMapPlan& Plan, const FMapRules& Rules, FRandomStream& Stream)
     {
         if (Stream.FRand() >= Rules.RoadChance) { return; }
         const double Half = 0.5 * Rules.SizeCm;
-        const double MaxX = Half - Rules.StartDepthCm - RoadHalfWidthCm - Rules.FlagCellCm;
+        const double MaxX = Half - RoadHalfWidthCm - Rules.FlagCellCm;
         if (MaxX <= 0.0) { return; }
         MarkCells(Plan, Meander(Plan, Stream, true, 0.5 * MaxX, MaxX), RoadHalfWidthCm, Cell_Road);
     }
@@ -186,22 +186,10 @@ namespace
                 [&Water, Side](int32 X, int32 Y) { Water[X * Side + Y] = true; });
         }
 
-        // A dry rim of two height cells keeps water and its banks out of the start zones.
-        for (const FBox2D& Zone : Plan.StartZones)
-        {
-            const FBox2D Dry = Zone.ExpandBy(2.0 * Step);
-            for (int32 X = 0; X < Side; ++X)
-            {
-                for (int32 Y = 0; Y < Side; ++Y)
-                {
-                    if (Dry.IsInsideOrOn(FVector2D(-Half + X * Step, -Half + Y * Step))) { Water[X * Side + Y] = false; }
-                }
-            }
-        }
         return Water;
     }
 
-    // Holds zone vertices at 0 and water vertices at the bed, then lowers every vertex that stands too far
+    // Holds water vertices at the bed, then lowers every vertex that stands too far
     // above a neighbour. Heights only ever go down, so this terminates. The allowed rise per neighbour is
     // tan(slope) * cell / sqrt(2), which bounds each triangle's rise along both axes and so its slope.
     void ShapeGround(FMapPlan& Plan, const FMapRules& Rules, const TArray<bool>& Water)
@@ -213,13 +201,7 @@ namespace
         {
             for (int32 Y = 0; Y < Side; ++Y)
             {
-                const FVector2D P(-Half + X * Step, -Half + Y * Step);
                 float& Height = Plan.Heights[X * Side + Y];
-                // Every corner of a height cell that overlaps a zone is flat, so the whole zone is.
-                for (const FBox2D& Zone : Plan.StartZones)
-                {
-                    if (Zone.ExpandBy(Step - 1.0).IsInsideOrOn(P)) { Height = 0.f; }
-                }
                 if (Water[X * Side + Y]) { Height = Rules.WaterBedCm; }
             }
         }

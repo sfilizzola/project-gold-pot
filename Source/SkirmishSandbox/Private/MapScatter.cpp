@@ -141,10 +141,6 @@ namespace
         // The cell flags only sample cell centres, so the zones and the route corridor are also measured exactly.
         bool OffReserved(const FMapFootprint& Print) const
         {
-            for (const FBox2D& Zone : Plan.StartZones)
-            {
-                if (FootprintGapCm(Print, { Zone.GetCenter(), Zone.GetExtent(), 0.f }) <= 0.f) { return false; }
-            }
             const double Clear = 0.5 * Rules.RouteWidthCm;
             const double Reach = Clear + Print.HalfExtent.Size();
             for (const FMapFootprint& Segment : RouteLine)
@@ -172,7 +168,7 @@ namespace
             const TArray<FMapFootprint> Prints = MapFootprints(Object);
             for (const FMapFootprint& Print : Prints)
             {
-                if (!FitsEdges(Print) || !OffReserved(Print) || !CellsFree(Print, Cell_Start | Cell_Route | Cell_Road | Cell_Water, true)) { return false; }
+                if (!FitsEdges(Print) || !OffReserved(Print) || !CellsFree(Print, Cell_Route | Cell_Road | Cell_Water, true)) { return false; }
                 // Without a minimum gap anything may stand anywhere, and comparing would only cost time.
                 if (Rules.MinGapCm <= 0.f) { continue; }
                 bool bClear = true;
@@ -332,7 +328,7 @@ namespace
                 const FMapFootprint Print = MapFootprints(Patch)[0];
                 const FVector2D Bounds = BoundsOf(Print);
                 if (FMath::Abs(Position.X) + Bounds.X > Half || FMath::Abs(Position.Y) + Bounds.Y > Half) { continue; }
-                if (!OffReserved(Print) || !CellsFree(Print, Cell_Start | Cell_Route | Cell_Road | Cell_Water | Cell_Slow | Cell_Blocked, false)) { continue; }
+                if (!OffReserved(Print) || !CellsFree(Print, Cell_Route | Cell_Road | Cell_Water | Cell_Slow | Cell_Blocked, false)) { continue; }
                 Plan.Objects.Add(Patch);
                 ForEachCell(Plan, Print, [this](int32 Index) { Plan.Flags[Index] |= Cell_Slow; });
                 ++Built;
