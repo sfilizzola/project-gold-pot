@@ -101,7 +101,7 @@ Taken from approach C as part of the recommendation **(my call to include; can b
 
 First, grass, earth and stone only, without ground blending, on one seed. Before and after screenshots from the follow camera, the tactical camera and above go to the owner. It shows three versions of each view: today, textures only, and textures with the light tune. Colour variation is left out. The rest follows only if they say the depth is right.
 
-Fractal trees are a separate step after it, with their own screenshots, so each change is judged on its own.
+Fractal trees are a separate step after it, with their own screenshots, so each change is judged on its own. They go ahead even if the textures are turned down at the checkpoint.
 
 ## How we know it works
 

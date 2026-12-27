@@ -130,7 +130,7 @@ Starting values: `Scale` grass 300, earth 300, stone 250, bark 100, foliage 150,
 - [ ] **Step 1:** Take `after_{follow,tactical,above}.png` with the Task 1 commands. Open them. Adjust the Task 3 values until surfaces show depth without tiling or mud, rerunning the script.
 - [ ] **Step 1b:** Apply the light tune in `CreateSandboxSky` (`Private/SandboxSky.cpp`): sun pitch -42 (was -55), sky light intensity 0.8, and an unbound `UPostProcessComponent` with ambient occlusion intensity 0.6 and radius 150. `scripts/ue build` and `scripts/ue test`, expected PASS (it also affects the flat arena). Take `lit_{follow,tactical,above}.png`. Commit it separately so it can be reverted alone.
 - [ ] **Step 2:** Measure frame time and `buildMs` as in Task 1. Record both sets of numbers in `docs/current-state.md`; commit.
-- [ ] **Step 3: STOP.** Show the owner the three versions of each view (`before`, `after`, `lit`) side by side, and the numbers. Continue only if they say the depth is right.
+- [ ] **Step 3: STOP.** Show the owner the three versions of each view (`before`, `after`, `lit`) side by side, and the numbers. If they say the depth is right, continue. If not, skip Tasks 5 and 6 and still do Tasks 7b and 8 (owner's decision: trees regardless); Task 7's tint needs `FMapMesh::Tint` and `Colors` from Task 6, so skip it too. Trees are then drawn in flat colours, so add the `Colors` array only if needed by a later task. The light tune stays or is reverted on the owner's judgement of the `lit` shots.
 
 ### Task 5: Bark, foliage and water
 
