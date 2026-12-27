@@ -79,6 +79,19 @@ Reuse the hooded spearman for the six goblins and the axe fighter for the three 
 | Large · Troll | [PNG](tripo/orcs-goblins/troll.png) | [Text](tripo/orcs-goblins/troll.txt) |
 | Commander · Worg rider | [PNG](tripo/orcs-goblins/worg-commander.png) | [Text](tripo/orcs-goblins/worg-commander.txt) |
 
+### Proposed additions for Dwarves and Orcs & Goblins
+
+![Gate Warden, Tuskwall Orc, Forge Golem and Goblin Wolf Rider](images/roster-additions.png)
+
+These are concept proposals only. Figure counts follow the [draft match rules](game-rules.md).
+
+| Role | Unit | Visual cue in a Group |
+| --- | --- | --- |
+| Dwarf Guards | Gate Warden | Four flat blue shields form a continuous gold-edged line. Spear points show above the rim when braced against Riders. |
+| Orc Guards | Tuskwall Orc | Four timber shields repeat a red chevron between ivory tusks. Hooked polearms give the line a jagged edge. |
+| Dwarf Brute | Forge Golem | One carved granite ancestor breaks the line with two massive fists. A stepped beard and blue enamel shoulders identify it from either side. |
+| Goblin Riders | Goblin Wolf Rider | Two red hoods crouch low over tawny wolves. Light tack and curved blades keep the Commander’s dark worg, high plume and hammer distinctive. |
+
 ### Elves
 
 The rangers wear muted green cloaks and carry plain wooden bows. Overlapping leaf plates broaden the swordsmen’s shoulders and echo the Ent’s canopy. Ivory armor and a gilded bow distinguish the High Archer from the rangers.
