@@ -171,6 +171,20 @@ Starting values: `Scale` grass 300, earth 300, stone 250, bark 100, foliage 150,
 - [ ] **Step 5:** Build, script, `scripts/ue test`. Expected: PASS (the light change also affects the arena). Shots on seeds 1, 5 and 12.
 - [ ] **Step 6:** Commit.
 
+### Task 7b: Trees stop walking only
+
+The written rules say Trees do not block shots or sight, but the built-in pine does (owner's decision, 2026-12-27: follow the rules).
+
+**Files:** Modify `Public/GeneratedMap.h`, `Private/GeneratedMap.cpp`, `docs/decisions.md`; test `Private/Tests/MapPlayTests.cpp`.
+
+**Produces:** a `Trees` mesh component on `AGeneratedMap` that collides like `Solid` but ignores `ECC_Visibility`. `BuildObjects` passes its mesh as the `Solid` argument of `AddObject` for Pine spots.
+
+- [ ] **Step 1:** Change the blocker test so a pine stops a unit (on `Trees`) and lets the visibility trace through; other kinds are unchanged. Include `Trees` in the footprint-vertex check and in `SurfaceMaterials`.
+- [ ] **Step 2:** `scripts/ue test SkirmishSandbox.Map`. Expected: FAIL to find `Trees`.
+- [ ] **Step 3:** Add the component and route Pine spots to it.
+- [ ] **Step 4:** `scripts/ue build`, `scripts/ue test`. Expected: PASS. If an army or combat test relied on a pine blocking, report it before changing the test.
+- [ ] **Step 5:** Record the change in `docs/decisions.md`; commit.
+
 ### Task 8: Fractal trees
 
 **Files:** Modify `Private/MapShapes.h`, `Private/MapShapes.cpp`; test `Private/Tests/MapPlayTests.cpp`.
@@ -179,7 +193,7 @@ Starting values: `Scale` grass 300, earth 300, stone 250, bark 100, foliage 150,
 
 - [ ] **Step 1: Write the failing test** `SkirmishSandbox.Map.FractalTrees`, over seeds 1 to 20, building each Pine spot alone into fresh meshes:
   - broadleaf share over all spots is between 0.35 and 0.65;
-  - the `Solid` positions of a broadleaf spot are all in the `Unseen` section and equal, vertex for vertex, the positions of the same object built as a pine (get the pine by calling with an index for which `IsBroadleaf` is false);
+  - the collision mesh of a broadleaf spot (the argument that goes to `Trees`) has positions only in the `Unseen` section and equal, vertex for vertex, the positions of the same object built as a pine (get the pine by calling with an index for which `IsBroadleaf` is false);
   - every `Decor` vertex is within `Min(HalfExtent) + 1` cm horizontally of the spot centre and no higher than `GroundRange.Y + Height + 1`;
   - the lowest foliage vertex (Needles or Tips) is at most 160 cm above `HeightAt(centre)`;
   - building twice gives identical vertices;

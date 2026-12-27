@@ -47,6 +47,10 @@ _Avoid_: Stance, command, mode
 **Follow**:
 The **Order** to trail a leader: the Commander, or one named **Group**.
 
+**Tree**:
+A tree on the map, whatever its shape. It stops walking but not shots or sight; it weakens ranged damage through it and makes a **Group** among it **Concealed**.
+_Avoid_: Pine (one shape of **Tree**); calling a **Tree** solid cover
+
 **Hidden**:
 A **Group** that a **Team** cannot see, for any reason.
 _Avoid_: Invisible

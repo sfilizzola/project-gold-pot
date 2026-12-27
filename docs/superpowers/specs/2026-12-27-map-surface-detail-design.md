@@ -85,7 +85,7 @@ The ground becomes able to mix meadow, dry grass and dirt. Each ground vertex ca
 
 - A trunk splits into smaller branches by the same rule a few times over, with angles, lengths and thickness varied. Faceted leaf clumps close the branch ends. Bark and foliage textures apply **(my call)**.
 - The planner is not changed. Each tree spot it already places is built as a pine or a broadleaf, chosen from seed and object index, about half each **(my call)**. A spot therefore keeps its position, size and rules: it blocks movement and conceals units as a pine does.
-- What stops movement, shots and sight stays the pine's shape, so play is identical whichever tree is drawn. The broadleaf stays inside the footprint and its crown starts low, so that what the player sees roughly matches what blocks **(my call)**.
+- What stops movement stays the pine's shape; Trees of either look stop no shot or sight, as the written rules say (owner's decision, a change from today's built-in pine), so play is identical whichever tree is drawn. The broadleaf stays inside the footprint and its crown starts low, so that what the player sees roughly matches what blocks **(my call)**.
 - Same seed, same trees. Colours come from the Needles and Tips palette entries **(my call)**.
 - A Pine entry in `MeshOverrides` replaces both looks **(my call)**.
 - Branch depth is limited so the 5 second and 60 fps targets hold, measured on a tree-heavy seed.
