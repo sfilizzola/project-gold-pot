@@ -67,6 +67,8 @@ public:
     const ASandboxDummy* GetSoughtTarget(int32 Group) const;
     TConstArrayView<FScoutSighting> GetSightings() const { return Sightings; }
     FOnScoutSighting OnSighting;
+    // The sight rules: this Group is first to see an enemy there.
+    void NoteSpotted(int32 Group, const FVector& At);
 
     int32 GetGroupCount() const { return Groups.Num(); }
     int32 GroupIndexOf(const ASandboxDummy* Dummy) const;
@@ -76,8 +78,6 @@ public:
 
     // How near an enemy must come before a melee group on an attack-move turns on it (cm, to the enemy's surface).
     static constexpr float MeleeEngageCm = 800.f;
-    // How near an enemy a scout must see before it turns back (cm, to the enemy's surface).
-    static constexpr float ScoutSightCm = 2500.f;
     // Groups following the Commander join its attack on an enemy this near it (cm, to the enemy's surface).
     static constexpr float BodyguardCm = 800.f;
 
@@ -104,6 +104,7 @@ private:
         int32 Figures = 0;                      // how many it took the field with
         TOptional<double> HurtAt;               // game seconds
         int32 ScoutHealth = 0;                  // Scout: what the group had when sent; less means it was hit
+        TOptional<FVector> Spotted;             // Scout: where it was first to see an enemy
     };
 
     UPROPERTY()

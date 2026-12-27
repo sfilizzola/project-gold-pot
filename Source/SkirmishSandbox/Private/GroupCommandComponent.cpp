@@ -218,6 +218,7 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
         // A scout sent again still goes back to what it did before the first time.
         if (Groups[Group].Order.Kind != EGroupOrder::Scout) { Groups[Group].Before = Groups[Group].Order; }
         Groups[Group].ScoutHealth = Groups[Group].Health;
+        Groups[Group].Spotted.Reset();
     }
     // Told to attack, it attacks.
     if (Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget) { Groups[Group].bHoldFire = false; }
@@ -393,22 +394,36 @@ void UGroupCommandComponent::TickBodyguard(int32 Group, const ASandboxDummy& Anc
     for (ASandboxDummy* Member : GetMembers(Group)) { Member->SetPriorityTarget(Target); }
 }
 
+void UGroupCommandComponent::NoteSpotted(int32 Group, const FVector& At)
+{
+    if (!Groups.IsValidIndex(Group) || Groups[Group].Order.Kind != EGroupOrder::Scout) { return; }
+    if (!Groups[Group].Spotted) { Groups[Group].Spotted = At; }
+}
+
 void UGroupCommandComponent::TickScout(int32 Group, const ASandboxDummy& Anchor)
 {
-    const ASandboxDummy* Seen = nullptr;
-    for (const ASandboxDummy* Member : GetMembers(Group))
-    {
-        Seen = Member->FindSeenEnemy(ScoutSightCm);
-        if (Seen) { break; }
-    }
-    if (!Seen && Groups[Group].Health >= Groups[Group].ScoutHealth)
+    TOptional<FVector> Place = Groups[Group].Spotted;
+    if (!Place && Groups[Group].Health >= Groups[Group].ScoutHealth)
     {
         if (!Anchor.HasMoveOrder()) { DefendHere(Group); }
         return;
     }
-    // Hit by something unseen: what can be marked is where it happened.
-    Sightings.Add({ Seen ? Seen->GetActorLocation() : Anchor.GetActorLocation(), GetWorld()->GetTimeSeconds(), Group, Seen != nullptr });
-    OnSighting.Broadcast(Group);
+    // Hit: whoever did it has given itself away, so the nearest enemy in view is the one to mark.
+    if (!Place)
+    {
+        double Nearest = TNumericLimits<double>::Max();
+        for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
+        {
+            if (!IsValid(*It) || It->IsDead() || !Anchor.IsHostileTo(**It) || !It->IsSeen()) { continue; }
+            const double Distance = FVector::DistSquared2D(Anchor.GetActorLocation(), It->GetActorLocation());
+            if (Distance < Nearest) { Nearest = Distance; Place = It->GetActorLocation(); }
+        }
+    }
+    if (Place)
+    {
+        Sightings.Add({ *Place, GetWorld()->GetTimeSeconds(), Group, true });
+        OnSighting.Broadcast(Group);
+    }
     const FGroupOrder Before = Groups[Group].Before;
     const bool bHeldFire = Groups[Group].bHoldFire;
     if (!Issue(Group, Before)) { DefendHere(Group); }

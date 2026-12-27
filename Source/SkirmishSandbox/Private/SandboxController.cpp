@@ -568,9 +568,7 @@ void ASandboxController::RecenterCamera()
 
 void ASandboxController::OnScoutSighting(int32 Group)
 {
-    const TConstArrayView<FScoutSighting> Sightings = Commands->GetSightings();
-    const bool bSeen = Sightings.Num() > 0 && Sightings.Last().bEnemySeen;
-    Notify(*FString::Printf(TEXT("Group %s: %s"), *GroupLabel(Group), bSeen ? TEXT("enemy sighted") : TEXT("hit, enemy not seen")));
+    Notify(*FString::Printf(TEXT("Group %s: enemy sighted"), *GroupLabel(Group)));
 }
 
 void ASandboxController::HandleLosses()

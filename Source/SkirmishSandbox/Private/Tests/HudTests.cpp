@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "SandboxOrderTestHelpers.h"
+#include "ArmySightComponent.h"
 #include "MapPlan.h"
 #include "UI/SandboxHudState.h"
 #include "UI/SandboxHudWidgets.h"
@@ -289,21 +290,21 @@ bool FHudSightingsTest::RunTest(const FString&)
         Order.Goal = At(C, Group) + FVector(1500.f, 0.f, 0.f);
         C->GetCommands()->Issue(Group, Order);
     };
-    // Hit with nobody in sight: the place is the scout's, and it is not shown as an enemy's.
+    C->GetSight()->bRevealAll = false;
     Scout(1);
-    C->GetCommands()->DamageGroup(1, 1);
-    Sandbox.Tick(1);
+    ASandboxDummy* First = SpawnEnemy(Sandbox, FVector2D(At(C, 1)) + FVector2D(1500.f, 0.f));
+    Sandbox.Tick(10);
     FSandboxHudState State = BuildHudState(*C);
     if (!TestEqual(TEXT("one mark"), State.Sightings.Num(), 1)) { return false; }
-    TestFalse(TEXT("no enemy seen"), State.Sightings[0].bEnemySeen);
-    TestTrue(TEXT("where the scout was"), FVector::Dist2D(State.Sightings[0].At, At(C, 1)) < 20.0);
+    TestTrue(TEXT("on the enemy"), State.Sightings[0].bEnemySeen && FVector::Dist2D(State.Sightings[0].At, First->GetActorLocation()) <= 1.0);
     TestTrue(TEXT("new"), State.Sightings[0].Fade > 0.95f);
-    TestEqual(TEXT("and the notice does not claim one"), C->GetNotice(), FString(TEXT("Group 1: hit, enemy not seen")));
+    TestEqual(TEXT("and the player is told"), C->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
+    First->Destroy();
 
     Sandbox.Tick(150);
-    ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 2)) + FVector2D(1500.f, 0.f));
     Scout(2);
-    Sandbox.Tick(1);
+    ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 2)) + FVector2D(1500.f, 0.f));
+    Sandbox.Tick(10);
     State = BuildHudState(*C);
     if (!TestEqual(TEXT("two marks"), State.Sightings.Num(), 2)) { return false; }
     TestTrue(TEXT("this one is the enemy"), State.Sightings[1].bEnemySeen && FVector::Dist2D(State.Sightings[1].At, Enemy->GetActorLocation()) <= 1.0);

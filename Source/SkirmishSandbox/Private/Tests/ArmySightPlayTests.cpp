@@ -8,10 +8,10 @@
 #include "MapPath.h"
 #include "Engine/TargetPoint.h"
 
-#define SIGHT_TEST(Class, Name) ORDER_TEST(Class, "Sight." Name)
+#define ARMY_SIGHT_TEST(Class, Name) ORDER_TEST(Class, "Sight." Name)
 
 // A field with sight switched on and worked out once.
-#define SIGHT_SETUP(...) \
+#define ARMY_SIGHT_SETUP(...) \
     BATTLE_SETUP(__VA_ARGS__); \
     UArmySightComponent* Sight = C->GetSight(); \
     Sight->bRevealAll = false; \
@@ -29,10 +29,10 @@ namespace
     }
 }
 
-SIGHT_TEST(FSightRangeTest, "RangeOfSight")
+ARMY_SIGHT_TEST(FSightRangeTest, "RangeOfSight")
 bool FSightRangeTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Warriors"), { -1000, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1000, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
     TestTrue(TEXT("theirs seen at 19 m"), Them->GetAnchor(0)->IsSeen());
     TestTrue(TEXT("ours seen at 19 m"), Us->GetAnchor(0)->IsSeen());
     MoveTo(Them->GetAnchor(0), { 1400, 0 });
@@ -42,19 +42,19 @@ bool FSightRangeTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightSharedTest, "SharedSight")
+ARMY_SIGHT_TEST(FSightSharedTest, "SharedSight")
 bool FSightSharedTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } }, { TEXT("Archers"), { -1500, 600 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } }, { TEXT("Archers"), { -1500, 600 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
     TestTrue(TEXT("our Archers see it for the Team"), Them->GetAnchor(0)->IsSeen());
     TestTrue(TEXT("their Warriors do not see our Archers"), !Us->GetAnchor(1)->IsSeen());
     return true;
 }
 
-SIGHT_TEST(FSightWallTest, "WallHides")
+ARMY_SIGHT_TEST(FSightWallTest, "WallHides")
 bool FSightWallTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 1000, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 1000, 0 }, 180.f } });
     AActor* Wall = SpawnWall(Sandbox.World, FVector(500, 0, 150), FVector(1, 3, 3));
     Sight->Refresh(0.f);
     TestFalse(TEXT("behind a wall"), Them->GetAnchor(0)->IsSeen());
@@ -64,10 +64,10 @@ bool FSightWallTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightTreeTest, "TreesConceal")
+ARMY_SIGHT_TEST(FSightTreeTest, "TreesConceal")
 bool FSightTreeTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 1000, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 1000, 0 }, 180.f } });
     AActor* Tree = Pine(Sandbox.World, { 1000, 0 });
     Sight->Refresh(0.f);
     TestFalse(TEXT("in trees at 10 m"), Them->GetAnchor(0)->IsSeen());
@@ -78,10 +78,10 @@ bool FSightTreeTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightAttackTest, "AttackReveals")
+ARMY_SIGHT_TEST(FSightAttackTest, "AttackReveals")
 bool FSightAttackTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
     Sight->NoteAttack(1, 0);
     Sight->Refresh(0.f);
     TestTrue(TEXT("revealed"), Them->GetAnchor(0)->IsSeen());
@@ -92,10 +92,10 @@ bool FSightAttackTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightMarkerTest, "Marker")
+ARMY_SIGHT_TEST(FSightMarkerTest, "Marker")
 bool FSightMarkerTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } },
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } },
         { { TEXT("Warriors"), { -500, 0 }, 180.f }, { TEXT("Warriors"), { 1500, 1500 }, 180.f } });
     TestEqual(TEXT("none for one never seen"), Sight->GetMarkers(0).Num(), 0);
     MoveTo(Them->GetAnchor(0), { 1500, 0 });
@@ -113,10 +113,10 @@ bool FSightMarkerTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightQuietTest, "QuietReveal")
+ARMY_SIGHT_TEST(FSightQuietTest, "QuietReveal")
 bool FSightQuietTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
     Sight->Refresh(600.f);
     TestFalse(TEXT("nothing before the first hit"), Them->GetAnchor(0)->IsSeen());
     Sight->NoteBlow();
@@ -132,10 +132,10 @@ bool FSightQuietTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightNoShotTest, "NoShotAtUnseen")
+ARMY_SIGHT_TEST(FSightNoShotTest, "NoShotAtUnseen")
 bool FSightNoShotTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Archers"), { -1500, 0 } }, { TEXT("Riders"), { 0, 1500 } } }, { { TEXT("Warriors"), { 0, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Archers"), { -1500, 0 } }, { TEXT("Riders"), { 0, 1500 } } }, { { TEXT("Warriors"), { 0, 0 }, 180.f } });
     Pine(Sandbox.World, { 0, 0 });
     Sight->Refresh(0.f);
     Battle->Resolve();
@@ -148,10 +148,10 @@ bool FSightNoShotTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightCannotPickTest, "CannotPickOrOrderUnseen")
+ARMY_SIGHT_TEST(FSightCannotPickTest, "CannotPickOrOrderUnseen")
 bool FSightCannotPickTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } }, { TEXT("Warriors"), { -1500, 600 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } }, { TEXT("Warriors"), { -1500, 600 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
     ASandboxDummy* Enemy = Them->GetAnchor(0);
     TestFalse(TEXT("cannot be picked"), C->PickEnemy(Enemy));
     const FSandboxAim Aim = C->ResolveAim(Enemy->GetActorLocation() + FVector(0, 0, 800), FVector(0, 0, -1));
@@ -165,10 +165,10 @@ bool FSightCannotPickTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightOrderEndsTest, "AttackOrderEndsWhereLastSeen")
+ARMY_SIGHT_TEST(FSightOrderEndsTest, "AttackOrderEndsWhereLastSeen")
 bool FSightOrderEndsTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 1500 } }, { TEXT("Warriors"), { -500, 0 } } }, { { TEXT("Guards"), { 500, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 1500 } }, { TEXT("Warriors"), { -500, 0 } } }, { { TEXT("Guards"), { 500, 0 }, 180.f } });
     FGroupOrder Attack;
     Attack.Kind = EGroupOrder::AttackTarget;
     Attack.Target = Them->GetAnchor(0);
@@ -183,10 +183,10 @@ bool FSightOrderEndsTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightPickKeptTest, "PickIsRemembered")
+ARMY_SIGHT_TEST(FSightPickKeptTest, "PickIsRemembered")
 bool FSightPickKeptTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Archers"), { -1500, 0 } } }, { { TEXT("Warriors"), { -1500, 900 }, -90.f }, { TEXT("Warriors"), { 0, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Archers"), { -1500, 0 } } }, { { TEXT("Warriors"), { -1500, 900 }, -90.f }, { TEXT("Warriors"), { 0, 0 }, 180.f } });
     TestTrue(TEXT("picked"), C->PickEnemy(Them->GetAnchor(1)));
     AActor* Tree = Pine(Sandbox.World, { 0, 0 });
     Sight->Refresh(0.f);
@@ -199,10 +199,10 @@ bool FSightPickKeptTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightBodyguardTest, "BodyguardLetsGo")
+ARMY_SIGHT_TEST(FSightBodyguardTest, "BodyguardLetsGo")
 bool FSightBodyguardTest::RunTest(const FString&)
 {
-    SIGHT_SETUP({ { TEXT("Commander"), { -1500, 0 } }, { TEXT("Warriors"), { -1500, 600 } } }, { { TEXT("Guards"), { -720, 0 }, 180.f } });
+    ARMY_SIGHT_SETUP({ { TEXT("Commander"), { -1500, 0 } }, { TEXT("Warriors"), { -1500, 600 } } }, { { TEXT("Guards"), { -720, 0 }, 180.f } });
     Sandbox.bFight = false;
     FGroupOrder Follow;
     Follow.Kind = EGroupOrder::Follow;
@@ -219,7 +219,7 @@ bool FSightBodyguardTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_TEST(FSightPathTest, "HiddenBlocksNothing")
+ARMY_SIGHT_TEST(FSightPathTest, "HiddenBlocksNothing")
 bool FSightPathTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(/*bGenerated=*/ true);

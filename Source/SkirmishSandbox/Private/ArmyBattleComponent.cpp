@@ -259,7 +259,12 @@ void UArmyBattleComponent::Resolve()
         {
             if (Targets[i] != INDEX_NONE) { Controller->GetSight()->NoteAttack(All[i].Side, All[i].Group); }
         }
-        if (Blows.Num() > 0) { Controller->GetSight()->NoteBlow(); }
+        // At once, so that whoever is hit can already see who did it.
+        if (Blows.Num() > 0)
+        {
+            Controller->GetSight()->NoteBlow();
+            Controller->GetSight()->Refresh(0.f);
+        }
     }
 
     // The strikes are seen before anyone falls to them.

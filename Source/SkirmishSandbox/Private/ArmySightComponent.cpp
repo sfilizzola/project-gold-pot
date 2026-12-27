@@ -10,16 +10,18 @@ namespace
 {
     constexpr float RefreshSeconds = 0.1f;
 
-    // Whether any living Group of Viewers spots any of these figures.
+    // Whether any living Group of Viewers spots any of these figures. With By, every Group that does is listed.
     bool AnySpots(UWorld* World, const UGroupCommandComponent& Viewers, const TArray<ASandboxDummy*>& Targets,
-        const TArray<FArmyPine>& Pines, const FArmyRules& Rules)
+        const TArray<FArmyPine>& Pines, const FArmyRules& Rules, TArray<int32>* By = nullptr)
     {
+        bool bAny = false;
         for (int32 Group = 0; Group < Viewers.GetGroupCount(); ++Group)
         {
             const FArmyUnitType* Unit = Viewers.GetUnit(Group);
             if (!Unit || Viewers.GetHealth(Group) <= 0) { continue; }
             // Farther than this it spots nothing whatever the ground, so nothing need be traced.
             const double MostCm = ArmySpotCm(Unit->Stats, false, true, Rules.Sight);
+            bool bThis = false;
             for (const ASandboxDummy* Viewer : Viewers.GetMembers(Group))
             {
                 for (const ASandboxDummy* Target : Targets)
@@ -35,11 +37,16 @@ namespace
                         Context.bTrees = ArmyInTrees(Pines, Viewer->GetActorLocation(), Target->GetActorLocation(), Rules.Field.TreeNearCm);
                         Context.bBlocked = ArmyShotBlocked(World, *Viewer, *Target);
                     }
-                    if (ArmySpots(Unit->Stats, Context, Rules.Sight)) { return true; }
+                    if (ArmySpots(Unit->Stats, Context, Rules.Sight)) { bThis = true; break; }
                 }
+                if (bThis) { break; }
             }
+            if (!bThis) { continue; }
+            if (!By) { return true; }
+            By->Add(Group);
+            bAny = true;
         }
-        return false;
+        return bAny;
     }
 }
 
@@ -96,10 +103,14 @@ void UArmySightComponent::Refresh(float DeltaSeconds)
                 Watch = FWatched();
                 continue;
             }
-            const bool bSpotted = bEveryone || AnySpots(World, *Sides[1 - Side], Members, Pines, Rules);
+            // Who saw it first matters only as it comes into view.
+            TArray<int32> First;
+            const bool bSpotted = bEveryone || AnySpots(World, *Sides[1 - Side], Members, Pines, Rules,
+                Watch.Knowledge.bVisible ? nullptr : &First);
             const FVector At = Members[0]->GetActorLocation();
             Watch.Knowledge.Update(DeltaSeconds, bSpotted, Watch.bAttacked, FVector2D(At), Rules.Sight);
             Watch.bAttacked = false;
+            for (const int32 By : First) { Sides[1 - Side]->NoteSpotted(By, At); }
             for (ASandboxDummy* Member : Members)
             {
                 bEnemiesChanged |= Side == 1 && Member->IsSeen() != Watch.Knowledge.bVisible;

@@ -5,6 +5,8 @@
 // Two body radii of a Medium figure.
 
 #include "SandboxOrderTestHelpers.h"
+#include "ArmySightComponent.h"
+#include "Engine/TargetPoint.h"
 #include "SandboxProjectile.h"
 #include "GeneratedMap.h"
 #include "GroupCommandComponent.h"
@@ -583,24 +585,67 @@ ORDER_TEST(FScoutTest, "Command.Scout")
 bool FScoutTest::RunTest(const FString&)
 {
     const auto Sightings = [](const ASandboxController* C) { return C->GetCommands()->GetSightings(); };
-    // From Follow, an enemy 2000 cm ahead: seen at once.
+    // From Follow, an enemy comes into view ahead of it.
     {
         FSandboxTestWorld Sandbox;
         if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1")))) { return false; }
         ASandboxController* C = Sandbox.Controller;
+        C->GetSight()->bRevealAll = false;
         C->GetCommands()->SetHoldFire(0, true);
         const FVector Start = At(C, 1);
-        ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(Start.X + 2000.f, Start.Y));
+        ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(Start.X + 3500.f, Start.Y));
         TestTrue(TEXT("scout"), C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, FVector(Start.X + 1500.f, Start.Y, 0.f))));
         TestTrue(TEXT("scouting"), Is(C, 1, EGroupOrder::Scout) && C->GetGroupAnchor(1)->HasMoveOrder());
         TestTrue(TEXT("without firing"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::None);
-        Run(Sandbox, 2);
+        C->GetSight()->Refresh(0.f);
+        TestFalse(TEXT("nobody sees it yet"), Enemy->IsSeen());
+        Enemy->SetActorLocation(FVector(Start.X + 1500.f, Start.Y, Enemy->GetActorLocation().Z));
+        Run(Sandbox, 10);
         TestTrue(TEXT("follows again"), Follows(C, 1, 0));
         if (!TestEqual(TEXT("one sighting"), Sightings(C).Num(), 1)) { return false; }
         TestTrue(TEXT("at the enemy"), FVector::Dist2D(Sightings(C)[0].At, Enemy->GetActorLocation()) <= 1.0);
         TestEqual(TEXT("by the scout"), Sightings(C)[0].Group, 1);
         TestEqual(TEXT("the player is told"), C->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
-        TestEqual(TEXT("now"), Sightings(C)[0].Time, Sandbox.World->GetTimeSeconds(), 0.1);
+        TestEqual(TEXT("now"), Sightings(C)[0].Time, Sandbox.World->GetTimeSeconds(), 0.2);
+    }
+    // One the Team already sees is no news.
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetSight()->bRevealAll = false;
+        C->GetCommands()->SetHoldFire(0, true);
+        const FVector Start = At(C, 1);
+        ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(Start.X + 1500.f, Start.Y + 600.f));
+        TestTrue(TEXT("seen before"), Enemy->IsSeen());
+        C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, FVector(Start.X + 800.f, Start.Y, 0.f)));
+        Run(Sandbox, 60);
+        TestTrue(TEXT("scouts on"), Is(C, 1, EGroupOrder::Scout) && Sightings(C).Num() == 0);
+    }
+    // Hit by one too far for it to see.
+    {
+        FSandboxTestWorld Sandbox;
+        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1")))) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetSight()->bRevealAll = false;
+        const FVector Start = At(C, 1);
+        ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(Start.X + 3000.f, Start.Y));
+        // A pine beside it, or the Commander would see it.
+        ATargetPoint* Pine = Sandbox.World->SpawnActor<ATargetPoint>(Enemy->GetActorLocation() + FVector(0.f, 120.f, 0.f), FRotator::ZeroRotator);
+        Pine->Tags.Add(TEXT("SandboxPine"));
+        C->GetCommands()->DamageGroup(1, 1);   // before the order: not this scout's contact
+        TestTrue(TEXT("sent"), C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, FVector(Start.X, Start.Y + 300.f, 0.f))));
+        Run(Sandbox, 2);
+        TestTrue(TEXT("still scouting"), Is(C, 1, EGroupOrder::Scout));
+        C->GetSight()->Refresh(0.f);
+        TestFalse(TEXT("out of sight"), Enemy->IsSeen());
+        C->GetSight()->NoteAttack(1, 0);
+        C->GetSight()->Refresh(0.f);
+        TestTrue(TEXT("seen as it attacks"), Enemy->IsSeen());
+        C->GetCommands()->DamageGroup(1, 1);
+        Sandbox.Tick(1);
+        if (!TestEqual(TEXT("marked"), Sightings(C).Num(), 1)) { return false; }
+        TestTrue(TEXT("at the attacker"), Sightings(C)[0].bEnemySeen && FVector::Dist2D(Sightings(C)[0].At, Enemy->GetActorLocation()) <= 1.0);
     }
     // From Defend, out of sight range at the start: it walks up, never fires and goes back to its post.
     {
@@ -611,7 +656,10 @@ bool FScoutTest::RunTest(const FString&)
         Place(C, 1, FVector2D(-1800.f, -600.f));
         Sandbox.Tick(30);
         const FVector Post = At(C, 1);
+        C->GetSight()->bRevealAll = false;
         ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(1400.f, -600.f));
+        // A pine beside it, so that only a scout coming close finds it.
+        Sandbox.World->SpawnActor<ATargetPoint>(Enemy->GetActorLocation() + FVector(0.f, 120.f, 0.f), FRotator::ZeroRotator)->Tags.Add(TEXT("SandboxPine"));
         const FGroupOrder Ahead = Order(EGroupOrder::Scout, FVector(1000.f, -600.f, 0.f));
         TestTrue(TEXT("scout"), C->GetCommands()->Issue(1, Ahead));
         Run(Sandbox, 30);
@@ -625,23 +673,6 @@ bool FScoutTest::RunTest(const FString&)
         TestFalse(TEXT("never fired"), WasAttacked(Sandbox, Enemy));
         Run(Sandbox, 360);
         TestTrue(TEXT("back at its post"), FVector::Dist2D(At(C, 1), Post) < 150.0);
-    }
-    // Hit by something nobody sees.
-    {
-        FSandboxTestWorld Sandbox;
-        if (!TestTrue(TEXT("team"), SpawnFresh(Sandbox, TEXT("C1,M1")))) { return false; }
-        ASandboxController* C = Sandbox.Controller;
-        const FVector Start = At(C, 1);
-        C->GetCommands()->DamageGroup(1, 1);   // before the order: not this scout's contact
-        TestTrue(TEXT("scout"), C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, Start + FVector(1500.f, 0.f, 0.f))));
-        Sandbox.Tick(60);
-        TestTrue(TEXT("an old hit does not stop it"), Is(C, 1, EGroupOrder::Scout));
-        const FVector Where = At(C, 1);
-        C->GetCommands()->DamageGroup(1, 1);
-        Sandbox.Tick(1);
-        TestTrue(TEXT("damage aborts"), Follows(C, 1, 0));
-        if (!TestEqual(TEXT("marked"), Sightings(C).Num(), 1)) { return false; }
-        TestTrue(TEXT("where the scout was"), FVector::Dist2D(Sightings(C)[0].At, Where) < 20.0);
     }
     // No contact.
     {
@@ -1150,8 +1181,9 @@ bool FAttackEndsHoldFireTest::RunTest(const FString&)
     C->GetCommands()->Issue(1, Order(EGroupOrder::AttackMove, FVector(1500.f, -600.f, 0.f)));
     C->GetCommands()->SetHoldFire(1, true);
     C->GetCommands()->Issue(1, Order(EGroupOrder::Scout, Goal));
+    C->GetSight()->bRevealAll = false;
     ASandboxDummy* Seen = SpawnEnemy(Sandbox, FVector2D(At(C, 1).X + 800.f, At(C, 1).Y));
-    Run(Sandbox, 5);
+    Run(Sandbox, 10);
     TestTrue(TEXT("back to its attack-move"), Is(C, 1, EGroupOrder::AttackMove));
     TestTrue(TEXT("still holding fire"), C->GetCommands()->IsHoldingFire(1));
     TestTrue(TEXT("in its members too"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::None);
