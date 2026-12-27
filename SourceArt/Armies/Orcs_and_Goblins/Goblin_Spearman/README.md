@@ -1,10 +1,10 @@
 # Goblin Spearman · Orcs and Goblins
 
-[Blender master](Goblin_Spearman.blend) · [Full sequence](Goblin_Spearman.mp4) · [Slow-motion throw](Goblin_Spearman_Throw.mp4) · [Portrait](Goblin_Spearman.png) · [Front](Goblin_Spearman_Front.png) · [Profile](Goblin_Spearman_Profile.png) · [Back](Goblin_Spearman_Back.png) · [Rest pose](Goblin_Spearman_Bind.png)
+[Blender master](Goblin_Spearman.blend) · [Full sequence](Previews/Goblin_Spearman.mp4) · [Slow-motion throw](Previews/Goblin_Spearman_Throw.mp4) · [Portrait](Previews/Goblin_Spearman.png) · [Front](Previews/Goblin_Spearman_Front.png) · [Profile](Previews/Goblin_Spearman_Profile.png) · [Back](Previews/Goblin_Spearman_Back.png) · [Rest pose](Previews/Goblin_Spearman_Bind.png)
 
 ## Face and right hand
 
-The [revised face](Goblin_Spearman_Face.png) has angular cheekbones, a hooked ochre nose, swept brows, yellow eyes and a narrower mouth with small tusks. The [spear hand](Goblin_Spearman_Grip.png) uses three curled fingers and an opposing thumb, matching the empty hand. The fingers [open on release](Goblin_Spearman_Open.png). Both near-camera levels use the new grip and face. The two far levels retain simplified shapes.
+The [revised face](Previews/Goblin_Spearman_Face.png) has angular cheekbones, a hooked ochre nose, swept brows, yellow eyes and a narrower mouth with small tusks. The [spear hand](Previews/Goblin_Spearman_Grip.png) uses three curled fingers and an opposing thumb, matching the empty hand. The fingers [open on release](Previews/Goblin_Spearman_Open.png). Both near-camera levels use the new grip and face. The two far levels retain simplified shapes.
 
 The 479 preview frames matched the prior rig poses at five decimal places. At LOD0 and LOD1, the checker confirms the fingers stay connected to the palm, both touch the shaft while held, and neither touches the visible projectile after release. These checks use triangle intersections and allow the small overlaps that form a closed grip.
 
@@ -27,7 +27,7 @@ The NLA track plays the eight A_Goblin_Spearman actions at 30 fps. A shared boun
 
 ### Release and rearm
 
-[Windup](Goblin_Spearman_Windup.png) · [Release](Goblin_Spearman_Release.png) · [Flight](Goblin_Spearman_Flight.png)
+[Windup](Previews/Goblin_Spearman_Windup.png) · [Release](Previews/Goblin_Spearman_Release.png) · [Flight](Previews/Goblin_Spearman_Flight.png)
 
 The right hand draws back while the left arm points toward the target. The grip opens and the spear leaves the right hand at local frame 26, 0.833 s into the action. The tip follows the velocity. For this Blender preview the forward speed is 13.2 m/s, upward speed 2.33 m/s and gravity 9.81 m/s². The spear travels beyond the camera, shrinks out of view on frames 38–41 and resets to the hand on 42. The next spear appears automatically during recovery. The reference shows only one spear and no ammunition carrier.
 

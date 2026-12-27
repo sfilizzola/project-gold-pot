@@ -17,7 +17,7 @@ def export(master):
     bpy.ops.wm.open_mainfile(filepath=str(master))
     scene = bpy.context.scene
     unit = master.stem
-    out = master.parent / "FBX" / unit
+    out = master.parent.parent / "FBX" / unit
     out.mkdir(exist_ok=True, parents=True)
     assert scene.render.fps == 30 and abs(scene.unit_settings.scale_length - .01) < .00001
     for collection in bpy.data.collections:
@@ -108,5 +108,8 @@ def export(master):
     (out / 'manifest.json').write_text(json.dumps(info, indent=2)+'\n')
 
 
-for path in sorted(ROOT.glob('*/*.blend')):
+masters = sorted(path for path in ROOT.glob('*/*/*.blend') if path.stem == path.parent.name)
+if not masters:
+    raise RuntimeError(f'No army masters found under {ROOT}')
+for path in masters:
     export(path)

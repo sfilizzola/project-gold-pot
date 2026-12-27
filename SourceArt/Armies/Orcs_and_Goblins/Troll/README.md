@@ -1,12 +1,12 @@
 # Troll · Orcs and Goblins
 
-[Blender master](Troll.blend) · [Animation reel](Troll.mp4) · [Army scale comparison](Infantry_Scale.png) · [Front](Troll_Front.png) · [Profile](Troll_Profile.png) · [Back](Troll_Back.png) · [Neutral pose](Troll_Bind.png)
+[Blender master](Troll.blend) · [Animation reel](Previews/Troll.mp4) · [Army scale comparison](../Infantry_Scale.png) · [Front](Previews/Troll_Front.png) · [Profile](Previews/Troll_Profile.png) · [Back](Previews/Troll_Back.png) · [Neutral pose](Previews/Troll_Bind.png)
 
 ## Review in Blender
 
 Open Troll.blend. Put the pointer over the model and press Space to play or pause. Drag the timeline playhead to frame 321 to watch two overhead smashes. Pause near frame 351 and use the arrow keys to inspect the strike. Shift + Left Arrow returns to the beginning.
 
-[Ready pose](Troll.png) · [Face](Troll_Face.png) · [Club grip](Troll_Grip.png) · [Windup](Troll_Windup.png) · [Impact](Troll_Impact.png)
+[Ready pose](Previews/Troll.png) · [Face](Previews/Troll_Face.png) · [Club grip](Previews/Troll_Grip.png) · [Windup](Previews/Troll_Windup.png) · [Impact](Previews/Troll_Impact.png)
 
 | Move | Timeline marker | Local action frames | Review cue |
 |---|---:|---:|---|
@@ -24,7 +24,7 @@ Walk plants the right foot over frames 1–27 and the left over 27–53. Each mo
 
 ### Arm movement
 
-[Watch Walk, Run and Smash from the empty-hand side](Troll_Arm_Motion.mp4). The full reel shows the club side during locomotion.
+[Watch Walk, Run and Smash from the empty-hand side](Previews/Troll_Arm_Motion.mp4). The full reel shows the club side during locomotion.
 
 Walk takes 52 frame intervals per stride and Run takes 32. The torso turns into the step, then the forearms and the club follow the shoulders. The empty arm swings opposite the forward leg on the same side. During Smash, the left arm reaches low and forward while the club rises. The elbow draws back first and the hand follows as the weight comes forward. The striking arm retains its original path and timing.
 

@@ -1,6 +1,6 @@
 # Dwarven Berserker
 
-[Blender master](Berserker.blend) · [Motion reel](Berserker.mp4) · [Portrait](Berserker.png) · [Front](Berserker_Front.png) · [Profile](Berserker_Profile.png) · [Back](Berserker_Back.png) · [A-pose](Berserker_Bind.png)
+[Blender master](Berserker.blend) · [Motion reel](Previews/Berserker.mp4) · [Portrait](Previews/Berserker.png) · [Front](Previews/Berserker_Front.png) · [Profile](Previews/Berserker_Profile.png) · [Back](Previews/Berserker_Back.png) · [A-pose](Previews/Berserker_Bind.png)
 
 ## Review
 
@@ -40,7 +40,7 @@ The lowest levels simplify fingers, beard, tattoos and belt. Compare switching a
 
 [Verification script](verify_berserker.py) · [Saved measurements](Berserker.checks.json)
 
-Run in the Army folder. This opens a background process and writes a report.
+Run in this unit folder. This opens a background process and writes a report.
 
 ```sh
 /Applications/Blender.app/Contents/MacOS/Blender -b Berserker.blend --python-exit-code 1 -P verify_berserker.py -- Berserker

@@ -1,6 +1,6 @@
 # Army unit production guide
 
-Blender 5.3 · Draft 1 · First example [Dwarven Warrior](Dwarves/Warrior_review.md)
+Blender 5.3 · Draft 1 · First example [Dwarven Warrior](Dwarves/Warrior/README.md)
 
 Use the same review process for every faction. Share a skeleton within a compatible body family. A dwarf, an elf and a boar can use the same quality checks without sharing proportions or a bind pose.
 
@@ -8,7 +8,7 @@ Use the same review process for every faction. Share a skeleton within a compati
 
 - Collect the roster description, side and rear details, colors and role-defining equipment. Record any correction to misleading perspective in the reference.
 - Compare a front view, profile, rear view and formation thumbnail. Check recognition from behind at the over-shoulder camera height. Keep the primary weapon readable and leave the aiming area clear.
-- Get proportions and colors approved. Keep one editable Blender file per model under SourceArt/Armies in its army folder. Update it in place. Keep approved proportions as reference images.
+- Get proportions and colors approved. Keep one editable master at `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Match the folder and file names so the exporter finds it. Keep the unit README, verifier and measurements beside it and put images and clips in `Previews/`. Update it in place. Keep approved proportions as reference images.
 
 ## 2. Clean the mesh
 
@@ -78,11 +78,11 @@ Epic references · [Skeletal mesh FBX pipeline](https://dev.epicgames.com/docume
 - Keep the held weapon separate. Identify the gripping hand and the frame when control passes to the projectile. Mark the release on the action and each occurrence in the review timeline.
 - Review anticipation, release, follow-through and recovery from the side. Check hand contact up to release, clearance around the head and limbs, flight direction, and the return to a usable ready pose.
 - Record the preview speed, gravity, visibility reset and rearm timing. When integrating with the game, confirm who owns the projectile and remove preview-only flight before enabling a gameplay projectile. Check for duplicate weapons or an empty grip during interrupted attacks.
-- See the [Goblin Spearman](Orcs_and_Goblins/Goblin_Spearman_review.md) for a thrown weapon example.
+- See the [Goblin Spearman](Orcs_and_Goblins/Goblin_Spearman/README.md) for a thrown weapon example.
 
 ## Large infantry review
 
 - Compare the large unit beside approved infantry on the same floor using an orthographic camera. Measure height in the neutral pose and record how the ready stance changes the silhouette.
 - Check low hands against toes, thighs and the floor during breathing, turns, locomotion and falls. Compare the back, heels and hands at every detail level when the character falls.
 - Mark the strike in the action and each preview repetition. For a low strike, measure the weapon's closest approach to the floor at each detail level. Keep the attacking hand in contact with the grip.
-- Document additional triangles by feature. Review the [Troll example](Orcs_and_Goblins/Troll_review.md) before applying a larger budget to another unit.
+- Document additional triangles by feature. Review the [Troll example](Orcs_and_Goblins/Troll/README.md) before applying a larger budget to another unit.

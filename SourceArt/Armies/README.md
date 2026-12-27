@@ -1,17 +1,19 @@
 # Army models
 
-Each unit has one editable Blender master. Keep edits in that file and keep its review images, clips and checks beside it. Follow the [shared production guide](Army_Art_Standard.md) for each new unit.
+Open the master in `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Each unit folder contains a README with playback controls, a verification script and its saved measurements. Renders and clips live in `Previews/`. The army's `FBX/<Unit>/` folder contains Unreal exports.
 
-| Army | Blender file | Review notes |
-|---|---|---|
-| Dwarves | [Warrior](Dwarves/Warrior.blend) | [Warrior](Dwarves/Warrior_review.md) |
-| Dwarves | [Commander](Dwarves/Commander.blend) | [Commander](Dwarves/Commander_review.md) |
-| Dwarves | [Berserker](Dwarves/Berserker.blend) | [Berserker](Dwarves/Berserker_review.md) |
-| Dwarves | [Boar Rider](Dwarves/Boar_Rider.blend) | [Boar Rider](Dwarves/Boar_Rider_review.md) |
-| Orcs and Goblins | [Battle Orc](Orcs_and_Goblins/Battle_Orc.blend) | [Battle Orc](Orcs_and_Goblins/Battle_Orc_review.md) |
-| Orcs and Goblins | [Goblin Spearman](Orcs_and_Goblins/Goblin_Spearman.blend) | [Goblin Spearman](Orcs_and_Goblins/Goblin_Spearman_review.md) |
-| Orcs and Goblins | [Troll](Orcs_and_Goblins/Troll.blend) | [Troll](Orcs_and_Goblins/Troll_review.md) |
-| Orcs and Goblins | [Worg Commander](Orcs_and_Goblins/Worg_Commander.blend) | [Worg Commander](Orcs_and_Goblins/Worg_Commander_review.md) |
+For new models, start with the [individual references](../../docs/images/units) and [production guide](Army_Art_Standard.md). Only the units below have current masters. The [earlier Berserker studies](../Archive/Berserker) use a different workflow.
+
+| Army | Blender file | Review notes | Concept |
+|---|---|---|---|
+| Dwarves | [Warrior](Dwarves/Warrior/Warrior.blend) | [Warrior](Dwarves/Warrior/README.md) | [PNG](../../docs/images/units/dwarves/warrior.png) |
+| Dwarves | [Commander](Dwarves/Commander/Commander.blend) | [Commander](Dwarves/Commander/README.md) | [PNG](../../docs/images/units/dwarves/commander.png) |
+| Dwarves | [Berserker](Dwarves/Berserker/Berserker.blend) | [Berserker](Dwarves/Berserker/README.md) | [PNG](../../docs/images/units/dwarves/berserker.png) |
+| Dwarves | [Boar Rider](Dwarves/Boar_Rider/Boar_Rider.blend) | [Boar Rider](Dwarves/Boar_Rider/README.md) | [PNG](../../docs/images/units/dwarves/boar-rider.png) |
+| Orcs and Goblins | [Battle Orc](Orcs_and_Goblins/Battle_Orc/Battle_Orc.blend) | [Battle Orc](Orcs_and_Goblins/Battle_Orc/README.md) | [PNG](../../docs/images/units/orcs-goblins/battle-orc.png) |
+| Orcs and Goblins | [Goblin Spearman](Orcs_and_Goblins/Goblin_Spearman/Goblin_Spearman.blend) | [Goblin Spearman](Orcs_and_Goblins/Goblin_Spearman/README.md) | [PNG](../../docs/images/units/orcs-goblins/goblin-spearman.png) |
+| Orcs and Goblins | [Troll](Orcs_and_Goblins/Troll/Troll.blend) | [Troll](Orcs_and_Goblins/Troll/README.md) | [PNG](../../docs/images/units/orcs-goblins/troll.png) |
+| Orcs and Goblins | [Worg Commander](Orcs_and_Goblins/Worg_Commander/Worg_Commander.blend) | [Worg Commander](Orcs_and_Goblins/Worg_Commander/README.md) | [PNG](../../docs/images/units/orcs-goblins/worg-commander.png) |
 
 [Full Orcs and Goblins lineup](Orcs_and_Goblins/Army_Scale.png)
 

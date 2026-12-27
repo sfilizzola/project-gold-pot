@@ -1,6 +1,6 @@
 # Dwarven Boar Rider
 
-[Blender master](Boar_Rider.blend) · [Motion reel](Boar_Rider.mp4) · [Hammer side](Boar_Rider_Hammer.png) · [Front](Boar_Rider_Front.png) · [Profile](Boar_Rider_Profile.png) · [Rear](Boar_Rider_Back.png)
+[Blender master](Boar_Rider.blend) · [Motion reel](Previews/Boar_Rider.mp4) · [Portrait](Previews/Boar_Rider.png) · [Hammer side](Previews/Boar_Rider_Hammer.png) · [Front](Previews/Boar_Rider_Front.png) · [Profile](Previews/Boar_Rider_Profile.png) · [Rear](Previews/Boar_Rider_Back.png)
 
 ## Review both rigs together
 

@@ -1,12 +1,12 @@
 # Worg Commander · Orcs and Goblins
 
-[Blender master](Worg_Commander.blend) · [Animation reel](Worg_Commander.mp4) · [Army lineup](Army_Scale.png) · [Portrait](Worg_Commander.png) · [Front](Worg_Commander_Front.png) · [Hammer side](Worg_Commander_Hammer.png) · [Profile](Worg_Commander_Profile.png) · [Back](Worg_Commander_Back.png)
+[Blender master](Worg_Commander.blend) · [Animation reel](Previews/Worg_Commander.mp4) · [Army lineup](../Army_Scale.png) · [Portrait](Previews/Worg_Commander.png) · [Front](Previews/Worg_Commander_Front.png) · [Hammer side](Previews/Worg_Commander_Hammer.png) · [Profile](Previews/Worg_Commander_Profile.png) · [Back](Previews/Worg_Commander_Back.png)
 
 ## Review
 
 Open Worg_Commander.blend, move the pointer over the model and press Space. Press Space again to pause. Drag the timeline playhead to 245 to watch two mounted hammer strikes. Use the arrow keys to step through the swing. Shift + Left Arrow rewinds.
 
-[Commander close-up](Worg_Commander_Commander.png) · [Worg close-up](Worg_Commander_Worg.png) · [Hammer strike](Worg_Commander_Strike.png)
+[Commander close-up](Previews/Worg_Commander_Commander.png) · [Worg close-up](Previews/Worg_Commander_Worg.png) · [Hammer strike](Previews/Worg_Commander_Strike.png)
 
 | Move | Timeline | Local action frames | Review cue |
 |---|---:|---:|---|

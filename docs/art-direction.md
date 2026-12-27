@@ -24,13 +24,13 @@ Use the [UI style guide](menu-style.md) for menus, forms and popups.
 
 The image guides presentation. The factions, shrine objective, abilities, minimap and example values are illustrative. [Game design](game-design.md) defines the rules and controls.
 
-## Blender studies
+## Archived Berserker studies
 
-The [Dwarven Berserker](../SourceArt/Dwarves/Berserker.blend) follows the [original pose](images/units/dwarves/berserker.png). Open the file in Blender and press F12 for the [studio view](../SourceArt/Dwarves/Berserker.png). The throwing axe has its own collection. The body uses overlapping pieces and the tattoos sit on the shoulders as separate mesh strips. This is a static study for reviewing proportions and silhouette.
+The [Dwarven Berserker](../SourceArt/Archive/Berserker/Berserker.blend) follows the [original pose](images/units/dwarves/berserker.png). Open the file in Blender and press F12 for the [studio view](../SourceArt/Archive/Berserker/Berserker.png). The throwing axe has its own collection. The body uses overlapping pieces and the tattoos sit on the shoulders as separate mesh strips. This is a static study for reviewing proportions and silhouette.
 
 ### Rigged Berserker
 
-Open [Berserker_Rig.blend](../SourceArt/Dwarves/Berserker_Rig.blend) and press Space to preview melee. Select Armature and switch the Dope Sheet to Action Editor to pick another action. Set the playback end to 25 for Move or Axe, 33 for Throw and 61 for Guard.
+Open [Berserker_Rig.blend](../SourceArt/Archive/Berserker/Berserker_Rig.blend) and press Space to preview melee. Select Armature and switch the Dope Sheet to Action Editor to pick another action. Set the playback end to 25 for Move or Axe, 33 for Throw and 61 for Guard.
 
 In Unreal, open `Content/Characters/Dwarves/Berserker` and double-click a sequence below. Choose `SK_Berserker` as preview mesh if prompted. The character is 149 cm tall and faces +Y. Use a yaw of −90° for an actor facing +X. The custom skeleton is separate from Stickman.
 

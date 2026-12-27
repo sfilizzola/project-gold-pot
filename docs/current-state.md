@@ -18,6 +18,12 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Blender source library (2026-12-27)
+
+The [master index](../SourceArt/Armies/README.md) links each unit’s editable file, review notes and concept. Each unit has a folder with a `Previews/` subfolder. The original Berserker studies are in `SourceArt/Archive/Berserker`. Existing FBX reimport paths are unchanged.
+
+Blender 5.3.1 ran `scripts/export_armies.py` on a temporary copy with empty output folders. All eight masters exported, the 90 FBX paths matched and all eight manifests were byte-identical to the checked-in versions. No Unreal reimport or play test was run for this reorganization.
+
 ## Army character imports (2026-12-27)
 
 [Eight editable Blender masters and export notes](../SourceArt/Armies/README.md) accompany 8 skeletal meshes, 8 skeletons, 58 sequences and one material under Content/Characters/Armies. They were wired into matches later the same day (next section).

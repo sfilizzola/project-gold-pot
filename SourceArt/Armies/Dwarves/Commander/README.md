@@ -1,10 +1,10 @@
 # Dwarven Commander
 
-[Blender source](Commander.blend) · [Motion reel](Commander.mp4) · [Front](Commander_Front.png) · [Three-quarter](Commander.png) · [Back](Commander_Back.png)
+[Blender source](Commander.blend) · [Motion reel](Previews/Commander.mp4) · [Front](Previews/Commander_Front.png) · [Three-quarter](Previews/Commander.png) · [Back](Previews/Commander_Back.png)
 
 ## Review in Blender
 
-1. Open Commander.blend and place the pointer over the character. Space plays or pauses the [two-handed side swing](Commander_Swing.mp4). The action retains its original name A_Commander_Chop. The left hand holds the greataxe. It appears on the viewer's right from the front.
+1. Open Commander.blend and place the pointer over the character. Space plays or pauses the [two-handed side swing](Previews/Commander_Swing.mp4). The action retains its original name A_Commander_Chop. The left hand holds the greataxe. It appears on the viewer's right from the front.
 2. Select Armature in the Outliner. Drag the top edge of the bottom Timeline upward. Click the editor icon on its left and choose Dope Sheet. In the mode menu choose Action Editor.
 3. Pick an A_Commander action. Start at 1 and set the playback end from the table. Use Shift + Left Arrow to rewind. Return to Timeline if you need to expose the frame range.
 4. To inspect the neutral pose, choose Rest Position in Armature Data Properties. Return to Pose Position to play.
@@ -41,7 +41,7 @@ The extra close-up budget goes to the double blade, belt weapons, cape, helmet, 
 
 ## Verification
 
-Run this from the Dwarves folder. The script reopens the model in a background process and writes [the report](Commander.checks.json).
+Run this from this unit folder. The script reopens the model in a background process and writes [the report](Commander.checks.json).
 
 ```sh
 /Applications/Blender.app/Contents/MacOS/Blender -b Commander.blend --python-exit-code 1 -P verify_commander.py -- Commander

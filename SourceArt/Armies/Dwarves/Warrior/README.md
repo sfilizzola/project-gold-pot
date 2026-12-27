@@ -1,5 +1,7 @@
 # Dwarven Warrior
 
+[Blender master](Warrior.blend) · [Chop](Previews/Warrior_Chop.mp4) · [Measurements](Warrior.checks.json)
+
 Open Warrior.blend and press Space to loop Chop. Use the same file for edits. Choose Armature and open the Action Editor to switch moves. Set the start to 1 and the end to the value below. Use Rest Position in Armature Data Properties for the neutral pose.
 
 | Action | End |

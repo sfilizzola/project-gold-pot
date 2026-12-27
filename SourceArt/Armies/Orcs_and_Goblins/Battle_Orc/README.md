@@ -1,6 +1,6 @@
 # Battle Orc · Orcs and Goblins
 
-[Blender master](Battle_Orc.blend) · [Animation reel](Battle_Orc.mp4) · [Portrait](Battle_Orc.png) · [Front](Battle_Orc_Front.png) · [Profile](Battle_Orc_Profile.png) · [Back](Battle_Orc_Back.png) · [Rest pose](Battle_Orc_Bind.png)
+[Blender master](Battle_Orc.blend) · [Animation reel](Previews/Battle_Orc.mp4) · [Portrait](Previews/Battle_Orc.png) · [Front](Previews/Battle_Orc_Front.png) · [Profile](Previews/Battle_Orc_Profile.png) · [Back](Previews/Battle_Orc_Back.png) · [Rest pose](Previews/Battle_Orc_Bind.png)
 
 ## Review in Blender
 
@@ -33,7 +33,7 @@ The battle-orc reference sets the silhouette, bare chest, lower tusks, left spik
 
 ## Fist and face review
 
-The [empty left fist](Battle_Orc_Fist.png) has four curled fingers and a thumb folded across them. Walk and Run angle the left forearm outward to clear the leg and belt. A comparison of the 379 preview frames found pose changes only on lowerarm_l and hand_l during these two actions. The [face](Battle_Orc_Face.png) has a recessed mouth, a continuous lip contour, shorter tusks and separate upper incisors. The expression remains static.
+The [empty left fist](Previews/Battle_Orc_Fist.png) has four curled fingers and a thumb folded across them. Walk and Run angle the left forearm outward to clear the leg and belt. A comparison of the 379 preview frames found pose changes only on lowerarm_l and hand_l during these two actions. The [face](Previews/Battle_Orc_Face.png) has a recessed mouth, a continuous lip contour, shorter tusks and separate upper incisors. The expression remains static.
 
 ## Verification
 
