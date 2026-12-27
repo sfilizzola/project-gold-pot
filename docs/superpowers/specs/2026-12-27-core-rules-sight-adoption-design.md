@@ -28,7 +28,7 @@ Arranging the Team and first Orders (5d), the computer opponent (step 6), shadin
 - Walls, rocks and hills hide completely. Trees cut spotting distance by 66%. Higher ground spots 25% farther.
 - An attacker is visible to the whole enemy Team while it attacks and for 3 seconds after, at any distance.
 - A marker stays where an enemy was last seen for 5 seconds, also when a quiet-spell reveal ends.
-- After 2 minutes with no hit by either side, everyone sees everyone, until the next hit.
+- Once the first hit has landed, after 5 minutes with no hit by either side, everyone sees everyone, until the next hit. Before the first hit nothing is revealed.
 - Enemies just appear and vanish: no shading of what you cannot see.
 - An attack Order ends when its target disappears: the squad defends where the target was last seen.
 

@@ -75,7 +75,7 @@ Rule: a player may give up at any time, and the other side wins.
 
 Rule: if both sides lose their last Group at the same moment, the match is a draw.
 
-Rule: if nobody has hit anybody for a while (starting value: 2 minutes), both sides see every enemy Group until the next hit. Nothing forces them to fight: the match goes on.
+Rule: once the first hit has landed, if nobody has hit anybody for a while (starting value: 5 minutes), both sides see every enemy Group until the next hit. Before the first hit nothing is revealed. Nothing forces them to fight: the match goes on.
 
 Open:
 - Other winning conditions come later.

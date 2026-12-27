@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Sight 10 m a point, trees -66%, higher ground +25%, reveal 3 s, marker 5 s, quiet reveal 120 s: from `FArmyRules`, never literals.
+- Sight 10 m a point, trees -66%, higher ground +25%, reveal 3 s, marker 5 s, quiet reveal 300 s, counted only once a hit has landed: from `FArmyRules`, never literals.
 - Distances are edge to edge between figures; trees and higher ground are measured as for damage (`Field.TreeNearCm`, `Field.HigherGroundCm`).
 - A Group is seen or hidden as a whole. Contact is always seen. Both sides play by the same rules.
 - Do not stage `.claude/settings.json`, `Config/DefaultEditor.ini` or `unreal-engine-skills/`.
@@ -34,6 +34,9 @@
 - Modify: `Private/ArmyBattleComponent.cpp` (use the moved queries), `Public/SandboxDummy.h`, `Public/SandboxController.h`, `Private/SandboxController.cpp`, `Private/Tests/SandboxTestWorld.h`, `Private/Tests/SandboxOrderTestHelpers.h` (move `FStand`, `Field`, `BATTLE_SETUP` here from `ArmyBattleTests.cpp`)
 
 **Interfaces:**
+- Modify: `FArmyQuietClock` (`Public/ArmyMatch.h`, `Private/ArmyMatch.cpp`): `bool bStruck`; `Update` counts only after the first
+  blow, `IsRevealing` is false before it. `FArmyMatchRules::QuietRevealSeconds` defaults to 300. Update the existing `Army.*`
+  quiet-clock test to these values first and watch it fail.
 - Produces: `ArmyFieldQueries`: `FArmyPine`, `GatherPines(UWorld*)`, `InTrees(Pines, From, Target, NearCm)`, `ShotBlocked(UWorld*, From, Target)`, `FeetZ(const ASandboxDummy&)` (moved unchanged).
 - Produces: `ASandboxDummy::IsSeen() const` (by the opposing Team; true by default), `SetSeen(bool)`, `GetLastSeen() const -> FVector`.
 - Produces: `UArmySightComponent`: `SetSides(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy)` (resets and refreshes at once), `Advance(float)`, `Refresh(float DeltaSeconds)`, `NoteAttack(int32 Side, int32 Group)`, `NoteBlow()`, `bool bRevealAll`, `TArray<FArmyMarker> GetMarkers(int32 ViewerSide) const` with `FArmyMarker { FVector At; float Fade; }`.
@@ -51,7 +54,8 @@
                   seen; Refresh(2.9f) still seen; Refresh(0.2f) hidden.
 "Marker":         enemy seen at (1000,0) moved to (3000,0): GetMarkers(0) is one at (1000,0); Refresh(5.1f): none.
                   A never-seen enemy leaves none. A wiped-out enemy leaves none.
-"QuietReveal":    enemy (2400,0): Refresh(119.f) hidden; Refresh(1.f) seen; NoteBlow(), Refresh(0.1f) hidden, one marker.
+"QuietReveal":    enemy (2400,0): Refresh(600.f) hidden (no hit yet); NoteBlow(); Refresh(299.f) hidden; Refresh(1.f) seen;
+                  NoteBlow(), Refresh(0.1f) hidden, one marker.
 ```
 
 - [ ] **Step 2:** `scripts/ue build` — Expected: fails, `UArmySightComponent` missing.
