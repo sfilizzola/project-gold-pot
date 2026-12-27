@@ -55,13 +55,13 @@ Each roster shows six full Groups using the [draft match rules](game-rules.md). 
 
 The original formation studies use earlier counts. The [first four additions](images/roster-additions.png) are now part of the Dwarf and Orcs & Goblins concepts. The additions for the other three armies are proposals.
 
-Use the linked images as modeling references in Blender. Edit the [local Blender masters](../SourceArt/Armies/README.md) and follow the [army art standard](../SourceArt/Armies/Army_Art_Standard.md) for new units. See [current state](current-state.md) for playable units and imported meshes.
+Each table links to a separate full-body PNG for modeling in Blender. Use the roster for squad variations. The images are framed individually and do not establish relative scale. Edit the [local Blender masters](../SourceArt/Armies/README.md) and follow the [army art standard](../SourceArt/Armies/Army_Art_Standard.md) for new units. See [current state](current-state.md) for playable units and imported meshes.
 
 Within a Group, keep the same weapon type, shield outline and faction colors. Vary faces, hair, headgear, posture and mount markings so each member is recognizable. These differences are cosmetic. The panels show the full complement for comparison. In play, pairs, triangles and squares follow the [formation rules](game-design.md). Keep mount and rider together in mounted references.
 
 ### Dwarves
 
-Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. The Gate Wardens form a straight gold-edged shield wall. Use the roster sheet for the Forge Golem’s iron fists, molten seams and furnace face. The single-figure sheet shows the earlier stone design.
+Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. The Gate Wardens form a straight gold-edged shield wall. Use the individual Forge Golem PNG and roster for its iron fists, molten seams and furnace face. The single-figure sheet shows the earlier stone design.
 
 ![Dwarves — Commander, Warrior, Berserker, Gate Warden, Boar Rider, Forge Golem](images/dwarves-roster.png)
 
@@ -72,9 +72,9 @@ Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. 
 | Commander | Commander | [PNG](images/dwarf-commander.png) |
 | Warriors | Warrior | [PNG](tripo/dwarves/warrior.png) |
 | Archers | Berserker | [PNG](tripo/dwarves/berserker.png) |
-| Guards | Gate Warden | [Sheet](images/dwarves-individuals.png) |
+| Guards | Gate Warden | [PNG](images/units/dwarves/gate-warden.png) |
 | Riders | Boar Rider | [PNG](tripo/dwarves/boar-rider.png) |
-| Brute | Forge Golem | [Roster](images/dwarves-roster.png) |
+| Brute | Forge Golem | [PNG](images/units/dwarves/forge-golem.png) |
 
 ### Orcs & Goblins
 
@@ -89,8 +89,8 @@ The Goblin Spearman fills the Archer role with thrown spears. A red chevron betw
 | Commander | Worg Commander | [PNG](tripo/orcs-goblins/worg-commander.png) |
 | Warriors | Battle Orc | [PNG](tripo/orcs-goblins/battle-orc.png) |
 | Archers | Goblin Spearman | [PNG](tripo/orcs-goblins/goblin-spearman.png) |
-| Guards | Tuskwall Orc | [Sheet](images/orcs-goblins-individuals.png) |
-| Riders | Goblin Wolf Rider | [Sheet](images/orcs-goblins-individuals.png) |
+| Guards | Tuskwall Orc | [PNG](images/units/orcs-goblins/tuskwall-orc.png) |
+| Riders | Goblin Wolf Rider | [PNG](images/units/orcs-goblins/goblin-wolf-rider.png) |
 | Brute | Troll | [PNG](tripo/orcs-goblins/troll.png) |
 
 ### Elves
@@ -106,8 +106,8 @@ The Oak Sentinel carries the leaf shape from the Swordsman’s shoulder plates d
 | Commander | High Archer | [PNG](tripo/elves/commander.png) |
 | Warriors | Woodland Swordsman | [PNG](tripo/elves/woodland-swordsman.png) |
 | Archers | Ranger | [PNG](tripo/elves/ranger.png) |
-| Guards | Oak Sentinel | [Sheet](images/elves-individuals.png) |
-| Riders | Stag Rider | [Sheet](images/elves-individuals.png) |
+| Guards | Oak Sentinel | [PNG](images/units/elves/oak-sentinel.png) |
+| Riders | Stag Rider | [PNG](images/units/elves/stag-rider.png) |
 | Brute | Ent | [PNG](tripo/elves/ent.png) |
 
 ### Humans
@@ -123,9 +123,9 @@ The Sun Guard’s tall rectangular shield and pike distinguish it from the Sword
 | Commander | Paladin | [PNG](tripo/humans/paladin.png) |
 | Warriors | Swordsman | [PNG](tripo/humans/swordsman.png) |
 | Archers | Crossbowman | [PNG](tripo/humans/crossbowman.png) |
-| Guards | Sun Guard | [Sheet](images/humans-individuals.png) |
+| Guards | Sun Guard | [PNG](images/units/humans/sun-guard.png) |
 | Riders | Mounted Knight | [PNG](tripo/humans/knight.png) |
-| Brute | Siege Bear | [Sheet](images/humans-individuals.png) |
+| Brute | Siege Bear | [PNG](images/units/humans/siege-bear.png) |
 
 ### Undead
 
@@ -140,6 +140,6 @@ Mint eyes and dark teal cloth connect the ranks. The Crypt Guards stand upright 
 | Commander | Necromancer | [PNG](tripo/undead/necromancer.png) |
 | Warriors | Ghoul | [PNG](tripo/undead/ghoul.png) |
 | Archers | Skeleton Archer | [PNG](tripo/undead/skeleton-archer.png) |
-| Guards | Crypt Guard | [Sheet](images/undead-individuals.png) |
-| Riders | Dread Rider | [Sheet](images/undead-individuals.png) |
+| Guards | Crypt Guard | [PNG](images/units/undead/crypt-guard.png) |
+| Riders | Dread Rider | [PNG](images/units/undead/dread-rider.png) |
 | Brute | Flesh Golem | [PNG](tripo/undead/flesh-golem.png) |
