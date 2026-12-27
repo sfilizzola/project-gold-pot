@@ -4,8 +4,22 @@
 #include "MapPath.h"
 #include "SandboxGameMode.h"
 #include "SkirmishFormation.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/World.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+
+namespace
+{
+    // A press moved less than this on the ground was a click.
+    constexpr double ClickCm = 100.0;
+    // Room round the start area, for the cards and the screen's own panel; the view looks a little ahead of the
+    // area's middle, which puts the area between that panel above and the command bar below.
+    constexpr double ViewMargin = 1.6;
+    constexpr double ViewLeadCm = 200.0;
+    constexpr double PanCmPerSecond = 2000.0;
+}
 
 FArmyFootprint ASandboxController::FootprintOf(int32 Group) const
 {
@@ -52,20 +66,26 @@ void ASandboxController::PlaceArranged(int32 Group, const FVector2D& Anchor, flo
     Commands->Relocated(Group, From);
 }
 
-EArmyDrop ASandboxController::MoveArranged(int32 Group, const FVector2D& To)
+EArmyDrop ASandboxController::CheckArranged(int32 Group, const FVector2D& To) const
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     const ASandboxDummy* Anchor = GetGroupAnchor(Group);
     if (!IsArranging() || !Map || !Anchor) { return EArmyDrop::Outside; }
     TArray<FArmySpot> Spots = ArrangedSpots();
     Spots[Group].Position = To;
-    const float Yaw = Anchor->GetActorRotation().Yaw;
     const FMapPathfinder& Paths = Map->GetPathfinder();
-    const EArmyDrop Drop = ArmyCheckDrop(Map->GetPlan().StartZones[0], Spots, Group, FootprintOf(Group), Yaw,
+    return ArmyCheckDrop(Map->GetPlan().StartZones[0], Spots, Group, FootprintOf(Group), Anchor->GetActorRotation().Yaw,
         [&Paths](const FVector2D& P, float Radius) { return Paths.NearestOpen(P, Radius).Equals(P, 1.0); });
+}
+
+EArmyDrop ASandboxController::MoveArranged(int32 Group, const FVector2D& To)
+{
+    const EArmyDrop Drop = CheckArranged(Group, To);
     switch (Drop)
     {
-    case EArmyDrop::Ok: PlaceArranged(Group, To, Yaw); break;
+    case EArmyDrop::Ok:
+        if (const ASandboxDummy* Anchor = GetGroupAnchor(Group)) { PlaceArranged(Group, To, Anchor->GetActorRotation().Yaw); }
+        break;
     case EArmyDrop::Outside: Notify(TEXT("Stay inside your start area")); break;
     case EArmyDrop::Overlaps: Notify(TEXT("Too close to another group")); break;
     case EArmyDrop::Blocked: Notify(TEXT("No room to stand there")); break;
@@ -73,7 +93,7 @@ EArmyDrop ASandboxController::MoveArranged(int32 Group, const FVector2D& To)
     return Drop;
 }
 
-bool ASandboxController::TurnArranged(int32 Group, float Yaw)
+bool ASandboxController::CanFace(int32 Group, float Yaw) const
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     const ASandboxDummy* Anchor = GetGroupAnchor(Group);
@@ -84,14 +104,181 @@ bool ASandboxController::TurnArranged(int32 Group, float Yaw)
     for (const FVector2D& Offset : Footprint.Offsets)
     {
         const FVector2D P = At + Offset.GetRotated(Yaw);
-        if (!Paths.NearestOpen(P, Footprint.BodyRadiusCm).Equals(P, 1.0))
+        if (!Paths.NearestOpen(P, Footprint.BodyRadiusCm).Equals(P, 1.0)) { return false; }
+    }
+    return true;
+}
+
+bool ASandboxController::TurnArranged(int32 Group, float Yaw)
+{
+    const ASandboxDummy* Anchor = GetGroupAnchor(Group);
+    if (!CanFace(Group, Yaw))
+    {
+        Notify(TEXT("No room to face that way"));
+        return false;
+    }
+    PlaceArranged(Group, FVector2D(Anchor->GetActorLocation()), Yaw);
+    return true;
+}
+
+int32 ASandboxController::ArrangedUnder(const FVector& Ground) const
+{
+    const TArray<FArmySpot> Spots = ArrangedSpots();
+    int32 Found = INDEX_NONE;
+    double Nearest = TNumericLimits<double>::Max();
+    for (int32 Group = 0; Group < Spots.Num(); ++Group)
+    {
+        const double Away = FVector2D::Distance(Spots[Group].Position, FVector2D(Ground));
+        if (Away <= Spots[Group].RadiusCm && Away < Nearest)
         {
-            Notify(TEXT("No room to face that way"));
-            return false;
+            Found = Group;
+            Nearest = Away;
         }
     }
-    PlaceArranged(Group, At, Yaw);
+    return Found;
+}
+
+void ASandboxController::ArrangePress(bool bRight, const FVector& Ground)
+{
+    // One gesture at a time, an order key held among them.
+    if (!IsArranging() || Gesture.IsSet() || bOrdering || bSelecting) { return; }
+    FArrangeGesture Press;
+    Press.bRight = bRight;
+    Press.From = Ground;
+    Press.Group = ArrangedUnder(Ground);
+    if (const ASandboxDummy* Anchor = GetGroupAnchor(Press.Group))
+    {
+        Press.Spot = FVector2D(Anchor->GetActorLocation());
+        Press.Yaw = static_cast<float>(Anchor->GetActorRotation().Yaw);
+    }
+    Gesture = Press;
+    if (Press.Group != INDEX_NONE) { return; }
+    if (bRight)
+    {
+        bPressedOnPad = bUsingGamepad;
+        BeginOrder(ResolveAim(Ground + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
+    }
+    else
+    {
+        bSelecting = true;
+        SelectStart = LeftPressedAt;
+    }
+}
+
+void ASandboxController::ArrangeDrag(const FVector& Ground)
+{
+    if (!Gesture.IsSet()) { return; }
+    FArrangeGesture& Press = Gesture.GetValue();
+    if (Press.Group == INDEX_NONE)
+    {
+        if (Press.bRight) { DragOrder(Ground); }
+        return;
+    }
+    const FVector2D Way = FVector2D(Ground - Press.From);
+    if (!Press.bDragged && Way.Size() < ClickCm) { return; }
+    Press.bDragged = true;
+    // The Group follows the pointer wherever it may; the release settles it.
+    if (Press.bRight)
+    {
+        Press.ToYaw = Way.Size() < ClickCm ? Press.Yaw : static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)));
+        Press.bRefused = !CanFace(Press.Group, Press.ToYaw);
+        if (!Press.bRefused) { PlaceArranged(Press.Group, Press.Spot, Press.ToYaw); }
+        return;
+    }
+    Press.ToSpot = Press.Spot + Way;
+    const ASandboxDummy* Anchor = GetGroupAnchor(Press.Group);
+    Press.bRefused = CheckArranged(Press.Group, Press.ToSpot) != EArmyDrop::Ok;
+    if (!Press.bRefused && Anchor) { PlaceArranged(Press.Group, Press.ToSpot, Press.Yaw); }
+}
+
+void ASandboxController::ArrangeRelease()
+{
+    if (!Gesture.IsSet()) { return; }
+    const FArrangeGesture Press = Gesture.GetValue();
+    Gesture.Reset();
+    if (Press.Group == INDEX_NONE)
+    {
+        if (Press.bRight) { EndOrder(); }
+        else { FinishSelection(); }
+        return;
+    }
+    if (!Press.bDragged)
+    {
+        if (Press.bRight)
+        {
+            BeginOrder(ResolveAim(Press.From + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
+            EndOrder();
+        }
+        else { ClickRecipient(Press.Group, IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)); }
+        return;
+    }
+    if (!Press.bRefused) { return; }
+    // Back to where it was, and then the refusal is asked for again so that it is explained.
+    PlaceArranged(Press.Group, Press.Spot, Press.Yaw);
+    if (Press.bRight) { TurnArranged(Press.Group, Press.ToYaw); }
+    else { MoveArranged(Press.Group, Press.ToSpot); }
+}
+
+void ASandboxController::DropArrangeGesture(bool bRestore)
+{
+    if (!Gesture.IsSet()) { return; }
+    const FArrangeGesture Press = Gesture.GetValue();
+    Gesture.Reset();
+    if (bRestore && Press.bDragged && Press.Group != INDEX_NONE) { PlaceArranged(Press.Group, Press.Spot, Press.Yaw); }
+}
+
+bool ASandboxController::ArrangePoint(const FVector2D& Screen, FVector& Out) const
+{
+    FVector Start, Direction;
+    if (!DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction)) { return false; }
+    const FSandboxAim Aim = ResolveAim(Start, Direction);
+    FHitResult Hit;
+    if (Aim.Kind == ESandboxAim::Friendly) { Out = Aim.Point; }
+    else if (TraceAim(Start, Direction, Hit)) { Out = Hit.ImpactPoint; }
+    else { return false; }
     return true;
+}
+
+void ASandboxController::ShowArrangeView()
+{
+    UWorld* World = GetWorld();
+    if (!World) { return; }
+    if (!ArrangeCamera)
+    {
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        ArrangeCamera = World->SpawnActor<ACameraActor>(Params);
+        if (ArrangeCamera) { ArrangeCamera->GetCameraComponent()->SetConstraintAspectRatio(false); }
+    }
+    if (!ArrangeCamera) { return; }
+    ArrangePan = FVector2D::ZeroVector;
+    ArrangeZoom = 0.f;
+    PlaceArrangeCamera();
+    SetViewTarget(ArrangeCamera);
+}
+
+void ASandboxController::PlaceArrangeCamera()
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (!Map || !ArrangeCamera) { return; }
+    const FBox2D Zone = Map->GetPlan().StartZones[0];
+    const FVector2D Half = Zone.GetExtent();
+    // A 90 degree view across a 16:9 screen: the depth of the area goes up the screen, the width across.
+    const double Height = ViewMargin * FMath::Max(Half.Y, Half.X * 16.0 / 9.0) * (1.0 + 0.5 * ArrangeZoom);
+    FVector At = Map->GroundPoint(Zone.GetCenter() + FVector2D(ViewLeadCm, 0.0) + ArrangePan);
+    At.Z = Map->GroundPoint(Zone.GetCenter()).Z + Height;
+    ArrangeCamera->SetActorLocationAndRotation(At, FRotator(-90.f, 0.f, 0.f));
+}
+
+void ASandboxController::PanArrange(const FVector2D& Way)
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (!Map || Way.IsZero()) { return; }
+    const FVector2D Middle = Map->GetPlan().StartZones[0].GetCenter() + FVector2D(ViewLeadCm, 0.0);
+    const double Edge = Map->GetPlan().SizeCm * 0.5;
+    const FVector2D To = Middle + ArrangePan + Way * PanCmPerSecond * GetWorld()->GetDeltaSeconds();
+    ArrangePan = FVector2D(FMath::Clamp(To.X, -Edge, Edge), FMath::Clamp(To.Y, -Edge, Edge)) - Middle;
+    PlaceArrangeCamera();
 }
 
 void ASandboxController::KeepLayout()
@@ -134,8 +321,10 @@ void ASandboxController::ApplyLayout()
 void ASandboxController::BeginMatch()
 {
     if (!IsArranging()) { return; }
+    DropArrangeGesture(true);
     KeepLayout();
     bOrdering = false;
+    bSelecting = false;
     bHasPreview = false;
     CommandMask = 0;
     CurrentStep = ESandboxStep::Match;
@@ -144,11 +333,15 @@ void ASandboxController::BeginMatch()
     EnemyCommands->Release();
     // Sight starts now, from nothing.
     Sight->SetSides(Commands, EnemyCommands);
+    // The match is seen from the controlled figure, facing its way.
+    SetCursorMode(false);
+    if (APawn* Mine = GetPawn()) { SetViewTarget(Mine); }
 }
 
 void ASandboxController::LeaveArranging()
 {
     if (!IsArranging()) { return; }
+    DropArrangeGesture(true);
     KeepLayout();
     KeptEnemy = CurrentEnemy;
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());

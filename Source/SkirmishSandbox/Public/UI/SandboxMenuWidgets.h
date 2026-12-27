@@ -199,6 +199,28 @@ private:
     void Confirmed();
 };
 
+// Over the top-down view before a match: the enemy's Army, START and Back. It takes no focus, so the order keys
+// reach the game.
+UCLASS(Abstract)
+class SKIRMISHSANDBOX_API USandboxArrangeWidget : public USandboxScreenWidget
+{
+    GENERATED_BODY()
+
+public:
+    virtual bool Initialize() override;
+    virtual bool IsComplete() const override;
+    virtual void HandleBack() override;
+    // The controller it acts on; also names the enemy from it.
+    void SetController(ASandboxController* InController);
+
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> EnemyText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> StartButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> BackButton;
+
+private:
+    TWeakObjectPtr<ASandboxController> Controller;
+};
+
 // Over a finished match: who won, another go, or the main menu.
 UCLASS(Abstract)
 class SKIRMISHSANDBOX_API USandboxResultWidget : public USandboxScreenWidget

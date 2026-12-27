@@ -91,9 +91,25 @@ The rules, numbers and Unit types are in [game rules](game-rules.md) and Project
 
 1. The game, provisionally named **Fantasy Battles**, opens on a main menu: New game, Settings (nothing to set yet) and Exit (asks first). New game shows the Army choice (Dwarves first, remembered until the game closes), a minimap of the next map, its seed and a button that makes another map.
 2. The builder lists the Army's Unit types with their price and stats. The Commander is there and cannot be added or removed; the points shown are those left for the rest. Keys 1-9 add the first nine rows, Shift removes, Backspace undoes, Esc goes back and Enter presses START MATCH when the screen opens. Points may be left unspent.
-3. Start puts both Teams on the map. You control the Commander and your other Groups follow it.
-4. The match ends on a Victory, Defeat or Draw screen with Rematch (same Team, new enemy and map) and Main menu.
-5. `-SandboxTeam=Elves:Marksmen,Guards` skips the menus with that Team, and `-SandboxEnemyTeam=` sets the enemy's.
+3. START MATCH opens [arranging](#arranging): both Teams are on the map, nothing moves, and only your own side is shown. A second START begins the match. You control the Commander, and the other Groups follow it unless you gave them another first order.
+4. The match ends on a Victory, Defeat or Draw screen with Rematch (same Team, new enemy and map, then arranging again with your layout kept) and Main menu.
+5. `-SandboxTeam=Elves:Marksmen,Guards` skips the menus and arranging with that Team, and `-SandboxEnemyTeam=` sets the enemy's.
+
+### Arranging
+
+The camera looks straight down on your start area, outlined on the ground; the enemy's end is up. The area is generated like the rest of the map, so it may hold hills, water, rocks and trees. The screen names the enemy's Army and nothing else about them.
+
+| Input | Action |
+| --- | --- |
+| Left drag on a Group | Move it. Released outside the area, on another Group or on a solid object, it goes back with a notice |
+| Right drag on a Group | Turn it |
+| Right click, E, C, V, F, X, H | Give a first order as in a match; it is carried out once the match starts |
+| Left click, box, 1-7, 0 | Select, as in the tactical view |
+| Wheel, WASD | Zoom and pan |
+| Enter or START, Menu on a gamepad | Begin the match |
+| Esc or Back | Back to the builder, keeping the map, the enemy and your layout |
+
+A Group left without a first order stands where you put it until your Commander moves, strikes or is struck, then follows. You cannot switch control until the match starts. A Group among pines shows "Concealed" while you arrange. A gamepad can only start with the layout as it stands.
 
 ## Open design questions
 

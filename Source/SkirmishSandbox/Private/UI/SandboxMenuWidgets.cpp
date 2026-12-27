@@ -459,6 +459,40 @@ USandboxButtonWidget* USandboxMatchMenuWidget::DefaultFocus() const
         : ControlsPanel->GetVisibility() != ESlateVisibility::Collapsed ? ControlsBackButton.Get() : ResumeButton.Get();
 }
 
+bool USandboxArrangeWidget::IsComplete() const
+{
+    return EnemyText && Whole(StartButton) && Whole(BackButton);
+}
+
+bool USandboxArrangeWidget::Initialize()
+{
+    const bool bFirst = Super::Initialize();
+    if (!bFirst || !IsComplete()) { return bFirst; }
+    StartButton->Setup(Words(TEXT("Start")), ESandboxButtonKind::Primary);
+    BackButton->Setup(Words(TEXT("Back")), ESandboxButtonKind::Normal);
+    StartButton->OnPressed.BindWeakLambda(this, [this]()
+    {
+        if (Controller.IsValid()) { Controller->BeginMatch(); }
+    });
+    BackButton->OnPressed.BindWeakLambda(this, [this]() { HandleBack(); });
+    return bFirst;
+}
+
+void USandboxArrangeWidget::HandleBack()
+{
+    if (Controller.IsValid()) { Controller->LeaveArranging(); }
+}
+
+void USandboxArrangeWidget::SetController(ASandboxController* InController)
+{
+    Controller = InController;
+    if (!Controller.IsValid() || !EnemyText) { return; }
+    const ESandboxArmy Army = Controller->GetEnemyArmy();
+    const TCHAR* Name = Army == ESandboxArmy::Elves ? TEXT("Elves")
+        : Army == ESandboxArmy::OrcsAndGoblins ? TEXT("Orcs & Goblins") : TEXT("Dwarves");
+    EnemyText->SetText(FText::FromString(FString::Printf(TEXT("Enemy: %s"), Name)));
+}
+
 bool USandboxResultWidget::IsComplete() const
 {
     return HeadingText && Whole(RematchButton) && Whole(MainMenuButton);

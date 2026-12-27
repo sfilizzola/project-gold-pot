@@ -97,6 +97,13 @@ TArray<int32> ASandboxController::GroupsInBox(const FBox2D& Box, TFunctionRef<bo
 
 void ASandboxController::CancelPressed()
 {
+    if (Gesture.IsSet())
+    {
+        DropArrangeGesture(true);
+        bSelecting = false;
+        bOrdering = false;
+        return;
+    }
     if (CurrentStep != ESandboxStep::Match && !IsArranging())
     {
         MenuBack();
@@ -180,7 +187,7 @@ FSandboxAim ASandboxController::ResolveAim(const FVector& Start, const FVector& 
 
 bool ASandboxController::GetAimRay(FVector& Start, FVector& Direction) const
 {
-    if (bTactical && !bUsingGamepad) { return DeprojectMousePositionToWorld(Start, Direction); }
+    if ((bTactical || IsArranging()) && !bUsingGamepad) { return DeprojectMousePositionToWorld(Start, Direction); }
     int32 Width = 0, Height = 0;
     if (bTactical) { GetViewportSize(Width, Height); }
     if (Width > 0 && Height > 0) { return DeprojectScreenPositionToWorld(0.5f * Width, PadAimHeight * Height, Start, Direction); }
@@ -418,6 +425,12 @@ bool ASandboxController::BoxTo(const FVector2D& End, FBox2D& OutBox) const
 
 void ASandboxController::SelectPressed()
 {
+    if (IsArranging())
+    {
+        FVector Point;
+        if (ArrangePoint(LeftPressedAt, Point)) { ArrangePress(false, Point); }
+        return;
+    }
     if (!IsPlaying()) { return; }
     // In the action view the click is on whatever the crosshair is on.
     if (!bTactical)
@@ -433,6 +446,16 @@ void ASandboxController::SelectPressed()
 }
 
 void ASandboxController::SelectReleased()
+{
+    if (IsArranging() && Gesture.IsSet())
+    {
+        if (!Gesture->bRight) { ArrangeRelease(); }
+        return;
+    }
+    FinishSelection();
+}
+
+void ASandboxController::FinishSelection()
 {
     if (!bSelecting) { return; }
     FBox2D Box;
@@ -616,7 +639,7 @@ void ASandboxController::DragOrder(const FVector& Pointer)
     // Short of this it was a click, which leaves the facing to the direction of travel. In the action view a far spot
     // moves a long way for a small turn of the mouse, so it takes more there.
     double Click = FacingDragCm;
-    if (!bTactical && GetLocalPlayer() && PlayerCameraManager)
+    if (!bTactical && !IsArranging() && GetLocalPlayer() && PlayerCameraManager)
     {
         Click = FMath::Max(Click, 0.05 * FVector::Dist(PlayerCameraManager->GetCameraLocation(), PressAim.Point));
     }
@@ -665,7 +688,13 @@ void ASandboxController::UpdateOrderPreview()
 void ASandboxController::PressOrder(FKey Key, EOrderVerb Verb)
 {
     FVector Start, Direction;
-    if (!IsOrdering() || bOrdering) { return; }
+    if (IsArranging() && Key == EKeys::RightMouseButton)
+    {
+        FVector Point;
+        if (ArrangePoint(RightPressedAt, Point)) { ArrangePress(true, Point); }
+        return;
+    }
+    if (!IsOrdering() || bOrdering || Gesture.IsSet()) { return; }
     // A click in tactical view aims where the button went down; the cursor may have moved since.
     const bool bClick = Key == EKeys::RightMouseButton && bTactical && !bUsingGamepad;
     const bool bRay = bClick ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
@@ -675,6 +704,11 @@ void ASandboxController::PressOrder(FKey Key, EOrderVerb Verb)
 
 void ASandboxController::ReleaseOrder(FKey Key)
 {
+    if (IsArranging() && Key == EKeys::RightMouseButton && Gesture.IsSet())
+    {
+        if (Gesture->bRight) { ArrangeRelease(); }
+        return;
+    }
     if (Key != HeldOrderKey) { return; }
     HeldOrderKey = FKey();
     if (IsPlacing()) { UpdateOrderPreview(); }

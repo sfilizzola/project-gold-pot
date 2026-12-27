@@ -183,6 +183,13 @@ public:
     bool IsInTeamBuilder() const { return CurrentStep == ESandboxStep::Builder; }
     // Arranging (SandboxArrange.cpp): both Teams are on the field and nothing runs until BeginMatch.
     bool IsArranging() const { return CurrentStep == ESandboxStep::Arrange; }
+    // All that is known of the enemy before the match.
+    ESandboxArmy GetEnemyArmy() const { return CurrentEnemy.Army; }
+    // The mouse while arranging, on the ground it points at. Left drags a Group; right drags its facing. A press
+    // released where it went down is the usual click, and one on no Group is the usual gesture of its button.
+    void ArrangePress(bool bRight, const FVector& Ground);
+    void ArrangeDrag(const FVector& Ground);
+    void ArrangeRelease();
     // Both refuse, changing nothing, a place where the Group may not stand; a notice says why.
     EArmyDrop MoveArranged(int32 Group, const FVector2D& To);
     bool TurnArranged(int32 Group, float Yaw);
@@ -345,6 +352,35 @@ private:
     // Kept while the player is back in the builder.
     TOptional<FArmyTeam> KeptEnemy;
     FArmyTeam CurrentEnemy;
+    // Why a Group may not stand at a spot, or face a way; says nothing to the player.
+    EArmyDrop CheckArranged(int32 Group, const FVector2D& To) const;
+    bool CanFace(int32 Group, float Yaw) const;
+    // The top-down view: over the start area, panned by the movement keys and raised by the wheel.
+    void ShowArrangeView();
+    void PlaceArrangeCamera();
+    void PanArrange(const FVector2D& Way);
+    // The ground under a screen position, or the friendly figure there.
+    bool ArrangePoint(const FVector2D& Screen, FVector& Out) const;
+    int32 ArrangedUnder(const FVector& Ground) const;
+    void DropArrangeGesture(bool bRestore);
+    // The end of a box or a click of the left button.
+    void FinishSelection();
+    struct FArrangeGesture
+    {
+        bool bRight = false;
+        bool bDragged = false;
+        bool bRefused = false;
+        int32 Group = INDEX_NONE;
+        FVector From = FVector::ZeroVector;
+        FVector2D Spot = FVector2D::ZeroVector;
+        float Yaw = 0.f;
+        FVector2D ToSpot = FVector2D::ZeroVector;
+        float ToYaw = 0.f;
+    };
+    TOptional<FArrangeGesture> Gesture;
+    FVector2D ArrangePan = FVector2D::ZeroVector;
+    float ArrangeZoom = 0.f;
+    UPROPERTY() TObjectPtr<class ACameraActor> ArrangeCamera;
     void KeepLayout();
     void ApplyLayout();
     FArmyFootprint FootprintOf(int32 Group) const;

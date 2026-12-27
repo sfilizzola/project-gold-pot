@@ -281,13 +281,16 @@ void ASandboxController::PlayerTick(float DeltaTime)
         UpdateOutcome();
     }
     UpdateGroupCamera(DeltaTime);
+    FVector Pointed;
+    FVector2D Mouse;
+    if (Gesture.IsSet() && GetMousePosition(Mouse.X, Mouse.Y) && ArrangePoint(Mouse, Pointed)) { ArrangeDrag(Pointed); }
     UpdateOrderPreview();
     CursorQuietSeconds = FMath::Max(0.f, CursorQuietSeconds - DeltaTime);
     FVector2D Cursor;
     if ((bTactical || !IsPlaying()) && CursorQuietSeconds <= 0.f && GetMousePosition(Cursor.X, Cursor.Y)) { NoteCursor(Cursor); }
     // No cursor during a drag, however the mouse came to be captured.
     // None for a controller either: it aims with the screen centre.
-    if (IsPlaying()) { CurrentMouseCursor = bUsingGamepad || (bMiddleDown && bMiddleDragged) ? EMouseCursor::None : EMouseCursor::Default; }
+    if (IsOrdering()) { CurrentMouseCursor = bUsingGamepad || (bMiddleDown && bMiddleDragged) ? EMouseCursor::None : EMouseCursor::Default; }
 }
 
 void ASandboxController::SettleMouse()
@@ -429,8 +432,9 @@ bool ASandboxController::IsCameraBlending() const { return bBlending; }
 
 void ASandboxController::ZoomCamera(int32 Steps)
 {
-    float& Zoom = bTactical ? TacticalZoom : CameraZoom;
+    float& Zoom = IsArranging() ? ArrangeZoom : bTactical ? TacticalZoom : CameraZoom;
     Zoom = FMath::Clamp(Zoom + Steps * USandboxCameraSettings::GetRules().ZoomStep, -1.f, 1.f);
+    if (IsArranging()) { PlaceArrangeCamera(); }
 }
 
 void ASandboxController::TacticalKeyDown() { TacticalPressed(GetWorld()->GetTimeSeconds()); }
@@ -516,6 +520,7 @@ void ASandboxController::SetCursorMode(bool bCursor)
 
 void ASandboxController::MiddlePressed()
 {
+    if (IsArranging()) { return; }
     if (!bTactical)
     {
         RecenterCamera();
@@ -547,6 +552,7 @@ void ASandboxController::FlushPressedKeys()
     bMiddleDown = false;   // before the simulated releases arrive
     bSelecting = false;
     bOrdering = false;
+    Gesture.Reset();
     // The simulated releases do not reach the bindings of these.
     StopCrouch();
     StopJump();
@@ -637,6 +643,7 @@ void ASandboxController::HoldView()
 
 void ASandboxController::MoveForward(float Value)
 {
+    if (IsArranging() && !bMatchMenu) { PanArrange(FVector2D(Value, 0.0)); }
     APawn* Pawn = bWheel || bMatchMenu || IsArranging() ? nullptr : GetPawn();
     if (Pawn)
     {
@@ -647,6 +654,7 @@ void ASandboxController::MoveForward(float Value)
 
 void ASandboxController::MoveRight(float Value)
 {
+    if (IsArranging() && !bMatchMenu) { PanArrange(FVector2D(0.0, Value)); }
     APawn* Pawn = bWheel || bMatchMenu || IsArranging() ? nullptr : GetPawn();
     if (Pawn)
     {
@@ -657,13 +665,13 @@ void ASandboxController::MoveRight(float Value)
 
 void ASandboxController::LookYaw(float Value)
 {
-    if (Value == 0.f || bMatchMenu || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
+    if (Value == 0.f || bMatchMenu || IsArranging() || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
     bRecentering = false;
     AddYawInput(Value);
 }
 void ASandboxController::LookPitch(float Value)
 {
-    if (Value == 0.f || bMatchMenu || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
+    if (Value == 0.f || bMatchMenu || IsArranging() || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
     bRecentering = false;
     if (bTactical)
     {
@@ -686,7 +694,7 @@ void ASandboxController::LookYawRate(float Value)
         WheelStick.X = Value;   // aimed once the pitch axis, bound after this one, has its value too
         return;
     }
-    if (Value == 0.f || bMatchMenu || !GetWorld()) { return; }
+    if (Value == 0.f || bMatchMenu || IsArranging() || !GetWorld()) { return; }
     bRecentering = false;
     AddYawInput(Value * USandboxCameraSettings::GetRules().GamepadYawDegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale);
 }
@@ -699,7 +707,7 @@ void ASandboxController::LookPitchRate(float Value)
         AimWheel(WheelStick.X, WheelStick.Y);
         return;
     }
-    if (Value == 0.f || bMatchMenu || !GetWorld()) { return; }
+    if (Value == 0.f || bMatchMenu || IsArranging() || !GetWorld()) { return; }
     bRecentering = false;
     const FSandboxCameraRules& Rules = USandboxCameraSettings::GetRules();
     const float Degrees = Value * Rules.GamepadPitchDegreesPerSecond * GetWorld()->GetDeltaSeconds();
@@ -893,8 +901,6 @@ bool ASandboxController::StartMatch()
     Outcome = EArmyOutcome::Ongoing;
     ShowScreen();
     ResetIgnoreLookInput();
-    bShowMouseCursor = false;
-    SetInputMode(FInputModeGameOnly());
     CurrentEnemy = KeptEnemy.IsSet() ? KeptEnemy.GetValue() : Mode->MakeEnemyTeam();
     KeptEnemy.Reset();
     Mode->SpawnTeams(this, Team, CurrentEnemy);
@@ -906,6 +912,9 @@ bool ASandboxController::StartMatch()
         for (ASandboxDummy* Member : EnemyCommands->GetMembers(Group)) { Member->SetSeen(false); }
     }
     ApplyLayout();
+    Gesture.Reset();
+    ShowArrangeView();
+    SetCursorMode(true);
     return true;
 }
 

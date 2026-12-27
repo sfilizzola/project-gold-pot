@@ -44,9 +44,11 @@ Widgets bound with `BindWidget` must keep their names, or the blueprint will not
 
 ### Menus (UMG)
 
-The classes in UI/SandboxMenuWidgets.h hold behaviour; the generated `WBP_MainMenu`, `WBP_NewGame`, `WBP_Builder`, `WBP_BuilderRow`, `WBP_MatchMenu`, `WBP_Result`, `WBP_MenuButton` and `WBP_MenuPopup` hold the look. Shared type sizes, colours and the game's title are in UI/SandboxMenuStyle.h. Its sizes are the style guide's reference px x 1.5, because Unreal's DPI curve scales by 2/3 at 720p.
+The classes in UI/SandboxMenuWidgets.h hold behaviour; the generated `WBP_MainMenu`, `WBP_NewGame`, `WBP_Builder`, `WBP_BuilderRow`, `WBP_MatchMenu`, `WBP_Arrange`, `WBP_Result`, `WBP_MenuButton` and `WBP_MenuPopup` hold the look. Shared type sizes, colours and the game's title are in UI/SandboxMenuStyle.h. Its sizes are the style guide's reference px x 1.5, because Unreal's DPI curve scales by 2/3 at 720p.
 
-The controller shows one screen per step and holds only that step's input; match input is ignored outside a match. A screen takes focus back if it loses it, and Esc or controller B calls `MenuBack`. If a screen's asset, or one nested in it, is missing, the game logs `SANDBOX_MENU missing <asset>` and opens the team builder instead; a missing builder screen leaves its keys working and draws a one-line notice. The match menu is not a step: `OpenMatchMenu` puts `USandboxMatchMenuWidget` over a running match and drops whatever is held, `IsPlaying()` then turns the match's input away, and `CloseMatchMenu` restores the input mode the view needs. A screen ignores key repeats of Esc and B, and the controller those of a key that closed a menu. The builder screen (UI/SandboxBuilderWidget.h) sets its own controller navigation so switched-off buttons are skipped. `-SandboxMenu=Main|NewGame|Builder|Settings|Quit` opens a screen directly (non-shipping). Tests: Private/Tests/MenuTests.cpp.
+The controller shows one screen per step and holds only that step's input; match input is ignored outside a match. A screen takes focus back if it loses it, and Esc or controller B calls `MenuBack`. If a screen's asset, or one nested in it, is missing, the game logs `SANDBOX_MENU missing <asset>` and opens the team builder instead (arranging stays, and works by keys); a missing builder screen leaves its keys working and draws a one-line notice. The match menu is not a step: `OpenMatchMenu` puts `USandboxMatchMenuWidget` over a running match and drops whatever is held, `IsPlaying()` then turns the match's input away, and `CloseMatchMenu` restores the input mode the view needs. A screen ignores key repeats of Esc and B, and the controller those of a key that closed a menu. The builder screen (UI/SandboxBuilderWidget.h) sets its own controller navigation so switched-off buttons are skipped. `-SandboxMenu=Main|NewGame|Builder|Arrange|Settings|Quit` opens a screen directly (non-shipping). Tests: Private/Tests/MenuTests.cpp.
+
+Arranging is its own step (`ESandboxStep::Arrange`). Both Teams are spawned, `UGroupCommandComponent::Hold` keeps Orders from running, and neither sight nor fighting advances until `BeginMatch`. Where a Group may stand is decided by `ArmyDeploy` (circles, the start area, open ground); the top-down camera, the drags and the kept layout are in SandboxArrange.cpp. Tests: Private/Tests/ArrangeTests.cpp and ArmyDeployTests.cpp.
 
 ### Map generator
 
@@ -107,7 +109,7 @@ Input mappings live in Config/DefaultInput.ini. The engine entry map is a minima
 
 ## Boundaries
 
-This milestone runs locally. Squad orders, the points budget, fighting a second Team that stands its ground, hidden enemies, match results and the generated map exist. Network replication, opponent logic and arranging the Team are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.
+This milestone runs locally. Squad orders, the points budget, fighting a second Team that stands its ground, hidden enemies, match results arranging the Team and the generated map exist. Network replication and opponent logic are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.
 
 Use C++ for reusable gameplay behavior. Introduce Blueprints when designer tuning or authored presentation becomes useful. Keep theme-specific assets separate from gameplay logic.
 

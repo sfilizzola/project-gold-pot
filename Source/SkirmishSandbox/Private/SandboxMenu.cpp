@@ -51,6 +51,7 @@ void ASandboxController::ShowScreen()
     const TCHAR* Asset = CurrentStep == ESandboxStep::MainMenu ? TEXT("WBP_MainMenu")
         : CurrentStep == ESandboxStep::NewGame ? TEXT("WBP_NewGame")
         : CurrentStep == ESandboxStep::Builder ? TEXT("WBP_Builder")
+        : CurrentStep == ESandboxStep::Arrange ? TEXT("WBP_Arrange")
         : CurrentStep == ESandboxStep::Result ? TEXT("WBP_Result")
         : bMatchMenu ? TEXT("WBP_MatchMenu") : nullptr;
     if (!Asset || !GetLocalPlayer()) { return; }
@@ -62,13 +63,15 @@ void ASandboxController::ShowScreen()
         // Without its screen a menu step would leave the player with nothing to press.
         UE_LOG(LogTemp, Warning, TEXT("SANDBOX_MENU missing %s: run scripts/ue py scripts/create_hud_assets.py"), Asset);
         if (bMatchMenu) { CloseMatchMenu(); }
-        else if (CurrentStep != ESandboxStep::Builder) { EnterTeamBuilder(); }
+        // Arranging can still be done without its screen: Enter starts and Esc goes back.
+        else if (CurrentStep != ESandboxStep::Builder && CurrentStep != ESandboxStep::Arrange) { EnterTeamBuilder(); }
         return;
     }
     if (USandboxBuilderWidget* Builder = Cast<USandboxBuilderWidget>(MenuScreen)) { Builder->SetController(this); }
     if (USandboxNewGameWidget* NewGame = Cast<USandboxNewGameWidget>(MenuScreen)) { NewGame->SetController(this); }
     if (USandboxMatchMenuWidget* Menu = Cast<USandboxMatchMenuWidget>(MenuScreen)) { Menu->SetController(this); }
     if (USandboxResultWidget* Result = Cast<USandboxResultWidget>(MenuScreen)) { Result->SetController(this); }
+    if (USandboxArrangeWidget* Arrange = Cast<USandboxArrangeWidget>(MenuScreen)) { Arrange->SetController(this); }
     MenuScreen->AddToViewport(10);
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_MENU %s"), Asset);
 }
@@ -86,12 +89,21 @@ void ASandboxController::OpenMenuForShot(const FString& Name)
 {
     EnterMainMenu();
     if (Name == TEXT("NewGame")) { EnterNewGame(); }
+    else if (Name == TEXT("Arrange"))
+    {
+        EnterNewGame();
+        ContinueToBuilder();
+        // A few Groups, so that there is something to arrange.
+        for (const TCHAR* Unit : { TEXT("Guards"), TEXT("Warriors"), TEXT("Archers"), TEXT("Riders") }) { BuilderAdd(Unit); }
+        BuilderStart();
+    }
     else if (Name == TEXT("Builder")) { EnterNewGame(); ContinueToBuilder(); }
     else if (Name == TEXT("MatchMenu") || Name == TEXT("Result"))
     {
         EnterNewGame();
         ContinueToBuilder();
         BuilderStart();
+        BeginMatch();
         if (Name == TEXT("Result")) { GiveUp(); }
         else { OpenMatchMenu(); }
     }

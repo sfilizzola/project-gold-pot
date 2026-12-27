@@ -404,6 +404,39 @@ namespace
         }, Report) != nullptr;
     }
 
+    bool ArrangeAsset(UClass* ButtonClass, FString& Report)
+    {
+        return FindOrCreate(TEXT("WBP_Arrange"), USandboxArrangeWidget::StaticClass(), [ButtonClass](UWidgetBlueprint& B)
+        {
+            // One low panel at the top, so that the whole start area shows below it. The rest of the screen is the
+            // ground, and passes clicks on to it.
+            UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+            B.WidgetTree->RootWidget = Root;
+            UBorder* Edge = MenuPanel(B);
+            UCanvasPanelSlot* Top = Root->AddChildToCanvas(Sized(B, TEXT("ArrangePanel"), Menu::Px(760.f), 0.f, Edge));
+            Top->SetAnchors(FAnchors(0.5f, 0.f));
+            Top->SetAlignment(FVector2D(0.5, 0.0));
+            Top->SetPosition(FVector2D(0.0, Menu::Px(8.f)));
+            Top->SetAutoSize(true);
+            UHorizontalBox* Line = Make<UHorizontalBox>(B, TEXT("Line"));
+            CastChecked<UBorder>(Edge->GetChildAt(0))->AddChild(Line);
+            UVerticalBox* Words = Make<UVerticalBox>(B, TEXT("Words"));
+            Stack(*Words, MenuText(B, TEXT("EnemyText"), TEXT("Enemy"), 26.f, Menu::Cream()), 0.f, HAlign_Left);
+            Stack(*Words, MenuText(B, TEXT("HintText"), TEXT("Drag to move, right-drag to turn"), 16.f, Menu::Muted()), 0.f, HAlign_Left);
+            UHorizontalBoxSlot* Said = Line->AddChildToHorizontalBox(Words);
+            Said->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+            Said->SetVerticalAlignment(VAlign_Center);
+            for (const TCHAR* Name : { TEXT("BackButton"), TEXT("StartButton") })
+            {
+                const FName SizeName(*(FString(Name) + TEXT("Size")));
+                UHorizontalBoxSlot* Action = Line->AddChildToHorizontalBox(
+                    Sized(B, *SizeName.ToString(), Menu::Px(160.f), 0.f, Make<USandboxButtonWidget>(B, Name, ButtonClass)));
+                Action->SetPadding(FMargin(Menu::Px(8.f), 0.f, 0.f, 0.f));
+                Action->SetVerticalAlignment(VAlign_Center);
+            }
+        }, Report) != nullptr;
+    }
+
     bool BuilderAssets(UClass* ButtonClass, FString& Report)
     {
         UWidgetBlueprint* Row = FindOrCreate(TEXT("WBP_BuilderRow"), USandboxBuilderRowWidget::StaticClass(), [ButtonClass](UWidgetBlueprint& B)
@@ -594,7 +627,8 @@ namespace
             PopupSlot->SetOffsets(FMargin(0.f));
         }, Report);
         return Main != nullptr && NewGameAsset(ButtonClass, Report) && BuilderAssets(ButtonClass, Report)
-            && MatchMenuAsset(ButtonClass, PopupClass, Report) && ResultAsset(ButtonClass, Report);
+            && MatchMenuAsset(ButtonClass, PopupClass, Report) && ResultAsset(ButtonClass, Report)
+            && ArrangeAsset(ButtonClass, Report);
     }
 }
 

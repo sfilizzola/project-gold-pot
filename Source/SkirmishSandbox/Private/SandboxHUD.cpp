@@ -23,14 +23,20 @@ void ASandboxHUD::DrawHUD()
         }
         return;
     }
-    if (Controller->GetStep() != ESandboxStep::Match) { return; }   // the menus are widgets
+    const bool bArranging = Controller->IsArranging();
+    if (Controller->GetStep() != ESandboxStep::Match && !bArranging) { return; }   // the menus are widgets
+    if (bArranging) { DrawStartArea(); }
     DrawOrderMarks(*Controller);
     DrawPlacement(*Controller);
     DrawRoutes();
-    DrawCrosshair();
     DrawOrderPrompt(*Controller);
-    DrawWheel(*Controller);
-    DrawHints();
+    // The arranging screen says what its own mouse does, and has no crosshair.
+    if (!bArranging)
+    {
+        DrawCrosshair();
+        DrawWheel(*Controller);
+        DrawHints();
+    }
     DrawMapSeed();
 }
 
@@ -59,11 +65,33 @@ void ASandboxHUD::ShowHudWidget(const ASandboxController& Controller)
         if (HudWidget) { HudWidget->AddToViewport(); }
         else { UE_LOG(LogTemp, Warning, TEXT("SANDBOX_HUD /Game/UI/WBP_Hud is missing: run scripts/ue py scripts/create_hud_assets.py")); }
     }
-    const bool bShow = Controller.GetStep() == ESandboxStep::Match;
+    const bool bShow = Controller.GetStep() == ESandboxStep::Match || Controller.IsArranging();
     if (bShow) { State = BuildHudState(Controller); }
     if (!HudWidget) { return; }
     HudWidget->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
     if (bShow && Player) { HudWidget->Refresh(State, *Player); }
+}
+
+void ASandboxHUD::DrawStartArea()
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (!Map) { return; }
+    const FBox2D Zone = Map->GetPlan().StartZones[0];
+    const FVector2D Corners[] = { Zone.Min, FVector2D(Zone.Max.X, Zone.Min.Y), Zone.Max, FVector2D(Zone.Min.X, Zone.Max.Y) };
+    constexpr double StepCm = 200.0;
+    const float Scale = Canvas->SizeY / 1080.f;
+    for (int32 Side = 0; Side < 4; ++Side)
+    {
+        const FVector2D From = Corners[Side], To = Corners[(Side + 1) % 4];
+        const int32 Steps = FMath::Max(1, FMath::CeilToInt32(FVector2D::Distance(From, To) / StepCm));
+        FVector Last = Project(Map->GroundPoint(From) + FVector(0.0, 0.0, 10.0));
+        for (int32 i = 1; i <= Steps; ++i)
+        {
+            const FVector Now = Project(Map->GroundPoint(FMath::Lerp(From, To, static_cast<double>(i) / Steps)) + FVector(0.0, 0.0, 10.0));
+            if (Last.Z > 0.f && Now.Z > 0.f) { DrawLine(Last.X, Last.Y, Now.X, Now.Y, FLinearColor(1.f, 0.85f, 0.2f, 0.9f), 3.f * Scale); }
+            Last = Now;
+        }
+    }
 }
 
 void ASandboxHUD::DrawRoutes()
