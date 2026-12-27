@@ -1,6 +1,6 @@
 # Unit sandbox
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-12-27, with the addition of releasing control.
 
 ## Intent
 
@@ -21,7 +21,7 @@ The owner wants to test one unit at a time, without building a Team and playing 
 
 ## The fight
 
-- **Your side:** one Group of any Unit type that is in the game (`bInGame`), or a Commander. No Commander comes with it. You control it directly, as you control a Group today.
+- **Your side:** one Group of any Unit type that is in the game (`bInGame`), or a Commander. No Commander comes with it. You control it directly, as you control a Group today, or release it (below).
 - **Enemy:** 1 to 3 Groups. A Group is what the owner calls a squad. Each is of the chosen type, or a random non-Commander type of the chosen army ("Any"). A Commander can be picked by name. With no enemy army chosen, a random one, which may be yours.
 - **Attacks: No.** The Group never strikes or shoots, not even when reached or hit, and does not turn to face you, so side and rear bonuses can be tested against it.
 - **Attacks: Yes.** It fights what it can reach: ranged Groups shoot from where they are when they see you; melee Groups strike what reaches them.
@@ -30,6 +30,16 @@ The owner wants to test one unit at a time, without building a Team and playing 
 - An enemy Dwarf Commander, who both strikes and throws, throws from where it is like other ranged Groups.
 - Moves and Attacks are each Yes, No or Random. Random is rolled separately for each enemy Group.
 - Sight, hidden enemies, damage and movement work as in a match.
+
+## Releasing control
+
+Sandbox only; a normal match is unchanged, and there you always control a Group.
+
+- Tab releases the unit, and Tab again takes it back. A notice and the on-screen hint say which.
+- A released unit acts like any Group you do not control: it defends where it stands and fights by its own rules.
+- You can order it (select with 1, a click or 0, then right click, E, C, V, X or H), so attack-move and scout can be tested with one unit. This includes a Commander, which a match never takes as a recipient.
+- The camera stays on the unit and follows it. Releasing raises the tactical view, for the cursor; Q still switches.
+- The setup screen and the flags choose how the fight starts: you in control (default) or the unit on its own. Restart keeps that starting choice.
 
 ## Restart and end
 
@@ -49,6 +59,7 @@ Enemy        < Random >     < Any >
 Squads       < Random | 1 | 2 | 3 >
 Moves        < Random | Yes | No >
 Attacks      < Random | Yes | No >
+Control      < You | On its own >
                          [Back]  [Start]
 ```
 
@@ -63,6 +74,7 @@ Fields cycle through their values. With Enemy army Random, the enemy unit is Any
 | `-SandboxFoes=` | 1, 2 or 3 | random |
 | `-SandboxFoeMoves=` | `yes` or `no` | random |
 | `-SandboxFoeAttacks=` | `yes` or `no` | random |
+| `-SandboxControl=` | `you` or `free` (the unit on its own) | `you` |
 
 `-SandboxUnit=` goes straight into the fight. A bad value logs a warning naming it, and that field falls back to its absent value (a bad `-SandboxUnit=` opens the main menu). Ignored in Shipping builds. Army names are those `-SandboxTeam=` takes.
 
@@ -100,4 +112,4 @@ Class and file layout; where the course numbers live; how the no-attack and no-m
 
 ## Verification
 
-Automation tests: flag parsing; random picks stay within bounds; a no-attack Group deals no damage when reached; a no-move Group stays on its spot; a moving Group patrols and returns; restart restores the same fight; the course is fully connected and its wall blocks sight from the start to the middle spot. Then `scripts/ue build`, `test`, and a screenshot of the course and the screen. A person's play check is the owner's.
+Automation tests: flag parsing; random picks stay within bounds; a no-attack Group deals no damage when reached; a no-move Group stays on its spot; a moving Group patrols and returns; restart restores the same fight; a released unit fights and takes orders, a Commander too, and control can be taken back; the course is fully connected and its wall blocks sight from the start to the middle spot. Then `scripts/ue build`, `test`, and a screenshot of the course and the screen. A person's play check is the owner's.
