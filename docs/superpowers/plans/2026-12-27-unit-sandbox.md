@@ -29,7 +29,7 @@
 - Restart pressed twice, or with shots in the air: same fight, no leftover projectiles or bodies.
 - Tab released, then the unit loses its anchor figure: it stays released.
 - A Commander as your unit, released: it can be selected and ordered.
-- A mistyped flag (`-SandboxFoe=Orcs:Warriors`, `-SandboxFoes=7`): a warning naming it, the field falls back, no crash.
+- A mistyped flag (`-SandboxFoe=Trolls:Warriors`, `-SandboxFoes=7`): a warning naming it, the field falls back, no crash.
 
 ---
 
@@ -66,7 +66,7 @@ bool ParseSandboxTest(const TCHAR* CommandLine, const FArmyRules& Rules, FSandbo
 Flags: `-SandboxUnit=Army:Unit`, `-SandboxFoe=Army:Unit|Army:Any`, `-SandboxFoes=1|2|3`, `-SandboxFoeMoves=no|patrol|advance`, `-SandboxFoeAttacks=yes|no`, `-SandboxControl=you|free`. Army names are `LexToString(ESandboxArmy)`, case-insensitive, as in `FArmyTeam::Parse`. A random foe army is one with at least one `bInGame` type (so never Elves).
 
 - [ ] **Step 1: Write failing tests** `Unit.Parse` and `Unit.Roll`:
-  - `-SandboxUnit=Dwarves:Berserkers -SandboxFoe=OrcsAndGoblins:Warriors -SandboxFoeMoves=no -SandboxFoeAttacks=no` → true, no warnings, those values, `Foes == 0`.
+  - `-SandboxUnit=Dwarves:Berserkers -SandboxFoe=Orcs:Warriors -SandboxFoeMoves=no -SandboxFoeAttacks=no` → true, no warnings, those values, `Foes == 0`.
   - `-SandboxUnit=Dwarves:Commander` → Unit `Commander`. No `-SandboxUnit=` → false. `-SandboxUnit=Dwarves:Guards` (not in game) → false, one warning.
   - `-SandboxUnit=Dwarves:Berserkers -SandboxFoe=Orcs:Warriors -SandboxFoes=7 -SandboxFoeMoves=maybe` → true, three warnings, FoeArmy unset, FoeUnit None, Foes 0, Moves Random.
   - Over 200 seeds with the default setup: 1 ≤ `Foes.Num()` ≤ 3 and each count seen; every foe `bInGame`, never role Commander, never Elves; all three moves and both values of bAttacks seen.
@@ -160,7 +160,7 @@ Held start: spawn calls `Hold()` on both command components; `bool ASandboxContr
 
 - [ ] **Step 1: Failing tests** `Unit.Spawns` (world with `bGenerated = true`): Dwarf Berserkers vs 2 Orc Warriors no/no → squad is one Group of `ArmyFigures(role)` figures, no Commander, two enemy Groups, both passive, map `SizeCm == 5000`. `Unit.Held`: enemy in contact and advancing, 5 s without Enter → no health lost, enemies moved < 20 cm, player's unit walks when driven; after `BeginSandboxFight` they fight. `Unit.RestartKeepsSpot`: walk 500 cm, begin, restart → unit at that spot, held. `Unit.Restart`: damage both sides, move them, restart twice → same unit types and behaviour, full health, spawn positions, zero projectiles. `Unit.NoResult`: destroy all enemies, `UpdateOutcome` → step still `Match`, notice contains `R to restart`. `Unit.LeaveThenMatch`: after a sandbox fight call `SpawnTeams` → map `SizeCm == 20000`, `!IsSandboxTest()`, no passive Group.
 - [ ] **Step 2:** build → fail. **Step 3:** implement. **Step 4:** build, `scripts/ue test SkirmishSandbox` → pass.
-- [ ] **Step 5:** `scripts/ue shot Saved/sandbox.png -SandboxUnit=Dwarves:Berserkers -SandboxFoe=OrcsAndGoblins:Warriors -SandboxFoes=3 -SandboxRevealAll` and look at it. `scripts/ue shot` expects a particular dummy count (see `scripts/check_shot.py`); if it fails only on that, teach it the sandbox case.
+- [ ] **Step 5:** `scripts/ue shot Saved/sandbox.png -SandboxUnit=Dwarves:Berserkers -SandboxFoe=Orcs:Warriors -SandboxFoes=3 -SandboxRevealAll` and look at it. `scripts/ue shot` expects a particular dummy count (see `scripts/check_shot.py`); if it fails only on that, teach it the sandbox case.
 - [ ] **Step 6: Commit** "Start a unit sandbox fight from launch flags".
 
 ### Task 5: Release control
