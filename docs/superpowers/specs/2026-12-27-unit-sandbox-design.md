@@ -27,7 +27,7 @@ The owner wants to test one unit at a time, without building a Team and playing 
 - **Attacks: Yes.** It fights what it can reach: ranged Groups shoot from where they are when they see you; melee Groups strike what reaches them.
 - **Moves: No.** It never leaves its spot, even to fight.
 - **Moves: Patrol.** It walks side to side, 5 m each way from its spot. With Attacks Yes it stops to fight; a melee Group may step out after a unit it sees within 8 m of its patrol spot, then returns and resumes the patrol.
-- **Moves: Advance.** It walks toward your end of the course.
+- **Moves: Advance.** It walks to your starting spot, bound by the sight rules: seeing you, it goes for you; losing sight, it goes where it last saw you; finding nothing, it stops and holds there.
 - An enemy Dwarf Commander, who both strikes and throws, throws from where it is like other ranged Groups.
 - Moves is No, Patrol, Advance or Random; Attacks is Yes, No or Random. Random is rolled separately for each enemy Group.
 - Sight, hidden enemies, damage and movement work as in a match.
