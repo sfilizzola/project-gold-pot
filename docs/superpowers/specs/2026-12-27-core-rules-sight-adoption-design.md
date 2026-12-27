@@ -50,7 +50,8 @@ Arranging the Team and first Orders (5d), the computer opponent (step 6), shadin
 - Nothing is marked for an enemy never seen.
 
 **Scouting**
-- A scout turns back when it spots an enemy your Team could not already see, at its own Sight distance rather than today's fixed 25 m. "? Hit here" goes, since an attacker is now always seen.
+- A scout turns back when it spots an enemy your Team could not already see, at its own Sight distance rather than today's fixed 25 m.
+- A scout that is hit also turns back, as today, even if the attacker is too far for the scout to spot itself. It reports "! Enemy" where the attacker is, so "? Hit here" goes.
 
 **Other**
 - A non-shipping launch flag shows everything, for testing and screenshots.
