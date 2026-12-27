@@ -378,6 +378,57 @@ bool FMapGroundWeightsTest::RunTest(const FString&)
     return true;
 }
 
+// Water reaches past its cells into the bank, so the ground draws the shoreline, and every corner says how deep it is.
+MAP_PLAY_TEST(FMapWaterShoreTest, "WaterShore")
+bool FMapWaterShoreTest::RunTest(const FString&)
+{
+    const FMapRules& Rules = UMapGenSettings::GetRules();
+    int32 BadDepths = 0, Uncovered = 0, OnBank = 0, Deep = 0;
+    for (int32 Seed = 1; Seed <= 20; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, Rules);
+        FMapMesh Mesh;
+        MapShapes::AddWater(Plan, Rules.WaterSurfaceCm, Mesh);
+        const FMapMesh::FSection& Water = Mesh.Sections[static_cast<int32>(EMapColour::Pool)];
+        TSet<FIntPoint> Drawn;
+        for (int32 i = 0; i + 2 < Water.Vertices.Num(); i += 3)
+        {
+            const FVector Centre = (Water.Vertices[i] + Water.Vertices[i + 1] + Water.Vertices[i + 2]) / 3.0;
+            Drawn.Add(FIntPoint(FMath::FloorToInt32((Centre.X + 0.5 * Plan.SizeCm) / Plan.FlagCellCm),
+                FMath::FloorToInt32((Centre.Y + 0.5 * Plan.SizeCm) / Plan.FlagCellCm)));
+        }
+        for (int32 i = 0; i < Water.Vertices.Num(); ++i)
+        {
+            const FVector& At = Water.Vertices[i];
+            const float Depth = Rules.WaterSurfaceCm - Plan.HeightAt(FVector2D(At.X, At.Y));
+            BadDepths += Water.Colors[i].R == MapShapes::WaterDepthColour(Depth).R ? 0 : 1;
+            OnBank += Depth < 0.f;
+            Deep += Depth > 25.f;
+        }
+        const int32 Side = Plan.FlagSide();
+        for (int32 X = 0; X < Side; ++X)
+        {
+            for (int32 Y = 0; Y < Side; ++Y)
+            {
+                if (!(Plan.Flags[X * Side + Y] & Cell_Water)) { continue; }
+                for (int32 Dx = -1; Dx <= 1; ++Dx)
+                {
+                    for (int32 Dy = -1; Dy <= 1; ++Dy)
+                    {
+                        if (X + Dx < 0 || Y + Dy < 0 || X + Dx >= Side || Y + Dy >= Side) { continue; }
+                        Uncovered += Drawn.Contains(FIntPoint(X + Dx, Y + Dy)) ? 0 : 1;
+                    }
+                }
+            }
+        }
+    }
+    TestEqual(TEXT("corners with the wrong depth"), BadDepths, 0);
+    TestEqual(TEXT("water cells or their neighbours not drawn"), Uncovered, 0);
+    TestTrue(TEXT("water reaches under the bank"), OnBank > 0);
+    TestTrue(TEXT("some water is deep"), Deep > 0);
+    return true;
+}
+
 // Objects differ a little in brightness, the same way every time the seed is built.
 MAP_PLAY_TEST(FMapObjectTintTest, "ObjectTint")
 bool FMapObjectTintTest::RunTest(const FString&)

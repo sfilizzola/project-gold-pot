@@ -36,9 +36,6 @@ INSTANCES = {
     "Needles": ("Foliage", {"Scale": 150.0}),
     "Tips": ("Foliage", {"Scale": 150.0}),
     "Timber": ("Bark", {"Scale": 100.0}),
-    # Still water: only a faint ripple.
-    "Pool": ("Water", {"Scale": 600.0, "NormalStrength": 0.25, "VarStrength": 0.0, "MacroStrength": 0.0,
-                       "RoughBase": 0.5, "RoughStrength": 0.0}),
 }
 
 # Textures are projected from world position along the three axes; the meshes have no UVs. Colour is the palette
@@ -106,6 +103,51 @@ return saturate(lerp(Grass * lerp(1, GV, VarStrength), DirtColor * lerp(1, EV, V
 """)
 
 
+# Water. Vertex colour R is the depth (MapShapes::WaterDepthColour): 0.5 at the waterline, 100 cm over the range.
+# Ripples are drifting value noise, worked out here because no texture of ours has waves in it. Colour goes from a
+# pale shallow to a dark middle, with foam on the bank.
+WATER_CODE = """
+float Depth = (Weights.r - 0.5) * 100;
+
+// Slope of smooth value noise at p: the derivative of the noise, so no height needs sampling twice.
+struct FWave
+{
+    float Hash(float2 p) { p = frac(p * float2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
+    float2 Slope(float2 p)
+    {
+        float2 i = floor(p), f = frac(p);
+        float2 u = f * f * (3 - 2 * f), du = 6 * f * (1 - f);
+        float a = Hash(i), b = Hash(i + float2(1, 0)), c = Hash(i + float2(0, 1)), d = Hash(i + float2(1, 1));
+        return du * float2(lerp(b - a, d - c, u.y), lerp(c - a, d - b, u.x));
+    }
+} Wave;
+// Longer across than along, so the crests read as lines of ripple.
+float2 A = Wave.Slope(P.xy * float2(1.0 / 190, 1.0 / 90) + Time * float2(0.22, 0.45));
+float2 B = Wave.Slope(P.xy * float2(1.0 / 120, 1.0 / 55) - Time * float2(0.31, 0.38));
+float2 C = Wave.Slope(P.xy / 420 + Time * float2(0.12, -0.09));
+float2 Ripple = (A + B * 0.7 + C) * 0.4;
+
+float3 Shallow = lerp(Color, float3(0.22, 0.36, 0.22), 0.55);
+float3 Deep = Color * float3(0.12, 0.28, 0.5);
+float3 Water = lerp(Shallow, Deep, smoothstep(2, 30, Depth + Ripple.x * 5));
+// Light and dark bands where the ripples lean, so the surface reads from high above too.
+float Lean = dot(Ripple, float2(0.6, 0.8));
+Water *= 1 + Lean * 0.3;
+Water += smoothstep(0.45, 0.95, Lean) * float3(0.07, 0.14, 0.17);
+
+// A foam edge at the bank and a second line that laps in and out.
+float Wobble = Ripple.y * 4;
+float Edge = 1 - smoothstep(3, 7, Depth + Wobble);
+float Lap = 9 + 3 * sin(Time * 1.3 + (P.x + P.y) / 260);
+float Line = (1 - smoothstep(0.5, 2.5, abs(Depth + Wobble - Lap))) * 0.45;
+float Foam = saturate(Edge + Line);
+
+OutNormal = normalize(float3(-Ripple * 0.3 * (1 - Foam), 1));
+OutRough = lerp(0.12, 0.8, Foam);
+return saturate(lerp(Water, float3(0.62, 0.72, 0.72), Foam));
+"""
+
+
 def import_textures():
     for name in sorted(os.listdir(SOURCE)):
         stem, ext = os.path.splitext(name)
@@ -130,9 +172,7 @@ def import_textures():
 
 
 def texture(set_name, suffix):
-    # A set without this map (water has a normal only) borrows the grass one; its strengths zero it out.
-    path = f"{ROOT}/T_{set_name}_{suffix}"
-    return library.load_asset(path if library.does_asset_exist(path) else f"{ROOT}/T_Grass_{suffix}")
+    return library.load_asset(f"{ROOT}/T_{set_name}_{suffix}")
 
 
 def fresh_material(name):
@@ -235,6 +275,18 @@ def ground_material():
     return material
 
 
+def water_material():
+    material = fresh_material("M_MapWater")
+    inputs = [("P", node(material, unreal.MaterialExpressionWorldPosition), ""),
+              ("Time", node(material, unreal.MaterialExpressionTime), ""),
+              ("Color", vector(material, "Color"), ""),
+              ("Weights", node(material, unreal.MaterialExpressionVertexColor), "")]
+    finish(material, custom(material, WATER_CODE, inputs,
+                            [("OutNormal", unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+                             ("OutRough", unreal.CustomMaterialOutputType.CMOT_FLOAT1)]))
+    return material
+
+
 def instance(name, parent):
     path = f"{ROOT}/{name}"
     if library.does_asset_exist(path):
@@ -260,5 +312,7 @@ def surface_instances(parent):
 
 import_textures()
 surface_instances(surface_material())
+# The water's palette entry has a material of its own.
+library.save_loaded_asset(instance("MI_Map_Pool", water_material()), only_if_is_dirty=False)
 library.save_loaded_asset(instance("MI_Map_Ground", ground_material()), only_if_is_dirty=False)
 print("map materials built")

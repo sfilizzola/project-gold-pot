@@ -38,7 +38,10 @@ namespace MapShapes
     // bBlend: one Meadow section whose vertex colours say how much meadow (R), dry grass (G) and dirt (B) each corner
     // is. Otherwise a section for each of the three.
     void AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh, bool bBlend);
+    // One quad a cell, over the water cells and the cells around them. Vertex colours are WaterDepthColour.
     void AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh);
+    // R says how far the ground is below the surface: 127.5 at the waterline, 100 cm over the whole range.
+    FColor WaterDepthColour(float DepthCm);
     // Blockers go into Solid and stay inside their footprints; everything without collision goes into Decor.
     // Index only varies the looks.
     void AddObject(const FMapPlan& Plan, const FMapObject& Object, int32 Index, FMapMesh& Solid, FMapMesh& Decor);

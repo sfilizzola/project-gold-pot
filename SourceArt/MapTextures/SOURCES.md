@@ -9,6 +9,3 @@
 | Stone | [Rock062](https://ambientcg.com/a/Rock062) |
 | Bark | [Bark014](https://ambientcg.com/a/Bark014) |
 | Foliage | [ScatteredLeaves009](https://ambientcg.com/a/ScatteredLeaves009) |
-| Water | [Ice003](https://ambientcg.com/a/Ice003) |
-
-Water uses the normal map only.

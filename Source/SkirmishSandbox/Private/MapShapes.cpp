@@ -430,25 +430,41 @@ void MapShapes::AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& 
     });
 }
 
+FColor MapShapes::WaterDepthColour(float DepthCm)
+{
+    return FColor(static_cast<uint8>(FMath::RoundToInt32(255.f * FMath::Clamp(0.5f + DepthCm / 100.f, 0.f, 1.f))), 0, 0);
+}
+
 void MapShapes::AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh)
 {
     const int32 Side = Plan.FlagSide();
     const double Half = 0.5 * Plan.SizeCm;
     const double Cell = Plan.FlagCellCm;
+    const auto NearWater = [&Plan, Side](int32 X, int32 Y)
+    {
+        for (int32 I = FMath::Max(X - 1, 0); I <= FMath::Min(X + 1, Side - 1); ++I)
+        {
+            for (int32 J = FMath::Max(Y - 1, 0); J <= FMath::Min(Y + 1, Side - 1); ++J)
+            {
+                if (Plan.Flags[I * Side + J] & Cell_Water) { return true; }
+            }
+        }
+        return false;
+    };
     for (int32 X = 0; X < Side; ++X)
     {
-        // One quad for each unbroken run of water cells.
         for (int32 Y = 0; Y < Side; ++Y)
         {
-            if (!(Plan.Flags[X * Side + Y] & Cell_Water)) { continue; }
-            int32 End = Y;
-            while (End + 1 < Side && (Plan.Flags[X * Side + End + 1] & Cell_Water)) { ++End; }
-            const FMapFootprint Run{ FVector2D(-Half + (X + 0.5) * Cell, -Half + (Y + End + 1) * 0.5 * Cell),
-                FVector2D(0.5 * Cell, (End - Y + 1) * 0.5 * Cell), 0.f };
-            const FRing Quad = Rectangle(Run, WaterSurfaceCm);
-            Mesh.Triangle(EMapColour::Pool, Quad[0], Quad[1], Quad[2], FVector::UpVector);
-            Mesh.Triangle(EMapColour::Pool, Quad[0], Quad[2], Quad[3], FVector::UpVector);
-            Y = End;
+            if (!NearWater(X, Y)) { continue; }
+            const FMapFootprint Print{ FVector2D(-Half + (X + 0.5) * Cell, -Half + (Y + 0.5) * Cell), FVector2D(0.5 * Cell), 0.f };
+            const FRing Quad = Rectangle(Print, WaterSurfaceCm);
+            FColor Depths[4];
+            for (int32 i = 0; i < 4; ++i)
+            {
+                Depths[i] = WaterDepthColour(WaterSurfaceCm - Plan.HeightAt(FVector2D(Quad[i].X, Quad[i].Y)));
+            }
+            Mesh.Triangle(EMapColour::Pool, Quad[0], Quad[1], Quad[2], FVector::UpVector, { Depths[0], Depths[1], Depths[2] });
+            Mesh.Triangle(EMapColour::Pool, Quad[0], Quad[2], Quad[3], FVector::UpVector, { Depths[0], Depths[2], Depths[3] });
         }
     }
 }

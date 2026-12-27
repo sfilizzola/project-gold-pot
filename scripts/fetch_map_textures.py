@@ -15,11 +15,9 @@ SETS = {
     "Stone": "Rock062",
     "Bark": "Bark014",
     "Foliage": "ScatteredLeaves009",
-    "Water": "Ice003",
 }
 # Member suffix in the archive -> our suffix.
 MAPS = {"Color": "Color", "NormalDX": "Normal", "Roughness": "Rough"}
-WANTED = {"Water": ["NormalDX"]}
 
 DEST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "SourceArt", "MapTextures")
 
@@ -34,7 +32,7 @@ def main():
             with urllib.request.urlopen(request, timeout=120) as response, open(archive, "wb") as out:
                 out.write(response.read())
             with zipfile.ZipFile(archive) as zipped:
-                for member in WANTED.get(name, list(MAPS)):
+                for member in MAPS:
                     data = zipped.read(f"{asset}_1K-JPG_{member}.jpg")  # KeyError if missing
                     with open(os.path.join(DEST, f"T_{name}_{MAPS[member]}.jpg"), "wb") as out:
                         out.write(data)

@@ -28,6 +28,10 @@ Checked on a clone of the project, because the editor had it open: `scripts/ue b
 
 To rebuild the textures and materials: `python3 -I scripts/fetch_map_textures.py`, then `scripts/ue py scripts/create_map_materials.py`.
 
+## Water look (2026-12-27)
+
+Water has its own material: drifting ripples, pale shallows, a dark middle and a foam edge. The old "water" normal map was an ice scan with cracks and no waves, and is removed. Gameplay is unchanged. On a clone of the project, `scripts/ue build` passed, `scripts/ue test` passed all 278 tests, and close screenshots of seed 1 showed the new surface; `scripts/ue shot` itself reported FAIL there because the open editor held the MCP port. The movement of the ripples and the owner's judgement of the look are unchecked. Banks still step along the 2 m terrain grid.
+
 ## Melee engagement by sight (2026-12-27)
 
 Melee Groups on Defend or attack-move now go for enemies within their sight distance ([decision](decisions.md#2026-12-27-melee-groups-engage-what-they-see)). Checked on a copy of the project, because the editor had it open: `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS 243, `scripts/ue run 40` RUN PASS. The extended `Command.DefendShoots` and new `Command.AttackMoveEngagesInSight` were seen to fail before the fix. Five older tests now hold fire on groups that would otherwise charge. Not yet judged by hand.
