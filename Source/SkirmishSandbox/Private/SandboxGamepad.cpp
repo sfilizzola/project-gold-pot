@@ -110,8 +110,15 @@ void ASandboxController::ConfirmWheel()
     else { ToggleCommandGroup(WheelHighlight); }
 }
 
-FString ASandboxController::ControlHints(bool bGamepad)
+FString ASandboxController::ControlHints(bool bGamepad, bool bSandbox)
 {
+    if (bSandbox)
+    {
+        // Its own keys are on the keyboard whatever else is in the hand; Tab does not take a Commander here.
+        FString Hints = ControlHints(bGamepad);
+        Hints.ReplaceInline(TEXT("   Tab Commander"), TEXT(""));
+        return Hints + TEXT("\nEnter start   Tab release / take   G show hidden   R restart");
+    }
     if (bGamepad)
     {
         return TEXT("LB / RB group   LT tactical view (hold to peek)   RS click recentre   Menu button opens the menu\n")

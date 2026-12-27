@@ -78,7 +78,7 @@ bool USandboxPopupWidget::IsComplete() const
 
 bool USandboxMainMenuWidget::IsComplete() const
 {
-    return TitleText && Whole(NewGameButton) && Whole(SettingsButton) && Whole(ExitButton) && Popup && Popup->IsComplete();
+    return TitleText && Whole(NewGameButton) && Whole(SandboxButton) && Whole(SettingsButton) && Whole(ExitButton) && Popup && Popup->IsComplete();
 }
 
 bool USandboxNewGameWidget::IsComplete() const
@@ -213,6 +213,11 @@ bool USandboxMainMenuWidget::Initialize()
     {
         TitleText->SetText(Words(SandboxMenuStyle::GameTitle));
         NewGameButton->Setup(Words(TEXT("New game")), ESandboxButtonKind::Primary);
+        SandboxButton->Setup(Words(TEXT("Sandbox")), ESandboxButtonKind::Normal);
+        SandboxButton->OnPressed.BindWeakLambda(this, [this]()
+        {
+            if (ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayer())) { Controller->EnterSandboxSetup(); }
+        });
         SettingsButton->Setup(Words(TEXT("Settings")), ESandboxButtonKind::Normal);
         ExitButton->Setup(Words(TEXT("Exit")), ESandboxButtonKind::Normal);
         NewGameButton->OnPressed.BindWeakLambda(this, [this]()
@@ -381,6 +386,15 @@ bool USandboxMatchMenuWidget::Initialize()
 void USandboxMatchMenuWidget::SetController(ASandboxController* InController)
 {
     Controller = InController;
+    const bool bSandbox = IsSandbox();
+    NoteText->SetText(Words(bSandbox ? TEXT("The test goes on.") : TEXT("The battle goes on.")));
+    GiveUpButton->Setup(Words(bSandbox ? TEXT("Restart test") : TEXT("Give up")), ESandboxButtonKind::Normal);
+    BuilderButton->Setup(Words(bSandbox ? TEXT("Back to sandbox setup") : TEXT("Back to team builder")), ESandboxButtonKind::Normal);
+}
+
+bool USandboxMatchMenuWidget::IsSandbox() const
+{
+    return Controller.IsValid() && Controller->IsSandboxTest();
 }
 
 void USandboxMatchMenuWidget::ShowControls(bool bShow)
@@ -402,6 +416,17 @@ void USandboxMatchMenuWidget::ShowControls(bool bShow)
         };
         Fill(bGamepad ? MakeArrayView(PadYou) : MakeArrayView(KeysYou), *LeftKeysText, *LeftActionsText);
         Fill(bGamepad ? MakeArrayView(PadGroups) : MakeArrayView(KeysGroups), *RightKeysText, *RightActionsText);
+        if (IsSandbox() && !bGamepad)
+        {
+            // Tab means something else here, and there are keys a match does not have.
+            TArray<FControlLine> Lines(MakeArrayView(KeysYou));
+            for (FControlLine& Line : Lines)
+            {
+                if (FCString::Strcmp(Line.Key, TEXT("Tab")) == 0) { Line.Action = TEXT("Release or take the unit"); }
+            }
+            Lines.Append({ { TEXT("Enter"), TEXT("Start the fight") }, { TEXT("G"), TEXT("Show hidden enemies") }, { TEXT("R"), TEXT("Restart the test") } });
+            Fill(Lines, *LeftKeysText, *LeftActionsText);
+        }
         ControlsNoteText->SetText(Words(bGamepad
             ? TEXT("Hold RT, X or D-pad up and aim to set which way the groups face.")
             : TEXT("Hold right click, E, C or V and drag to set which way the groups face.")));
@@ -418,6 +443,13 @@ void USandboxMatchMenuWidget::AskToLeave(bool bExit)
 
 void USandboxMatchMenuWidget::AskToGiveUp()
 {
+    // Restarting a test loses nothing, so it does not ask.
+    if (IsSandbox())
+    {
+        Controller->CloseMatchMenu();
+        Controller->RestartSandboxTest();
+        return;
+    }
     Ask(EAsk::GiveUp, GiveUpButton);
 }
 
@@ -428,6 +460,7 @@ void USandboxMatchMenuWidget::Ask(EAsk What, USandboxButtonWidget* From)
     MenuPanel->SetIsEnabled(false);   // keeps focus and clicks inside the popup
     if (What == EAsk::Exit) { Popup->Open(Words(TEXT("Quit game?")), Words(TEXT("The match ends and you return to the desktop.")), Words(TEXT("Cancel")), Words(TEXT("Quit game"))); }
     else if (What == EAsk::GiveUp) { Popup->Open(Words(TEXT("Give up?")), Words(TEXT("The enemy wins this match.")), Words(TEXT("Cancel")), Words(TEXT("Give up"))); }
+    else if (IsSandbox()) { Popup->Open(Words(TEXT("Leave the test?")), Words(TEXT("The test ends. Your picks are kept.")), Words(TEXT("Cancel")), Words(TEXT("Leave test"))); }
     else { Popup->Open(Words(TEXT("Leave the match?")), Words(TEXT("The match ends. Your team is kept in the team builder.")), Words(TEXT("Cancel")), Words(TEXT("Leave match"))); }
 }
 
@@ -436,6 +469,7 @@ void USandboxMatchMenuWidget::Confirmed()
     if (Asked == EAsk::Exit) { UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); }
     else if (!Controller.IsValid()) { return; }
     else if (Asked == EAsk::GiveUp) { Controller->GiveUp(); }
+    else if (IsSandbox()) { Controller->EnterSandboxSetup(); }
     else { Controller->ReturnToTeamBuilder(); }
 }
 

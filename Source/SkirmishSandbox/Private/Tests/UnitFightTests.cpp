@@ -1,3 +1,7 @@
+#include "UI/SandboxHudState.h"
+#include "UI/SandboxSetupWidget.h"
+#include "UI/SandboxMenuWidgets.h"
+#include "Components/TextBlock.h"
 #include "ArmyBattleComponent.h"
 #include "SandboxCombatLog.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -223,6 +227,10 @@ bool FUnitReleaseTest::RunTest(const FString&)
         Begin(Sandbox, Unit);
         C->ToggleSandboxControl();
         TestTrue(TEXT("released"), C->IsControlReleased());
+        TestFalse(TEXT("its card no longer says YOU"), BuildHudState(*C).Groups[0].bActive);
+        C->ToggleCommandGroup(0);
+        TestTrue(TEXT("and shows it selected"), BuildHudState(*C).Groups[0].bCommanded);
+        C->ToggleCommandGroup(0);
         const FVector2D Start = Anchor(C->GetCommands(), 0);
         for (int32 i = 0; i < 120; ++i) { C->MoveForward(1.f); Sandbox.Tick(1); }
         TestTrue(TEXT("movement keys do nothing"), FVector2D::Distance(Anchor(C->GetCommands(), 0), Start) < 20.0);
@@ -428,6 +436,68 @@ bool FUnitBlowReportsTest::RunTest(const FString&)
     Sandbox.Tick(2);
     TestEqual(TEXT("log cleared"), C->GetCombatLog().Num(), 0);
     TestEqual(TEXT("time cleared"), C->GetFightSeconds(), 0.f);
+    return true;
+}
+
+UNIT_TEST(FUnitSetupScreenTest, "SetupScreen")
+bool FUnitSetupScreenTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    const auto Screen = [&](const TCHAR* Asset) -> UClass*
+    {
+        return LoadClass<USandboxScreenWidget>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset));
+    };
+    C->EnterMainMenu();
+    UClass* MainClass = Screen(TEXT("WBP_MainMenu"));
+    USandboxMainMenuWidget* Main = MainClass ? CreateWidget<USandboxMainMenuWidget>(Sandbox.World, MainClass) : nullptr;
+    if (!TestTrue(TEXT("main menu with the Sandbox entry"), Main && Main->IsComplete())) { return false; }
+    C->EnterSandboxSetup();
+    TestTrue(TEXT("setup step"), C->GetStep() == ESandboxStep::SandboxSetup);
+    C->MenuBack();
+    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESandboxStep::MainMenu);
+    C->EnterSandboxSetup();
+
+    UClass* Class = Screen(TEXT("WBP_Sandbox"));
+    USandboxSetupWidget* Setup = Class ? CreateWidget<USandboxSetupWidget>(Sandbox.World, Class) : nullptr;
+    if (!TestTrue(TEXT("setup screen"), Setup && Setup->IsComplete())) { return false; }
+    Setup->SetController(C);
+    TestEqual(TEXT("enemy unit"), Setup->FoeUnitButton->Label->GetText().ToString(), FString(TEXT("Any")));
+    Setup->FoeArmyButton->OnPressed.Execute();   // Dwarves
+    Setup->FoeArmyButton->OnPressed.Execute();   // Orcs
+    Setup->FoesButton->OnPressed.Execute();      // 1
+    Setup->MovesButton->OnPressed.Execute();     // No
+    Setup->ControlButton->OnPressed.Execute();   // on its own
+    TestEqual(TEXT("enemy"), Setup->FoeArmyButton->Label->GetText().ToString(), FString(TEXT("Orcs & Goblins")));
+    TestEqual(TEXT("control"), Setup->ControlButton->Label->GetText().ToString(), FString(TEXT("On its own")));
+
+    Setup->StartButton->OnPressed.Execute();
+    Sandbox.Tick(2);
+    TestTrue(TEXT("sandbox fight"), C->IsSandboxTest() && C->IsSandboxHeld() && C->GetStep() == ESandboxStep::Match);
+    TestEqual(TEXT("one foe Group"), C->GetEnemyCommands()->GetGroupCount(), 1);
+    TestTrue(TEXT("released"), C->IsControlReleased());
+
+    C->OpenMatchMenu();
+    UClass* MenuClass = Screen(TEXT("WBP_MatchMenu"));
+    USandboxMatchMenuWidget* Menu = MenuClass ? CreateWidget<USandboxMatchMenuWidget>(Sandbox.World, MenuClass) : nullptr;
+    if (!TestNotNull(TEXT("match menu"), Menu)) { return false; }
+    Menu->SetController(C);
+    TestEqual(TEXT("restart, not give up"), Menu->GiveUpButton->Label->GetText().ToString(), FString(TEXT("Restart test")));
+    TestEqual(TEXT("setup, not builder"), Menu->BuilderButton->Label->GetText().ToString(), FString(TEXT("Back to sandbox setup")));
+    Menu->GiveUpButton->OnPressed.Execute();
+    Sandbox.Tick(2);
+    TestTrue(TEXT("restarted without asking"), C->IsSandboxHeld() && !C->IsMatchMenuOpen());
+
+    C->OpenMatchMenu();
+    Menu->BuilderButton->OnPressed.Execute();
+    TestTrue(TEXT("asks first"), Menu->Popup->IsOpen() && C->IsSandboxTest());
+    Menu->Popup->ConfirmButton->OnPressed.Execute();
+    TestTrue(TEXT("back at setup"), C->GetStep() == ESandboxStep::SandboxSetup && !C->IsSandboxTest());
+    TestTrue(TEXT("picks kept"), C->GetSandboxSetup().Foes == 1 && C->GetSandboxSetup().FoeArmy == ESandboxArmy::OrcsAndGoblins);
+
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    C->EnterMainMenu();
+    TestTrue(TEXT("a full map behind the main menu again"), Map && Map->GetPlan().SizeCm > 10000.f);
     return true;
 }
 

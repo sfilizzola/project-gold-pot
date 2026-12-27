@@ -46,7 +46,9 @@ void ASandboxHUD::DrawHUD()
 void ASandboxHUD::DrawMapSeed()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    if (!Map) { return; }
+    const ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayerController());
+    // The sandbox course is not rolled from a seed.
+    if (!Map || (Controller && Controller->IsSandboxTest())) { return; }
     const FString Label = FString::Printf(TEXT("Map seed %d"), Map->GetPlan().Seed);
     float W = 0.f, H = 0.f;
     GetTextSize(Label, W, H, GEngine->GetMediumFont());
@@ -324,7 +326,7 @@ void ASandboxHUD::DrawCrosshair()
 void ASandboxHUD::DrawHints()
 {
     const ASandboxController* Controller = Cast<ASandboxController>(GetOwningPlayerController());
-    const FString Hint = ASandboxController::ControlHints(Controller && Controller->IsUsingGamepad());
+    const FString Hint = ASandboxController::ControlHints(Controller && Controller->IsUsingGamepad(), Controller && Controller->IsSandboxTest());
     float W = 0.f, H = 0.f;
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());
     const float X = (Canvas->SizeX - W) * 0.5f;

@@ -108,7 +108,8 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         }
         const ASandboxDummy* Joined = View.Order == EGroupOrder::Follow ? Anchor->GetPriorityTarget() : nullptr;
         if (Joined) { View.Helping = Joined->GetActorLocation(); }
-        View.bActive = Group == Controller.GetActiveGroup();
+        // Released in the sandbox, the unit is nobody you move: its card shows its order like any other.
+        View.bActive = Group == Controller.GetActiveGroup() && !Controller.IsControlReleased();
         View.bCommanded = !View.bActive && Controller.IsInCommandGroup(Group);
         const int32 Leader = Controller.GetFollowLeader(Group);
         View.FollowNumber = Leader == INDEX_NONE ? 0 : Controller.NumberForGroup(Leader);

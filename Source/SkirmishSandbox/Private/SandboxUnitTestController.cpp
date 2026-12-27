@@ -16,6 +16,14 @@ void ASandboxController::StartSandboxTest(const FSandboxTestSetup& Setup)
     FieldSandboxTest();
 }
 
+void ASandboxController::EnterSandboxSetup()
+{
+    CurrentStep = ESandboxStep::SandboxSetup;
+    LeaveMatch();
+    SetInputMode(FInputModeUIOnly());
+    ShowScreen();
+}
+
 void ASandboxController::RestartSandboxTest()
 {
     // R is also a key outside the sandbox and behind its menu.
@@ -35,6 +43,7 @@ void ASandboxController::FieldSandboxTest()
     bSandboxOver = false;
     Sight->bNoQuietReveal = true;
     Mode->SpawnSandboxTest(this, SandboxFight.GetValue(), SandboxSpot);
+    bCourseShown = true;
     ResetCombatLog();
     Battle->OnBlow.RemoveAll(this);
     Battle->OnBlow.AddUObject(this, &ASandboxController::NoteBlow);

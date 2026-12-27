@@ -104,6 +104,7 @@ public:
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> NewGameButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> SandboxButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> SettingsButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxButtonWidget> ExitButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxPopupWidget> Popup;
@@ -191,6 +192,8 @@ private:
     TWeakObjectPtr<USandboxButtonWidget> Opener;   // of the popup, to return focus to
     // What the popup asks about.
     enum class EAsk : uint8 { Leave, GiveUp, Exit };
+    // In the sandbox the menu restarts the test and leads back to its setup.
+    bool IsSandbox() const;
     EAsk Asked = EAsk::Leave;
     void ShowControls(bool bShow);
     void AskToLeave(bool bExit);

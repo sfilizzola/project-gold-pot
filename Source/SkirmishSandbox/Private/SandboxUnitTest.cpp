@@ -125,3 +125,60 @@ bool ParseSandboxTest(const TCHAR* CommandLine, const FArmyRules& Rules, FSandbo
     }
     return true;
 }
+
+void CycleSandboxSetup(FSandboxTestSetup& Setup, ESandboxField Field, int32 Step, const FArmyRules& Rules)
+{
+    const auto Wrap = [Step](int32 Value, int32 Count) { return Count > 0 ? ((Value + Step) % Count + Count) % Count : 0; };
+    const TArray<const FArmyList*> Armies = FieldableArmies(Rules);
+    const auto IndexOfArmy = [&Armies](ESandboxArmy Army) { return Armies.IndexOfByPredicate([Army](const FArmyList* List) { return List->Army == Army; }); };
+    // The Commander, then what the army offers.
+    const auto Units = [&Rules](ESandboxArmy Army)
+    {
+        TArray<FName> Ids{ CommanderId };
+        if (const FArmyList* List = Rules.FindList(Army))
+        {
+            for (const FArmyUnitType* Unit : List->Offered()) { Ids.Add(Unit->Id); }
+        }
+        return Ids;
+    };
+    switch (Field)
+    {
+    case ESandboxField::Army:
+    {
+        if (Armies.IsEmpty()) { break; }
+        Setup.Army = Armies[Wrap(IndexOfArmy(Setup.Army), Armies.Num())]->Army;
+        const TArray<FName> Ids = Units(Setup.Army);
+        Setup.Unit = Ids[Ids.Num() > 1 ? 1 : 0];
+        break;
+    }
+    case ESandboxField::Unit:
+    {
+        const TArray<FName> Ids = Units(Setup.Army);
+        Setup.Unit = Ids[Wrap(Ids.IndexOfByKey(Setup.Unit), Ids.Num())];
+        break;
+    }
+    case ESandboxField::FoeArmy:
+    {
+        // Random first, then the armies.
+        const int32 Now = Setup.FoeArmy.IsSet() ? IndexOfArmy(Setup.FoeArmy.GetValue()) + 1 : 0;
+        const int32 Next = Wrap(Now, Armies.Num() + 1);
+        if (Next == 0) { Setup.FoeArmy.Reset(); }
+        else { Setup.FoeArmy = Armies[Next - 1]->Army; }
+        Setup.FoeUnit = NAME_None;
+        break;
+    }
+    case ESandboxField::FoeUnit:
+    {
+        // A random army has no units to choose from.
+        if (!Setup.FoeArmy.IsSet()) { Setup.FoeUnit = NAME_None; break; }
+        TArray<FName> Ids = Units(Setup.FoeArmy.GetValue());
+        Ids.Insert(NAME_None, 0);
+        Setup.FoeUnit = Ids[Wrap(Ids.IndexOfByKey(Setup.FoeUnit), Ids.Num())];
+        break;
+    }
+    case ESandboxField::Foes: Setup.Foes = Wrap(Setup.Foes, 4); break;
+    case ESandboxField::Moves: Setup.Moves = static_cast<ESandboxMove>(Wrap(static_cast<int32>(Setup.Moves), 4)); break;
+    case ESandboxField::Attacks: Setup.Attacks = static_cast<ESandboxChoice>(Wrap(static_cast<int32>(Setup.Attacks), 3)); break;
+    case ESandboxField::Control: Setup.bReleased = !Setup.bReleased; break;
+    }
+}

@@ -4,6 +4,7 @@
 #include "UI/SandboxLogWidget.h"
 #include "UI/SandboxMenuStyle.h"
 #include "UI/SandboxMenuWidgets.h"
+#include "UI/SandboxSetupWidget.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Button.h"
 #include "Components/ButtonSlot.h"
@@ -521,6 +522,52 @@ namespace
         }, Report) != nullptr;
     }
 
+    // The unit sandbox picks: a label per row, then the buttons that cycle its values.
+    bool SandboxSetupAsset(UClass* ButtonClass, FString& Report)
+    {
+        return FindOrCreate(TEXT("WBP_Sandbox"), USandboxSetupWidget::StaticClass(), [ButtonClass](UWidgetBlueprint& B)
+        {
+            UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+            B.WidgetTree->RootWidget = Root;
+            UBorder* Edge = MenuPanel(B);
+            UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Sized(B, TEXT("PanelSize"), Menu::Px(780.f), 0.f, Edge));
+            PanelSlot->SetAnchors(FAnchors(0.08f, 0.5f));
+            PanelSlot->SetAlignment(FVector2D(0.0, 0.5));
+            PanelSlot->SetAutoSize(true);
+            UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
+            CastChecked<UBorder>(Edge->GetChildAt(0))->AddChild(Column);
+            const auto Fill = [](UHorizontalBox& Row, UWidget* Child, float Gap)
+            {
+                UHorizontalBoxSlot* RowSlot = Row.AddChildToHorizontalBox(Child);
+                RowSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+                RowSlot->SetVerticalAlignment(VAlign_Center);
+                RowSlot->SetPadding(FMargin(Gap, 0.f));
+            };
+            Stack(*Column, MenuText(B, TEXT("HeadingText"), TEXT("Sandbox"), 36.f, Menu::Cream()), Menu::Px(4.f));
+            Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(8.f));
+            const auto Line = [&](const TCHAR* Label, const TCHAR* Text, std::initializer_list<const TCHAR*> Buttons)
+            {
+                UHorizontalBox* Row = Make<UHorizontalBox>(B, *FString::Printf(TEXT("%sRow"), Label));
+                Row->AddChildToHorizontalBox(Sized(B, *FString::Printf(TEXT("%sSize"), Label), Menu::Px(180.f), 0.f,
+                    MenuText(B, Label, Text, 22.f, Menu::Cream())))->SetVerticalAlignment(VAlign_Center);
+                for (const TCHAR* Name : Buttons) { Fill(*Row, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(2.f)); }
+                Stack(*Column, Row, Menu::Px(4.f));
+            };
+            Line(TEXT("MineLabel"), TEXT("Your unit"), { TEXT("ArmyButton"), TEXT("UnitButton") });
+            Line(TEXT("FoeLabel"), TEXT("Enemy"), { TEXT("FoeArmyButton"), TEXT("FoeUnitButton") });
+            Line(TEXT("FoesLabel"), TEXT("Squads"), { TEXT("FoesButton") });
+            Line(TEXT("MovesLabel"), TEXT("Moves"), { TEXT("MovesButton") });
+            Line(TEXT("AttacksLabel"), TEXT("Attacks"), { TEXT("AttacksButton") });
+            Line(TEXT("ControlLabel"), TEXT("Control"), { TEXT("ControlButton") });
+            UHorizontalBox* Actions = Make<UHorizontalBox>(B, TEXT("Actions"));
+            for (const TCHAR* Name : { TEXT("BackButton"), TEXT("StartButton") })
+            {
+                Fill(*Actions, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(5.f));
+            }
+            Stack(*Column, Actions, 0.f);
+        }, Report) != nullptr;
+    }
+
     bool MenuAssets(FString& Report)
     {
         BodyFont(Report);
@@ -618,7 +665,7 @@ namespace
             Stack(*Column, Title, Menu::Px(8.f));
             Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(12.f));
             UVerticalBox* Actions = Make<UVerticalBox>(B, TEXT("Actions"));
-            for (const TCHAR* Name : { TEXT("NewGameButton"), TEXT("SettingsButton"), TEXT("ExitButton") })
+            for (const TCHAR* Name : { TEXT("NewGameButton"), TEXT("SandboxButton"), TEXT("SettingsButton"), TEXT("ExitButton") })
             {
                 Stack(*Actions, Make<USandboxButtonWidget>(B, Name, ButtonClass), Menu::Px(4.f));
             }
@@ -629,7 +676,7 @@ namespace
         }, Report);
         return Main != nullptr && NewGameAsset(ButtonClass, Report) && BuilderAssets(ButtonClass, Report)
             && MatchMenuAsset(ButtonClass, PopupClass, Report) && ResultAsset(ButtonClass, Report)
-            && ArrangeAsset(ButtonClass, Report);
+            && ArrangeAsset(ButtonClass, Report) && SandboxSetupAsset(ButtonClass, Report);
     }
 }
 

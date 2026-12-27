@@ -4,6 +4,7 @@
 #include "GeneratedMap.h"
 #include "UI/SandboxBuilderWidget.h"
 #include "UI/SandboxMenuWidgets.h"
+#include "UI/SandboxSetupWidget.h"
 #include "Blueprint/UserWidget.h"
 
 // The rest of ASandboxController: the steps before a match.
@@ -54,6 +55,7 @@ void ASandboxController::ShowScreen()
         : CurrentStep == ESandboxStep::Builder ? TEXT("WBP_Builder")
         : CurrentStep == ESandboxStep::Arrange ? TEXT("WBP_Arrange")
         : CurrentStep == ESandboxStep::Result ? TEXT("WBP_Result")
+        : CurrentStep == ESandboxStep::SandboxSetup ? TEXT("WBP_Sandbox")
         : bMatchMenu ? TEXT("WBP_MatchMenu") : nullptr;
     if (!Asset || !GetLocalPlayer()) { return; }
     UClass* Class = LoadClass<USandboxScreenWidget>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -73,6 +75,7 @@ void ASandboxController::ShowScreen()
     if (USandboxMatchMenuWidget* Menu = Cast<USandboxMatchMenuWidget>(MenuScreen)) { Menu->SetController(this); }
     if (USandboxResultWidget* Result = Cast<USandboxResultWidget>(MenuScreen)) { Result->SetController(this); }
     if (USandboxArrangeWidget* Arrange = Cast<USandboxArrangeWidget>(MenuScreen)) { Arrange->SetController(this); }
+    if (USandboxSetupWidget* Setup = Cast<USandboxSetupWidget>(MenuScreen)) { Setup->SetController(this); }
     MenuScreen->AddToViewport(10);
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_MENU %s"), Asset);
 }
@@ -82,6 +85,12 @@ void ASandboxController::EnterMainMenu()
     KeptEnemy.Reset();
     CurrentStep = ESandboxStep::MainMenu;
     LeaveMatch();
+    ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
+    if (bCourseShown && Mode)
+    {
+        bCourseShown = false;
+        Mode->NewPreviewMap();
+    }
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
 }
@@ -90,6 +99,7 @@ void ASandboxController::OpenMenuForShot(const FString& Name)
 {
     EnterMainMenu();
     if (Name == TEXT("NewGame")) { EnterNewGame(); }
+    else if (Name == TEXT("Sandbox")) { EnterSandboxSetup(); }
     else if (Name == TEXT("Arrange"))
     {
         EnterNewGame();
@@ -157,6 +167,7 @@ void ASandboxController::MenuBack()
 {
     if (CurrentStep == ESandboxStep::NewGame) { EnterMainMenu(); }
     else if (CurrentStep == ESandboxStep::Builder) { EnterNewGame(); }
+    else if (CurrentStep == ESandboxStep::SandboxSetup) { EnterMainMenu(); }
 }
 
 void ASandboxController::OpenMatchMenu()

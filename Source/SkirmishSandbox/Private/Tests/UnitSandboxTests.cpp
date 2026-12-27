@@ -137,4 +137,62 @@ bool FUnitCourseSightTest::RunTest(const FString&)
     return true;
 }
 
+UNIT_TEST(FUnitCycleTest, "Cycle")
+bool FUnitCycleTest::RunTest(const FString&)
+{
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    FSandboxTestSetup S;
+    const auto Next = [&](ESandboxField Field, int32 Step = 1) { CycleSandboxSetup(S, Field, Step, Rules); };
+
+    Next(ESandboxField::Army);
+    TestTrue(TEXT("Orcs"), S.Army == ESandboxArmy::OrcsAndGoblins);
+    TestTrue(TEXT("its first unit"), S.Unit == Rules.FindList(S.Army)->Offered()[0]->Id);
+    Next(ESandboxField::Army);
+    TestTrue(TEXT("only the two fieldable armies"), S.Army == ESandboxArmy::Dwarves);
+
+    // Every unit and the Commander, then round again.
+    const FName First = S.Unit;
+    const int32 Units = Rules.FindList(S.Army)->Offered().Num() + 1;
+    bool bCommander = false;
+    for (int32 i = 0; i < Units; ++i)
+    {
+        Next(ESandboxField::Unit);
+        bCommander |= S.Unit == FName(TEXT("Commander"));
+        TestNotNull(TEXT("can be fielded"), SandboxFindUnit(Rules, S.Army, S.Unit));
+    }
+    TestTrue(TEXT("Commander offered"), bCommander);
+    TestTrue(TEXT("back to the first"), S.Unit == First);
+
+    for (const int32 Expected : { 1, 2, 3, 0 }) { Next(ESandboxField::Foes); TestEqual(TEXT("foes"), S.Foes, Expected); }
+    Next(ESandboxField::Foes, -1);
+    TestEqual(TEXT("backwards"), S.Foes, 3);
+
+    Next(ESandboxField::FoeUnit);
+    TestTrue(TEXT("no unit for a random army"), S.FoeUnit.IsNone());
+    Next(ESandboxField::FoeArmy);
+    TestTrue(TEXT("Dwarf foes"), S.FoeArmy == ESandboxArmy::Dwarves && S.FoeUnit.IsNone());
+    Next(ESandboxField::FoeUnit);
+    TestFalse(TEXT("a unit"), S.FoeUnit.IsNone());
+    Next(ESandboxField::FoeArmy);
+    TestTrue(TEXT("Orc foes, any"), S.FoeArmy == ESandboxArmy::OrcsAndGoblins && S.FoeUnit.IsNone());
+    Next(ESandboxField::FoeArmy);
+    TestTrue(TEXT("random again"), !S.FoeArmy.IsSet() && S.FoeUnit.IsNone());
+
+    for (const ESandboxMove Move : { ESandboxMove::No, ESandboxMove::Patrol, ESandboxMove::Advance, ESandboxMove::Random })
+    {
+        Next(ESandboxField::Moves);
+        TestTrue(TEXT("moves"), S.Moves == Move);
+    }
+    for (const ESandboxChoice Choice : { ESandboxChoice::Yes, ESandboxChoice::No, ESandboxChoice::Random })
+    {
+        Next(ESandboxField::Attacks);
+        TestTrue(TEXT("attacks"), S.Attacks == Choice);
+    }
+    Next(ESandboxField::Control);
+    TestTrue(TEXT("on its own"), S.bReleased);
+    Next(ESandboxField::Control);
+    TestFalse(TEXT("you"), S.bReleased);
+    return true;
+}
+
 #endif

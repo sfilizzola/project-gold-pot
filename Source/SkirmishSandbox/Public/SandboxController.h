@@ -164,7 +164,7 @@ public:
     static constexpr int32 WheelEntries = 9;
     static constexpr int32 WheelAll = 8;
     // The key hints and the "select first" hint for the device in use.
-    static FString ControlHints(bool bGamepad);
+    static FString ControlHints(bool bGamepad, bool bSandbox = false);
     FString SelectHint() const;
     // Gamepad right stick: a deflection (-1..1) turned into a turn rate, so look speed is frame-rate independent.
     void LookYawRate(float Value);
@@ -231,6 +231,9 @@ public:
     bool IsControlReleased() const { return IsSandboxTest() && bSandboxReleased; }
     bool IsSandboxHeld() const { return bSandboxHeld; }
     const FSandboxTestSetup& GetSandboxSetup() const { return SandboxSetup; }
+    void SetSandboxSetup(const FSandboxTestSetup& Setup) { SandboxSetup = Setup; }
+    // The screen where the sandbox fight is picked.
+    void EnterSandboxSetup();
     // Ongoing until a side has no Group left, or the player gives up.
     EArmyOutcome GetOutcome() const { return Outcome; }
     // Call once a moment has resolved: ends the match if a side is gone.
@@ -360,6 +363,8 @@ private:
     bool OrderFollow(int32 Leader);
     bool OrderPriorityAttack(ASandboxDummy* Enemy);
     FSandboxTestSetup SandboxSetup;
+    // The test course is the map in the world; the main menu wants a full one.
+    bool bCourseShown = false;
     TOptional<FSandboxTestFight> SandboxFight;
     TOptional<FVector2D> SandboxSpot;   // where the unit stood when the fight last began
     bool bSandboxHeld = false;
