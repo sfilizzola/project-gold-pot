@@ -13,6 +13,8 @@ namespace
     constexpr double AtGoalCm = 50.0;
     // After giving up on an enemy an attack-move gets at least this much nearer its goal before it stops for one again.
     constexpr double PassCm = 500.0;
+    // How far the Commander walks before the Groups waiting on it follow.
+    constexpr double WaitEndsCm = 100.0;
     // How long a bodyguard leaves alone an enemy it found no way to attack.
     constexpr double UnreachableSeconds = 10.0;
     // Following groups: from the leader's last body to the first of theirs, from one group to the next, and from the
@@ -54,6 +56,8 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InChara
     Sightings.Reset();
     Controlled = INDEX_NONE;
     BrokenOffAt = -1.0;
+    bHeld = false;
+    bAwaiting = false;
     for (ASandboxDummy* Dummy : InCharacters)
     {
         if (!IsValid(Dummy)) { continue; }
@@ -74,7 +78,10 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASandboxDummy*>& InChara
     Follow.Kind = EGroupOrder::Follow;
     Follow.Leader = GetCommanderGroup();
     // Refused for the Commander itself, and for everyone without one.
-    for (int32 Group = 0; bFollowCommander && Group < Groups.Num(); ++Group) { Issue(Group, Follow); }
+    for (int32 Group = 0; bFollowCommander && Group < Groups.Num(); ++Group)
+    {
+        if (Issue(Group, Follow)) { Groups[Group].bDefault = true; }
+    }
     UpdateFormations();
 }
 
@@ -223,6 +230,7 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
     // Told to attack, it attacks.
     if (Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget) { Groups[Group].bHoldFire = false; }
     Groups[Group].Order = Order;
+    Groups[Group].bDefault = false;
     Apply(Group);
     UpdateFormations();
     return true;
@@ -237,6 +245,17 @@ void UGroupCommandComponent::Apply(int32 Group)
     State.bEngaged = false;
     State.Joined = nullptr;
     State.FightWithinCm = TNumericLimits<double>::Max();
+    if (bHeld)
+    {
+        for (ASandboxDummy* Member : Members)
+        {
+            Member->ClearMoveOrder();
+            Member->SetPriorityTarget(nullptr);
+            Member->SetOrderPosture(State.Order.Kind);
+        }
+        ApplyFire(Group);
+        return;
+    }
     for (ASandboxDummy* Member : Members)
     {
         Member->ClearMoveOrder();
@@ -258,7 +277,7 @@ void UGroupCommandComponent::ApplyFire(int32 Group)
 {
     const FGroupState& State = Groups[Group];
     const EGroupOrder Kind = State.Order.Kind;
-    const EFireRule Rule = State.bHoldFire ? EFireRule::None
+    const EFireRule Rule = State.bHoldFire || bHeld ? EFireRule::None
         : Kind == EGroupOrder::Defend || Kind == EGroupOrder::Follow ? EFireRule::FromSpot
         : Kind == EGroupOrder::AttackMove || Kind == EGroupOrder::AttackTarget ? EFireRule::Seek : EFireRule::None;
     const ASandboxDummy* ByHand = Group == Controlled ? GetAnchor(Group) : nullptr;
@@ -308,11 +327,52 @@ void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
     Groups[Group].bHoldFire = bHold;
     ApplyFire(Group);
     // A melee defender may be out of its post.
-    if (Groups[Group].Order.Kind == EGroupOrder::Defend && Group != Controlled) { TakePost(Group); }
+    if (Groups[Group].Order.Kind == EGroupOrder::Defend && Group != Controlled && !bHeld) { TakePost(Group); }
+}
+
+void UGroupCommandComponent::Hold()
+{
+    bHeld = true;
+    bAwaiting = false;
+    for (int32 Group = 0; Group < Groups.Num(); ++Group) { Apply(Group); }
+    UpdateFormations();
+}
+
+void UGroupCommandComponent::Release()
+{
+    if (!bHeld) { return; }
+    bHeld = false;
+    const ASandboxDummy* Commander = GetAnchor(GetCommanderGroup());
+    bAwaiting = Commander != nullptr;
+    AwaitedFrom = Commander ? Commander->GetActorLocation() : FVector::ZeroVector;
+    ReleasedAt = GetWorld()->GetTimeSeconds();
+    for (int32 Group = 0; Group < Groups.Num(); ++Group) { Apply(Group); }
+    UpdateFormations();
+}
+
+void UGroupCommandComponent::Relocated(int32 Group, const FVector& From)
+{
+    const ASandboxDummy* Anchor = GetAnchor(Group);
+    if (!Anchor || Groups[Group].Order.Kind != EGroupOrder::Defend) { return; }
+    FGroupOrder& Order = Groups[Group].Order;
+    if (FVector::Dist2D(Order.Goal, From) > AtGoalCm) { return; }
+    Order.Goal = Anchor->GetActorLocation();
+    Order.Yaw = static_cast<float>(Anchor->GetActorRotation().Yaw);
+}
+
+void UGroupCommandComponent::EndWait()
+{
+    if (!bAwaiting) { return; }
+    const int32 Lead = GetCommanderGroup();
+    const ASandboxDummy* Commander = GetAnchor(Lead);
+    const bool bStruck = Commander && Groups[Lead].HurtAt.IsSet() && Groups[Lead].HurtAt.GetValue() >= ReleasedAt;
+    const bool bStrikes = Commander && Commander->GetAttackedEnemy() && Commander->GetAttackedAt() >= ReleasedAt;
+    if (!Commander || bStruck || bStrikes || FVector::Dist2D(Commander->GetActorLocation(), AwaitedFrom) >= WaitEndsCm) { bAwaiting = false; }
 }
 
 void UGroupCommandComponent::TickOrders(float DeltaSeconds)
 {
+    EndWait();
     ASandboxDummy* CommandersEnemy = FindBodyguardTarget();
     for (int32 Group = 0; Group < Groups.Num(); ++Group)
     {
@@ -488,7 +548,9 @@ void UGroupCommandComponent::UpdateFormations()
 
         const FGroupOrder& Order = Groups[Group].Order;
         // A reached follower stands and fights before it goes on after its leader.
-        ASandboxDummy* Ahead = Order.Kind == EGroupOrder::Follow && !Groups[Group].bReached ? GetAnchor(Order.Leader) : nullptr;
+        // Nor does one still waiting for the Commander leave where it was put.
+        const bool bWaits = bHeld || (bAwaiting && Groups[Group].bDefault && Order.Leader == GetCommanderGroup());
+        ASandboxDummy* Ahead = Order.Kind == EGroupOrder::Follow && !Groups[Group].bReached && !bWaits ? GetAnchor(Order.Leader) : nullptr;
         if (!Ahead)
         {
             Anchor->SetFollowTarget(nullptr);

@@ -318,6 +318,7 @@ bool FSandboxBerserkerTest::RunTest(const FString&)
     for (int32 i = 0; i < 2; ++i) { TestTrue(TEXT("add Berserkers"), C->BuilderAdd(TEXT("Berserkers"))); }
     Sandbox.GameMode->SetNextSeed(5);
     if (!TestTrue(TEXT("start"), C->BuilderStart())) { return false; }
+    C->BeginMatch();
     Sandbox.Tick(30);
     TestEqual(TEXT("one command slot per selection"), C->GetGroupCount(), 3);
     TestFalse(TEXT("commander unchanged"), C->GetGroupAnchor(0)->IsA<ASandboxBerserker>());
@@ -339,6 +340,7 @@ bool FSandboxBerserkerTest::RunTest(const FString&)
     C->SetArmy(ESandboxArmy::OrcsAndGoblins);
     TestTrue(TEXT("orc Archers"), C->BuilderAdd(TEXT("Archers")));
     if (!TestTrue(TEXT("switch armies and restart"), C->BuilderStart())) { return false; }
+    C->BeginMatch();
     TestEqual(TEXT("three figures"), C->GetGroupMembers(1).Num(), 3);
     TestFalse(TEXT("not Berserkers"), C->GetGroupAnchor(1)->IsA<ASandboxBerserker>());
     return true;

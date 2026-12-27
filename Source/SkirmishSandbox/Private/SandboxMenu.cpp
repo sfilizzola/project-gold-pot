@@ -75,6 +75,7 @@ void ASandboxController::ShowScreen()
 
 void ASandboxController::EnterMainMenu()
 {
+    KeptEnemy.Reset();
     CurrentStep = ESandboxStep::MainMenu;
     LeaveMatch();
     SetInputMode(FInputModeUIOnly());

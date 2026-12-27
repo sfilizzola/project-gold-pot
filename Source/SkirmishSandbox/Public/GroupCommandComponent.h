@@ -37,6 +37,12 @@ public:
     // A Scout that runs into the enemy goes back to the order held before it, and to Defend if that one no longer can
     // be carried out. AttackMove and AttackTarget switch hold fire off; the other orders leave it as it is.
     bool Issue(int32 Group, const FGroupOrder& Order);
+    // While held, orders are stored and nothing is carried out: nobody moves or fires.
+    void Hold();
+    // Carries the orders out. Groups on the Follow they started with wait for the Commander to move or fight.
+    void Release();
+    // A held Group was moved from there: a Defend on its own spot goes with it, facing as it now does.
+    void Relocated(int32 Group, const FVector& From);
     // Keeps formations and moves orders on; call once a frame.
     void TickOrders(float DeltaSeconds);
     // Defend for a group that does not exist.
@@ -105,6 +111,7 @@ private:
         TOptional<double> HurtAt;               // game seconds
         int32 ScoutHealth = 0;                  // Scout: what the group had when sent; less means it was hit
         TOptional<FVector> Spotted;             // Scout: where it was first to see an enemy
+        bool bDefault = false;                  // still on the Follow it started with
     };
 
     UPROPERTY()
@@ -113,6 +120,12 @@ private:
     TArray<FScoutSighting> Sightings;
     int32 Controlled = INDEX_NONE;
     double BrokenOffAt = -1.0;   // the Commander's last attack that its bodyguards have dropped
+    bool bHeld = false;
+    // Since Release, until the Commander moves or fights.
+    bool bAwaiting = false;
+    FVector AwaitedFrom = FVector::ZeroVector;
+    double ReleasedAt = 0.0;
+    void EndWait();
 
     // Sets the group's characters to work on its order, from the start.
     void Apply(int32 Group);

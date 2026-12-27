@@ -221,6 +221,8 @@ void ASandboxController::SelectGroup(int32 Group)
     ASandboxDummy* Anchor = GetGroupAnchor(Group);
     const int32 Slot = Anchor ? Squad.Find(Anchor) : INDEX_NONE;
     if (Slot == INDEX_NONE || Slot == ActiveSlot) { return; }
+    // A match starts with the Commander controlled.
+    if (IsArranging() && ActiveSlot != INDEX_NONE) { return; }
     CommandMask = 0;   // only switching control starts a fresh selection
     bSelecting = false;
     bOrdering = false;
@@ -635,7 +637,7 @@ void ASandboxController::HoldView()
 
 void ASandboxController::MoveForward(float Value)
 {
-    APawn* Pawn = bWheel || bMatchMenu ? nullptr : GetPawn();
+    APawn* Pawn = bWheel || bMatchMenu || IsArranging() ? nullptr : GetPawn();
     if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
@@ -645,7 +647,7 @@ void ASandboxController::MoveForward(float Value)
 
 void ASandboxController::MoveRight(float Value)
 {
-    APawn* Pawn = bWheel || bMatchMenu ? nullptr : GetPawn();
+    APawn* Pawn = bWheel || bMatchMenu || IsArranging() ? nullptr : GetPawn();
     if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
@@ -754,7 +756,7 @@ FString ASandboxController::GroupLabel(int32 Group) const
 
 void ASandboxController::TapNumber(int32 Number, bool bShift, double Now)
 {
-    if (!IsPlaying()) { return; }
+    if (!IsOrdering()) { return; }
     const bool bTwice = !bShift && Number == LastTap && Now - LastTapAt <= DoubleTapSeconds;
     LastTap = bShift ? INDEX_NONE : Number;
     LastTapAt = Now;
@@ -832,9 +834,9 @@ bool ASandboxController::IsFollowing() const
     return false;
 }
 
-void ASandboxController::StartJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Jump(); } }
+void ASandboxController::StartJump() { if (ACharacter* Body = IsArranging() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Jump(); } }
 void ASandboxController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->StopJumping(); } }
-void ASandboxController::StartCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
+void ASandboxController::StartCrouch() { if (ACharacter* Body = IsArranging() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
 
 void ASandboxController::EnterTeamBuilder()
@@ -887,13 +889,23 @@ bool ASandboxController::StartMatch()
 {
     ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
     if (!Mode) { return false; }
-    CurrentStep = ESandboxStep::Match;
+    CurrentStep = ESandboxStep::Arrange;
     Outcome = EArmyOutcome::Ongoing;
     ShowScreen();
     ResetIgnoreLookInput();
     bShowMouseCursor = false;
     SetInputMode(FInputModeGameOnly());
-    Mode->SpawnTeams(this, Team, Mode->MakeEnemyTeam());
+    CurrentEnemy = KeptEnemy.IsSet() ? KeptEnemy.GetValue() : Mode->MakeEnemyTeam();
+    KeptEnemy.Reset();
+    Mode->SpawnTeams(this, Team, CurrentEnemy);
+    Commands->Hold();
+    EnemyCommands->Hold();
+    // Nothing is seen until the match starts.
+    for (int32 Group = 0; Group < EnemyCommands->GetGroupCount(); ++Group)
+    {
+        for (ASandboxDummy* Member : EnemyCommands->GetMembers(Group)) { Member->SetSeen(false); }
+    }
+    ApplyLayout();
     return true;
 }
 
@@ -950,7 +962,7 @@ void ASandboxController::ReturnToTeamBuilder()
 
 void ASandboxController::GamepadMenuPressed()
 {
-    if (CurrentStep == ESandboxStep::Builder) { BuilderStartPressed(); }
+    if (CurrentStep == ESandboxStep::Builder || IsArranging()) { BuilderStartPressed(); }
     else if (bMatchMenu) { CloseMatchMenu(); }
     else { OpenMatchMenu(); }
 }

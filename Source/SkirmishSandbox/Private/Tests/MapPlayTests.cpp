@@ -528,6 +528,7 @@ bool FMapRestartTest::RunTest(const FString&)
         TestTrue(TEXT("add"), Controller->BuilderAdd(TEXT("Berserkers")));
         Sandbox.GameMode->SetNextSeed(20 + Round);
         TestTrue(TEXT("start"), Controller->BuilderStart());
+        Controller->BeginMatch();
         Sandbox.Tick(5);
 
         const TArray<AGeneratedMap*> Maps = All<AGeneratedMap>(Sandbox.World);
@@ -544,6 +545,7 @@ bool FMapRestartTest::RunTest(const FString&)
     // Without a next seed the one used last is not kept.
     Controller->EnterTeamBuilder();
     Controller->BuilderStart();
+    Controller->BeginMatch();
     TestNotEqual(TEXT("a new seed for a new match"), All<AGeneratedMap>(Sandbox.World)[0]->GetPlan().Seed, 22);
     return true;
 }
@@ -1327,6 +1329,7 @@ bool FMapBackdropTest::RunTest(const FString&)
     TestNotEqual(TEXT("the backdrop does not take the next seed"), Map->GetPlan().Seed, 77);
     TestTrue(TEXT("add"), Controller->BuilderAdd(TEXT("Berserkers")));
     TestTrue(TEXT("start"), Controller->BuilderStart());
+    Controller->BeginMatch();
     Map = TheMap();
     if (!Map) { return false; }
     TestEqual(TEXT("the match gets the next seed"), Map->GetPlan().Seed, 77);
@@ -1343,6 +1346,7 @@ bool FMapBackdropTest::RunTest(const FString&)
     Map = TheMap();
     TestTrue(TEXT("a backdrop with the flag"), Map && Map->GetPlan().Objects.Num() > 0);
     TestTrue(TEXT("start with the flag"), Controller->BuilderStart());
+    Controller->BeginMatch();
     Map = TheMap();
     TestTrue(TEXT("the flag seeds the match"), Map && Map->GetPlan().Seed == 31);
     FCommandLine::Set(*Launch);

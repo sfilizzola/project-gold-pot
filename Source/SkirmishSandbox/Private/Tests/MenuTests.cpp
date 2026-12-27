@@ -66,6 +66,7 @@ MENU_TEST(FMenuStepsTest, "StepsForwardAndBack")
 
     C->ContinueToBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
+    C->BeginMatch();
     TestTrue(TEXT("match"), C->GetStep() == ESandboxStep::Match);
     C->MenuBack();
     TestTrue(TEXT("no menu back in a match"), C->GetStep() == ESandboxStep::Match);
@@ -123,9 +124,11 @@ MENU_TEST(FMenuSeedTest, "PreviewSeedIsPlayed")
     C->ContinueToBuilder();
     C->ContinueToBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
+    C->BeginMatch();
     TestEqual(TEXT("the match plays the shown seed"), MapSeed(Sandbox.World), Seed);
     C->ReturnToTeamBuilder();
     TestTrue(TEXT("rematch"), C->BuilderStart());
+    C->BeginMatch();
     TestNotEqual(TEXT("a rematch gets a new map"), MapSeed(Sandbox.World), Seed);
     return true;
 }
@@ -171,6 +174,7 @@ MENU_TEST(FMenuFixedSeedTest, "FixedSeed")
     TestEqual(TEXT("kept"), C->GetPreviewSeed(), 31);
     C->ContinueToBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
+    C->BeginMatch();
     TestEqual(TEXT("and played"), MapSeed(Sandbox.World), 31);
     FCommandLine::Set(*Launch);
     return true;
@@ -183,6 +187,7 @@ MENU_TEST(FMenuAfterMatchTest, "NewGameAfterMatch")
     ASandboxController* C = Sandbox.Controller;
     C->EnterTeamBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
+    C->BeginMatch();
     const int32 Played = MapSeed(Sandbox.World);
     TestTrue(TEXT("enemies in the match"), MenuActors<ASandboxDummy>(Sandbox.World).Num() > 0);
     Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
@@ -208,6 +213,7 @@ MENU_TEST(FMenuFlatArenaTest, "FlatArena")
     TestFalse(TEXT("no regenerate"), C->CanRegenerate());
     C->ContinueToBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
+    C->BeginMatch();
     return true;
 }
 
@@ -290,6 +296,7 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
     TestTrue(TEXT("nothing to repeat either"), C->GetStep() == ESandboxStep::Builder);
     TestTrue(TEXT("bought"), C->BuilderAdd(TEXT("Guards")));
     TestTrue(TEXT("start"), C->BuilderStart());
+    C->BeginMatch();
     Sandbox.Tick(2);
     const FString Team = C->GetTeam().ToString();
     C->GetCommands()->DamageGroup(1, 100);
@@ -299,6 +306,8 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
     TestFalse(TEXT("the menu closed"), C->IsMatchMenuOpen());
 
     C->Rematch();
+    TestTrue(TEXT("a rematch is arranged first"), C->IsArranging());
+    C->BeginMatch();
     Sandbox.Tick(2);
     TestTrue(TEXT("a new match"), C->GetStep() == ESandboxStep::Match && C->GetOutcome() == EArmyOutcome::Ongoing);
     TestEqual(TEXT("the same Team"), C->GetTeam().ToString(), Team);
@@ -513,6 +522,7 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     C->OpenMatchMenu();
     TestFalse(TEXT("and only for a match"), C->IsMatchMenuOpen());
     TestTrue(TEXT("rematch"), C->BuilderStart());
+    C->BeginMatch();
     TestFalse(TEXT("which starts without it"), C->IsMatchMenuOpen() || C->bShowMouseCursor);
     return true;
 }
@@ -685,11 +695,13 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     TestTrue(TEXT("back"), C->GetStep() == ESandboxStep::NewGame);
     C->ContinueToBuilder();
     Screen->HandleKey(EKeys::Gamepad_Special_Right, false);
-    TestTrue(TEXT("controller Menu starts"), C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("controller Menu opens arranging"), C->IsArranging());
+    C->GamepadMenuPressed();
+    TestTrue(TEXT("and again starts the match"), C->GetStep() == ESandboxStep::Match);
     C->ReturnToTeamBuilder();
     Screen->Refresh();
     Click(Screen->StartButton);
-    TestTrue(TEXT("the button starts"), C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("the button opens arranging"), C->IsArranging());
     return true;
 }
 
@@ -704,6 +716,7 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         const FString Where = bGenerated ? TEXT("generated map") : TEXT("flat arena");
         C->EnterTeamBuilder();
         TestTrue(TEXT("start"), C->BuilderStart());
+        C->BeginMatch();
         const int32 Figures = C->GetSquad().Num();
         C->GetCommands()->DamageGroup(0, 10);
         C->GetEnemyCommands()->DamageGroup(0, 10);
@@ -711,6 +724,7 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
 
         C->ReturnToTeamBuilder();
         TestTrue(TEXT("rematch"), C->BuilderStart());
+        C->BeginMatch();
         TestEqual(*(Where + TEXT(": ours all there again")), C->GetSquad().Num(), Figures);
         TestEqual(*(Where + TEXT(": no old shots")), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
         for (const UGroupCommandComponent* Commands : { C->GetCommands(), C->GetEnemyCommands() })

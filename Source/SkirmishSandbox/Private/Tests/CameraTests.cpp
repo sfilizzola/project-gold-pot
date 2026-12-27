@@ -495,6 +495,7 @@ bool FSandboxTacticalModesTest::RunTest(const FString&)
     TestFalse(TEXT("no tactical view in the builder"), Controller->IsTacticalView());
     Controller->TacticalReleased(1.0);
     TestTrue(TEXT("the builder still takes input"), Controller->BuilderStart());
+    Controller->BeginMatch();
     Sandbox.Tick(60);
     TestFalse(TEXT("a match starts in action view"), Controller->IsTacticalView());
     TestFalse(TEXT("without a cursor"), Controller->bShowMouseCursor);
