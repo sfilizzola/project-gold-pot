@@ -393,10 +393,24 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
     for (int32 Group = 0; Enemy && Group < Enemy->GetGroupCount(); ++Group)
     {
         const TArray<ASandboxDummy*> Members = Enemy->GetMembers(Group);
-        if (Members.Num() == 0 || !Members[0]->IsSeen()) { continue; }
+        if (Members.Num() == 0) { continue; }
+        if (!Members[0]->IsSeen() && !Controller->IsShowingHidden()) { continue; }
+        // Shown on request: tagged Hidden only when none of its figures is seen.
+        const bool bHidden = !Members.ContainsByPredicate([](const ASandboxDummy* Member) { return Member->IsSeen(); });
         const FVector Above = Members[0]->GetActorLocation() + FVector(0.f, 0.f, OverEnemyCm);
         // Far bars would pile into one unreadable strip.
         if (FVector::Dist(Eye, Above) > EnemyBarRangeCm) { continue; }
+        if (bHidden)
+        {
+            Place(Above, [&State](USandboxOverheadWidget& Widget)
+            {
+                Widget.TagText->SetText(FText::FromString(TEXT("Hidden")));
+                Widget.ShowAlerts(false, false, false);
+                Widget.ShowSide(true, State.Army);
+                Widget.ShowBrief(true);
+            });
+            continue;
+        }
         const int32 Left = Enemy->GetHealth(Group), Full = Enemy->GetMaxHealth(Group);
         Place(Above, [Left, Full, &State](USandboxOverheadWidget& Widget)
         {

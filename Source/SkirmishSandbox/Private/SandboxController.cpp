@@ -106,6 +106,7 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindKey(EKeys::F, IE_Pressed, this, &ASandboxController::FollowCommander);
     InputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ASandboxController::FollowCommander);
     InputComponent->BindKey(EKeys::H, IE_Pressed, this, &ASandboxController::ToggleHoldFire);
+    InputComponent->BindKey(EKeys::G, IE_Pressed, this, &ASandboxController::ToggleShowHidden);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASandboxController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASandboxController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ASandboxController::RestartSandboxTest);

@@ -55,6 +55,8 @@ public:
     // Sandbox: possessed for the camera, but left to act on its own.
     void SetReleased(bool bInReleased) { bReleased = bInReleased; }
     bool IsHandDriven() const { return IsPlayerControlled() && !bReleased; }
+    // Sandbox: draw it faded while it is Hidden. Changes only the look: it stays Hidden.
+    void SetGhost(bool bInGhost);
     int32 GetSide() const { return Side; }
     bool IsHostileTo(const ASandboxDummy& Other) const { return Side != Other.Side; }
     bool IsDead() const { return bFallen || IsActorBeingDestroyed(); }
@@ -198,6 +200,10 @@ private:
     FSandboxReach Reach;
     bool bFallen = false;
     bool bReleased = false;
+    bool bGhost = false;
+    bool bFaded = false;
+    UPROPERTY() TObjectPtr<UMaterialInterface> GhostMaterial;
+    void ApplyVisibility();
     float BodyScale = 1.f;
 
     void ApplySlotColor();

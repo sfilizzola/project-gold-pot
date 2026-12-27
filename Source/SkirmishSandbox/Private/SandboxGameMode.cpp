@@ -368,7 +368,13 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
     TArray<FString> Warnings;
     const bool bSandbox = ParseSandboxTest(FCommandLine::Get(), UArmyRulesSettings::GetRules(), Sandbox, Warnings);
     for (const FString& Warning : Warnings) { UE_LOG(LogTemp, Warning, TEXT("%s"), *Warning); }
-    if (bSandbox) { Controller->StartSandboxTest(Sandbox); return; }
+    if (bSandbox)
+    {
+        Controller->StartSandboxTest(Sandbox);
+        // For screenshots: the G view from the first frame.
+        if (FParse::Param(FCommandLine::Get(), TEXT("SandboxShowHidden"))) { Controller->ToggleShowHidden(); }
+        return;
+    }
 #endif
     FArmyTeam Team;
     if (ReadCommandLineTeam(TEXT("SandboxTeam="), Team)) { SpawnTeams(Controller, Team, MakeEnemyTeam()); return; }

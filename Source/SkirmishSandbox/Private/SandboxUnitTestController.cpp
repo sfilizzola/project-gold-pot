@@ -40,6 +40,7 @@ void ASandboxController::FieldSandboxTest()
     SetCursorMode(false);
     if (APawn* Mine = GetPawn()) { SetViewTarget(Mine); }
     if (IsControlReleased()) { EnterTacticalView(); }   // for the cursor
+    SetShowHidden(false);
     Notify(TEXT("Place your unit, then Enter to start"));
 }
 
@@ -50,6 +51,7 @@ void ASandboxController::BeginSandboxFight()
     if (const ASandboxDummy* Anchor = Commands->GetAnchor(0)) { SandboxSpot = FVector2D(Anchor->GetActorLocation()); }
     Commands->Release();
     EnemyCommands->Release();
+    SetShowHidden(false);
     Notify(TEXT("Fight"));
 }
 
@@ -78,8 +80,25 @@ void ASandboxController::ToggleSandboxControl()
     }
 }
 
+void ASandboxController::ToggleShowHidden()
+{
+    if (!IsSandboxTest() || !IsPlaying()) { return; }
+    SetShowHidden(!bShowHidden);
+    Notify(bShowHidden ? TEXT("Hidden enemies shown") : TEXT("Hidden enemies not shown"));
+}
+
+void ASandboxController::SetShowHidden(bool bShow)
+{
+    bShowHidden = bShow;
+    for (int32 Group = 0; EnemyCommands && Group < EnemyCommands->GetGroupCount(); ++Group)
+    {
+        for (ASandboxDummy* Member : EnemyCommands->GetMembers(Group)) { Member->SetGhost(bShow); }
+    }
+}
+
 void ASandboxController::EndSandboxTest()
 {
+    bShowHidden = false;
     SandboxFight.Reset();
     SandboxSpot.Reset();
     bSandboxHeld = false;

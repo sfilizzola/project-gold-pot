@@ -111,6 +111,9 @@ ASandboxDummy::ASandboxDummy()
     if (Melee.Succeeded()) { MeleeAnim = Melee.Object; }
     if (Shoot.Succeeded()) { ShootAnim = Shoot.Object; }
 
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Ghost(TEXT("/Game/Characters/M_Ghost.M_Ghost"));
+    if (Ghost.Succeeded()) { GhostMaterial = Ghost.Object; }
+
     CameraArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraArm"));
     CameraArm->SetupAttachment(GetCapsuleComponent());
     CameraArm->SetRelativeLocation(FVector(0, 0, 60));
@@ -336,9 +339,33 @@ bool ASandboxDummy::IsSightClear(const FVector& Eye, const FVector& Spot, const 
 void ASandboxDummy::SetSeen(bool bSeen)
 {
     bSeenByFoe = bSeen;
-    // The player looks from side 0, so only the other side is ever out of sight.
-    if (GetSide() != 0) { SetActorHiddenInGame(!bSeen); }
+    ApplyVisibility();
     if (bSeen) { LastSeenByFoe = GetActorLocation(); }
+}
+
+void ASandboxDummy::SetGhost(bool bInGhost)
+{
+    bGhost = bInGhost;
+    ApplyVisibility();
+}
+
+void ASandboxDummy::ApplyVisibility()
+{
+    // The player looks from side 0, so only the other side is ever out of sight.
+    if (GetSide() == 0) { return; }
+    SetActorHiddenInGame(!bSeenByFoe && !bGhost);
+    const bool bFade = bGhost && !bSeenByFoe;
+    if (bFade == bFaded || !GhostMaterial) { return; }
+    bFaded = bFade;
+    if (bFade)
+    {
+        for (int32 i = 0; i < GetMesh()->GetNumMaterials(); ++i) { GetMesh()->SetMaterial(i, GhostMaterial); }
+    }
+    else
+    {
+        GetMesh()->EmptyOverrideMaterials();
+        ApplySlotColor();
+    }
 }
 
 ASandboxDummy* ASandboxDummy::FindSeenEnemy(float WithinCm) const

@@ -1,3 +1,4 @@
+#include "Components/SkeletalMeshComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -310,6 +311,59 @@ bool FUnitReleaseOnlySandboxTest::RunTest(const FString&)
     C->ToggleSandboxControl();
     TestFalse(TEXT("nothing released"), C->IsControlReleased());
     TestEqual(TEXT("same Group controlled"), C->GetCommands()->GetControlled(), Controlled);
+    return true;
+}
+
+UNIT_TEST(FUnitShowHiddenTest, "ShowHidden")
+bool FUnitShowHiddenTest::RunTest(const FString&)
+{
+    const auto Faded = [](const ASandboxDummy& Figure)
+    {
+        const UMaterialInterface* Material = Figure.GetMesh()->GetMaterial(0);
+        return Material && Material->GetName() == TEXT("M_Ghost");
+    };
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    // A lone foe: the ends of a wider Group show past the wall.
+    FSandboxTestSetup Picks = Setup(1, ESandboxMove::No, ESandboxChoice::No);
+    Picks.FoeUnit = TEXT("Commander");
+    C->StartSandboxTest(Picks);
+    C->GetSight()->bRevealAll = false;   // the test world shows everyone by default
+    Sandbox.Tick(2);
+    C->BeginSandboxFight();
+    Sandbox.Tick(240);   // the wall hides the middle spot; past any reveal left over
+    const TArray<ASandboxDummy*> Foes = C->GetEnemyCommands()->GetMembers(0);
+    TestTrue(TEXT("there are foes"), Foes.Num() > 0);
+    for (const ASandboxDummy* Foe : Foes) { TestTrue(TEXT("hidden and not drawn"), !Foe->IsSeen() && Foe->IsHidden()); }
+
+    C->ToggleShowHidden();
+    TestTrue(TEXT("showing"), C->IsShowingHidden());
+    for (const ASandboxDummy* Foe : Foes) { TestTrue(TEXT("drawn faded, still Hidden"), !Foe->IsHidden() && !Foe->IsSeen() && Faded(*Foe)); }
+    TestFalse(TEXT("cannot be picked"), C->PickEnemy(Foes[0]));
+    const int32 Health = C->GetEnemyCommands()->GetHealth(0);
+    Sandbox.Tick(180);
+    TestEqual(TEXT("cannot be hurt"), C->GetEnemyCommands()->GetHealth(0), Health);
+
+    C->ToggleShowHidden();
+    for (const ASandboxDummy* Foe : Foes) { TestTrue(TEXT("not drawn again"), Foe->IsHidden()); }
+
+    C->ToggleShowHidden();
+    Put(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(0, 700));
+    Sandbox.Tick(30);
+    TestTrue(TEXT("once seen it looks itself"), Foes[0]->IsSeen() && !Foes[0]->IsHidden() && !Faded(*Foes[0]));
+
+    C->RestartSandboxTest();
+    Sandbox.Tick(30);
+    TestFalse(TEXT("off after a restart"), C->IsShowingHidden());
+    C->ToggleShowHidden();
+    C->BeginSandboxFight();
+    TestFalse(TEXT("off when a fight starts"), C->IsShowingHidden());
+
+    FSandboxTestWorld Match(true);
+    Match.GameMode->SpawnTeams(Match.Controller, TeamFrom(TEXT("S1")), TeamFrom(TEXT("S1")));
+    Match.Tick(2);
+    Match.Controller->ToggleShowHidden();
+    TestFalse(TEXT("sandbox only"), Match.Controller->IsShowingHidden());
     return true;
 }
 
