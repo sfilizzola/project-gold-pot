@@ -1,0 +1,122 @@
+#include "ArmySightComponent.h"
+#include "ArmyFieldQueries.h"
+#include "ArmyRulesSettings.h"
+#include "GroupCommandComponent.h"
+#include "SandboxDummy.h"
+#include "Engine/World.h"
+
+namespace
+{
+    constexpr float RefreshSeconds = 0.1f;
+
+    // Whether any living Group of Viewers spots any of these figures.
+    bool AnySpots(UWorld* World, const UGroupCommandComponent& Viewers, const TArray<ASandboxDummy*>& Targets,
+        const TArray<FArmyPine>& Pines, const FArmyRules& Rules)
+    {
+        for (int32 Group = 0; Group < Viewers.GetGroupCount(); ++Group)
+        {
+            const FArmyUnitType* Unit = Viewers.GetUnit(Group);
+            if (!Unit || Viewers.GetHealth(Group) <= 0) { continue; }
+            // Farther than this it spots nothing whatever the ground, so nothing need be traced.
+            const double MostCm = ArmySpotCm(Unit->Stats, false, true, Rules.Sight);
+            for (const ASandboxDummy* Viewer : Viewers.GetMembers(Group))
+            {
+                for (const ASandboxDummy* Target : Targets)
+                {
+                    FArmySightContext Context;
+                    Context.DistanceCm = FMath::Max(0.0, FVector::Dist2D(Viewer->GetActorLocation(), Target->GetActorLocation())
+                        - ArmyBodyRadiusCm(*Viewer) - ArmyBodyRadiusCm(*Target));
+                    Context.bContact = Context.DistanceCm <= Rules.Field.ContactCm;
+                    if (!Context.bContact)
+                    {
+                        if (Context.DistanceCm > MostCm) { continue; }
+                        Context.bObserverHigher = ArmyFeetZ(*Viewer) - ArmyFeetZ(*Target) >= Rules.Field.HigherGroundCm;
+                        Context.bTrees = ArmyInTrees(Pines, Viewer->GetActorLocation(), Target->GetActorLocation(), Rules.Field.TreeNearCm);
+                        Context.bBlocked = ArmyShotBlocked(World, *Viewer, *Target);
+                    }
+                    if (ArmySpots(Unit->Stats, Context, Rules.Sight)) { return true; }
+                }
+            }
+        }
+        return false;
+    }
+}
+
+void UArmySightComponent::SetSides(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy)
+{
+    Sides[0] = Player;
+    Sides[1] = Enemy;
+    Watched[0].Reset();
+    Watched[1].Reset();
+    Quiet = FArmyQuietClock();
+    bBlowLanded = false;
+    SinceRefresh = 0.f;
+    Refresh(0.f);
+}
+
+UArmySightComponent::FWatched& UArmySightComponent::WatchedOf(int32 Side, int32 Group)
+{
+    if (Watched[Side].Num() <= Group) { Watched[Side].SetNum(Group + 1); }
+    return Watched[Side][Group];
+}
+
+void UArmySightComponent::NoteAttack(int32 Side, int32 Group)
+{
+    if ((Side == 0 || Side == 1) && Group >= 0) { WatchedOf(Side, Group).bAttacked = true; }
+}
+
+void UArmySightComponent::Advance(float DeltaSeconds)
+{
+    SinceRefresh += DeltaSeconds;
+    if (SinceRefresh < RefreshSeconds) { return; }
+    Refresh(SinceRefresh);
+    SinceRefresh = 0.f;
+}
+
+void UArmySightComponent::Refresh(float DeltaSeconds)
+{
+    UWorld* World = GetWorld();
+    if (!World || !Sides[0] || !Sides[1]) { return; }
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    Quiet.Update(DeltaSeconds, bBlowLanded);
+    bBlowLanded = false;
+    const bool bEveryone = bRevealAll || Quiet.IsRevealing(Rules.Match);
+    const TArray<FArmyPine> Pines = ArmyGatherPines(World);
+    for (int32 Side = 0; Side < 2; ++Side)
+    {
+        for (int32 Group = 0; Group < Sides[Side]->GetGroupCount(); ++Group)
+        {
+            FWatched& Watch = WatchedOf(Side, Group);
+            const TArray<ASandboxDummy*> Members = Sides[Side]->GetMembers(Group);
+            // Wiped out: no marker is left.
+            if (Members.Num() == 0)
+            {
+                Watch = FWatched();
+                continue;
+            }
+            const bool bSpotted = bEveryone || AnySpots(World, *Sides[1 - Side], Members, Pines, Rules);
+            const FVector At = Members[0]->GetActorLocation();
+            Watch.Knowledge.Update(DeltaSeconds, bSpotted, Watch.bAttacked, FVector2D(At), Rules.Sight);
+            Watch.bAttacked = false;
+            for (ASandboxDummy* Member : Members) { Member->SetSeen(Watch.Knowledge.bVisible); }
+        }
+    }
+}
+
+TArray<FArmyMarker> UArmySightComponent::GetMarkers(int32 ViewerSide) const
+{
+    TArray<FArmyMarker> Markers;
+    if (ViewerSide != 0 && ViewerSide != 1) { return Markers; }
+    const int32 Side = 1 - ViewerSide;
+    const float Seconds = UArmyRulesSettings::GetRules().Sight.MarkerSeconds;
+    for (int32 Group = 0; Group < Watched[Side].Num(); ++Group)
+    {
+        const FArmyKnowledge& Knowledge = Watched[Side][Group].Knowledge;
+        const ASandboxDummy* Anchor = Sides[Side] ? Sides[Side]->GetAnchor(Group) : nullptr;
+        if (!Anchor || !Knowledge.HasMarker()) { continue; }
+        // The height of the ground it stood on is near enough the one it stands on now.
+        Markers.Add({ FVector(Knowledge.LastSeen.X, Knowledge.LastSeen.Y, Anchor->GetActorLocation().Z),
+            Knowledge.MarkerLeft / FMath::Max(Seconds, KINDA_SMALL_NUMBER) });
+    }
+    return Markers;
+}

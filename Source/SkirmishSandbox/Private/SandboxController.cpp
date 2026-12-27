@@ -1,5 +1,6 @@
 #include "SandboxController.h"
 #include "ArmyBattleComponent.h"
+#include "ArmySightComponent.h"
 #include "SandboxDummy.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
@@ -32,6 +33,7 @@ ASandboxController::ASandboxController()
     Commands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("Commands"));
     EnemyCommands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("EnemyCommands"));
     Battle = CreateDefaultSubobject<UArmyBattleComponent>(TEXT("Battle"));
+    Sight = CreateDefaultSubobject<UArmySightComponent>(TEXT("Sight"));
 }
 
 void ASandboxController::BeginPlay()
@@ -157,6 +159,7 @@ void ASandboxController::SetEnemySquad(const TArray<ASandboxDummy*>& InSquad)
     // The stand-in enemy stands its ground: nobody follows anybody.
     EnemyCommands->SetCharacters(InSquad, false);
     Battle->SetSides(Commands, EnemyCommands);
+    Sight->SetSides(Commands, EnemyCommands);
 }
 
 void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
@@ -166,6 +169,7 @@ void ASandboxController::SetSquad(const TArray<ASandboxDummy*>& InSquad)
     for (ASandboxDummy* Dummy : InSquad) { Squad.Add(Dummy); }
     Commands->SetCharacters(InSquad);
     Battle->SetSides(Commands, EnemyCommands);
+    Sight->SetSides(Commands, EnemyCommands);
     CommandMask = 0;
     bSelecting = false;
     bOrdering = false;
@@ -265,6 +269,7 @@ void ASandboxController::PlayerTick(float DeltaTime)
     {
         Commands->TickOrders(DeltaTime);
         EnemyCommands->TickOrders(DeltaTime);
+        Sight->Advance(DeltaTime);
         Battle->Advance(DeltaTime);
         UpdateOutcome();
     }

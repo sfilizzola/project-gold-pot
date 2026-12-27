@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "ArmyRules.h"
 
-// Sight under the new army rules, with no world or actors: the caller measures the map. Not used by the game yet.
+// Sight under the new army rules, with no world or actors: the caller measures the map.
 
 // What the caller knows about one observer and one enemy Group.
 struct FArmySightContext

@@ -6,6 +6,7 @@
 
 #include "ArmyRulesSettings.h"
 #include "ArmyBattleComponent.h"
+#include "ArmySightComponent.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "SandboxGameMode.h"
@@ -65,6 +66,8 @@ struct FSandboxTestWorld
         if (!Controller) { return; }
         // No ULocalPlayer exists here, so mark the controller local or CharacterMovement ignores its input.
         Controller->SetAsLocalPlayerController();
+        // Sight is switched on by the tests that are about it.
+        Controller->GetSight()->bRevealAll = true;
         GameMode->RestartPlayer(Controller);
     }
 
@@ -89,6 +92,7 @@ struct FSandboxTestWorld
             Controller->GetEnemyCommands()->TickOrders(DeltaSeconds);
             if (bFight)
             {
+                Controller->GetSight()->Advance(DeltaSeconds);
                 Controller->GetBattle()->Advance(DeltaSeconds);
                 Controller->UpdateOutcome();
             }

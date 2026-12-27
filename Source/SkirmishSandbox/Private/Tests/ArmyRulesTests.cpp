@@ -43,7 +43,7 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestEqual(TEXT("higher sight"), Rules.Sight.HigherGroundPercent, 25);
     TestEqual(TEXT("reveal"), Rules.Sight.RevealSeconds, 3.f);
     TestEqual(TEXT("marker"), Rules.Sight.MarkerSeconds, 5.f);
-    TestEqual(TEXT("quiet reveal"), Rules.Match.QuietRevealSeconds, 120.f);
+    TestEqual(TEXT("quiet reveal"), Rules.Match.QuietRevealSeconds, 300.f);
     TestEqual(TEXT("speed scale"), Rules.Field.SpeedCmPerPoint, 150);
     TestEqual(TEXT("contact"), Rules.Field.ContactCm, 150);
     TestEqual(TEXT("higher"), Rules.Field.HigherGroundCm, 150);

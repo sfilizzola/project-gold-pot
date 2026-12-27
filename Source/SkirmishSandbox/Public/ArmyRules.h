@@ -93,7 +93,7 @@ struct FArmyMatchRules
     GENERATED_BODY()
 
     // With no blow landed for this long, both sides see every enemy until the next one.
-    UPROPERTY(EditAnywhere, Category = "Match") float QuietRevealSeconds = 120.f;
+    UPROPERTY(EditAnywhere, Category = "Match") float QuietRevealSeconds = 300.f;
 };
 
 // How the rules are measured on the map.

@@ -1,5 +1,8 @@
 #include "ArmyBattleComponent.h"
 #include "ArmyCombat.h"
+#include "ArmyFieldQueries.h"
+#include "ArmySightComponent.h"
+#include "SandboxController.h"
 #include "ArmyRulesSettings.h"
 #include "ArmySight.h"
 #include "GeneratedMap.h"
@@ -13,8 +16,6 @@ namespace
 {
     // Faster than this it is on the move.
     constexpr double StandingCmPerSecond = 10.0;
-    // A tree placed by hand, tagged "SandboxPine", hides this much ground round it.
-    constexpr double PlacedPineCm = 50.0;
 
     struct FStanding
     {
@@ -33,15 +34,6 @@ namespace
         ASandboxDummy* Theirs = nullptr;
     };
 
-    struct FPine
-    {
-        FVector2D At;
-        double RadiusCm;
-    };
-
-    double Radius(const ASandboxDummy& Dummy) { return Dummy.GetCapsuleComponent()->GetScaledCapsuleRadius(); }
-    double FeetZ(const ASandboxDummy& Dummy) { return Dummy.GetActorLocation().Z - Dummy.GetCapsuleComponent()->GetScaledCapsuleHalfHeight(); }
-
     // The two nearest figures of two Groups, and the ground between their edges.
     FReach Between(const FStanding& A, const FStanding& B)
     {
@@ -50,7 +42,7 @@ namespace
         {
             for (ASandboxDummy* Theirs : B.Members)
             {
-                const double Gap = FMath::Max(0.0, FVector::Dist2D(Mine->GetActorLocation(), Theirs->GetActorLocation()) - Radius(*Mine) - Radius(*Theirs));
+                const double Gap = FMath::Max(0.0, FVector::Dist2D(Mine->GetActorLocation(), Theirs->GetActorLocation()) - ArmyBodyRadiusCm(*Mine) - ArmyBodyRadiusCm(*Theirs));
                 if (Gap < Best.GapCm) { Best = { Gap, Mine, Theirs }; }
             }
         }
@@ -79,44 +71,6 @@ namespace
         }
         return Out;
     }
-
-    TArray<FPine> GatherPines(UWorld* World)
-    {
-        TArray<FPine> Pines;
-        if (const AGeneratedMap* Map = AGeneratedMap::Find(World))
-        {
-            for (const FMapObject& Object : Map->GetPlan().Objects)
-            {
-                if (Object.Kind == EMapObjectKind::Pine) { Pines.Add({ Object.Position, 0.5 * FMath::Min(Object.Size.X, Object.Size.Y) }); }
-            }
-        }
-        for (TActorIterator<AActor> It(World); It; ++It)
-        {
-            if (It->ActorHasTag(TEXT("SandboxPine"))) { Pines.Add({ FVector2D(It->GetActorLocation()), PlacedPineCm }); }
-        }
-        return Pines;
-    }
-
-    // A pine on the line between them, or close to the one aimed at.
-    bool InTrees(TConstArrayView<FPine> Pines, const FVector& From, const FVector& Target, double NearCm)
-    {
-        const FVector A(From.X, From.Y, 0.0), B(Target.X, Target.Y, 0.0);
-        for (const FPine& Pine : Pines)
-        {
-            const FVector At(Pine.At.X, Pine.At.Y, 0.0);
-            if (FMath::PointDistToSegment(At, A, B) <= Pine.RadiusCm || FVector::Dist(At, B) <= NearCm + Pine.RadiusCm) { return true; }
-        }
-        return false;
-    }
-
-    // Bodies and pines ignore this trace, so only what stops a shot is left.
-    bool ShotBlocked(UWorld* World, const ASandboxDummy& From, const ASandboxDummy& Target)
-    {
-        const FVector Eye = From.GetActorLocation() + FVector(0, 0, 0.5 * From.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-        FHitResult Hit;
-        return World->LineTraceSingleByChannel(Hit, Eye, Target.GetActorLocation(), ECC_Visibility,
-            FCollisionQueryParams(SCENE_QUERY_STAT(ArmyShot), false, &From));
-    }
 }
 
 namespace
@@ -129,14 +83,14 @@ namespace
         {
             for (ASandboxDummy* Theirs : B.Members)
             {
-                const double Gap = FMath::Max(0.0, FVector::Dist2D(Mine->GetActorLocation(), Theirs->GetActorLocation()) - Radius(*Mine) - Radius(*Theirs));
+                const double Gap = FMath::Max(0.0, FVector::Dist2D(Mine->GetActorLocation(), Theirs->GetActorLocation()) - ArmyBodyRadiusCm(*Mine) - ArmyBodyRadiusCm(*Theirs));
                 if (Gap <= WithinCm) { Pairs.Add({ Gap, Mine, Theirs }); }
             }
         }
         Pairs.Sort([](const FReach& X, const FReach& Y) { return X.GapCm < Y.GapCm; });
         for (const FReach& Pair : Pairs)
         {
-            if (!ShotBlocked(World, *Pair.Mine, *Pair.Theirs)) { return Pair; }
+            if (!ArmyShotBlocked(World, *Pair.Mine, *Pair.Theirs)) { return Pair; }
         }
         return FReach();
     }
@@ -210,7 +164,7 @@ void UArmyBattleComponent::Resolve()
     if (!World || !Sides[0] || !Sides[1]) { return; }
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     TArray<FStanding> All = Gather({ Sides[0].Get(), Sides[1].Get() });
-    const TArray<FPine> Pines = GatherPines(World);
+    const TArray<FArmyPine> Pines = ArmyGatherPines(World);
 
     TArray<int32> Targets;
     TArray<FArmyBlowContext> Contexts;
@@ -293,11 +247,20 @@ void UArmyBattleComponent::Resolve()
         const FStanding& Target = All[Targets[i]];
         FArmyBlowContext& Context = Contexts[i];
         Context.Side = ArmySideOf(Target.Facing, FVector2D(All[i].Centre - Target.Centre));
-        Context.bHigherGround = FeetZ(*Reaches[i].Mine) - FeetZ(*Reaches[i].Theirs) >= Rules.Field.HigherGroundCm;
-        Context.bTargetInTrees = InTrees(Pines, Reaches[i].Mine->GetActorLocation(), Reaches[i].Theirs->GetActorLocation(), Rules.Field.TreeNearCm);
+        Context.bHigherGround = ArmyFeetZ(*Reaches[i].Mine) - ArmyFeetZ(*Reaches[i].Theirs) >= Rules.Field.HigherGroundCm;
+        Context.bTargetInTrees = ArmyInTrees(Pines, Reaches[i].Mine->GetActorLocation(), Reaches[i].Theirs->GetActorLocation(), Rules.Field.TreeNearCm);
         Blows.Add({ i, Targets[i], Context });
     }
     ArmyResolveBlows(Fighters, Blows, Rules.Combat);
+    // Whoever struck gave itself away.
+    if (const ASandboxController* Controller = Cast<ASandboxController>(GetOwner()))
+    {
+        for (int32 i = 0; i < All.Num(); ++i)
+        {
+            if (Targets[i] != INDEX_NONE) { Controller->GetSight()->NoteAttack(All[i].Side, All[i].Group); }
+        }
+        if (Blows.Num() > 0) { Controller->GetSight()->NoteBlow(); }
+    }
 
     // The strikes are seen before anyone falls to them.
     for (int32 i = 0; i < All.Num(); ++i)
@@ -310,7 +273,7 @@ void UArmyBattleComponent::Resolve()
             ASandboxDummy* Striker = All[i].Members[Member];
             ASandboxDummy* At = Target.Members[Member % Target.Members.Num()];
             // Only a figure with a clear line throws.
-            if (!Contexts[i].bContact && ShotBlocked(World, *Striker, *At)) { continue; }
+            if (!Contexts[i].bContact && ArmyShotBlocked(World, *Striker, *At)) { continue; }
             Striker->Strikes(*At, Contexts[i].bContact, Rules.Field.ProjectileCmPerSecond);
         }
     }

@@ -296,6 +296,12 @@ bool ASandboxDummy::IsSightClear(const FVector& Eye, const FVector& Spot, const 
         FCollisionShape::MakeSphere(ASandboxProjectile::RadiusCm + MarginCm), Params);
 }
 
+void ASandboxDummy::SetSeen(bool bSeen)
+{
+    bSeenByFoe = bSeen;
+    if (bSeen) { LastSeenByFoe = GetActorLocation(); }
+}
+
 ASandboxDummy* ASandboxDummy::FindSeenEnemy(float WithinCm) const
 {
     ASandboxDummy* Best = nullptr;

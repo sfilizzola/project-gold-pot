@@ -8,53 +8,6 @@
 
 #define BATTLE_TEST(Class, Name) ORDER_TEST(Class, "Battle." Name)
 
-namespace
-{
-    struct FStand
-    {
-        const TCHAR* Unit;
-        FVector2D At;
-        float Yaw = 0.f;
-    };
-
-    // Clears the field and stands one figure per Group on it, so that a blow can be read off each Group's health.
-    bool Field(FSandboxTestWorld& Sandbox, TConstArrayView<FStand> Ours, TConstArrayView<FStand> Theirs)
-    {
-        if (!Sandbox.IsReady()) { return false; }
-        for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { It->Destroy(); }
-        int32 NextGroup = 0;
-        const auto Spawn = [&](const FStand& Stand, int32 Side)
-        {
-            FActorSpawnParameters Params;
-            Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-            const FTransform Spot(FRotator(0.f, Stand.Yaw, 0.f), FVector(Stand.At.X, Stand.At.Y, 98.f));
-            ASandboxDummy* Dummy = Sandbox.World->SpawnActor<ASandboxDummy>(ASandboxDummy::StaticClass(), Spot, Params);
-            Dummy->SetSide(Side);
-            Dummy->SetGroupId(NextGroup);
-            Dummy->SetSlot(NextGroup++);
-            Become(Dummy, Stand.Unit);
-            return Dummy;
-        };
-        TArray<ASandboxDummy*> Player, Enemy;
-        for (const FStand& Stand : Ours) { Player.Add(Spawn(Stand, 0)); }
-        for (const FStand& Stand : Theirs) { Enemy.Add(Spawn(Stand, 1)); }
-        Sandbox.Controller->SetSquad(Player);
-        Sandbox.Controller->SetEnemySquad(Enemy);
-        return true;
-    }
-
-    int32 Lost(const UGroupCommandComponent* Commands, int32 Group) { return Commands->GetMaxHealth(Group) - Commands->GetHealth(Group); }
-}
-
-#define BATTLE_SETUP(...) \
-    FSandboxTestWorld Sandbox; \
-    if (!TestTrue(TEXT("field"), Field(Sandbox, __VA_ARGS__))) { return false; } \
-    ASandboxController* C = Sandbox.Controller; \
-    UArmyBattleComponent* Battle = C->GetBattle(); \
-    const UGroupCommandComponent* Us = C->GetCommands(); \
-    const UGroupCommandComponent* Them = C->GetEnemyCommands(); \
-    (void)Us; (void)Them; (void)Battle
-
 BATTLE_TEST(FBattleEqualTest, "EqualWarriorsFallTogether")
 bool FBattleEqualTest::RunTest(const FString&)
 {

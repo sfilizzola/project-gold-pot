@@ -43,11 +43,13 @@ bool FArmyQuietClockTest::RunTest(const FString&)
 {
     const FArmyMatchRules R;
     FArmyQuietClock C;
-    TestFalse(TEXT("not at the start"), C.IsRevealing(R));
-    for (int32 i = 0; i < 119; ++i) { C.Update(1.f, false); }
-    TestFalse(TEXT("not at 119 s"), C.IsRevealing(R));
+    for (int32 i = 0; i < 600; ++i) { C.Update(1.f, false); }
+    TestFalse(TEXT("nothing to count from before the first hit"), C.IsRevealing(R));
+    C.Update(1.f, true);
+    for (int32 i = 0; i < 299; ++i) { C.Update(1.f, false); }
+    TestFalse(TEXT("not at 299 s"), C.IsRevealing(R));
     C.Update(1.f, false);
-    TestTrue(TEXT("at 120 s"), C.IsRevealing(R));
+    TestTrue(TEXT("at 300 s"), C.IsRevealing(R));
     C.Update(-500.f, false);
     TestTrue(TEXT("never runs backwards"), C.IsRevealing(R));
     C.Update(1.f, true);

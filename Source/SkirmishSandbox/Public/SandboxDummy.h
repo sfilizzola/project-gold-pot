@@ -119,6 +119,10 @@ public:
     ASandboxDummy* FindClosestEnemy() const;
     // The closest enemy it can see whose surface is within WithinCm, or nullptr.
     ASandboxDummy* FindSeenEnemy(float WithinCm) const;
+    // Whether the other Team sees it, as UArmySightComponent last found; and where it was when that Team last did.
+    bool IsSeen() const { return bSeenByFoe; }
+    void SetSeen(bool bSeen);
+    FVector GetLastSeen() const { return LastSeenByFoe; }
     // True if a shot from this dummy's upper body would reach the block: nothing but dummies, enemies and shots between.
     bool CanSee(const ASandboxDummy* Enemy) const;
     // One step of the fire rule or priority attack: pick the closest enemy it can see within reach (else the closest),
@@ -171,6 +175,8 @@ protected:
     TObjectPtr<UCameraComponent> FollowCamera;
 
 private:
+    bool bSeenByFoe = true;
+    FVector LastSeenByFoe = FVector::ZeroVector;
     // Which squad slot (0-based) this character fills. Set it on dummies placed in a level; it also picks the color.
     UPROPERTY(EditAnywhere, meta = (ClampMin = 0))
     int32 Slot = 0;

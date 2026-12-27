@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "ArmyRules.h"
 
-// How a match starts and ends under the new army rules, with no world or actors. Not used by the game yet.
+// How a match starts and ends under the new army rules, with no world or actors.
 
 // A Group's footprint while arranging.
 struct FArmySpot
@@ -24,7 +24,9 @@ SKIRMISHSANDBOX_API EArmyOutcome ArmyOutcomeOf(int32 FirstGroupsLeft, int32 Seco
 struct SKIRMISHSANDBOX_API FArmyQuietClock
 {
     float QuietSeconds = 0.f;
+    // Nothing is counted before the first blow of the match.
+    bool bStruck = false;
 
-    bool IsRevealing(const FArmyMatchRules& Rules) const { return QuietSeconds >= Rules.QuietRevealSeconds; }
+    bool IsRevealing(const FArmyMatchRules& Rules) const { return bStruck && QuietSeconds >= Rules.QuietRevealSeconds; }
     void Update(float DeltaSeconds, bool bAnyBlowLanded);
 };

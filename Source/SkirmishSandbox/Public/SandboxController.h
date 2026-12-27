@@ -17,6 +17,7 @@ enum class ESandboxAim : uint8 { None, Ground, Friendly, Enemy };
 enum class EOrderVerb : uint8 { Smart, AttackMove, Defend, Scout };
 
 class UArmyBattleComponent;
+class UArmySightComponent;
 struct FSandboxAim
 {
     ESandboxAim Kind = ESandboxAim::None;
@@ -37,6 +38,7 @@ public:
     // The enemy Team's orders, and its figures on the field.
     UGroupCommandComponent* GetEnemyCommands() const { return EnemyCommands; }
     UArmyBattleComponent* GetBattle() const { return Battle; }
+    UArmySightComponent* GetSight() const { return Sight; }
     // Has the Controlled group strike this enemy. False, changing nothing, if it cannot be picked.
     bool PickEnemy(const ASandboxDummy* Enemy);
     void SetEnemySquad(const TArray<ASandboxDummy*>& InSquad);
@@ -271,6 +273,9 @@ private:
 
     UPROPERTY(VisibleAnywhere)
     TObjectPtr<UArmyBattleComponent> Battle;
+
+    UPROPERTY()
+    TObjectPtr<UArmySightComponent> Sight;
     UPROPERTY()
     TArray<TObjectPtr<ASandboxDummy>> Squad;
     int32 ActiveSlot = INDEX_NONE;
