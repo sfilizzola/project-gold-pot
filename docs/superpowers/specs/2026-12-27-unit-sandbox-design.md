@@ -48,6 +48,10 @@ Sandbox only; a normal match is unchanged, and there you always control a Group.
 - The camera stays on the unit and follows it. Releasing raises the tactical view, for the cursor; Q still switches.
 - The setup screen and the flags choose how the fight starts: you in control (default) or the unit on its own. Restart keeps that starting choice.
 
+## Combat log
+
+A sandbox panel with one line per blow: the time, attacker and target, damage, whether it was melee or a shot, and which rules applied (side or rear, higher ground, trees). It shows the fight time, which starts at Enter and stops when one side is gone.
+
 ## Restart and end
 
 - R restarts the same fight: same types, count and rolled behaviour, everyone at full health. It is held again, with your unit where you placed it and in the same control state.
