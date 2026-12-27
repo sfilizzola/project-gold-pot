@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-27. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Map surface detail: checkpoint (2026-12-27)
+
+The generated map's grass, earth and stone now carry CC0 PBR detail under the same palette, and the sun, sky light and ambient occlusion are tuned ([design](superpowers/specs/2026-12-27-map-surface-detail-design.md), [plan](superpowers/plans/2026-12-27-map-surface-detail.md), Tasks 1 to 4). Bark, foliage, water, ground blending, the tree rule fix and fractal trees are not built. **Waiting for the owner to judge the depth**; `Saved/SurfaceShots/compare.html` shows each view before, textured and lit.
+
+Checked on a clone of the project, because the editor had it open: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 244 passed (new: `Map.SurfaceMaterials`, seen to fail first); screenshots on seed 1 showed the textures, and flat colours with `Content/MapSurfaces` removed; no shader errors in the game log. Seed 16 (124 pines), full screen 1352x878, a fight: map build about 20 ms (was 13). Average frame 8.3 to 8.8 ms flat, textured or lit. The 99th percentile swings between about 9.4 and 17 ms from run to run with every material, flat included, from a burst of slow frames as the fight starts, so the runs cannot show a cost smaller than that swing. Not judged by hand; a packaged build was not made.
+
 ## Melee engagement by sight (2026-12-27)
 
 Melee Groups on Defend or attack-move now go for enemies within their sight distance ([decision](decisions.md#2026-12-27-melee-groups-engage-what-they-see)). Checked on a copy of the project, because the editor had it open: `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS 243, `scripts/ue run 40` RUN PASS. The extended `Command.DefendShoots` and new `Command.AttackMoveEngagesInSight` were seen to fail before the fix. Five older tests now hold fire on groups that would otherwise charge. Not yet judged by hand.
