@@ -295,7 +295,7 @@ bool FMapSurfaceMaterialsTest::RunTest(const FString&)
     {
         Map->Generate(Seed);
         int32 Checked = 0;
-        for (const TCHAR* Name : { TEXT("Ground"), TEXT("Water"), TEXT("Solid"), TEXT("Decor") })
+        for (const TCHAR* Name : { TEXT("Ground"), TEXT("Water"), TEXT("Solid"), TEXT("Trees"), TEXT("Decor") })
         {
             UProceduralMeshComponent* Mesh = Named<UProceduralMeshComponent>(Map, Name);
             if (!TestNotNull(Name, Mesh)) { return false; }
@@ -417,7 +417,8 @@ bool FMapBlockersTest::RunTest(const FString&)
     Map->Generate(5);
     const FMapPlan& Plan = Map->GetPlan();
     UProceduralMeshComponent* Solid = Named<UProceduralMeshComponent>(Map, TEXT("Solid"));
-    if (!TestNotNull(TEXT("solid component"), Solid)) { return false; }
+    UProceduralMeshComponent* Trees = Named<UProceduralMeshComponent>(Map, TEXT("Trees"));
+    if (!TestNotNull(TEXT("solid component"), Solid) || !TestNotNull(TEXT("trees component"), Trees)) { return false; }
 
     const FMapObject* Boulder = Lonely(Plan, EMapObjectKind::Boulder);
     const FMapObject* Brush = Lonely(Plan, EMapObjectKind::Brush);
@@ -430,17 +431,22 @@ bool FMapBlockersTest::RunTest(const FString&)
 
     // Nothing collidable sticks out of the footprints the planner kept its gaps against.
     int32 Outside = 0;
-    for (int32 Section = 0; Section < Solid->GetNumSections(); ++Section)
+    for (UProceduralMeshComponent* Mesh : { Solid, Trees })
     {
-        for (const FProcMeshVertex& Vertex : Solid->GetProcMeshSection(Section)->ProcVertexBuffer)
+        for (int32 Section = 0; Section < Mesh->GetNumSections(); ++Section)
         {
-            Outside += NearBlocker(Plan, FVector2D(Vertex.Position.X, Vertex.Position.Y), 0.5) ? 0 : 1;
+            for (const FProcMeshVertex& Vertex : Mesh->GetProcMeshSection(Section)->ProcVertexBuffer)
+            {
+                Outside += NearBlocker(Plan, FVector2D(Vertex.Position.X, Vertex.Position.Y), 0.5) ? 0 : 1;
+            }
         }
     }
+    TestTrue(TEXT("trees have vertices"), VertexCount(Trees) > 0);
     TestTrue(TEXT("solid has vertices"), VertexCount(Solid) > 0);
     TestEqual(TEXT("solid vertices outside every footprint"), Outside, 0);
 
-    // Every kind of blocker stops a unit and sight, across each of its footprints; an arch leaves its opening free.
+    // Every kind of blocker stops a unit, and all but Trees stop sight, across each of its footprints; an arch leaves
+    // its opening free.
     const EMapObjectKind Kinds[] = { EMapObjectKind::Boulder, EMapObjectKind::Pine, EMapObjectKind::RuinWall,
         EMapObjectKind::RuinArch, EMapObjectKind::Fence };
     const TCHAR* KindNames[] = { TEXT("boulder"), TEXT("pine"), TEXT("ruin wall"), TEXT("arch pillar"), TEXT("fence") };
@@ -450,6 +456,7 @@ bool FMapBlockersTest::RunTest(const FString&)
     {
         Map->Generate(Seed);
         const FCrossing Cross{ Map, Solid };
+        const FCrossing Wood{ Map, Trees };
         for (const FMapObject& Object : Map->GetPlan().Objects)
         {
             const int32 Kind = static_cast<int32>(MakeArrayView(Kinds).Find(Object.Kind));
@@ -462,8 +469,10 @@ bool FMapBlockersTest::RunTest(const FString&)
                 const FVector2D From = Centre - Half, To = Centre + Half;
                 if (!ClearOfOthers(Map->GetPlan(), From, To, Object)) { continue; }
                 ++Tried[Kind];
-                UnitMissed[Kind] += Cross.Unit(From, To) ? 0 : 1;
-                SightMissed[Kind] += Cross.Sight(From, To, 20.0) ? 0 : 1;
+                const bool bTree = Object.Kind == EMapObjectKind::Pine;
+                UnitMissed[Kind] += (bTree ? Wood : Cross).Unit(From, To) ? 0 : 1;
+                // For a Tree this counts the lines it stops; there should be none.
+                SightMissed[Kind] += bTree ? (Wood.Sight(From, To, 20.0) ? 1 : 0) : (Cross.Sight(From, To, 20.0) ? 0 : 1);
             }
             if (Object.Kind == EMapObjectKind::Fence)
             {
@@ -493,7 +502,7 @@ bool FMapBlockersTest::RunTest(const FString&)
     {
         TestTrue(FString::Printf(TEXT("%s was checked"), KindNames[Kind]), Tried[Kind] >= 5);
         TestEqual(FString::Printf(TEXT("%ss a unit walks through, of %d"), KindNames[Kind], Tried[Kind]), UnitMissed[Kind], 0);
-        TestEqual(FString::Printf(TEXT("%ss sight passes through, of %d"), KindNames[Kind], Tried[Kind]), SightMissed[Kind], 0);
+        TestEqual(FString::Printf(TEXT("%ss with the wrong effect on sight, of %d"), KindNames[Kind], Tried[Kind]), SightMissed[Kind], 0);
     }
     TestTrue(TEXT("fence gaps and arch openings were checked"), Gaps >= 5 && Openings >= 5);
     TestEqual(FString::Printf(TEXT("sight under the lower rail, of %d gaps"), Gaps), UnderRails, 0);

@@ -63,6 +63,8 @@ AGeneratedMap::AGeneratedMap()
     Water = AddMesh(TEXT("Water"), false);
     Solid = AddMesh(TEXT("Solid"), true);
     Decor = AddMesh(TEXT("Decor"), false);
+    Trees = AddMesh(TEXT("Trees"), true);
+    Trees->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 
     // Invisible walls along the map edge: they stop units, not sight or aim.
     for (int32 i = 0; i < 4; ++i)
@@ -201,7 +203,7 @@ void AGeneratedMap::BuildObjects()
         if (UStaticMesh* Model = Override.Value.LoadSynchronous()) { Models.Add(Override.Key, Model); }
     }
 
-    FMapMesh SolidMesh, DecorMesh;
+    FMapMesh SolidMesh, DecorMesh, TreeMesh;
     TMap<EMapObjectKind, TArray<FTransform>> Instances;
     for (int32 Index = 0; Index < Plan.Objects.Num(); ++Index)
     {
@@ -209,7 +211,9 @@ void AGeneratedMap::BuildObjects()
         UStaticMesh* const* Model = Models.Find(Object.Kind);
         if (!Model)
         {
-            MapShapes::AddObject(Plan, Object, Index, SolidMesh, DecorMesh);
+            // A Tree weakens a shot and hides a little (the army rules); it stops neither shot nor sight.
+            FMapMesh& Blocking = Object.Kind == EMapObjectKind::Pine ? TreeMesh : SolidMesh;
+            MapShapes::AddObject(Plan, Object, Index, Blocking, DecorMesh);
             continue;
         }
         // Stretched over the planned size, standing on the lowest ground and reaching its height above the highest.
@@ -225,6 +229,7 @@ void AGeneratedMap::BuildObjects()
         Instances.FindOrAdd(Object.Kind).Emplace(Turn, Location, Scale);
     }
     ApplyMesh(Solid, SolidMesh, true);
+    ApplyMesh(Trees, TreeMesh, true);
     ApplyMesh(Decor, DecorMesh, false);
 
     for (const TPair<EMapObjectKind, TArray<FTransform>>& Pair : Instances)
@@ -233,7 +238,7 @@ void AGeneratedMap::BuildObjects()
         Component->SetupAttachment(GetRootComponent());
         Component->SetStaticMesh(Models[Pair.Key]);
         Component->SetCollisionProfileName(IsBlockingKind(Pair.Key) ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
-        // A pine hides a little and stops no shot: it blocks the way, not sight.
+        // A Tree blocks the way, not sight.
         if (Pair.Key == EMapObjectKind::Pine) { Component->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); }
         Component->RegisterComponent();
         Component->AddInstances(Pair.Value, false);

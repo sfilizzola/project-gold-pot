@@ -60,6 +60,8 @@ private:
     // All blocking shapes, and all shapes without collision, one section per colour.
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Solid;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Decor;
+    // Trees: they block units and the camera, but no shot or sight.
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trees;
     UPROPERTY() TArray<TObjectPtr<UBoxComponent>> EdgeWalls;
     // One per object kind that has a mesh override.
     UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Overrides;

@@ -1,5 +1,9 @@
 # Project decisions
 
+## 2026-12-27: Trees stop walking, not shots or sight
+
+The written rules already said so (a Tree on the line cuts damage and Conceals; only walls and rocks block), but the built-in pine also blocked shots and sight, because it was part of the solid map mesh. The owner chose to follow the rules. Pines are now in their own mesh that ignores the visibility trace. Pine groves are no longer hard cover.
+
 ## First version roster (2026-12-27)
 
 The owner removed, for the first version, every Elite Unit type and every Unit type without a model of its own. That leaves Dwarves with Warriors, Berserkers, Marksmen, Pathfinders and Riders, and Orcs & Goblins with Warriors, Archers, Marksmen, Pathfinders and Brute, each with its Commander. Elves have no models, so they are not offered.
