@@ -14,7 +14,7 @@
 
 - Each step ends with `scripts/ue build && scripts/ue test`; the Unreal editor must be closed.
 - A start area is whatever the map generates. A map is planned again if either area has under half of it standable.
-- No figure is ever placed in water or inside a solid object.
+- No figure is ever placed inside a solid object. Water is standable; the starting layout prefers dry ground.
 - Nothing moves, fights, sees or counts time while arranging, and no enemy is drawn or on the minimap.
 - A Group shows "Concealed" while arranging by the same test as in a match, updated as it is moved.
 - A Group on the default Follow holds its spot and facing until the Commander first moves or fights.
@@ -24,8 +24,8 @@
 
 ## Review Focus
 
-- A start area mostly under water, or a river through it: every Group still starts on dry open ground, or the map is replanned.
-- A drop that is partly in water, partly outside the area, or onto a slope or rock: refused with a notice, Group back where it was, no figure left behind.
+- A start area mostly under water, or a river through it: every Group starts inside the area, on dry ground while there is room and in water otherwise.
+- A drop partly outside the area, or onto a slope or rock: refused with a notice, Group back where it was, no figure left behind.
 - Esc to the builder and START again, or Rematch: no held Order, hold-fire or waiting state carries over wrongly; same map and enemy after Esc.
 - The Commander is dragged while arranging: held Orders and the Follow hold still apply to the right Groups.
 - A match key pressed while arranging (X, H, F, Tab, Q, Space, number keys twice): nothing moves, control stays on the Commander and nothing breaks.
@@ -58,10 +58,11 @@ EArmyDrop ArmyCheckDrop(const FBox2D& Area, TConstArrayView<FArmySpot> Spots, in
     TFunctionRef<bool(const FVector2D&, float)> Open);
 // A legal spot for every Group, as near the packed layout as the ground allows.
 TArray<FVector2D> ArmyStartLayout(const FBox2D& Area, TConstArrayView<FArmyFootprint> Groups, TConstArrayView<FVector2D> Packed,
-    TFunctionRef<bool(const FVector2D&, float)> Open);
+    TFunctionRef<bool(const FVector2D&, float)> Open, TFunctionRef<bool(const FVector2D&)> Wet);
 ```
 
-- [ ] **Step 1: Write the failing tests** (`Army.Deploy*`, with a fake `Open`): a drop inside on open ground is Ok; over the edge Outside; onto another Group Overlaps; with one figure's spot closed Blocked, and the turned formation is what is checked; a layout with a closed strip through the packed spots moves every Group to open ground inside the area with none overlapping; all-open ground returns the packed spots unchanged.
+- [ ] **Step 1: Write the failing tests** (`Army.Deploy*`, with a fake `Open`): a drop inside on open ground, water included, is Ok; over the edge Outside; onto another Group Overlaps; with one figure's spot closed Blocked, and the turned formation is what is checked; a layout with a closed strip through the packed spots moves every Group to open ground inside the area with none overlapping; all-open dry ground returns the packed spots unchanged; a packed spot in water moves to dry ground when there is room, and
+stays in the area's water when there is none.
 - [ ] **Step 2:** run `scripts/ue test SkirmishSandbox.Army.Deploy` — Expected: FAIL to compile.
 - [ ] **Step 3: Implement.** Circles via `ArmyCheckSpot`; the layout places Groups in order, each at the nearest legal point on outward rings from its packed spot. `SpawnTeams` passes the pathfinder's openness for both sides.
 - [ ] **Step 4:** build and full test — Expected: PASS.
@@ -115,7 +116,7 @@ and on `UGroupCommandComponent`: `void Hold()` (Orders are stored, nothing is ap
 - [ ] **Step 1: Write the failing tests:**
 
 ```
-"LeftDragMoves": press on a Group, drag, release on open ground -> moved; release on water -> back, with a notice.
+"LeftDragMoves": press on a Group, drag, release on open ground -> moved; release on a rock -> back, with a notice.
 "RightDragTurns": press on a Group and drag 1 m east -> it faces east, and no follow Order is given.
 "RightClick": with a selection, a right click on ground holds a Move there; on a friendly Group holds a follow.
 "Screen": arranging shows WBP_Arrange with "Enemy: <Army>" and nothing about their Team, and the match HUD's cards.

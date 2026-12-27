@@ -24,6 +24,10 @@ _Avoid_: Selection, selection type, version
 The characters that occupy one **Slot** and move as one, including a lone Commander or Brute.
 _Avoid_: Selection, squad
 
+**Start area**:
+The ground at one end of the map where a **Team** is placed before a match.
+_Avoid_: Start zone, deployment zone
+
 **Slot**:
 The number, 1 to 8, that identifies a **Group** for the whole match, through casualties.
 _Avoid_: Command slot
