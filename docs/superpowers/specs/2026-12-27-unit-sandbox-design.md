@@ -34,6 +34,10 @@ The owner wants to test one unit at a time, without building a Team and playing 
 - A key toggles a view of Hidden enemies: faded figures tagged "Hidden", on your screen only. No unit can see, target or shoot them because of it. Off when a fight starts.
 - The match rule that reveals everyone after a long quiet spell is off.
 
+## Starting a fight
+
+A fight is held when the map appears: enemies stand still and nobody strikes or shoots. You walk your unit where you want it and may release it. Enter starts the fight.
+
 ## Releasing control
 
 Sandbox only; a normal match is unchanged, and there you always control a Group.
@@ -46,7 +50,7 @@ Sandbox only; a normal match is unchanged, and there you always control a Group.
 
 ## Restart and end
 
-- R restarts the same fight: same types, count and rolled behaviour, everyone at full health.
+- R restarts the same fight: same types, count and rolled behaviour, everyone at full health. It is held again, with your unit where you placed it and in the same control state.
 - The match menu (Esc) has Restart test and Back to sandbox setup in place of Back to team builder.
 - When one side is destroyed a notice says so and names R. Nothing else opens.
 - Start on the setup screen rolls the random picks anew.
