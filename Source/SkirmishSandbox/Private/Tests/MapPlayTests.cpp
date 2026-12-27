@@ -1408,6 +1408,8 @@ bool FMapPastBlockTest::RunTest(const FString&)
         RemoveEnemies(Sandbox);
         const FVector2D Block = Map->GetPlan().StartZones[1].GetCenter();
         BlockAt(Sandbox, Map, Block);
+        // Arrived, it would go back for the enemy it sees.
+        Sandbox.Controller->GetCommands()->SetHoldFire(1, true);
         Sandbox.Controller->ToggleCommandGroup(1);
         const TArray<ASandboxDummy*> Members = Sandbox.Controller->GetGroupMembers(1);
         for (const double Way : { 1.0, -1.0 })
@@ -1471,6 +1473,11 @@ bool FMapBehindLineTest::RunTest(const FString&)
     {
         StartTeam(Sandbox, TEXT("C1,M1,M1,L1"), Seed);
         const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+        // This is about walking there: neither side turns on what it sees.
+        for (UGroupCommandComponent* Commands : { Sandbox.Controller->GetCommands(), Sandbox.Controller->GetEnemyCommands() })
+        {
+            for (int32 Group = 0; Group < Commands->GetGroupCount(); ++Group) { Commands->SetHoldFire(Group, true); }
+        }
         for (const bool bThere : { true, false })
         {
             // Each group its own spot; the Small Group's is the reviewer's (9400, 200).

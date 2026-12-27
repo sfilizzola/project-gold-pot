@@ -139,7 +139,7 @@ Rule:
 - A Group must stand still to strike. It may walk away from a fight, taking the rear bonus on the way.
 - Every attack has one target Group. For now nothing hits several Groups at once.
 - There is no friendly fire for now: shooting into a fight harms only the enemy.
-- Ordered to attack, a Group whose Ranged is at least its Melee stops within Range and shoots; one with higher Melee walks in. On Defend, any Group with Range shoots what it can.
+- Ordered to attack, a Group whose Ranged is at least its Melee stops within Range and shoots; one with higher Melee walks in. On Defend, any Group with Range shoots what it can, and a Group without one goes for what it sees within its sight distance, then returns.
 - Once an enemy reaches a Group, it fights with its Melee rating, even if its Ranged is higher.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
 - A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.

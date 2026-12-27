@@ -352,3 +352,6 @@ Calls made while building, for the owner to revisit:
 - A right click or controller order on an enemy with no Group selected picks it as the controlled Group's target.
 - Standing enemy figures block the player's paths; the enemy plans on the bare map.
 
+## 2026-12-27: melee Groups engage what they see
+
+The owner reported melee units standing in guard after an attack order while enemies were in view. The cause was two first-guess limits: a melee defender (which every finished attack order becomes) left its spot only for an enemy within 3 m, and a melee attack-move stopped only for one within 8 m. Both are now the unit's own sight distance (16 m per Sight point), for enemies the Team sees. A defender measures it from its post, which bounds the chase, and returns when nothing is left there. Followers still keep their formation spot, ranged units still hold theirs, and Hold Fire still stops everything. This replaces the 3 m and 8 m figures in the command controls and core rules adoption specs.

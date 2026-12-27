@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-27. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Melee engagement by sight (2026-12-27)
+
+Melee Groups on Defend or attack-move now go for enemies within their sight distance ([decision](decisions.md#2026-12-27-melee-groups-engage-what-they-see)). Checked on a copy of the project, because the editor had it open: `scripts/ue build` BUILD PASS, `scripts/ue test` TESTS PASS 243, `scripts/ue run 40` RUN PASS. The extended `Command.DefendShoots` and new `Command.AttackMoveEngagesInSight` were seen to fail before the fix. Five older tests now hold fire on groups that would otherwise charge. Not yet judged by hand.
+
 ## Goal
 
 Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves, Orcs & Goblins, Elves, Humans and Undead](art-direction.md#faction-concepts) have six-role concept sheets showing full Groups with cosmetic variations, plus separate single-figure sheets. The original 20 units have individual references. The ten additions use sheet references. Model units locally using the [Blender workflow](../SourceArt/Armies/README.md). Four roles each of the Dwarves and Orcs & Goblins use their models in matches; the rest still use placeholder art. The final name remains open.

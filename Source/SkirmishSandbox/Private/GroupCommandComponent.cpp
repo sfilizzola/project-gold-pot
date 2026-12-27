@@ -25,7 +25,7 @@ namespace
 
     float EngageCm(const ASandboxDummy& Dummy)
     {
-        return Dummy.GetReach().bShoots && Dummy.GetReach().bPrefersShooting ? Dummy.GetReach().RangeCm : UGroupCommandComponent::MeleeEngageCm;
+        return Dummy.GetReach().bShoots && Dummy.GetReach().bPrefersShooting ? Dummy.GetReach().RangeCm : Dummy.GetReach().SightCm;
     }
 
     // The ground a group covers round its anchor, facing +X.

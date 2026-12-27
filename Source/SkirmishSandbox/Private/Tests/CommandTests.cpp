@@ -99,10 +99,22 @@ bool FDefendShootsTest::RunTest(const FString&)
     TestTrue(TEXT("and crouches again"), Brute->bIsCrouched);
 
     const FVector Settled = Brute->GetActorLocation();
-    ASandboxDummy* Far = SpawnEnemy(Sandbox, FVector2D(Settled.X + 600.f, Settled.Y));
+    // Well past the old 3 m, still in its sight: it goes and fights, and comes back once that one is gone.
+    // The others would bring it down before the Brute got there.
+    for (const int32 Other : { 0, 1 }) { C->GetCommands()->SetHoldFire(Other, true); }
+    ASandboxDummy* Seen = SpawnEnemy(Sandbox, FVector2D(Settled.X + 800.f, Settled.Y));
+    for (int32 i = 0; i < 60 && Brute->GetAttackedEnemy() != Seen; ++i) { Run(Sandbox, 10); }
+    TestTrue(TEXT("an enemy in sight draws it out"), FVector::Dist2D(Brute->GetActorLocation(), Settled) > 400.0);
+    TestTrue(TEXT("and is struck by it"), Brute->GetAttackedEnemy() == Seen);
+    Seen->Destroy();
+    Sandbox.Tick(600);
+    TestTrue(TEXT("back again"), FVector::Dist2D(Brute->GetActorLocation(), Settled) < 50.0);
+
+    const FVector Again = Brute->GetActorLocation();
+    ASandboxDummy* Far = SpawnEnemy(Sandbox, FVector2D(Again.X + Brute->GetReach().SightCm + 500.f, Again.Y));
     Sandbox.Tick(120);
-    TestTrue(TEXT("a far enemy does not draw it out"), FVector::Dist2D(Brute->GetActorLocation(), Settled) < 20.0);
-    TestTrue(TEXT("and does not swing at it"), Brute->GetAttackedEnemy() != Far);
+    TestTrue(TEXT("an enemy past its sight does not"), FVector::Dist2D(Brute->GetActorLocation(), Again) < 20.0);
+    TestTrue(TEXT("and it does not swing at it"), Brute->GetAttackedEnemy() != Far);
     return true;
 }
 
@@ -298,6 +310,8 @@ bool FOrdersTest::RunTest(const FString&)
         ASandboxController* C = Sandbox.Controller;
         C->GetCommands()->SetHoldFire(1, true);
         TestTrue(TEXT("holding fire"), C->GetCommands()->IsHoldingFire(1));
+        // Nor may the others, who would go for an enemy they see.
+        for (const int32 Other : { 0, 2, 3 }) { C->GetCommands()->SetHoldFire(Other, true); }
         ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(100.f, -900.f));
         Run(Sandbox, 180);
         TestFalse(TEXT("no shot on hold fire"), WasAttacked(Sandbox, Enemy));
@@ -578,6 +592,22 @@ bool FFollowSlotsTest::RunTest(const FString&)
             C->GetCommands()->Issue(Gone, Follow);
         }
     }
+    return true;
+}
+
+// A melee group on an attack order turns on whatever it sees, not only what is close to its way.
+ORDER_TEST(FAttackMoveSeesTest, "Command.AttackMoveEngagesInSight")
+bool FAttackMoveSeesTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,S1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->GetCommands()->SetHoldFire(0, true);
+    const FVector Start = At(C, 1);
+    ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(Start.X + 500.f, Start.Y + 1500.f));
+    TestTrue(TEXT("sent"), C->GetCommands()->Issue(1, Order(EGroupOrder::AttackMove, Start + FVector(2000.f, 0.f, 0.f))));
+    for (int32 i = 0; i < 90 && !WasAttacked(Sandbox, Enemy); ++i) { Run(Sandbox, 10); }
+    TestTrue(TEXT("it turns aside and strikes"), WasAttacked(Sandbox, Enemy));
     return true;
 }
 

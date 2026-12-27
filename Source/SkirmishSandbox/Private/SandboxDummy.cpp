@@ -1,4 +1,5 @@
 #include "SandboxDummy.h"
+#include "ArmySight.h"
 #include "ArmyEngage.h"
 #include "EngineUtils.h"
 #include "GeneratedMap.h"
@@ -61,6 +62,7 @@ namespace
         Reach.bPrefersShooting = ArmyPrefersShooting(Unit.Stats);
         Reach.RangeCm = Unit.Stats.Range * Rules.Sight.RangeMetresPerPoint * 100.f;
         Reach.MeleeCm = Rules.Field.ContactCm;
+        Reach.SightCm = ArmySpotCm(Unit.Stats, false, false, Rules.Sight);
         return Reach;
     }
 }
@@ -492,7 +494,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     const bool bFromSpot = !Priority && FireRule == EFireRule::FromSpot;
     // Which enemies the rule takes on, and from where that is measured.
     const FVector From = Post.Get(GetActorLocation());
-    const float Within = bFromSpot ? (Reach.bShoots ? 0.f : DefendReachCm) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
+    const float Within = bFromSpot ? (Reach.bShoots ? 0.f : Reach.SightCm) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
     bool bSeen = false;
     ASandboxDummy* Target = Priority ? Priority : FindTarget(bSeen, From, Within);
     if (!Target) { return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds); }
@@ -526,7 +528,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
         // only as far as it goes from its spot.
         const FVector TargetVelocity(Target->GetVelocity().X, Target->GetVelocity().Y, 0.f);
         const bool bKeepUp = bMayMove && !bCanShoot && TargetVelocity.SizeSquared() > 100.f
-            && (!bFromSpot || FVector::Dist2D(GetActorLocation(), From) < DefendReachCm);
+            && (!bFromSpot || FVector::Dist2D(GetActorLocation(), From) < Reach.SightCm);
         // Stop where it saw the target: sliding on could put a corner in the way again.
         if (bApproaching && !bKeepUp) { GetCharacterMovement()->StopMovementImmediately(); }
         ResetApproach();

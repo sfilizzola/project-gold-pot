@@ -364,6 +364,9 @@ SIGHT_PLAY_TEST(FSightAttackMoveTest, "AttackMoveLetsGo")
 bool FSightAttackMoveTest::RunTest(const FString&)
 {
     SIGHT_PLAY_SETUP({ { TEXT("Warriors"), { 1800, -1800 } }, { TEXT("Archers"), { -1500, 0 } } }, { { TEXT("Guards"), { 200, 0 }, 180.f } });
+    // Neither melee group may go for what it sees: the Warriors would keep the Guards in view, the Guards would charge.
+    C->GetCommands()->SetHoldFire(0, true);
+    C->GetEnemyCommands()->SetHoldFire(0, true);
     FGroupOrder March;
     March.Kind = EGroupOrder::AttackMove;
     March.Goal = FVector(-1500, 1500, 0);

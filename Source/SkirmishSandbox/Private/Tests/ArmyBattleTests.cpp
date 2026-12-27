@@ -267,6 +267,7 @@ bool FBattleChargeTest::RunTest(const FString&)
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     Us->GetAnchor(1)->ApplyUnit(*Rules.FindCommander(ESandboxArmy::Dwarves), Rules);
     C->SelectSlot(0);
+    C->GetEnemyCommands()->SetHoldFire(0, true);   // or the Guards come to us
     TestEqual(TEXT("the Commander is left to take orders"), C->GetActiveGroup(), 0);
     FGroupOrder Attack;
     Attack.Kind = EGroupOrder::AttackTarget;

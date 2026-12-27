@@ -28,6 +28,8 @@ struct FSandboxReach
     bool bPrefersShooting = false;
     float RangeCm = 0.f;
     float MeleeCm = 150.f;
+    // How far it spots an enemy in the open: a melee figure goes for any it can see this near.
+    float SightCm = 0.f;
 };
 
 UCLASS()
@@ -144,8 +146,6 @@ public:
     void Strikes(ASandboxDummy& Target, bool bMelee, float ShotCmPerSecond);
     // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
     FString GetAnimName() const;
-    // How far from its spot a melee unit goes for an enemy under FromSpot (cm, to the enemy's surface).
-    static constexpr float DefendReachCm = 300.f;
     // What the legs do: moving (jog or walk), else guarding (defending, not player controlled), else idle.
     ESandboxGait GetGait() const;
     // The swing clip's blow frame. Damage is dealt by the battle, not by the animation.

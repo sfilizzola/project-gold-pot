@@ -82,8 +82,6 @@ public:
     TArray<ASandboxDummy*> GetMembers(int32 Group) const;
     ASandboxDummy* GetAnchor(int32 Group) const;
 
-    // How near an enemy must come before a melee group on an attack-move turns on it (cm, to the enemy's surface).
-    static constexpr float MeleeEngageCm = 800.f;
     // Groups following the Commander join its attack on an enemy this near it (cm, to the enemy's surface).
     static constexpr float BodyguardCm = 800.f;
 
