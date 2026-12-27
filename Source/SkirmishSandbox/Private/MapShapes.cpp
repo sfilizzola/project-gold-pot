@@ -369,7 +369,11 @@ void MapShapes::AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& M
 
 void MapShapes::AddObject(const FMapPlan& Plan, const FMapObject& Object, int32 Index, FMapMesh& Solid, FMapMesh& Decor)
 {
-    FRandomStream Look(static_cast<int32>(HashCombine(static_cast<uint32>(Plan.Seed), static_cast<uint32>(Index))));
+    const uint32 Hash = HashCombine(static_cast<uint32>(Plan.Seed), static_cast<uint32>(Index));
+    FRandomStream Look(static_cast<int32>(Hash));
+    // A slightly different brightness for each object. Not from Look, so the shapes stay as they were.
+    const uint8 Shade = static_cast<uint8>(224 + HashCombine(Hash, 0x71e7u) % 32);
+    Solid.Tint = Decor.Tint = FColor(Shade, Shade, Shade);
     if (Object.Kind == EMapObjectKind::RuinArch)
     {
         AddArch(Plan, Object, Solid, Decor);

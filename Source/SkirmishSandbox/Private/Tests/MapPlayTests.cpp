@@ -378,6 +378,36 @@ bool FMapGroundWeightsTest::RunTest(const FString&)
     return true;
 }
 
+// Objects differ a little in brightness, the same way every time the seed is built.
+MAP_PLAY_TEST(FMapObjectTintTest, "ObjectTint")
+bool FMapObjectTintTest::RunTest(const FString&)
+{
+    const FMapPlan Plan = PlanMap(5, UMapGenSettings::GetRules());
+    const auto Shades = [this, &Plan]()
+    {
+        TArray<uint8> Result;
+        for (int32 Index = 0; Index < Plan.Objects.Num(); ++Index)
+        {
+            FMapMesh Solid, Decor;
+            MapShapes::AddObject(Plan, Plan.Objects[Index], Index, Solid, Decor);
+            for (const FMapMesh* Mesh : { &Solid, &Decor })
+            {
+                for (const FMapMesh::FSection& Section : Mesh->Sections)
+                {
+                    for (const FColor& C : Section.Colors) { Result.Add(C.R == C.G && C.G == C.B ? C.R : 0); }
+                }
+            }
+        }
+        return Result;
+    };
+    const TArray<uint8> First = Shades();
+    TestTrue(TEXT("vertices were shaded"), First.Num() > 0);
+    TestEqual(TEXT("shades outside grey 224 to 255"), First.FilterByPredicate([](uint8 V) { return V < 224; }).Num(), 0);
+    TestTrue(TEXT("shades differ"), First.ContainsByPredicate([&First](uint8 V) { return V != First[0]; }));
+    TestTrue(TEXT("same seed, same shades"), First == Shades());
+    return true;
+}
+
 MAP_PLAY_TEST(FMapBlockersTest, "BlockersCollide")
 bool FMapBlockersTest::RunTest(const FString&)
 {

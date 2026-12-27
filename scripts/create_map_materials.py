@@ -90,7 +90,7 @@ float M = 1;
 SURFACE_CODE = (PROJECT_CODE + layer_code("S", "ColorTex", "NormalTex", "RoughTex", "true") + macro_code("ColorTex") + """
 OutNormal = normalize(SN);
 OutRough = saturate(RoughBase + SR * RoughStrength);
-return saturate(Tint * lerp(1, SV, VarStrength) * lerp(1, M, MacroStrength));
+return saturate(Tint * Shade * lerp(1, SV, VarStrength) * lerp(1, M, MacroStrength));
 """)
 
 # Vertex colour: R meadow, G dry grass, B dirt. The earth texture's brightness frays the edge of the dirt, only
@@ -206,6 +206,8 @@ def surface_material():
     inputs = [("P", node(material, unreal.MaterialExpressionWorldPosition), ""),
               ("N", node(material, unreal.MaterialExpressionVertexNormalWS), ""),
               ("Tint", vector(material, "Color"), ""),
+              # Each object's own brightness.
+              ("Shade", node(material, unreal.MaterialExpressionVertexColor), ""),
               ("ColorTex", texture_parameter(material, "ColorTex", "Grass", "Color"), ""),
               ("NormalTex", texture_parameter(material, "NormalTex", "Grass", "Normal"), ""),
               ("RoughTex", texture_parameter(material, "RoughTex", "Grass", "Rough"), "")]
