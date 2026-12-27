@@ -8,6 +8,8 @@
 #include "SandboxOrderTestHelpers.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
+#include "MapShapes.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "SkirmishFormation.h"
 #include "SandboxArena.h"
 #include "SandboxProjectile.h"
@@ -274,6 +276,43 @@ bool FMapGroundTest::RunTest(const FString&)
     const FVector Inside(9900, 0, 1500), Outside(10300, 0, 1500);
     TestTrue(TEXT("edge wall blocks a unit"), Sandbox.World->SweepSingleByChannel(Hit, Inside, Outside, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(42.f, 96.f)));
     TestFalse(TEXT("edge wall does not block sight"), Sandbox.World->LineTraceSingleByChannel(Hit, Inside, Outside, ECC_Visibility));
+    return true;
+}
+
+// Every drawn section of the colours that have a surface uses its MI_Map_ instance, tinted with the palette colour.
+MAP_PLAY_TEST(FMapSurfaceMaterialsTest, "SurfaceMaterials")
+bool FMapSurfaceMaterialsTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox;
+    AGeneratedMap* Map = SpawnBareMap(Sandbox);
+    if (!TestNotNull(TEXT("map actor"), Map)) { return false; }
+    const TPair<EMapColour, const TCHAR*> Surfaces[] = { { EMapColour::Meadow, TEXT("Meadow") }, { EMapColour::DryGrass, TEXT("DryGrass") },
+        { EMapColour::Dirt, TEXT("Dirt") }, { EMapColour::Stone, TEXT("Stone") }, { EMapColour::Shadow, TEXT("Shadow") } };
+    for (const int32 Seed : { 5, 6 })
+    {
+        Map->Generate(Seed);
+        int32 Checked = 0;
+        for (const TCHAR* Name : { TEXT("Ground"), TEXT("Solid"), TEXT("Decor") })
+        {
+            UProceduralMeshComponent* Mesh = Named<UProceduralMeshComponent>(Map, Name);
+            if (!TestNotNull(Name, Mesh)) { return false; }
+            for (const TPair<EMapColour, const TCHAR*>& Surface : Surfaces)
+            {
+                const int32 Section = static_cast<int32>(Surface.Key);
+                const FProcMeshSection* Data = Mesh->GetProcMeshSection(Section);
+                if (!Data || Data->ProcVertexBuffer.Num() == 0) { continue; }
+                ++Checked;
+                const FString What = FString::Printf(TEXT("seed %d %s %s"), Seed, Name, Surface.Value);
+                const UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Section));
+                if (!TestNotNull(*What, Material) || !Material->Parent) { return false; }
+                TestEqual(*(What + TEXT(" parent")), Material->Parent->GetName(), FString::Printf(TEXT("MI_Map_%s"), Surface.Value));
+                FLinearColor Colour;
+                TestTrue(*(What + TEXT(" has Color")), Material->GetVectorParameterValue(FName(TEXT("Color")), Colour));
+                TestTrue(*(What + TEXT(" palette colour")), Colour.Equals(FLinearColor(MapColourValue(Surface.Key)), 0.001f));
+            }
+        }
+        TestTrue(TEXT("sections checked"), Checked >= 5);
+    }
     return true;
 }
 

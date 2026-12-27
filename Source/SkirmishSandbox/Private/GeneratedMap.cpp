@@ -15,6 +15,21 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 
+namespace
+{
+    // The surface instance made for a palette colour by scripts/create_map_materials.py, or null.
+    UMaterialInterface* LoadSurface(EMapColour Colour)
+    {
+        // In EMapColour order. Unseen is never drawn.
+        static const TCHAR* Names[] = { TEXT("Meadow"), TEXT("DryGrass"), TEXT("Dirt"), TEXT("Needles"), TEXT("Tips"),
+            TEXT("Timber"), TEXT("Stone"), TEXT("Shadow"), TEXT("Pool") };
+        const int32 Index = static_cast<int32>(Colour);
+        if (Index >= UE_ARRAY_COUNT(Names)) { return nullptr; }
+        const FString Path = FString::Printf(TEXT("/Game/MapSurfaces/MI_Map_%s.MI_Map_%s"), Names[Index], Names[Index]);
+        return LoadObject<UMaterialInterface>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+}
+
 AGeneratedMap::AGeneratedMap(FVTableHelper& Helper) : Super(Helper) {}
 AGeneratedMap::~AGeneratedMap() = default;
 
@@ -127,8 +142,11 @@ void AGeneratedMap::ApplyMesh(UProceduralMeshComponent* Component, const FMapMes
     {
         for (int32 i = 0; i < static_cast<int32>(EMapColour::Count); ++i)
         {
-            UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(BaseMaterial, this);
-            Material->SetVectorParameterValue(TEXT("Color"), FLinearColor(MapColourValue(static_cast<EMapColour>(i))));
+            const EMapColour Colour = static_cast<EMapColour>(i);
+            // Flat colour where there is no surface, so a checkout without the assets still shows the map.
+            UMaterialInterface* Surface = LoadSurface(Colour);
+            UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Surface ? Surface : BaseMaterial.Get(), this);
+            Material->SetVectorParameterValue(TEXT("Color"), FLinearColor(MapColourValue(Colour)));
             Materials.Add(Material);
         }
     }
