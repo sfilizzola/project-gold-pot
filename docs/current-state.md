@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-27. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Model lineup and Stickman removal (2026-12-27)
+
+The startup level `SandboxArena` shows the eight army models in their idle poses, Dwarves left and Orcs & Goblins right, in place of the four dummies. The game removes the lineup when play starts. The Fab Stickman pack, `Content/Characters/Stickman` and the three Stickman scripts are deleted; units with no model (all Elves, Dwarf Guards and Brute, Orc Guards and Riders) now borrow the Dwarf Warrior. That stand-in has no slot tint. Older entries below that mention the Stickman describe the source as it was then.
+
+On dev, `scripts/ue build` passed, `scripts/ue test` passed all 278 tests and `scripts/ue run` passed with 9 figures. A screenshot of the open editor showed the lineup with no overlap, and a flat arena game screenshot showed no lineup in the match.
+
 ## Unit sandbox (2026-12-27)
 
 Built: the Sandbox screen and `-SandboxUnit=` launch flags, the fixed 50 x 50 m course, passive, rooted, patrolling and advancing enemies, a held start, releasing the unit (Tab), showing hidden enemies (G) and a combat log. See [game design](game-design.md#sandbox) and [the design](superpowers/specs/2026-12-27-unit-sandbox-design.md).

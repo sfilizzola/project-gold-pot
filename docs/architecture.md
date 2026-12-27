@@ -2,7 +2,7 @@
 
 ## Current prototype
 
-Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshComponent plugin). The battlefield is built at runtime: a generated map by default, the flat arena behind `-SandboxFlatArena`. Dwarf Berserkers use the [Berserker](art-direction.md#rigged-berserker) model. Other dummies use the Fab Stickman skeletal mesh (Content/Fab), tinted per slot, playing generated walk, jog, idle and combat animations through `ABP_Stickman`. The pack itself has no animation assets; scripts/create_stickman_anims.py builds them. A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
+Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshComponent plugin). The battlefield is built at runtime: a generated map by default, the flat arena behind `-SandboxFlatArena`. Units use their Army's model from Content/Characters/Armies, playing its own clips through `ABP_<Model>`. A unit with no model (all Elves, and the roles not offered yet) borrows the Dwarf Warrior, stretched to the 96 cm half height of the plain `ASandboxDummy`. The startup level shows every model in a lineup that the game removes when play starts (scripts/create_sandbox_map.py). A separate editor inspection level is present at Content/Maps/SandboxPreview.umap.
 
 | Class | Responsibility |
 | --- | --- |
@@ -19,7 +19,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | SkirmishPlacement | Pure planning of where ordered groups stand: facing, line abreast, adjustment, routes. Used by both the preview and the order. |
 | SandboxCamera | Camera tunables (USandboxCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
 | ASandboxDummy, ASandboxBerserker | Character movement, collision, skeletal mesh and follow camera. The Berserker keeps its native scale and uses a 75 cm capsule half-height. |
-| USandboxAnimInstance, UAnimNotify_SandboxStrike | Feed `ABP_Stickman` the gait and play rate; land a melee blow at the swing's strike frame. |
+| USandboxAnimInstance, UAnimNotify_SandboxStrike | Feed the `ABP_<Model>` blueprints the gait and play rate; land a melee blow at the swing's strike frame. |
 | ASandboxHUD | Creates the UMG match HUD and feeds it; draws routes, order previews, crosshair, hint and map seed on the canvas. |
 | ASandboxProjectile | A cosmetic shot owned by the figure that fired it. Axes tumble, spears point along the flight path and placeholder archers keep the sphere. |
 | ASandboxArena | The flat 40 m arena. |

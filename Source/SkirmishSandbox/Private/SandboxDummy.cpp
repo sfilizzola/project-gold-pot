@@ -92,24 +92,24 @@ ASandboxDummy::ASandboxDummy()
     GetCharacterMovement()->SetCrouchedHalfHeight(60.f);
     GetCharacterMovement()->MaxWalkSpeedCrouched = 200.f;
 
-    // The Stickman is about 180 cm tall, stands on Z = 0 and faces +Y, so it is turned to face the actor's +X.
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> Stickman(TEXT(
-        "/Game/Fab/Free_Pack_-_Stickman__Rigged_/free_pack_stick_man_rigged/SkeletalMeshes/free_pack_stick_man_rigged.free_pack_stick_man_rigged"));
+    // A unit with no model of its own borrows the Dwarf Warrior, stretched from its 75 cm half height to fill this capsule.
+    // The models stand on Z = 0 and face +Y, so the body is turned to face the actor's +X.
+    constexpr float StandInScale = 96.f / 75.f;
+    static ConstructorHelpers::FObjectFinder<USkeletalMesh> StandIn(TEXT("/Game/Characters/Armies/Dwarves/Warrior/SK_Warrior.SK_Warrior"));
     USkeletalMeshComponent* Body = GetMesh();
-    if (Stickman.Succeeded()) { Body->SetSkeletalMesh(Stickman.Object); }
+    if (StandIn.Succeeded()) { Body->SetSkeletalMesh(StandIn.Object); }
     Body->SetRelativeLocation(FVector(0, 0, -96));
     Body->SetRelativeRotation(FRotator(0, -90, 0));
+    Body->SetRelativeScale3D(FVector(StandInScale));
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetGenerateOverlapEvents(false);
-    // Clips come from scripts/create_stickman_anims.py, the blueprint that blends them from create_stickman_animbp.py.
-    static ConstructorHelpers::FClassFinder<UAnimInstance> Blueprint(TEXT("/Game/Characters/Stickman/ABP_Stickman"));
+    RunClipSpeed = 150.f * StandInScale;
+    static ConstructorHelpers::FClassFinder<UAnimInstance> Blueprint(TEXT("/Game/Characters/Armies/Dwarves/Warrior/ABP_Warrior"));
     if (Blueprint.Succeeded()) { AnimClass = Blueprint.Class; }
-    static ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(TEXT("/Game/Characters/Stickman/A_Stickman_Idle.A_Stickman_Idle"));
-    static ConstructorHelpers::FObjectFinder<UAnimSequence> Melee(TEXT("/Game/Characters/Stickman/A_Stickman_Melee.A_Stickman_Melee"));
-    static ConstructorHelpers::FObjectFinder<UAnimSequence> Shoot(TEXT("/Game/Characters/Stickman/A_Stickman_Shoot.A_Stickman_Shoot"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(TEXT("/Game/Characters/Armies/Dwarves/Warrior/A_Warrior_Idle.A_Warrior_Idle"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Chop(TEXT("/Game/Characters/Armies/Dwarves/Warrior/A_Warrior_Chop.A_Warrior_Chop"));
     if (Idle.Succeeded()) { IdleAnim = Idle.Object; }
-    if (Melee.Succeeded()) { MeleeAnim = Melee.Object; }
-    if (Shoot.Succeeded()) { ShootAnim = Shoot.Object; }
+    if (Chop.Succeeded()) { MeleeAnim = Chop.Object; ShootAnim = Chop.Object; }
 
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Ghost(TEXT("/Game/Characters/M_Ghost.M_Ghost"));
     if (Ghost.Succeeded()) { GhostMaterial = Ghost.Object; }
@@ -133,7 +133,7 @@ ASandboxDummy::ASandboxDummy()
 void ASandboxDummy::Dress(const TCHAR* Army, const TCHAR* Model, float HalfHeight, float Radius, float RunSpeed,
     const TCHAR* Melee, const TCHAR* Shoot)
 {
-    bStickman = false;
+    bPlaceholder = false;
     RunClipSpeed = RunSpeed;
     GetCapsuleComponent()->InitCapsuleSize(Radius, HalfHeight);
     GetCharacterMovement()->SetCrouchedHalfHeight(HalfHeight * 0.88f);
@@ -146,10 +146,10 @@ void ASandboxDummy::Dress(const TCHAR* Army, const TCHAR* Model, float HalfHeigh
     ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(*Clip(TEXT("Idle")));
     ConstructorHelpers::FObjectFinder<UAnimSequence> Blow(*Clip(Melee));
     ConstructorHelpers::FObjectFinder<UAnimSequence> Throw(*Clip(Shoot));
-    // The models stand at Z=0 and face +Y, like the Stickman.
     GetMesh()->SetSkeletalMesh(Body.Object);
+    GetMesh()->SetRelativeScale3D(FVector::OneVector);
     GetMesh()->SetRelativeLocation(FVector(0, 0, -HalfHeight));
-    // The camera orbits the top of the model (the Stickman.s is near its head too), so a broad body or a mount does
+    // The camera orbits the top of the model so a broad body or a mount does
     // not hide the ground ahead.
     const float TopCm = Body.Object ? Body.Object->GetBounds().Origin.Z + Body.Object->GetBounds().BoxExtent.Z : 2.f * HalfHeight;
     CameraArm->SetRelativeLocation(FVector(0, 0, TopCm - HalfHeight));
@@ -159,10 +159,9 @@ void ASandboxDummy::Dress(const TCHAR* Army, const TCHAR* Model, float HalfHeigh
     ShootAnim = Throw.Object;
 }
 
-float ASandboxDummy::GaitRate(float SpeedCmPerSecond, bool bJog) const
+float ASandboxDummy::GaitRate(float SpeedCmPerSecond) const
 {
-    if (RunClipSpeed > 0.f) { return FMath::Clamp(SpeedCmPerSecond / RunClipSpeed, 0.3f, 4.f); }
-    return GaitPlayRate(SpeedCmPerSecond, BodyScale, bJog);
+    return FMath::Clamp(SpeedCmPerSecond / RunClipSpeed, 0.3f, 4.f);
 }
 
 void ASandboxDummy::EquipThrow(const TCHAR* MeshPath, FName Bone, int32 ReleaseFrame, int32 RearmFrame, bool bSpin)
@@ -192,7 +191,7 @@ void ASandboxDummy::BeginPlay()
 
 ESandboxGait ASandboxDummy::GetGait() const
 {
-    if (bWalking) { return UsesJog() ? ESandboxGait::Jog : ESandboxGait::Walk; }
+    if (bWalking) { return ESandboxGait::Jog; }
     return IsGuarding() && !IsHandDriven() ? ESandboxGait::Guard : ESandboxGait::Idle;
 }
 
@@ -296,12 +295,6 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     TurnToFacing(DeltaSeconds);
 }
 
-// A bigger body takes longer strides, so the same speed needs fewer of them.
-float ASandboxDummy::GaitPlayRate(float SpeedCmPerSecond, float InBodyScale, bool bJog)
-{
-    return FMath::Clamp(SpeedCmPerSecond / ((bJog ? JogClipSpeed : WalkClipSpeed) * InBodyScale), 0.3f, 4.f);
-}
-
 ASandboxDummy* ASandboxDummy::FindClosestEnemy() const
 {
     UWorld* World = GetWorld();
@@ -364,8 +357,7 @@ void ASandboxDummy::ApplyVisibility()
     else
     {
         GetMesh()->EmptyOverrideMaterials();
-        ApplySlotColor();
-    }
+        }
 }
 
 ASandboxDummy* ASandboxDummy::FindSeenEnemy(float WithinCm) const
@@ -901,17 +893,17 @@ float ASandboxDummy::DistanceToSurface2D(const FVector& From) const
     return FMath::Max(0.f, static_cast<float>(FVector::Dist2D(From, GetActorLocation())) - GetCapsuleComponent()->GetScaledCapsuleRadius());
 }
 
-// The Stickman has no crouch animation, so a crouch squashes the mesh toward the feet.
+// No model has a crouch animation; the stand-in squashes toward the feet so that guarding shows.
 void ASandboxDummy::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
 {
     Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
-    if (bStickman) { GetMesh()->SetRelativeScale3D(FVector(1.f, 1.f, 0.65f)); }
+    if (bPlaceholder) { GetMesh()->SetRelativeScale3D(GetDefault<ACharacter>(GetClass())->GetMesh()->GetRelativeScale3D() * FVector(1.f, 1.f, 0.65f)); }
 }
 
 void ASandboxDummy::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
 {
     Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
-    GetMesh()->SetRelativeScale3D(FVector::OneVector);
+    GetMesh()->SetRelativeScale3D(GetDefault<ACharacter>(GetClass())->GetMesh()->GetRelativeScale3D());
 }
 
 // Own speed on this ground, held to the group's cap, times the catch-up boost. Crouching keeps its old proportion (200 of 450).
@@ -955,7 +947,7 @@ float ASandboxDummy::StandingScale(EArmyRole Role) const
 float ASandboxDummy::ScaleForRole(EArmyRole Role) const
 {
     // Only the placeholder is scaled: it has no model of its own for the Brute.
-    return bStickman && Role == EArmyRole::Brute ? 1.5f : 1.f;
+    return bPlaceholder && Role == EArmyRole::Brute ? 1.5f : 1.f;
 }
 
 void ASandboxDummy::Fall()
@@ -1008,27 +1000,14 @@ void ASandboxDummy::OnConstruction(const FTransform& Transform)
         GetMesh()->TickAnimation(0.f, false);
         GetMesh()->RefreshBoneTransforms();
     }
-    ApplySlotColor();
 }
 
 void ASandboxDummy::SetSlot(int32 InSlot)
 {
     Slot = InSlot;
-    ApplySlotColor();
 #if WITH_EDITOR
     SetActorLabel(FString::Printf(TEXT("Dummy %d"), Slot + 1));
 #endif
-}
-
-void ASandboxDummy::ApplySlotColor()
-{
-    USkeletalMeshComponent* Body = GetMesh();
-    if (bStickman && Body && Body->GetSkeletalMeshAsset() && Slot >= 0)
-    {
-        // The pack material takes its tint from BaseColorFactor.
-        UMaterialInstanceDynamic* Tint = Body->CreateAndSetMaterialInstanceDynamic(0);
-        if (Tint) { Tint->SetVectorParameterValue(TEXT("BaseColorFactor"), SlotColor(Slot)); }
-    }
 }
 
 FLinearColor ASandboxDummy::SlotColor(int32 InSlot)

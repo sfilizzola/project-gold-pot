@@ -193,6 +193,11 @@ AGeneratedMap* ASandboxGameMode::StartGeneratedMatch()
 void ASandboxGameMode::BeginPlay()
 {
     Super::BeginPlay();
+    // The models lined up in the level are for looking at in the editor (scripts/create_sandbox_map.py).
+    for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+    {
+        if (It->ActorHasTag(TEXT("EditorLineup"))) { It->Destroy(); }
+    }
     // On a generated map the enemies come with each match.
     if (bGeneratedMapEnabled) { EnsureMap(); }
     else { CreateArena(); }

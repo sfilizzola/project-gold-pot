@@ -32,7 +32,7 @@ The [Dwarven Berserker](../SourceArt/Archive/Berserker/Berserker.blend) follows 
 
 Open [Berserker_Rig.blend](../SourceArt/Archive/Berserker/Berserker_Rig.blend) and press Space to preview melee. Select Armature and switch the Dope Sheet to Action Editor to pick another action. Set the playback end to 25 for Move or Axe, 33 for Throw and 61 for Guard.
 
-In Unreal, open `Content/Characters/Dwarves/Berserker` and double-click a sequence below. Choose `SK_Berserker` as preview mesh if prompted. The character is 149 cm tall and faces +Y. Use a yaw of −90° for an actor facing +X. The custom skeleton is separate from Stickman.
+In Unreal, open `Content/Characters/Dwarves/Berserker` and double-click a sequence below. Choose `SK_Berserker` as preview mesh if prompted. The character is 149 cm tall and faces +Y. Use a yaw of −90° for an actor facing +X. It has its own custom skeleton.
 
 | Sequence | Playback at 30 fps |
 | --- | --- |

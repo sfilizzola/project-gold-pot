@@ -367,7 +367,7 @@ bool FSandboxFormationTest::RunTest(const FString&)
     // The biggest team (a Commander and seven Small Groups, 29 characters) really spawns, and every one is selectable and in the command group.
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Controller->SetArmy(ESandboxArmy::Elves); // The four-member Stickman formation.
+    Sandbox.Controller->SetArmy(ESandboxArmy::Elves); // The four-member stand-in formation.
     SpawnCodes(Sandbox, TEXT("C1,S7"));
     Sandbox.Tick(30);
     TestEqual(TEXT("29 dummies"), Sandbox.Controller->GetSquad().Num(), 29);
@@ -392,7 +392,7 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
 
     // A Commander, a Small Group (4) and a Medium Group (3): three groups, eight characters.
     Sandbox.bFight = false;
-    SpawnCodes(Sandbox, TEXT("C1,S1,M1"), ESandboxArmy::Elves);   // the plain four-member Stickman formation
+    SpawnCodes(Sandbox, TEXT("C1,S1,M1"), ESandboxArmy::Elves);   // the plain four-member stand-in formation
     Sandbox.Tick(60);
     if (!TestEqual(TEXT("eight characters"), Controller->GetSquad().Num(), 8)) { return false; }
     TestEqual(TEXT("three groups"), Controller->GetGroupCount(), 3);

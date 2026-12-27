@@ -160,15 +160,8 @@ public:
     ESandboxGait GetGait() const;
     // The swing clip's blow frame. Damage is dealt by the battle, not by the animation.
     void Strike() {}
-    // A model always runs. Of the placeholders the Brute walks and everyone else jogs.
-    bool UsesJog() const { return RunClipSpeed > 0.f || Unit.Role != EArmyRole::Brute; }
     // The play rate of this body's moving clip at this ground speed.
-    float GaitRate(float SpeedCmPerSecond, bool bJog) const;
-    // How fast a moving clip plays so that a planted foot holds its place at this ground speed.
-    static float GaitPlayRate(float SpeedCmPerSecond, float BodyScale, bool bJog);
-    // Ground speed (cm/s) each moving clip covers at body scale 1 and rate 1: CLIPSPEED in scripts/measure_stickman_anims.py.
-    static constexpr float WalkClipSpeed = 129.f;
-    static constexpr float JogClipSpeed = 333.f;
+    float GaitRate(float SpeedCmPerSecond) const;
 
     // Third-person framing: ArmLength is the camera distance (cm); FocusOffset moves the point the camera orbits (world
     // cm); SocketOffset moves the camera across its own view. bLag lets the camera trail the group.
@@ -189,7 +182,7 @@ protected:
 private:
     bool bSeenByFoe = true;
     FVector LastSeenByFoe = FVector::ZeroVector;
-    // Which squad slot (0-based) this character fills. Set it on dummies placed in a level; it also picks the color.
+    // Which squad slot (0-based) this character fills. Set it on dummies placed in a level; it also picks the minimap and HUD color.
     UPROPERTY(EditAnywhere, meta = (ClampMin = 0))
     int32 Slot = 0;
 
@@ -206,13 +199,12 @@ private:
     void ApplyVisibility();
     float BodyScale = 1.f;
 
-    void ApplySlotColor();
 
 protected:
-    // Only the placeholder mesh needs size scaling, slot tint and a compressed crouch pose.
-    bool bStickman = true;
+    // Only the stand-in body (a unit with no model of its own) needs size scaling and a compressed crouch pose.
+    bool bPlaceholder = true;
 
-    // Ground speed (cm/s) of a model's own run clip; 0 for the placeholder.
+    // Ground speed (cm/s) the run clip covers at rate 1.
     float RunClipSpeed = 0.f;
 
     // Gives the body an army model from /Game/Characters/Armies at its native size, with the clips and ABP_<Model>
@@ -226,7 +218,7 @@ protected:
     UPROPERTY()
     TSubclassOf<UAnimInstance> AnimClass;
 
-    // The idle pose of dummies placed in the editor, and the one-shot attacks (scripts/create_stickman_anims.py).
+    // The idle pose of dummies placed in the editor, and the one-shot attacks.
     UPROPERTY()
     TObjectPtr<UAnimSequence> IdleAnim;
 

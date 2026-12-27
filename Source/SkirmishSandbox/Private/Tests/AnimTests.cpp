@@ -47,19 +47,17 @@ bool FSandboxGaitBySizeTest::RunTest(const FString&)
 
     for (const TCHAR* Unit : { TEXT("Guards"), TEXT("Archers"), TEXT("Brute"), TEXT("Commander") })
     {
-        const bool bLarge = FName(Unit) == TEXT("Brute");
         // The Unit type is applied after spawning, as the team builder does.
         Become(Dummy, Unit);
-        TestEqual(FString::Printf(TEXT("%s jogs"), Unit), Dummy->UsesJog(), !bLarge);
 
         Dummy->SetMoveOrder(Dummy->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
         Sandbox.Tick(20);
         const USandboxAnimInstance* Anim = Cast<USandboxAnimInstance>(Dummy->GetMesh()->GetAnimInstance());
         if (!TestNotNull(TEXT("the blueprint drives the mesh"), Anim)) { return false; }
-        TestEqual(TEXT("moving gait"), Anim->GaitIndex, static_cast<int32>(bLarge ? ESandboxGait::Walk : ESandboxGait::Jog));
+        TestEqual(TEXT("moving gait"), Anim->GaitIndex, static_cast<int32>(ESandboxGait::Jog));
         TestEqual(TEXT("both clips report Walk"), Dummy->GetAnimName(), FString(TEXT("Walk")));
         // The legs follow the speed the unit really has.
-        const float Expected = ASandboxDummy::GaitPlayRate(Dummy->GetVelocity().Size2D(), Dummy->GetBodyScale(), Dummy->UsesJog());
+        const float Expected = Dummy->GaitRate(Dummy->GetVelocity().Size2D());
         TestTrue(TEXT("play rate follows velocity"),
             FMath::IsNearlyEqual(Anim->PlayRate, Expected, 0.05f));
         Dummy->ClearMoveOrder();
@@ -72,14 +70,13 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxPlayRateTest, "SkirmishSandbox.Anim.Pla
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxPlayRateTest::RunTest(const FString&)
 {
-    const float Jog = ASandboxDummy::JogClipSpeed;
-    const float Walk = ASandboxDummy::WalkClipSpeed;
-    TestEqual(TEXT("small jog at its clip speed"), ASandboxDummy::GaitPlayRate(Jog * 0.5f, 0.5f, true), 1.f);
-    TestEqual(TEXT("large walk at its clip speed"), ASandboxDummy::GaitPlayRate(Walk * 1.5f, 1.5f, false), 1.f);
-    TestEqual(TEXT("half the speed, half the rate"), ASandboxDummy::GaitPlayRate(Jog * 0.5f, 1.f, true), 0.5f);
-    TestEqual(TEXT("slowest rate"), ASandboxDummy::GaitPlayRate(1.f, 1.f, true), 0.3f);
-    TestEqual(TEXT("fastest rate"), ASandboxDummy::GaitPlayRate(1.e6f, 1.f, true), 4.f);
-    TestTrue(TEXT("a Small at full speed is under the fastest rate"), ASandboxDummy::GaitPlayRate(600.f, 0.5f, true) < 4.f);
+    // The stand-in is the Dwarf Warrior (run clip at 150 cm/s) stretched from a 75 to a 96 cm half height.
+    const ASandboxDummy* StandIn = GetDefault<ASandboxDummy>();
+    const float Run = 192.f;
+    TestEqual(TEXT("at its clip speed"), StandIn->GaitRate(Run), 1.f);
+    TestEqual(TEXT("half the speed, half the rate"), StandIn->GaitRate(Run * 0.5f), 0.5f);
+    TestEqual(TEXT("slowest rate"), StandIn->GaitRate(1.f), 0.3f);
+    TestEqual(TEXT("fastest rate"), StandIn->GaitRate(1.e6f), 4.f);
     return true;
 }
 
@@ -120,15 +117,17 @@ bool FSandboxUpperBodyTest::RunTest(const FString&)
     {
         Swing.Sandbox.Tick(1);
         const USkeletalMeshComponent* Body = Brute->GetMesh();
-        const float Hand = Body->GetSocketTransform(TEXT("RightHand_014"), RTS_Component).GetLocation().Z;
-        const float Head = Body->GetSocketTransform(TEXT("Head_05"), RTS_Component).GetLocation().Z;
-        const float Knee = Body->GetSocketTransform(TEXT("LeftLeg_016"), RTS_Component).GetLocation().Y;
+        const float Hand = Body->GetSocketTransform(TEXT("hand_r"), RTS_Component).GetLocation().Z;
+        const float Head = Body->GetSocketTransform(TEXT("head"), RTS_Component).GetLocation().Z;
+        if (Frame == 0) { TestTrue(TEXT("bones exist"), Body->GetBoneIndex(TEXT("hand_r")) != INDEX_NONE
+            && Body->GetBoneIndex(TEXT("head")) != INDEX_NONE && Body->GetBoneIndex(TEXT("calf_l")) != INDEX_NONE); }
+        const float Knee = Body->GetSocketTransform(TEXT("calf_l"), RTS_Component).GetLocation().Y;
         HandAboveHead = FMath::Max(HandAboveHead, Hand - Head);
         LegLowest = FMath::Min(LegLowest, Knee);
         LegHighest = FMath::Max(LegHighest, Knee);
     }
-    TestTrue(TEXT("the swing raises the hand overhead"), HandAboveHead > 0.f);
-    TestTrue(TEXT("the legs stride meanwhile"), LegHighest - LegLowest > 15.f);
+    TestTrue(FString::Printf(TEXT("the swing raises the hand overhead (%.1f)"), HandAboveHead), HandAboveHead > 0.f);
+    TestTrue(FString::Printf(TEXT("the legs stride meanwhile (%.1f)"), LegHighest - LegLowest), LegHighest - LegLowest > 15.f);
     return true;
 }
 

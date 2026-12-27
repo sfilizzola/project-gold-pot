@@ -138,7 +138,7 @@ struct FSandboxTestWorld
 
 constexpr float EnemySizeCm = 84.f;
 
-// A short code for a test Team, on the Orc list unless told otherwise (Elves have no models: all Stickman): M = Archers (3 figures, shoot and strike, 4.5 m/s), L = Brute (1),
+// A short code for a test Team, on the Orc list unless told otherwise (Elves have no models: all stand-in bodies): M = Archers (3 figures, shoot and strike, 4.5 m/s), L = Brute (1),
 // S = Guards (4), each with a count. The Commander always comes first; "C1" only says it is wanted. Prices are not
 // checked: tests field more than a match allows.
 inline FArmyTeam TeamFrom(const TCHAR* Codes, ESandboxArmy Army = ESandboxArmy::OrcsAndGoblins)

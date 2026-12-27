@@ -2,8 +2,7 @@
 
     scripts/ue py scripts/create_army_animbps.py -EnablePlugins=AnimBlueprintToolset
 
-The graph is the Stickman's (scripts/create_stickman_animbp.py): blend by gait, then attacks (the DefaultSlot montages)
-layered over the upper body. A rider attacks from its own spine, so the mount's legs and head keep their gait.
+The graph: blend by gait, then attacks (the DefaultSlot montages) layered over the upper body. A rider attacks from its own spine, so the mount's legs and head keep their gait.
 """
 import json
 

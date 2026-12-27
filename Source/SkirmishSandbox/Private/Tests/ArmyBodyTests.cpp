@@ -34,7 +34,7 @@ bool FSandboxArmyBodiesTest::RunTest(const FString&)
             const FString Mesh = Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetName() : FString();
             if (Model.IsEmpty())
             {
-                TestEqual(TEXT("placeholder"), Mesh, FString(TEXT("free_pack_stick_man_rigged")));
+                TestEqual(TEXT("placeholder"), Mesh, FString(TEXT("SK_Warrior")));
                 continue;
             }
             TestEqual(TEXT("mesh"), Mesh, TEXT("SK_") + Model);

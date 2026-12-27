@@ -4,11 +4,11 @@
 #include "Animation/AnimInstance.h"
 #include "SandboxAnimInstance.generated.h"
 
-// What a figure's legs are doing. The values are the pose indices in ABP_Stickman's blend node.
+// What a figure's legs are doing. The values are the pose indices in the ABP_<Model> blend node.
 UENUM()
 enum class ESandboxGait : uint8 { Idle, Walk, Jog, Guard };
 
-// Feeds ABP_Stickman from the owning ASandboxDummy.
+// Feeds the ABP_<Model> blueprints from the owning ASandboxDummy.
 UCLASS()
 class SKIRMISHSANDBOX_API USandboxAnimInstance : public UAnimInstance
 {

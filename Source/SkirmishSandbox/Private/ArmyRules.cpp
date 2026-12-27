@@ -41,7 +41,7 @@ namespace
                 if (Unit.Id == TEXT("Archers")) { Unit = Make(TEXT("Berserkers"), TEXT("Berserkers"), R::Archers, 100, 3, 3, 3, 2, 1, 3, 4); }
             }
         }
-        // First version: no Elite types, and nothing still on the Stickman. Give a role its model, then offer it here.
+        // First version: no Elite types, and nothing without its own model. Give a role its model, then offer it here.
         for (FArmyUnitType& Unit : List.Units)
         {
             const bool bElite = Unit.Id.ToString().StartsWith(TEXT("Elite"));

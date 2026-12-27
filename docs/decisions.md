@@ -370,3 +370,7 @@ Calls made while building, for the owner to revisit:
 ## 2026-12-27: melee Groups engage what they see
 
 The owner reported melee units standing in guard after an attack order while enemies were in view. The cause was two first-guess limits: a melee defender (which every finished attack order becomes) left its spot only for an enemy within 3 m, and a melee attack-move stopped only for one within 8 m. Both are now the unit's own sight distance (16 m per Sight point), for enemies the Team sees. A defender measures it from its post, which bounds the chase, and returns when nothing is left there. Followers still keep their formation spot, ranged units still hold theirs, and Hold Fire still stops everything. This replaces the 3 m and 8 m figures in the command controls and core rules adoption specs.
+
+## Stickman removed (2026-12-27)
+
+The owner asked for the Stickman to be removed completely and for the models to stand in a lineup on the initial screen, read as the editor's startup level. A unit with no model borrows the Dwarf Warrior at the plain dummy's size, so capsule, spacing and speeds are unchanged and Elves stay usable from the command line and tests. The earlier Stickman entries above are history.
