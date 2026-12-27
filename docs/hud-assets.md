@@ -44,10 +44,10 @@ Four square portraits, 512x512, head and shoulders, three-quarter view facing ri
 
 | File | Unit | Description | Reference |
 | --- | --- | --- | --- |
-| `T_Portrait_Small.png` | Small Group, berserker | Bare-shouldered dwarf with a tall orange crest, shouting, blue knotwork tattoos, a throwing axe by the shoulder. | [berserker](tripo/dwarves/berserker.png) |
-| `T_Portrait_Medium.png` | Medium Group, warrior | Stern dwarf in a conical steel helm with nose guard, orange beard, blue pauldrons with gold trim. | [warrior](tripo/dwarves/warrior.png) |
-| `T_Portrait_Large.png` | Large Unit, boar rider | Roaring helmeted rider with the war boar's head and tusks in front, hammer raised. Keep both faces readable. | [boar rider](tripo/dwarves/boar-rider.png) |
-| `T_Portrait_Commander.png` | Commander | Winged gold helm with a blue gem, braided orange beard with gold rings, blue and gold pauldrons. | [commander](images/dwarf-commander.png) |
+| `T_Portrait_Small.png` | Small Group, berserker | Bare-shouldered dwarf with a tall orange crest, shouting, blue knotwork tattoos, a throwing axe by the shoulder. | [berserker](images/units/dwarves/berserker.png) |
+| `T_Portrait_Medium.png` | Medium Group, warrior | Stern dwarf in a conical steel helm with nose guard, orange beard, blue pauldrons with gold trim. | [warrior](images/units/dwarves/warrior.png) |
+| `T_Portrait_Large.png` | Large Unit, boar rider | Roaring helmeted rider with the war boar's head and tusks in front, hammer raised. Keep both faces readable. | [boar rider](images/units/dwarves/boar-rider.png) |
+| `T_Portrait_Commander.png` | Commander | Winged gold helm with a blue gem, braided orange beard with gold rings, blue and gold pauldrons. | [commander](images/units/dwarves/commander.png) |
 
 ## Frames (done)
 

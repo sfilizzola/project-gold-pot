@@ -26,7 +26,7 @@ The image guides presentation. The factions, shrine objective, abilities, minima
 
 ## Blender studies
 
-The [Dwarven Berserker](../SourceArt/Dwarves/Berserker.blend) follows the [original pose](tripo/dwarves/berserker.png). Open the file in Blender and press F12 for the [studio view](../SourceArt/Dwarves/Berserker.png). The throwing axe has its own collection. The body uses overlapping pieces and the tattoos sit on the shoulders as separate mesh strips. This is a static study for reviewing proportions and silhouette.
+The [Dwarven Berserker](../SourceArt/Dwarves/Berserker.blend) follows the [original pose](images/units/dwarves/berserker.png). Open the file in Blender and press F12 for the [studio view](../SourceArt/Dwarves/Berserker.png). The throwing axe has its own collection. The body uses overlapping pieces and the tattoos sit on the shoulders as separate mesh strips. This is a static study for reviewing proportions and silhouette.
 
 ### Rigged Berserker
 
@@ -53,9 +53,9 @@ Each roster shows six full Groups using the [draft match rules](game-rules.md). 
 | --- | --- | --- | --- | --- | --- |
 | 1 | 3 | 3 | 4 | 2 | 1 |
 
-The original formation studies use earlier counts. The [first four additions](images/roster-additions.png) are now part of the Dwarf and Orcs & Goblins concepts. The additions for the other three armies are proposals.
+The original formation studies use earlier counts. The [first four additions](images/archive/roster-additions.png) are now part of the Dwarf and Orcs & Goblins concepts. The additions for the other three armies are proposals.
 
-Each table links to a separate full-body PNG for modeling in Blender. Use the roster for squad variations. The images are framed individually and do not establish relative scale. Edit the [local Blender masters](../SourceArt/Armies/README.md) and follow the [army art standard](../SourceArt/Armies/Army_Art_Standard.md) for new units. See [current state](current-state.md) for playable units and imported meshes.
+Open [units](images/units) for six full-body Blender references per faction, [rosters](images/rosters) for squad variations and [archive](images/archive) for earlier studies. The images are framed individually and do not establish relative scale. Edit the [local Blender masters](../SourceArt/Armies/README.md) and follow the [army art standard](../SourceArt/Armies/Army_Art_Standard.md) for new units. See [current state](current-state.md) for playable units and imported meshes.
 
 Within a Group, keep the same weapon type, shield outline and faction colors. Vary faces, hair, headgear, posture and mount markings so each member is recognizable. These differences are cosmetic. The panels show the full complement for comparison. In play, pairs, triangles and squares follow the [formation rules](game-design.md). Keep mount and rider together in mounted references.
 
@@ -63,83 +63,83 @@ Within a Group, keep the same weapon type, shield outline and faction colors. Va
 
 Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. The Gate Wardens form a straight gold-edged shield wall. Use the individual Forge Golem PNG and roster for its iron fists, molten seams and furnace face. The single-figure sheet shows the earlier stone design.
 
-![Dwarves — Commander, Warrior, Berserker, Gate Warden, Boar Rider, Forge Golem](images/dwarves-roster.png)
+![Dwarves — Commander, Warrior, Berserker, Gate Warden, Boar Rider, Forge Golem](images/rosters/dwarves-roster.png)
 
-[Single-figure sheet](images/dwarves-individuals.png) · [Original formation study](images/dwarves.png)
+[Archived single-figure sheet](images/archive/dwarves-individuals.png) · [Original formation study](images/archive/dwarves-formation.png)
 
 | Role | Unit | Reference |
 | --- | --- | --- |
-| Commander | Commander | [PNG](images/dwarf-commander.png) |
-| Warriors | Warrior | [PNG](tripo/dwarves/warrior.png) |
-| Archers | Berserker | [PNG](tripo/dwarves/berserker.png) |
+| Commander | Commander | [PNG](images/units/dwarves/commander.png) |
+| Warriors | Warrior | [PNG](images/units/dwarves/warrior.png) |
+| Archers | Berserker | [PNG](images/units/dwarves/berserker.png) |
 | Guards | Gate Warden | [PNG](images/units/dwarves/gate-warden.png) |
-| Riders | Boar Rider | [PNG](tripo/dwarves/boar-rider.png) |
+| Riders | Boar Rider | [PNG](images/units/dwarves/boar-rider.png) |
 | Brute | Forge Golem | [PNG](images/units/dwarves/forge-golem.png) |
 
 ### Orcs & Goblins
 
 The Goblin Spearman fills the Archer role with thrown spears. A red chevron between ivory tusks repeats across the Guards’ shields. Red headgear and tawny wolves leave the high plume and dark worg distinctive at a distance.
 
-![Orcs & Goblins — Worg Commander, Battle Orc, Goblin Spearman, Tuskwall Orc, Goblin Wolf Rider, Troll](images/orcs-goblins-roster.png)
+![Orcs & Goblins — Worg Commander, Battle Orc, Goblin Spearman, Tuskwall Orc, Goblin Wolf Rider, Troll](images/rosters/orcs-goblins-roster.png)
 
-[Single-figure sheet](images/orcs-goblins-individuals.png) · [Original formation study](images/orcs-goblins.png)
+[Archived single-figure sheet](images/archive/orcs-goblins-individuals.png) · [Original formation study](images/archive/orcs-goblins-formation.png)
 
 | Role | Unit | Reference |
 | --- | --- | --- |
-| Commander | Worg Commander | [PNG](tripo/orcs-goblins/worg-commander.png) |
-| Warriors | Battle Orc | [PNG](tripo/orcs-goblins/battle-orc.png) |
-| Archers | Goblin Spearman | [PNG](tripo/orcs-goblins/goblin-spearman.png) |
+| Commander | Worg Commander | [PNG](images/units/orcs-goblins/worg-commander.png) |
+| Warriors | Battle Orc | [PNG](images/units/orcs-goblins/battle-orc.png) |
+| Archers | Goblin Spearman | [PNG](images/units/orcs-goblins/goblin-spearman.png) |
 | Guards | Tuskwall Orc | [PNG](images/units/orcs-goblins/tuskwall-orc.png) |
 | Riders | Goblin Wolf Rider | [PNG](images/units/orcs-goblins/goblin-wolf-rider.png) |
-| Brute | Troll | [PNG](tripo/orcs-goblins/troll.png) |
+| Brute | Troll | [PNG](images/units/orcs-goblins/troll.png) |
 
 ### Elves
 
 The Oak Sentinel carries the leaf shape from the Swordsman’s shoulder plates down to the ground. A branching rack of antlers echoes the Ent’s canopy above the Riders. Reserve ivory armor and the gilded bow for the High Archer. Vary hair and hood placement as in the original formation study. Check the Commander’s bowstring and arrow for unwanted connections to the cape in Blender.
 
-![Elves — High Archer, Woodland Swordsman, Ranger, Oak Sentinel, Stag Rider, Ent](images/elves-roster.png)
+![Elves — High Archer, Woodland Swordsman, Ranger, Oak Sentinel, Stag Rider, Ent](images/rosters/elves-roster.png)
 
-[Single-figure sheet](images/elves-individuals.png) · [Original formation study](images/elves.png)
+[Archived single-figure sheet](images/archive/elves-individuals.png) · [Original formation study](images/archive/elves-formation.png)
 
 | Role | Unit | Reference |
 | --- | --- | --- |
-| Commander | High Archer | [PNG](tripo/elves/commander.png) |
-| Warriors | Woodland Swordsman | [PNG](tripo/elves/woodland-swordsman.png) |
-| Archers | Ranger | [PNG](tripo/elves/ranger.png) |
+| Commander | High Archer | [PNG](images/units/elves/high-archer.png) |
+| Warriors | Woodland Swordsman | [PNG](images/units/elves/woodland-swordsman.png) |
+| Archers | Ranger | [PNG](images/units/elves/ranger.png) |
 | Guards | Oak Sentinel | [PNG](images/units/elves/oak-sentinel.png) |
 | Riders | Stag Rider | [PNG](images/units/elves/stag-rider.png) |
-| Brute | Ent | [PNG](tripo/elves/ent.png) |
+| Brute | Ent | [PNG](images/units/elves/ent.png) |
 
 ### Humans
 
 The Sun Guard’s tall rectangular shield and pike distinguish it from the Swordsman’s tapered shield and blade. The riderless Siege Bear carries the same gold sun as the Knight on a much lower, wider frame.
 
-![Humans — Paladin, Swordsman, Crossbowman, Sun Guard, Mounted Knight, Siege Bear](images/humans-roster.png)
+![Humans — Paladin, Swordsman, Crossbowman, Sun Guard, Mounted Knight, Siege Bear](images/rosters/humans-roster.png)
 
-[Single-figure sheet](images/humans-individuals.png) · [Original formation study](images/humans.png)
+[Archived single-figure sheet](images/archive/humans-individuals.png) · [Original formation study](images/archive/humans-formation.png)
 
 | Role | Unit | Reference |
 | --- | --- | --- |
-| Commander | Paladin | [PNG](tripo/humans/paladin.png) |
-| Warriors | Swordsman | [PNG](tripo/humans/swordsman.png) |
-| Archers | Crossbowman | [PNG](tripo/humans/crossbowman.png) |
+| Commander | Paladin | [PNG](images/units/humans/paladin.png) |
+| Warriors | Swordsman | [PNG](images/units/humans/swordsman.png) |
+| Archers | Crossbowman | [PNG](images/units/humans/crossbowman.png) |
 | Guards | Sun Guard | [PNG](images/units/humans/sun-guard.png) |
-| Riders | Mounted Knight | [PNG](tripo/humans/knight.png) |
+| Riders | Mounted Knight | [PNG](images/units/humans/mounted-knight.png) |
 | Brute | Siege Bear | [PNG](images/units/humans/siege-bear.png) |
 
 ### Undead
 
 Mint eyes and dark teal cloth connect the ranks. The Crypt Guards stand upright behind coffin-shaped shields beside the crouching Ghouls. The Dread Rider’s exposed horse ribs carry the bone motif through the cavalry. In Blender, check the arrow against the Archer’s thigh and the staff against the robe hem for fused geometry.
 
-![Undead — Necromancer, Ghoul, Skeleton Archer, Crypt Guard, Dread Rider, Flesh Golem](images/undead-roster.png)
+![Undead — Necromancer, Ghoul, Skeleton Archer, Crypt Guard, Dread Rider, Flesh Golem](images/rosters/undead-roster.png)
 
-[Single-figure sheet](images/undead-individuals.png) · [Original formation study](images/undead.png)
+[Archived single-figure sheet](images/archive/undead-individuals.png) · [Original formation study](images/archive/undead-formation.png)
 
 | Role | Unit | Reference |
 | --- | --- | --- |
-| Commander | Necromancer | [PNG](tripo/undead/necromancer.png) |
-| Warriors | Ghoul | [PNG](tripo/undead/ghoul.png) |
-| Archers | Skeleton Archer | [PNG](tripo/undead/skeleton-archer.png) |
+| Commander | Necromancer | [PNG](images/units/undead/necromancer.png) |
+| Warriors | Ghoul | [PNG](images/units/undead/ghoul.png) |
+| Archers | Skeleton Archer | [PNG](images/units/undead/skeleton-archer.png) |
 | Guards | Crypt Guard | [PNG](images/units/undead/crypt-guard.png) |
 | Riders | Dread Rider | [PNG](images/units/undead/dread-rider.png) |
-| Brute | Flesh Golem | [PNG](tripo/undead/flesh-golem.png) |
+| Brute | Flesh Golem | [PNG](images/units/undead/flesh-golem.png) |
