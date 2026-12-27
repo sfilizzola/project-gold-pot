@@ -110,6 +110,18 @@ Non-shipping debug support lives in SandboxDebug.cpp: the `Sandbox.Dump` console
 
 Input mappings live in Config/DefaultInput.ini. The engine entry map is a minimal starting world. The generated map exists only during play; it removes the arena placed in SandboxArena.umap. The preview level contains separate editor actors and is not yet integrated with runtime spawning.
 
+### Unit sandbox
+
+| Type | Responsibility |
+| --- | --- |
+| SandboxUnitTest | The picks (`FSandboxTestSetup`), the roll into one fight, the launch flags and the setup screen's cycling. Pure functions. |
+| TestCourse | The fixed 50 m `FMapPlan`, the start and the enemy spots. Built with `AGeneratedMap::Build`. |
+| SandboxUnitTestController.cpp | The controller's part: start, restart, held start, release, the G view. `FieldSandboxTest` rebuilds everything from the rolled fight. |
+| SandboxCombatLog.cpp | A line per `UArmyBattleComponent::OnBlow`, and the fight clock. |
+| USandboxSetupWidget, USandboxLogWidget | `WBP_Sandbox` and `WBP_CombatLog`, made by the widget generator. |
+
+`ASandboxGameMode::SpawnSandboxTest` fields one Group against the enemy Groups. Enemy behaviour is on `UGroupCommandComponent`: `SetPassive` (never strikes) and `SetPost` (rooted, patrol, advance). A released unit is still possessed, for the camera and the order keys; `ASandboxDummy::IsHandDriven` is what stops its own AI, so code that means "the player is moving this figure" asks that and not `IsPlayerControlled`. `SetGhost` swaps a Hidden enemy to the see-through `M_Ghost` material without marking it seen. Tests: `Private/Tests/Unit*.cpp`; `FSandboxTestWorld` reveals everyone by default, so a test about hiding turns `bRevealAll` off.
+
 ## Boundaries
 
 This milestone runs locally. Squad orders, the points budget, fighting a second Team that stands its ground, hidden enemies, match results arranging the Team and the generated map exist. Network replication and opponent logic are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.

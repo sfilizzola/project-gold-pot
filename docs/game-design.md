@@ -89,7 +89,7 @@ The rules, numbers and Unit types are in [game rules](game-rules.md) and Project
 
 ### Flow in the sandbox
 
-1. The game, provisionally named **Fantasy Battles**, opens on a main menu: New game, Settings (nothing to set yet) and Exit (asks first). New game shows the Army choice (Dwarves first, remembered until the game closes), a minimap of the next map, its seed and a button that makes another map.
+1. The game, provisionally named **Fantasy Battles**, opens on a main menu: New game, [Sandbox](#sandbox), Settings (nothing to set yet) and Exit (asks first). New game shows the Army choice (Dwarves first, remembered until the game closes), a minimap of the next map, its seed and a button that makes another map.
 2. The builder lists the Army's Unit types with their price and stats. The Commander is there and cannot be added or removed; the points shown are those left for the rest. Keys 1-9 add the first nine rows, Shift removes, Backspace undoes, Esc goes back and Enter presses START MATCH when the screen opens. Points may be left unspent.
 3. START MATCH opens [arranging](#arranging): both Teams are on the map, nothing moves, and only your own side is shown. A second START begins the match. You control the Commander, and the other Groups follow it unless you gave them another first order.
 4. The match ends on a Victory, Defeat or Draw screen with Rematch (same Team, new enemy and map, then arranging again with your layout kept) and Main menu.
@@ -110,6 +110,26 @@ The camera looks straight down on your start area, outlined on the ground; the e
 | Esc or Back | Back to the builder, keeping the map, the enemy and your layout |
 
 A Group left without a first order stands where you put it until your Commander moves, strikes or is struck, then follows. You cannot switch control until the match starts. A Group among pines shows "Concealed" while you arrange. A gamepad can only start with the layout as it stands.
+
+## Sandbox
+
+A place to test one unit, reached from the main menu or by [launch flags](development-workflow.md#unit-sandbox-flags). It is separate from matches.
+
+The setup screen picks your unit (any offered type or the Commander, with no Commander beside it), the enemy (army and type, or random and any), 1 to 3 enemy Groups, whether they move (no, patrol, advance), whether they attack, and whether you control the unit. Anything left on Random is rolled for each fight; "any" never picks a Commander, though one can be chosen.
+
+The fight is on a fixed 50 x 50 m course: pines, a ruin wall in front of the middle enemy spot, a hill, a boulder, a fence, brush and a pond. You start at the south end and the enemy at the north.
+
+- **Held start.** Nothing fights or moves on its own until Enter, so you can place your unit first.
+- **Moving enemies.** Patrol walks 5 m to each side of its spot and steps out to fight what it sees within 8 m. Advance walks toward your end, attacks what it sees, goes to where it last saw you, and stops there. Enemies that do not move never leave their spot. Enemies that do not attack never strike and never turn to you.
+
+| Key | Action |
+| --- | --- |
+| Enter | Start the fight |
+| Tab | Release your unit to act on its own, or take it back. Released, you give it orders like any Group |
+| G | Show Hidden enemies faded and tagged. Only your screen changes: they stay Hidden |
+| R | Restart the same fight from the spot you chose |
+
+A panel shows the fight time and the last 12 blows (`12s  Berserkers → Orc Warriors  18  shot, side`). There is no Victory or Defeat screen. The match menu offers Restart test and Back to sandbox setup. The rule that reveals everyone after a quiet spell is off.
 
 ## Open design questions
 

@@ -1,5 +1,12 @@
 # Project decisions
 
+## 2026-12-27: the unit sandbox
+
+- A fixed 50 x 50 m course rather than a small random map: the owner wants to repeat a test of line of sight or cover and get the same ground.
+- Releasing control keeps the unit possessed, so the camera and order keys stay as they are; only the figure's own AI is switched back on. A spectator pawn would have needed a second camera and a second way to give orders.
+- The fight waits for Enter, so the unit can be placed first. Enemy spots are fixed and cannot be dragged.
+- The G view fades Hidden enemies with its own material and leaves them Hidden, so it cannot change the outcome of a sight test.
+
 ## 2026-12-27: Map surfaces are PBR detail under the palette
 
 The owner found the flat colours plain and wanted depth while staying low-poly. Textures (ambientCG, CC0) add normals, roughness and light and dark mottling; the colour still comes from the gate kit palette in code. Passed over: textures that supply colour (a bigger change of style, units could look pasted on) and no textures at all. The mottling is worked out in the material from each colour map's brightness around its mean. Broadleaf trees are grown in C++ at map build, not modelled, so every one differs.

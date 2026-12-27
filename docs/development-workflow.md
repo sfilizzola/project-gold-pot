@@ -46,13 +46,30 @@ The game module has a non-shipping `Sandbox.Dump` console command that logs the 
 
 Live commands talk to a small bridge that starts with the editor (Content/Python/init_unreal.py and agent_bridge.py). It listens on 127.0.0.1 only, on a random port, and requires a random token stored in `Saved/AgentLogs/bridge.json`. Anything running as your user can read that file, so the bridge is local code execution. Restart the editor once after pulling it. Unreal's built-in Python remote execution was not used: on macOS it only works if the editor listens on all network interfaces, which would expose the editor to your network. Script self-tests: `bash scripts/tests/selftest.sh`. One of them fails today: `shot: ready log + valid png passes`, because check_shot.py expects 8 dummies and its fixture log has 4.
 
-`-SandboxMenu=Main|NewGame|Builder|Arrange|Settings|Quit` opens that menu screen; `shot` then checks for the menu instead of the arena.
+`-SandboxMenu=Main|NewGame|Builder|Arrange|Sandbox|Settings|Quit` opens that menu screen; `shot` then checks for the menu instead of the arena.
 
 `-SandboxRevealAll` shows every enemy, for screenshots and debugging (not in shipping builds).
+
+### Unit sandbox flags
+
+`-SandboxUnit=<Army>:<Unit>` goes straight into a [sandbox fight](game-design.md#sandbox) and is how "run sandbox with X, Y and Z" is done, for example `scripts/ue shot out.png -SandboxUnit=Dwarves:Berserkers -SandboxFoe=Orcs:Warriors -SandboxFoeMoves=no -SandboxFoeAttacks=no`. Army names are those `-SandboxTeam=` takes (`Dwarves`, `Orcs`); `Commander` is a unit name too.
+
+| Flag | Values | When absent |
+| --- | --- | --- |
+| `-SandboxUnit=` | `Army:Unit` | no sandbox; the game starts as usual |
+| `-SandboxFoe=` | `Army:Unit` or `Army:Any` | random army, any type |
+| `-SandboxFoes=` | 1, 2 or 3 enemy Groups | random |
+| `-SandboxFoeMoves=` | `no`, `patrol`, `advance` | random |
+| `-SandboxFoeAttacks=` | `yes`, `no` | random |
+| `-SandboxControl=` | `you`, `free` (the unit on its own) | `you` |
+
+A bad value logs a warning naming it and is treated as absent. For screenshots only: `-SandboxFight` starts the fight without Enter and `-SandboxShowHidden` turns on the G view. None of these work in shipping builds. `scripts/ue run` cannot take them, because it always passes `-SandboxTeam=`; use `shot`, or start the game with the flags.
 
 The extra arguments of `run` cannot override a built-in flag such as `-SandboxTeam=`: the game reads the first occurrence. Those of `shot` can: `-SandboxTeam=`, `-SandboxShotAfter=`, and `-ResX= -ResY=` also beyond the size of the display.
 
 To rebuild the map surfaces, run `scripts/ue py scripts/create_map_materials.py`; it rebuilds the material graphs from the script, which is the source of truth, and the game compiles the shaders when it next loads them (the headless editor cannot). `python3 -I scripts/fetch_map_textures.py` downloads the source textures again.
+
+To rebuild the faded material of hidden enemies, run `scripts/ue py scripts/create_ghost_material.py`.
 
 To create missing HUD assets or import new portraits and icons, run `scripts/ue py scripts/create_hud_assets.py` (see [architecture](architecture.md#match-hud-umg)).
 

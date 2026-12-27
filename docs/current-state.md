@@ -2,6 +2,14 @@
 
 Last reviewed 2026-12-27. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Unit sandbox (2026-12-27)
+
+Built: the Sandbox screen and `-SandboxUnit=` launch flags, the fixed 50 x 50 m course, passive, rooted, patrolling and advancing enemies, a held start, releasing the unit (Tab), showing hidden enemies (G) and a combat log. See [game design](game-design.md#sandbox) and [the design](superpowers/specs/2026-12-27-unit-sandbox-design.md).
+
+On dev, `scripts/ue build` passed, `scripts/ue test` passed all 273 tests and `scripts/ue run` passed with 9 figures. Screenshots showed the course, a faded Hidden enemy behind the wall, the combat log during a Berserkers against Orc Warriors fight, the main menu and setup screen, and a released unit. These ran in a copy of the project, because a game was open on the main checkout.
+
+Not observed: nobody has played it by hand. Keys (Enter, Tab, G, R), mouse clicks on the setup screen and the match menu, and how patrol and advance look in motion are covered only by tests, not by eye.
+
 ## Per-figure throws (2026-12-27)
 
 Berserkers and Goblin Spearmen each release one weapon from their right hand at the throw clip's release frame when they have a clear shot. The axe tumbles and the spear flies tip first. Group damage still resolves on the battle clock. See [architecture](architecture.md) for timings.
