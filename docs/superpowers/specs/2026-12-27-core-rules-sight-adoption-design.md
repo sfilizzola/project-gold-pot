@@ -1,6 +1,6 @@
 # Core rules, step 5c: hidden enemies in the game
 
-Status: **waiting for the owner's approval**. "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
+Status: **approved by the owner** (2026-12-27). "Squad" here is a Group ([glossary](../../../CONTEXT.md)).
 
 ## Intent
 
@@ -30,6 +30,7 @@ Arranging the Team and first Orders (5d), the computer opponent (step 6), shadin
 - A marker stays where an enemy was last seen for 5 seconds, also when a quiet-spell reveal ends.
 - After 2 minutes with no hit by either side, everyone sees everyone, until the next hit.
 - Enemies just appear and vanish: no shading of what you cannot see.
+- An attack Order ends when its target disappears: the squad defends where the target was last seen.
 
 ## Calls made by the agent, for the owner to check
 
@@ -41,7 +42,7 @@ Arranging the Team and first Orders (5d), the computer opponent (step 6), shadin
 
 **While an enemy is hidden**
 - No figures, health bar, minimap dot or off-screen arrow. It cannot be clicked, picked or ordered against, and your squads do not turn to it by themselves.
-- A squad ordered to attack it walks to where it was last seen; if it is not spotted on the way, the squad defends there. A picked target is remembered and attacked again when seen.
+- A squad ordered to attack it walks to where it was last seen and defends there; the Order is over. The Controlled squad's picked target is remembered and struck again when seen.
 - It does not block your paths or your order preview, which would give it away. Walking into it is contact, so it appears.
 - A squad may shoot what an ally sees, if it is in Range and nothing solid is between.
 
