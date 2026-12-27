@@ -12,3 +12,4 @@
 SourceArt/Armies/**/*.blend filter=lfs diff=lfs merge=lfs -text
 SourceArt/Armies/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 SourceArt/Armies/**/*.png filter=lfs diff=lfs merge=lfs -text
+SourceArt/MapTextures/*.jpg filter=lfs diff=lfs merge=lfs -text
