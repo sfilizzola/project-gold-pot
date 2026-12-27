@@ -7,7 +7,9 @@
 #include "SandboxDummy.h"
 #include "SandboxHUD.h"
 #include "SkirmishFormation.h"
+#include "ArmyDeploy.h"
 #include "ArmyRulesSettings.h"
+#include "MapPath.h"
 #include "ArmySightComponent.h"
 #include "Camera/CameraActor.h"
 #include "Components/CapsuleComponent.h"
@@ -119,6 +121,9 @@ int32 ASandboxGameMode::NewPreviewMap()
     ParseSeed(FCommandLine::Get(), Seed);
 #endif
     Map->Generate(Seed);
+    // The camera stood on the last map's ground.
+    ASandboxController* Player = Cast<ASandboxController>(GetWorld()->GetFirstPlayerController());
+    if (BuilderCamera && Player) { FocusBuilderCamera(Player); }
     return Seed;
 }
 
@@ -411,18 +416,30 @@ void ASandboxGameMode::SpawnTeams(ASandboxController* Controller, const FArmyTea
         {
             return SkirmishFormationOffsets(ArmyFigures(Unit.Role), SkirmishSpacingCm * BodyOf(Unit)->StandingScale(Unit.Role));
         };
+        // The Team faces the enemy, who is the same seen from the other end.
+        const double Turn = Side == 0 ? 1.0 : -1.0;
         TArray<FVector2D> Anchors;
         if (Map)
         {
+            TArray<FArmyFootprint> Footprints;
             TArray<FBox2D> Bounds;
             for (const FArmyUnitType& Unit : Units)
             {
                 const ASandboxDummy* Body = BodyOf(Unit);
-                Bounds.Add(GroupBounds(OffsetsOf(Unit), Body->GetCapsuleComponent()->GetUnscaledCapsuleRadius() * Body->ScaleForRole(Unit.Role)));
+                FArmyFootprint& Footprint = Footprints.AddDefaulted_GetRef();
+                for (const FVector2D& Offset : OffsetsOf(Unit)) { Footprint.Offsets.Add(Offset * Turn); }
+                Footprint.BodyRadiusCm = Body->GetCapsuleComponent()->GetUnscaledCapsuleRadius() * Body->ScaleForRole(Unit.Role);
+                // Room for the circle a Group is checked by, so that packed Groups do not overlap by that measure.
+                Bounds.Add(GroupBounds({ FVector2D::ZeroVector }, Footprint.RadiusCm()));
             }
-            // Packed for a Team facing +X; the enemy's is the same seen from the other end.
+            // Packed for a Team facing +X, then moved off whatever the map put there.
             const FBox2D Zone = Map->GetPlan().StartZones[Side];
-            Anchors = PackGroups(Side == 0 ? Zone : FBox2D(-Zone.Max, -Zone.Min), Bounds);
+            TArray<FVector2D> Packed = PackGroups(Side == 0 ? Zone : FBox2D(-Zone.Max, -Zone.Min), Bounds);
+            for (FVector2D& Spot : Packed) { Spot *= Turn; }
+            const FMapPathfinder& Paths = Map->GetPathfinder();
+            Anchors = ArmyStartLayout(Zone, Footprints, Packed,
+                [&Paths](const FVector2D& P, float Radius) { return Paths.NearestOpen(P, Radius).Equals(P, 1.0); },
+                [Map](const FVector2D& P) { return (Map->GetPlan().FlagsAt(P) & Cell_Water) != 0; });
         }
         TArray<ASandboxDummy*> Squad;
         for (int32 Group = 0; Group < Units.Num(); ++Group)
@@ -431,8 +448,7 @@ void ASandboxGameMode::SpawnTeams(ASandboxController* Controller, const FArmyTea
             const ASandboxDummy* Body = BodyOf(Unit);
             for (const FVector2D& Offset : OffsetsOf(Unit))
             {
-                const double Turn = Side == 0 ? 1.0 : -1.0;
-                FTransform Spot = Map ? StandingSpawn(*Map, (Anchors[Group] + Offset) * Turn, Unit.Role, Body)
+                FTransform Spot = Map ? StandingSpawn(*Map, Anchors[Group] + Offset * Turn, Unit.Role, Body)
                     : FTransform((FormationSpot(Group, Units.Num()) + FVector(Offset.X, Offset.Y, 0.f)) * FVector(Turn, Turn, 1.0));
                 Spot.SetRotation(FQuat(FRotator(0.f, Side == 0 ? 0.f : 180.f, 0.f)));
                 ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(Body->GetClass(), Spot, Params);
@@ -469,5 +485,18 @@ void ASandboxGameMode::FocusBuilderCamera(ASandboxController* Controller)
         const float X = bGeneratedMapEnabled ? -0.5f * Rules.SizeCm + Rules.StartDepthCm - 1100.f : -1900.f;
         BuilderCamera = GetWorld()->SpawnActor<ACameraActor>(FVector(X, 0.f, 650.f), FRotator(-22.f, 0.f, 0.f), Params);
     }
-    if (BuilderCamera) { Controller->SetViewTarget(BuilderCamera); }
+    if (!BuilderCamera) { return; }
+    // Start areas have hills and rocks now: stand that high above the highest ground out to the team's front line.
+    FVector At = BuilderCamera->GetActorLocation();
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    double Ground = 0.0;
+    for (double Ahead = 0.0; Map && Ahead <= 1100.0; Ahead += 100.0)
+    {
+        Ground = FMath::Max(Ground, Map->GroundPoint(FVector2D(At.X + Ahead, At.Y)).Z);
+    }
+    At.Z = Ground + 650.0;
+    const FCollisionShape Room = FCollisionShape::MakeSphere(150.f);
+    for (int32 Step = 0; Step < 10 && GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Camera, Room); ++Step) { At.Z += 200.0; }
+    BuilderCamera->SetActorLocation(At);
+    Controller->SetViewTarget(BuilderCamera);
 }

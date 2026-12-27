@@ -83,6 +83,7 @@ bool FSandboxFieldBuilderTest::RunTest(const FString&)
     TestEqual(TEXT("another army empties the team"), C->GetTeam().Units.Num(), 0);
     TestEqual(TEXT("Elves have 1,000"), C->GetTeam().Remaining(Rules), 1000);
     TestTrue(TEXT("the Commander alone may start"), C->BuilderStart());
+    C->BeginMatch();
     TestEqual(TEXT("one Group"), C->GetGroupCount(), 1);
     TestTrue(TEXT("against a team"), C->GetEnemyCommands()->GetGroupCount() > 0);
     return true;

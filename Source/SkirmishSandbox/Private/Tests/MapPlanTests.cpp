@@ -72,10 +72,6 @@ namespace
     }
 
     // Distance from the footprint to the start zone rectangle, 0 if they overlap.
-    double ZoneGap(const FBox2D& Zone, const FMapFootprint& Print)
-    {
-        return FootprintGapCm(Print, FMapFootprint{ Zone.GetCenter(), Zone.GetExtent(), 0.f });
-    }
 
     // Distance from the footprint to the nearest map edge.
     double EdgeGap(const FMapPlan& Plan, const FMapFootprint& Print)
@@ -171,46 +167,61 @@ bool FMapSameSeedTest::RunTest(const FString&)
     return true;
 }
 
-MAP_TEST(FMapStartZonesTest, "StartZonesFlatAndDry")
+MAP_TEST(FMapStartZonesTest, "StartZonesAreNatural")
 bool FMapStartZonesTest::RunTest(const FString&)
 {
     const FMapRules Rules;
+    int32 Raised = 0, Watered = 0, Built = 0;
     for (int32 Seed = 0; Seed < SeedCount; ++Seed)
     {
         const FMapPlan Plan = PlanMap(Seed, Rules);
-        if (!TestEqual(TEXT("height vertex count"), Plan.Heights.Num(), 101 * 101)) { return false; }
         TestTrue(TEXT("zone 0 at the -X end"), Plan.StartZones[0].Min == FVector2D(-10000, -2000) && Plan.StartZones[0].Max == FVector2D(-8000, 2000));
         TestTrue(TEXT("zone 1 at the +X end"), Plan.StartZones[1].Min == FVector2D(8000, -2000) && Plan.StartZones[1].Max == FVector2D(10000, 2000));
-
-        int32 NotFlat = 0, NotStart = 0, Wet = 0, ZoneCells = 0;
-        const int32 Side = Plan.HeightSide();
-        for (const FBox2D& Zone : Plan.StartZones)
+        for (int32 Side = 0; Side < 2; ++Side)
         {
-            for (int32 X = 0; X < Side; ++X)
-            {
-                for (int32 Y = 0; Y < Side; ++Y)
-                {
-                    const FVector2D P(-10000 + X * Plan.HeightCellCm, -10000 + Y * Plan.HeightCellCm);
-                    if (InBox(Zone, P) && Plan.Heights[X * Side + Y] != 0.f) { ++NotFlat; }
-                }
-            }
+            const FBox2D Zone = Plan.StartZones[Side];
+            TestTrue(FString::Printf(TEXT("seed %d: area %d usable"), Seed, Side), IsStartAreaUsable(Plan, Side));
+            bool bRaised = false, bWet = false, bBuilt = false;
             for (int32 X = 0; X < Plan.FlagSide(); ++X)
             {
                 for (int32 Y = 0; Y < Plan.FlagSide(); ++Y)
                 {
-                    if (!InBox(Zone, Plan.CellCentre(X, Y))) { continue; }
+                    const FVector2D P = Plan.CellCentre(X, Y);
+                    if (!InBox(Zone, P)) { continue; }
                     const uint8 Cell = Plan.Flags[X * Plan.FlagSide() + Y];
-                    ++ZoneCells;
-                    if (!(Cell & Cell_Start)) { ++NotStart; }
-                    if (Cell & (Cell_Water | Cell_Road)) { ++Wet; }
+                    bRaised |= Plan.HeightAt(P) > 1.f;
+                    bWet |= (Cell & Cell_Water) != 0;
+                    bBuilt |= (Cell & Cell_Blocked) != 0;
                 }
             }
+            Raised += bRaised;
+            Watered += bWet;
+            Built += bBuilt;
         }
-        TestEqual(FString::Printf(TEXT("seed %d: cells in both zones"), Seed), ZoneCells, 2 * 20 * 40);
-        TestEqual(FString::Printf(TEXT("seed %d: raised or sunk zone vertices"), Seed), NotFlat, 0);
-        TestEqual(FString::Printf(TEXT("seed %d: zone cells without Cell_Start"), Seed), NotStart, 0);
-        TestEqual(FString::Printf(TEXT("seed %d: zone cells with water or road"), Seed), Wet, 0);
     }
+    TestTrue(TEXT("some start area has a hill"), Raised > 0);
+    TestTrue(TEXT("some start area has water"), Watered > 0);
+    TestTrue(TEXT("some start area holds a solid object"), Built > 0);
+    return true;
+}
+
+MAP_TEST(FMapStartUsableTest, "StartAreaUsableNeedsHalfTheGround")
+bool FMapStartUsableTest::RunTest(const FString&)
+{
+    FMapPlan Plan = PlanMap(0, FMapRules());
+    for (uint8& Cell : Plan.Flags) { Cell &= ~Cell_Blocked; }
+    TestTrue(TEXT("open ground"), IsStartAreaUsable(Plan, 0));
+    const FBox2D Zone = Plan.StartZones[0];
+    for (int32 X = 0; X < Plan.FlagSide(); ++X)
+    {
+        for (int32 Y = 0; Y < Plan.FlagSide(); ++Y)
+        {
+            const FVector2D P = Plan.CellCentre(X, Y);
+            if (InBox(Zone, P) && FMath::Abs(P.Y - Zone.GetCenter().Y) > 800.0) { Plan.Flags[X * Plan.FlagSide() + Y] |= Cell_Blocked; }
+        }
+    }
+    TestFalse(TEXT("more than half solid"), IsStartAreaUsable(Plan, 0));
+    TestTrue(TEXT("the other area"), IsStartAreaUsable(Plan, 1));
     return true;
 }
 
@@ -399,7 +410,7 @@ bool FMapReservationsTest::RunTest(const FString&)
     for (int32 Seed = 0; Seed < SeedCount; ++Seed)
     {
         const FMapPlan Plan = PlanMap(Seed, Rules);
-        int32 Reserved = 0, Wet = 0, Outside = 0, InZone = 0;
+        int32 Reserved = 0, Wet = 0, Outside = 0;
         double NearestRoute = TNumericLimits<double>::Max();
         for (const FMapObject& Object : Plan.Objects)
         {
@@ -408,18 +419,16 @@ bool FMapReservationsTest::RunTest(const FString&)
             {
                 if (EdgeGap(Plan, Print) < -0.01) { ++Outside; }
                 NearestRoute = FMath::Min(NearestRoute, RouteGap(Plan, Print));
-                for (const FBox2D& Zone : Plan.StartZones) { InZone += ZoneGap(Zone, Print) <= 0.0 ? 1 : 0; }
                 ForEachCellIn(Plan, Print, [&Reserved, &Wet](uint8 Cell)
                 {
-                    Reserved += (Cell & (Cell_Start | Cell_Route)) ? 1 : 0;
+                    Reserved += (Cell & Cell_Route) ? 1 : 0;
                     Wet += (Cell & Cell_Water) ? 1 : 0;
                 });
             }
         }
-        TestEqual(FString::Printf(TEXT("seed %d: covered start or route cells"), Seed), Reserved, 0);
+        TestEqual(FString::Printf(TEXT("seed %d: covered route cells"), Seed), Reserved, 0);
         TestEqual(FString::Printf(TEXT("seed %d: covered water cells"), Seed), Wet, 0);
         TestEqual(FString::Printf(TEXT("seed %d: footprints past the map edge"), Seed), Outside, 0);
-        TestEqual(FString::Printf(TEXT("seed %d: footprints over a start zone"), Seed), InZone, 0);
         TestTrue(FString::Printf(TEXT("seed %d: nearest footprint %.1f cm from the route"), Seed, NearestRoute), NearestRoute >= 399.99);
     }
     return true;

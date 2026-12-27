@@ -8,6 +8,14 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## Arranging the Team (2026-12-27)
+
+START MATCH now opens a top-down arranging step: move and turn Groups inside your start area, give first Orders, then START ([design](superpowers/specs/2026-12-27-core-rules-arranging-design.md), [plan](superpowers/plans/2026-12-27-core-rules-arranging.md)). Start areas are generated like the rest of the map, and a map is made again if under half of either is open. How it plays is in [game design](game-design.md#arranging).
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 235 passed; `scripts/ue run 90` RUN PASS; a `scripts/ue shot -SandboxMenu=Arrange` screenshot at 1280 x 720 showed the panel, the outlined start area with three Groups and the Commander in it, the cards, the order bar and the minimap. Dragging, turning, clicking, zoom and pan have been run only by tests, not by hand, and no screenshot shows a Concealed Group. The final review found that the Commander swung back to its arranged facing after walking, that a mouse drag would stick to the figure under it, that a held Defend or attack-move was not drawn or counted, and that the menu camera could sit inside a hill; each now has a test that failed first (240 passed).
+
+Known limit, now more likely since start areas hold objects: a follower can stop short when something solid stands between its place and its leader.
+
 ## First hand-played match (2026-12-27)
 
 The owner played one match from the main menu to the Defeat screen (about 2 min 45 s; the log shows no crash or game error) and reported: fights look a bit slow; ranged attacks reach too short, and sight could grow in the same proportion; some other things are confusing, to be raised later. Sight was not tried on purpose. Since then, Sight is 16 m and Range 8 m a point, and damage is 15 a point (equal basic Warriors fall in 20 s); these values have not been played by hand. Behaviour tests keep their own fixed numbers. Rematch and the Victory and Draw screens have still not been seen by hand.

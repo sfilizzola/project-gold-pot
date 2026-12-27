@@ -105,9 +105,13 @@ struct FSandboxTestWorld
             World->Tick(LEVELTICK_All, DeltaSeconds);
             // PlayerTick does not run here either, so do what it does each frame.
             Controller->HandleLosses();
-            Controller->GetCommands()->TickOrders(DeltaSeconds);
-            Controller->GetEnemyCommands()->TickOrders(DeltaSeconds);
-            if (bFight)
+            const bool bRunning = !Controller->IsArranging();
+            if (bRunning)
+            {
+                Controller->GetCommands()->TickOrders(DeltaSeconds);
+                Controller->GetEnemyCommands()->TickOrders(DeltaSeconds);
+            }
+            if (bRunning && bFight)
             {
                 Controller->GetSight()->Advance(DeltaSeconds);
                 Controller->GetBattle()->Advance(DeltaSeconds);

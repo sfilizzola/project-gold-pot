@@ -97,7 +97,14 @@ TArray<int32> ASandboxController::GroupsInBox(const FBox2D& Box, TFunctionRef<bo
 
 void ASandboxController::CancelPressed()
 {
-    if (CurrentStep != ESandboxStep::Match)
+    if (Gesture.IsSet())
+    {
+        DropArrangeGesture(true);
+        bSelecting = false;
+        bOrdering = false;
+        return;
+    }
+    if (CurrentStep != ESandboxStep::Match && !IsArranging())
     {
         MenuBack();
         return;
@@ -110,6 +117,7 @@ void ASandboxController::CancelPressed()
         return;
     }
     if (CommandMask != 0) { CommandMask = 0; }
+    else if (IsArranging()) { LeaveArranging(); }
     else { OpenMatchMenu(); }
 }
 
@@ -179,7 +187,7 @@ FSandboxAim ASandboxController::ResolveAim(const FVector& Start, const FVector& 
 
 bool ASandboxController::GetAimRay(FVector& Start, FVector& Direction) const
 {
-    if (bTactical && !bUsingGamepad) { return DeprojectMousePositionToWorld(Start, Direction); }
+    if ((bTactical || IsArranging()) && !bUsingGamepad) { return DeprojectMousePositionToWorld(Start, Direction); }
     int32 Width = 0, Height = 0;
     if (bTactical) { GetViewportSize(Width, Height); }
     if (Width > 0 && Height > 0) { return DeprojectScreenPositionToWorld(0.5f * Width, PadAimHeight * Height, Start, Direction); }
@@ -218,7 +226,7 @@ bool ASandboxController::OrderFollow(int32 Leader)
 
 void ASandboxController::StopSelected()
 {
-    if (!IsPlaying()) { return; }
+    if (!IsOrdering()) { return; }
     const TArray<int32> Recipients = GetRecipients();
     if (Recipients.Num() == 0)
     {
@@ -236,7 +244,7 @@ void ASandboxController::StopSelected()
 
 void ASandboxController::FollowCommander()
 {
-    if (!IsPlaying()) { return; }
+    if (!IsOrdering()) { return; }
     const TArray<int32> Recipients = GetRecipients();
     if (Recipients.Num() == 0)
     {
@@ -260,7 +268,7 @@ void ASandboxController::FollowCommander()
 
 void ASandboxController::ToggleHoldFire()
 {
-    if (!IsPlaying()) { return; }
+    if (!IsOrdering()) { return; }
     TArray<int32> Groups = GetRecipients();
     if (Groups.Num() == 0 && GetGroupAnchor(GetActiveGroup())) { Groups.Add(GetActiveGroup()); }
     if (Groups.Num() == 0) { return; }
@@ -301,7 +309,7 @@ bool ASandboxController::PickEnemy(const ASandboxDummy* Enemy)
 
 bool ASandboxController::OrderContext(const FSandboxAim& Aim)
 {
-    if (CurrentStep != ESandboxStep::Match || Aim.Kind == ESandboxAim::None) { return false; }
+    if ((CurrentStep != ESandboxStep::Match && !IsArranging()) || Aim.Kind == ESandboxAim::None) { return false; }
     if (GetRecipients().Num() == 0)
     {
         // With nobody selected an enemy is for the group being controlled.
@@ -417,6 +425,12 @@ bool ASandboxController::BoxTo(const FVector2D& End, FBox2D& OutBox) const
 
 void ASandboxController::SelectPressed()
 {
+    if (IsArranging())
+    {
+        FVector Point;
+        if (ArrangePoint(LeftPressedAt, Point)) { ArrangePress(false, Point); }
+        return;
+    }
     if (!IsPlaying()) { return; }
     // In the action view the click is on whatever the crosshair is on.
     if (!bTactical)
@@ -432,6 +446,16 @@ void ASandboxController::SelectPressed()
 }
 
 void ASandboxController::SelectReleased()
+{
+    if (IsArranging() && Gesture.IsSet())
+    {
+        if (!Gesture->bRight) { ArrangeReleaseAt(LeftReleasedAt); }
+        return;
+    }
+    FinishSelection();
+}
+
+void ASandboxController::FinishSelection()
 {
     if (!bSelecting) { return; }
     FBox2D Box;
@@ -491,11 +515,16 @@ void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPl
             Out.Yaw = Anchor->GetActorRotation().Yaw;
         }
         // Groups that stay where they are take room; the controlled group and groups on the move do not.
-        else if (Group != GetActiveGroup() && !Anchor->HasMoveOrder() && Commands->GetOrder(Group).Kind != EGroupOrder::AttackMove)
+        else if (Group != GetActiveGroup() && !Anchor->HasMoveOrder()
+            && (IsArranging() || Commands->GetOrder(Group).Kind != EGroupOrder::AttackMove))
         {
+            // While arranging, a Group with an order elsewhere takes its room there, not where it stands.
+            const FGroupOrder& Held = Commands->GetOrder(Group);
+            const FVector Away = IsArranging() && Held.Kind != EGroupOrder::Follow && Held.Kind != EGroupOrder::AttackTarget
+                ? Held.Goal - Anchor->GetActorLocation() : FVector::ZeroVector;
             for (const ASandboxDummy* Member : Members)
             {
-                const FVector At = Member->GetActorLocation();
+                const FVector At = Member->GetActorLocation() + Away;
                 OutWorld.Occupied.Emplace(At.X, At.Y, Member->GetCapsuleComponent()->GetScaledCapsuleRadius());
             }
         }
@@ -573,7 +602,7 @@ int32 ASandboxController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw,
 
 void ASandboxController::BeginOrder(const FSandboxAim& Aim, EOrderVerb Verb)
 {
-    if (!IsPlaying() || Aim.Kind == ESandboxAim::None || bOrdering) { return; }
+    if (!IsOrdering() || Aim.Kind == ESandboxAim::None || bOrdering) { return; }
     bOrdering = true;
     bPressedOnPad = bUsingGamepad;
     PressAim = Aim;
@@ -611,7 +640,7 @@ void ASandboxController::DragOrder(const FVector& Pointer)
     // Short of this it was a click, which leaves the facing to the direction of travel. In the action view a far spot
     // moves a long way for a small turn of the mouse, so it takes more there.
     double Click = FacingDragCm;
-    if (!bTactical && GetLocalPlayer() && PlayerCameraManager)
+    if (!bTactical && !IsArranging() && GetLocalPlayer() && PlayerCameraManager)
     {
         Click = FMath::Max(Click, 0.05 * FVector::Dist(PlayerCameraManager->GetCameraLocation(), PressAim.Point));
     }
@@ -633,7 +662,7 @@ bool ASandboxController::EndOrder()
 void ASandboxController::UpdateOrderPreview()
 {
     // A button held on an enemy or a group previews no destination.
-    if (!IsPlaying() || GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
+    if (!IsOrdering() || GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
     {
         bHasPreview = false;
         return;
@@ -660,7 +689,13 @@ void ASandboxController::UpdateOrderPreview()
 void ASandboxController::PressOrder(FKey Key, EOrderVerb Verb)
 {
     FVector Start, Direction;
-    if (!IsPlaying() || bOrdering) { return; }
+    if (IsArranging() && Key == EKeys::RightMouseButton)
+    {
+        FVector Point;
+        if (ArrangePoint(RightPressedAt, Point)) { ArrangePress(true, Point); }
+        return;
+    }
+    if (!IsOrdering() || bOrdering || Gesture.IsSet()) { return; }
     // A click in tactical view aims where the button went down; the cursor may have moved since.
     const bool bClick = Key == EKeys::RightMouseButton && bTactical && !bUsingGamepad;
     const bool bRay = bClick ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
@@ -670,6 +705,13 @@ void ASandboxController::PressOrder(FKey Key, EOrderVerb Verb)
 
 void ASandboxController::ReleaseOrder(FKey Key)
 {
+    if (IsArranging() && Key == EKeys::RightMouseButton && Gesture.IsSet())
+    {
+        FVector2D Mouse = RightPressedAt;
+        GetMousePosition(Mouse.X, Mouse.Y);
+        if (Gesture->bRight) { ArrangeReleaseAt(Mouse); }
+        return;
+    }
     if (Key != HeldOrderKey) { return; }
     HeldOrderKey = FKey();
     if (IsPlacing()) { UpdateOrderPreview(); }

@@ -479,7 +479,8 @@ bool FMapTeamSpawnTest::RunTest(const FString&)
                 Plan.StartZones[0].ExpandBy(-Radius).IsInside(FVector2D(At.X, At.Y)));
             const float Gap = At.Z - Dummy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Plan.HeightAt(FVector2D(At.X, At.Y));
             TestTrue(FString::Printf(TEXT("%s: rests on the ground (gap %.1f cm)"), Text, Gap),
-                Gap >= 0.f && Gap <= 3.f && Dummy->GetCharacterMovement()->IsMovingOnGround());
+                // A capsule resting on a slope stands clear of the point under its middle.
+                Gap >= 0.f && Gap <= 3.f + Radius * 0.16f && Dummy->GetCharacterMovement()->IsMovingOnGround());
         }
     }
     return true;
@@ -527,6 +528,7 @@ bool FMapRestartTest::RunTest(const FString&)
         TestTrue(TEXT("add"), Controller->BuilderAdd(TEXT("Berserkers")));
         Sandbox.GameMode->SetNextSeed(20 + Round);
         TestTrue(TEXT("start"), Controller->BuilderStart());
+        Controller->BeginMatch();
         Sandbox.Tick(5);
 
         const TArray<AGeneratedMap*> Maps = All<AGeneratedMap>(Sandbox.World);
@@ -543,6 +545,7 @@ bool FMapRestartTest::RunTest(const FString&)
     // Without a next seed the one used last is not kept.
     Controller->EnterTeamBuilder();
     Controller->BuilderStart();
+    Controller->BeginMatch();
     TestNotEqual(TEXT("a new seed for a new match"), All<AGeneratedMap>(Sandbox.World)[0]->GetPlan().Seed, 22);
     return true;
 }
@@ -1326,6 +1329,7 @@ bool FMapBackdropTest::RunTest(const FString&)
     TestNotEqual(TEXT("the backdrop does not take the next seed"), Map->GetPlan().Seed, 77);
     TestTrue(TEXT("add"), Controller->BuilderAdd(TEXT("Berserkers")));
     TestTrue(TEXT("start"), Controller->BuilderStart());
+    Controller->BeginMatch();
     Map = TheMap();
     if (!Map) { return false; }
     TestEqual(TEXT("the match gets the next seed"), Map->GetPlan().Seed, 77);
@@ -1342,6 +1346,7 @@ bool FMapBackdropTest::RunTest(const FString&)
     Map = TheMap();
     TestTrue(TEXT("a backdrop with the flag"), Map && Map->GetPlan().Objects.Num() > 0);
     TestTrue(TEXT("start with the flag"), Controller->BuilderStart());
+    Controller->BeginMatch();
     Map = TheMap();
     TestTrue(TEXT("the flag seeds the match"), Map && Map->GetPlan().Seed == 31);
     FCommandLine::Set(*Launch);
@@ -1421,13 +1426,43 @@ bool FMapPastBlockTest::RunTest(const FString&)
     return true;
 }
 
+// Start areas are ordinary map, so a test that needs open ground takes a map that happens to have it.
+static bool IsOpenBox(const FMapPlan& Plan, const FBox2D& Box)
+{
+    for (int32 X = 0; X < Plan.FlagSide(); ++X)
+    {
+        for (int32 Y = 0; Y < Plan.FlagSide(); ++Y)
+        {
+            const FVector2D P = Plan.CellCentre(X, Y);
+            if (Box.IsInside(P) && (Plan.FlagsAt(P) & Cell_Blocked)) { return false; }
+        }
+    }
+    return true;
+}
+
+static TArray<int32> SeedsWithOpen(TConstArrayView<FBox2D> Boxes, int32 Count)
+{
+    TArray<int32> Seeds;
+    for (int32 Seed = 1; Seed < 2000 && Seeds.Num() < Count; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, GetDefault<UMapGenSettings>()->Rules);
+        bool bOpen = true;
+        for (const FBox2D& Box : Boxes) { bOpen &= IsOpenBox(Plan, Box); }
+        if (bOpen) { Seeds.Add(Seed); }
+    }
+    return Seeds;
+}
+
 MAP_PLAY_TEST(FMapBehindLineTest, "OrdersBehindEnemyLine")
 bool FMapBehindLineTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     Sandbox.bFight = false;
-    for (const int32 Seed : { 1, 4, 5, 9, 12 })
+    const FBox2D Ground[] = { FBox2D(FVector2D(8900, -1200), FVector2D(9900, 1600)), FBox2D(FVector2D(-9300, -1200), FVector2D(-8300, 1600)) };
+    const TArray<int32> Seeds = SeedsWithOpen(Ground, 5);
+    TestEqual(TEXT("maps with open ground at both ends"), Seeds.Num(), 5);
+    for (const int32 Seed : Seeds)
     {
         StartTeam(Sandbox, TEXT("C1,M1,M1,L1"), Seed);
         const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
@@ -1473,7 +1508,10 @@ bool FMapFollowPastBlockTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
     for (const TCHAR* Text : { TEXT("C1,S1"), TEXT("C1,M1") })
     {
-        StartTeam(Sandbox, Text, 5);
+        const FBox2D Ground[] = { FBox2D(FVector2D(8100, -600), FVector2D(9900, 600)) };
+        const TArray<int32> Seeds = SeedsWithOpen(Ground, 1);
+        if (!TestEqual(TEXT("a map with open ground"), Seeds.Num(), 1)) { return false; }
+        StartTeam(Sandbox, Text, Seeds[0]);
         const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
         RemoveEnemies(Sandbox);
         Sandbox.Controller->SelectGroup(1);

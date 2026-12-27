@@ -8,6 +8,7 @@
 #include "SandboxMenu.h"
 #include "SkirmishPlacement.h"
 #include "ArmyMatch.h"
+#include "ArmyDeploy.h"
 #include "SandboxController.generated.h"
 
 // What an aim ray found, and so what a context order there would do.
@@ -180,6 +181,24 @@ public:
     // The squad is empty and nobody is possessed while the builder is open.
     bool HasMenuScreen() const { return MenuScreen != nullptr; }
     bool IsInTeamBuilder() const { return CurrentStep == ESandboxStep::Builder; }
+    // Arranging (SandboxArrange.cpp): both Teams are on the field and nothing runs until BeginMatch.
+    bool IsArranging() const { return CurrentStep == ESandboxStep::Arrange; }
+    // All that is known of the enemy before the match.
+    ESandboxArmy GetEnemyArmy() const { return CurrentEnemy.Army; }
+    // The mouse while arranging, on the ground it points at. Left drags a Group; right drags its facing. A press
+    // released where it went down is the usual click, and one on no Group is the usual gesture of its button.
+    void ArrangePress(bool bRight, const FVector& Ground);
+    void ArrangeDrag(const FVector& Ground);
+    void ArrangeRelease();
+    // Where a pointer ray points while arranging: a friendly figure, or the ground. During a drag bodies are
+    // seen through, so that the dragged Group does not hide the ground it is being dragged over.
+    bool ArrangeRayPoint(const FVector& Start, const FVector& Direction, FVector& Out) const;
+    // Both refuse, changing nothing, a place where the Group may not stand; a notice says why.
+    EArmyDrop MoveArranged(int32 Group, const FVector2D& To);
+    bool TurnArranged(int32 Group, float Yaw);
+    void BeginMatch();
+    // Back to the builder. The same map and enemy come back with the next start.
+    void LeaveArranging();
     // Menus before the builder (SandboxMenu.cpp). Match input is ignored outside a match.
     ESandboxStep GetStep() const { return CurrentStep; }
     // Builder and match spawning must expand a selection into the same number of characters.
@@ -323,6 +342,54 @@ private:
     bool bMatchMenu = false;
     // In a match with nothing over it: the player's keys act on the match.
     bool IsPlaying() const { return CurrentStep == ESandboxStep::Match && !bMatchMenu; }
+    // Orders are given while playing, and held while arranging.
+    bool IsOrdering() const { return IsPlaying() || IsArranging(); }
+    // Each Group's place in the start area and the way it faces, by Group, and the Team that was laid out so.
+    struct FArrangedSpot
+    {
+        FVector2D Offset = FVector2D::ZeroVector;   // from the area's middle
+        float Yaw = 0.f;
+    };
+    TArray<FArrangedSpot> Layout;
+    FArmyTeam LayoutTeam;
+    // Kept while the player is back in the builder.
+    TOptional<FArmyTeam> KeptEnemy;
+    FArmyTeam CurrentEnemy;
+    // Why a Group may not stand at a spot, or face a way; says nothing to the player.
+    EArmyDrop CheckArranged(int32 Group, const FVector2D& To) const;
+    bool CanFace(int32 Group, float Yaw) const;
+    // The top-down view: over the start area, panned by the movement keys and raised by the wheel.
+    void ShowArrangeView();
+    void PlaceArrangeCamera();
+    void PanArrange(const FVector2D& Way);
+    // The ground under a screen position, or the friendly figure there.
+    bool ArrangePoint(const FVector2D& Screen, FVector& Out) const;
+    void ArrangeReleaseAt(const FVector2D& Screen);
+    int32 ArrangedUnder(const FVector& Ground) const;
+    void DropArrangeGesture(bool bRestore);
+    // The end of a box or a click of the left button.
+    void FinishSelection();
+    struct FArrangeGesture
+    {
+        bool bRight = false;
+        bool bDragged = false;
+        bool bRefused = false;
+        int32 Group = INDEX_NONE;
+        FVector From = FVector::ZeroVector;
+        FVector2D Spot = FVector2D::ZeroVector;
+        float Yaw = 0.f;
+        FVector2D ToSpot = FVector2D::ZeroVector;
+        float ToYaw = 0.f;
+    };
+    TOptional<FArrangeGesture> Gesture;
+    FVector2D ArrangePan = FVector2D::ZeroVector;
+    float ArrangeZoom = 0.f;
+    UPROPERTY() TObjectPtr<class ACameraActor> ArrangeCamera;
+    void KeepLayout();
+    void ApplyLayout();
+    FArmyFootprint FootprintOf(int32 Group) const;
+    TArray<FArmySpot> ArrangedSpots() const;
+    void PlaceArranged(int32 Group, const FVector2D& Anchor, float Yaw);
     ESandboxArmy CurrentArmy = ESandboxArmy::Dwarves;
     EArmyOutcome Outcome = EArmyOutcome::Ongoing;
     void EndMatch(EArmyOutcome Result);
@@ -334,7 +401,11 @@ private:
     void ShowScreen();
     // Clears the squad and view and looks at the map behind a menu or the builder.
     void LeaveMatch();
-    void BuilderStartPressed() { BuilderStart(); }
+    void BuilderStartPressed()
+    {
+        if (IsArranging()) { BeginMatch(); }
+        else { BuilderStart(); }
+    }
     // The group being controlled, kept so control can pass on when its members are gone.
     int32 ActiveGroupNumber = INDEX_NONE;
     int32 FindLivingGroup(int32 From, int32 Step) const;

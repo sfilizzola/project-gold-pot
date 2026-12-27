@@ -37,13 +37,15 @@ const TCHAR* OrderIconName(EGroupOrder Order)
 namespace
 {
     // Where the order takes the group; unset for one that stays, or that trails another.
-    TOptional<FVector> DestinationOf(const FGroupOrder& Order, const ASandboxDummy& Anchor)
+    TOptional<FVector> DestinationOf(const FGroupOrder& Order, const ASandboxDummy& Anchor, bool bArranging)
     {
         switch (Order.Kind)
         {
         case EGroupOrder::Follow: return {};
         case EGroupOrder::AttackTarget: return Order.Target.IsValid() ? Order.Target->GetActorLocation() : TOptional<FVector>();
-        case EGroupOrder::Defend: return Anchor.HasMoveOrder() ? Order.Goal : TOptional<FVector>();
+        // While arranging nobody is walking yet, so a post elsewhere is known by its distance.
+        case EGroupOrder::Defend: return Anchor.HasMoveOrder() || (bArranging && FVector::Dist2D(Anchor.GetActorLocation(), Order.Goal) > 100.0)
+            ? Order.Goal : TOptional<FVector>();
         default: return Order.Goal;
         }
     }
@@ -95,7 +97,7 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
             }
         }
         View.DistanceM = Controlled ? static_cast<float>(FVector::Dist2D(Controlled->GetActorLocation(), Anchor->GetActorLocation()) / 100.0) : 0.f;
-        View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor);
+        View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor, Controller.IsArranging());
         // Holding fire, a group sent at an enemy stands: its target is marked, but there is no way to show.
         const bool bWaits = View.bHoldFire && View.Order == EGroupOrder::AttackTarget;
         if (View.Destination.IsSet() && !bWaits)

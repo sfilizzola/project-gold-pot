@@ -228,14 +228,33 @@ bool FSightPathTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(/*bGenerated=*/ true);
     if (!TestTrue(TEXT("world"), Sandbox.IsReady())) { return false; }
-    SpawnCodes(Sandbox, TEXT("C1,M1"));
     ASandboxController* C = Sandbox.Controller;
+    const AGeneratedMap* Map = nullptr;
+    FVector2D At = FVector2D::ZeroVector;
+    // Start areas are ordinary map: take one with nothing solid around the enemy.
+    bool bOpen = false;
+    for (int32 Seed = 1; Seed < 200 && !bOpen; ++Seed)
+    {
+        Sandbox.GameMode->SetNextSeed(Seed);
+        SpawnCodes(Sandbox, TEXT("C1,M1"));
+        Map = AGeneratedMap::Find(Sandbox.World);
+        if (!TestTrue(TEXT("map"), Map != nullptr)) { return false; }
+        At = FVector2D(C->GetEnemyCommands()->GetAnchor(0)->GetActorLocation());
+        const FBox2D Around(At - FVector2D(400, 400), At + FVector2D(400, 400));
+        bOpen = true;
+        const FMapPlan& Plan = Map->GetPlan();
+        for (int32 X = 0; X < Plan.FlagSide(); ++X)
+        {
+            for (int32 Y = 0; Y < Plan.FlagSide(); ++Y)
+            {
+                if (Around.IsInside(Plan.CellCentre(X, Y)) && (Plan.FlagsAt(Plan.CellCentre(X, Y)) & Cell_Blocked)) { bOpen = false; }
+            }
+        }
+    }
+    if (!TestTrue(TEXT("open ground around the enemy"), bOpen)) { return false; }
     UArmySightComponent* Sight = C->GetSight();
     Sight->bRevealAll = false;
     Sight->SetSides(C->GetCommands(), C->GetEnemyCommands());
-    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
-    if (!TestTrue(TEXT("map"), Map != nullptr)) { return false; }
-    const FVector2D At(C->GetEnemyCommands()->GetAnchor(0)->GetActorLocation());
     const FVector2D From = At - FVector2D(200, 0), To = At + FVector2D(200, 0);
     TestTrue(TEXT("the way runs straight through a hidden enemy"), Map->GetPathfinder(0).IsWayOpen(From, To, 60.0));
     Sight->bRevealAll = true;
