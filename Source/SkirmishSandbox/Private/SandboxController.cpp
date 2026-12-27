@@ -750,6 +750,8 @@ int32 ASandboxController::UnnumberedGroup() const
 int32 ASandboxController::GroupForNumber(int32 Number) const
 {
     if (Number < 1 || Number > 7) { return INDEX_NONE; }
+    // The sandbox has one unit, and 1 is its key even when it is a Commander.
+    if (IsSandboxTest() && Number == 1 && GetGroupCount() > 0) { return 0; }
     for (int32 Group = 0; Group < GetGroupCount(); ++Group)
     {
         if (NumberForGroup(Group) == Number) { return Group; }
@@ -999,5 +1001,6 @@ void ASandboxController::GamepadMenuPressed()
 {
     if (CurrentStep == ESandboxStep::Builder || IsArranging()) { BuilderStartPressed(); }
     else if (bMatchMenu) { CloseMatchMenu(); }
+    else if (IsSandboxHeld()) { BeginSandboxFight(); }
     else { OpenMatchMenu(); }
 }

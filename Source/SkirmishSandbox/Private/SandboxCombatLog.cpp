@@ -30,7 +30,10 @@ void ASandboxController::NoteBlow(const FArmyBlowReport& Report)
         const FArmyUnitType* Unit = Of->GetUnit(Group);
         FString Out = Unit ? Unit->Name : FString(TEXT("?"));
         if (Side == 0) { return Out; }
-        Out = FString(SandboxFight->FoeArmy == ESandboxArmy::Dwarves ? TEXT("Dwarf ") : TEXT("Orc ")) + Out;
+        if (!Unit || Unit->Role != EArmyRole::Commander)
+        {
+            Out = FString(SandboxFight->FoeArmy == ESandboxArmy::Dwarves ? TEXT("Dwarf ") : TEXT("Orc ")) + Out;
+        }
         if (Of->GetGroupCount() > 1) { Out += FString::Printf(TEXT(" %d"), Group + 1); }
         return Out;
     };

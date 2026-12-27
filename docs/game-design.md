@@ -120,11 +120,11 @@ The setup screen picks your unit (any offered type or the Commander, with no Com
 The fight is on a fixed 50 x 50 m course: pines, a ruin wall in front of the middle enemy spot, a hill, a boulder, a fence, brush and a pond. You start at the south end and the enemy at the north.
 
 - **Held start.** Nothing fights or moves on its own until Enter, so you can place your unit first.
-- **Moving enemies.** Patrol walks 5 m to each side of its spot and steps out to fight what it sees within 8 m. Advance walks toward your end, attacks what it sees, goes to where it last saw you, and stops there. Enemies that do not move never leave their spot. Enemies that do not attack never strike and never turn to you.
+- **Moving enemies.** Patrol walks 5 m to each side of its spot and steps out to fight what it sees within 8 m. Advance walks to where you stood when you pressed Enter, attacks what it sees, goes to where it last saw you, and stops there. Enemies that do not move never leave their spot. Enemies that do not attack never strike and never turn to you.
 
 | Key | Action |
 | --- | --- |
-| Enter | Start the fight |
+| Enter, or Menu on a gamepad | Start the fight |
 | Tab | Release your unit to act on its own, or take it back. Released, you give it orders like any Group |
 | G | Show Hidden enemies faded and tagged. Only your screen changes: they stay Hidden |
 | R | Restart the same fight from the spot you chose |

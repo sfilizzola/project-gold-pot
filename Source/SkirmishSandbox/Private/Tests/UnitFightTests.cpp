@@ -501,4 +501,95 @@ bool FUnitSetupScreenTest::RunTest(const FString&)
     return true;
 }
 
+UNIT_TEST(FUnitAdvanceGoalTest, "AdvanceGoesToTheStartSpot")
+bool FUnitAdvanceGoalTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    C->StartSandboxTest(Setup(2, ESandboxMove::Advance, ESandboxChoice::No));
+    Sandbox.Tick(2);
+    const FVector2D Chosen(-800, 1000);
+    Put(C->GetCommands(), 0, Chosen);
+    C->BeginSandboxFight();
+    for (int32 Group = 0; Group < 2; ++Group)
+    {
+        TestTrue(TEXT("walks to where you were at Enter"),
+            FVector2D::Distance(FVector2D(C->GetEnemyCommands()->GetPostGoal(Group)), Chosen) < 50.0);
+    }
+    return true;
+}
+
+UNIT_TEST(FUnitRestartPlacesTest, "RestartKeepsEveryFigure")
+bool FUnitRestartPlacesTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    C->StartSandboxTest(Setup(1, ESandboxMove::No, ESandboxChoice::No));
+    Sandbox.Tick(2);
+    const auto Places = [C]()
+    {
+        TArray<FVector2D> Out;
+        for (const ASandboxDummy* Member : C->GetCommands()->GetMembers(0)) { Out.Add(FVector2D(Member->GetActorLocation())); }
+        return Out;
+    };
+    // Just north of the ruin wall, side by side along it: the formation offsets would reach into it.
+    const TArray<ASandboxDummy*> Mine = C->GetCommands()->GetMembers(0);
+    for (int32 i = 0; i < Mine.Num(); ++i)
+    {
+        Mine[i]->SetActorLocation(FVector(580.0, -200.0 + 200.0 * i, Mine[i]->GetActorLocation().Z + 100.0));
+    }
+    const TArray<FVector2D> Held = Places();
+    const auto Same = [&](const TCHAR* What)
+    {
+        const TArray<FVector2D> Now = Places();
+        if (!TestEqual(What, Now.Num(), Held.Num())) { return; }
+        for (int32 i = 0; i < Now.Num(); ++i) { TestTrue(What, FVector2D::Distance(Now[i], Held[i]) < 30.0); }
+    };
+    C->RestartSandboxTest();
+    Same(TEXT("R before Enter keeps the placement"));
+    C->BeginSandboxFight();
+    C->RestartSandboxTest();
+    Same(TEXT("R after Enter puts every figure back"));
+    return true;
+}
+
+UNIT_TEST(FUnitPadStartsTest, "PadStartsTheFight")
+bool FUnitPadStartsTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    C->StartSandboxTest(Setup(1, ESandboxMove::No, ESandboxChoice::No));
+    Sandbox.Tick(2);
+    C->GamepadMenuPressed();
+    TestTrue(TEXT("Menu starts a held fight"), !C->IsSandboxHeld() && !C->IsMatchMenuOpen());
+    C->GamepadMenuPressed();
+    TestTrue(TEXT("then opens the menu"), C->IsMatchMenuOpen());
+    TestTrue(TEXT("the pad hint says so"), ASandboxController::ControlHints(true, true).Contains(TEXT("Menu button start")));
+    return true;
+}
+
+UNIT_TEST(FUnitCommanderTest, "CommanderKeyAndName")
+bool FUnitCommanderTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    FSandboxTestSetup Picks = Setup(1, ESandboxMove::No, ESandboxChoice::Yes);
+    Picks.Unit = TEXT("Commander");
+    Picks.FoeUnit = TEXT("Commander");
+    C->StartSandboxTest(Picks);
+    Sandbox.Tick(2);
+    C->ToggleSandboxControl();
+    C->TapNumber(1, false, 10.0);
+    TestTrue(TEXT("1 selects the released Commander"), C->IsInCommandGroup(0));
+    Put(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(150, 0));
+    C->BeginSandboxFight();
+    C->GetBattle()->Resolve();
+    for (const FString& Line : C->GetCombatLog())
+    {
+        TestTrue(Line, Line.Contains(TEXT("Orc Commander")) && !Line.Contains(TEXT("Orc Orc")));
+    }
+    TestTrue(TEXT("blows logged"), C->GetCombatLog().Num() > 0);
+    return true;
+}
+
 #endif

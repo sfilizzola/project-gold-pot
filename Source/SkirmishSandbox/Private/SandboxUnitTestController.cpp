@@ -11,6 +11,7 @@ void ASandboxController::StartSandboxTest(const FSandboxTestSetup& Setup)
     SandboxSetup = Setup;
     FRandomStream Stream(static_cast<int32>(FPlatformTime::Cycles()));
     SandboxSpot.Reset();
+    SandboxPlaces.Reset();
     bSandboxReleased = Setup.bReleased;
     SandboxFight = RollSandboxTest(Setup, UArmyRulesSettings::GetRules(), Stream);
     FieldSandboxTest();
@@ -27,7 +28,16 @@ void ASandboxController::EnterSandboxSetup()
 void ASandboxController::RestartSandboxTest()
 {
     // R is also a key outside the sandbox and behind its menu.
-    if (IsSandboxTest() && IsPlaying()) { FieldSandboxTest(); }
+    if (!IsSandboxTest() || !IsPlaying()) { return; }
+    if (bSandboxHeld) { KeepSandboxPlaces(); }
+    FieldSandboxTest();
+}
+
+void ASandboxController::KeepSandboxPlaces()
+{
+    SandboxPlaces.Reset();
+    for (const ASandboxDummy* Member : Commands->GetMembers(0)) { SandboxPlaces.Add(Member->GetActorTransform()); }
+    if (const ASandboxDummy* Anchor = Commands->GetAnchor(0)) { SandboxSpot = FVector2D(Anchor->GetActorLocation()); }
 }
 
 void ASandboxController::FieldSandboxTest()
@@ -44,6 +54,12 @@ void ASandboxController::FieldSandboxTest()
     Sight->bNoQuietReveal = true;
     Mode->SpawnSandboxTest(this, SandboxFight.GetValue(), SandboxSpot);
     bCourseShown = true;
+    // Spawned in formation around the spot; a wall there would take a figure into it, so each goes back to its own.
+    const TArray<ASandboxDummy*> Figures = Commands->GetMembers(0);
+    for (int32 i = 0; i < Figures.Num() && i < SandboxPlaces.Num(); ++i)
+    {
+        Figures[i]->SetActorLocationAndRotation(SandboxPlaces[i].GetLocation(), SandboxPlaces[i].GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+    }
     ResetCombatLog();
     Battle->OnBlow.RemoveAll(this);
     Battle->OnBlow.AddUObject(this, &ASandboxController::NoteBlow);
@@ -61,7 +77,17 @@ void ASandboxController::BeginSandboxFight()
 {
     if (!bSandboxHeld || !IsPlaying()) { return; }
     bSandboxHeld = false;
-    if (const ASandboxDummy* Anchor = Commands->GetAnchor(0)) { SandboxSpot = FVector2D(Anchor->GetActorLocation()); }
+    KeepSandboxPlaces();
+    // An advancing Group walks to where you start from, the same on every run of this fight.
+    const ASandboxDummy* Me = Commands->GetAnchor(0);
+    for (int32 Group = 0; Me && SandboxFight.IsSet() && Group < SandboxFight->Foes.Num(); ++Group)
+    {
+        const ASandboxDummy* Foe = EnemyCommands->GetAnchor(Group);
+        if (Foe && SandboxFight->Foes[Group].Move == ESandboxMove::Advance)
+        {
+            EnemyCommands->SetPost(Group, Foe->GetActorLocation(), ESandboxMove::Advance, Me->GetActorLocation());
+        }
+    }
     Commands->Release();
     EnemyCommands->Release();
     SetShowHidden(false);
@@ -117,6 +143,7 @@ void ASandboxController::EndSandboxTest()
     if (Battle) { Battle->OnBlow.RemoveAll(this); }
     SandboxFight.Reset();
     SandboxSpot.Reset();
+    SandboxPlaces.Reset();
     bSandboxHeld = false;
     bSandboxOver = false;
     if (Sight) { Sight->bNoQuietReveal = false; }

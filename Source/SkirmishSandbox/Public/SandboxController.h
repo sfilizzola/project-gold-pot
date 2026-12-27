@@ -365,6 +365,9 @@ private:
     FSandboxTestSetup SandboxSetup;
     // The test course is the map in the world; the main menu wants a full one.
     bool bCourseShown = false;
+    // Where each of your figures stood, so that R puts them back as you placed them.
+    TArray<FTransform> SandboxPlaces;
+    void KeepSandboxPlaces();
     TOptional<FSandboxTestFight> SandboxFight;
     TOptional<FVector2D> SandboxSpot;   // where the unit stood when the fight last began
     bool bSandboxHeld = false;

@@ -83,6 +83,8 @@ public:
     // How the Group treats Spot: No never leaves it, Patrol walks to and fro beside it, Advance walks to Goal and
     // after whatever it sees.
     void SetPost(int32 Group, const FVector& Spot, ESandboxMove Move, const FVector& Goal);
+    // Where an advancing Group is bound.
+    FVector GetPostGoal(int32 Group) const { return Groups.IsValidIndex(Group) ? Groups[Group].Goal : FVector::ZeroVector; }
     static constexpr float PatrolCm = 500.f;
     static constexpr float StepOutCm = 800.f;
 

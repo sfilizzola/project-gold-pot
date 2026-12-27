@@ -117,7 +117,8 @@ FString ASandboxController::ControlHints(bool bGamepad, bool bSandbox)
         // Its own keys are on the keyboard whatever else is in the hand; Tab does not take a Commander here.
         FString Hints = ControlHints(bGamepad);
         Hints.ReplaceInline(TEXT("   Tab Commander"), TEXT(""));
-        return Hints + TEXT("\nEnter start   Tab release / take   G show hidden   R restart");
+        return Hints + (bGamepad ? TEXT("\nMenu button start   Tab release / take   G show hidden   R restart")
+            : TEXT("\nEnter start   Tab release / take   G show hidden   R restart"));
     }
     if (bGamepad)
     {
