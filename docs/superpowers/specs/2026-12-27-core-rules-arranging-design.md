@@ -17,8 +17,8 @@ Before a match, the player lays out their Team and gives each Group its first Or
 
 ## Approaches
 
-- **Top-down view over the start area (chosen).** Shows the whole area with its trees and hills, and reuses the order
-  controls of a match.
+- **Top-down view over the start area (chosen).** Shows the whole area at once and reuses the order controls of a match.
+  The start area itself is kept flat and clear by the map; trees and hills are seen around it.
 - Walking the Commander around and placing Groups: slow with up to 8 Groups, and the layout is hard to judge.
 - A flat plan screen with tokens: a new screen, on which trees and height are hard to read.
 
@@ -40,8 +40,22 @@ Before a match, the player lays out their Team and gives each Group its first Or
 - **The Commander** can be moved and faced like any Group. It takes no Order: the player leads it.
 - **Start:** a START button or Enter. Orders take effect then. Esc goes back to the builder, keeping the Team.
 - **Rematch** keeps the layout and facings on the new map; Orders return to Follow.
+- **Back and forth:** Esc to the builder and START again keeps the same map and enemy, so they cannot be rerolled. The
+  layout is kept if the Team is unchanged, and laid out afresh if not.
+- **Held Orders take room:** a held destination counts as occupied, and a Group with one no longer occupies the spot
+  it is leaving.
+- **Dragging a Group with an Order:** a destination elsewhere stays where it was put and the route is redrawn. A Defend
+  set on the Group's own spot moves and turns with it.
 - **Gamepad:** no arranging with a pad for now. A pad player sees the view and presses START with the layout as it is.
 - **The enemy** keeps today's packed layout until the computer opponent arranges its own.
+
+## Open, for the owner
+
+1. A Group on the default Follow would leave its arranged spot at START, because followers form a column behind the
+   Commander even when it stands still. Proposed: it holds its spot and facing until the Commander first moves or
+   fights, then follows as usual.
+2. The start area is flat and empty, so arranging only decides where Groups stand relative to each other and which way
+   they face. Proposed: leave the map generator as it is in this step.
 
 ## Not in this step
 
