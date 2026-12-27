@@ -1,4 +1,4 @@
-# Map surface detail with PBR textures: design
+# Map surface detail with PBR textures and fractal trees: design
 
 Date: 2026-12-27. Status: draft, waiting for the project owner's approval. Nothing is built.
 
@@ -6,19 +6,21 @@ Lines marked **(my call)** were chosen by the writer, not by the project owner, 
 
 ## Intent
 
-The owner finds the generated map's flat colours plain. They want more depth while the game stays low-poly. They asked for PBR textures to be researched and used.
+The owner finds the generated map's flat colours plain. They want more depth while the game stays low-poly. They asked for PBR textures to be researched and used, then added fractal trees, to grow alongside the pines.
 
 ## Goals
 
 - Surfaces on the generated map show visible depth: grain, cracks, ridges and soft variation.
 - The palette of [kit.md](../../maps/gate/kit.md) and the hard low-poly facets stay. Textures add detail and do not supply colour.
 - Meadow, dry grass and dirt blend softly into each other on the ground.
+- Fractal broadleaf trees stand among the pines, faceted and low-poly, and no two need look alike.
 - The change is judged by eye, from before and after screenshots at the in-game camera.
 
 ## Non-goals
 
 - Textures on units, HUD or the flat arena **(my call)**.
-- New models, new props, grass or foliage systems.
+- Authored models, other new props, grass or foliage systems.
+- Trees that sway, grow during play or can be destroyed.
 - Animated or reflective water. Water gets at most a faint still ripple in its normal **(my call)**.
 - Changes to map planning: the same seed gives the same plan, collision, paths, sight and slow ground.
 - Themes, biomes, weather, parallax or displacement, user settings.
@@ -46,6 +48,14 @@ The work has failed, even if it runs, when: the map looks photo-real or muddy; f
 
 The owner chose A.
 
+For the fractal trees:
+
+| Approach | For | Against |
+| --- | --- | --- |
+| **Grown in C++ at map build (my call)** | Fits the existing generator, repeatable from the seed, every tree can differ, no binary assets. | Triangle count and build time need watching. |
+| A few variants modelled in Blender | Hand-tuned shapes. | They repeat, add LFS assets, and are no longer generated fractals. |
+| Unreal's procedural or geometry tools | Visual tuning. | Binary assets that are hard to review and test, the reason the owner passed over this for the map. |
+
 ## Design
 
 ### Textures
@@ -71,6 +81,15 @@ One project material with an instance for each palette entry, replacing `BasicSh
 
 The ground becomes able to mix meadow, dry grass and dirt. Each ground vertex carries how much of each it has, and the material mixes colour and detail from those weights. Faces stay flat shaded. Transitions are about one height cell wide, with the texture detail breaking up the edge **(my call)**. Road, banks and pond beds stay clearly dirt. What slows a unit does not change.
 
+### Fractal trees
+
+- A trunk splits into smaller branches by the same rule a few times over, with angles, lengths and thickness varied. Faceted leaf clumps close the branch ends. Bark and foliage textures apply **(my call)**.
+- The planner is not changed. Each tree spot it already places is built as a pine or a broadleaf, chosen from seed and object index, about half each **(my call)**. A spot therefore keeps its position, size and rules: it blocks movement and conceals units as a pine does.
+- What stops movement, shots and sight stays the pine's shape, so play is identical whichever tree is drawn. The broadleaf stays inside the footprint and its crown starts low, so that what the player sees roughly matches what blocks **(my call)**.
+- Same seed, same trees. Colours come from the Needles and Tips palette entries **(my call)**.
+- A Pine entry in `MeshOverrides` replaces both looks **(my call)**.
+- Branch depth is limited so the 5 second and 60 fps targets hold, measured on a tree-heavy seed.
+
 ### Added with the textures
 
 Taken from approach C as part of the recommendation **(my call to include; can be dropped)**:
@@ -82,13 +101,16 @@ Taken from approach C as part of the recommendation **(my call to include; can b
 
 First, grass, earth and stone only, without ground blending, on one seed. Before and after screenshots from the follow camera, the tactical camera and above go to the owner. It leaves out colour variation and the light tune, so the textures are judged alone **(my call)**. The rest follows only if they say the depth is right.
 
+Fractal trees are a separate step after it, with their own screenshots, so each change is judged on its own.
+
 ## How we know it works
 
 - Existing map tests pass unchanged. A test checks that every drawn section gets the project material and that ground weights add up to one **(my call)**.
+- A test checks that the same seed grows the same trees, that they stay inside their footprints and that what blocks is unchanged **(my call)**.
 - `scripts/ue build`, `test`, `run`, and `shot` on several seeds.
 - Map build time and frame rate are measured before and after, with a fresh baseline under the same settings **(my call)**.
 - The owner judges the screenshots and a hand-played match. Automated checks do not judge looks.
 
 ## Left to the builder
 
-Which exact texture sets, how the weights are stored on the mesh, the material graph, scales and strengths, and the colour variation method.
+Branching numbers and leaf clump shape, which exact texture sets, how the weights are stored on the mesh, the material graph, scales and strengths, and the colour variation method.
