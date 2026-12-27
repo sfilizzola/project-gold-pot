@@ -382,6 +382,15 @@ void MapLayers::PlanObjects(FMapPlan& Plan, const FMapRules& Rules, FRandomStrea
     FScatter(Plan, Rules, Stream).Run();
 }
 
+void MapLayers::StampCells(FMapPlan& Plan, const FMapObject& Object)
+{
+    for (const FMapFootprint& Print : MapFootprints(Object))
+    {
+        if (IsBlockingKind(Object.Kind)) { ForEachBlockedCell(Plan, Print, [&Plan](int32 Index) { Plan.Flags[Index] |= Cell_Blocked; }); }
+        else if (IsSlowingKind(Object.Kind)) { ForEachCell(Plan, Print, [&Plan](int32 Index) { Plan.Flags[Index] |= Cell_Slow; }); }
+    }
+}
+
 void MapLayers::OpenSealedAreas(FMapPlan& Plan)
 {
     const int32 Side = Plan.FlagSide();

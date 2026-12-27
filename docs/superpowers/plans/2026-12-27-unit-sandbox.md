@@ -100,11 +100,11 @@ Foe spots: X = 1800, Y = 0, -1200, +1200. Height cell 200, flag cell 100. +X is 
 | Water | X -900..-300, Y -1800..-900 | `Cell_Water`, ground at `Rules.WaterBedCm` |
 | Brush | X -700..-300, Y -500..0 | `Cell_Slow` with Brush objects |
 | Pines | X 600..1200, Y -1100..-700 | about 8 trees |
-| Hill | (1400, 2000) | radius 600, 200 high, slope ≤ 30° |
+| Hill | (1500, 1900) | radius 600, 200 high, slope ≤ 30° |
 
 `Cell_Blocked` and `Cell_Slow` must be set the way `MapLayers::PlanObjects` (`MapPlanObjects.cpp` or where defined) sets them for the same object; reuse or expose its stamping helper. `StartZones[0]` and `[1]` are 600 cm deep strips centred at X = -2000 and +1800.
 
-- [ ] **Step 1: Failing test** `Unit.Course`: `SizeCm == 5000`; `IsFullyConnected`; two calls give equal `Objects`, `Heights`, `Flags`; start and all foe spots lack `Cell_Blocked`; some cell is Water, some Slow; `HeightAt((1400,2000)) >= 190`. `Unit.CourseSight`: build it in a test world (`AGeneratedMap::Build`), line trace at eye height (150 cm) on the channel `ASandboxDummy::CanSee` uses from start: blocked to the middle spot, clear to both side spots.
+- [ ] **Step 1: Failing test** `Unit.Course`: `SizeCm == 5000`; `IsFullyConnected`; two calls give equal `Objects`, `Heights`, `Flags`; start and all foe spots lack `Cell_Blocked`; some cell is Water, some Slow; `HeightAt((1500,1900)) >= 190`. `Unit.CourseSight`: build it in a test world (`AGeneratedMap::Build`), line trace at eye height (150 cm) on the channel `ASandboxDummy::CanSee` uses from start: blocked to the middle spot, clear to both side spots.
 - [ ] **Step 2:** build → `BUILD FAIL`.
 - [ ] **Step 3: Implement.** Move an object if a sight assertion fails; the assertions outrank the table. Check `ArmyGatherPines` finds the pines and nothing in map code assumes the 200 m size.
 - [ ] **Step 4:** build, `scripts/ue test SkirmishSandbox` (Map tests included) → pass.

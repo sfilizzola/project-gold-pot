@@ -86,12 +86,20 @@ void AGeneratedMap::Generate(int32 Seed)
 {
     const double Start = FPlatformTime::Seconds();
     const FMapRules& Rules = UMapGenSettings::GetRules();
-    Plan = PlanMap(Seed, Rules);
+    FMapPlan Planned = PlanMap(Seed, Rules);
+    PlanMs = static_cast<float>((FPlatformTime::Seconds() - Start) * 1000.0);
+    Build(MoveTemp(Planned), Rules);
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_MAP seed=%d planMs=%.1f buildMs=%.1f objects=%d attempt=%d"), Seed, PlanMs, BuildMs, Plan.Objects.Num(), Plan.Attempt);
+}
+
+void AGeneratedMap::Build(FMapPlan InPlan, const FMapRules& Rules)
+{
+    const double Start = FPlatformTime::Seconds();
+    Plan = MoveTemp(InPlan);
     SlowFactor = Rules.SlowSpeedFactor;
     Pathfinder = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor);
     BarePathfinder = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor);
     UpdateBlocks(GetWorld());
-    const double Planned = FPlatformTime::Seconds();
 
     FMapMesh GroundMesh, WaterMesh;
     if (!GroundMaterial)
@@ -113,9 +121,7 @@ void AGeneratedMap::Generate(int32 Seed)
     BuildObjects();
     PlaceEdgeWalls();
 
-    PlanMs = static_cast<float>((Planned - Start) * 1000.0);
-    BuildMs = static_cast<float>((FPlatformTime::Seconds() - Planned) * 1000.0);
-    UE_LOG(LogTemp, Display, TEXT("SANDBOX_MAP seed=%d planMs=%.1f buildMs=%.1f objects=%d attempt=%d"), Seed, PlanMs, BuildMs, Plan.Objects.Num(), Plan.Attempt);
+    BuildMs = static_cast<float>((FPlatformTime::Seconds() - Start) * 1000.0);
 }
 
 FVector AGeneratedMap::GroundPoint(FVector2D P) const

@@ -4,6 +4,9 @@
 
 #include "ArmyRulesSettings.h"
 #include "SandboxUnitTest.h"
+#include "GeneratedMap.h"
+#include "SandboxTestWorld.h"
+#include "TestCourse.h"
 
 #define UNIT_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Unit." Name, \
@@ -90,6 +93,47 @@ bool FUnitRollTest::RunTest(const FString&)
         TestEqual(TEXT("orc commander"), Foe.Unit.Name, FString(TEXT("Orc Commander")));
         TestTrue(TEXT("as asked"), Foe.Move == ESandboxMove::No && Foe.bAttacks);
     }
+    return true;
+}
+
+UNIT_TEST(FUnitCourseTest, "Course")
+bool FUnitCourseTest::RunTest(const FString&)
+{
+    const FMapRules& Rules = UMapGenSettings::GetRules();
+    const FMapPlan Plan = PlanTestCourse(Rules);
+    const FMapPlan Again = PlanTestCourse(Rules);
+    TestEqual(TEXT("50 m"), Plan.SizeCm, 5000.f);
+    TestTrue(TEXT("connected"), IsFullyConnected(Plan));
+    TestTrue(TEXT("same every call"), Plan.Objects == Again.Objects && Plan.Heights == Again.Heights && Plan.Flags == Again.Flags);
+    TestFalse(TEXT("start open"), (Plan.FlagsAt(TestCourseStart()) & Cell_Blocked) != 0);
+    for (int32 Count = 1; Count <= 3; ++Count)
+    {
+        for (int32 i = 0; i < Count; ++i) { TestFalse(TEXT("foe spot open"), (Plan.FlagsAt(TestCourseFoeSpot(i, Count)) & Cell_Blocked) != 0); }
+    }
+    TestTrue(TEXT("water"), Plan.Flags.ContainsByPredicate([](uint8 Cell) { return (Cell & Cell_Water) != 0; }));
+    TestTrue(TEXT("slow ground"), Plan.Flags.ContainsByPredicate([](uint8 Cell) { return (Cell & Cell_Slow) != 0; }));
+    TestTrue(TEXT("hill"), Plan.HeightAt(FVector2D(1500, 1900)) >= 190.f);
+    return true;
+}
+
+UNIT_TEST(FUnitCourseSightTest, "CourseSight")
+bool FUnitCourseSightTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("ready"), Sandbox.IsReady())) { return false; }
+    Sandbox.GameMode->ClearDummies();
+    AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    if (!TestNotNull(TEXT("map"), Map)) { return false; }
+    Map->Build(PlanTestCourse(UMapGenSettings::GetRules()), UMapGenSettings::GetRules());
+    Sandbox.Tick(2);
+    const auto Blocked = [&](const FVector2D& From, const FVector2D& To)
+    {
+        FHitResult Hit;
+        return Sandbox.World->LineTraceSingleByChannel(Hit, Map->GroundPoint(From) + FVector(0, 0, 150), Map->GroundPoint(To) + FVector(0, 0, 150), ECC_Visibility);
+    };
+    TestTrue(TEXT("the wall hides the middle"), Blocked(TestCourseStart(), TestCourseFoeSpot(0, 1)));
+    TestFalse(TEXT("west spot seen"), Blocked(TestCourseStart(), TestCourseFoeSpot(0, 2)));
+    TestFalse(TEXT("east spot seen"), Blocked(TestCourseStart(), TestCourseFoeSpot(1, 2)));
     return true;
 }
 

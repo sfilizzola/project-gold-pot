@@ -15,6 +15,9 @@ namespace MapLayers
     // Per flag cell: not blocked and reachable from the middle of zone 0.
     TArray<bool> ReachableCells(const FMapPlan& Plan);
 
+    // Marks the cells a hand-placed object closes (blockers) or slows (patches), as the scatter does.
+    void StampCells(FMapPlan& Plan, const FMapObject& Object);
+
     // The last resort: removes blockers around cut-off ground until the plan is fully connected.
     void OpenSealedAreas(FMapPlan& Plan);
 }

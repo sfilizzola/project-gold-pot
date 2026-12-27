@@ -27,6 +27,8 @@ public:
 
     // Plans and builds the map for Seed; calling again replaces everything.
     void Generate(int32 Seed);
+    // Builds a plan made elsewhere, replacing everything.
+    void Build(FMapPlan InPlan, const FMapRules& InRules);
     const FMapPlan& GetPlan() const { return Plan; }
     // P on the ground: Z is the plan height.
     FVector GroundPoint(FVector2D P) const;
