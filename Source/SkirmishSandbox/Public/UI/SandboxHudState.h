@@ -26,6 +26,7 @@ struct FSandboxGroupView
     EGroupOrder Order = EGroupOrder::Defend;
     bool bHoldFire = false;
     bool bUnderFire = false;    // hit in the last UnderFireSeconds
+    bool bConcealed = false;    // every figure stands among trees
     float DistanceM = 0.f;      // from the unit the player controls
     TOptional<FVector> Destination;   // of the current order, on the ground; unset when it goes nowhere
     TArray<FVector> Route;      // from its anchor to the destination, both included; empty without one or while it waits
@@ -47,11 +48,11 @@ struct FSandboxOrderView
     bool bCurrent = false;
 };
 
-// Where a scout met the enemy.
+// Where a scout met the enemy, or where one was lost from view.
 struct FSandboxSightingView
 {
     FVector At = FVector::ZeroVector;
-    bool bEnemySeen = true;   // else At is where the scout was hit, and where the enemy is nobody knows
+    bool bEnemySeen = true;   // else At is where an enemy was last seen
     float Fade = 1.f;         // 1 when new, 0 when it goes
 };
 

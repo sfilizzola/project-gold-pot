@@ -147,6 +147,7 @@ void USandboxCardWidget::Show(const FSandboxGroupView& Group, ESandboxArmy Army)
     DistanceText->SetText(FText::FromString(FString::Printf(TEXT("%.0f m"), Group.DistanceM)));
     DistanceText->SetVisibility(ShownIf(!Group.bActive));
     HoldFireChip->SetVisibility(ShownIf(Group.bHoldFire));
+    ConcealedChip->SetVisibility(ShownIf(Group.bConcealed));
     UnderFireChip->SetVisibility(ShownIf(Group.bUnderFire));
     if (HealthText) { HealthText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Group.HitPoints, Group.MaxHitPoints))); }
     Bars->Show(Group.HealthFraction, Group.DefenseFraction);
@@ -185,8 +186,9 @@ void USandboxOverheadWidget::ShowSide(bool bEnemy, ESandboxArmy Army)
     SetOptionalTexture(*Emblem, TEXT("Emblems"), Name);
 }
 
-void USandboxOverheadWidget::ShowAlerts(bool bUnderFire, bool bHoldFire)
+void USandboxOverheadWidget::ShowAlerts(bool bUnderFire, bool bHoldFire, bool bConcealed)
 {
+    ConcealedChip->SetVisibility(ShownIf(bConcealed));
     UnderFireChip->SetVisibility(ShownIf(bUnderFire));
     HoldFireChip->SetVisibility(ShownIf(bHoldFire));
 }
@@ -212,7 +214,7 @@ void USandboxMarkerWidget::ShowGroup(const FSandboxGroupView& Group, TOptional<f
 void USandboxMarkerWidget::ShowSighting(const FSandboxSightingView& Sighting)
 {
     Frame->SetBrushColor(Sighting.bEnemySeen ? SandboxMenuStyle::Danger() : FrameColor);
-    LabelText->SetText(FText::FromString(Sighting.bEnemySeen ? TEXT("! Enemy") : TEXT("? Hit here")));
+    LabelText->SetText(FText::FromString(Sighting.bEnemySeen ? TEXT("! Enemy") : TEXT("?")));
     LabelText->SetColorAndOpacity(FSlateColor(SandboxMenuStyle::Cream()));
     Icon->SetVisibility(ESlateVisibility::Collapsed);
     ShownIcon.Reset();
@@ -233,12 +235,12 @@ void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
     UpdatePicture(Map);
     for (TActorIterator<ASandboxDummy> It(World); It; ++It)
     {
-        if (It->IsDead() || It->GetSide() == 0) { continue; }
+        if (It->IsDead() || It->GetSide() == 0 || !It->IsSeen()) { continue; }
         Markers.Add({ WorldToMinimap(FVector2D(It->GetActorLocation()), SizeCm), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
     }
     for (const FSandboxSightingView& Sighting : State.Sightings)
     {
-        // Round the enemy's own dot; hollow and pale where only the scout's place is known.
+        // Round the enemy's own dot; pale where it was only last seen.
         const float Alpha = FMath::Clamp(Sighting.Fade * 2.f, 0.f, 1.f);
         Markers.Add({ WorldToMinimap(FVector2D(Sighting.At), SizeCm),
             Sighting.bEnemySeen ? FLinearColor(1.f, 0.75f, 0.05f, Alpha) : FLinearColor(1.f, 0.9f, 0.7f, Alpha), 20.f, true });
@@ -377,7 +379,7 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
         Place(Group.OverHead(), [this, &Group, &State](USandboxOverheadWidget& Widget)
         {
             Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%s %s"), *NumberLabel(Group.Number).ToString(), *GroupTag(Group))));
-            Widget.ShowAlerts(Group.bUnderFire, Group.bHoldFire);
+            Widget.ShowAlerts(Group.bUnderFire, Group.bHoldFire, Group.bConcealed);
             Widget.Bars->Show(Group.HealthFraction, Group.DefenseFraction);
             Widget.ShowSide(false, State.Army);
             Widget.ShowBrief(Group.DistanceM > GroupBarRangeM);
@@ -391,7 +393,7 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
     for (int32 Group = 0; Enemy && Group < Enemy->GetGroupCount(); ++Group)
     {
         const TArray<ASandboxDummy*> Members = Enemy->GetMembers(Group);
-        if (Members.Num() == 0) { continue; }
+        if (Members.Num() == 0 || !Members[0]->IsSeen()) { continue; }
         const FVector Above = Members[0]->GetActorLocation() + FVector(0.f, 0.f, OverEnemyCm);
         // Far bars would pile into one unreadable strip.
         if (FVector::Dist(Eye, Above) > EnemyBarRangeCm) { continue; }
@@ -399,7 +401,7 @@ void USandboxHudWidget::RefreshOverheads(const FSandboxHudState& State, APlayerC
         Place(Above, [Left, Full, &State](USandboxOverheadWidget& Widget)
         {
             Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Left, Full)));
-            Widget.ShowAlerts(false, false);
+            Widget.ShowAlerts(false, false, false);
             Widget.Bars->Show(float(Left) / FMath::Max(Full, 1), 0.f, true);
             Widget.ShowSide(true, State.Army);
             Widget.ShowBrief(false);

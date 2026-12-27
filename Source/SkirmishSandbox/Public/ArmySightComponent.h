@@ -38,12 +38,14 @@ public:
 
     // Everyone sees everyone (tests, and the -SandboxRevealAll flag).
     bool bRevealAll = false;
+    const FArmyQuietClock& GetQuiet() const { return Quiet; }
 
 private:
     struct FWatched
     {
         FArmyKnowledge Knowledge;
         bool bAttacked = false;
+        bool bEverSeen = false;
     };
 
     UPROPERTY()

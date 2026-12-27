@@ -52,6 +52,7 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> DistanceText;
     // Beside the card, each only while it is so.
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> HoldFireChip;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> ConcealedChip;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> UnderFireChip;
 
     UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor FrameColor = FLinearColor(0.012f, 0.01f, 0.008f, 0.85f);
@@ -93,13 +94,14 @@ class SKIRMISHSANDBOX_API USandboxOverheadWidget : public UUserWidget
 public:
     // Picks the team emblem for a side of a match the player fights as Army.
     void ShowSide(bool bEnemy, ESandboxArmy Army);
-    void ShowAlerts(bool bUnderFire, bool bHoldFire);
+    void ShowAlerts(bool bUnderFire, bool bHoldFire, bool bConcealed);
     // The tag and alerts alone, without emblem and bars.
     void ShowBrief(bool bBrief);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TagText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USandboxBarsWidget> Bars;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> HoldFireChip;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> ConcealedChip;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> UnderFireChip;
     UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UImage> Emblem;
 

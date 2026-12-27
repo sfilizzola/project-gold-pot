@@ -62,6 +62,8 @@ public:
     int32 NumberForGroup(int32 Group) const;
     // As the screen names a group: its number, or C for the Commander.
     FString GroupLabel(int32 Group) const;
+    // An enemy Group was seen for the first time, spotted by that Group of ours (INDEX_NONE if none spotted it).
+    void NoteEnemySighted(int32 Spotter);
     // A number key at Now (game seconds): 0 selects every group, 1-7 that group alone, or with bShift adds or removes
     // it. The same number twice within DoubleTapSeconds takes control of the group.
     void TapNumber(int32 Number, bool bShift, double Now);

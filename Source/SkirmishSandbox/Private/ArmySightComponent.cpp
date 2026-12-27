@@ -3,6 +3,7 @@
 #include "ArmyRulesSettings.h"
 #include "GeneratedMap.h"
 #include "GroupCommandComponent.h"
+#include "SandboxController.h"
 #include "SandboxDummy.h"
 #include "Engine/World.h"
 
@@ -91,6 +92,9 @@ void UArmySightComponent::Refresh(float DeltaSeconds)
     const bool bEveryone = bRevealAll || Quiet.IsRevealing(Rules.Match);
     const TArray<FArmyPine> Pines = ArmyGatherPines(World);
     bool bEnemiesChanged = false;
+    // An enemy Group come into view for the first time, and who spotted it: one notice however many there are.
+    bool bNewEnemy = false;
+    int32 NewSpotter = INDEX_NONE;
     for (int32 Side = 0; Side < 2; ++Side)
     {
         for (int32 Group = 0; Group < Sides[Side]->GetGroupCount(); ++Group)
@@ -111,6 +115,12 @@ void UArmySightComponent::Refresh(float DeltaSeconds)
             Watch.Knowledge.Update(DeltaSeconds, bSpotted, Watch.bAttacked, FVector2D(At), Rules.Sight);
             Watch.bAttacked = false;
             for (const int32 By : First) { Sides[1 - Side]->NoteSpotted(By, At); }
+            if (Side == 1 && Watch.Knowledge.bVisible && !Watch.bEverSeen)
+            {
+                Watch.bEverSeen = true;
+                bNewEnemy = true;
+                if (NewSpotter == INDEX_NONE && First.Num() > 0) { NewSpotter = First[0]; }
+            }
             for (ASandboxDummy* Member : Members)
             {
                 bEnemiesChanged |= Side == 1 && Member->IsSeen() != Watch.Knowledge.bVisible;
@@ -118,6 +128,9 @@ void UArmySightComponent::Refresh(float DeltaSeconds)
             }
         }
     }
+    // With everyone shown there is nothing to report.
+    ASandboxController* Controller = Cast<ASandboxController>(GetOwner());
+    if (bNewEnemy && !bRevealAll && Controller) { Controller->NoteEnemySighted(NewSpotter); }
     // A hidden enemy takes no room on the player's paths, which would give it away.
     if (bEnemiesChanged) { AGeneratedMap::UpdateBlocks(World); }
 }

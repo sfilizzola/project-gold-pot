@@ -26,7 +26,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 
 ### Match HUD (UMG)
 
-`BuildHudState` (UI/SandboxHudState.h) reads the controller into plain data each frame: a view per group (order, hold fire, under fire, distance, destination and route), the state of the seven order buttons and the scout sightings of the last 5 s. The classes in UI/SandboxHudWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets.
+`BuildHudState` (UI/SandboxHudState.h) reads the controller into plain data each frame: a view per group (order, hold fire, under fire, distance, destination and route), the state of the seven order buttons, the scout sightings of the last 5 s and the last-seen markers. The classes in UI/SandboxHudWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets.
 
 | Asset (Content/UI) | C++ base | Shows |
 | --- | --- | --- |
@@ -76,7 +76,8 @@ Tests: Private/Tests/MapPlanTests.cpp (the plan alone, including 500 seeds) and 
 | FArmyRules, UArmyRulesSettings | The rules as data, in Project Settings > Game > Army Rules: each Army's Unit types and Commander, points, Group limit, and the combat, sight, match and field numbers. |
 | FArmyTeam, ArmyRandomTeam | One Team: what was bought, points left, the Groups to field and team text such as `Elves:Marksmen,Guards`. Also the random enemy. |
 | ArmyCombat | A Group's full health, the side a blow comes from, one blow's damage, and all blows of a moment landing together. |
-| ArmySight | How far a Group shoots and spots, and what a Team knows about an enemy Group. Only the shooting range is used by the game so far. |
+| ArmySight | How far a Group shoots and spots, and what a Team knows about an enemy Group. |
+| UArmySightComponent | On the controller. Ten times a second, and as blows land, works out which Groups each Team sees, marks every figure seen or hidden, and keeps last-seen markers. Targeting, orders, paths and the HUD read the mark. |
 | ArmyMatch | Start-area fit, the outcome from the Groups left, and the quiet-spell clock. Only the outcome is used by the game so far. |
 | SkirmishFormationOffsets | Where each figure of a Group stands relative to its anchor. |
 
@@ -106,7 +107,7 @@ Input mappings live in Config/DefaultInput.ini. The engine entry map is a minima
 
 ## Boundaries
 
-This milestone runs locally. Squad orders, the points budget, fighting a second Team that stands its ground, match results and the generated map exist. Network replication, opponent logic, hidden enemies and arranging the Team are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.
+This milestone runs locally. Squad orders, the points budget, fighting a second Team that stands its ground, hidden enemies, match results and the generated map exist. Network replication, opponent logic and arranging the Team are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.
 
 Use C++ for reusable gameplay behavior. Introduce Blueprints when designer tuning or authored presentation becomes useful. Keep theme-specific assets separate from gameplay logic.
 

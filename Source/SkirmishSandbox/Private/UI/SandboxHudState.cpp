@@ -1,4 +1,7 @@
 #include "UI/SandboxHudState.h"
+#include "ArmyFieldQueries.h"
+#include "ArmyRulesSettings.h"
+#include "ArmySightComponent.h"
 #include "MapPlan.h"
 #include "SandboxController.h"
 #include "Components/CapsuleComponent.h"
@@ -54,6 +57,7 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
     const ASandboxDummy* Controlled = Controller.GetGroupAnchor(Controller.GetActiveGroup());
     bool bAnyTarget = false, bAllSame = true, bAllHoldFire = true;
     EGroupOrder Shared = EGroupOrder::Defend;
+    const TArray<FArmyPine> Pines = ArmyGatherPines(Controller.GetWorld());
     for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
     {
         const TArray<ASandboxDummy*> Members = Controller.GetGroupMembers(Group);
@@ -81,6 +85,15 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         View.Order = Commands.GetOrder(Group).Kind;
         View.bHoldFire = Commands.IsHoldingFire(Group);
         View.bUnderFire = Commands.GetSecondsSinceHurt(Group) < FSandboxHudState::UnderFireSeconds;
+        {
+            const float NearCm = UArmyRulesSettings::GetRules().Field.TreeNearCm;
+            View.bConcealed = true;
+            for (const ASandboxDummy* Member : Members)
+            {
+                const FVector At = Member->GetActorLocation();
+                View.bConcealed &= ArmyInTrees(Pines, At, At, NearCm);
+            }
+        }
         View.DistanceM = Controlled ? static_cast<float>(FVector::Dist2D(Controlled->GetActorLocation(), Anchor->GetActorLocation()) / 100.0) : 0.f;
         View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor);
         // Holding fire, a group sent at an enemy stands: its target is marked, but there is no way to show.
@@ -126,6 +139,11 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         {
             State.Sightings.Add({ Sighting.At, Sighting.bEnemySeen, static_cast<float>(1.0 - Age / FSandboxHudState::SightingSeconds) });
         }
+    }
+    // Where enemies were lost from view.
+    for (const FArmyMarker& Marker : Controller.GetSight()->GetMarkers(0))
+    {
+        State.Sightings.Add({ Marker.At, false, Marker.Fade });
     }
     State.bGamepad = Controller.IsUsingGamepad();
     return State;

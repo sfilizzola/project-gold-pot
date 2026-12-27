@@ -571,6 +571,13 @@ void ASandboxController::OnScoutSighting(int32 Group)
     Notify(*FString::Printf(TEXT("Group %s: enemy sighted"), *GroupLabel(Group)));
 }
 
+void ASandboxController::NoteEnemySighted(int32 Spotter)
+{
+    // The Commander has no number to be called by.
+    if (NumberForGroup(Spotter) > 0) { OnScoutSighting(Spotter); }
+    else { Notify(TEXT("Enemy sighted")); }
+}
+
 void ASandboxController::HandleLosses()
 {
     if (CurrentStep != ESandboxStep::Match || ActiveGroupNumber == INDEX_NONE) { return; }

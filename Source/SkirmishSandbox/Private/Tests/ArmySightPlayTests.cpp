@@ -7,6 +7,10 @@
 #include "GeneratedMap.h"
 #include "MapPath.h"
 #include "Engine/TargetPoint.h"
+#include "UI/SandboxHudState.h"
+#include "UI/SandboxHudWidgets.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
 
 #define ARMY_SIGHT_TEST(Class, Name) ORDER_TEST(Class, "Sight." Name)
 
@@ -237,6 +241,103 @@ bool FSightPathTest::RunTest(const FString&)
     Sight->bRevealAll = true;
     Sight->Refresh(0.f);
     TestFalse(TEXT("and goes round a seen one"), Map->GetPathfinder(0).IsWayOpen(From, To, 60.0));
+    return true;
+}
+
+ARMY_SIGHT_TEST(FSightNotDrawnTest, "HiddenNotDrawn")
+bool FSightNotDrawnTest::RunTest(const FString&)
+{
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+    TestTrue(TEXT("hidden enemy"), Them->GetAnchor(0)->IsHidden());
+    TestFalse(TEXT("ours, though they cannot see it"), Us->GetAnchor(0)->IsHidden());
+    MoveTo(Them->GetAnchor(0), { -500, 0 });
+    Sight->Refresh(0.1f);
+    TestFalse(TEXT("drawn once seen"), Them->GetAnchor(0)->IsHidden());
+    return true;
+}
+
+ARMY_SIGHT_TEST(FSightMarkerHudTest, "MarkerInHud")
+bool FSightMarkerHudTest::RunTest(const FString&)
+{
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } }, { { TEXT("Warriors"), { -500, 0 }, 180.f } });
+    TestEqual(TEXT("no marker while seen"), BuildHudState(*C).Sightings.Num(), 0);
+    MoveTo(Them->GetAnchor(0), { 1500, 0 });
+    Sight->Refresh(0.1f);
+    const FSandboxHudState State = BuildHudState(*C);
+    if (!TestEqual(TEXT("one marker"), State.Sightings.Num(), 1)) { return false; }
+    TestFalse(TEXT("not a scout's report"), State.Sightings[0].bEnemySeen);
+    TestTrue(TEXT("where last seen"), FVector::Dist2D(State.Sightings[0].At, FVector(-500, 0, 0)) < 10.0);
+    Sight->Refresh(5.1f);
+    TestEqual(TEXT("gone after 5 s"), BuildHudState(*C).Sightings.Num(), 0);
+    return true;
+}
+
+ARMY_SIGHT_TEST(FSightPlateTest, "ConcealedPlate")
+bool FSightPlateTest::RunTest(const FString&)
+{
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } }, { { TEXT("Warriors"), { -900, 0 }, 180.f } });
+    TestFalse(TEXT("open ground"), BuildHudState(*C).Groups[0].bConcealed);
+    AActor* Tree = Pine(Sandbox.World, { -1500, 150 });
+    const FSandboxHudState State = BuildHudState(*C);
+    TestTrue(TEXT("among trees, whoever is near"), State.Groups[0].bConcealed);
+    UClass* CardClass = LoadClass<USandboxCardWidget>(nullptr, TEXT("/Game/UI/WBP_UnitCard.WBP_UnitCard_C"));
+    USandboxCardWidget* Card = CardClass ? CreateWidget<USandboxCardWidget>(Sandbox.World, CardClass) : nullptr;
+    if (!TestNotNull(TEXT("card"), Card)) { return false; }
+    Card->Show(State.Groups[0], State.Army);
+    const UWidget* Chip = Card->WidgetTree->FindWidget(TEXT("ConcealedChip"));
+    if (!TestNotNull(TEXT("the card has the plate"), Chip)) { return false; }
+    TestTrue(TEXT("shown"), Chip->GetVisibility() != ESlateVisibility::Collapsed);
+    // A second figure of the Group, out of the trees.
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    ASandboxDummy* Second = Sandbox.World->SpawnActor<ASandboxDummy>(ASandboxDummy::StaticClass(), FVector(-1500, 700, 98), FRotator::ZeroRotator, Params);
+    Second->SetSide(0);
+    Second->SetGroupId(0);
+    Second->SetSlot(0);
+    Become(Second, TEXT("Warriors"));
+    C->SetSquad({ Us->GetAnchor(0), Second });
+    TestFalse(TEXT("one figure outside"), BuildHudState(*C).Groups[0].bConcealed);
+    Tree->Destroy();
+    return true;
+}
+
+ARMY_SIGHT_TEST(FSightNoticeTest, "FirstSeenNotice")
+bool FSightNoticeTest::RunTest(const FString&)
+{
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } },
+        { { TEXT("Warriors"), { 900, 0 }, 180.f }, { TEXT("Warriors"), { 1500, 1500 }, 180.f } });
+    TestTrue(TEXT("nothing seen, nothing said"), C->GetNotice().IsEmpty());
+    MoveTo(Them->GetAnchor(0), { -500, 0 });
+    Sight->Refresh(0.1f);
+    TestEqual(TEXT("first seen"), C->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
+    MoveTo(Them->GetAnchor(0), { 900, 0 });
+    Sight->Refresh(0.1f);
+    Sandbox.Tick(600);
+    TestTrue(TEXT("the notice has gone"), C->GetNotice().IsEmpty());
+    MoveTo(Them->GetAnchor(0), { -500, 0 });
+    Sight->Refresh(0.1f);
+    TestTrue(TEXT("not said twice"), C->GetNotice().IsEmpty());
+    Sight->NoteAttack(1, 1);
+    Sight->Refresh(0.f);
+    TestEqual(TEXT("revealed by attacking"), C->GetNotice(), FString(TEXT("Enemy sighted")));
+    Sight->SetSides(C->GetCommands(), C->GetEnemyCommands());
+    TestEqual(TEXT("a new match notices anew"), C->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
+    return true;
+}
+
+ARMY_SIGHT_TEST(FSightNewMatchTest, "NewMatchClean")
+bool FSightNewMatchTest::RunTest(const FString&)
+{
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } } }, { { TEXT("Warriors"), { -500, 0 }, 180.f } });
+    Sight->NoteBlow();
+    MoveTo(Them->GetAnchor(0), { 1500, 0 });
+    Sight->Refresh(100.f);
+    Sight->Refresh(1.f);
+    TestEqual(TEXT("a marker"), Sight->GetMarkers(0).Num(), 1);
+    TestTrue(TEXT("the clock runs"), Sight->GetQuiet().QuietSeconds > 0.f);
+    Sight->SetSides(C->GetCommands(), C->GetEnemyCommands());
+    TestEqual(TEXT("no marker left over"), Sight->GetMarkers(0).Num(), 0);
+    TestTrue(TEXT("the clock is back at zero"), Sight->GetQuiet().QuietSeconds == 0.f && !Sight->GetQuiet().bStruck);
     return true;
 }
 

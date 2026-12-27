@@ -299,6 +299,8 @@ bool ASandboxDummy::IsSightClear(const FVector& Eye, const FVector& Spot, const 
 void ASandboxDummy::SetSeen(bool bSeen)
 {
     bSeenByFoe = bSeen;
+    // The player looks from side 0, so only the other side is ever out of sight.
+    if (GetSide() != 0) { SetActorHiddenInGame(!bSeen); }
     if (bSeen) { LastSeenByFoe = GetActorLocation(); }
 }
 

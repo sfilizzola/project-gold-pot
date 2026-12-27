@@ -48,6 +48,8 @@ Live commands talk to a small bridge that starts with the editor (Content/Python
 
 `-SandboxMenu=Main|NewGame|Builder|Settings|Quit` opens that menu screen; `shot` then checks for the menu instead of the arena.
 
+`-SandboxRevealAll` shows every enemy, for screenshots and debugging (not in shipping builds).
+
 The extra arguments of `run` cannot override a built-in flag such as `-SandboxTeam=`: the game reads the first occurrence. Those of `shot` can: `-SandboxTeam=`, `-SandboxShotAfter=`, and `-ResX= -ResY=` also beyond the size of the display.
 
 To create missing HUD assets or import new portraits and icons, run `scripts/ue py scripts/create_hud_assets.py` (see [architecture](architecture.md#match-hud-umg)).

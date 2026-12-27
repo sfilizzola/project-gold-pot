@@ -128,9 +128,9 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     Hud->ActiveCard->Show(View, ESandboxArmy::Dwarves);
     TestTrue(TEXT("both alerts"), Shown(Hud->ActiveCard->HoldFireChip) && Shown(Hud->ActiveCard->UnderFireChip));
     TestEqual(TEXT("distance"), Hud->ActiveCard->DistanceText->GetText().ToString(), FString(TEXT("34 m")));
-    Overhead->ShowAlerts(true, true);
+    Overhead->ShowAlerts(true, true, false);
     TestTrue(TEXT("over its head too"), Shown(Overhead->HoldFireChip) && Shown(Overhead->UnderFireChip));
-    Overhead->ShowAlerts(false, false);
+    Overhead->ShowAlerts(false, false, false);
     Overhead->ShowBrief(true);
     TestFalse(TEXT("far off: the tag alone"), Shown(Overhead->Bars) || Shown(Overhead->Emblem));
     Overhead->ShowBrief(false);
@@ -150,7 +150,7 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     TestEqual(TEXT("an enemy seen"), Marker->LabelText->GetText().ToString(), FString(TEXT("! Enemy")));
     Sighting.bEnemySeen = false;
     Marker->ShowSighting(Sighting);
-    TestEqual(TEXT("one not seen"), Marker->LabelText->GetText().ToString(), FString(TEXT("? Hit here")));
+    TestEqual(TEXT("one not seen"), Marker->LabelText->GetText().ToString(), FString(TEXT("?")));
     TestFalse(TEXT("and gone again"), Shown(Overhead->HoldFireChip) || Shown(Overhead->UnderFireChip));
     Hud->ActiveCard->Show(View, ESandboxArmy::Dwarves);
     const FString DwarfFace = NameOf(Hud->ActiveCard->Portrait->GetBrush().GetResourceObject());

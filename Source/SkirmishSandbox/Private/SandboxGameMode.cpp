@@ -8,6 +8,7 @@
 #include "SandboxHUD.h"
 #include "SkirmishFormation.h"
 #include "ArmyRulesSettings.h"
+#include "ArmySightComponent.h"
 #include "Camera/CameraActor.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -446,6 +447,9 @@ void ASandboxGameMode::SpawnTeams(ASandboxController* Controller, const FArmyTea
         return Squad;
     };
     const TArray<ASandboxDummy*> Squad = SpawnSide(0);
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxRevealAll"))) { Controller->GetSight()->bRevealAll = true; }
+#endif
     // The stand-in enemy takes the far end.
     Controller->SetEnemySquad(SpawnSide(1));
     Controller->SetTeam(Player);

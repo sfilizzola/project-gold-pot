@@ -213,6 +213,7 @@ namespace
     }
     UBorder* UnderFireChip(UWidgetBlueprint& B) { return AlertChip(B, TEXT("UnderFireChip"), TEXT("UnderFireText"), TEXT("Under fire"), Menu::Danger(), Menu::Cream()); }
     UBorder* HoldFireChip(UWidgetBlueprint& B) { return AlertChip(B, TEXT("HoldFireChip"), TEXT("HoldFireText"), TEXT("Hold fire"), Menu::Gold(), Menu::Well()); }
+    UBorder* ConcealedChip(UWidgetBlueprint& B) { return AlertChip(B, TEXT("ConcealedChip"), TEXT("ConcealedText"), TEXT("Concealed"), Menu::Bronze(), Menu::Cream()); }
 
     // A plain coloured rectangle.
     UImage* Block(UWidgetBlueprint& Blueprint, const TCHAR* Name, const FLinearColor& Color, float Width, float Height)
@@ -627,6 +628,7 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
         AlertSlot->SetVerticalAlignment(VAlign_Center);
         Alerts->AddChildToVerticalBox(UnderFireChip(B))->SetPadding(FMargin(0.f, 2.f));
         Alerts->AddChildToVerticalBox(HoldFireChip(B))->SetPadding(FMargin(0.f, 2.f));
+        Alerts->AddChildToVerticalBox(ConcealedChip(B))->SetPadding(FMargin(0.f, 2.f));
         UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 4.f);
         Edge->AddChild(Frame);
         UHorizontalBox* Row = Make<UHorizontalBox>(B, TEXT("Row"));
@@ -685,6 +687,7 @@ FString USandboxUIGenLibrary::BuildHudWidgets()
         UHorizontalBox* Alerts = Make<UHorizontalBox>(B, TEXT("Alerts"));
         Alerts->AddChildToHorizontalBox(UnderFireChip(B))->SetPadding(FMargin(2.f, 0.f));
         Alerts->AddChildToHorizontalBox(HoldFireChip(B))->SetPadding(FMargin(2.f, 0.f));
+        Alerts->AddChildToHorizontalBox(ConcealedChip(B))->SetPadding(FMargin(2.f, 0.f));
         Box->AddChildToVerticalBox(Alerts)->SetHorizontalAlignment(HAlign_Center);
         Box->AddChildToVerticalBox(Sized(B, TEXT("BarsSize"), 110.f, 0.f, Make<USandboxBarsWidget>(B, TEXT("Bars"), BarsClass)));
     }, Report);
