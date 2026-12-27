@@ -26,8 +26,8 @@
 - A start area mostly under water, or a river through it: every Group still starts on dry open ground, or the map is replanned.
 - A drop that is partly in water, partly outside the area, or onto a slope or rock: refused with a notice, Group back where it was, no figure left behind.
 - Esc to the builder and START again, or Rematch: no held Order, hold-fire or waiting state carries over wrongly; same map and enemy after Esc.
-- The Commander is dragged, or control is switched while arranging: held Orders and the Follow hold still apply to the right Groups.
-- A match key pressed while arranging (X, H, F, Tab, Q, Space, number keys twice): nothing moves and nothing breaks.
+- The Commander is dragged while arranging: held Orders and the Follow hold still apply to the right Groups.
+- A match key pressed while arranging (X, H, F, Tab, Q, Space, number keys twice): nothing moves, control stays on the Commander and nothing breaks.
 
 ---
 
@@ -94,7 +94,8 @@ and on `UGroupCommandComponent`: `void Hold()` (Orders are stored, nothing is ap
 "BackKeepsTheMatch": LeaveArranging then start: same map seed, same enemy Team, same layout for the same Team; a changed
     Team gets a fresh layout.
 "RematchKeepsLayout": the next match opens arranging on a new map with the same layout and facings, all on Follow.
-"MatchKeysAreSafe": X, H, F, Tab, the tactical key, jump and a number pressed twice move nobody.
+"MatchKeysAreSafe": X, H, F, Tab, the tactical key, jump and a number pressed twice move nobody; control stays on
+    the Commander and passes as usual once the match has started.
 "FlagSkipsArranging": SpawnTeams with a command-line Team is in Match at once.
 ```
 
