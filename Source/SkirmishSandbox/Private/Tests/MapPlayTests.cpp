@@ -408,6 +408,109 @@ bool FMapObjectTintTest::RunTest(const FString&)
     return true;
 }
 
+// Pine spots grow a pine or a broadleaf, in patches. A broadleaf stays inside the spot and blocks only with a hidden
+// volume round its crown.
+MAP_PLAY_TEST(FMapFractalTreesTest, "FractalTrees")
+bool FMapFractalTreesTest::RunTest(const FString&)
+{
+    const FMapRules& Rules = UMapGenSettings::GetRules();
+    constexpr int32 Unseen = static_cast<int32>(EMapColour::Unseen);
+    int32 Spots = 0, Broad = 0, Pairs = 0, Alike = 0;
+    int32 Visible = 0, NoVolume = 0, VolumeOut = 0, VolumeShort = 0, Out = 0, Tall = 0, HighCrown = 0, Changed = 0;
+
+    // Builds one broadleaf spot and counts what it gets wrong.
+    const auto Check = [&](const FMapPlan& Plan, const FMapObject& Object, int32 Index)
+    {
+        FMapMesh Solid, Decor, Again, DecorAgain;
+        MapShapes::AddObject(Plan, Object, Index, Solid, Decor);
+        MapShapes::AddObject(Plan, Object, Index, Again, DecorAgain);
+        const double Radius = 0.5 * FMath::Min(Object.Size.X, Object.Size.Y);
+        const FVector2D Range = MapShapes::GroundRange(Plan, MapFootprints(Object)[0]);
+        double VolumeLow = TNumericLimits<double>::Max(), VolumeHigh = TNumericLimits<double>::Lowest();
+        double LeafLow = TNumericLimits<double>::Max(), LeafHigh = TNumericLimits<double>::Lowest();
+        for (int32 i = 0; i < static_cast<int32>(EMapColour::Count); ++i)
+        {
+            Visible += i != Unseen && Solid.Sections[i].Vertices.Num() > 0;
+            Changed += !(Decor.Sections[i].Vertices == DecorAgain.Sections[i].Vertices)
+                || !(Solid.Sections[i].Vertices == Again.Sections[i].Vertices);
+            const bool bLeaf = i == static_cast<int32>(EMapColour::Needles) || i == static_cast<int32>(EMapColour::Tips);
+            for (const FVector& V : Decor.Sections[i].Vertices)
+            {
+                Out += FVector2D::Distance(FVector2D(V), Object.Position) > Radius + 1.0;
+                Tall += V.Z > Range.Y + Object.Size.Z + 1.0;
+                if (bLeaf) { LeafLow = FMath::Min(LeafLow, V.Z); LeafHigh = FMath::Max(LeafHigh, V.Z); }
+            }
+        }
+        for (const FVector& V : Solid.Sections[Unseen].Vertices)
+        {
+            VolumeOut += FVector2D::Distance(FVector2D(V), Object.Position) > Radius + 1.0;
+            VolumeLow = FMath::Min(VolumeLow, V.Z);
+            VolumeHigh = FMath::Max(VolumeHigh, V.Z);
+        }
+        NoVolume += Solid.Sections[Unseen].Vertices.Num() == 0;
+        VolumeShort += !(VolumeLow <= Range.X && FMath::Abs(VolumeHigh - LeafHigh) <= 1.0);
+        HighCrown += !(LeafLow <= Plan.HeightAt(Object.Position) + 160.0);
+    };
+
+    for (int32 Seed = 1; Seed <= 20; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, Rules);
+        TArray<int32> Pines;
+        for (int32 Index = 0; Index < Plan.Objects.Num(); ++Index)
+        {
+            const FMapObject& Object = Plan.Objects[Index];
+            if (Object.Kind != EMapObjectKind::Pine) { continue; }
+            const bool bBroad = MapShapes::IsBroadleaf(Seed, Object.Position);
+            ++Spots;
+            for (const int32 Other : Pines)
+            {
+                if (FVector2D::Distance(Object.Position, Plan.Objects[Other].Position) < 1200.0)
+                {
+                    ++Pairs;
+                    Alike += bBroad == MapShapes::IsBroadleaf(Seed, Plan.Objects[Other].Position);
+                }
+            }
+            Pines.Add(Index);
+            if (bBroad) { ++Broad; Check(Plan, Object, Index); }
+        }
+    }
+    const double Share = Spots ? double(Broad) / Spots : 0.0;
+    TestTrue(FString::Printf(TEXT("broadleaf share %.2f is about half"), Share), Share >= 0.35 && Share <= 0.65);
+    TestTrue(FString::Printf(TEXT("%d of %d near pairs are one kind"), Alike, Pairs), Pairs > 0 && Alike >= 0.8 * Pairs);
+
+    // The smallest spot a tree could get.
+    const FMapPlan Plan = PlanMap(5, Rules);
+    FMapObject Small{ EMapObjectKind::Pine, FVector2D::ZeroVector, 0.f, FVector(80, 80, 250) };
+    for (int32 Step = 0; Step < 200 && !MapShapes::IsBroadleaf(5, Small.Position); ++Step) { Small.Position.X += 500.0; }
+    if (!TestTrue(TEXT("found a broadleaf spot"), MapShapes::IsBroadleaf(5, Small.Position))) { return false; }
+    Check(Plan, Small, 0);
+
+    TestEqual(TEXT("broadleaf collision that is drawn"), Visible, 0);
+    TestEqual(TEXT("broadleafs without a blocker"), NoVolume, 0);
+    TestEqual(TEXT("blocker corners outside the spot"), VolumeOut, 0);
+    TestEqual(TEXT("blockers not reaching from the ground to the crown top"), VolumeShort, 0);
+    TestEqual(TEXT("corners outside the spot"), Out, 0);
+    TestEqual(TEXT("corners above the tree height"), Tall, 0);
+    TestEqual(TEXT("crowns that start too high"), HighCrown, 0);
+    TestEqual(TEXT("trees that differ on a second build"), Changed, 0);
+
+    // Building another map and coming back leaves nothing over.
+    FSandboxTestWorld Sandbox;
+    AGeneratedMap* Map = SpawnBareMap(Sandbox);
+    if (!TestNotNull(TEXT("map actor"), Map)) { return false; }
+    const auto Counts = [Map]()
+    {
+        return TPair<int32, int32>(VertexCount(Named<UProceduralMeshComponent>(Map, TEXT("Trees"))),
+            VertexCount(Named<UProceduralMeshComponent>(Map, TEXT("Decor"))));
+    };
+    Map->Generate(5);
+    const TPair<int32, int32> First = Counts();
+    Map->Generate(6);
+    Map->Generate(5);
+    TestTrue(TEXT("same trees after a rematch"), First == Counts());
+    return true;
+}
+
 MAP_PLAY_TEST(FMapBlockersTest, "BlockersCollide")
 bool FMapBlockersTest::RunTest(const FString&)
 {

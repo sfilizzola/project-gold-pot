@@ -42,6 +42,8 @@ namespace MapShapes
     // Blockers go into Solid and stay inside their footprints; everything without collision goes into Decor.
     // Index only varies the looks.
     void AddObject(const FMapPlan& Plan, const FMapObject& Object, int32 Index, FMapMesh& Solid, FMapMesh& Decor);
+    // Whether the Tree spot at Position grows a broadleaf instead of a pine. Kinds come in patches.
+    bool IsBroadleaf(int32 Seed, const FVector2D& Position);
     // Lowest (X) and highest (Y) ground under the footprint.
     FVector2D GroundRange(const FMapPlan& Plan, const FMapFootprint& Print);
 }

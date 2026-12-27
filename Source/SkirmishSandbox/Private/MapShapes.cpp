@@ -99,6 +99,87 @@ namespace
         }
     }
 
+    // A broadleaf grown by splitting a trunk into three branches, three times over, with a faceted clump of leaves
+    // on every end and a few more low down. Everything drawn stays inside the spot's circle and height. It blocks with
+    // one hidden volume round the crown, which stops units and the camera.
+    void AddBroadleaf(const FMapPlan& Plan, FMapMesh& Solid, FMapMesh& Decor, const FMapFootprint& Print, const FVector2D& Ground,
+        double Height, FRandomStream& Look)
+    {
+        constexpr int32 Depth = 3;
+        const double Radius = FMath::Min(Print.HalfExtent.X, Print.HalfExtent.Y);
+        // Much squatter than a pine on the same spot: a bushy crown close to the ground, about as round as it is wide.
+        const double Top = Ground.Y + FMath::Min(0.6 * Height, 150.0 + 2.0 * Radius);
+        const FVector2D Axis = Print.Centre;
+        double LeafTop = Ground.Y;
+
+        // P pulled towards the trunk until it is at most Limit from it, and no higher than Ceiling.
+        const auto Keep = [Axis](const FVector& P, double Limit, double Ceiling)
+        {
+            const FVector2D Out = (FVector2D(P) - Axis).GetClampedToMaxSize(FMath::Max(Limit, 0.0));
+            return At(Axis + Out, FMath::Min(P.Z, Ceiling));
+        };
+        const auto Clump = [&](const FVector& Where, double Size)
+        {
+            const double Half = 0.8 * Size;
+            const FVector Centre = Keep(Where, Radius - Size, Top - Half);
+            const EMapColour Colour = Look.FRand() < 0.5f ? EMapColour::Needles : EMapColour::Tips;
+            const FRing Ring = Circle(FVector2D(Centre), Size, Centre.Z, 6, Look.FRandRange(0.f, 60.f));
+            Cone(Decor, Colour, Ring, Centre + FVector(0, 0, Half), false);
+            Cone(Decor, Colour, Ring, Centre - FVector(0, 0, Half), false);
+            LeafTop = FMath::Max(LeafTop, Centre.Z + Half);
+        };
+
+        const FVector Fork = At(Axis, Ground.Y + 0.2 * Height);
+        Prism(Decor, EMapColour::Timber, EMapColour::Timber, Circle(Axis, 0.22 * Radius, Ground.X - SinkCm, 6, Print.YawDegrees),
+            Circle(Axis, 0.16 * Radius, Fork.Z, 6, Print.YawDegrees), false);
+
+        const TFunction<void(const FVector&, const FVector&, double, double, int32)> Grow =
+            [&](const FVector& From, const FVector& Along, double Length, double Thick, int32 Level)
+        {
+            const double Turn = Look.FRandRange(0.f, 360.f);
+            for (int32 i = 0; i < 3; ++i)
+            {
+                // 30 to 50 degrees away from the parent, the three spread round it, never drooping far.
+                const FVector2D Side = FVector2D(1, 0).GetRotated(Turn + 120.0 * i + Look.FRandRange(-25.f, 25.f));
+                FVector Way = Along + FVector(Side.X, Side.Y, 0) * FMath::Tan(FMath::DegreesToRadians(Look.FRandRange(30.f, 50.f)));
+                Way = Way.GetSafeNormal();
+                Way.Z = FMath::Max(Way.Z, 0.35);
+                Way = Way.GetSafeNormal();
+                const FVector End = Keep(From + Way * Length, Radius - Thick, Top - 0.2 * Radius);
+                Prism(Decor, EMapColour::Timber, EMapColour::Timber, Circle(FVector2D(From), Thick, From.Z, 4, Turn),
+                    Circle(FVector2D(End), 0.65 * Thick, End.Z, 4, Turn), false);
+                if (Level < Depth) { Grow(End, Way, 0.75 * Length, 0.65 * Thick, Level + 1); }
+                else { Clump(End, Radius * Look.FRandRange(0.3f, 0.42f)); }
+            }
+        };
+        Grow(Fork, FVector::UpVector, 0.32 * (Top - Fork.Z), 0.14 * Radius, 1);
+
+        // Tiers of clumps fill the crown from low down, widest half way up, so the spot looks as blocked as it is.
+        const double Bottom = Plan.HeightAt(Axis) + 80.0;
+        const int32 Tiers = FMath::Max(2, FMath::CeilToInt32((Top - Bottom) / (0.7 * Radius)));
+        for (int32 Tier = 0; Tier < Tiers; ++Tier)
+        {
+            const double Up = (Tier + 0.5) / Tiers;
+            const double Swell = FMath::Sin(UE_DOUBLE_PI * Up);
+            for (int32 i = 0; i < 5; ++i)
+            {
+                const double Size = Radius * (0.36 + 0.18 * Swell) * Look.FRandRange(0.8f, 1.2f);
+                const double Turn = Print.YawDegrees + 72.0 * i + 36.0 * Tier + Look.FRandRange(-24.f, 24.f);
+                const FVector2D Out = Axis + FVector2D((0.3 + 0.3 * Swell) * Radius * Look.FRandRange(0.8f, 1.2f), 0).GetRotated(Turn);
+                Clump(At(Out, FMath::Lerp(Bottom, Top, Up) + Look.FRandRange(-0.35f, 0.35f) * Radius), Size);
+            }
+        }
+        Clump(At(Axis, Top), 0.45 * Radius);
+
+        // Full width up to most of the crown, then drawn in to its top.
+        const double Low = Ground.X - SinkCm;
+        const double Shoulder = LeafTop - 0.35 * (LeafTop - Ground.Y);
+        const FRing Base = Circle(Axis, Radius, Low, 8, Print.YawDegrees);
+        const FRing Waist = Circle(Axis, Radius, Shoulder, 8, Print.YawDegrees);
+        Prism(Solid, EMapColour::Unseen, EMapColour::Unseen, Base, Waist, false);
+        Prism(Solid, EMapColour::Unseen, EMapColour::Unseen, Waist, Circle(Axis, 0.45 * Radius, LeafTop, 8, Print.YawDegrees));
+    }
+
     void AddWall(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, double Height)
     {
         const int32 Segments = FMath::Max(1, FMath::CeilToInt32(2.0 * Print.HalfExtent.X / SegmentCm));
@@ -258,6 +339,11 @@ void FMapMesh::Triangle(EMapColour Colour, FVector A, FVector B, FVector C, cons
     Section.Colors.Append({ ColourA, ColourB, ColourC });
 }
 
+bool MapShapes::IsBroadleaf(int32 Seed, const FVector2D& Position)
+{
+    return FMath::PerlinNoise2D(Position / 5000.0 + FVector2D(Seed & 255, 17.5)) > 0.0;
+}
+
 FVector2D MapShapes::GroundRange(const FMapPlan& Plan, const FMapFootprint& Print)
 {
     const int32 CountX = FMath::Max(1, FMath::CeilToInt32(2.0 * Print.HalfExtent.X / GroundSampleCm));
@@ -384,7 +470,10 @@ void MapShapes::AddObject(const FMapPlan& Plan, const FMapObject& Object, int32 
     switch (Object.Kind)
     {
     case EMapObjectKind::Boulder: AddBoulder(Solid, Print, GroundRange(Plan, Print), Height, Look); break;
-    case EMapObjectKind::Pine: AddPine(Plan, Solid, Print, GroundRange(Plan, Print), Height); break;
+    case EMapObjectKind::Pine:
+        if (IsBroadleaf(Plan.Seed, Object.Position)) { AddBroadleaf(Plan, Solid, Decor, Print, GroundRange(Plan, Print), Height, Look); }
+        else { AddPine(Plan, Solid, Print, GroundRange(Plan, Print), Height); }
+        break;
     case EMapObjectKind::RuinWall: AddWall(Plan, Solid, Print, Height); break;
     case EMapObjectKind::Fence: AddFence(Plan, Solid, Print, Height); break;
     case EMapObjectKind::Brush: AddPatch(Plan, Decor, Print, true, Height, Look); break;
