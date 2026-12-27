@@ -112,13 +112,14 @@ def import_textures():
         if ext.lower() != ".jpg":
             continue
         path = f"{ROOT}/{stem}"
-        if not library.does_asset_exist(path):
-            task = unreal.AssetImportTask()
-            task.filename = os.path.join(SOURCE, name)
-            task.destination_path = ROOT
-            task.automated = True
-            task.save = False
-            assets.import_asset_tasks([task])
+        # Imported again every time, so that a changed source file reaches the asset.
+        task = unreal.AssetImportTask()
+        task.filename = os.path.join(SOURCE, name)
+        task.destination_path = ROOT
+        task.automated = True
+        task.replace_existing = True
+        task.save = False
+        assets.import_asset_tasks([task])
         texture = library.load_asset(path)
         if not texture:
             raise RuntimeError(f"import failed: {name}")
