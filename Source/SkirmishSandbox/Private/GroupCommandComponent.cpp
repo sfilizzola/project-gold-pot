@@ -293,6 +293,12 @@ void UGroupCommandComponent::TakePost(int32 Group)
     const FGroupOrder& Order = Groups[Group].Order;
     ASandboxDummy* Anchor = GetAnchor(Group);
     if (!Anchor) { return; }
+    // The player places and turns their own figure; a post would turn it back each time they stopped.
+    if (Group == Controlled)
+    {
+        Anchor->ClearFacing();
+        return;
+    }
     if (FVector::Dist2D(Anchor->GetActorLocation(), Order.Goal) > AtGoalCm) { Anchor->SetMoveOrder(Order.Goal, Order.Yaw); }
     else { Anchor->HoldFacing(Order.Yaw); }
 }

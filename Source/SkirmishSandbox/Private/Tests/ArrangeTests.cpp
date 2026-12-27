@@ -490,4 +490,101 @@ bool FArrangeCameraTest::RunTest(const FString&)
     return true;
 }
 
+
+ARRANGE_TEST(FArrangeFacingTest, "CommanderIsFreeAfterStart")
+bool FArrangeFacingTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    if (!TestTrue(TEXT("turned"), C->TurnArranged(0, 90.f))) { return false; }
+    C->BeginMatch();
+    // As after walking: the player faces another way and stops.
+    C->SetControlRotation(FRotator::ZeroRotator);
+    C->GetGroupAnchor(0)->SetActorRotation(FRotator::ZeroRotator);
+    Sandbox.Tick(60);
+    TestEqual(TEXT("the Commander is not turned back"), YawOf(C, 0), 0.f, 1.f);
+    return true;
+}
+
+ARRANGE_TEST(FArrangePointerTest, "DragPointsAtTheGround")
+bool FArrangePointerTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M1")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    const FVector Figure = FigureAt(C, 1);
+    const FVector From = Figure + FVector(-1500.0, 0.0, 2000.0);
+    const FVector Way = (Figure - From).GetSafeNormal();
+    FVector Point;
+    if (!TestTrue(TEXT("on the figure"), C->ArrangeRayPoint(From, Way, Point))) { return false; }
+    TestTrue(TEXT("a press finds the figure"), FVector::Dist(Point, Figure) < 1.0);
+    C->ArrangePress(false, Point);
+    if (!TestTrue(TEXT("mid drag"), C->ArrangeRayPoint(From, Way, Point))) { return false; }
+    const double Ground = AGeneratedMap::Find(Sandbox.World)->GroundPoint(FVector2D(Point)).Z;
+    TestEqual(TEXT("a drag sees past the figure to the ground"), static_cast<float>(Point.Z), static_cast<float>(Ground), 15.f);
+    return true;
+}
+
+ARRANGE_TEST(FArrangeDefendShownTest, "HeldDefendIsDrawn")
+bool FArrangeDefendShownTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->ToggleCommandGroup(1);
+    const FVector Goal = AGeneratedMap::Find(Sandbox.World)->GroundPoint(SpotOf(C, 1) + FVector2D(2500.0, 0.0));
+    if (!TestEqual(TEXT("ordered"), C->OrderMoveTo(Goal, TOptional<float>(), EGroupOrder::Defend), 1)) { return false; }
+    bool bSeen = false;
+    for (const FSandboxGroupView& View : BuildHudState(*C).Groups)
+    {
+        if (View.Number != C->NumberForGroup(1)) { continue; }
+        bSeen = true;
+        TestTrue(TEXT("where it is bound"), View.Destination.IsSet() && View.Route.Num() >= 2);
+    }
+    TestTrue(TEXT("its view"), bSeen);
+    return true;
+}
+
+ARRANGE_TEST(FArrangeHeldRoomTest, "HeldAttackMoveTakesRoom")
+bool FArrangeHeldRoomTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    const FVector Goal = AGeneratedMap::Find(Sandbox.World)->GroundPoint(SpotOf(C, 1) + FVector2D(2500.0, 0.0));
+    C->ToggleCommandGroup(1);
+    if (!TestEqual(TEXT("first"), C->OrderMoveTo(Goal, TOptional<float>(), EGroupOrder::AttackMove), 1)) { return false; }
+    C->ToggleCommandGroup(1);
+    C->ToggleCommandGroup(2);
+    C->OrderMoveTo(Goal, TOptional<float>(), EGroupOrder::AttackMove);
+    const FGroupOrder& Second = C->GetCommands()->GetOrder(2);
+    TestTrue(TEXT("not onto the first"), Second.Kind != EGroupOrder::AttackMove
+        || FVector::Dist2D(Second.Goal, C->GetCommands()->GetOrder(1).Goal) > 100.0);
+    return true;
+}
+
+ARRANGE_TEST(FArrangeBuilderCameraTest, "BuilderCameraClearsTheHills")
+bool FArrangeBuilderCameraTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!Sandbox.IsReady()) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    for (int32 Seed = 1; Seed < 100; ++Seed)
+    {
+        C->EnterMainMenu();
+        Sandbox.GameMode->SetNextSeed(Seed);
+        C->EnterNewGame();
+        const AActor* Camera = C->GetViewTarget();
+        const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+        if (!Camera || !Map) { return false; }
+        const double Ground = Map->GroundPoint(FVector2D(Camera->GetActorLocation())).Z;
+        if (Ground < 150.0) { continue; }
+        TestTrue(TEXT("well above the hill it stands on"), Camera->GetActorLocation().Z >= Ground + 600.0);
+        return true;
+    }
+    AddError(TEXT("no map with a hill under the camera"));
+    return false;
+}
+
 #endif

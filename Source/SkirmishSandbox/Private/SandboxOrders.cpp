@@ -449,7 +449,7 @@ void ASandboxController::SelectReleased()
 {
     if (IsArranging() && Gesture.IsSet())
     {
-        if (!Gesture->bRight) { ArrangeRelease(); }
+        if (!Gesture->bRight) { ArrangeReleaseAt(LeftReleasedAt); }
         return;
     }
     FinishSelection();
@@ -515,7 +515,8 @@ void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPl
             Out.Yaw = Anchor->GetActorRotation().Yaw;
         }
         // Groups that stay where they are take room; the controlled group and groups on the move do not.
-        else if (Group != GetActiveGroup() && !Anchor->HasMoveOrder() && Commands->GetOrder(Group).Kind != EGroupOrder::AttackMove)
+        else if (Group != GetActiveGroup() && !Anchor->HasMoveOrder()
+            && (IsArranging() || Commands->GetOrder(Group).Kind != EGroupOrder::AttackMove))
         {
             // While arranging, a Group with an order elsewhere takes its room there, not where it stands.
             const FGroupOrder& Held = Commands->GetOrder(Group);
@@ -706,7 +707,9 @@ void ASandboxController::ReleaseOrder(FKey Key)
 {
     if (IsArranging() && Key == EKeys::RightMouseButton && Gesture.IsSet())
     {
-        if (Gesture->bRight) { ArrangeRelease(); }
+        FVector2D Mouse = RightPressedAt;
+        GetMousePosition(Mouse.X, Mouse.Y);
+        if (Gesture->bRight) { ArrangeReleaseAt(Mouse); }
         return;
     }
     if (Key != HeldOrderKey) { return; }

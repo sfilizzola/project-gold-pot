@@ -121,6 +121,9 @@ int32 ASandboxGameMode::NewPreviewMap()
     ParseSeed(FCommandLine::Get(), Seed);
 #endif
     Map->Generate(Seed);
+    // The camera stood on the last map's ground.
+    ASandboxController* Player = Cast<ASandboxController>(GetWorld()->GetFirstPlayerController());
+    if (BuilderCamera && Player) { FocusBuilderCamera(Player); }
     return Seed;
 }
 
@@ -482,5 +485,18 @@ void ASandboxGameMode::FocusBuilderCamera(ASandboxController* Controller)
         const float X = bGeneratedMapEnabled ? -0.5f * Rules.SizeCm + Rules.StartDepthCm - 1100.f : -1900.f;
         BuilderCamera = GetWorld()->SpawnActor<ACameraActor>(FVector(X, 0.f, 650.f), FRotator(-22.f, 0.f, 0.f), Params);
     }
-    if (BuilderCamera) { Controller->SetViewTarget(BuilderCamera); }
+    if (!BuilderCamera) { return; }
+    // Start areas have hills and rocks now: stand that high above the highest ground out to the team's front line.
+    FVector At = BuilderCamera->GetActorLocation();
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    double Ground = 0.0;
+    for (double Ahead = 0.0; Map && Ahead <= 1100.0; Ahead += 100.0)
+    {
+        Ground = FMath::Max(Ground, Map->GroundPoint(FVector2D(At.X + Ahead, At.Y)).Z);
+    }
+    At.Z = Ground + 650.0;
+    const FCollisionShape Room = FCollisionShape::MakeSphere(150.f);
+    for (int32 Step = 0; Step < 10 && GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Camera, Room); ++Step) { At.Z += 200.0; }
+    BuilderCamera->SetActorLocation(At);
+    Controller->SetViewTarget(BuilderCamera);
 }

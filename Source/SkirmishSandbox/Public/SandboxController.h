@@ -190,6 +190,9 @@ public:
     void ArrangePress(bool bRight, const FVector& Ground);
     void ArrangeDrag(const FVector& Ground);
     void ArrangeRelease();
+    // Where a pointer ray points while arranging: a friendly figure, or the ground. During a drag bodies are
+    // seen through, so that the dragged Group does not hide the ground it is being dragged over.
+    bool ArrangeRayPoint(const FVector& Start, const FVector& Direction, FVector& Out) const;
     // Both refuse, changing nothing, a place where the Group may not stand; a notice says why.
     EArmyDrop MoveArranged(int32 Group, const FVector2D& To);
     bool TurnArranged(int32 Group, float Yaw);
@@ -361,6 +364,7 @@ private:
     void PanArrange(const FVector2D& Way);
     // The ground under a screen position, or the friendly figure there.
     bool ArrangePoint(const FVector2D& Screen, FVector& Out) const;
+    void ArrangeReleaseAt(const FVector2D& Screen);
     int32 ArrangedUnder(const FVector& Ground) const;
     void DropArrangeGesture(bool bRestore);
     // The end of a box or a click of the left button.

@@ -230,13 +230,33 @@ void ASandboxController::DropArrangeGesture(bool bRestore)
 bool ASandboxController::ArrangePoint(const FVector2D& Screen, FVector& Out) const
 {
     FVector Start, Direction;
-    if (!DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction)) { return false; }
-    const FSandboxAim Aim = ResolveAim(Start, Direction);
+    return DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction) && ArrangeRayPoint(Start, Direction, Out);
+}
+
+bool ASandboxController::ArrangeRayPoint(const FVector& Start, const FVector& Direction, FVector& Out) const
+{
+    // The trace passes through friendly bodies.
+    if (!Gesture.IsSet())
+    {
+        const FSandboxAim Aim = ResolveAim(Start, Direction);
+        if (Aim.Kind == ESandboxAim::Friendly)
+        {
+            Out = Aim.Point;
+            return true;
+        }
+    }
     FHitResult Hit;
-    if (Aim.Kind == ESandboxAim::Friendly) { Out = Aim.Point; }
-    else if (TraceAim(Start, Direction, Hit)) { Out = Hit.ImpactPoint; }
-    else { return false; }
+    if (!TraceAim(Start, Direction, Hit)) { return false; }
+    Out = Hit.ImpactPoint;
     return true;
+}
+
+void ASandboxController::ArrangeReleaseAt(const FVector2D& Screen)
+{
+    FVector Point;
+    // Where the button came up, which this frame's drag has not seen yet.
+    if (ArrangePoint(Screen, Point)) { ArrangeDrag(Point); }
+    ArrangeRelease();
 }
 
 void ASandboxController::ShowArrangeView()
