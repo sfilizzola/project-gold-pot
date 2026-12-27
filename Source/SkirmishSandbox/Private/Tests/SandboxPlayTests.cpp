@@ -1,3 +1,4 @@
+#include "SandboxArmyBodies.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -391,8 +392,7 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
 
     // A Commander, a Small Group (4) and a Medium Group (3): three groups, eight characters.
     Sandbox.bFight = false;
-    Sandbox.Controller->SetArmy(ESandboxArmy::Elves); // The four-member Stickman formation.
-    SpawnCodes(Sandbox, TEXT("C1,S1,M1"));
+    SpawnCodes(Sandbox, TEXT("C1,S1,M1"), ESandboxArmy::Elves);   // the plain four-member Stickman formation
     Sandbox.Tick(60);
     if (!TestEqual(TEXT("eight characters"), Controller->GetSquad().Num(), 8)) { return false; }
     TestEqual(TEXT("three groups"), Controller->GetGroupCount(), 3);

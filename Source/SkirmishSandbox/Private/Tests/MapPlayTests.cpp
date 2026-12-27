@@ -762,7 +762,12 @@ bool FMapSpotKeptTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
     if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    StartTeam(Sandbox, TEXT("C1,M2"), 5);
+    // Stickman squads, whose formation spacing is the 240 cm below.
+    Sandbox.Controller->EnterTeamBuilder();
+    Sandbox.GameMode->SetNextSeed(5);
+    const FArmyTeam Elves = TeamFrom(TEXT("C1,M2"), ESandboxArmy::Elves);
+    Sandbox.GameMode->SpawnTeams(Sandbox.Controller, Elves, Elves);
+    Sandbox.Tick(30);
     const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
     const TArray<ASandboxDummy*> First = Sandbox.Controller->GetGroupMembers(1);
     const TArray<ASandboxDummy*> Second = Sandbox.Controller->GetGroupMembers(2);

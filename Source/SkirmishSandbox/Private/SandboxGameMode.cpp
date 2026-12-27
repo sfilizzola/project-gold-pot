@@ -5,6 +5,7 @@
 #include "SandboxController.h"
 #include "SandboxProjectile.h"
 #include "SandboxDummy.h"
+#include "SandboxArmyBodies.h"
 #include "SandboxHUD.h"
 #include "SkirmishFormation.h"
 #include "ArmyDeploy.h"
@@ -407,11 +408,8 @@ void ASandboxGameMode::SpawnTeams(ASandboxController* Controller, const FArmyTea
         // Each Group is one Unit type: its figures stand in the group's formation around the anchor (the first) and are
         // controlled together. The Commander is group 0.
         const TArray<FArmyUnitType> Units = (Side == 0 ? Player : Enemy).BuildGroups(Rules);
-        const auto BodyOf = [](const FArmyUnitType& Unit) -> const ASandboxDummy*
-        {
-            if (Unit.Id == TEXT("Berserkers")) { return GetDefault<ASandboxBerserker>(); }
-            return GetDefault<ASandboxDummy>();
-        };
+        const ESandboxArmy Army = (Side == 0 ? Player : Enemy).Army;
+        const auto BodyOf = [Army](const FArmyUnitType& Unit) { return SandboxBodyFor(Army, Unit.Role); };
         const auto OffsetsOf = [&BodyOf](const FArmyUnitType& Unit)
         {
             return SkirmishFormationOffsets(ArmyFigures(Unit.Role), SkirmishSpacingCm * BodyOf(Unit)->StandingScale(Unit.Role));

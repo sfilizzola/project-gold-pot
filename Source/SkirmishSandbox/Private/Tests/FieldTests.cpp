@@ -1,3 +1,4 @@
+#include "SandboxArmyBodies.h"
 #include "SandboxOrderTestHelpers.h"
 
 #if WITH_DEV_AUTOMATION_TESTS

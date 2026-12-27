@@ -1,5 +1,11 @@
 # Project decisions
 
+## Army models in play (2026-12-27)
+
+The owner chose Goblin Spearmen as the Orc & Goblin Archers and asked for the new models to replace the placeholders in their armies.
+
+Made by the agent, open to change: every Unit type of a role shares its model; models show at native size; Orc Archers keep the name and stats of the basic Archers until the unit list is cleaned up.
+
 ## Army assets (2026-12-27)
 
 Keep one Blender master per unit in SourceArt/Armies and import into Content/Characters/Armies. Bake each rider and mount onto one hierarchy so their seat, grip and attack timing stay together. The original playable Berserker has a different bind pose and clip names. Preserve its assets and gameplay references until the animation blueprint migration.

@@ -150,8 +150,10 @@ public:
     ESandboxGait GetGait() const;
     // The swing clip's blow frame. Damage is dealt by the battle, not by the animation.
     void Strike() {}
-    // The Brute walks; everyone else jogs.
-    bool UsesJog() const { return Unit.Role != EArmyRole::Brute; }
+    // A model always runs. Of the placeholders the Brute walks and everyone else jogs.
+    bool UsesJog() const { return RunClipSpeed > 0.f || Unit.Role != EArmyRole::Brute; }
+    // The play rate of this body's moving clip at this ground speed.
+    float GaitRate(float SpeedCmPerSecond, bool bJog) const;
     // How fast a moving clip plays so that a planted foot holds its place at this ground speed.
     static float GaitPlayRate(float SpeedCmPerSecond, float BodyScale, bool bJog);
     // Ground speed (cm/s) each moving clip covers at body scale 1 and rate 1: CLIPSPEED in scripts/measure_stickman_anims.py.
@@ -194,6 +196,14 @@ private:
 protected:
     // Only the placeholder mesh needs size scaling, slot tint and a compressed crouch pose.
     bool bStickman = true;
+
+    // Ground speed (cm/s) of a model's own run clip; 0 for the placeholder.
+    float RunClipSpeed = 0.f;
+
+    // Gives the body an army model from /Game/Characters/Armies at its native size, with the clips and ABP_<Model>
+    // beside it. Call from a constructor. RunSpeed is from the model's review in SourceArt/Armies.
+    void Dress(const TCHAR* Army, const TCHAR* Model, float HalfHeight, float Radius, float RunSpeed,
+        const TCHAR* Melee, const TCHAR* Shoot);
 
     // The animation blueprint blends the legs by gait and layers attacks over the upper body.
     UPROPERTY()
@@ -306,13 +316,4 @@ private:
     // One that gets nowhere for any other reason is given up.
     FVector2D ProgressFrom = FVector2D::ZeroVector;
     float ProgressSeconds = 0.f;
-};
-
-UCLASS()
-class SKIRMISHSANDBOX_API ASandboxBerserker : public ASandboxDummy
-{
-    GENERATED_BODY()
-
-public:
-    ASandboxBerserker();
 };

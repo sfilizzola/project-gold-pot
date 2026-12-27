@@ -138,13 +138,13 @@ struct FSandboxTestWorld
 
 constexpr float EnemySizeCm = 84.f;
 
-// A short code for a test Team, on the Orc list: M = Archers (3 figures, shoot and strike, 4.5 m/s), L = Brute (1),
+// A short code for a test Team, on the Orc list unless told otherwise (Elves have no models: all Stickman): M = Archers (3 figures, shoot and strike, 4.5 m/s), L = Brute (1),
 // S = Guards (4), each with a count. The Commander always comes first; "C1" only says it is wanted. Prices are not
 // checked: tests field more than a match allows.
-inline FArmyTeam TeamFrom(const TCHAR* Codes)
+inline FArmyTeam TeamFrom(const TCHAR* Codes, ESandboxArmy Army = ESandboxArmy::OrcsAndGoblins)
 {
     FArmyTeam Team;
-    Team.SetArmy(ESandboxArmy::OrcsAndGoblins);
+    Team.SetArmy(Army);
     TArray<FString> Items;
     FString(Codes).ParseIntoArray(Items, TEXT(","));
     for (const FString& Item : Items)
@@ -157,9 +157,9 @@ inline FArmyTeam TeamFrom(const TCHAR* Codes)
 }
 
 // Fields the Team of a code on both sides. A code without C leaves the player's Commander out.
-inline void SpawnCodes(const FSandboxTestWorld& Sandbox, const TCHAR* Codes)
+inline void SpawnCodes(const FSandboxTestWorld& Sandbox, const TCHAR* Codes, ESandboxArmy Army = ESandboxArmy::OrcsAndGoblins)
 {
-    const FArmyTeam Team = TeamFrom(Codes);
+    const FArmyTeam Team = TeamFrom(Codes, Army);
     Sandbox.GameMode->SpawnTeams(Sandbox.Controller, Team, Team);
     if (FCString::Strchr(Codes, TEXT('C'))) { return; }
     TArray<ASandboxDummy*> Rest;

@@ -123,24 +123,39 @@ ASandboxDummy::ASandboxDummy()
     FollowCamera->bUsePawnControlRotation = false;
 }
 
-ASandboxBerserker::ASandboxBerserker()
+void ASandboxDummy::Dress(const TCHAR* Army, const TCHAR* Model, float HalfHeight, float Radius, float RunSpeed,
+    const TCHAR* Melee, const TCHAR* Shoot)
 {
     bStickman = false;
-    // The imported 149 cm body stands at Z=0 and faces +Y, like the Stickman.
-    constexpr float HalfHeight = 75.f;
-    GetCapsuleComponent()->InitCapsuleSize(42.f, HalfHeight);
-    GetCharacterMovement()->SetCrouchedHalfHeight(66.f);
-    CameraArm->SetRelativeLocation(FVector(0, 0, 45));
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> Body(TEXT("/Game/Characters/Dwarves/Berserker/SK_Berserker.SK_Berserker"));
-    static ConstructorHelpers::FClassFinder<UAnimInstance> Blueprint(TEXT("/Game/Characters/Dwarves/Berserker/ABP_Berserker"));
-    static ConstructorHelpers::FObjectFinder<UAnimSequence> Axe(TEXT("/Game/Characters/Dwarves/Berserker/A_Berserker_Axe.A_Berserker_Axe"));
-    static ConstructorHelpers::FObjectFinder<UAnimSequence> Throw(TEXT("/Game/Characters/Dwarves/Berserker/A_Berserker_Throw.A_Berserker_Throw"));
+    RunClipSpeed = RunSpeed;
+    GetCapsuleComponent()->InitCapsuleSize(Radius, HalfHeight);
+    GetCharacterMovement()->SetCrouchedHalfHeight(HalfHeight * 0.88f);
+    const FString Folder = FString::Printf(TEXT("/Game/Characters/Armies/%s/%s/"), Army, Model);
+    const auto ObjectPath = [&Folder](const FString& Asset) { return Folder + Asset + TEXT(".") + Asset; };
+    const auto Clip = [&ObjectPath, Model](const TCHAR* Move) { return ObjectPath(FString::Printf(TEXT("A_%s_%s"), Model, Move)); };
+    // Not static finders: every body asks for its own assets.
+    ConstructorHelpers::FObjectFinder<USkeletalMesh> Body(*ObjectPath(FString(TEXT("SK_")) + Model));
+    ConstructorHelpers::FClassFinder<UAnimInstance> Blueprint(*(Folder + TEXT("ABP_") + Model));
+    ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(*Clip(TEXT("Idle")));
+    ConstructorHelpers::FObjectFinder<UAnimSequence> Blow(*Clip(Melee));
+    ConstructorHelpers::FObjectFinder<UAnimSequence> Throw(*Clip(Shoot));
+    // The models stand at Z=0 and face +Y, like the Stickman.
     GetMesh()->SetSkeletalMesh(Body.Object);
     GetMesh()->SetRelativeLocation(FVector(0, 0, -HalfHeight));
+    // The camera orbits the top of the model (the Stickman.s is near its head too), so a broad body or a mount does
+    // not hide the ground ahead.
+    const float TopCm = Body.Object ? Body.Object->GetBounds().Origin.Z + Body.Object->GetBounds().BoxExtent.Z : 2.f * HalfHeight;
+    CameraArm->SetRelativeLocation(FVector(0, 0, TopCm - HalfHeight));
     AnimClass = Blueprint.Class;
-    IdleAnim = Axe.Object; // The first pose of the chop is the ready stance.
-    MeleeAnim = Axe.Object;
+    IdleAnim = Idle.Object;
+    MeleeAnim = Blow.Object;
     ShootAnim = Throw.Object;
+}
+
+float ASandboxDummy::GaitRate(float SpeedCmPerSecond, bool bJog) const
+{
+    if (RunClipSpeed > 0.f) { return FMath::Clamp(SpeedCmPerSecond / RunClipSpeed, 0.3f, 4.f); }
+    return GaitPlayRate(SpeedCmPerSecond, BodyScale, bJog);
 }
 
 void ASandboxDummy::BeginPlay()
@@ -597,7 +612,10 @@ void ASandboxDummy::Strikes(ASandboxDummy& Target, bool bMelee, float ShotCmPerS
     {
         SetActorRotation(FRotator(0.f, (Target.GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0.f));
     }
-    PlayAttackAnim(bMelee ? MeleeAnim : ShootAnim);
+    UAnimSequence* Attack = bMelee ? MeleeAnim : ShootAnim;
+    // A long swing is hurried so that it ends before the next blow.
+    const float Seconds = UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
+    PlayAttackAnim(Attack, Attack ? FMath::Max(1.f, Attack->GetPlayLength() / Seconds) : 1.f);
     NoteAttack(&Target);
     if (bMelee || ShotCmPerSecond <= 0.f) { return; }
     const FVector From = EyeLocation();

@@ -9,5 +9,5 @@ void USandboxAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
     const ESandboxGait Gait = Dummy->GetGait();
     GaitIndex = static_cast<int32>(Gait);
     const bool bMoving = Gait == ESandboxGait::Walk || Gait == ESandboxGait::Jog;
-    PlayRate = bMoving ? ASandboxDummy::GaitPlayRate(Dummy->GetVelocity().Size2D(), Dummy->GetBodyScale(), Gait == ESandboxGait::Jog) : 1.f;
+    PlayRate = bMoving ? Dummy->GaitRate(Dummy->GetVelocity().Size2D(), Gait == ESandboxGait::Jog) : 1.f;
 }

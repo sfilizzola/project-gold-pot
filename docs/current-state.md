@@ -4,15 +4,25 @@ Last reviewed 2026-12-27. Each verification entry below says what was observed o
 
 ## Goal
 
-Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves, Orcs & Goblins, Elves, Humans and Undead](art-direction.md#faction-concepts) have six-role concept sheets showing full Groups with cosmetic variations, plus separate single-figure sheets. The original 20 units have individual references. Ten additions have sheet references and Tripo prompts only. Dwarf Small Groups use the Berserker. The other selections still use placeholder art. The final name remains open.
+Build a PC-first third-person tactical skirmish prototype. One player will eventually switch between members of a small squad and issue orders to units they are not controlling. Opposing players are intended to use squads built with equal points budgets. The [visual target](art-direction.md) is low-poly fantasy. [Dwarves, Orcs & Goblins, Elves, Humans and Undead](art-direction.md#faction-concepts) have six-role concept sheets showing full Groups with cosmetic variations, plus separate single-figure sheets. The original 20 units have individual references. Ten additions have sheet references and Tripo prompts only. Four roles each of the Dwarves and Orcs & Goblins use their models in matches; the rest still use placeholder art. The final name remains open.
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
 ## Army character imports (2026-12-27)
 
-[Eight editable Blender masters and export notes](../SourceArt/Armies/README.md) accompany 8 skeletal meshes, 8 skeletons, 58 sequences and one material under Content/Characters/Armies. Current gameplay selections are unchanged.
+[Eight editable Blender masters and export notes](../SourceArt/Armies/README.md) accompany 8 skeletal meshes, 8 skeletons, 58 sequences and one material under Content/Characters/Armies. They were wired into matches later the same day (next section).
 
-The editor build passed. The Unreal import and a separate scripts/ue py scripts/verify_armies.py run passed with four authored LODs, vertex colors and the material assigned on every mesh. A one-time comparison of 59,454 bone positions across all clip frames found a maximum difference of approximately 0.05 cm after axis conversion. scripts/ue test SkirmishSandbox.Army passed 21 tests. Visual review in Unreal and gameplay integration are pending.
+The editor build passed. The Unreal import and a separate scripts/ue py scripts/verify_armies.py run passed with four authored LODs, vertex colors and the material assigned on every mesh. A one-time comparison of 59,454 bone positions across all clip frames found a maximum difference of approximately 0.05 cm after axis conversion. scripts/ue test SkirmishSandbox.Army passed 21 tests. Visual review in Unreal and gameplay integration were pending at that point.
+
+## Army models in matches (2026-12-27)
+
+Dwarf Commander, Warriors, Archers (Berserkers) and Riders, and Orc & Goblin Commander, Warriors, Archers (Goblin Spearmen) and Brute (Troll) now take the field with their own models at native size, each with an `ABP_<unit>` built by `scripts/create_army_animbps.py`. Every Unit type of a role uses the same model. Dwarf Guards and Brute, Orc Guards and Riders, and all Elves are still the Stickman. Stats and prices are unchanged.
+
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 241 passed (new: `Field.ArmiesUseTheirModels`, seen to fail first). Two older tests now field Elves, because they assume the Stickman formation. Screenshots behind each Commander showed both models upright, coloured and facing forward.
+
+Not observed: walking, attacks and throws in motion; followers, Riders and the Troll up close; a match played by hand.
+
+Known gaps: Death and Hit clips are not played; a thrown axe or spear leaves when the clip starts, not at its release frame, and looks like the old projectile; fast groups play Run clips at up to 3.5 times speed, so feet may slide; the command bar covers the lower half of a Commander; model figures have no group colour tint.
 
 ## Next step
 
