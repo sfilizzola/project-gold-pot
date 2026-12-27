@@ -47,11 +47,17 @@ Export the [mesh FBX](../SourceArt/Dwarves/SK_Berserker.fbx) in the bind pose wi
 
 ## Faction concepts
 
-Each sheet shows one example per role. The [draft match rules](game-rules.md) call for four Guards, three Warriors or Archers, two Riders and one Brute or Commander per Group. The original formation studies use earlier counts. The [first four additions](images/roster-additions.png) are now part of the Dwarf and Orcs & Goblins concepts. The additions for the other three armies are proposals.
+Each roster shows six full Groups using the [draft match rules](game-rules.md). Count each Rider and mount as one figure.
 
-The tables link to individual references where available. For a new design, use the named figure on the faction sheet with its Tripo prompt. These are art references only. See [current state](current-state.md) for playable units and imported meshes.
+| Commander | Warriors | Archers (including Berserkers) | Guards | Riders | Brute |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 3 | 3 | 4 | 2 | 1 |
 
-Reuse one model per infantry type within a Group. Keep mount and rider together in mounted references.
+The original formation studies use earlier counts. The [first four additions](images/roster-additions.png) are now part of the Dwarf and Orcs & Goblins concepts. The additions for the other three armies are proposals.
+
+The tables link to individual references where available. For a new design, use the named figure on the single-figure sheet with its Tripo prompt. These are art references only. See [current state](current-state.md) for playable units and imported meshes.
+
+Within a Group, keep the same weapon type, shield outline and faction colors. Vary faces, hair, headgear, posture and mount markings so each member is recognizable. These differences are cosmetic. The panels show the full complement for comparison. In play, pairs, triangles and squares follow the [formation rules](game-design.md). Keep mount and rider together in mounted references.
 
 ### Dwarves
 
@@ -59,32 +65,32 @@ Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. 
 
 ![Dwarves — Commander, Warrior, Berserker, Gate Warden, Boar Rider, Forge Golem](images/dwarves-roster.png)
 
-[Original formation study](images/dwarves.png)
+[Single-figure sheet](images/dwarves-individuals.png) · [Original formation study](images/dwarves.png)
 
 | Role | Unit | Reference | Tripo prompt |
 | --- | --- | --- | --- |
 | Commander | Commander | [PNG](images/dwarf-commander.png) | [Text](dwarf-commander-tripo.txt) |
 | Warriors | Warrior | [PNG](tripo/dwarves/warrior.png) | [Text](tripo/dwarves/warrior.txt) |
 | Archers | Berserker | [PNG](tripo/dwarves/berserker.png) | [Text](tripo/dwarves/berserker.txt) |
-| Guards | Gate Warden | [Sheet](images/dwarves-roster.png) | [Text](tripo/dwarves/gate-warden.txt) |
+| Guards | Gate Warden | [Sheet](images/dwarves-individuals.png) | [Text](tripo/dwarves/gate-warden.txt) |
 | Riders | Boar Rider | [PNG](tripo/dwarves/boar-rider.png) | [Text](tripo/dwarves/boar-rider.txt) |
-| Brute | Forge Golem | [Sheet](images/dwarves-roster.png) | [Text](tripo/dwarves/forge-golem.txt) |
+| Brute | Forge Golem | [Sheet](images/dwarves-individuals.png) | [Text](tripo/dwarves/forge-golem.txt) |
 
 ### Orcs & Goblins
 
-The Goblin Spearman fills the Archer role with thrown spears. A red chevron between ivory tusks repeats across the Guards’ shields. Low red hoods and tawny wolves leave the high plume and dark worg distinctive at a distance.
+The Goblin Spearman fills the Archer role with thrown spears. A red chevron between ivory tusks repeats across the Guards’ shields. Red headgear and tawny wolves leave the high plume and dark worg distinctive at a distance.
 
 ![Orcs & Goblins — Worg Commander, Battle Orc, Goblin Spearman, Tuskwall Orc, Goblin Wolf Rider, Troll](images/orcs-goblins-roster.png)
 
-[Original formation study](images/orcs-goblins.png)
+[Single-figure sheet](images/orcs-goblins-individuals.png) · [Original formation study](images/orcs-goblins.png)
 
 | Role | Unit | Reference | Tripo prompt |
 | --- | --- | --- | --- |
 | Commander | Worg Commander | [PNG](tripo/orcs-goblins/worg-commander.png) | [Text](tripo/orcs-goblins/worg-commander.txt) |
 | Warriors | Battle Orc | [PNG](tripo/orcs-goblins/battle-orc.png) | [Text](tripo/orcs-goblins/battle-orc.txt) |
 | Archers | Goblin Spearman | [PNG](tripo/orcs-goblins/goblin-spearman.png) | [Text](tripo/orcs-goblins/goblin-spearman.txt) |
-| Guards | Tuskwall Orc | [Sheet](images/orcs-goblins-roster.png) | [Text](tripo/orcs-goblins/tuskwall-orc.txt) |
-| Riders | Goblin Wolf Rider | [Sheet](images/orcs-goblins-roster.png) | [Text](tripo/orcs-goblins/goblin-wolf-rider.txt) |
+| Guards | Tuskwall Orc | [Sheet](images/orcs-goblins-individuals.png) | [Text](tripo/orcs-goblins/tuskwall-orc.txt) |
+| Riders | Goblin Wolf Rider | [Sheet](images/orcs-goblins-individuals.png) | [Text](tripo/orcs-goblins/goblin-wolf-rider.txt) |
 | Brute | Troll | [PNG](tripo/orcs-goblins/troll.png) | [Text](tripo/orcs-goblins/troll.txt) |
 
 ### Elves
@@ -93,15 +99,15 @@ The Oak Sentinel carries the leaf shape from the Swordsman’s shoulder plates d
 
 ![Elves — High Archer, Woodland Swordsman, Ranger, Oak Sentinel, Stag Rider, Ent](images/elves-roster.png)
 
-[Original formation study](images/elves.png)
+[Single-figure sheet](images/elves-individuals.png) · [Original formation study](images/elves.png)
 
 | Role | Unit | Reference | Tripo prompt |
 | --- | --- | --- | --- |
 | Commander | High Archer | [PNG](tripo/elves/commander.png) | [Text](tripo/elves/commander.txt) |
 | Warriors | Woodland Swordsman | [PNG](tripo/elves/woodland-swordsman.png) | [Text](tripo/elves/woodland-swordsman.txt) |
 | Archers | Ranger | [PNG](tripo/elves/ranger.png) | [Text](tripo/elves/ranger.txt) |
-| Guards | Oak Sentinel | [Sheet](images/elves-roster.png) | [Text](tripo/elves/oak-sentinel.txt) |
-| Riders | Stag Rider | [Sheet](images/elves-roster.png) | [Text](tripo/elves/stag-rider.txt) |
+| Guards | Oak Sentinel | [Sheet](images/elves-individuals.png) | [Text](tripo/elves/oak-sentinel.txt) |
+| Riders | Stag Rider | [Sheet](images/elves-individuals.png) | [Text](tripo/elves/stag-rider.txt) |
 | Brute | Ent | [PNG](tripo/elves/ent.png) | [Text](tripo/elves/ent.txt) |
 
 ### Humans
@@ -110,16 +116,16 @@ The Sun Guard’s tall rectangular shield and pike distinguish it from the Sword
 
 ![Humans — Paladin, Swordsman, Crossbowman, Sun Guard, Mounted Knight, Siege Bear](images/humans-roster.png)
 
-[Original formation study](images/humans.png)
+[Single-figure sheet](images/humans-individuals.png) · [Original formation study](images/humans.png)
 
 | Role | Unit | Reference | Tripo prompt |
 | --- | --- | --- | --- |
 | Commander | Paladin | [PNG](tripo/humans/paladin.png) | [Text](tripo/humans/paladin.txt) |
 | Warriors | Swordsman | [PNG](tripo/humans/swordsman.png) | [Text](tripo/humans/swordsman.txt) |
 | Archers | Crossbowman | [PNG](tripo/humans/crossbowman.png) | [Text](tripo/humans/crossbowman.txt) |
-| Guards | Sun Guard | [Sheet](images/humans-roster.png) | [Text](tripo/humans/sun-guard.txt) |
+| Guards | Sun Guard | [Sheet](images/humans-individuals.png) | [Text](tripo/humans/sun-guard.txt) |
 | Riders | Mounted Knight | [PNG](tripo/humans/knight.png) | [Text](tripo/humans/knight.txt) |
-| Brute | Siege Bear | [Sheet](images/humans-roster.png) | [Text](tripo/humans/siege-bear.txt) |
+| Brute | Siege Bear | [Sheet](images/humans-individuals.png) | [Text](tripo/humans/siege-bear.txt) |
 
 ### Undead
 
@@ -127,13 +133,13 @@ Mint eyes and dark teal cloth connect the ranks. The Crypt Guards stand upright 
 
 ![Undead — Necromancer, Ghoul, Skeleton Archer, Crypt Guard, Dread Rider, Flesh Golem](images/undead-roster.png)
 
-[Original formation study](images/undead.png)
+[Single-figure sheet](images/undead-individuals.png) · [Original formation study](images/undead.png)
 
 | Role | Unit | Reference | Tripo prompt |
 | --- | --- | --- | --- |
 | Commander | Necromancer | [PNG](tripo/undead/necromancer.png) | [Text](tripo/undead/necromancer.txt) |
 | Warriors | Ghoul | [PNG](tripo/undead/ghoul.png) | [Text](tripo/undead/ghoul.txt) |
 | Archers | Skeleton Archer | [PNG](tripo/undead/skeleton-archer.png) | [Text](tripo/undead/skeleton-archer.txt) |
-| Guards | Crypt Guard | [Sheet](images/undead-roster.png) | [Text](tripo/undead/crypt-guard.txt) |
-| Riders | Dread Rider | [Sheet](images/undead-roster.png) | [Text](tripo/undead/dread-rider.txt) |
+| Guards | Crypt Guard | [Sheet](images/undead-individuals.png) | [Text](tripo/undead/crypt-guard.txt) |
+| Riders | Dread Rider | [Sheet](images/undead-individuals.png) | [Text](tripo/undead/dread-rider.txt) |
 | Brute | Flesh Golem | [PNG](tripo/undead/flesh-golem.png) | [Text](tripo/undead/flesh-golem.txt) |
