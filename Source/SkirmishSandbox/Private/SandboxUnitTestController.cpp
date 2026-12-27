@@ -10,6 +10,7 @@ void ASandboxController::StartSandboxTest(const FSandboxTestSetup& Setup)
     SandboxSetup = Setup;
     FRandomStream Stream(static_cast<int32>(FPlatformTime::Cycles()));
     SandboxSpot.Reset();
+    bSandboxReleased = Setup.bReleased;
     SandboxFight = RollSandboxTest(Setup, UArmyRulesSettings::GetRules(), Stream);
     FieldSandboxTest();
 }
@@ -38,6 +39,7 @@ void ASandboxController::FieldSandboxTest()
     EnemyCommands->Hold();
     SetCursorMode(false);
     if (APawn* Mine = GetPawn()) { SetViewTarget(Mine); }
+    if (IsControlReleased()) { EnterTacticalView(); }   // for the cursor
     Notify(TEXT("Place your unit, then Enter to start"));
 }
 
@@ -49,6 +51,31 @@ void ASandboxController::BeginSandboxFight()
     Commands->Release();
     EnemyCommands->Release();
     Notify(TEXT("Fight"));
+}
+
+void ASandboxController::ToggleSandboxControl()
+{
+    ASandboxDummy* Anchor = Cast<ASandboxDummy>(GetPawn());
+    if (!IsSandboxTest() || !IsPlaying() || !Anchor) { return; }
+    bSandboxReleased = !bSandboxReleased;
+    Anchor->SetReleased(bSandboxReleased);
+    CommandMask = 0;
+    bOrdering = false;
+    bSelecting = false;
+    bHasPreview = false;
+    StopCrouch();
+    StopJump();
+    Commands->SetControlled(HandGroup());
+    if (bSandboxReleased)
+    {
+        EnterTacticalView();   // for the cursor
+        Notify(TEXT("Your unit is on its own \u2014 Tab to take it back"));
+    }
+    else
+    {
+        ExitTacticalView();
+        Notify(TEXT("You control the unit"));
+    }
 }
 
 void ASandboxController::EndSandboxTest()

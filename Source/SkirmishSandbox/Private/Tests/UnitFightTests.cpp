@@ -197,4 +197,120 @@ bool FUnitLeaveTest::RunTest(const FString&)
     return true;
 }
 
+namespace UnitFight
+{
+    // A sandbox fight under way, the foes passive and on their far spots unless moved.
+    void Begin(FSandboxTestWorld& Sandbox, const TCHAR* Unit)
+    {
+        FSandboxTestSetup Picks = Setup(1, ESandboxMove::No, ESandboxChoice::No);
+        Picks.Unit = Unit;
+        Sandbox.Controller->StartSandboxTest(Picks);
+        Sandbox.Tick(2);
+        Sandbox.Controller->BeginSandboxFight();
+    }
+}
+
+UNIT_TEST(FUnitReleaseTest, "Release")
+bool FUnitReleaseTest::RunTest(const FString&)
+{
+    for (const TCHAR* Unit : { TEXT("Berserkers"), TEXT("Commander") })
+    {
+        FSandboxTestWorld Sandbox(true);
+        ASandboxController* C = Sandbox.Controller;
+        Begin(Sandbox, Unit);
+        C->ToggleSandboxControl();
+        TestTrue(TEXT("released"), C->IsControlReleased());
+        const FVector2D Start = Anchor(C->GetCommands(), 0);
+        for (int32 i = 0; i < 120; ++i) { C->MoveForward(1.f); Sandbox.Tick(1); }
+        TestTrue(TEXT("movement keys do nothing"), FVector2D::Distance(Anchor(C->GetCommands(), 0), Start) < 20.0);
+        C->ToggleCommandGroup(0);
+        const FVector Goal(Start.X + 600.0, Start.Y, C->GetCommands()->GetAnchor(0)->GetActorLocation().Z);
+        TestTrue(FString(Unit) + TEXT(" takes an order"), C->OrderMoveTo(Goal) > 0);
+        Sandbox.Tick(300);
+        TestTrue(TEXT("and gets there"), FVector2D::Distance(Anchor(C->GetCommands(), 0), FVector2D(Goal)) < 100.0);
+        C->ToggleSandboxControl();
+        const FVector2D There = Anchor(C->GetCommands(), 0);
+        for (int32 i = 0; i < 60; ++i) { C->MoveForward(1.f); Sandbox.Tick(1); }
+        TestTrue(TEXT("taken back, it walks"), FVector2D::Distance(Anchor(C->GetCommands(), 0), There) > 100.0);
+    }
+    return true;
+}
+
+UNIT_TEST(FUnitReleasedFightsTest, "ReleasedFights")
+bool FUnitReleasedFightsTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    Begin(Sandbox, TEXT("Berserkers"));
+    Put(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(600, 0));
+    C->ToggleSandboxControl();
+    const int32 Health = C->GetEnemyCommands()->GetHealth(0);
+    int32 Shots = 0;
+    for (int32 i = 0; i < 300; ++i) { Sandbox.Tick(1); Shots = FMath::Max(Shots, Projectiles(Sandbox.World)); }
+    TestTrue(TEXT("strikes without being told"), C->GetEnemyCommands()->GetHealth(0) < Health);
+    TestTrue(TEXT("and is seen to throw"), Shots > 0);
+
+    // The front figure walks in by itself: its followers would hide one that just stood there.
+    FSandboxTestWorld Melee(true);
+    ASandboxController* M = Melee.Controller;
+    Begin(Melee, TEXT("Warriors"));
+    Put(M->GetEnemyCommands(), 0, Anchor(M->GetCommands(), 0) + FVector2D(0, 600));
+    M->ToggleSandboxControl();
+    const FVector2D Stood = Anchor(M->GetCommands(), 0);
+    Melee.Tick(400);
+    TestTrue(TEXT("the released front figure closes in"), Anchor(M->GetCommands(), 0).Y - Stood.Y > 200.0);
+    return true;
+}
+
+UNIT_TEST(FUnitReleaseLossTest, "ReleaseSurvivesLosses")
+bool FUnitReleaseLossTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    Begin(Sandbox, TEXT("Berserkers"));
+    C->ToggleSandboxControl();
+    C->ToggleCommandGroup(0);
+    const FVector Start = C->GetCommands()->GetAnchor(0)->GetActorLocation();
+    C->OrderMoveTo(Start + FVector(900, 0, 0));
+    Sandbox.Tick(5);
+    C->GetCommands()->GetAnchor(0)->Destroy();
+    Sandbox.Tick(5);
+    TestTrue(TEXT("still released"), C->IsControlReleased());
+    const ASandboxDummy* Front = Cast<ASandboxDummy>(C->GetPawn());
+    TestTrue(TEXT("the new front figure too"), Front && !Front->IsHandDriven());
+    TestTrue(TEXT("keeps its order"), C->GetCommands()->GetOrder(0).Kind == EGroupOrder::Move);
+    return true;
+}
+
+UNIT_TEST(FUnitReleaseRestartTest, "ReleaseRestart")
+bool FUnitReleaseRestartTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    FSandboxTestSetup Picks = Setup(1, ESandboxMove::No, ESandboxChoice::No);
+    Picks.bReleased = true;
+    C->StartSandboxTest(Picks);
+    Sandbox.Tick(2);
+    TestTrue(TEXT("starts on its own"), C->IsControlReleased());
+    C->ToggleSandboxControl();
+    C->RestartSandboxTest();
+    Sandbox.Tick(2);
+    TestFalse(TEXT("restart keeps the state it was in"), C->IsControlReleased());
+    return true;
+}
+
+UNIT_TEST(FUnitReleaseOnlySandboxTest, "ReleaseIsSandboxOnly")
+bool FUnitReleaseOnlySandboxTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    Sandbox.GameMode->SpawnTeams(C, TeamFrom(TEXT("S1")), TeamFrom(TEXT("S1")));
+    Sandbox.Tick(2);
+    const int32 Controlled = C->GetCommands()->GetControlled();
+    C->ToggleSandboxControl();
+    TestFalse(TEXT("nothing released"), C->IsControlReleased());
+    TestEqual(TEXT("same Group controlled"), C->GetCommands()->GetControlled(), Controlled);
+    return true;
+}
+
 #endif

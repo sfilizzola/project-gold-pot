@@ -190,7 +190,7 @@ void ASandboxDummy::BeginPlay()
 ESandboxGait ASandboxDummy::GetGait() const
 {
     if (bWalking) { return UsesJog() ? ESandboxGait::Jog : ESandboxGait::Walk; }
-    return IsGuarding() && !IsPlayerControlled() ? ESandboxGait::Guard : ESandboxGait::Idle;
+    return IsGuarding() && !IsHandDriven() ? ESandboxGait::Guard : ESandboxGait::Idle;
 }
 
 FString ASandboxDummy::GetAnimName() const
@@ -218,8 +218,8 @@ void ASandboxDummy::Tick(float DeltaSeconds)
     if (!FollowTarget && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
     const bool bFromSpot = !bHasPriority && FireRule == EFireRule::FromSpot;
     // Walking with the player or under a move order, so it has no spot of its own.
-    const bool bMarching = bHasMoveOrder || IsPlayerControlled()
-        || (FollowTarget && (FollowTarget->IsPlayerControlled() || FollowTarget->HasMoveOrder()));
+    const bool bMarching = bHasMoveOrder || IsHandDriven()
+        || (FollowTarget && (FollowTarget->IsHandDriven() || FollowTarget->HasMoveOrder()));
     if (bMarching) { DropPost(); }
     // A defending follower forms up before it holds: until then it fires on the way, like one that is marching.
     // A follower shoots from its formation spot: it keeps after its leader and never holds or leaves a spot to fight.
@@ -260,7 +260,7 @@ void ASandboxDummy::Tick(float DeltaSeconds)
         }
     }
     // A priority attack also takes an anchor away from the group it follows; members keep their formation spot.
-    else if ((bHasPriority || FireRule != EFireRule::None) && !IsPlayerControlled()
+    else if ((bHasPriority || FireRule != EFireRule::None) && !IsHandDriven()
         && TickAttack(DeltaSeconds, bMayMove))
     {
         // An anchor pulled off a follow drops its catch-up pace.
@@ -634,7 +634,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
 void ASandboxDummy::Strikes(ASandboxDummy& Target, bool bMelee, float ShotCmPerSecond)
 {
     // The others turn as they aim; the one the player leads has nobody to turn it.
-    if (IsPlayerControlled())
+    if (IsHandDriven())
     {
         SetActorRotation(FRotator(0.f, (Target.GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0.f));
     }
@@ -1027,9 +1027,9 @@ void ASandboxDummy::SetFireRule(EFireRule Rule, float InEngageCm)
 // Read afresh every tick, so that whatever changes the order, the rule or the post, the posture follows.
 void ASandboxDummy::RefreshPosture()
 {
-    if (IsPlayerControlled()) { return; }
+    if (IsHandDriven()) { return; }
     // Members of a group on the move stay on their feet so the group keeps pace.
-    const bool bLed = FollowTarget && (FollowTarget->IsPlayerControlled() || (IsFormationMember() && FollowTarget->HasMoveOrder()));
+    const bool bLed = FollowTarget && (FollowTarget->IsHandDriven() || (IsFormationMember() && FollowTarget->HasMoveOrder()));
     if (IsGuarding() && !bLeftPost && !bHasMoveOrder && !bLed) { Crouch(); } else { UnCrouch(); }
 }
 

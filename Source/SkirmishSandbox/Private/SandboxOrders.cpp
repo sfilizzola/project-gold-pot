@@ -53,7 +53,7 @@ TArray<int32> ASandboxController::GetRecipients() const
     TArray<int32> Out;
     for (int32 Group = 0; Group < GetGroupCount(); ++Group)
     {
-        if (IsInCommandGroup(Group) && Group != GetActiveGroup() && GetGroupAnchor(Group)) { Out.Add(Group); }
+        if (IsInCommandGroup(Group) && Group != HandGroup() && GetGroupAnchor(Group)) { Out.Add(Group); }
     }
     return Out;
 }
@@ -65,7 +65,7 @@ void ASandboxController::ClickRecipient(int32 Group, bool bModify)
         if (!bModify) { CommandMask = 0; }
         return;
     }
-    if (Group == GetActiveGroup() || Group == UnnumberedGroup() || !GetGroupAnchor(Group) || Group >= 32) { return; }
+    if (Group == HandGroup() || Group == ShieldedGroup() || !GetGroupAnchor(Group) || Group >= 32) { return; }
     if (bModify) { ToggleCommandGroup(Group); }
     else { SetSelection(1u << Group); }
 }
@@ -86,7 +86,7 @@ TArray<int32> ASandboxController::GroupsInBox(const FBox2D& Box, TFunctionRef<bo
     {
         FVector2D Screen;
         const int32 Group = GroupIndexOf(Dummy);
-        if (Group != INDEX_NONE && Group != GetActiveGroup() && Group != UnnumberedGroup() && ToScreen(Dummy->GetActorLocation(), Screen) && Box.IsInsideOrOn(Screen))
+        if (Group != INDEX_NONE && Group != HandGroup() && Group != ShieldedGroup() && ToScreen(Dummy->GetActorLocation(), Screen) && Box.IsInsideOrOn(Screen))
         {
             Out.AddUnique(Group);
         }
@@ -515,7 +515,7 @@ void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPl
             Out.Yaw = Anchor->GetActorRotation().Yaw;
         }
         // Groups that stay where they are take room; the controlled group and groups on the move do not.
-        else if (Group != GetActiveGroup() && !Anchor->HasMoveOrder()
+        else if (Group != HandGroup() && !Anchor->HasMoveOrder()
             && (IsArranging() || Commands->GetOrder(Group).Kind != EGroupOrder::AttackMove))
         {
             // While arranging, a Group with an order elsewhere takes its room there, not where it stands.

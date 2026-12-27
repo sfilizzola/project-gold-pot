@@ -52,6 +52,9 @@ public:
     const FSandboxReach& GetReach() const { return Reach; }
     // 0 the player's Team, 1 the enemy's.
     void SetSide(int32 InSide);
+    // Sandbox: possessed for the camera, but left to act on its own.
+    void SetReleased(bool bInReleased) { bReleased = bInReleased; }
+    bool IsHandDriven() const { return IsPlayerControlled() && !bReleased; }
     int32 GetSide() const { return Side; }
     bool IsHostileTo(const ASandboxDummy& Other) const { return Side != Other.Side; }
     bool IsDead() const { return bFallen || IsActorBeingDestroyed(); }
@@ -194,6 +197,7 @@ private:
     FArmyUnitType Unit;
     FSandboxReach Reach;
     bool bFallen = false;
+    bool bReleased = false;
     float BodyScale = 1.f;
 
     void ApplySlotColor();

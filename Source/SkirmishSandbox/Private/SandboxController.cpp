@@ -244,6 +244,12 @@ void ASandboxController::PossessSlot(int32 Slot)
     if (const ASandboxDummy* Anchor = Squad[Slot]) { StartSwitchCamera(*Anchor); }
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_SELECT now controlling slot %d (group %d)"), Slot, GetActiveGroup());
     SetControlRotation(ViewRotation);
+    // A released unit that loses its front figure stays released, and keeps its order.
+    if (IsControlReleased())
+    {
+        if (ASandboxDummy* Anchor = Squad[Slot]) { Anchor->SetReleased(true); }
+        return;
+    }
     const int32 Left = Commands->GetControlled();
     Commands->SetControlled(GetActiveGroup());
     // A group the player leaves carries on attacking the enemy it was set on.
@@ -645,7 +651,7 @@ void ASandboxController::HoldView()
 void ASandboxController::MoveForward(float Value)
 {
     if (IsArranging() && !bMatchMenu) { PanArrange(FVector2D(Value, 0.0)); }
-    APawn* Pawn = bWheel || bMatchMenu || IsArranging() ? nullptr : GetPawn();
+    APawn* Pawn = bWheel || bMatchMenu || IsArranging() || IsControlReleased() ? nullptr : GetPawn();
     if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
@@ -656,7 +662,7 @@ void ASandboxController::MoveForward(float Value)
 void ASandboxController::MoveRight(float Value)
 {
     if (IsArranging() && !bMatchMenu) { PanArrange(FVector2D(0.0, Value)); }
-    APawn* Pawn = bWheel || bMatchMenu || IsArranging() ? nullptr : GetPawn();
+    APawn* Pawn = bWheel || bMatchMenu || IsArranging() || IsControlReleased() ? nullptr : GetPawn();
     if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
@@ -776,7 +782,7 @@ void ASandboxController::TapNumber(int32 Number, bool bShift, double Now)
         return;
     }
     const int32 Group = GroupForNumber(Number);
-    if (!GetGroupAnchor(Group) || Group == GetActiveGroup()) { return; }
+    if (!GetGroupAnchor(Group) || Group == HandGroup()) { return; }
     if (bShift) { ToggleCommandGroup(Group); }
     else if (bTwice)
     {
@@ -790,6 +796,12 @@ void ASandboxController::TakeCommander()
 {
     if (!IsPlaying()) { return; }
     LastTap = INDEX_NONE;
+    // In the sandbox there is one unit: Tab lets it go and takes it back.
+    if (IsSandboxTest())
+    {
+        ToggleSandboxControl();
+        return;
+    }
     const int32 Commander = GetCommanderGroup();
     if (Commander == INDEX_NONE)
     {
@@ -807,7 +819,7 @@ void ASandboxController::TakeCommander()
 void ASandboxController::ToggleCommandGroup(int32 Group)
 {
     // Neither the group the player controls (it moves with the player) nor the Commander is ever selected.
-    if (Group >= 0 && Group < 32 && Group < GetGroupCount() && Group != GetActiveGroup() && Group != UnnumberedGroup()) { SetSelection(CommandMask ^ (1u << Group)); }
+    if (Group >= 0 && Group < 32 && Group < GetGroupCount() && Group != HandGroup() && Group != ShieldedGroup()) { SetSelection(CommandMask ^ (1u << Group)); }
 }
 void ASandboxController::SelectAllForCommand()
 {
@@ -844,9 +856,9 @@ bool ASandboxController::IsFollowing() const
     return false;
 }
 
-void ASandboxController::StartJump() { if (ACharacter* Body = IsArranging() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Jump(); } }
+void ASandboxController::StartJump() { if (ACharacter* Body = IsArranging() || IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Jump(); } }
 void ASandboxController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->StopJumping(); } }
-void ASandboxController::StartCrouch() { if (ACharacter* Body = IsArranging() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
+void ASandboxController::StartCrouch() { if (ACharacter* Body = IsArranging() || IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASandboxController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
 
 void ASandboxController::EnterTeamBuilder()

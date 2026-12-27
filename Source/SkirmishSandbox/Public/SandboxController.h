@@ -219,6 +219,9 @@ public:
     // Forgets the sandbox fight; the picks are kept.
     void EndSandboxTest();
     bool IsSandboxTest() const { return SandboxFight.IsSet(); }
+    // Sandbox only: leaves the unit to act on its own, or takes it back.
+    void ToggleSandboxControl();
+    bool IsControlReleased() const { return IsSandboxTest() && bSandboxReleased; }
     bool IsSandboxHeld() const { return bSandboxHeld; }
     const FSandboxTestSetup& GetSandboxSetup() const { return SandboxSetup; }
     // Ongoing until a side has no Group left, or the player gives up.
@@ -353,6 +356,11 @@ private:
     TOptional<FSandboxTestFight> SandboxFight;
     TOptional<FVector2D> SandboxSpot;   // where the unit stood when the fight last began
     bool bSandboxHeld = false;
+    bool bSandboxReleased = false;
+    // The Group moved by hand, INDEX_NONE while the sandbox has let it go.
+    int32 HandGroup() const { return IsControlReleased() ? INDEX_NONE : GetActiveGroup(); }
+    // The Group that takes no orders, being the Commander's; a released Commander takes them.
+    int32 ShieldedGroup() const { return IsControlReleased() ? INDEX_NONE : UnnumberedGroup(); }
     bool bSandboxOver = false;          // and the player was told
     void FieldSandboxTest();
     FArmyTeam Team;
