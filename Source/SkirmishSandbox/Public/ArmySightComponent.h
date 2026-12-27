@@ -38,6 +38,8 @@ public:
 
     // Everyone sees everyone (tests, and the -SandboxRevealAll flag).
     bool bRevealAll = false;
+    // The unit sandbox: a long quiet spell reveals nobody.
+    bool bNoQuietReveal = false;
     const FArmyQuietClock& GetQuiet() const { return Quiet; }
 
 private:

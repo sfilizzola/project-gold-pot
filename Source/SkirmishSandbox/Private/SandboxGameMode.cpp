@@ -1,4 +1,6 @@
 #include "SandboxGameMode.h"
+#include "SandboxUnitTest.h"
+#include "TestCourse.h"
 #include "EngineUtils.h"
 #include "GeneratedMap.h"
 #include "SandboxArena.h"
@@ -361,6 +363,13 @@ void ASandboxGameMode::RestartPlayer(AController* NewPlayer)
     FString Menu;
     if (FParse::Value(FCommandLine::Get(), TEXT("SandboxMenu="), Menu)) { Controller->OpenMenuForShot(Menu); return; }
 #endif
+#if !UE_BUILD_SHIPPING
+    FSandboxTestSetup Sandbox;
+    TArray<FString> Warnings;
+    const bool bSandbox = ParseSandboxTest(FCommandLine::Get(), UArmyRulesSettings::GetRules(), Sandbox, Warnings);
+    for (const FString& Warning : Warnings) { UE_LOG(LogTemp, Warning, TEXT("%s"), *Warning); }
+    if (bSandbox) { Controller->StartSandboxTest(Sandbox); return; }
+#endif
     FArmyTeam Team;
     if (ReadCommandLineTeam(TEXT("SandboxTeam="), Team)) { SpawnTeams(Controller, Team, MakeEnemyTeam()); return; }
     if (bTeamBuilderEnabled) { Controller->EnterMainMenu(); return; }
@@ -412,11 +421,10 @@ FVector ASandboxGameMode::FormationSpot(int32 Index, int32 Count)
 void ASandboxGameMode::SpawnTeams(ASandboxController* Controller, const FArmyTeam& Player, const FArmyTeam& Enemy)
 {
     if (!Controller || !GetWorld()) { return; }
+    Controller->EndSandboxTest();
     ClearDummies();
     for (TActorIterator<ASandboxProjectile> It(GetWorld()); It; ++It) { It->Destroy(); }
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
-    FActorSpawnParameters Params;
-    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     const AGeneratedMap* Map = bGeneratedMapEnabled ? StartGeneratedMatch() : nullptr;
     const auto SpawnSide = [&](int32 Side)
     {
@@ -458,20 +466,11 @@ void ASandboxGameMode::SpawnTeams(ASandboxController* Controller, const FArmyTea
         for (int32 Group = 0; Group < Units.Num(); ++Group)
         {
             const FArmyUnitType& Unit = Units[Group];
-            const ASandboxDummy* Body = BodyOf(Unit);
-            for (const FVector2D& Offset : OffsetsOf(Unit))
+            Squad.Append(SpawnGroup(Unit, Army, Side, Group, [&](const FVector2D& Offset, const ASandboxDummy* Body)
             {
-                FTransform Spot = Map ? StandingSpawn(*Map, Anchors[Group] + Offset * Turn, Unit.Role, Body)
+                return Map ? StandingSpawn(*Map, Anchors[Group] + Offset * Turn, Unit.Role, Body)
                     : FTransform((FormationSpot(Group, Units.Num()) + FVector(Offset.X, Offset.Y, 0.f)) * FVector(Turn, Turn, 1.0));
-                Spot.SetRotation(FQuat(FRotator(0.f, Side == 0 ? 0.f : 180.f, 0.f)));
-                ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(Body->GetClass(), Spot, Params);
-                if (!Dummy) { continue; }
-                Dummy->SetSide(Side);
-                Dummy->SetSlot(Group);   // colour and number follow the group
-                Dummy->SetGroupId(Group);
-                Dummy->ApplyUnit(Unit, Rules);
-                Squad.Add(Dummy);
-            }
+            }));
         }
         return Squad;
     };
@@ -512,4 +511,69 @@ void ASandboxGameMode::FocusBuilderCamera(ASandboxController* Controller)
     for (int32 Step = 0; Step < 10 && GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Camera, Room); ++Step) { At.Z += 200.0; }
     BuilderCamera->SetActorLocation(At);
     Controller->SetViewTarget(BuilderCamera);
+}
+
+TArray<ASandboxDummy*> ASandboxGameMode::SpawnGroup(const FArmyUnitType& Unit, ESandboxArmy Army, int32 Side, int32 Group,
+    TFunctionRef<FTransform(const FVector2D& Offset, const ASandboxDummy* Body)> Place)
+{
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    const ASandboxDummy* Body = SandboxBodyFor(Army, Unit.Role);
+    TArray<ASandboxDummy*> Figures;
+    for (const FVector2D& Offset : SkirmishFormationOffsets(ArmyFigures(Unit.Role), SkirmishSpacingCm * Body->StandingScale(Unit.Role)))
+    {
+        FTransform Spot = Place(Offset, Body);
+        Spot.SetRotation(FQuat(FRotator(0.f, Side == 0 ? 0.f : 180.f, 0.f)));
+        ASandboxDummy* Dummy = GetWorld()->SpawnActor<ASandboxDummy>(Body->GetClass(), Spot, Params);
+        if (!Dummy) { continue; }
+        Dummy->SetSide(Side);
+        Dummy->SetSlot(Group);   // colour and number follow the group
+        Dummy->SetGroupId(Group);
+        Dummy->ApplyUnit(Unit, Rules);
+        Figures.Add(Dummy);
+    }
+    return Figures;
+}
+
+void ASandboxGameMode::SpawnSandboxTest(ASandboxController* Controller, const FSandboxTestFight& Fight, TOptional<FVector2D> MySpot)
+{
+    AGeneratedMap* Map = Controller && GetWorld() ? EnsureMap() : nullptr;
+    if (!Map) { return; }
+    ClearDummies();
+    for (TActorIterator<ASandboxProjectile> It(GetWorld()); It; ++It) { It->Destroy(); }
+    const FMapRules& MapRules = UMapGenSettings::GetRules();
+    Map->Build(PlanTestCourse(MapRules), MapRules);
+
+    const auto Field = [this, Map](const FArmyUnitType& Unit, ESandboxArmy Army, int32 Side, int32 Group, const FVector2D& Anchor)
+    {
+        const double Turn = Side == 0 ? 1.0 : -1.0;
+        return SpawnGroup(Unit, Army, Side, Group, [&](const FVector2D& Offset, const ASandboxDummy* Body)
+        {
+            return StandingSpawn(*Map, Anchor + Offset * Turn, Unit.Role, Body);
+        });
+    };
+    const TArray<ASandboxDummy*> Mine = Field(Fight.Unit, Fight.Army, 0, 0, MySpot.Get(TestCourseStart()));
+    TArray<ASandboxDummy*> Foes;
+    for (int32 Group = 0; Group < Fight.Foes.Num(); ++Group)
+    {
+        Foes.Append(Field(Fight.Foes[Group].Unit, Fight.FoeArmy, 1, Group, TestCourseFoeSpot(Group, Fight.Foes.Num())));
+    }
+
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxRevealAll"))) { Controller->GetSight()->bRevealAll = true; }
+#endif
+    Controller->SetEnemySquad(Foes);
+    Controller->SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
+    Controller->SetSquad(Mine);
+
+    UGroupCommandComponent* Theirs = Controller->GetEnemyCommands();
+    const ASandboxDummy* Me = Controller->GetCommands()->GetAnchor(0);
+    for (int32 Group = 0; Group < Theirs->GetGroupCount() && Group < Fight.Foes.Num(); ++Group)
+    {
+        const ASandboxDummy* Anchor = Theirs->GetAnchor(Group);
+        if (!Anchor || !Me) { continue; }
+        Theirs->SetPassive(Group, !Fight.Foes[Group].bAttacks);
+        Theirs->SetPost(Group, Anchor->GetActorLocation(), Fight.Foes[Group].Move, Me->GetActorLocation());
+    }
 }

@@ -31,6 +31,8 @@ public:
     // Spawns the team in formations at the -X end (on a generated map: a new map's first start zone), each dummy sized and
     // statted by its size, and hands them to the controller.
     void SpawnTeams(class ASandboxController* Controller, const FArmyTeam& Player, const FArmyTeam& Enemy);
+    // The unit sandbox: the test course, the player's one Group (at MySpot, else the course's start) and the foes.
+    void SpawnSandboxTest(class ASandboxController* Controller, const struct FSandboxTestFight& Fight, TOptional<FVector2D> MySpot = TOptional<FVector2D>());
     // The Team named by -SandboxEnemyTeam=, else a random one.
     FArmyTeam MakeEnemyTeam() const;
     // Removes every dummy (placed in the level or spawned), the enemy's included.
@@ -65,6 +67,9 @@ public:
     // Where the enemy Team's anchors stand along X, on the map in play or the flat arena.
     float EnemyLineX() const;
 private:
+    // One Group's figures, each where Place puts its formation offset.
+    TArray<class ASandboxDummy*> SpawnGroup(const struct FArmyUnitType& Unit, ESandboxArmy Army, int32 Side, int32 Group,
+        TFunctionRef<FTransform(const FVector2D& Offset, const class ASandboxDummy* Body)> Place);
     // Team from the -SandboxTeam=S4,M4,L3 launch flag, if given and valid.
     bool ReadCommandLineTeam(const TCHAR* Switch, FArmyTeam& OutTeam) const;
     bool bTeamBuilderEnabled = true;

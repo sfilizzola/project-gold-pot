@@ -89,7 +89,7 @@ void UArmySightComponent::Refresh(float DeltaSeconds)
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     Quiet.Update(DeltaSeconds, bBlowLanded);
     bBlowLanded = false;
-    const bool bEveryone = bRevealAll || Quiet.IsRevealing(Rules.Match);
+    const bool bEveryone = bRevealAll || (!bNoQuietReveal && Quiet.IsRevealing(Rules.Match));
     const TArray<FArmyPine> Pines = ArmyGatherPines(World);
     bool bEnemiesChanged = false;
     // An enemy Group come into view for the first time, and who spotted it: one notice however many there are.

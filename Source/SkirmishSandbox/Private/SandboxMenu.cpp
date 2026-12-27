@@ -13,6 +13,7 @@ void ASandboxController::LeaveMatch()
     CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
     ForgetCursor();
     Outcome = EArmyOutcome::Ongoing;
+    EndSandboxTest();
     if (ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr)
     {
         Mode->ClearDummies();

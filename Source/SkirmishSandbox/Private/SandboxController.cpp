@@ -108,6 +108,7 @@ void ASandboxController::SetupInputComponent()
     InputComponent->BindKey(EKeys::H, IE_Pressed, this, &ASandboxController::ToggleHoldFire);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASandboxController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASandboxController::BuilderStartPressed);
+    InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ASandboxController::RestartSandboxTest);
     InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, this, &ASandboxController::BuilderRemoveLast);
     // Gamepad Menu (Start): starts the match from the builder, opens the menu in a match. One handler, so a single press never does both.
     InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ASandboxController::GamepadMenuPressed);
@@ -277,7 +278,7 @@ void ASandboxController::PlayerTick(float DeltaTime)
         Commands->TickOrders(DeltaTime);
         EnemyCommands->TickOrders(DeltaTime);
         Sight->Advance(DeltaTime);
-        Battle->Advance(DeltaTime);
+        if (!bSandboxHeld) { Battle->Advance(DeltaTime); }
         UpdateOutcome();
     }
     UpdateGroupCamera(DeltaTime);
@@ -930,6 +931,16 @@ void ASandboxController::UpdateOutcome()
         return Count;
     };
     const EArmyOutcome Result = ArmyOutcomeOf(Left(*Commands), Left(*EnemyCommands));
+    // A sandbox fight has no result screen: it says how to go again, once.
+    if (IsSandboxTest())
+    {
+        if (Result != EArmyOutcome::Ongoing && !bSandboxOver)
+        {
+            bSandboxOver = true;
+            Notify(Left(*Commands) > 0 ? TEXT("All enemies down \u2014 R to restart") : TEXT("Your unit is down \u2014 R to restart"));
+        }
+        return;
+    }
     if (Result != EArmyOutcome::Ongoing) { EndMatch(Result); }
 }
 

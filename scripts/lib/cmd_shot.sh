@@ -16,6 +16,7 @@ TEAM_ARGS=(-SandboxTeam=Elves:Guards,Warriors,Brute -SandboxDumpAfter=3)
 case " $* " in
   *" -SandboxMenu="*) MODE=menu; TEAM_ARGS=() ;;
   *" -SandboxTeam="*) MODE=team; TEAM_ARGS=(-SandboxDumpAfter=3) ;;
+  *" -SandboxUnit="*) MODE=team; TEAM_ARGS=(-SandboxDumpAfter=3) ;;
 esac
 RES_ARGS=(-ResX=1280 -ResY=720)
 case " $* " in *" -ResX="*) RES_ARGS=(-ForceRes) ;; esac   # larger than this display too

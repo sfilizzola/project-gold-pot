@@ -9,6 +9,7 @@
 #include "SkirmishPlacement.h"
 #include "ArmyMatch.h"
 #include "ArmyDeploy.h"
+#include "SandboxUnitTest.h"
 #include "SandboxController.generated.h"
 
 // What an aim ray found, and so what a context order there would do.
@@ -209,6 +210,17 @@ public:
         CurrentArmy = InArmy;
         if (Team.Army != InArmy) { Team.SetArmy(InArmy); }
     }
+    // The unit sandbox (SandboxUnitTestController.cpp). Rolls a fight from the picks and fields it, held.
+    void StartSandboxTest(const FSandboxTestSetup& Setup);
+    // The same fight again, held, with the unit where it stood when the last one began.
+    void RestartSandboxTest();
+    // Ends the hold: Enter.
+    void BeginSandboxFight();
+    // Forgets the sandbox fight; the picks are kept.
+    void EndSandboxTest();
+    bool IsSandboxTest() const { return SandboxFight.IsSet(); }
+    bool IsSandboxHeld() const { return bSandboxHeld; }
+    const FSandboxTestSetup& GetSandboxSetup() const { return SandboxSetup; }
     // Ongoing until a side has no Group left, or the player gives up.
     EArmyOutcome GetOutcome() const { return Outcome; }
     // Call once a moment has resolved: ends the match if a side is gone.
@@ -337,6 +349,12 @@ private:
     TArray<int32> FollowersFor(int32 Leader) const;
     bool OrderFollow(int32 Leader);
     bool OrderPriorityAttack(ASandboxDummy* Enemy);
+    FSandboxTestSetup SandboxSetup;
+    TOptional<FSandboxTestFight> SandboxFight;
+    TOptional<FVector2D> SandboxSpot;   // where the unit stood when the fight last began
+    bool bSandboxHeld = false;
+    bool bSandboxOver = false;          // and the player was told
+    void FieldSandboxTest();
     FArmyTeam Team;
     ESandboxStep CurrentStep = ESandboxStep::Match;
     bool bMatchMenu = false;
@@ -403,7 +421,8 @@ private:
     void LeaveMatch();
     void BuilderStartPressed()
     {
-        if (IsArranging()) { BeginMatch(); }
+        if (IsSandboxHeld()) { BeginSandboxFight(); }
+        else if (IsArranging()) { BeginMatch(); }
         else { BuilderStart(); }
     }
     // The group being controlled, kept so control can pass on when its members are gone.

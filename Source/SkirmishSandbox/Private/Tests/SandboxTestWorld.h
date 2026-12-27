@@ -114,7 +114,7 @@ struct FSandboxTestWorld
             if (bRunning && bFight)
             {
                 Controller->GetSight()->Advance(DeltaSeconds);
-                Controller->GetBattle()->Advance(DeltaSeconds);
+                if (!Controller->IsSandboxHeld()) { Controller->GetBattle()->Advance(DeltaSeconds); }
                 Controller->UpdateOutcome();
             }
             Controller->UpdateGroupCamera(DeltaSeconds);

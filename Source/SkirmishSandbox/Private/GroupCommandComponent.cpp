@@ -394,6 +394,8 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
         if (State.Anchor != Anchor) { Apply(Group); }
         if (State.Move == ESandboxMove::Patrol && !bHeld) { TickPatrol(Group, *Anchor); }
         else if (State.Move == ESandboxMove::Advance && !bHeld) { TickAdvance(Group, *Anchor); }
+        // While held an order waits: nobody has set off, which is not the same as having arrived.
+        if (bHeld) { continue; }
         switch (State.Order.Kind)
         {
         case EGroupOrder::Move:
