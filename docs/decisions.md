@@ -1,5 +1,9 @@
 # Project decisions
 
+## 2026-12-27: Map surfaces are PBR detail under the palette
+
+The owner found the flat colours plain and wanted depth while staying low-poly. Textures (ambientCG, CC0) add normals, roughness and light and dark mottling; the colour still comes from the gate kit palette in code. Passed over: textures that supply colour (a bigger change of style, units could look pasted on) and no textures at all. The mottling is worked out in the material from each colour map's brightness around its mean. Broadleaf trees are grown in C++ at map build, not modelled, so every one differs.
+
 ## 2026-12-27: Trees stop walking, not shots or sight
 
 The written rules already said so (a Tree on the line cuts damage and Conceals; only walls and rocks block), but the built-in pine also blocked shots and sight, because it was part of the solid map mesh. The owner chose to follow the rules. Pines are now in their own mesh that ignores the visibility trace. Pine groves are no longer hard cover.

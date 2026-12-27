@@ -52,6 +52,8 @@ Live commands talk to a small bridge that starts with the editor (Content/Python
 
 The extra arguments of `run` cannot override a built-in flag such as `-SandboxTeam=`: the game reads the first occurrence. Those of `shot` can: `-SandboxTeam=`, `-SandboxShotAfter=`, and `-ResX= -ResY=` also beyond the size of the display.
 
+To rebuild the map surfaces, run `scripts/ue py scripts/create_map_materials.py`; it rebuilds the material graphs from the script, which is the source of truth, and the game compiles the shaders when it next loads them (the headless editor cannot). `python3 -I scripts/fetch_map_textures.py` downloads the source textures again.
+
 To create missing HUD assets or import new portraits and icons, run `scripts/ue py scripts/create_hud_assets.py` (see [architecture](architecture.md#match-hud-umg)).
 
 ## Measuring frame rate

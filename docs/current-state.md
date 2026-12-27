@@ -2,11 +2,13 @@
 
 Last reviewed 2026-12-27. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
-## Map surface detail: checkpoint (2026-12-27)
+## Map surface detail and fractal trees (2026-12-27)
 
-The generated map's grass, earth and stone now carry CC0 PBR detail under the same palette, and the sun, sky light and ambient occlusion are tuned ([design](superpowers/specs/2026-12-27-map-surface-detail-design.md), [plan](superpowers/plans/2026-12-27-map-surface-detail.md), Tasks 1 to 4). Bark, foliage, water, ground blending, the tree rule fix and fractal trees are not built. **Waiting for the owner to judge the depth**; `Saved/SurfaceShots/compare.html` shows each view before, textured and lit.
+The generated map now has CC0 PBR detail under the same palette, blended ground, a little brightness variation between objects, a tuned sun, sky light and ambient occlusion, and broadleaf trees that grow in patches among the pines ([design](superpowers/specs/2026-12-27-map-surface-detail-design.md), [plan](superpowers/plans/2026-12-27-map-surface-detail.md)). Trees no longer block shots or sight ([decision](decisions.md#2026-12-27-trees-stop-walking-not-shots-or-sight)). The owner saw the checkpoint (grass, earth, stone and light) and said to continue; **nobody has judged the finished map or played it by hand**, and the new trees' shape has only been checked in screenshots.
 
-Checked on a clone of the project, because the editor had it open: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 244 passed (new: `Map.SurfaceMaterials`, seen to fail first); screenshots on seed 1 showed the textures, and flat colours with `Content/MapSurfaces` removed; no shader errors in the game log. Seed 16 (124 pines), full screen 1352x878, a fight: map build about 20 ms (was 13). Average frame 8.3 to 8.8 ms flat, textured or lit. The 99th percentile swings between about 9.4 and 17 ms from run to run with every material, flat included, from a burst of slow frames as the fight starts, so the runs cannot show a cost smaller than that swing. Not judged by hand; a packaged build was not made.
+Checked on a clone of the project, because the editor had it open: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 247 passed; `scripts/ue run 90` RUN PASS; no shader errors in the game log; with `Content/MapSurfaces` removed the map drew in flat colours (checked with the first five surfaces). Seed 16 (124 tree spots), full screen 1352x878, a fight: average frame 8.6 ms; 99th percentile 16.6 to 16.8 ms against 16.5 to 17.9 ms for flat materials in the same session. That percentile swings between about 9.4 and 17 ms from run to run with every material, from a burst of slow frames as the fight starts, so it cannot show a small cost. Map build 27 ms (13 before). A packaged build was not made.
+
+To rebuild the textures and materials: `python3 -I scripts/fetch_map_textures.py`, then `scripts/ue py scripts/create_map_materials.py`.
 
 ## Melee engagement by sight (2026-12-27)
 

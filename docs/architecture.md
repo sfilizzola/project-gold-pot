@@ -57,7 +57,8 @@ Arranging is its own step (`ESandboxStep::Arrange`). Both Teams are spawned, `UG
 | FMapRules, UMapGenSettings | Every number the planner works from, in Project Settings > Game > Map Generator Rules, with optional model overrides per object kind. Invalid rules are replaced by the defaults; slopes over 44 degrees are invalid, because units cannot walk up them. |
 | FMapPlan, PlanMap | The map as plain data: heights, 1 m cell flags, objects, route, start zones. Same seed, rules and build give the same plan. No actors, no world. |
 | MapLayers (private) | The planner's layers: terrain (MapTerrain.cpp), then objects (MapScatter.cpp). |
-| MapShapes (private) | Turns a plan into flat-shaded triangles. |
+| MapShapes (private) | Turns a plan into flat-shaded triangles, with vertex colours: ground blend weights and each object's shade. A pine spot grows a pine or a fractal broadleaf (`IsBroadleaf`, patches from seed and position). |
+| Map surfaces | `scripts/create_map_materials.py` builds `/Game/MapSurfaces`: `M_MapSurface` (one instance a palette colour) and `M_MapGround`, both projecting textures from world position. `AGeneratedMap` sets the palette colours and falls back to flat colour without the assets. Trees are a separate mesh that ignores the visibility trace. |
 | UMapMeshComponent (private) | A procedural mesh whose cached collision is told apart by its triangles. |
 | AGeneratedMap | Builds ground, water, objects, edge walls and light; times planning and building (`SANDBOX_MAP` log line). |
 | FMapPathfinder | A* over the plan's cells. |

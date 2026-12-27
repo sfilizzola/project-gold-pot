@@ -1,6 +1,6 @@
 # Map surface detail with PBR textures and fractal trees: design
 
-Date: 2026-12-27. Status: approved by the project owner on 2026-12-27. Nothing is built.
+Date: 2026-12-27. Status: approved by the project owner on 2026-12-27; implemented on `dev` the same day. The finished map is not yet judged by a person (docs/current-state.md).
 
 Lines marked **(my call)** were chosen by the writer, not by the project owner, and can be overruled.
 
