@@ -8,11 +8,15 @@ Build a PC-first third-person tactical skirmish prototype. One player will event
 
 The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study. The plan SVG parsed successfully and all 11 proposed scenery bounds cleared the outer wall faces in a Python coordinate check. No level or meshes have been built for this study. Unreal verification remains pending.
 
+## First hand-played match (2026-12-27)
+
+The owner played one match from the main menu to the Defeat screen (about 2 min 45 s; the log shows no crash or game error) and reported: fights look a bit slow; ranged attacks reach too short, and sight could grow in the same proportion; some other things are confusing, to be raised later. Sight was not tried on purpose. Rematch and the Victory and Draw screens have still not been seen by hand.
+
 ## Hidden enemies (2026-12-27)
 
 A Team now sees only the enemy its Groups can see, both ways ([design](superpowers/specs/2026-12-27-core-rules-sight-adoption-design.md), [plan](superpowers/plans/2026-12-27-core-rules-sight-adoption.md)). Unseen enemies are not drawn and cannot be picked, ordered against or shot; a lost one leaves a "?" marker; scouts turn back for what they are first to see; a Group among pines shows "Concealed"; and a notice says when an enemy Group is first seen. `-SandboxRevealAll` (non-shipping) shows everything. Most older tests run with everyone visible; the `Sight.*` tests switch sight on.
 
-Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 217 passed after the review fixes; `scripts/ue run 90` RUN PASS. The final review found that an attack-moving Group stayed halted on an enemy gone hidden, that switching Groups forgot a hidden pick, and that a hit scout could report the wrong enemy; each now has a test that failed first. A screenshot of a match start showed no enemy on the field or the minimap, and one with `-SandboxRevealAll` showed them on the minimap. The "Concealed" plate, the "?" marker, the notices and an enemy appearing or vanishing have been run only by tests, not seen on screen. Nobody has played a match by hand.
+Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 217 passed after the review fixes; `scripts/ue run 90` RUN PASS. The final review found that an attack-moving Group stayed halted on an enemy gone hidden, that switching Groups forgot a hidden pick, and that a hit scout could report the wrong enemy; each now has a test that failed first. A screenshot of a match start showed no enemy on the field or the minimap, and one with `-SandboxRevealAll` showed them on the minimap. The "Concealed" plate, the "?" marker, the notices and an enemy appearing or vanishing have been run only by tests, not seen on screen. These have not been checked by hand.
 
 ## The new rules are in the game (2026-12-27)
 
