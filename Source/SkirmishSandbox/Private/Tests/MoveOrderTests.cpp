@@ -221,7 +221,8 @@ bool FMoveOnMapTest::RunTest(const FString&)
     for (int32 Group = 1; Group < 8; ++Group)
     {
         const double Miss = WorstMiss(C, Planned, Group);
-        TestTrue(Seed + FString::Printf(TEXT("group %d stands as previewed (%.0f cm off)"), Group, Miss), Miss < 120.0);
+        // Wide enough for a follower that settles down a slope from its leader, not for one cut off behind something.
+        TestTrue(Seed + FString::Printf(TEXT("group %d stands as previewed (%.0f cm off)"), Group, Miss), Miss < 150.0);
     }
     return true;
 }
