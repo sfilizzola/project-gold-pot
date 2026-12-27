@@ -193,13 +193,13 @@ The written rules say Trees do not block shots or sight, but the built-in pine d
 
 - [ ] **Step 1: Write the failing test** `SkirmishSandbox.Map.FractalTrees`, over seeds 1 to 20, building each Pine spot alone into fresh meshes:
   - broadleaf share over all spots is between 0.35 and 0.65;
-  - the collision mesh of a broadleaf spot (the argument that goes to `Trees`) has positions only in the `Unseen` section and equal, vertex for vertex, the positions of the same object built as a pine (get the pine by calling with an index for which `IsBroadleaf` is false);
+  - the collision mesh of a broadleaf spot has positions only in the `Unseen` section, all within the footprint radius horizontally, reaching from below the lowest ground to within 1 cm of the highest foliage vertex;
   - every `Decor` vertex is within `Min(HalfExtent) + 1` cm horizontally of the spot centre and no higher than `GroundRange.Y + Height + 1`;
   - the lowest foliage vertex (Needles or Tips) is at most 160 cm above `HeightAt(centre)`;
   - building twice gives identical vertices;
   - a footprint with radius 40 cm and height 250 cm still passes the two bounds.
 - [ ] **Step 2:** Run it. Expected: FAIL to compile.
-- [ ] **Step 3:** Implement. `AddPine` gets a colour override so a broadleaf spot can emit the same shape as `Unseen` into `Solid`. `AddBroadleaf` draws into `Decor` from its own `FRandomStream`:
+- [ ] **Step 3:** Implement. A broadleaf spot emits one hidden (`Unseen`) volume into its collision mesh, shaped around the crown: footprint radius from `Ground.X - SinkCm` up to the crown's widest height, tapering to the crown top. It stops walking and the follow camera (which pulls in as it does for a pine). `AddBroadleaf` draws into `Decor` from its own `FRandomStream`:
   - trunk: 6-sided Timber prism from `Ground.X - SinkCm` to 0.25 × height, radius 0.22 × R;
   - three branches from its top, 120° apart (±25°), tilted 30–50° from vertical; each splits into three the same way, to depth 3; child length × 0.75, radius × 0.65; 4- or 5-sided Timber prisms;
   - every branch end gets a faceted clump (two 6-sided cones base to base), radius 0.22–0.3 × R, Needles or Tips;
