@@ -308,7 +308,7 @@ ASandboxDummy* ASandboxDummy::FindSeenEnemy(float WithinCm) const
     float BestDistance = WithinCm;
     for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
     {
-        if (!IsValid(*It) || It->IsDead() || !IsHostileTo(**It)) { continue; }
+        if (!IsValid(*It) || It->IsDead() || !IsHostileTo(**It) || !It->IsSeen()) { continue; }
         const float Distance = It->DistanceToSurface2D(GetActorLocation());
         if (Distance <= BestDistance && CanSee(*It)) { BestDistance = Distance; Best = *It; }
     }
@@ -333,7 +333,7 @@ ASandboxDummy* ASandboxDummy::FindTarget(bool& bOutSeen, const FVector& From, fl
     TArray<TPair<float, ASandboxDummy*>, TInlineAllocator<16>> Enemies;
     for (TActorIterator<ASandboxDummy> It(World); It; ++It)
     {
-        if (IsValid(*It) && !It->IsDead() && IsHostileTo(**It) && (WithinCm <= 0.f || It->DistanceToSurface2D(From) <= WithinCm))
+        if (IsValid(*It) && !It->IsDead() && IsHostileTo(**It) && It->IsSeen() && (WithinCm <= 0.f || It->DistanceToSurface2D(From) <= WithinCm))
         {
             Enemies.Emplace(It->DistanceToSurface2D(GetActorLocation()), *It);
         }
@@ -482,7 +482,7 @@ bool ASandboxDummy::TickAttack(float DeltaSeconds, bool bMayMove)
     if (Priority) { bSeen = CanSee(Priority); }
     // Blind, stay with the target picked before: which one is closest changes as the unit moves.
     ASandboxDummy* Kept = AttackTarget.Get();
-    if (!Priority && !bSeen && Kept && !Kept->IsDead() && (Within <= 0.f || Kept->DistanceToSurface2D(From) <= Within)
+    if (!Priority && !bSeen && Kept && !Kept->IsDead() && Kept->IsSeen() && (Within <= 0.f || Kept->DistanceToSurface2D(From) <= Within)
         && Kept->DistanceToSurface2D(GetActorLocation()) < Target->DistanceToSurface2D(GetActorLocation()) + SwitchTargetCm)
     {
         Target = Kept;
@@ -731,7 +731,7 @@ FVector2D ASandboxDummy::ResolveFollowSpot(const FMapPathfinder& Paths, const FV
     for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
     {
         const ASandboxDummy* Other = *It;
-        if (Other == this || Other == FollowTarget) { continue; }
+        if (Other == this || Other == FollowTarget || (IsHostileTo(*Other) && !Other->IsSeen())) { continue; }
         if (!Other->FollowTarget)
         {
             const FVector Stands = Other->GetActorLocation();
@@ -973,7 +973,7 @@ bool ASandboxDummy::StepAside(const FVector& Direction, double LeftCm)
     for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
     {
         const FVector2D To = FVector2D(It->GetActorLocation()) - At;
-        if (*It == this || To.Size() - Radius - It->GetCapsuleComponent()->GetScaledCapsuleRadius() > FriendTouchCm) { continue; }
+        if (*It == this || (IsHostileTo(**It) && !It->IsSeen()) || To.Size() - Radius - It->GetCapsuleComponent()->GetScaledCapsuleRadius() > FriendTouchCm) { continue; }
         const double Square = To.GetSafeNormal() | Ahead;
         if (Square > Squarest)
         {
@@ -1006,7 +1006,7 @@ bool ASandboxDummy::StepAside(const FVector& Direction, double LeftCm)
         for (TActorIterator<ASandboxDummy> It(GetWorld()); It && !bTaken; ++It)
         {
             const FVector Body(FVector2D(It->GetActorLocation()), 0.0);
-            bTaken = *It != this && FMath::PointDistToSegment(Body, FVector(Spot, 0.0), FVector(Past, 0.0)) < Radius + It->GetCapsuleComponent()->GetScaledCapsuleRadius();
+            bTaken = *It != this && !(IsHostileTo(**It) && !It->IsSeen()) && FMath::PointDistToSegment(Body, FVector(Spot, 0.0), FVector(Past, 0.0)) < Radius + It->GetCapsuleComponent()->GetScaledCapsuleRadius();
         }
         if (bTaken) { continue; }
         Aside = Spot;

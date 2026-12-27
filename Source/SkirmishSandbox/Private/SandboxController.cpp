@@ -250,7 +250,8 @@ void ASandboxController::PossessSlot(int32 Slot)
         FGroupOrder Order;
         Order.Kind = EGroupOrder::AttackTarget;
         Order.Target = EnemyCommands->GetAnchor(Pick);
-        Commands->Issue(Left, Order);
+        // Not if it cannot be seen: that order would only walk the group off to where it was.
+        if (Order.Target.IsValid() && Order.Target->IsSeen()) { Commands->Issue(Left, Order); }
         Battle->Pick(Left, INDEX_NONE);
     }
     if (Squad[Slot]) { Squad[Slot]->UnCrouch(); }   // the player starts standing; Ctrl crouches again

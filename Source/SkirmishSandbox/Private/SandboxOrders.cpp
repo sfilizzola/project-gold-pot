@@ -115,11 +115,7 @@ void ASandboxController::CancelPressed()
 
 bool ASandboxController::HasSight(const ASandboxDummy& Enemy) const
 {
-    for (const ASandboxDummy* Dummy : Squad)
-    {
-        if (IsValid(Dummy) && Dummy->CanSee(&Enemy)) { return true; }
-    }
-    return false;
+    return Enemy.IsSeen();
 }
 
 bool ASandboxController::TraceAim(const FVector& Start, const FVector& Direction, FHitResult& Hit) const
@@ -470,7 +466,7 @@ void ASandboxController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FPl
     // Enemy bodies take room like anyone standing.
     for (TActorIterator<ASandboxDummy> It(GetWorld()); It; ++It)
     {
-        if (It->IsDead() || It->GetSide() == 0) { continue; }
+        if (It->IsDead() || It->GetSide() == 0 || !It->IsSeen()) { continue; }
         const FVector At = It->GetActorLocation();
         OutWorld.Occupied.Emplace(At.X, At.Y, It->GetCapsuleComponent()->GetScaledCapsuleRadius());
     }

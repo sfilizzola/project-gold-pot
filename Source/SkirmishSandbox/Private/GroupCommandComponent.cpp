@@ -338,6 +338,16 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
                 Groups[Group].Order.Target = Target;
                 if (Target) { ApplyFire(Group); }
             }
+            // Gone from sight: the order is over, and it goes to where the target was last seen.
+            if (Target && !Target->IsDead() && !Target->IsSeen())
+            {
+                FGroupOrder Go;
+                Go.Kind = EGroupOrder::Move;
+                Go.Goal = Target->GetLastSeen();
+                Go.Yaw = static_cast<float>((Go.Goal - Anchor->GetActorLocation()).Rotation().Yaw);
+                if (!Issue(Group, Go)) { DefendHere(Group); }
+                break;
+            }
             // The anchor drops a target it finds no way to attack.
             if (!Target || Target->IsDead() || (!State.bHoldFire && !Anchor->GetPriorityTarget())) { DefendHere(Group); }
             break;
@@ -369,7 +379,7 @@ void UGroupCommandComponent::TickBodyguard(int32 Group, const ASandboxDummy& Anc
 {
     FGroupState& State = Groups[Group];
     const double Now = GetWorld()->GetTimeSeconds();
-    if (State.bHoldFire || State.Order.Leader != GetCommanderGroup() || !Anchor.CanAttack()) { Target = nullptr; }
+    if (State.bHoldFire || State.Order.Leader != GetCommanderGroup() || !Anchor.CanAttack() || (Target && !Target->IsSeen())) { Target = nullptr; }
     // The anchor drops a target it finds no way to attack.
     if (Target && Target == State.Joined && Anchor.GetPriorityTarget() != Target)
     {

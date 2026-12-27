@@ -113,7 +113,7 @@ void AGeneratedMap::UpdateBlocks(const UWorld* World)
     TArray<FMapFootprint> Blocks;
     for (TActorIterator<ASandboxDummy> It(World); It; ++It)
     {
-        if (It->GetSide() == 0 || It->IsDead()) { continue; }
+        if (It->GetSide() == 0 || It->IsDead() || !It->IsSeen()) { continue; }
         const FVector At = It->GetActorLocation();
         const double Half = It->GetCapsuleComponent()->GetScaledCapsuleRadius();
         Blocks.Add({ FVector2D(At.X, At.Y), FVector2D(Half, Half), 0.f });

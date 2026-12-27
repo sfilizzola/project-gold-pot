@@ -4,6 +4,8 @@
 
 #include "SandboxOrderTestHelpers.h"
 #include "ArmySightComponent.h"
+#include "GeneratedMap.h"
+#include "MapPath.h"
 #include "Engine/TargetPoint.h"
 
 #define SIGHT_TEST(Class, Name) ORDER_TEST(Class, "Sight." Name)
@@ -127,6 +129,114 @@ bool FSightQuietTest::RunTest(const FString&)
     Sight->Refresh(0.1f);
     TestFalse(TEXT("a hit hides again"), Them->GetAnchor(0)->IsSeen());
     TestEqual(TEXT("leaving a marker"), Sight->GetMarkers(0).Num(), 1);
+    return true;
+}
+
+SIGHT_TEST(FSightNoShotTest, "NoShotAtUnseen")
+bool FSightNoShotTest::RunTest(const FString&)
+{
+    SIGHT_SETUP({ { TEXT("Archers"), { -1500, 0 } }, { TEXT("Riders"), { 0, 1500 } } }, { { TEXT("Warriors"), { 0, 0 }, 180.f } });
+    Pine(Sandbox.World, { 0, 0 });
+    Sight->Refresh(0.f);
+    Battle->Resolve();
+    TestEqual(TEXT("nobody shoots what nobody sees"), Lost(Them, 0), 0);
+    TestTrue(TEXT("nobody turns on it"), Us->GetAnchor(0)->FindSeenEnemy(5000.f) == nullptr);
+    MoveTo(Us->GetAnchor(1), { 0, 400 });
+    Sight->Refresh(0.f);
+    Battle->Resolve();
+    TestTrue(TEXT("a spotter lets the Archers shoot"), Lost(Them, 0) > 0);
+    return true;
+}
+
+SIGHT_TEST(FSightCannotPickTest, "CannotPickOrOrderUnseen")
+bool FSightCannotPickTest::RunTest(const FString&)
+{
+    SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 0 } }, { TEXT("Warriors"), { -1500, 600 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+    ASandboxDummy* Enemy = Them->GetAnchor(0);
+    TestFalse(TEXT("cannot be picked"), C->PickEnemy(Enemy));
+    const FSandboxAim Aim = C->ResolveAim(Enemy->GetActorLocation() + FVector(0, 0, 800), FVector(0, 0, -1));
+    TestTrue(TEXT("the crosshair finds only ground"), Aim.Kind == ESandboxAim::Ground);
+    C->SelectAllForCommand();
+    FSandboxAim Forged;
+    Forged.Kind = ESandboxAim::Enemy;
+    Forged.Enemy = Enemy;
+    Forged.Point = Enemy->GetActorLocation();
+    TestFalse(TEXT("cannot be ordered against"), C->OrderContext(Forged));
+    return true;
+}
+
+SIGHT_TEST(FSightOrderEndsTest, "AttackOrderEndsWhereLastSeen")
+bool FSightOrderEndsTest::RunTest(const FString&)
+{
+    SIGHT_SETUP({ { TEXT("Warriors"), { -1500, 1500 } }, { TEXT("Warriors"), { -500, 0 } } }, { { TEXT("Guards"), { 500, 0 }, 180.f } });
+    FGroupOrder Attack;
+    Attack.Kind = EGroupOrder::AttackTarget;
+    Attack.Target = Them->GetAnchor(0);
+    TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, Attack));
+    MoveTo(Them->GetAnchor(0), { 1800, -1800 });
+    Sight->Refresh(0.1f);
+    TestFalse(TEXT("gone"), Them->GetAnchor(0)->IsSeen());
+    Sandbox.Tick(480);
+    TestTrue(TEXT("the attack is over"), Us->GetOrder(1).Kind == EGroupOrder::Defend);
+    const FVector At = Us->GetAnchor(1)->GetActorLocation();
+    TestTrue(FString::Printf(TEXT("at the last-seen spot (%s)"), *At.ToString()), FVector::Dist2D(At, FVector(500, 0, 0)) < 200.0);
+    return true;
+}
+
+SIGHT_TEST(FSightPickKeptTest, "PickIsRemembered")
+bool FSightPickKeptTest::RunTest(const FString&)
+{
+    SIGHT_SETUP({ { TEXT("Archers"), { -1500, 0 } } }, { { TEXT("Warriors"), { -1500, 900 }, -90.f }, { TEXT("Warriors"), { 0, 0 }, 180.f } });
+    TestTrue(TEXT("picked"), C->PickEnemy(Them->GetAnchor(1)));
+    AActor* Tree = Pine(Sandbox.World, { 0, 0 });
+    Sight->Refresh(0.f);
+    Battle->Resolve();
+    TestEqual(TEXT("not while hidden"), Lost(Them, 1), 0);
+    Tree->Destroy();
+    Sight->Refresh(0.f);
+    Battle->Resolve();
+    TestTrue(TEXT("again once seen"), Lost(Them, 1) > 0);
+    return true;
+}
+
+SIGHT_TEST(FSightBodyguardTest, "BodyguardLetsGo")
+bool FSightBodyguardTest::RunTest(const FString&)
+{
+    SIGHT_SETUP({ { TEXT("Commander"), { -1500, 0 } }, { TEXT("Warriors"), { -1500, 600 } } }, { { TEXT("Guards"), { -720, 0 }, 180.f } });
+    Sandbox.bFight = false;
+    FGroupOrder Follow;
+    Follow.Kind = EGroupOrder::Follow;
+    Follow.Leader = 0;
+    TestTrue(TEXT("follows"), C->GetCommands()->Issue(1, Follow));
+    Us->GetAnchor(0)->NoteAttack(Them->GetAnchor(0));
+    Sandbox.Tick(2);
+    TestTrue(TEXT("joins in"), Us->GetAnchor(1)->GetPriorityTarget() == Them->GetAnchor(0));
+    Pine(Sandbox.World, { -720, 0 });
+    Sight->Refresh(0.1f);
+    TestFalse(TEXT("gone into the trees"), Them->GetAnchor(0)->IsSeen());
+    Sandbox.Tick(2);
+    TestTrue(TEXT("lets go"), Us->GetAnchor(1)->GetPriorityTarget() == nullptr);
+    return true;
+}
+
+SIGHT_TEST(FSightPathTest, "HiddenBlocksNothing")
+bool FSightPathTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("world"), Sandbox.IsReady())) { return false; }
+    SpawnCodes(Sandbox, TEXT("C1,M1"));
+    ASandboxController* C = Sandbox.Controller;
+    UArmySightComponent* Sight = C->GetSight();
+    Sight->bRevealAll = false;
+    Sight->SetSides(C->GetCommands(), C->GetEnemyCommands());
+    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    if (!TestTrue(TEXT("map"), Map != nullptr)) { return false; }
+    const FVector2D At(C->GetEnemyCommands()->GetAnchor(0)->GetActorLocation());
+    const FVector2D From = At - FVector2D(200, 0), To = At + FVector2D(200, 0);
+    TestTrue(TEXT("the way runs straight through a hidden enemy"), Map->GetPathfinder(0).IsWayOpen(From, To, 60.0));
+    Sight->bRevealAll = true;
+    Sight->Refresh(0.f);
+    TestFalse(TEXT("and goes round a seen one"), Map->GetPathfinder(0).IsWayOpen(From, To, 60.0));
     return true;
 }
 

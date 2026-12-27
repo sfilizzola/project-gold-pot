@@ -1,6 +1,7 @@
 #include "ArmySightComponent.h"
 #include "ArmyFieldQueries.h"
 #include "ArmyRulesSettings.h"
+#include "GeneratedMap.h"
 #include "GroupCommandComponent.h"
 #include "SandboxDummy.h"
 #include "Engine/World.h"
@@ -82,6 +83,7 @@ void UArmySightComponent::Refresh(float DeltaSeconds)
     bBlowLanded = false;
     const bool bEveryone = bRevealAll || Quiet.IsRevealing(Rules.Match);
     const TArray<FArmyPine> Pines = ArmyGatherPines(World);
+    bool bEnemiesChanged = false;
     for (int32 Side = 0; Side < 2; ++Side)
     {
         for (int32 Group = 0; Group < Sides[Side]->GetGroupCount(); ++Group)
@@ -98,9 +100,15 @@ void UArmySightComponent::Refresh(float DeltaSeconds)
             const FVector At = Members[0]->GetActorLocation();
             Watch.Knowledge.Update(DeltaSeconds, bSpotted, Watch.bAttacked, FVector2D(At), Rules.Sight);
             Watch.bAttacked = false;
-            for (ASandboxDummy* Member : Members) { Member->SetSeen(Watch.Knowledge.bVisible); }
+            for (ASandboxDummy* Member : Members)
+            {
+                bEnemiesChanged |= Side == 1 && Member->IsSeen() != Watch.Knowledge.bVisible;
+                Member->SetSeen(Watch.Knowledge.bVisible);
+            }
         }
     }
+    // A hidden enemy takes no room on the player's paths, which would give it away.
+    if (bEnemiesChanged) { AGeneratedMap::UpdateBlocks(World); }
 }
 
 TArray<FArmyMarker> UArmySightComponent::GetMarkers(int32 ViewerSide) const

@@ -194,7 +194,7 @@ void UArmyBattleComponent::Resolve()
         for (int32 j = 0; j < All.Num(); ++j)
         {
             const FStanding& Other = All[j];
-            if (Other.Side == Mine.Side) { continue; }
+            if (Other.Side == Mine.Side || !Other.Members[0]->IsSeen()) { continue; }
             // Nothing is struck through something solid, however near.
             FReach Reach = ClearBetween(World, Mine, Other, Rules.Field.ContactCm);
             const bool bNear = Reach.Mine != nullptr;
