@@ -119,10 +119,12 @@
 "MarkerInHud":    after a loss of sight BuildHudState(...).Sightings holds one with bEnemySeen false at the last place, gone after 5 s.
 "ConcealedPlate": our group with every figure within Field.TreeNearCm of a pine: BuildHudState group bConcealed true and its card
                   shows "Concealed"; one figure outside: false. An enemy in sight of it changes nothing.
+"FirstSeenNotice": an enemy spotted by group 1: GetNotice() "Group 1: enemy sighted"; hidden and spotted again: no new notice;
+                  revealed by NoteAttack first: "Enemy sighted"; a second match notices it anew.
 "NewMatchClean":  start a second match: no markers, quiet clock at zero.
 ```
 
 - [ ] **Step 2:** run — Expected: fail.
-- [ ] **Step 3: Implement.** `FSandboxGroupView::bConcealed` shown as a plate like "Hold fire" (regenerate `WBP_UnitCard` and `WBP_Overhead` with `scripts/create_hud_assets.py` if a widget is added, via `SandboxUIGenLibrary`). Minimap dots and overhead bars skip unseen; markers reach the HUD as sightings with `bEnemySeen` false, labelled "?".
+- [ ] **Step 3: Implement.** `FSandboxGroupView::bConcealed` shown as a plate like "Hold fire" (regenerate `WBP_UnitCard` and `WBP_Overhead` with `scripts/create_hud_assets.py` if a widget is added, via `SandboxUIGenLibrary`). The sight component records, per enemy Group, whether it has ever been seen and notifies the controller once, naming the spotting Group if it has a number. Minimap dots and overhead bars skip unseen; markers reach the HUD as sightings with `bEnemySeen` false, labelled "?".
 - [ ] **Step 4:** `scripts/ue build && scripts/ue test`, `scripts/ue run 90`, then `scripts/ue shot` of a match start (no enemy drawn or on the minimap) and one with `-SandboxRevealAll` (enemy shown). Look at both.
 - [ ] **Step 5:** Update the docs with only what was seen; commit "Hide unseen enemies on screen".

@@ -34,6 +34,8 @@ Arranging the Team and first Orders (5d), the computer opponent (step 6), shadin
 
 - A squad's card shows "Concealed" when trees hide it, not whether the enemy has spotted it.
 
+- A notice appears the first time each enemy squad is seen, and not again.
+
 ## Calls made by the agent, for the owner to check
 
 **Seeing**
@@ -54,6 +56,9 @@ Arranging the Team and first Orders (5d), the computer opponent (step 6), shadin
 **Markers**
 - A "?" plate on the field and a mark on the minimap, fading over the 5 seconds. A marker cannot be targeted; an order on it goes to the ground there.
 - Nothing is marked for an enemy never seen.
+
+**The first-seen notice**
+- It names your squad that spotted it ("Group 2: enemy sighted"), or just "Enemy sighted" when it was seen for attacking or by the Commander, who has no number. Enemies that appear at the same moment give one notice.
 
 **Scouting**
 - A scout turns back when it spots an enemy your Team could not already see, at its own Sight distance rather than today's fixed 25 m.
