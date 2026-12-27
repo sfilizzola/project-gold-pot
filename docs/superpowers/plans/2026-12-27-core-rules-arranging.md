@@ -16,6 +16,7 @@
 - A start area is whatever the map generates. A map is planned again if either area has under half of it standable.
 - No figure is ever placed in water or inside a solid object.
 - Nothing moves, fights, sees or counts time while arranging, and no enemy is drawn or on the minimap.
+- A Group shows "Concealed" while arranging by the same test as in a match, updated as it is moved.
 - A Group on the default Follow holds its spot and facing until the Commander first moves or fights.
 - `-SandboxTeam=` skips arranging.
 - Mouse and keyboard only; a pad can only press START.
@@ -88,6 +89,7 @@ and on `UGroupCommandComponent`: `void Hold()` (Orders are stored, nothing is ap
 "StartOpensArranging": BuilderStartPressed -> IsArranging, both Teams spawned, no enemy seen; after 3 s nobody has moved
     and the quiet clock is zero; BuilderStartPressed again -> Match.
 "MoveAndTurn": a legal MoveArranged moves every figure and keeps the formation; Outside, Overlaps and Blocked leave them.
+"ConcealedWhileArranging": a Group dropped among pines reads Concealed at once, and no longer does once moved into the open.
 "OrdersHeld": Scout, Move, Defend and attack-move given while arranging move nobody; after BeginMatch each is under way.
 "FollowersHold": after BeginMatch default followers stand for 3 s with their facing; the Commander walks 2 m and they
     follow. A Commander struck while standing releases them too. A Group told to follow another Group goes at once.

@@ -15,6 +15,7 @@ Before a match, the player lays out their Team and gives each Group its first Or
 - While arranging, the player is told only the enemy's Army.
 - Arranging is done from a top-down view, dragging Groups to move and face them.
 - A match always starts with the player controlling the Commander. Control cannot be switched while arranging.
+- A Group that trees hide where it is placed shows "Concealed" while arranging.
 - A Group on the default Follow holds its arranged spot and facing until the Commander first moves or fights, then
   follows as usual.
 - The start area is whatever the map generates: hills, hiding places and water included. A lucky or unlucky start is
