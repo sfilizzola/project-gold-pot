@@ -31,9 +31,26 @@ inline void DefendAll(ASandboxController* C)
     }
 }
 
+// Behaviour tests place figures by these numbers, so tuning the balance does not move their distances. The values the
+// game ships are checked by Army.DefaultsMatchTheSpec.
+struct FTestNumbers
+{
+    FArmyRules Shipped;
+    FTestNumbers()
+    {
+        FArmyRules& Rules = GetMutableDefault<UArmyRulesSettings>()->Rules;
+        Shipped = Rules;
+        Rules.Combat.DamagePerPoint = 10;
+        Rules.Sight.SightMetresPerPoint = 10;
+        Rules.Sight.RangeMetresPerPoint = 5;
+    }
+    ~FTestNumbers() { GetMutableDefault<UArmyRulesSettings>()->Rules = Shipped; }
+};
+
 // A throwaway game world running the real ASandboxGameMode with one controller and its squad.
 struct FSandboxTestWorld
 {
+    FTestNumbers Numbers;
     UWorld* World = nullptr;
     UGameInstance* GameInstance = nullptr;
     ASandboxGameMode* GameMode = nullptr;

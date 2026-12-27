@@ -124,7 +124,7 @@ Rule:
 - A role is not exclusive: a Group can be good outside its main job.
 - A Group's size and number of figures are cosmetic only. A Group shows: Guards 4 figures; Warriors, Archers and Berserkers 3; Riders 2; the Brute and the Commander 1. Each model shows at its own size.
 - There is no luck: the same fight always ends the same way.
-- Two equal basic Warrior Groups on open ground take about 30 seconds until one dies.
+- Two equal basic Warrior Groups on open ground take about 20 seconds until one dies.
 - Damage comes from the Melee or Ranged rating. A damaged Group hits as hard as a fresh one.
 - Each point of Defense cuts incoming damage by 10%.
 - Higher ground adds 25% damage against an enemy below.
@@ -169,7 +169,7 @@ Rule:
 - A Group's card shows "Concealed" when trees hide it, and never whether an enemy has spotted it.
 - An attack Order ends when its target disappears: the Group defends where it was last seen.
 - A Group on higher ground spots an enemy below from 25% farther.
-- Each point of Sight spots 10 m, and each point of Range shoots 5 m (starting values).
+- Each point of Sight spots 16 m, and each point of Range shoots 8 m (raised after the first hand-played match).
 - A Group in close combat is always seen. Trees and higher ground combine. Higher ground does not lengthen Range.
 - A Group sees all around; the way it faces does not matter for sight.
 - Sight is shared: a Group may shoot an enemy that only an ally can see, if it is within Range and nothing solid is in the way.

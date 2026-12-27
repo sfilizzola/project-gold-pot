@@ -10,7 +10,7 @@ The [ruined gate handoff](maps/gate/README.md) is ready for a separate map study
 
 ## First hand-played match (2026-12-27)
 
-The owner played one match from the main menu to the Defeat screen (about 2 min 45 s; the log shows no crash or game error) and reported: fights look a bit slow; ranged attacks reach too short, and sight could grow in the same proportion; some other things are confusing, to be raised later. Sight was not tried on purpose. Rematch and the Victory and Draw screens have still not been seen by hand.
+The owner played one match from the main menu to the Defeat screen (about 2 min 45 s; the log shows no crash or game error) and reported: fights look a bit slow; ranged attacks reach too short, and sight could grow in the same proportion; some other things are confusing, to be raised later. Sight was not tried on purpose. Since then, Sight is 16 m and Range 8 m a point, and damage is 15 a point (equal basic Warriors fall in 20 s); these values have not been played by hand. Behaviour tests keep their own fixed numbers. Rematch and the Victory and Draw screens have still not been seen by hand.
 
 ## Hidden enemies (2026-12-27)
 

@@ -30,15 +30,15 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestEqual(TEXT("orc commander"), Rules.FindCommander(ESandboxArmy::OrcsAndGoblins)->Cost, 200);
     TestEqual(TEXT("elf commander sight"), Rules.FindCommander(ESandboxArmy::Elves)->Stats.Sight, 4);
     TestEqual(TEXT("health per point"), Rules.Combat.HealthPerPoint, 280);
-    TestEqual(TEXT("damage per point"), Rules.Combat.DamagePerPoint, 10);
+    TestEqual(TEXT("damage per point"), Rules.Combat.DamagePerPoint, 15);
     TestEqual(TEXT("defense"), Rules.Combat.DefensePercentPerPoint, 10);
     TestEqual(TEXT("side"), Rules.Combat.SidePercent, 25);
     TestEqual(TEXT("rear"), Rules.Combat.RearPercent, 30);
     TestEqual(TEXT("higher"), Rules.Combat.HigherGroundPercent, 25);
     TestEqual(TEXT("trees"), Rules.Combat.TreeCoverPercent, 25);
     TestEqual(TEXT("seconds per blow"), Rules.Combat.SecondsPerBlow, 1.f);
-    TestEqual(TEXT("sight scale"), Rules.Sight.SightMetresPerPoint, 10);
-    TestEqual(TEXT("range scale"), Rules.Sight.RangeMetresPerPoint, 5);
+    TestEqual(TEXT("sight scale"), Rules.Sight.SightMetresPerPoint, 16);
+    TestEqual(TEXT("range scale"), Rules.Sight.RangeMetresPerPoint, 8);
     TestEqual(TEXT("tree concealment"), Rules.Sight.TreeConcealPercent, 66);
     TestEqual(TEXT("higher sight"), Rules.Sight.HigherGroundPercent, 25);
     TestEqual(TEXT("reveal"), Rules.Sight.RevealSeconds, 3.f);

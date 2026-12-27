@@ -62,7 +62,7 @@ struct FArmyCombatRules
     GENERATED_BODY()
 
     UPROPERTY(EditAnywhere, Category = "Combat") int32 HealthPerPoint = 280;
-    UPROPERTY(EditAnywhere, Category = "Combat") int32 DamagePerPoint = 10;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 DamagePerPoint = 15;
     UPROPERTY(EditAnywhere, Category = "Combat") int32 DefensePercentPerPoint = 10;
     UPROPERTY(EditAnywhere, Category = "Combat") int32 SidePercent = 25;
     UPROPERTY(EditAnywhere, Category = "Combat") int32 RearPercent = 30;
@@ -78,8 +78,8 @@ struct FArmySightRules
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, Category = "Sight") int32 SightMetresPerPoint = 10;
-    UPROPERTY(EditAnywhere, Category = "Sight") int32 RangeMetresPerPoint = 5;
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 SightMetresPerPoint = 16;
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 RangeMetresPerPoint = 8;
     // Off the spotting distance, for trees around the target or in the way.
     UPROPERTY(EditAnywhere, Category = "Sight") int32 TreeConcealPercent = 66;
     UPROPERTY(EditAnywhere, Category = "Sight") int32 HigherGroundPercent = 25;

@@ -11,7 +11,8 @@
 ARMY_COMBAT_TEST(FArmyBlowDamageTest, "BlowDamage")
 bool FArmyBlowDamageTest::RunTest(const FString&)
 {
-    const FArmyCombatRules R;
+    FArmyCombatRules R;
+    R.DamagePerPoint = 10;   // the sums below are worked with this
     const FArmyStats Warriors{ 3, 4, 0, 0, 3, 3, 2 };
     const FArmyStats Archers{ 2, 1, 4, 4, 1, 3, 4 };
     FArmyBlowContext Melee; Melee.bContact = true;
@@ -57,7 +58,8 @@ bool FArmySideOfTest::RunTest(const FString&)
 ARMY_COMBAT_TEST(FArmyResolveBlowsTest, "ResolveBlows")
 bool FArmyResolveBlowsTest::RunTest(const FString&)
 {
-    const FArmyCombatRules R;
+    FArmyCombatRules R;
+    R.DamagePerPoint = 10;   // the sums below are worked with this
     const FArmyStats Warriors{ 3, 4, 0, 0, 3, 3, 2 };
     FArmyBlowContext Melee; Melee.bContact = true;
     TArray<FArmyFighter> F = { { Warriors, 840 }, { Warriors, 840 } };

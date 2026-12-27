@@ -19,6 +19,7 @@ A Dwarf Small Group fields three Berserkers in a triangle at the model's native 
 - Trees cut the distance from which a Group can be spotted by 66%.
 - A Group on higher ground spots 25% farther downhill. Groups see all around.
 - Sight is 10 m a point and Range 5 m a point, chosen over a shorter and a longer scale.
+- After the first hand-played match (2026-12-27): Sight 16 m and Range 8 m a point, keeping their proportion, and damage 15 a point so equal basic Warriors fall in 20 s.
 
 - Attacking from the side does 25% more damage, and from behind 30% more.
 - Damage lands as regular blows, once a second, resolved together. A steady drain was rejected because swings and arrows would not match it.

@@ -11,7 +11,9 @@
 ARMY_SIGHT_TEST(FArmySpottingTest, "Spotting")
 bool FArmySpottingTest::RunTest(const FString&)
 {
-    const FArmySightRules R;
+    FArmySightRules R;
+    R.SightMetresPerPoint = 10;   // the distances below are worked with these
+    R.RangeMetresPerPoint = 5;
     const FArmyStats Archers{ 2, 1, 4, 4, 1, 3, 4 };
     const FArmyStats Warriors{ 3, 4, 0, 0, 3, 3, 2 };
     TestEqual(TEXT("archer range"), ArmyRangeCm(Archers, R), 2000.0);
