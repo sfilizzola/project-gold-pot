@@ -84,7 +84,7 @@ The ground becomes able to mix meadow, dry grass and dirt. Each ground vertex ca
 ### Fractal trees
 
 - A trunk splits into smaller branches by the same rule a few times over, with angles, lengths and thickness varied. Faceted leaf clumps close the branch ends. Bark and foliage textures apply **(my call)**.
-- The planner is not changed. Each tree spot it already places is built as a pine or a broadleaf, chosen from seed and object index, about half each **(my call)**. A spot therefore keeps its position, size and rules: it blocks movement and conceals units as a pine does.
+- The planner is not changed. Each tree spot it already places is built as a pine or a broadleaf. Kinds come in patches chosen from seed and position, so most groves are one kind; over many seeds it is about half each. A spot therefore keeps its position, size and rules: it blocks movement and conceals units as a pine does.
 - A pine blocks as before; a broadleaf's hidden blocker follows its crown, over the same footprint. The camera pulls in for both, as today. Trees of either look stop no shot or sight, as the written rules say (owner's decision, a change from today's built-in pine). The broadleaf stays inside the footprint and its crown starts low, so that what the player sees roughly matches what blocks **(my call)**.
 - Same seed, same trees. Colours come from the Needles and Tips palette entries **(my call)**.
 - A Pine entry in `MeshOverrides` replaces both looks **(my call)**.

@@ -189,10 +189,11 @@ The written rules say Trees do not block shots or sight, but the built-in pine d
 
 **Files:** Modify `Private/MapShapes.h`, `Private/MapShapes.cpp`; test `Private/Tests/MapPlayTests.cpp`.
 
-**Produces:** `bool MapShapes::IsBroadleaf(int32 Seed, int32 Index)` (one bit of `HashCombine(HashCombine(Seed, Index), 0x7ee5)`).
+**Produces:** `bool MapShapes::IsBroadleaf(int32 Seed, const FVector2D& Position)`: `FMath::PerlinNoise2D(Position / 4000.0 + FVector2D(Seed & 255, 17.5)) > 0`, so kinds come in patches and most groves are one kind (owner's decision).
 
 - [ ] **Step 1: Write the failing test** `SkirmishSandbox.Map.FractalTrees`, over seeds 1 to 20, building each Pine spot alone into fresh meshes:
   - broadleaf share over all spots is between 0.35 and 0.65;
+  - of all pairs of pine spots closer than 500 cm, at least 0.8 are the same kind;
   - the collision mesh of a broadleaf spot has positions only in the `Unseen` section, all within the footprint radius horizontally, reaching from below the lowest ground to within 1 cm of the highest foliage vertex;
   - every `Decor` vertex is within `Min(HalfExtent) + 1` cm horizontally of the spot centre and no higher than `GroundRange.Y + Height + 1`;
   - the lowest foliage vertex (Needles or Tips) is at most 160 cm above `HeightAt(centre)`;
