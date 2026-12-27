@@ -142,9 +142,11 @@ public:
     // It found no way to attack that enemy and is standing until something changes.
     bool HasGivenUp() const { return bGaveUp; }
     int32 GetVantageSearches() const { return VantageSearches; }
-    // Its Group struck: the swing or the throw, turned on Target, with the arrow or axe in the air.
+    // Start this figure’s attack when its Group strikes.
     void Strikes(ASandboxDummy& Target, bool bMelee, float ShotCmPerSecond);
-    // Name of the animation playing now (Idle, Walk, Defend, Shoot, Melee), for the state dump.
+    // Called after the montage advances, before the new pose is evaluated.
+    void UpdateThrow(UAnimInstance& Instance);
+    // Name of the animation playing now for the state dump.
     FString GetAnimName() const;
     // What the legs do: moving (jog or walk), else guarding (defending, not player controlled), else idle.
     ESandboxGait GetGait() const;
@@ -205,6 +207,8 @@ protected:
     void Dress(const TCHAR* Army, const TCHAR* Model, float HalfHeight, float Radius, float RunSpeed,
         const TCHAR* Melee, const TCHAR* Shoot);
 
+    void EquipThrow(const TCHAR* MeshPath, FName Bone, int32 ReleaseFrame, int32 RearmFrame, bool bSpin);
+
     // The animation blueprint blends the legs by gait and layers attacks over the upper body.
     UPROPERTY()
     TSubclassOf<UAnimInstance> AnimClass;
@@ -220,7 +224,19 @@ protected:
     TObjectPtr<UAnimSequence> ShootAnim;
 
 private:
-    void PlayAttackAnim(UAnimSequence* Anim, float Rate = 1.f);
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> ThrownMesh;
+    FName WeaponBone;
+    float ReleaseTime = 0.f;
+    float RearmTime = 0.f;
+    bool bSpinWeapon = false;
+    bool bWeaponHidden = false;
+    TWeakObjectPtr<class UAnimMontage> ThrowMontage;
+    FVector ShotTarget = FVector::ZeroVector;
+    float PendingSpeed = 0.f;
+    void ReleaseThrow();
+    void SpawnShot(const FVector& From, float Speed);
+    UAnimMontage* PlayAttackAnim(UAnimSequence* Anim, float Rate = 1.f);
     TObjectPtr<UAnimSequence> CurrentAttack;
     float AttackAnimRemaining = 0.f;
     TWeakObjectPtr<ASandboxDummy> AttackedEnemy;

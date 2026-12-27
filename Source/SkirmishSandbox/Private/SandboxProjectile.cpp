@@ -6,7 +6,8 @@
 
 ASandboxProjectile::ASandboxProjectile()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = false;
     InitialLifeSpan = 4.f;
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -23,10 +24,23 @@ ASandboxProjectile::ASandboxProjectile()
     Movement->MaxSpeed = 0.f;
 }
 
-void ASandboxProjectile::Launch(const FVector& Direction, float Speed, float Seconds)
+void ASandboxProjectile::Launch(const FVector& Flight, float Speed, UStaticMesh* Weapon, bool bSpin)
 {
+    if (Weapon)
+    {
+        UStaticMeshComponent* Visual = CastChecked<UStaticMeshComponent>(GetRootComponent());
+        Visual->SetStaticMesh(Weapon);
+        Visual->SetRelativeScale3D(FVector::OneVector);
+        SetActorTickEnabled(bSpin);
+    }
     Movement->MaxSpeed = Speed;
-    Movement->Velocity = Direction.GetSafeNormal() * Speed;
+    Movement->Velocity = Flight.GetSafeNormal() * Speed;
     Movement->UpdateComponentVelocity();
-    SetLifeSpan(Seconds);
+    SetLifeSpan(Flight.Size() / Speed);
+}
+
+void ASandboxProjectile::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    AddActorLocalRotation(FRotator(-1080.f * DeltaSeconds, 0.f, 0.f));
 }

@@ -2,9 +2,15 @@
 
 Last reviewed 2026-12-27. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Per-figure throws (2026-12-27)
+
+Berserkers and Goblin Spearmen each release one weapon from their right hand at the throw clip's release frame when they have a clear shot. The axe tumbles and the spear flies tip first. Group damage still resolves on the battle clock. See [architecture](architecture.md) for timings.
+
+On dev, `scripts/ue build` passed and `scripts/ue test` passed all 248 tests. The new Field.EachFigureThrows check covers simultaneous three-on-three volleys, then three, two and one surviving thrower per side, release from the hand, mesh, rotation, rearming and no extra damage. A normal menu launch reached a generated match with four Berserker groups following the Commander. The visual check ended before combat. In-flight appearance and the rest of the manual checklist remain unverified.
+
 ## Thrown weapon assets (2026-12-27)
 
-[SM_ThrowingAxe and SM_ThrowingSpear](../SourceArt/Armies/README.md#thrown-weapons) are ready in Content/Weapons/Projectiles. Gameplay still shows spheres. In a separate project copy, `scripts/ue build` passed and headless Unreal imported and reloaded both meshes. Checked dimensions, material and disabled collision generation. FBX round trips retained 128 and 144 triangles respectively and eight vertex colors each, with minor rounding. No in-game play check or visual review.
+[SM_ThrowingAxe and SM_ThrowingSpear](../SourceArt/Armies/README.md#thrown-weapons) are ready in Content/Weapons/Projectiles. At the asset-only checkpoint gameplay still showed spheres. In a separate project copy, `scripts/ue build` passed and headless Unreal imported and reloaded both meshes. Checked dimensions, material and disabled collision generation. FBX round trips retained 128 and 144 triangles respectively and eight vertex colors each, with minor rounding. No in-game play check or visual review.
 
 ## Map surface detail and fractal trees (2026-12-27)
 

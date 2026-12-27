@@ -16,7 +16,8 @@ public:
     ASandboxProjectile();
     // How thick a shot is, for the sweeps that ask whether one would get through.
     static constexpr float RadiusCm = 8.f;
-    void Launch(const FVector& Direction, float Speed, float Seconds);
+    void Launch(const FVector& Flight, float Speed, UStaticMesh* Weapon, bool bSpin);
+    virtual void Tick(float DeltaSeconds) override;
 
 private:
     UPROPERTY(VisibleAnywhere)

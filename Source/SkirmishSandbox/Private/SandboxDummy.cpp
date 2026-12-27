@@ -8,6 +8,8 @@
 #include "ArmyRulesSettings.h"
 #include "Engine/World.h"
 #include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
+#include "Engine/StaticMesh.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -160,11 +162,29 @@ float ASandboxDummy::GaitRate(float SpeedCmPerSecond, bool bJog) const
     return GaitPlayRate(SpeedCmPerSecond, BodyScale, bJog);
 }
 
+void ASandboxDummy::EquipThrow(const TCHAR* MeshPath, FName Bone, int32 ReleaseFrame, int32 RearmFrame, bool bSpin)
+{
+    ConstructorHelpers::FObjectFinder<UStaticMesh> Weapon(MeshPath);
+    ThrownMesh = Weapon.Object;
+    WeaponBone = Bone;
+    // Zero-based frames in the 30 fps Throw clips. Montage time accounts for attack speed.
+    ReleaseTime = ReleaseFrame / 30.f;
+    RearmTime = RearmFrame / 30.f;
+    bSpinWeapon = bSpin;
+}
+
 void ASandboxDummy::BeginPlay()
 {
     Super::BeginPlay();
     bWalking = false;
     if (AnimClass) { GetMesh()->SetAnimInstanceClass(AnimClass); }
+    if (ThrownMesh)
+    {
+        // A thrower behind the camera can send a weapon into view.
+        GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+        GetMesh()->RegisterOnBoneTransformsFinalizedDelegate(
+            FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateUObject(this, &ASandboxDummy::ReleaseThrow));
+    }
 }
 
 ESandboxGait ASandboxDummy::GetGait() const
@@ -617,16 +637,58 @@ void ASandboxDummy::Strikes(ASandboxDummy& Target, bool bMelee, float ShotCmPerS
     UAnimSequence* Attack = bMelee ? MeleeAnim : ShootAnim;
     // A long swing is hurried so that it ends before the next blow.
     const float Seconds = UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
-    PlayAttackAnim(Attack, Attack ? FMath::Max(1.f, Attack->GetPlayLength() / Seconds) : 1.f);
+    UAnimMontage* Montage = PlayAttackAnim(Attack, Attack ? FMath::Max(1.f, Attack->GetPlayLength() / Seconds) : 1.f);
     NoteAttack(&Target);
+    PendingSpeed = 0.f;
+    ThrowMontage.Reset();
     if (bMelee || ShotCmPerSecond <= 0.f) { return; }
-    const FVector From = EyeLocation();
-    const FVector Flight = Target.GetActorLocation() - From;
+    ShotTarget = Target.GetActorLocation();
+    if (ThrownMesh && Montage)
+    {
+        ThrowMontage = Montage;
+        PendingSpeed = ShotCmPerSecond;
+        return;
+    }
+    SpawnShot(EyeLocation(), ShotCmPerSecond);
+}
+
+void ASandboxDummy::UpdateThrow(UAnimInstance& Instance)
+{
+    if (!ThrownMesh) { return; }
+    UAnimMontage* Montage = ThrowMontage.Get();
+    const bool bPlaying = Montage && Instance.Montage_IsPlaying(Montage);
+    const float Position = bPlaying ? Instance.Montage_GetPosition(Montage) : 0.f;
+    // Hide the skinned weapon, including the Goblin preview's baked spear flight.
+    const bool bHide = Position >= ReleaseTime && Position < RearmTime;
+    if (bHide != bWeaponHidden)
+    {
+        bWeaponHidden = bHide;
+        if (bHide) { GetMesh()->HideBoneByName(WeaponBone, PBO_None); }
+        else { GetMesh()->UnHideBoneByName(WeaponBone); }
+    }
+    if (!bPlaying) { PendingSpeed = 0.f; }
+}
+
+void ASandboxDummy::ReleaseThrow()
+{
+    // Wait for this frame's hand transform. A pose can finalize more than once.
+    if (!bWeaponHidden || PendingSpeed <= 0.f || bFallen) { return; }
+    const float Speed = PendingSpeed;
+    PendingSpeed = 0.f;
+    if (const ASandboxDummy* Target = GetAttackedEnemy()) { ShotTarget = Target->GetActorLocation(); }
+    SpawnShot(GetMesh()->GetSocketLocation(TEXT("hand_r")), Speed);
+}
+
+void ASandboxDummy::SpawnShot(const FVector& From, float Speed)
+{
+    const FVector Flight = ShotTarget - From;
+    if (Flight.IsNearlyZero()) { return; }
     FActorSpawnParameters Params;
+    Params.Owner = this;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (ASandboxProjectile* Shot = GetWorld()->SpawnActor<ASandboxProjectile>(From, Flight.Rotation(), Params))
     {
-        Shot->Launch(Flight, ShotCmPerSecond, Flight.Size() / ShotCmPerSecond);
+        Shot->Launch(Flight, Speed, ThrownMesh, bSpinWeapon);
     }
 }
 
@@ -769,14 +831,14 @@ FVector2D ASandboxDummy::ResolveFollowSpot(const FMapPathfinder& Paths, const FV
 }
 
 // Plays an attack once over the upper body; the blueprint blends back to the gait underneath when it ends.
-void ASandboxDummy::PlayAttackAnim(UAnimSequence* Anim, float Rate)
+UAnimMontage* ASandboxDummy::PlayAttackAnim(UAnimSequence* Anim, float Rate)
 {
     UAnimInstance* Instance = GetMesh()->GetAnimInstance();
-    if (!Anim || !Instance) { return; }
+    if (!Anim || !Instance) { return nullptr; }
     CurrentAttack = Anim;
     AttackAnimRemaining = Anim->GetPlayLength() / Rate;
     // Blends shrink with the swing, so a quick one still reaches its full pose.
-    Instance->PlaySlotAnimationAsDynamicMontage(Anim, TEXT("DefaultSlot"), 0.1f / Rate, 0.15f / Rate, Rate);
+    return Instance->PlaySlotAnimationAsDynamicMontage(Anim, TEXT("DefaultSlot"), 0.1f / Rate, 0.15f / Rate, Rate);
 }
 
 void ASandboxDummy::NoteAttack(ASandboxDummy* Enemy)

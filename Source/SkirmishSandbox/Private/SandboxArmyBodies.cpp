@@ -13,11 +13,19 @@ namespace
 // Model, half height, radius, run clip speed, melee clip, shooting clip.
 ASandboxDwarfCommander::ASandboxDwarfCommander() { Dress(Dwarves, TEXT("Commander"), 75.f, Infantry, 150.f, TEXT("Chop"), TEXT("Chop")); }
 ASandboxDwarfWarrior::ASandboxDwarfWarrior() { Dress(Dwarves, TEXT("Warrior"), 75.f, Infantry, 150.f, TEXT("Chop"), TEXT("Chop")); }
-ASandboxBerserker::ASandboxBerserker() { Dress(Dwarves, TEXT("Berserker"), 75.f, Infantry, 150.f, TEXT("Chop"), TEXT("Throw")); }
+ASandboxBerserker::ASandboxBerserker()
+{
+    Dress(Dwarves, TEXT("Berserker"), 75.f, Infantry, 150.f, TEXT("Chop"), TEXT("Throw"));
+    EquipThrow(TEXT("/Game/Weapons/Projectiles/SM_ThrowingAxe.SM_ThrowingAxe"), TEXT("axe_r"), 15, 30, true);
+}
 ASandboxBoarRider::ASandboxBoarRider() { Dress(Dwarves, TEXT("Boar_Rider"), 110.f, Huge, 189.f, TEXT("Chop"), TEXT("Chop")); }
 ASandboxWorgCommander::ASandboxWorgCommander() { Dress(Orcs, TEXT("Worg_Commander"), 140.f, Huge, 266.f, TEXT("Strike"), TEXT("Strike")); }
 ASandboxBattleOrc::ASandboxBattleOrc() { Dress(Orcs, TEXT("Battle_Orc"), 101.f, Heavy, 189.f, TEXT("Chop"), TEXT("Chop")); }
-ASandboxGoblinSpearman::ASandboxGoblinSpearman() { Dress(Orcs, TEXT("Goblin_Spearman"), 63.f, Infantry, 129.f, TEXT("Thrust"), TEXT("Throw")); }
+ASandboxGoblinSpearman::ASandboxGoblinSpearman()
+{
+    Dress(Orcs, TEXT("Goblin_Spearman"), 63.f, Infantry, 129.f, TEXT("Thrust"), TEXT("Throw"));
+    EquipThrow(TEXT("/Game/Weapons/Projectiles/SM_ThrowingSpear.SM_ThrowingSpear"), TEXT("spear_r"), 25, 41, false);
+}
 ASandboxTroll::ASandboxTroll() { Dress(Orcs, TEXT("Troll"), 160.f, Huge, 202.f, TEXT("Smash"), TEXT("Smash")); }
 
 const ASandboxDummy* SandboxBodyFor(ESandboxArmy Army, EArmyRole Role)
