@@ -341,4 +341,58 @@ bool FSightNewMatchTest::RunTest(const FString&)
     return true;
 }
 
+ARMY_SIGHT_TEST(FSightAttackMoveTest, "AttackMoveLetsGo")
+bool FSightAttackMoveTest::RunTest(const FString&)
+{
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { 1800, -1800 } }, { TEXT("Archers"), { -1500, 0 } } }, { { TEXT("Guards"), { 200, 0 }, 180.f } });
+    FGroupOrder March;
+    March.Kind = EGroupOrder::AttackMove;
+    March.Goal = FVector(-1500, 1500, 0);
+    TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, March));
+    Sandbox.Tick(30);
+    const FVector Halt = Us->GetAnchor(1)->GetActorLocation();
+    TestTrue(TEXT("halts to shoot"), FVector::Dist2D(Halt, FVector(-1500, 0, 0)) < 100.0);
+    Pine(Sandbox.World, { 200, 0 });
+    Sandbox.Tick(120);
+    TestFalse(TEXT("hidden"), Them->GetAnchor(0)->IsSeen());
+    TestTrue(TEXT("marches on"), FVector::Dist2D(Us->GetAnchor(1)->GetActorLocation(), Halt) > 200.0);
+    return true;
+}
+
+ARMY_SIGHT_TEST(FSightPickSwitchTest, "PickOutlivesSwitching")
+bool FSightPickSwitchTest::RunTest(const FString&)
+{
+    ARMY_SIGHT_SETUP({ { TEXT("Archers"), { -1500, 0 } }, { TEXT("Warriors"), { 0, 1500 } } },
+        { { TEXT("Warriors"), { -1500, 1500 }, -90.f }, { TEXT("Warriors"), { 0, 0 }, 180.f } });
+    C->SelectGroup(0);
+    TestTrue(TEXT("picked"), C->PickEnemy(Them->GetAnchor(0)));
+    AActor* Tree = Pine(Sandbox.World, { -1500, 1500 });
+    MoveTo(Us->GetAnchor(1), { -1500, -1500 });
+    Sight->Refresh(0.f);
+    TestFalse(TEXT("hidden"), Them->GetAnchor(0)->IsSeen());
+    C->SelectGroup(1);
+    Tree->Destroy();
+    Sight->Refresh(0.f);
+    Battle->Resolve();
+    TestTrue(TEXT("still its choice"), Lost(Them, 0) > 0 && Lost(Them, 1) == 0);
+    return true;
+}
+
+ARMY_SIGHT_TEST(FSightScoutShotTest, "ScoutReportsItsAttacker")
+bool FSightScoutShotTest::RunTest(const FString&)
+{
+    ARMY_SIGHT_SETUP({ { TEXT("Warriors"), { 1800, -1800 } }, { TEXT("Riders"), { -1500, 0 } } },
+        { { TEXT("Guards"), { -1500, 700 }, -90.f }, { TEXT("Archers"), { 200, 0 }, 180.f } });
+    FGroupOrder Scout;
+    Scout.Kind = EGroupOrder::Scout;
+    Scout.Goal = FVector(-1500, -1500, 0);
+    TestTrue(TEXT("sent"), C->GetCommands()->Issue(1, Scout));
+    Battle->Resolve();
+    TestTrue(TEXT("shot"), Lost(Us, 1) > 0);
+    Sandbox.Tick(2);
+    if (!TestEqual(TEXT("reported"), Us->GetSightings().Num(), 1)) { return false; }
+    TestTrue(TEXT("where the attacker is, not the nearest enemy"), FVector::Dist2D(Us->GetSightings()[0].At, FVector(200, 0, 0)) < 50.0);
+    return true;
+}
+
 #endif

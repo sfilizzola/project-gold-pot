@@ -265,6 +265,15 @@ void UArmyBattleComponent::Resolve()
             Controller->GetSight()->NoteBlow();
             Controller->GetSight()->Refresh(0.f);
         }
+        // A scout that is hit reports whoever did it.
+        for (int32 i = 0; i < All.Num(); ++i)
+        {
+            if (Targets[i] == INDEX_NONE) { continue; }
+            const FStanding& Hit = All[Targets[i]];
+            UGroupCommandComponent* Commands[] = { Controller->GetCommands(), Controller->GetEnemyCommands() };
+            const ASandboxDummy* From = Commands[All[i].Side]->GetAnchor(All[i].Group);
+            if (From) { Commands[Hit.Side]->NoteSpotted(Hit.Group, From->GetActorLocation()); }
+        }
     }
 
     // The strikes are seen before anyone falls to them.

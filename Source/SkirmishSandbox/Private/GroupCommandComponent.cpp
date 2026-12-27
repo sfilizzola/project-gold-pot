@@ -461,7 +461,7 @@ bool UGroupCommandComponent::HasFight(int32 Group, const ASandboxDummy& Anchor) 
     if (Groups[Group].bHoldFire || !Anchor.CanAttack()) { return false; }
     // Walking up to an enemy may take it out of sight for a while.
     const ASandboxDummy* Target = Anchor.GetAttackTarget();
-    if (Groups[Group].bEngaged && Target && !Target->IsDead() && Target->DistanceToSurface2D(Anchor.GetActorLocation()) <= EngageCm(Anchor)) { return true; }
+    if (Groups[Group].bEngaged && Target && !Target->IsDead() && Target->IsSeen() && Target->DistanceToSurface2D(Anchor.GetActorLocation()) <= EngageCm(Anchor)) { return true; }
     for (const ASandboxDummy* Member : GetMembers(Group))
     {
         // Only the anchor walks up to an enemy, so a melee member's sighting is no use to the group.
