@@ -38,25 +38,37 @@ INSTANCES = {
 # Textures are projected from world position along the three axes; the meshes have no UVs. Colour is the palette
 # Tint, made lighter or darker by the texture's brightness around its own mean (its smallest mip).
 SURFACE_CODE = """
-float3 W = pow(abs(N), 4); W /= dot(W, 1);
-float2 X = P.yz / Scale, Y = P.xz / Scale, Z = P.xy / Scale;
+float3 W = max(pow(abs(N), 4) - 0.02, 0); W /= dot(W, 1);
+float3 DX = ddx(P), DY = ddy(P);
 float3 L = float3(0.299, 0.587, 0.114);
 float Mean = max(dot(ColorTex.SampleLevel(ColorTexSampler, float2(0.5, 0.5), 16).rgb, L), 0.001);
-#define LUM(uv) (dot(Texture2DSample(ColorTex, ColorTexSampler, uv).rgb, L) / Mean)
-float V = LUM(X) * W.x + LUM(Y) * W.y + LUM(Z) * W.z;
-float M = LUM(P.xy / MacroScale);
-float3 TX = UnpackNormalMap(Texture2DSample(NormalTex, NormalTexSampler, X)).xyz;
-float3 TY = UnpackNormalMap(Texture2DSample(NormalTex, NormalTexSampler, Y)).xyz;
-float3 TZ = UnpackNormalMap(Texture2DSample(NormalTex, NormalTexSampler, Z)).xyz;
-TX.xy *= NormalStrength; TY.xy *= NormalStrength; TZ.xy *= NormalStrength;
-float3 NX = float3(TX.xy + N.yz, abs(TX.z) * N.x);
-float3 NY = float3(TY.xy + N.xz, abs(TY.z) * N.y);
-float3 NZ = float3(TZ.xy + N.xy, abs(TZ.z) * N.z);
-OutNormal = normalize(NX.zxy * W.x + NY.xzy * W.y + NZ * W.z);
-float R = Texture2DSample(RoughTex, RoughTexSampler, X).r * W.x + Texture2DSample(RoughTex, RoughTexSampler, Y).r * W.y
-    + Texture2DSample(RoughTex, RoughTexSampler, Z).r * W.z;
-OutRough = saturate(RoughBase + (R - RoughTex.SampleLevel(RoughTexSampler, float2(0.5, 0.5), 16).r) * RoughStrength);
-#undef LUM
+float MeanRough = RoughTex.SampleLevel(RoughTexSampler, float2(0.5, 0.5), 16).r;
+float V = 0, R = 0;
+float3 Bent = 0;
+// Only the axes that show on a face are read: flat ground takes a third of the samples.
+#define AXIS(weight, plane, normal) \
+    [branch] if (weight > 0) \
+    { \
+        float2 UV = P.plane / Scale, GX = DX.plane / Scale, GY = DY.plane / Scale; \
+        V += weight * dot(Texture2DSampleGrad(ColorTex, ColorTexSampler, UV, GX, GY).rgb, L) / Mean; \
+        R += weight * Texture2DSampleGrad(RoughTex, RoughTexSampler, UV, GX, GY).r; \
+        float3 T = UnpackNormalMap(Texture2DSampleGrad(NormalTex, NormalTexSampler, UV, GX, GY)).xyz; \
+        T.xy *= NormalStrength; \
+        float3 Q = float3(T.xy + N.plane, abs(T.z) * N.normal); \
+        Bent += weight * Q; \
+    }
+float3 BentX = 0, BentY = 0, BentZ = 0;
+AXIS(W.x, yz, x) BentX = Bent; Bent = 0;
+AXIS(W.y, xz, y) BentY = Bent; Bent = 0;
+AXIS(W.z, xy, z) BentZ = Bent;
+#undef AXIS
+OutNormal = normalize(BentX.zxy + BentY.xzy + BentZ);
+OutRough = saturate(RoughBase + (R - MeanRough) * RoughStrength);
+float M = 1;
+[branch] if (MacroStrength > 0)
+{
+    M = dot(Texture2DSample(ColorTex, ColorTexSampler, P.xy / MacroScale).rgb, L) / Mean;
+}
 return saturate(Tint * lerp(1, V, VarStrength) * lerp(1, M, MacroStrength));
 """
 
