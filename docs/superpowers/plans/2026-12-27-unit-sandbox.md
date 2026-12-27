@@ -14,7 +14,9 @@
 
 - The normal match, its 200 m map and `-SandboxTeam=` do not change.
 - Flags are ignored in Shipping builds (`#if !UE_BUILD_SHIPPING`).
-- Course 5000 x 5000 cm; patrol 500 cm each side of the spot; melee step-out 800 cm from the spot; 1 to 3 enemy Groups.
+- Course 5000 x 5000 cm; moves are no, patrol or advance; patrol 500 cm each side of the spot; melee step-out 800 cm from the spot; 1 to 3 enemy Groups.
+- A fight is held until Enter; enemy Groups stay on their fixed spots. The quiet-spell reveal is off in the sandbox.
+- The hidden-enemy view changes the screen only, never what a unit knows.
 - Only `bInGame` unit types and Commanders can be picked or rolled; "Any" never rolls a Commander.
 - The screen follows [the UI style guide](../../menu-style.md).
 - Work on `dev` in the main checkout, never worktrees, never push or merge to `main`. Another session may commit here: check `git status` before each commit and stage only your files.
@@ -39,6 +41,7 @@
 
 ```cpp
 enum class ESandboxChoice : uint8 { Random, Yes, No };
+enum class ESandboxMove : uint8 { Random, No, Patrol, Advance };
 struct FSandboxTestSetup
 {
     ESandboxArmy Army = ESandboxArmy::Dwarves;
@@ -46,11 +49,11 @@ struct FSandboxTestSetup
     TOptional<ESandboxArmy> FoeArmy;      // unset: random
     FName FoeUnit;                        // NAME_None: any
     int32 Foes = 0;                       // 0: random
-    ESandboxChoice Moves = ESandboxChoice::Random;
+    ESandboxMove Moves = ESandboxMove::Random;
     ESandboxChoice Attacks = ESandboxChoice::Random;
     bool bReleased = false;
 };
-struct FSandboxFoe { FArmyUnitType Unit; bool bMoves = false; bool bAttacks = false; };
+struct FSandboxFoe { FArmyUnitType Unit; ESandboxMove Move = ESandboxMove::No; bool bAttacks = false; }; // Move never Random
 struct FSandboxTestFight { ESandboxArmy Army; FArmyUnitType Unit; ESandboxArmy FoeArmy; TArray<FSandboxFoe> Foes; bool bReleased = false; };
 
 // The Unit type or Commander that can be fielded in the sandbox, else nullptr.
@@ -60,14 +63,14 @@ FSandboxTestFight RollSandboxTest(const FSandboxTestSetup& Setup, const FArmyRul
 bool ParseSandboxTest(const TCHAR* CommandLine, const FArmyRules& Rules, FSandboxTestSetup& Out, TArray<FString>& OutWarnings);
 ```
 
-Flags: `-SandboxUnit=Army:Unit`, `-SandboxFoe=Army:Unit|Army:Any`, `-SandboxFoes=1|2|3`, `-SandboxFoeMoves=yes|no`, `-SandboxFoeAttacks=yes|no`, `-SandboxControl=you|free`. Army names are `LexToString(ESandboxArmy)`, case-insensitive, as in `FArmyTeam::Parse`. A random foe army is one with at least one `bInGame` type (so never Elves).
+Flags: `-SandboxUnit=Army:Unit`, `-SandboxFoe=Army:Unit|Army:Any`, `-SandboxFoes=1|2|3`, `-SandboxFoeMoves=no|patrol|advance`, `-SandboxFoeAttacks=yes|no`, `-SandboxControl=you|free`. Army names are `LexToString(ESandboxArmy)`, case-insensitive, as in `FArmyTeam::Parse`. A random foe army is one with at least one `bInGame` type (so never Elves).
 
 - [ ] **Step 1: Write failing tests** `Unit.Parse` and `Unit.Roll`:
   - `-SandboxUnit=Dwarves:Berserkers -SandboxFoe=OrcsAndGoblins:Warriors -SandboxFoeMoves=no -SandboxFoeAttacks=no` → true, no warnings, those values, `Foes == 0`.
   - `-SandboxUnit=Dwarves:Commander` → Unit `Commander`. No `-SandboxUnit=` → false. `-SandboxUnit=Dwarves:Guards` (not in game) → false, one warning.
   - `-SandboxUnit=Dwarves:Berserkers -SandboxFoe=Orcs:Warriors -SandboxFoes=7 -SandboxFoeMoves=maybe` → true, three warnings, FoeArmy unset, FoeUnit None, Foes 0, Moves Random.
-  - Over 200 seeds with the default setup: 1 ≤ `Foes.Num()` ≤ 3 and each count seen; every foe `bInGame`, never role Commander, never Elves; both values of bMoves and bAttacks seen.
-  - `Foes=2, FoeUnit=Commander, FoeArmy=OrcsAndGoblins, Moves=No, Attacks=Yes` → two Orc Commanders, both `!bMoves && bAttacks`.
+  - Over 200 seeds with the default setup: 1 ≤ `Foes.Num()` ≤ 3 and each count seen; every foe `bInGame`, never role Commander, never Elves; all three moves and both values of bAttacks seen.
+  - `Foes=2, FoeUnit=Commander, FoeArmy=OrcsAndGoblins, Moves=No, Attacks=Yes` → two Orc Commanders, both `Move == No && bAttacks`.
 - [ ] **Step 2:** `scripts/ue build` — expected `BUILD FAIL` (missing header).
 - [ ] **Step 3: Implement** the declarations above.
 - [ ] **Step 4:** `scripts/ue build`, `scripts/ue test SkirmishSandbox.Unit` → pass.
@@ -107,7 +110,7 @@ Foe spots: X = 1800, Y = 0, -1200, +1200. Height cell 200, flag cell 100. +X is 
 - [ ] **Step 4:** build, `scripts/ue test SkirmishSandbox` (Map tests included) → pass.
 - [ ] **Step 5: Commit** "Add the 50 m sandbox test course".
 
-### Task 3: Passive, rooted and patrolling Groups
+### Task 3: Passive, rooted, patrolling and advancing Groups
 
 **Files:** Modify `Public/GroupCommandComponent.h`, `Private/GroupCommandComponent.cpp`, `Public/SandboxDummy.h`, `Private/SandboxDummy.cpp` (`TickAttack`, `Tick`), `Private/ArmyBattleComponent.cpp` (`Resolve`); create `Private/Tests/UnitBehaviourTests.cpp`.
 
@@ -117,7 +120,8 @@ Foe spots: X = 1800, Y = 0, -1200, +1200. Height cell 200, flag cell 100. +X is 
 // UGroupCommandComponent; all cleared by SetCharacters.
 void SetPassive(int32 Group, bool bPassive);             // never strikes, shoots or turns
 bool IsPassive(int32 Group) const;
-void SetPost(int32 Group, const FVector& Spot, bool bPatrol); // rooted when !bPatrol
+// Goal is used by Advance only: where it walks while it has seen nobody.
+void SetPost(int32 Group, const FVector& Spot, ESandboxMove Move, const FVector& Goal);
 static constexpr float PatrolCm = 500.f;
 static constexpr float StepOutCm = 800.f;
 // ASandboxDummy: FromSpot measures from Centre and takes on only within Cm; Cm 0 = never leaves its spot.
@@ -126,11 +130,14 @@ void SetLeash(TOptional<FVector> Centre, float Cm = 0.f);
 
 Behaviour: passive → `ApplyFire` gives `EFireRule::None` and `Resolve` skips it as a striker (still a target). Rooted → leash `(Spot, 0)`: `bMayMove` false in FromSpot, ranged still shoots. Patrol → Group stays on Defend; `TickOrders` alternates its goal between Spot ± (0, PatrolCm) with leash `(Spot, StepOutCm)`. A non-passive patrol drops its move order while it has a fight (ranged: `FindSeenEnemy(RangeCm)` non-null; melee: a seen enemy's surface within `StepOutCm` of Spot) and resumes after.
 
+Advance → the Group is on `AttackMove` (passive: `Move`) toward Goal, with no leash. While any member sees an enemy, the order's goal follows that enemy; when sight is lost the goal stays at where it was last seen; on arrival the Group defends there, and advances again if it sees one.
+
 - [ ] **Step 1: Failing tests** (two-Group worlds; spawn as `SpawnCodes` does, set positions by hand):
   - `Unit.PassiveNeverStrikes`: enemy Guards passive, player Guards in contact for 5 s → player health unchanged, enemy health lower, enemy yaw unchanged.
   - `Unit.RootedStaysPut`: rooted melee enemy, player 600 cm away in sight, 5 s → anchor moved < 20 cm. Rooted Archers at 600 cm → player health lower, moved < 20 cm.
   - `Unit.Patrols`: patrol with no enemy near for 6 s → Y reaches ≥ 400 on both sides of Spot, never beyond 600.
   - `Unit.PatrolFights`: melee patrol, player 700 cm from Spot → it reaches the player and strikes; player removed → patrols again. Player 1500 cm away → never leaves the patrol line by more than 100 cm.
+  - `Unit.Advances` (sight on): advancing Warriors with the player out of sight walk to Goal and hold; player seen → they close and strike; player then hidden → they walk to where it was last seen and hold; a passive advancer walks up and deals no damage.
 - [ ] **Step 2:** build → fail. **Step 3:** implement. **Step 4:** build, `scripts/ue test SkirmishSandbox` → pass. **Step 5: Commit** "Give Groups passive, rooted and patrol behaviour".
 
 ### Task 4: Start, restart and end a sandbox fight
@@ -147,9 +154,11 @@ bool ASandboxController::IsSandboxTest() const;
 const FSandboxTestSetup& ASandboxController::GetSandboxSetup() const;     // last picks, kept until exit
 ```
 
-Notes: take the per-Group spawn out of `SpawnTeams`'s `SpawnSide` lambda into a shared private helper rather than copying it; no Commander is added. Player at `TestCourseStart()` facing +X, foes at `TestCourseFoeSpot` facing -X, each enemy Group gets `SetPost` and `SetPassive`, orders start on Defend (`SetCharacters(..., false)`). Clear dummies and projectiles first. `RestartPlayer` tries `ParseSandboxTest` (non-shipping) before `-SandboxTeam=`, logging its warnings. In a sandbox fight `UpdateOutcome` never calls `EndMatch`: once, it notifies `All enemies down — R to restart` or `Your unit is down — R to restart`. Bind `R` to restart, acting only when `IsPlaying() && IsSandboxTest()`. `LeaveMatch` ends the sandbox flag.
+Notes: take the per-Group spawn out of `SpawnTeams`'s `SpawnSide` lambda into a shared private helper rather than copying it; no Commander is added. Player at `TestCourseStart()` facing +X, foes at `TestCourseFoeSpot` facing -X, each enemy Group gets `SetPost` (Goal = the player's spawn) and `SetPassive`, orders start on Defend (`SetCharacters(..., false)`). Clear dummies and projectiles first. `RestartPlayer` tries `ParseSandboxTest` (non-shipping) before `-SandboxTeam=`, logging its warnings. In a sandbox fight `UpdateOutcome` never calls `EndMatch`: once, it notifies `All enemies down — R to restart` or `Your unit is down — R to restart`. Bind `R` to restart, acting only when `IsPlaying() && IsSandboxTest()`.
 
-- [ ] **Step 1: Failing tests** `Unit.Spawns` (world with `bGenerated = true`): Dwarf Berserkers vs 2 Orc Warriors no/no → squad is one Group of `ArmyFigures(role)` figures, no Commander, two enemy Groups, both passive, map `SizeCm == 5000`. `Unit.Restart`: damage both sides, move them, restart twice → same unit types and behaviour, full health, spawn positions, zero projectiles. `Unit.NoResult`: destroy all enemies, `UpdateOutcome` → step still `Match`, notice contains `R to restart`. `Unit.LeaveThenMatch`: after a sandbox fight call `SpawnTeams` → map `SizeCm == 20000`, `!IsSandboxTest()`, no passive Group.
+Held start: spawn calls `Hold()` on both command components; `bool ASandboxController::IsSandboxHeld() const`, `void BeginSandboxFight()` calls `Release()` on both. While held `Battle->Advance` is skipped and `Sight->Advance` still runs. `Enter` begins (same `BuilderStartPressed` binding). Restart is held again with the player's unit at the position it had when Enter was pressed and the same release state. Set `UArmySightComponent::bNoQuietReveal` (new) in a sandbox fight so `Quiet.IsRevealing` is ignored. `LeaveMatch` ends the sandbox flag.
+
+- [ ] **Step 1: Failing tests** `Unit.Spawns` (world with `bGenerated = true`): Dwarf Berserkers vs 2 Orc Warriors no/no → squad is one Group of `ArmyFigures(role)` figures, no Commander, two enemy Groups, both passive, map `SizeCm == 5000`. `Unit.Held`: enemy in contact and advancing, 5 s without Enter → no health lost, enemies moved < 20 cm, player's unit walks when driven; after `BeginSandboxFight` they fight. `Unit.RestartKeepsSpot`: walk 500 cm, begin, restart → unit at that spot, held. `Unit.Restart`: damage both sides, move them, restart twice → same unit types and behaviour, full health, spawn positions, zero projectiles. `Unit.NoResult`: destroy all enemies, `UpdateOutcome` → step still `Match`, notice contains `R to restart`. `Unit.LeaveThenMatch`: after a sandbox fight call `SpawnTeams` → map `SizeCm == 20000`, `!IsSandboxTest()`, no passive Group.
 - [ ] **Step 2:** build → fail. **Step 3:** implement. **Step 4:** build, `scripts/ue test SkirmishSandbox` → pass.
 - [ ] **Step 5:** `scripts/ue shot Saved/sandbox.png -SandboxUnit=Dwarves:Berserkers -SandboxFoe=OrcsAndGoblins:Warriors -SandboxFoes=3 -SandboxRevealAll` and look at it. `scripts/ue shot` expects a particular dummy count (see `scripts/check_shot.py`); if it fails only on that, teach it the sandbox case.
 - [ ] **Step 6: Commit** "Start a unit sandbox fight from launch flags".
@@ -172,7 +181,36 @@ Every `IsPlayerControlled()` in `SandboxDummy.cpp` and `GroupCommandComponent.cp
 - [ ] **Step 1: Failing tests** `Unit.Release`: release, `MoveForward(1)` for 2 s → moved < 20 cm; `ToggleCommandGroup(0)` + `OrderMoveTo(start + (600,0))` returns > 0 and the unit arrives; Tab again → `MoveForward` moves it. Same order assertion with a Dwarf Commander. `Unit.ReleasedFights`: released Berserkers with an attacking-never (passive) enemy in range → enemy health drops with no input. `Unit.ReleaseSurvivesLosses`: destroy the anchor figure, `HandleLosses` → still released. `Unit.ReleaseIsSandboxOnly`: in a normal match `ToggleSandboxControl` changes nothing.
 - [ ] **Step 2:** build → fail. **Step 3:** implement. **Step 4:** build, `scripts/ue test SkirmishSandbox` → pass. **Step 5: Commit** "Let the sandbox release control of the unit".
 
-### Task 6: Setup screen and menus
+### Task 6: Show hidden enemies
+
+**Files:** Modify `Private/SandboxDummy.cpp` (`SetSeen`, line ~338), `Public/SandboxDummy.h`, `Private/SandboxUnitTestController.cpp`, `Private/UI/SandboxHudWidgets.cpp`; test in `UnitSandboxTests.cpp`.
+
+**Interfaces — Produces:** `void ASandboxController::ToggleShowHidden()`, `bool IsShowingHidden() const`, `void ASandboxDummy::SetGhost(bool bGhost)`.
+
+`G` toggles, sandbox only. A Hidden enemy is then drawn faded with a `Hidden` tag over its Group. `IsSeen()` is unchanged, so picking, shooting, paths and the minimap behave as before. Off when a fight starts or restarts.
+
+- [ ] **Step 1: Failing test** `Unit.ShowHidden`: enemy behind the course wall → not seen, actor hidden; toggle → actor visible, `IsSeen()` still false, `PickEnemy` still refused, no damage after 3 s; toggle → hidden. In a normal match the toggle does nothing.
+- [ ] **Step 2:** build → fail. **Step 3:** implement (translucent or dimmed material; a dimmed tint is enough). **Step 4:** build, `scripts/ue test SkirmishSandbox` → pass, then a `scripts/ue shot` of a ghost and look at it. **Step 5: Commit** "Show hidden enemies on request in the sandbox".
+
+### Task 7: Combat log
+
+**Files:** Modify `Public/ArmyBattleComponent.h`, `Private/ArmyBattleComponent.cpp` (`Resolve`); create `Public/UI/SandboxLogWidget.h`, `Private/UI/SandboxLogWidget.cpp`, `Private/SandboxCombatLog.cpp`, `Public/SandboxCombatLog.h`; modify the generator for `WBP_CombatLog`.
+
+**Interfaces — Produces:**
+
+```cpp
+struct FArmyBlowReport { int32 AttackerSide, AttackerGroup, TargetGroup, Damage; FArmyBlowContext Context; };
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnArmyBlow, const FArmyBlowReport&);
+FOnArmyBlow UArmyBattleComponent::OnBlow;   // one per blow that dealt damage, from Resolve via ArmyBlowDamage
+FString SandboxBlowLine(float Seconds, const FString& Attacker, const FString& Target, const FArmyBlowReport& Report);
+```
+
+Line: `12s  Berserkers → Orc Warriors  18  shot, side` — `melee` or `shot`, then any of `side`, `rear`, `higher ground`, `trees` (shots only), comma-separated. The panel keeps the last 12 lines and the fight time, which starts at Enter and stops when one side is gone; cleared on restart.
+
+- [ ] **Step 1: Failing tests** `Unit.BlowLine` (exact strings for a melee rear blow on higher ground and a shot into trees); `Unit.BlowReports`: two Groups in contact for one `SecondsPerBlow` → two reports whose damage equals the health each lost.
+- [ ] **Step 2:** build → fail. **Step 3:** implement. **Step 4:** build, `scripts/ue test SkirmishSandbox` → pass; shot of the panel. **Step 5: Commit** "Add the sandbox combat log".
+
+### Task 8: Setup screen and menus
 
 **Files:** Create `Public/UI/SandboxSetupWidget.h`, `Private/UI/SandboxSetupWidget.cpp`; modify `Public/SandboxMenu.h` (`ESandboxStep::SandboxSetup`), `Private/SandboxMenu.cpp` (`ShowScreen`, `MenuBack`, `OpenMenuForShot`, `LeaveMatch`), `Public/UI/SandboxMenuWidgets.h`, `Private/UI/SandboxMenuWidgets.cpp` (main menu button, match menu), `Private/UI/SandboxHudWidgets.cpp` or wherever `ControlHints` is shown, `Source/SkirmishSandboxUIGen/SandboxUIGenLibrary.cpp`, `Content/UI/` (generated).
 
@@ -185,7 +223,7 @@ enum class ESandboxField : uint8 { Army, Unit, FoeArmy, FoeUnit, Foes, Moves, At
 void CycleSandboxSetup(FSandboxTestSetup& Setup, ESandboxField Field, int32 Step, const FArmyRules& Rules); // SandboxUnitTest.h
 ```
 
-Screen: heading `Sandbox`; rows `Your unit`, `Enemy`, `Squads`, `Moves`, `Attacks`, `Control` as in the spec; `Back` and `Start`; Esc goes to the main menu. Changing an army resets its unit (yours to the first fieldable type, the enemy's to Any). Main menu entry `Sandbox`, above Settings. In a sandbox fight the match menu shows `Restart test` and `Back to sandbox setup` (asks first), and no Give up. HUD hint adds `Tab release / take` and `R restart`. Leaving the sandbox for the main menu generates a new random map, so the menu camera has its 200 m backdrop. `-SandboxMenu=Sandbox` opens the screen.
+Screen: heading `Sandbox`; rows `Your unit`, `Enemy`, `Squads`, `Moves`, `Attacks`, `Control` as in the spec; `Back` and `Start`; Esc goes to the main menu. Changing an army resets its unit (yours to the first fieldable type, the enemy's to Any). Main menu entry `Sandbox`, above Settings. In a sandbox fight the match menu shows `Restart test` and `Back to sandbox setup` (asks first), and no Give up. HUD hint adds `Enter start`, `Tab release / take`, `G show hidden` and `R restart`. Leaving the sandbox for the main menu generates a new random map, so the menu camera has its 200 m backdrop. `-SandboxMenu=Sandbox` opens the screen.
 
 - [ ] **Step 1: Failing tests** `Unit.Cycle`: Army cycles Dwarves ↔ OrcsAndGoblins only; Foes 0→1→2→3→0; FoeArmy unset → Dwarves → OrcsAndGoblins → unset, FoeUnit None after each; FoeUnit stays None while FoeArmy unset. `Unit.SetupScreen` (pattern of `MenuTests.cpp`): step, Start → sandbox fight with the picks; back → picks kept.
 - [ ] **Step 2:** build → fail.
@@ -193,7 +231,7 @@ Screen: heading `Sandbox`; rows `Your unit`, `Enemy`, `Squads`, `Moves`, `Attack
 - [ ] **Step 4:** build, `scripts/ue test SkirmishSandbox` → pass; `scripts/ue shot Saved/setup.png -SandboxMenu=Sandbox` and `-SandboxMenu=Main`, and look at both.
 - [ ] **Step 5: Commit** "Add the Sandbox screen".
 
-### Task 7: Documentation and verification
+### Task 9: Documentation and verification
 
 **Files:** `docs/development-workflow.md` (flags, `-SandboxMenu=Sandbox`), `docs/game-design.md` (Sandbox section and keys), `docs/architecture.md`, `docs/current-state.md`, `docs/decisions.md` (course over random map; release keeps possession).
 
