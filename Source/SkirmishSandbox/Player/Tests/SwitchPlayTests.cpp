@@ -122,11 +122,11 @@ bool FSkirmishGroupControlTest::RunTest(const FString&)
     TestEqual(TEXT("group 0 active"), Controller->GetActiveGroup(), 0);
     Skirmish.Tick(300);
     ASkirmishCharacter* CommanderAnchor = Controller->GetGroupAnchor(0);
-    const float CommanderArm = CommanderAnchor->GetCameraArmLength();
+    const float CommanderArm = CommanderAnchor->GetCameraRig()->GetCameraArmLength();
     Controller->SelectGroup(2);
     TestEqual(TEXT("group 2 active"), Controller->GetActiveGroup(), 2);
     Skirmish.Tick(300);
-    const float GroupArm = Controller->GetGroupAnchor(2)->GetCameraArmLength();
+    const float GroupArm = Controller->GetGroupAnchor(2)->GetCameraRig()->GetCameraArmLength();
     TestTrue(FString::Printf(TEXT("a group camera (%.0f) sits further back than a Commander's (%.0f)"), GroupArm, CommanderArm), GroupArm > CommanderArm * 1.3f);
 
     // Tab cycles groups, not characters.
@@ -142,12 +142,12 @@ bool FSkirmishGroupControlTest::RunTest(const FString&)
     for (const ASkirmishCharacter* Character : Controller->GetSquad())
     {
         const EFireRule Wanted = Controller->GroupIndexOf(Character) == 0 ? EFireRule::None : EFireRule::Seek;   // group 0 is the Commander, in the player's hands
-        TestTrue(TEXT("the attack reached the other groups only"), Character->GetFireRule() == Wanted);
+        TestTrue(TEXT("the attack reached the other groups only"), Character->GetAttack()->GetFireRule() == Wanted);
     }
     Controller->StopSelected();
     for (const ASkirmishCharacter* Character : Controller->GetSquad())
     {
-        TestTrue(TEXT("defend reached every member"), Character->GetFireRule() == (Controller->GroupIndexOf(Character) == 0 ? EFireRule::None : EFireRule::FromSpot));
+        TestTrue(TEXT("defend reached every member"), Character->GetAttack()->GetFireRule() == (Controller->GroupIndexOf(Character) == 0 ? EFireRule::None : EFireRule::FromSpot));
     }
     Controller->SelectAllForCommand();
 

@@ -29,7 +29,7 @@ namespace
             Brute = Skirmish.Controller->GetSquad()[2];
             Become(Brute, TEXT("Brute"));
             Brute->SetActorLocation(Target->GetActorLocation() + FVector(-(EnemySizeCm * 0.5f + 70.f), 0.f, 0.f));
-            Brute->TickAttack(0.1f, true);
+            Brute->GetAttack()->TickAttack(0.1f, true);
             Skirmish.Controller->GetMatch()->GetBattle()->Resolve();
             return true;
         }
@@ -88,9 +88,9 @@ bool FSkirmishGaitPriorityTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     Skirmish.Tick(30);
     ASkirmishCharacter* Character = Skirmish.Controller->GetSquad()[1];
-    Character->SetOrderPosture(EGroupOrder::Move);
+    Character->SetPosture(ESkirmishPosture::Ready);
     TestTrue(TEXT("still: idle"), Character->GetGait() == ESkirmishGait::Idle);
-    Character->SetOrderPosture(EGroupOrder::Defend);
+    Character->SetPosture(ESkirmishPosture::Guard);
     Skirmish.Tick(20);
     TestTrue(TEXT("defending: guard"), Character->GetGait() == ESkirmishGait::Guard);
     Character->GetMover()->SetMoveOrder(Character->GetActorLocation() + FVector(-600.f, 0.f, 0.f));

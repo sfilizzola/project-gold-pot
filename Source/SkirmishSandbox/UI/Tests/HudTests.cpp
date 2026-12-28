@@ -269,7 +269,7 @@ bool FHudBodyguardTest::RunTest(const FString&)
     ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(At(C, 0)) + FVector2D(600.f, 0.f));
     Skirmish.Tick(5);
     TestFalse(TEXT("nothing yet"), BuildHudState(*C).Groups[1].Helping.IsSet());
-    C->GetGroupAnchor(0)->NoteAttack(Enemy);
+    C->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
     Skirmish.Tick(2);
     const FSkirmishHudState State = BuildHudState(*C);
     TestTrue(TEXT("follows, and helps with this one"), State.Groups[1].Order == EGroupOrder::Follow

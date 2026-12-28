@@ -70,17 +70,17 @@ bool FPriorityAttackTest::RunTest(const FString&)
     ASkirmishCharacter* Near = SpawnEnemy(Skirmish, FVector2D(-1200.f, -600.f));
     ASkirmishCharacter* Far = SpawnEnemy(Skirmish, FVector2D(900.f, -600.f));
     TestTrue(TEXT("ordered"), C->OrderContext(Aim(ESkirmishAim::Enemy, Far->GetActorLocation(), INDEX_NONE, Far)));
-    TestTrue(TEXT("target set on every member"), C->GetGroupMembers(1).Last()->GetPriorityTarget() == Far);
-    TestTrue(TEXT("group 3 has none"), C->GetGroupAnchor(2)->GetPriorityTarget() == nullptr);
+    TestTrue(TEXT("target set on every member"), C->GetGroupMembers(1).Last()->GetAttack()->GetPriorityTarget() == Far);
+    TestTrue(TEXT("group 3 has none"), C->GetGroupAnchor(2)->GetAttack()->GetPriorityTarget() == nullptr);
     TestTrue(TEXT("it is the group's order"), OrderOf(C, 1) == EGroupOrder::AttackTarget);
     TestTrue(TEXT("group 3 keeps its own"), OrderOf(C, 2) == EGroupOrder::Defend);
     Skirmish.Tick(30);
-    TestTrue(TEXT("attacks the named target, not the closest"), C->GetGroupAnchor(1)->GetAttackTarget() == Far);
+    TestTrue(TEXT("attacks the named target, not the closest"), C->GetGroupAnchor(1)->GetAttack()->GetAttackTarget() == Far);
     for (int32 i = 0; i < 40 && !WasAttacked(Skirmish, Far); ++i) { Skirmish.Tick(30); }
     TestTrue(TEXT("target attacked"), WasAttacked(Skirmish, Far));
     Far->Fall();   // blows do no damage yet
     Skirmish.Tick(30);
-    TestTrue(TEXT("order over"), C->GetGroupAnchor(1)->GetPriorityTarget() == nullptr);
+    TestTrue(TEXT("order over"), C->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == nullptr);
     TestTrue(TEXT("defends"), OrderOf(C, 1) == EGroupOrder::Defend);
     TestTrue(TEXT("crouched"), C->GetGroupAnchor(1)->bIsCrouched);
     const FVector Held = At(C, 1);
@@ -90,15 +90,15 @@ bool FPriorityAttackTest::RunTest(const FString&)
     // A new order replaces it: a move, then Defend.
     C->OrderContext(Aim(ESkirmishAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));
     C->OrderContext(Aim(ESkirmishAim::Ground, FVector(0, 0, 0)));
-    TestTrue(TEXT("a move replaces the attack"), C->GetGroupAnchor(1)->GetPriorityTarget() == nullptr);
+    TestTrue(TEXT("a move replaces the attack"), C->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == nullptr);
     C->OrderContext(Aim(ESkirmishAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));
     C->StopSelected();
     TestEqual(TEXT("X clears the selection"), C->GetRecipients().Num(), 0);
     Choose(C, { 1 });
-    TestTrue(TEXT("Defend replaces the attack"), C->GetGroupMembers(1).Last()->GetPriorityTarget() == nullptr);
+    TestTrue(TEXT("Defend replaces the attack"), C->GetGroupMembers(1).Last()->GetAttack()->GetPriorityTarget() == nullptr);
     C->OrderContext(Aim(ESkirmishAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));
     C->SelectGroup(1);
-    TestTrue(TEXT("taking control drops it"), C->GetGroupAnchor(1)->GetPriorityTarget() == nullptr);
+    TestTrue(TEXT("taking control drops it"), C->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == nullptr);
     TestFalse(TEXT("a dead target is refused"), C->OrderContext(Aim(ESkirmishAim::Enemy, FVector::ZeroVector, INDEX_NONE, nullptr)));
     return true;
 }
@@ -165,7 +165,7 @@ bool FFollowerAttackTest::RunTest(const FString&)
     for (ASkirmishCharacter* Member : C->GetGroupMembers(2)) { Member->Destroy(); }
     Skirmish.Tick(5);
     TestTrue(TEXT("losing the leader it had changes nothing"), OrderOf(C, 1) == EGroupOrder::AttackTarget);
-    TestTrue(TEXT("the attack goes on"), Anchor->GetPriorityTarget() == Enemy);
+    TestTrue(TEXT("the attack goes on"), Anchor->GetAttack()->GetPriorityTarget() == Enemy);
     return true;
 }
 

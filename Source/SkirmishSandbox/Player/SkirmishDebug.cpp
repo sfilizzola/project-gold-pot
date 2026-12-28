@@ -88,7 +88,7 @@ void SkirmishDebug::DumpState(UWorld* World)
         Camera->SetField(TEXT("location"), Vec3(Controller->PlayerCameraManager->GetCameraLocation()));
         Camera->SetNumberField(TEXT("pitch"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch));
         const ASkirmishCharacter* Pawn = Cast<ASkirmishCharacter>(Controller->GetPawn());
-        Camera->SetNumberField(TEXT("distance"), Pawn ? Pawn->GetCameraArmLength() : 0.f);
+        Camera->SetNumberField(TEXT("distance"), Pawn ? Pawn->GetCameraRig()->GetCameraArmLength() : 0.f);
         Camera->SetBoolField(TEXT("tactical"), Controller->IsTacticalView());
         Camera->SetBoolField(TEXT("cursor"), Controller->bShowMouseCursor);
         Root->SetObjectField(TEXT("camera"), Camera);

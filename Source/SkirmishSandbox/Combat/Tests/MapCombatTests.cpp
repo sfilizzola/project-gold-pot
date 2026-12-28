@@ -75,22 +75,22 @@ bool FSightCoverTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     ASkirmishCharacter* Shooter = ClearedArena(Skirmish)[1];
-    Shooter->SetOrderPosture(EGroupOrder::Move);   // on its feet: a crouched defender does not see over the fence
+    Shooter->SetPosture(ESkirmishPosture::Ready);   // on its feet: a crouched defender does not see over the fence
     Skirmish.Tick(10);
     Put(Shooter, 0, 0);
     const ASkirmishCharacter* Enemy = EnemyAt(Skirmish, FVector(600, 0, 60));
-    Shooter->SetFireRule(EFireRule::Seek);
+    Shooter->GetAttack()->SetFireRule(EFireRule::Seek);
     AActor* Wall = Cover(Skirmish, FVector(300, 0, 200), FVector(20, 150, 200));
-    TestFalse(TEXT("hidden behind a wall"), Shooter->CanSee(Enemy));
-    Shooter->TickAttack(0.1f, false);
-    Shooter->TickAttack(0.1f, true);
+    TestFalse(TEXT("hidden behind a wall"), Shooter->GetAttack()->CanSee(Enemy));
+    Shooter->GetAttack()->TickAttack(0.1f, false);
+    Shooter->GetAttack()->TickAttack(0.1f, true);
     TestFalse(TEXT("no shot"), WasAttacked(Skirmish, Enemy));
     Wall->Destroy();
-    TestTrue(TEXT("seen without the wall"), Shooter->CanSee(Enemy));
+    TestTrue(TEXT("seen without the wall"), Shooter->GetAttack()->CanSee(Enemy));
 
     // A fence blocks only up to its own height: a Medium shoots over it, a Small unit cannot.
     Cover(Skirmish, FVector(100, 0, 60), FVector(10, 150, 60));
-    TestTrue(TEXT("a Medium sees over a fence"), Shooter->CanSee(Enemy));
+    TestTrue(TEXT("a Medium sees over a fence"), Shooter->GetAttack()->CanSee(Enemy));
     const double Floor = Shooter->GetActorLocation().Z - Shooter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
     return true;
 }
@@ -105,16 +105,16 @@ bool FSightLeaderTest::RunTest(const FString&)
     ASkirmishCharacter* Enemy = EnemyAt(Skirmish, FVector(600, 0, 60));
     // Square on to the wall, so walking straight at the enemy gets nowhere.
     Cover(Skirmish, FVector(300, 0, 200), FVector(20, 150, 200));
-    TestFalse(TEXT("starts without sight"), Leader->CanSee(Enemy));
-    Leader->SetFireRule(EFireRule::Seek);
+    TestFalse(TEXT("starts without sight"), Leader->GetAttack()->CanSee(Enemy));
+    Leader->GetAttack()->SetFireRule(EFireRule::Seek);
     int32 Frames = 0;
     for (; Frames < 15 * 60 && !WasAttacked(Skirmish, Enemy); ++Frames) { Skirmish.Tick(1); }
     if (!TestTrue(TEXT("moved until it could fire"), WasAttacked(Skirmish, Enemy))) { return false; }
-    TestTrue(TEXT("sees the enemy"), Leader->CanSee(Enemy));
+    TestTrue(TEXT("sees the enemy"), Leader->GetAttack()->CanSee(Enemy));
     // It stands where it saw: no sliding back and forth across the corner.
     const FVector At = Leader->GetActorLocation();
     int32 Lost = 0;
-    for (int32 Frame = 0; Frame < 180; ++Frame) { Skirmish.Tick(1); Lost += Leader->CanSee(Enemy) ? 0 : 1; }
+    for (int32 Frame = 0; Frame < 180; ++Frame) { Skirmish.Tick(1); Lost += Leader->GetAttack()->CanSee(Enemy) ? 0 : 1; }
     TestEqual(TEXT("frames without sight afterwards"), Lost, 0);
     const double Moved = FVector::Dist2D(At, Leader->GetActorLocation());
     TestTrue(FString::Printf(TEXT("stays put (moved %.1f cm)"), Moved), Moved <= 5.0);
@@ -134,16 +134,16 @@ bool FSightMemberTest::RunTest(const FString&)
     Member->SetGroupId(Leader->GetGroupId());
     Put(Leader, -Offset.X, -Offset.Y);
     Leader->SetActorRotation(FRotator::ZeroRotator);
-    Leader->SetFireRule(EFireRule::None);
+    Leader->GetAttack()->SetFireRule(EFireRule::None);
     Put(Member, 0, 0);
     const ASkirmishCharacter* Enemy = EnemyAt(Skirmish, FVector(600, 0, 60));
     Cover(Skirmish, FVector(300, 0, 200), FVector(20, 100, 200));
-    TestFalse(TEXT("hidden from the member"), Member->CanSee(Enemy));
-    Member->SetFireRule(EFireRule::Seek);
+    TestFalse(TEXT("hidden from the member"), Member->GetAttack()->CanSee(Enemy));
+    Member->GetAttack()->SetFireRule(EFireRule::Seek);
     Skirmish.Tick(180);
     TestTrue(TEXT("still following"), Member->GetMover()->IsFollowing());
     // The rest of its Group may shoot round the wall; this one does not throw through it.
-    TestNull(TEXT("no shot"), Member->GetAttackedEnemy());
+    TestNull(TEXT("no shot"), Member->GetAttack()->GetAttackedEnemy());
     const double Off = FVector::Dist2D(Member->GetActorLocation(), FVector::ZeroVector);
     TestTrue(FString::Printf(TEXT("keeps its formation spot (%.0f cm off)"), Off), Off <= 30.0);
     return true;
@@ -159,11 +159,11 @@ bool FSightPreferTest::RunTest(const FString&)
     const ASkirmishCharacter* Hidden = EnemyAt(Skirmish, FVector(500, 0, 60));
     const ASkirmishCharacter* Seen = EnemyAt(Skirmish, FVector(0, 800, 60));
     Cover(Skirmish, FVector(250, 0, 200), FVector(20, 150, 200));
-    Shooter->SetFireRule(EFireRule::Seek);
-    TestTrue(TEXT("the hidden one is nearer"), Shooter->FindClosestEnemy() == Hidden);
-    Shooter->TickAttack(0.1f, true);
+    Shooter->GetAttack()->SetFireRule(EFireRule::Seek);
+    TestTrue(TEXT("the hidden one is nearer"), Shooter->GetAttack()->FindClosestEnemy() == Hidden);
+    Shooter->GetAttack()->TickAttack(0.1f, true);
     Skirmish.Controller->GetMatch()->GetBattle()->Resolve();
-    TestTrue(TEXT("it shoots the one it sees"), Shooter->GetAttackedEnemy() == Seen);
+    TestTrue(TEXT("it shoots the one it sees"), Shooter->GetAttack()->GetAttackedEnemy() == Seen);
     return true;
 }
 
@@ -177,11 +177,11 @@ bool FSightCornerTest::RunTest(const FString&)
     Put(Leader, 0, 0);
     const ASkirmishCharacter* Enemy = EnemyAt(Skirmish, FVector(600, 0, 60));
     Cover(Skirmish, FVector(300, 0, 200), FVector(20, 206, 200));
-    Leader->SetFireRule(EFireRule::Seek);
+    Leader->GetAttack()->SetFireRule(EFireRule::Seek);
     for (int32 Frame = 0; Frame < 15 * 60 && !WasAttacked(Skirmish, Enemy); ++Frame) { Skirmish.Tick(1); }
     if (!TestTrue(TEXT("moved until it could fire"), WasAttacked(Skirmish, Enemy))) { return false; }
-    TestTrue(TEXT("sees the enemy"), Leader->CanSee(Enemy));
-    TestEqual(TEXT("one search was enough"), Leader->GetVantageSearches(), 1);
+    TestTrue(TEXT("sees the enemy"), Leader->GetAttack()->CanSee(Enemy));
+    TestEqual(TEXT("one search was enough"), Leader->GetAttack()->GetVantageSearches(), 1);
     const FVector At = Leader->GetActorLocation();
     TestTrue(FString::Printf(TEXT("fires from just past the corner (%.0f, %.0f)"), At.X, At.Y), At.X < 300.0 && FMath::Abs(At.Y) < 450.0);
     return true;
@@ -198,15 +198,15 @@ bool FSightKeepTargetTest::RunTest(const FString&)
     const ASkirmishCharacter* Upper = EnemyAt(Skirmish, FVector(600, 150, 60));
     const ASkirmishCharacter* Lower = EnemyAt(Skirmish, FVector(600, -150, 60));
     Cover(Skirmish, FVector(300, 0, 200), FVector(20, 500, 200));
-    Leader->SetFireRule(EFireRule::Seek);
-    Leader->TickAttack(0.1f, true);
-    TestTrue(TEXT("first the closest"), Leader->GetAttackTarget() == Upper);
+    Leader->GetAttack()->SetFireRule(EFireRule::Seek);
+    Leader->GetAttack()->TickAttack(0.1f, true);
+    TestTrue(TEXT("first the closest"), Leader->GetAttack()->GetAttackTarget() == Upper);
     Put(Leader, 0, -10);
-    Leader->TickAttack(0.1f, true);
-    TestTrue(TEXT("a little closer is no reason to switch"), Leader->GetAttackTarget() == Upper);
+    Leader->GetAttack()->TickAttack(0.1f, true);
+    TestTrue(TEXT("a little closer is no reason to switch"), Leader->GetAttack()->GetAttackTarget() == Upper);
     Put(Leader, 0, -600);
-    Leader->TickAttack(0.1f, true);
-    TestTrue(TEXT("clearly closer is"), Leader->GetAttackTarget() == Lower);
+    Leader->GetAttack()->TickAttack(0.1f, true);
+    TestTrue(TEXT("clearly closer is"), Leader->GetAttack()->GetAttackTarget() == Lower);
     return true;
 }
 
@@ -224,7 +224,7 @@ bool FSightEnclosedTest::RunTest(const FString&)
         Cover(Skirmish, FVector(600 + 90 * Side, 0, 200), FVector(10, 100, 200));
         Cover(Skirmish, FVector(600, 90 * Side, 200), FVector(100, 10, 200));
     }
-    Leader->SetFireRule(EFireRule::Seek);
+    Leader->GetAttack()->SetFireRule(EFireRule::Seek);
     Skirmish.Tick(25 * 60);
     const FVector At = Leader->GetActorLocation();
     int32 Pushing = 0;
@@ -235,7 +235,7 @@ bool FSightEnclosedTest::RunTest(const FString&)
     }
     TestEqual(TEXT("frames still walking into something"), Pushing, 0);
     TestTrue(TEXT("at rest"), FVector::Dist2D(At, Leader->GetActorLocation()) <= 5.0);
-    TestTrue(FString::Printf(TEXT("%d searches in 28 s"), Leader->GetVantageSearches()), Leader->GetVantageSearches() <= 4);
+    TestTrue(FString::Printf(TEXT("%d searches in 28 s"), Leader->GetAttack()->GetVantageSearches()), Leader->GetAttack()->GetVantageSearches() <= 4);
     TestEqual(TEXT("no projectile"), CountProjectiles(Skirmish.World), 0);
     return true;
 }
@@ -252,7 +252,7 @@ bool FSightMeleeTest::RunTest(const FString&)
     Brute->SetActorLocation(FVector(452, 0, Brute->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
     const ASkirmishCharacter* Enemy = EnemyAt(Skirmish, FVector(580, 0, 60));
     AActor* Wall = Cover(Skirmish, FVector(528, 0, 200), FVector(5, 150, 200));
-    Brute->SetFireRule(EFireRule::Seek);
+    Brute->GetAttack()->SetFireRule(EFireRule::Seek);
     Skirmish.Controller->GetMatch()->GetBattle()->Resolve();
     TestFalse(TEXT("no swing through the wall"), WasAttacked(Skirmish, Enemy));
     Wall->Destroy();
@@ -284,9 +284,9 @@ bool FMapSightAttackTest::RunTest(const FString&)
         Place(Map, Members[i], Map->GetPathfinder().NearestOpen(Behind + Offsets[i].GetRotated(Wall->YawDegrees + 90.f), 93.f));
     }
     Skirmish.Tick(2);
-    if (!TestFalse(TEXT("the leader starts without sight"), Members[0]->CanSee(Enemy))) { return false; }
+    if (!TestFalse(TEXT("the leader starts without sight"), Members[0]->GetAttack()->CanSee(Enemy))) { return false; }
     DefendAll(Skirmish.Controller);   // nobody is walking home, and only a Group that stands can strike
-    for (ASkirmishCharacter* Member : Members) { Member->SetFireRule(EFireRule::Seek); }
+    for (ASkirmishCharacter* Member : Members) { Member->GetAttack()->SetFireRule(EFireRule::Seek); }
 
     int32 Frames = 0;
     for (; Frames < 30 * 60 && !WasAttacked(Skirmish, Enemy); ++Frames) { Skirmish.Tick(1); }
@@ -294,9 +294,9 @@ bool FMapSightAttackTest::RunTest(const FString&)
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_SIGHT attack after simulatedSeconds=%.1f"), Frames / 60.0);
     if (IsValid(Enemy))
     {
-        TestTrue(TEXT("the leader sees it"), Members[0]->CanSee(Enemy));
+        TestTrue(TEXT("the leader sees it"), Members[0]->GetAttack()->CanSee(Enemy));
         const double Start = FPlatformTime::Seconds();
-        for (int32 i = 0; i < 1000; ++i) { Members[0]->CanSee(Enemy); }
+        for (int32 i = 0; i < 1000; ++i) { Members[0]->GetAttack()->CanSee(Enemy); }
         UE_LOG(LogTemp, Display, TEXT("SANDBOX_SIGHT CanSee microseconds=%.1f"), (FPlatformTime::Seconds() - Start) * 1000.0);
     }
     return true;

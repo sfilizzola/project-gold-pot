@@ -384,7 +384,7 @@ void ASkirmishController::UpdateGroupCamera(float DeltaTime)
         Blend = FMath::SmoothStep(0.f, 1.f, Alpha);
         bBlending = Alpha < 1.f;
     }
-    const FVector Pivot = Anchor->GetCameraPivot();
+    const FVector Pivot = Anchor->GetCameraRig()->GetCameraPivot();
     // Tactical view is centred and higher; the focus is the same in both.
     const float Distance = FMath::Lerp(FromDistance, FMath::Lerp(ShownDistance, ShownTactical, Raised), Blend);
     const FVector Socket = FMath::Lerp(FromSocket, FMath::Lerp(ShownSocket, FVector::ZeroVector, Raised), Blend);
@@ -408,7 +408,7 @@ void ASkirmishController::UpdateGroupCamera(float DeltaTime)
     ShownReach = Allowed < ShownReach ? Allowed : FMath::FInterpTo(ShownReach, Allowed, DeltaTime, Rules.RestoreSpeed);
 
     // The arm's own lag would fight the switch transition, and would drag a cut across the map.
-    Anchor->SetCameraFraming(Distance * ShownReach, Offset, Socket * ShownReach, !bSnap && !bBlending, Rules.FieldOfViewDeg);
+    Anchor->GetCameraRig()->SetCameraFraming(Distance * ShownReach, Offset, Socket * ShownReach, !bSnap && !bBlending, Rules.FieldOfViewDeg);
     bHasCamera = true;
     LastPivot = Origin;
     LastDistance = Distance;
@@ -422,7 +422,7 @@ void ASkirmishController::StartSwitchCamera(const ASkirmishCharacter& Anchor)
     bBlending = false;
     if (!bHasCamera || !GetWorld()) { return; }
     const FSkirmishCameraRules& Rules = USkirmishCameraSettings::GetRules();
-    const FVector To = Anchor.GetCameraPivot();
+    const FVector To = Anchor.GetCameraRig()->GetCameraPivot();
     FHitResult Hit;
     const bool bNear = FVector::Dist(LastPivot, To) <= Rules.NearSwitchCm
         && !GetWorld()->LineTraceSingleByChannel(Hit, LastPivot, To, ECC_Camera, FCollisionQueryParams(SCENE_QUERY_STAT(SkirmishSwitch), false));

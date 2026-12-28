@@ -27,7 +27,8 @@ FOLDERS.update(Map=("Map", "Movement"), Characters=("Characters", "Movement", "C
 # Files that still do more than one job, or that tests of other areas check: more areas, by file name.
 # A row goes when the file is split.
 EXTRA = {stem: tuple(areas.split()) for stem, areas in (
-    ("SkirmishCharacter", "Sight Player"),
+    ("SkirmishAttackComponent", "Sight"),
+    ("SkirmishCameraRigComponent", "Player"),
     ("GroupCommandComponent", "Movement"),
     ("GroupOrders", "Movement Combat"),
     ("SkirmishGameMode", "Sandbox"),

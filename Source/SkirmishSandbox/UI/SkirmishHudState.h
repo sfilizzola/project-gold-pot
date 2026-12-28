@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Orders/GroupOrders.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Player/SkirmishMenu.h"
 

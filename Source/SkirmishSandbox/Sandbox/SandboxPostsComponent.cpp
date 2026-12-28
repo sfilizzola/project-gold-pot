@@ -47,7 +47,7 @@ void USandboxPostsComponent::TickPatrol(int32 Group, ASkirmishCharacter& Anchor)
         for (const ASkirmishCharacter* Member : Orders->GetRoster()->GetMembers(Group))
         {
             const FSkirmishReach& Reach = Member->GetReach();
-            bFight |= Member->FindSeenEnemy(Reach.bShoots ? Reach.RangeCm : Reach.MeleeCm) != nullptr;
+            bFight |= Member->GetAttack()->FindSeenEnemy(Reach.bShoots ? Reach.RangeCm : Reach.MeleeCm) != nullptr;
         }
         const ASkirmishCharacter* Near = FindSeenFoe(Anchor, State.Spot);
         bFight |= !Anchor.GetReach().bShoots && Near && Near->DistanceToSurface2D(State.Spot) <= StepOutCm;

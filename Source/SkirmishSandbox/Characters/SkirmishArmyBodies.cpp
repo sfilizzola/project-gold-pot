@@ -16,7 +16,7 @@ ASkirmishDwarfWarrior::ASkirmishDwarfWarrior() { Dress(DwarfFolder, TEXT("Warrio
 ASkirmishBerserker::ASkirmishBerserker()
 {
     Dress(DwarfFolder, TEXT("Berserker"), 75.f, Infantry, 150.f, TEXT("Chop"), TEXT("Throw"));
-    EquipThrow(TEXT("/Game/Weapons/Projectiles/SM_ThrowingAxe.SM_ThrowingAxe"), TEXT("axe_r"), 15, 30, true);
+    GetThrow()->Equip(TEXT("/Game/Weapons/Projectiles/SM_ThrowingAxe.SM_ThrowingAxe"), TEXT("axe_r"), 15, 30, true);
 }
 ASkirmishBoarRider::ASkirmishBoarRider() { Dress(DwarfFolder, TEXT("Boar_Rider"), 110.f, Huge, 189.f, TEXT("Chop"), TEXT("Chop")); }
 ASkirmishWorgCommander::ASkirmishWorgCommander() { Dress(OrcFolder, TEXT("Worg_Commander"), 140.f, Huge, 266.f, TEXT("Strike"), TEXT("Strike")); }
@@ -24,7 +24,7 @@ ASkirmishBattleOrc::ASkirmishBattleOrc() { Dress(OrcFolder, TEXT("Battle_Orc"), 
 ASkirmishGoblinSpearman::ASkirmishGoblinSpearman()
 {
     Dress(OrcFolder, TEXT("Goblin_Spearman"), 63.f, Infantry, 129.f, TEXT("Thrust"), TEXT("Throw"));
-    EquipThrow(TEXT("/Game/Weapons/Projectiles/SM_ThrowingSpear.SM_ThrowingSpear"), TEXT("spear_r"), 25, 41, false);
+    GetThrow()->Equip(TEXT("/Game/Weapons/Projectiles/SM_ThrowingSpear.SM_ThrowingSpear"), TEXT("spear_r"), 25, 41, false);
 }
 ASkirmishTroll::ASkirmishTroll() { Dress(OrcFolder, TEXT("Troll"), 160.f, Huge, 202.f, TEXT("Smash"), TEXT("Smash")); }
 

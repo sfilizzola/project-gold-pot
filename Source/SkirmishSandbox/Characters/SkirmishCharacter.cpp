@@ -20,20 +20,8 @@
 
 namespace
 {
-    // An approach that gets less far than this in this long looks for another way to see.
-    constexpr float StuckCheckSeconds = 0.5f;
-    constexpr double StuckCm = 30.0;
-    constexpr double VantageReachedCm = 5.0;
-    constexpr double PostReachedCm = 20.0;
     // A defending follower this near its formation spot has formed up.
     constexpr double SpotReachedCm = 30.0;
-    constexpr float VantageMarginCm = 30.f;
-    constexpr float GaveUpRetrySeconds = 10.f;
-    constexpr double GaveUpMovedCm = 50.0;
-    // A blind target is kept unless another is this much closer.
-    constexpr float SwitchTargetCm = 200.f;
-    // A spot this near one that did not work out is not tried again.
-    constexpr double FailedVantageCm = 100.0;
 }
 
 namespace
@@ -65,7 +53,9 @@ ASkirmishCharacter::ASkirmishCharacter()
     if (const FArmyUnitType* Basic = Rules.FindUnit(ESkirmishArmy::OrcsAndGoblins, TEXT("Archers"))) { Unit = *Basic; }
     Reach = ReachOf(Unit, Rules);
     Mover = CreateDefaultSubobject<USkirmishMoveComponent>(TEXT("Mover"));
-    Mover->OnOrdered.BindUObject(this, &ASkirmishCharacter::LetGo);
+    Attack = CreateDefaultSubobject<USkirmishAttackComponent>(TEXT("Attack"));
+    Throw = CreateDefaultSubobject<USkirmishThrowComponent>(TEXT("Throw"));
+    Mover->OnOrdered.BindUObject(Attack, &USkirmishAttackComponent::LetGo);
     GetCharacterMovement()->MaxWalkSpeed = Reach.SpeedCmPerSecond;
     // Characters the player is not possessing still need to fall, settle and walk (follow mode).
     GetCharacterMovement()->bRunPhysicsWithNoController = true;
@@ -98,20 +88,13 @@ ASkirmishCharacter::ASkirmishCharacter()
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Ghost(TEXT("/Game/Characters/M_Ghost.M_Ghost"));
     if (Ghost.Succeeded()) { GhostMaterial = Ghost.Object; }
 
-    CameraArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraArm"));
+    CameraArm = CreateDefaultSubobject<USkirmishCameraRigComponent>(TEXT("CameraArm"));
     CameraArm->SetupAttachment(GetCapsuleComponent());
     CameraArm->SetRelativeLocation(FVector(0, 0, 60));
-    CameraArm->TargetArmLength = 400.f;
-    CameraArm->bUsePawnControlRotation = true;
-    // A little lag makes the camera trail the group, so it moves like a body rather than a rail.
-    CameraArm->bEnableCameraLag = true;
-    CameraArm->CameraLagSpeed = 7.f;
-    CameraArm->CameraLagMaxDistance = 250.f;
-    CameraArm->bDoCollisionTest = true;
-    CameraArm->ProbeSize = 12.f;
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
     FollowCamera->bUsePawnControlRotation = false;
+    CameraArm->Camera = FollowCamera;
 }
 
 void ASkirmishCharacter::Dress(const TCHAR* Army, const TCHAR* Model, float HalfHeight, float Radius, float RunSpeed,
@@ -129,7 +112,7 @@ void ASkirmishCharacter::Dress(const TCHAR* Army, const TCHAR* Model, float Half
     ConstructorHelpers::FClassFinder<UAnimInstance> Blueprint(*(Folder + TEXT("ABP_") + Model));
     ConstructorHelpers::FObjectFinder<UAnimSequence> Idle(*Clip(TEXT("Idle")));
     ConstructorHelpers::FObjectFinder<UAnimSequence> Blow(*Clip(Melee));
-    ConstructorHelpers::FObjectFinder<UAnimSequence> Throw(*Clip(Shoot));
+    ConstructorHelpers::FObjectFinder<UAnimSequence> Loose(*Clip(Shoot));
     GetMesh()->SetSkeletalMesh(Body.Object);
     GetMesh()->SetRelativeScale3D(FVector::OneVector);
     GetMesh()->SetRelativeLocation(FVector(0, 0, -HalfHeight));
@@ -140,23 +123,12 @@ void ASkirmishCharacter::Dress(const TCHAR* Army, const TCHAR* Model, float Half
     AnimClass = Blueprint.Class;
     IdleAnim = Idle.Object;
     MeleeAnim = Blow.Object;
-    ShootAnim = Throw.Object;
+    ShootAnim = Loose.Object;
 }
 
 float ASkirmishCharacter::GaitRate(float SpeedCmPerSecond) const
 {
     return FMath::Clamp(SpeedCmPerSecond / RunClipSpeed, 0.3f, 4.f);
-}
-
-void ASkirmishCharacter::EquipThrow(const TCHAR* MeshPath, FName Bone, int32 ReleaseFrame, int32 RearmFrame, bool bSpin)
-{
-    ConstructorHelpers::FObjectFinder<UStaticMesh> Weapon(MeshPath);
-    ThrownMesh = Weapon.Object;
-    WeaponBone = Bone;
-    // Zero-based frames in the 30 fps Throw clips. Montage time accounts for attack speed.
-    ReleaseTime = ReleaseFrame / 30.f;
-    RearmTime = RearmFrame / 30.f;
-    bSpinWeapon = bSpin;
 }
 
 void ASkirmishCharacter::BeginPlay()
@@ -167,13 +139,6 @@ void ASkirmishCharacter::BeginPlay()
     Mover->Side = Side;
     Mover->SetSpeed(Reach.SpeedCmPerSecond);
     if (AnimClass) { GetMesh()->SetAnimInstanceClass(AnimClass); }
-    if (ThrownMesh)
-    {
-        // A thrower behind the camera can send a weapon into view.
-        GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-        GetMesh()->RegisterOnBoneTransformsFinalizedDelegate(
-            FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateUObject(this, &ASkirmishCharacter::ReleaseThrow));
-    }
 }
 
 ESkirmishGait ASkirmishCharacter::GetGait() const
@@ -197,20 +162,21 @@ void ASkirmishCharacter::Tick(float DeltaSeconds)
     USkeletalMeshComponent* Body = GetMesh();
     bWalking = bShouldWalk;
     // Walking on without a target: the body points the way it goes again.
-    if (bWalking && !bAiming) { Mover->AimedYaw.Reset(); }
-    bAiming = false;
+    if (bWalking && !Attack->bAiming) { Mover->AimedYaw.Reset(); }
+    Attack->bAiming = false;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
-    if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
+    if (Attack->HasPriority() && !Attack->GetPriorityTarget()) { Attack->SetPriorityTarget(nullptr); }
     RefreshPosture();
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     Mover->SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
     const USkirmishMoveComponent* Leader = Mover->GetFollowTarget();
     if (!Leader) { Mover->EndCatchUp(); }
-    const bool bFromSpot = !bHasPriority && FireRule == EFireRule::FromSpot;
+    const bool bHasPriority = Attack->HasPriority();
+    const bool bFromSpot = !bHasPriority && Attack->GetFireRule() == EFireRule::FromSpot;
     // Walking with the player or under a move order, so it has no spot of its own.
     const bool bMarching = Mover->HasMoveOrder() || IsHandDriven()
         || (Leader && (Leader->IsHandDriven() || Leader->HasMoveOrder()));
-    if (bMarching) { DropPost(); }
+    if (bMarching) { Attack->DropPost(); }
     // A defending follower forms up before it holds: until then it fires on the way, like one that is marching.
     // A follower shoots from its formation spot: it keeps after its leader and never holds or leaves a spot to fight.
     const bool bTrailing = Mover->bTrailing;
@@ -222,7 +188,7 @@ void ASkirmishCharacter::Tick(float DeltaSeconds)
     if (!Mover->TickOrderedMove(DeltaSeconds))
     {
         // A priority attack also takes an anchor away from the group it follows; members keep their formation spot.
-        if ((bHasPriority || FireRule != EFireRule::None) && !IsHandDriven() && TickAttack(DeltaSeconds, bMayMove))
+        if ((bHasPriority || Attack->GetFireRule() != EFireRule::None) && !IsHandDriven() && Attack->TickAttack(DeltaSeconds, bMayMove))
         {
             // Steering toward (or standing at) an enemy: the attack logic has the body.
             // An anchor pulled off a follow drops its catch-up pace.
@@ -233,41 +199,18 @@ void ASkirmishCharacter::Tick(float DeltaSeconds)
             Mover->TickFollow(DeltaSeconds, HeldSpot, bHeldMember);
         }
     }
-    if (!bAiming) { Mover->TurnToFacing(DeltaSeconds); }
+    if (!Attack->bAiming) { Mover->TurnToFacing(DeltaSeconds); }
 }
 
-ASkirmishCharacter* ASkirmishCharacter::FindClosestEnemy() const
-{
-    UWorld* World = GetWorld();
-    if (!World) { return nullptr; }
-    ASkirmishCharacter* Best = nullptr;
-    float BestDistance = TNumericLimits<float>::Max();
-    for (TActorIterator<ASkirmishCharacter> It(World); It; ++It)
-    {
-        if (!IsValid(*It) || It->IsDead() || !IsHostileTo(**It)) { continue; }
-        const float Distance = It->DistanceToSurface2D(GetActorLocation());
-        if (Distance < BestDistance) { BestDistance = Distance; Best = *It; }
-    }
-    return Best;
-}
-
-FVector ASkirmishCharacter::EyeLocation() const
+FVector ASkirmishCharacter::GetEyeLocation() const
 {
     return GetActorLocation() + FVector(0.f, 0.f, 0.5f * GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 }
 
-FCollisionQueryParams ASkirmishCharacter::SightParams() const
+FCollisionQueryParams ASkirmishCharacter::GetSightParams() const
 {
     FCollisionQueryParams Params(SCENE_QUERY_STAT(SkirmishSight), false, this);
     return Params;
-}
-
-bool ASkirmishCharacter::IsSightClear(const FVector& Eye, const FVector& Spot, const FCollisionQueryParams& Params, float MarginCm) const
-{
-    // The same segment a shot flies along, as thick as the shot, so it does not clip an edge the trace slipped past.
-    FHitResult Hit;
-    return !GetWorld()->SweepSingleByChannel(Hit, Eye, Spot, FQuat::Identity, ECC_Visibility,
-        FCollisionShape::MakeSphere(ASkirmishProjectile::RadiusCm + MarginCm), Params);
 }
 
 void ASkirmishCharacter::SetSeen(bool bSeen)
@@ -302,296 +245,6 @@ void ASkirmishCharacter::ApplyVisibility()
         }
 }
 
-ASkirmishCharacter* ASkirmishCharacter::FindSeenEnemy(float WithinCm) const
-{
-    ASkirmishCharacter* Best = nullptr;
-    float BestDistance = WithinCm;
-    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It)
-    {
-        if (!IsValid(*It) || It->IsDead() || !IsHostileTo(**It) || !It->IsSeen()) { continue; }
-        const float Distance = It->DistanceToSurface2D(GetActorLocation());
-        if (Distance <= BestDistance && CanSee(*It)) { BestDistance = Distance; Best = *It; }
-    }
-    return Best;
-}
-
-bool ASkirmishCharacter::CanSee(const ASkirmishCharacter* Enemy) const
-{
-    return GetWorld() && Enemy && IsSightClear(EyeLocation(), Enemy->GetActorLocation(), SightParams());
-}
-
-float ASkirmishCharacter::AttackReachCm() const
-{
-    return FMath::Max(Reach.bShoots ? Reach.RangeCm : 0.f, Reach.MeleeCm);
-}
-
-ASkirmishCharacter* ASkirmishCharacter::FindTarget(bool& bOutSeen, const FVector& From, float WithinCm) const
-{
-    bOutSeen = false;
-    UWorld* World = GetWorld();
-    if (!World) { return nullptr; }
-    TArray<TPair<float, ASkirmishCharacter*>, TInlineAllocator<16>> Enemies;
-    for (TActorIterator<ASkirmishCharacter> It(World); It; ++It)
-    {
-        if (IsValid(*It) && !It->IsDead() && IsHostileTo(**It) && It->IsSeen() && (WithinCm <= 0.f || It->DistanceToSurface2D(From) <= WithinCm))
-        {
-            Enemies.Emplace(It->DistanceToSurface2D(GetActorLocation()), *It);
-        }
-    }
-    if (Enemies.Num() == 0) { return nullptr; }
-    Enemies.StableSort([](const TPair<float, ASkirmishCharacter*>& A, const TPair<float, ASkirmishCharacter*>& B) { return A.Key < B.Key; });
-    const float ReachableCm = AttackReachCm() + GetCapsuleComponent()->GetScaledCapsuleRadius();
-    if (Enemies[0].Key <= ReachableCm)
-    {
-        const FVector Eye = EyeLocation();
-        const FCollisionQueryParams Params = SightParams();
-        for (const TPair<float, ASkirmishCharacter*>& Enemy : Enemies)
-        {
-            if (Enemy.Key > ReachableCm) { break; }
-            if (IsSightClear(Eye, Enemy.Value->GetActorLocation(), Params))
-            {
-                bOutSeen = true;
-                return Enemy.Value;
-            }
-        }
-    }
-    return Enemies[0].Value;
-}
-
-bool ASkirmishCharacter::FindVantage(const ASkirmishCharacter& Target, FVector& OutSpot) const
-{
-    const UWorld* World = GetWorld();
-    const AGeneratedMap* Map = AGeneratedMap::Find(World);
-    const FVector At = GetActorLocation();
-    const FVector Centre = Target.GetActorLocation();
-    const double Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
-    const double HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-    // Spots on rings round the target, from touching it out to where it is now or the edge of reach, and round this
-    // unit, for a step aside from whatever it is up against.
-    const double TheirRadius = Target.GetCapsuleComponent()->GetScaledCapsuleRadius();
-    const double Touching = TheirRadius + Radius + 10.0;
-    const double InReach = FMath::Max(Touching, TheirRadius + Radius + 0.95 * AttackReachCm());
-    const double Farthest = FMath::Clamp(FVector::Dist2D(At, Centre), Touching, InReach);
-
-    TArray<FVector, TInlineAllocator<192>> Spots;
-    for (const double Ring : { 1.0, 0.75, 0.5, 0.25 })
-    {
-        for (int32 i = 0; i < 16; ++i)
-        {
-            const FVector Out = FRotator(0.f, 22.5f * i, 0.f).Vector();
-            Spots.Emplace(Centre.X + Out.X * FMath::Lerp(Touching, Farthest, Ring), Centre.Y + Out.Y * FMath::Lerp(Touching, Farthest, Ring), At.Z);
-        }
-    }
-    for (int32 Ring = 1; Ring <= 8; ++Ring)
-    {
-        for (int32 i = 0; i < 16; ++i)
-        {
-            const FVector Spot = At + FRotator(0.f, 22.5f * i, 0.f).Vector() * (100.0 * Ring);
-            if (FVector::Dist2D(Spot, Centre) <= InReach) { Spots.Add(Spot); }
-        }
-    }
-    Spots.StableSort([At](const FVector& A, const FVector& B) { return FVector::DistSquared2D(A, At) < FVector::DistSquared2D(B, At); });
-
-    const FCollisionQueryParams Sight = SightParams();
-    // Bodies move, so they do not stop the walk.
-    FCollisionQueryParams Walk(SCENE_QUERY_STAT(SkirmishVantageWalk), false, this);
-    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It) { Walk.AddIgnoredActor(*It); }
-    const FCollisionShape Body = FCollisionShape::MakeCapsule(Radius - 2.0, HalfHeight - 5.0);
-    // The nearest spot that sees with room to spare, else the nearest that sees at all.
-    bool bNarrow = false;
-    for (FVector Spot : Spots)
-    {
-        if (FailedVantages.ContainsByPredicate([&Spot](const FVector& Failed) { return FVector::Dist2D(Spot, Failed) < FailedVantageCm; })) { continue; }
-        if (Map)
-        {
-            const FMapPathfinder& Paths = Map->GetPathfinder(Side);
-            const FVector2D P(Spot.X, Spot.Y);
-            const FVector2D Beside(Centre.X, Centre.Y);
-            if (!Paths.NearestOpen(P, Mover->PathClearance(), &Beside).Equals(P, 0.1)) { continue; }
-            Spot.Z = Map->GroundPoint(P).Z + HalfHeight;
-        }
-        const FVector Eye = Spot + FVector(0.0, 0.0, 0.5 * HalfHeight);
-        if (!IsSightClear(Eye, Centre, Sight)) { continue; }
-        // Without a map there is no path finding, so the way there must be straight.
-        FHitResult Hit;
-        if (!Map && World->SweepSingleByChannel(Hit, At, Spot, FQuat::Identity, ECC_Pawn, Body, Walk)) { continue; }
-        const bool bRoom = IsSightClear(Eye, Centre, Sight, VantageMarginCm);
-        if (bRoom || !bNarrow) { OutSpot = Spot; }
-        if (bRoom) { return true; }
-        bNarrow = true;
-    }
-    return bNarrow;
-}
-
-FVector ASkirmishCharacter::ApproachPoint(const ASkirmishCharacter& Target) const
-{
-    const FVector Centre = Target.GetActorLocation();
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    if (!Map) { return Centre; }
-    const FMapPathfinder& Paths = Map->GetPathfinder(Side);
-    const FVector2D Middle(Centre.X, Centre.Y);
-    const double Half = Target.GetCapsuleComponent()->GetScaledCapsuleRadius();
-    // A little off the surface, and well within a melee unit's reach.
-    const double Off = GetCapsuleComponent()->GetScaledCapsuleRadius() + FMath::Clamp(0.5 * Reach.MeleeCm, 1.0, 15.0);
-    const auto SpotToward = [Middle, Off, Half](const FVector2D& Local)
-    {
-        return Middle + Local.GetSafeNormal() * (Half + Off);
-    };
-    const auto IsOpen = [this, &Paths, &Middle](const FVector2D& Spot) { return Paths.NearestOpen(Spot, Mover->PathClearance(), &Middle).Equals(Spot, 0.1); };
-
-    const FVector2D At(GetActorLocation().X, GetActorLocation().Y);
-    FVector2D Best = SpotToward(At - Middle);
-    if (!IsOpen(Best))
-    {
-        // Something else stands there: the nearest side that is free, if any.
-        Best = Middle;
-        double BestDistance = TNumericLimits<double>::Max();
-        for (int32 i = 0; i < 16; ++i)
-        {
-            const FVector2D Spot = SpotToward(FVector2D(10.0 * Half, 0).GetRotated(22.5 * i));
-            const double Distance = FVector2D::Distance(At, Spot);
-            if (Distance < BestDistance && IsOpen(Spot))
-            {
-                Best = Spot;
-                BestDistance = Distance;
-            }
-        }
-    }
-    return FVector(Best.X, Best.Y, Centre.Z);
-}
-
-void ASkirmishCharacter::ResetApproach()
-{
-    bApproaching = false;
-    bHasVantage = false;
-    bGaveUp = false;
-    FailedVantages.Reset();
-}
-
-bool ASkirmishCharacter::TickAttack(float DeltaSeconds, bool bMayMove)
-{
-    if (!CanAttack()) { return false; }
-    ASkirmishCharacter* Priority = GetPriorityTarget();
-    const bool bFromSpot = !Priority && FireRule == EFireRule::FromSpot;
-    // Which enemies the rule takes on, and from where that is measured.
-    // A leash says how far from its own spot a melee figure may go; at none it does not move at all.
-    const bool bLeashed = bFromSpot && LeashCentre.IsSet();
-    const float StepOut = bLeashed ? LeashCm : Reach.SightCm;
-    bMayMove &= !bLeashed || LeashCm > 0.f;
-    const FVector From = bLeashed ? LeashCentre.GetValue() : Mover->Post.Get(GetActorLocation());
-    const float Within = bFromSpot ? (Reach.bShoots ? 0.f : StepOut) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
-    bool bSeen = false;
-    ASkirmishCharacter* Target = Priority ? Priority : FindTarget(bSeen, From, Within);
-    if (!Target) { return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds); }
-    if (Priority) { bSeen = CanSee(Priority); }
-    // Blind, stay with the target picked before: which one is closest changes as the unit moves.
-    ASkirmishCharacter* Kept = AttackTarget.Get();
-    if (!Priority && !bSeen && Kept && !Kept->IsDead() && Kept->IsSeen() && (Within <= 0.f || Kept->DistanceToSurface2D(From) <= Within)
-        && Kept->DistanceToSurface2D(GetActorLocation()) < Target->DistanceToSurface2D(GetActorLocation()) + SwitchTargetCm)
-    {
-        Target = Kept;
-    }
-    if (Kept != Target)
-    {
-        AttackTarget = Target;
-        bHasVantage = false;
-        bGaveUp = false;
-        FailedVantages.Reset();
-    }
-
-    // Gap between the edge of this body and the edge of the block.
-    const float Gap = FMath::Max(0.f, Target->DistanceToSurface2D(GetActorLocation()) - GetCapsuleComponent()->GetScaledCapsuleRadius());
-    const FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
-    // Ordered to attack, a figure that hits harder by hand does not stop to shoot.
-    const bool bWalkIn = bMayMove && !bFromSpot && !Reach.bPrefersShooting && (Priority || FireRule == EFireRule::Seek);
-    const bool bCanShoot = bSeen && Reach.bShoots && !bWalkIn && Gap <= Reach.RangeCm && Gap > Reach.MeleeCm;
-    const bool bCanHit = bSeen && Gap <= Reach.MeleeCm;
-
-    if (bCanShoot || bCanHit)
-    {
-        // The blow lands a while after the swing starts, so a melee unit keeps beside a target that walks, a defender
-        // only as far as it goes from its spot.
-        const FVector TargetVelocity(Target->GetVelocity().X, Target->GetVelocity().Y, 0.f);
-        const bool bKeepUp = bMayMove && !bCanShoot && TargetVelocity.SizeSquared() > 100.f
-            && (!bFromSpot || FVector::Dist2D(GetActorLocation(), From) < StepOut);
-        // Stop where it saw the target: sliding on could put a corner in the way again.
-        if (bApproaching && !bKeepUp) { GetCharacterMovement()->StopMovementImmediately(); }
-        ResetApproach();
-        bAiming = true;
-        if (bFromSpot && bMayMove) { TakePost(); }
-        if (bKeepUp)
-        {
-            bLeftPost |= bFromSpot;
-            AddMovementInput(TargetVelocity.GetSafeNormal(), FMath::Min(1.f, TargetVelocity.Size() / FMath::Max(GetCharacterMovement()->MaxWalkSpeed, 1.f)));
-        }
-        Mover->ClearFacing();
-        if (bWalking) { Mover->AimedYaw = GetVelocity().Rotation().Yaw; }
-        else if (!Mover->AimedYaw.IsSet()) { Mover->AimedYaw = GetActorRotation().Yaw; }
-        // In reach: stop, face the block and attack on the timer.
-        FRotator Facing = GetActorRotation();
-        Facing.Yaw = FMath::RInterpConstantTo(Facing, FRotator(0.f, ToTarget.Rotation().Yaw, 0.f), DeltaSeconds, 540.f).Yaw;
-        SetActorRotation(Facing);
-        return bMayMove;
-    }
-    // Ranged units do not leave their spot under FromSpot.
-    if (!bMayMove || (bFromSpot && Reach.bShoots))
-    {
-        ResetApproach();
-        return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds);
-    }
-
-    // Out of reach or out of sight: walk toward the block.
-    if (bFromSpot)
-    {
-        TakePost();
-        bLeftPost = true;
-    }
-    Mover->ClearFacing();
-    const FVector At = GetActorLocation();
-    if (bGaveUp)
-    {
-        GaveUpSeconds += DeltaSeconds;
-        if (GaveUpSeconds < GaveUpRetrySeconds && FVector::Dist2D(At, GaveUpAt) < GaveUpMovedCm
-            && FVector::Dist2D(Target->GetActorLocation(), GaveUpTargetAt) < GaveUpMovedCm)
-        {
-            return true;
-        }
-        ResetApproach();
-    }
-    bool bSearch = bHasVantage && FVector::Dist2D(At, Vantage) < VantageReachedCm;
-    StuckSeconds += DeltaSeconds;
-    if (!bApproaching || StuckSeconds >= StuckCheckSeconds)
-    {
-        bSearch |= bApproaching && FVector::Dist2D(At, StuckFrom) < StuckCm;
-        bApproaching = true;
-        StuckFrom = At;
-        StuckSeconds = 0.f;
-    }
-    if (bSearch)
-    {
-        if (bHasVantage) { FailedVantages.Add(Vantage); }
-        bHasVantage = FindVantage(*Target, Vantage);
-        ++VantageSearches;
-        Mover->Repath();
-        if (!bHasVantage)
-        {
-            bGaveUp = true;
-            GaveUpSeconds = 0.f;
-            GaveUpAt = At;
-            GaveUpTargetAt = Target->GetActorLocation();
-            GetCharacterMovement()->StopMovementImmediately();
-            // Nowhere to attack it from: the order is over and the fire rule takes over.
-            if (Priority) { SetPriorityTarget(nullptr); }
-            return true;
-        }
-    }
-    const FVector Steer = Mover->SteerPoint(bHasVantage ? Vantage : ApproachPoint(*Target), DeltaSeconds, Target);
-    // Ease in to a vantage spot, so as to stop on it.
-    const float Pace = bHasVantage ? FMath::Clamp(static_cast<float>(FVector::Dist2D(At, Vantage)) / 100.f, 0.5f, 1.f) : 1.f;
-    AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), Pace);
-    return true;
-}
-
 void ASkirmishCharacter::Strikes(ASkirmishCharacter& Target, bool bMelee, float ShotCmPerSecond)
 {
     // The others turn as they aim; the one the player leads has nobody to turn it.
@@ -599,93 +252,12 @@ void ASkirmishCharacter::Strikes(ASkirmishCharacter& Target, bool bMelee, float 
     {
         SetActorRotation(FRotator(0.f, (Target.GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0.f));
     }
-    UAnimSequence* Attack = bMelee ? MeleeAnim : ShootAnim;
+    UAnimSequence* Blow = bMelee ? MeleeAnim : ShootAnim;
     // A long swing is hurried so that it ends before the next blow.
     const float Seconds = UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
-    UAnimMontage* Montage = PlayAttackAnim(Attack, Attack ? FMath::Max(1.f, Attack->GetPlayLength() / Seconds) : 1.f);
-    NoteAttack(&Target);
-    PendingSpeed = 0.f;
-    ThrowMontage.Reset();
-    if (bMelee || ShotCmPerSecond <= 0.f) { return; }
-    ShotTarget = Target.GetActorLocation();
-    if (ThrownMesh && Montage)
-    {
-        ThrowMontage = Montage;
-        PendingSpeed = ShotCmPerSecond;
-        return;
-    }
-    SpawnShot(EyeLocation(), ShotCmPerSecond);
-}
-
-void ASkirmishCharacter::UpdateThrow(UAnimInstance& Instance)
-{
-    if (!ThrownMesh) { return; }
-    UAnimMontage* Montage = ThrowMontage.Get();
-    const bool bPlaying = Montage && Instance.Montage_IsPlaying(Montage);
-    const float Position = bPlaying ? Instance.Montage_GetPosition(Montage) : 0.f;
-    // Hide the skinned weapon, including the Goblin preview's baked spear flight.
-    const bool bHide = Position >= ReleaseTime && Position < RearmTime;
-    if (bHide != bWeaponHidden)
-    {
-        bWeaponHidden = bHide;
-        if (bHide) { GetMesh()->HideBoneByName(WeaponBone, PBO_None); }
-        else { GetMesh()->UnHideBoneByName(WeaponBone); }
-    }
-    if (!bPlaying) { PendingSpeed = 0.f; }
-}
-
-void ASkirmishCharacter::ReleaseThrow()
-{
-    // Wait for this frame's hand transform. A pose can finalize more than once.
-    if (!bWeaponHidden || PendingSpeed <= 0.f || bFallen) { return; }
-    const float Speed = PendingSpeed;
-    PendingSpeed = 0.f;
-    if (const ASkirmishCharacter* Target = GetAttackedEnemy()) { ShotTarget = Target->GetActorLocation(); }
-    SpawnShot(GetMesh()->GetSocketLocation(TEXT("hand_r")), Speed);
-}
-
-void ASkirmishCharacter::SpawnShot(const FVector& From, float Speed)
-{
-    const FVector Flight = ShotTarget - From;
-    if (Flight.IsNearlyZero()) { return; }
-    FActorSpawnParameters Params;
-    Params.Owner = this;
-    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    if (ASkirmishProjectile* Shot = GetWorld()->SpawnActor<ASkirmishProjectile>(From, Flight.Rotation(), Params))
-    {
-        Shot->Launch(Flight, Speed, ThrownMesh, bSpinWeapon);
-    }
-}
-
-void ASkirmishCharacter::TakePost()
-{
-    if (Mover->Post.IsSet()) { return; }
-    Mover->Post = GetActorLocation();
-    Mover->PostYaw = Mover->GetFacingYaw().Get(GetActorRotation().Yaw);
-}
-
-bool ASkirmishCharacter::ReturnToPost(float DeltaSeconds)
-{
-    if (!Mover->Post.IsSet()) { return false; }
-    const FVector At = GetActorLocation();
-    FVector Goal = Mover->Post.GetValue();
-    if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))
-    {
-        const FVector2D Open = Map->GetPathfinder(Side).NearestOpen(FVector2D(Goal.X, Goal.Y), Mover->PathClearance());
-        Goal.X = Open.X;
-        Goal.Y = Open.Y;
-    }
-    const float Distance = FVector::Dist2D(At, Goal);
-    if (Distance > PostReachedCm)
-    {
-        Mover->ClearFacing();
-        const FVector Steer = Mover->SteerPoint(Goal, DeltaSeconds);
-        AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), FMath::Clamp(Distance / 150.f, 0.25f, 1.f));
-        return true;
-    }
-    Mover->HoldFacing(Mover->PostYaw);
-    DropPost();
-    return false;
+    UAnimMontage* Montage = PlayAttackAnim(Blow, Blow ? FMath::Max(1.f, Blow->GetPlayLength() / Seconds) : 1.f);
+    Attack->NoteAttack(&Target);
+    Throw->Begin(Target.GetActorLocation(), Montage, bMelee ? 0.f : ShotCmPerSecond, GetEyeLocation());
 }
 
 // Plays an attack once over the upper body; the blueprint blends back to the gait underneath when it ends.
@@ -697,18 +269,6 @@ UAnimMontage* ASkirmishCharacter::PlayAttackAnim(UAnimSequence* Anim, float Rate
     AttackAnimRemaining = Anim->GetPlayLength() / Rate;
     // Blends shrink with the swing, so a quick one still reaches its full pose.
     return Instance->PlaySlotAnimationAsDynamicMontage(Anim, TEXT("DefaultSlot"), 0.1f / Rate, 0.15f / Rate, Rate);
-}
-
-void ASkirmishCharacter::NoteAttack(ASkirmishCharacter* Enemy)
-{
-    AttackedEnemy = Enemy;
-    AttackedAt = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
-}
-
-ASkirmishCharacter* ASkirmishCharacter::GetAttackedEnemy() const
-{
-    ASkirmishCharacter* Enemy = AttackedEnemy.Get();
-    return Enemy && !Enemy->IsDead() ? Enemy : nullptr;
 }
 
 void ASkirmishCharacter::SetSide(int32 InSide)
@@ -785,22 +345,6 @@ void ASkirmishCharacter::ApplyUnit(const FArmyUnitType& InUnit, const FArmyRules
     if (CameraArm) { CameraArm->TargetArmLength = 400.f * BodyScale; }
 }
 
-void ASkirmishCharacter::SetCameraFraming(float ArmLength, const FVector& FocusOffset, const FVector& SocketOffset, bool bLag, float FieldOfView)
-{
-    if (!CameraArm) { return; }
-    CameraArm->TargetArmLength = ArmLength;
-    CameraArm->TargetOffset = FocusOffset;
-    CameraArm->SocketOffset = SocketOffset;
-    CameraArm->bEnableCameraLag = bLag;
-    if (FollowCamera) { FollowCamera->SetFieldOfView(FieldOfView); }
-}
-
-FVector ASkirmishCharacter::GetCameraPivot() const { return CameraArm ? CameraArm->GetComponentLocation() : GetActorLocation(); }
-
-float ASkirmishCharacter::GetCameraArmLength() const { return CameraArm ? CameraArm->TargetArmLength : 0.f; }
-
-FVector ASkirmishCharacter::GetCameraFocusOffset() const { return CameraArm ? CameraArm->TargetOffset : FVector::ZeroVector; }
-
 void ASkirmishCharacter::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);
@@ -835,15 +379,6 @@ FLinearColor ASkirmishCharacter::SlotColor(int32 InSlot)
     return Colors[FMath::Max(InSlot, 0) % UE_ARRAY_COUNT(Colors)];
 }
 
-void ASkirmishCharacter::SetFireRule(EFireRule Rule, float InEngageCm)
-{
-    FireRule = Rule;
-    EngageCm = InEngageCm;
-    AttackTarget = nullptr;
-    ResetApproach();
-    DropPost();
-}
-
 // Read afresh every tick, so that whatever changes the order, the rule or the post, the posture follows.
 void ASkirmishCharacter::RefreshPosture()
 {
@@ -851,32 +386,5 @@ void ASkirmishCharacter::RefreshPosture()
     // Members of a group on the move stay on their feet so the group keeps pace.
     const USkirmishMoveComponent* Leader = Mover->GetFollowTarget();
     const bool bLed = Leader && (Leader->IsHandDriven() || (Mover->IsFormationMember() && Leader->HasMoveOrder()));
-    if (IsGuarding() && !bLeftPost && !Mover->HasMoveOrder() && !bLed) { Crouch(); } else { UnCrouch(); }
-}
-
-void ASkirmishCharacter::SetPriorityTarget(ASkirmishCharacter* Target)
-{
-    if (!Target && !bHasPriority) { return; }
-    if (Target) { Mover->ClearMoveOrder(); }
-    PriorityTarget = Target;
-    if (Target) { Mover->ClearFacing(); DropPost(); }
-    bHasPriority = Target != nullptr;
-    AttackTarget = nullptr;
-    ResetApproach();
-}
-
-ASkirmishCharacter* ASkirmishCharacter::GetPriorityTarget() const
-{
-    ASkirmishCharacter* Target = PriorityTarget.Get();
-    return Target && !Target->IsDead() ? Target : nullptr;
-}
-
-// A new move order beats whatever else had the body.
-void ASkirmishCharacter::LetGo()
-{
-    bHasPriority = false;
-    PriorityTarget = nullptr;
-    AttackTarget = nullptr;
-    ResetApproach();
-    DropPost();
+    if (IsGuarding() && !Attack->HasLeftPost() && !Mover->HasMoveOrder() && !bLed) { Crouch(); } else { UnCrouch(); }
 }

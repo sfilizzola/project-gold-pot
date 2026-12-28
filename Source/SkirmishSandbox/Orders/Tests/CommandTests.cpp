@@ -63,7 +63,7 @@ bool FDefendShootsTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
 
     Defend(C, 1);
-    TestTrue(TEXT("Defend fires from the spot"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::FromSpot);
+    TestTrue(TEXT("Defend fires from the spot"), C->GetGroupAnchor(1)->GetAttack()->GetFireRule() == EFireRule::FromSpot);
     // Behind the group, so that turning to shoot swings the formation round.
     ASkirmishCharacter* Behind = SpawnEnemy(Skirmish, FVector2D(At(C, 1).X - 600.f, At(C, 1).Y));
     TMap<ASkirmishCharacter*, FVector> Stood;
@@ -103,9 +103,9 @@ bool FDefendShootsTest::RunTest(const FString&)
     // The others would bring it down before the Brute got there.
     for (const int32 Other : { 0, 1 }) { C->GetMatch()->GetCommands()->SetHoldFire(Other, true); }
     ASkirmishCharacter* Seen = SpawnEnemy(Skirmish, FVector2D(Settled.X + 800.f, Settled.Y));
-    for (int32 i = 0; i < 60 && Brute->GetAttackedEnemy() != Seen; ++i) { Run(Skirmish, 10); }
+    for (int32 i = 0; i < 60 && Brute->GetAttack()->GetAttackedEnemy() != Seen; ++i) { Run(Skirmish, 10); }
     TestTrue(TEXT("an enemy in sight draws it out"), FVector::Dist2D(Brute->GetActorLocation(), Settled) > 400.0);
-    TestTrue(TEXT("and is struck by it"), Brute->GetAttackedEnemy() == Seen);
+    TestTrue(TEXT("and is struck by it"), Brute->GetAttack()->GetAttackedEnemy() == Seen);
     Seen->Destroy();
     Skirmish.Tick(600);
     TestTrue(TEXT("back again"), FVector::Dist2D(Brute->GetActorLocation(), Settled) < 50.0);
@@ -114,7 +114,7 @@ bool FDefendShootsTest::RunTest(const FString&)
     ASkirmishCharacter* Far = SpawnEnemy(Skirmish, FVector2D(Again.X + Brute->GetReach().SightCm + 500.f, Again.Y));
     Skirmish.Tick(120);
     TestTrue(TEXT("an enemy past its sight does not"), FVector::Dist2D(Brute->GetActorLocation(), Again) < 20.0);
-    TestTrue(TEXT("and it does not swing at it"), Brute->GetAttackedEnemy() != Far);
+    TestTrue(TEXT("and it does not swing at it"), Brute->GetAttack()->GetAttackedEnemy() != Far);
     return true;
 }
 
@@ -150,7 +150,7 @@ bool FSeekEngageTest::RunTest(const FString&)
     if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,L1")))) { return false; }
     ASkirmishCharacter* Brute = Skirmish.Controller->GetGroupAnchor(1);
     const FVector Spot = Brute->GetActorLocation();
-    Brute->SetFireRule(EFireRule::Seek, 500.f);
+    Brute->GetAttack()->SetFireRule(EFireRule::Seek, 500.f);
     ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(Spot.X + 700.f, Spot.Y));
     Skirmish.Tick(60);
     TestTrue(TEXT("an enemy beyond the engage distance is left alone"), FVector::Dist2D(Brute->GetActorLocation(), Spot) < 20.0);
@@ -347,7 +347,7 @@ bool FAttackMovePassesTest::RunTest(const FString&)
     for (int32 i = 0; i < 40 * 60 && Is(C, 1, EGroupOrder::AttackMove); ++i)
     {
         Run(Skirmish, 1);
-        bTookOn |= C->GetGroupAnchor(1)->GetAttackTarget() == Enemy;
+        bTookOn |= C->GetGroupAnchor(1)->GetAttack()->GetAttackTarget() == Enemy;
     }
     TestTrue(TEXT("tried"), bTookOn);
     TestFalse(TEXT("could not reach it"), WasAttacked(Skirmish, Enemy));
@@ -377,7 +377,7 @@ bool FAnchorDiesDefendingTest::RunTest(const FString&)
     Skirmish.Tick(10);
     C->GetGroupAnchor(1)->Fall();
     Skirmish.Tick(10);
-    TestTrue(TEXT("the attack goes on"), Is(C, 1, EGroupOrder::AttackTarget) && C->GetGroupAnchor(1)->GetPriorityTarget() == Enemy);
+    TestTrue(TEXT("the attack goes on"), Is(C, 1, EGroupOrder::AttackTarget) && C->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == Enemy);
     return true;
 }
 
@@ -395,10 +395,10 @@ bool FPostureTest::RunTest(const FString&)
     Skirmish.Tick(60);
     TestFalse(TEXT("out of its post it stands"), Brute->bIsCrouched);
     Enemy->Destroy();
-    Brute->SetFireRule(EFireRule::FromSpot);
+    Brute->GetAttack()->SetFireRule(EFireRule::FromSpot);
     Skirmish.Tick(30);
     TestTrue(TEXT("called off, it crouches"), Brute->bIsCrouched);
-    Brute->SetFireRule(EFireRule::Seek);
+    Brute->GetAttack()->SetFireRule(EFireRule::Seek);
     Skirmish.Tick(30);
     TestFalse(TEXT("a hunter stands"), Brute->bIsCrouched);
 
@@ -479,7 +479,7 @@ bool FFollowTest::RunTest(const FString&)
         TestTrue(TEXT("group 1 follows the Commander after spawn"), Follows(C, 1, 0));
         TestTrue(TEXT("so does group 2"), Follows(C, 2, 0));
         TestTrue(TEXT("the Commander defends"), Is(C, 0, EGroupOrder::Defend));
-        TestTrue(TEXT("fire from the spot"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::FromSpot);
+        TestTrue(TEXT("fire from the spot"), C->GetGroupAnchor(1)->GetAttack()->GetFireRule() == EFireRule::FromSpot);
 
         C->SelectGroup(2);
         const FVector Goal = At(C, 0) + FVector(800.f, 0.f, 0.f);
@@ -624,7 +624,7 @@ bool FScoutTest::RunTest(const FString&)
         ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(Start.X + 3500.f, Start.Y));
         TestTrue(TEXT("scout"), C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Scout, FVector(Start.X + 1500.f, Start.Y, 0.f))));
         TestTrue(TEXT("scouting"), Is(C, 1, EGroupOrder::Scout) && C->GetGroupAnchor(1)->GetMover()->HasMoveOrder());
-        TestTrue(TEXT("without firing"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::None);
+        TestTrue(TEXT("without firing"), C->GetGroupAnchor(1)->GetAttack()->GetFireRule() == EFireRule::None);
         C->GetMatch()->GetSight()->Refresh(0.f);
         TestFalse(TEXT("nobody sees it yet"), Enemy->IsSeen());
         Enemy->SetActorLocation(FVector(Start.X + 1500.f, Start.Y, Enemy->GetActorLocation().Z));
@@ -1218,7 +1218,7 @@ bool FAttackEndsHoldFireTest::RunTest(const FString&)
     Run(Skirmish, 10);
     TestTrue(TEXT("back to its attack-move"), Is(C, 1, EGroupOrder::AttackMove));
     TestTrue(TEXT("still holding fire"), C->GetMatch()->GetCommands()->IsHoldingFire(1));
-    TestTrue(TEXT("in its members too"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::None);
+    TestTrue(TEXT("in its members too"), C->GetGroupAnchor(1)->GetAttack()->GetFireRule() == EFireRule::None);
     TestNotNull(TEXT("the enemy seen"), Seen);
     return true;
 }
@@ -1370,16 +1370,16 @@ bool FBodyguardTest::RunTest(const FString&)
         ASkirmishController* C = Skirmish.Controller;
         const FVector Melee = At(C, 1), Ranged = At(C, 2);
         TestTrue(TEXT("before the attack the melee group stays"), Strayed(Skirmish, Melee, 60) < 20.0);
-        C->GetGroupAnchor(0)->NoteAttack(Enemy);
+        C->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
         bool bStruck = false, bShot = false;
         double Farthest = 0.0;
         for (int32 i = 0; i < 600; ++i)
         {
-            C->GetGroupAnchor(0)->NoteAttack(Enemy);
+            C->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
             Run(Skirmish, 1);
             Farthest = FMath::Max(Farthest, FVector::Dist2D(At(C, 1), Melee));
-            for (const ASkirmishCharacter* Member : C->GetGroupMembers(1)) { bStruck |= Member->GetAttackedEnemy() == Enemy; }
-            for (const ASkirmishCharacter* Member : C->GetGroupMembers(2)) { bShot |= Member->GetAttackedEnemy() == Enemy; }
+            for (const ASkirmishCharacter* Member : C->GetGroupMembers(1)) { bStruck |= Member->GetAttack()->GetAttackedEnemy() == Enemy; }
+            for (const ASkirmishCharacter* Member : C->GetGroupMembers(2)) { bShot |= Member->GetAttack()->GetAttackedEnemy() == Enemy; }
         }
         TestTrue(FString::Printf(TEXT("the melee group ran to it (%.0f cm)"), Farthest), Farthest > 300.0);
         TestTrue(TEXT("and struck at it"), bStruck);
@@ -1396,7 +1396,7 @@ bool FBodyguardTest::RunTest(const FString&)
         ASkirmishCharacter* Enemy = Start(Skirmish, TEXT("C1,L1"), 900.f);
         if (!Enemy) { return false; }
         const FVector Spot = At(Skirmish.Controller, 1);
-        Skirmish.Controller->GetGroupAnchor(0)->NoteAttack(Enemy);
+        Skirmish.Controller->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
         TestTrue(TEXT("an enemy 9 m off is not run to"), Strayed(Skirmish, Spot, 180) < 20.0);
     }
     {
@@ -1406,7 +1406,7 @@ bool FBodyguardTest::RunTest(const FString&)
         ASkirmishController* C = Skirmish.Controller;
         const FVector Spot = At(C, 1);
         C->GetMatch()->GetCommands()->SetHoldFire(1, true);
-        C->GetGroupAnchor(0)->NoteAttack(Enemy);
+        C->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
         TestTrue(TEXT("a group on hold fire stays"), Strayed(Skirmish, Spot, 180) < 20.0);
         C->GetMatch()->GetCommands()->SetHoldFire(1, false);
         TestTrue(TEXT("let loose it goes"), Strayed(Skirmish, Spot, 120) > 100.0);
@@ -1418,13 +1418,13 @@ bool FBodyguardTest::RunTest(const FString&)
         // The Commander walks away from the enemy: its guards come along.
         C->GetGroupAnchor(0)->SetActorLocation(At(C, 0) - FVector(600.f, 0.f, 0.f));
         Run(Skirmish, 2);
-        TestNull(TEXT("too far from the Commander, it lets go"), C->GetGroupAnchor(1)->GetPriorityTarget());
+        TestNull(TEXT("too far from the Commander, it lets go"), C->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget());
         C->GetGroupAnchor(0)->SetActorLocation(At(C, 0) + FVector(600.f, 0.f, 0.f));
         Run(Skirmish, 2);
-        TestNull(TEXT("for good, until the next attack"), C->GetGroupAnchor(1)->GetPriorityTarget());
-        C->GetGroupAnchor(0)->NoteAttack(Enemy);
+        TestNull(TEXT("for good, until the next attack"), C->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget());
+        C->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
         Run(Skirmish, 2);
-        TestTrue(TEXT("and it joins again"), C->GetGroupAnchor(1)->GetPriorityTarget() == Enemy);
+        TestTrue(TEXT("and it joins again"), C->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == Enemy);
     }
     {
         FSkirmishTestWorld Skirmish;
@@ -1437,7 +1437,7 @@ bool FBodyguardTest::RunTest(const FString&)
         TestTrue(TEXT("follow a named group"), C->GetMatch()->GetCommands()->Issue(1, Follow));
         Run(Skirmish, 300);
         const FVector Spot = At(C, 1);
-        C->GetGroupAnchor(0)->NoteAttack(Enemy);
+        C->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
         TestTrue(TEXT("a group following another does not join"), Strayed(Skirmish, Spot, 180) < 20.0);
     }
     {
@@ -1456,15 +1456,15 @@ bool FBodyguardTest::RunTest(const FString&)
         bool bTried = false, bLetGo = false;
         for (int32 i = 0; i < 30 * 60 && !bLetGo; ++i)
         {
-            C->GetGroupAnchor(0)->NoteAttack(Enemy);
+            C->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
             Run(Skirmish, 1);
-            bTried |= C->GetGroupAnchor(1)->GetPriorityTarget() == Enemy;
-            bLetGo = bTried && !C->GetGroupAnchor(1)->GetPriorityTarget();
+            bTried |= C->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == Enemy;
+            bLetGo = bTried && !C->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget();
         }
         TestTrue(TEXT("tries the unreachable one, then lets go"), bLetGo);
         for (int32 i = 0; i < 8 * 60; ++i)
         {
-            C->GetGroupAnchor(0)->NoteAttack(Enemy);
+            C->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
             Run(Skirmish, 1);
         }
         const double Off = FVector::Dist2D(At(C, 1), Spot);
@@ -1492,7 +1492,7 @@ bool FEnemyTeamTest::RunTest(const FString&)
         }
     }
     const ASkirmishCharacter* Ours = C->GetGroupAnchor(1);
-    const ASkirmishCharacter* Closest = Ours->FindClosestEnemy();
+    const ASkirmishCharacter* Closest = Ours->GetAttack()->FindClosestEnemy();
     TestTrue(TEXT("never takes a friend for a target"), Closest && Closest->GetSide() == 1);
     return true;
 }

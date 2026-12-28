@@ -144,7 +144,7 @@ bool FSightNoShotTest::RunTest(const FString&)
     Sight->Refresh(0.f);
     Battle->Resolve();
     TestEqual(TEXT("nobody shoots what nobody sees"), Lost(Them, 0), 0);
-    TestTrue(TEXT("nobody turns on it"), Us->GetRoster()->GetAnchor(0)->FindSeenEnemy(5000.f) == nullptr);
+    TestTrue(TEXT("nobody turns on it"), Us->GetRoster()->GetAnchor(0)->GetAttack()->FindSeenEnemy(5000.f) == nullptr);
     MoveTo(Us->GetRoster()->GetAnchor(1), { 0, 400 });
     Sight->Refresh(0.f);
     Battle->Resolve();
@@ -212,14 +212,14 @@ bool FSightBodyguardTest::RunTest(const FString&)
     Follow.Kind = EGroupOrder::Follow;
     Follow.Leader = 0;
     TestTrue(TEXT("follows"), C->GetMatch()->GetCommands()->Issue(1, Follow));
-    Us->GetRoster()->GetAnchor(0)->NoteAttack(Them->GetRoster()->GetAnchor(0));
+    Us->GetRoster()->GetAnchor(0)->GetAttack()->NoteAttack(Them->GetRoster()->GetAnchor(0));
     Skirmish.Tick(2);
-    TestTrue(TEXT("joins in"), Us->GetRoster()->GetAnchor(1)->GetPriorityTarget() == Them->GetRoster()->GetAnchor(0));
+    TestTrue(TEXT("joins in"), Us->GetRoster()->GetAnchor(1)->GetAttack()->GetPriorityTarget() == Them->GetRoster()->GetAnchor(0));
     Pine(Skirmish.World, { -720, 0 });
     Sight->Refresh(0.1f);
     TestFalse(TEXT("gone into the trees"), Them->GetRoster()->GetAnchor(0)->IsSeen());
     Skirmish.Tick(2);
-    TestTrue(TEXT("lets go"), Us->GetRoster()->GetAnchor(1)->GetPriorityTarget() == nullptr);
+    TestTrue(TEXT("lets go"), Us->GetRoster()->GetAnchor(1)->GetAttack()->GetPriorityTarget() == nullptr);
     return true;
 }
 

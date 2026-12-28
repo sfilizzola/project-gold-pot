@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Class splits (phase 3), tasks 1–5
+
+The match loop, the roster, the sandbox posts, movement, attacking, thrown weapons and the camera arm now have their own components. Checked on `dev`: both builds, 299 tests, `scripts/verify_renames.py`, a game launch and one sandbox screenshot. **Waiting for the owner's play check** of movement, attacks, thrown axes and camera before task 6.
+
 ## Area folders and names (2026-12-28)
 
 Phase 2 of the [structure design](superpowers/specs/2026-12-28-cpp-structure-design.md): one folder per area with its tests, an include check with 19 listed violations for phase 3 to clear, and the renames to `Skirmish` (game), `Sandbox` (unit sandbox) and `Army` (an Army only). The maps are now `SkirmishArena` and `SkirmishPreview`; redirects in `Config/DefaultEngine.ini` cover the old class names.

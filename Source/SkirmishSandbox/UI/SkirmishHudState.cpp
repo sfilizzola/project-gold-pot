@@ -107,7 +107,7 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
             for (const FVector2D& Corner : Anchor->GetMover()->GetRouteCorners()) { View.Route.Emplace(Corner, View.Destination->Z); }
             View.Route.Add(*View.Destination);
         }
-        const ASkirmishCharacter* Joined = View.Order == EGroupOrder::Follow ? Anchor->GetPriorityTarget() : nullptr;
+        const ASkirmishCharacter* Joined = View.Order == EGroupOrder::Follow ? Anchor->GetAttack()->GetPriorityTarget() : nullptr;
         if (Joined) { View.Helping = Joined->GetActorLocation(); }
         // Released in the sandbox, the unit is nobody you move: its card shows its order like any other.
         View.bActive = Group == Controller.GetActiveGroup() && !Controller.IsControlReleased();

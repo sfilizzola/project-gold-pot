@@ -6,7 +6,7 @@ void USkirmishAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
     Super::NativeUpdateAnimation(DeltaSeconds);
     ASkirmishCharacter* Character = Cast<ASkirmishCharacter>(TryGetPawnOwner());
     if (!Character) { return; }
-    Character->UpdateThrow(*this);
+    Character->GetThrow()->UpdateThrow(*this);
     const ESkirmishGait Gait = Character->GetGait();
     GaitIndex = static_cast<int32>(Gait);
     const bool bMoving = Gait == ESkirmishGait::Walk || Gait == ESkirmishGait::Jog;

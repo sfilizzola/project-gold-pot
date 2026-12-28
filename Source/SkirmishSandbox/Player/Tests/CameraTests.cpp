@@ -28,7 +28,7 @@ namespace
 
     float ArmOf(const ASkirmishController* Controller)
     {
-        return CastChecked<ASkirmishCharacter>(Controller->GetPawn())->GetCameraArmLength();
+        return CastChecked<ASkirmishCharacter>(Controller->GetPawn())->GetCameraRig()->GetCameraArmLength();
     }
 
 }
@@ -70,7 +70,7 @@ bool FSkirmishCameraStragglerTest::RunTest(const FString&)
     const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(0);
     Members[2]->SetActorLocation(Members[0]->GetActorLocation() + FVector(0.f, 8000.f, 0.f));
     Skirmish.Controller->UpdateGroupCamera(10.f);
-    const FVector Offset = Members[0]->GetCameraFocusOffset();
+    const FVector Offset = Members[0]->GetCameraRig()->GetCameraFocusOffset();
     TestTrue(FString::Printf(TEXT("focus stays by the anchor (%.0f cm)"), Offset.Size2D()), Offset.Size2D() < 350.0);
     TestEqual(TEXT("distance unchanged"), ArmOf(Skirmish.Controller), Before, 1.f);
     return true;
@@ -210,7 +210,7 @@ bool FSkirmishCameraClampedTest::RunTest(const FString&)
     Wall->SetActorLocation(FVector(-90.f, 0.f, 500.f));
     Skirmish.Controller->SetControlRotation(FRotator(-24.f, 180.f, 0.f));
     for (int32 i = 0; i < 5; ++i) { Skirmish.Controller->UpdateGroupCamera(0.5f); }
-    TestTrue(TEXT("the focus is stopped short"), Skirmish.Controller->GetGroupAnchor(0)->GetCameraFocusOffset().X > -80.0);
+    TestTrue(TEXT("the focus is stopped short"), Skirmish.Controller->GetGroupAnchor(0)->GetCameraRig()->GetCameraFocusOffset().X > -80.0);
     TestTrue(FString::Printf(TEXT("the camera keeps its distance (%.0f)"), ArmOf(Skirmish.Controller)), ArmOf(Skirmish.Controller) > 600.f);
     return true;
 }
@@ -522,12 +522,12 @@ bool FSkirmishSwitchCameraTest::RunTest(const FString&)
     TestTrue(TEXT("a near switch travels"), Controller->IsCameraBlending());
     TestEqual(TEXT("without a cut"), Controller->GetCameraCutCount(), Cuts);
     ASkirmishCharacter* Now = Controller->GetGroupAnchor(1);
-    TestTrue(TEXT("and starts near the old focus"), Now->GetCameraFocusOffset().Y < -400.0);
+    TestTrue(TEXT("and starts near the old focus"), Now->GetCameraRig()->GetCameraFocusOffset().Y < -400.0);
     TestEqual(TEXT("view yaw kept"), Controller->GetControlRotation().Yaw, 40.0, 0.01);
     TestEqual(TEXT("recipients cleared"), Controller->IsInCommandGroup(1), false);
     Skirmish.Tick(30);
     TestFalse(TEXT("the blend ends within half a second"), Controller->IsCameraBlending());
-    TestEqual(TEXT("on the new group"), Now->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
+    TestEqual(TEXT("on the new group"), Now->GetCameraRig()->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
 
     MoveGroupTo(Controller->GetMatch()->GetCommands(), 0, FVector2D(0.f, 1900.f));
     MoveGroupTo(Controller->GetMatch()->GetCommands(), 1, FVector2D(0.f, -1900.f));
@@ -536,7 +536,7 @@ bool FSkirmishSwitchCameraTest::RunTest(const FString&)
     Controller->UpdateGroupCamera(0.016f);
     TestFalse(TEXT("a distant switch does not travel"), Controller->IsCameraBlending());
     TestEqual(TEXT("it cuts"), Controller->GetCameraCutCount(), Cuts + 1);
-    TestEqual(TEXT("straight to the new group"), Controller->GetGroupAnchor(0)->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
+    TestEqual(TEXT("straight to the new group"), Controller->GetGroupAnchor(0)->GetCameraRig()->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
     return true;
 }
 

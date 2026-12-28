@@ -240,7 +240,7 @@ bool FMapSpotKeptTest::RunTest(const FString&)
     for (int32 i = 1; i < First.Num(); ++i) { Place(Map, First[i], At + FVector2D(-900.0 - 200.0 * i, 0)); }
     for (int32 i = 1; i < Second.Num(); ++i) { Place(Map, Second[i], At + FVector2D(-900.0 - 200.0 * i, 900)); }
     // Next to the enemy line: nobody is to turn and shoot.
-    for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad()) { Character->SetFireRule(EFireRule::None); }
+    for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad()) { Character->GetAttack()->SetFireRule(EFireRule::None); }
     Skirmish.Tick(5);
     for (int32 i = 1; i < First.Num(); ++i)
     {

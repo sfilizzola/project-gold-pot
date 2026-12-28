@@ -75,7 +75,7 @@ inline bool WasAttacked(const FSkirmishTestWorld& Skirmish, const ASkirmishChara
 {
     for (const ASkirmishCharacter* Character : Skirmish.Controller->GetSquad())
     {
-        if (IsValid(Character) && Enemy && Character->GetAttackedEnemy() == Enemy) { return true; }
+        if (IsValid(Character) && Enemy && Character->GetAttack()->GetAttackedEnemy() == Enemy) { return true; }
     }
     return false;
 }

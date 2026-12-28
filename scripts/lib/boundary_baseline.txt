@@ -1,4 +1,3 @@
-Characters/SkirmishCharacter.h -> Orders/GroupOrders.h
 Match/SkirmishGameMode.cpp -> Player/SkirmishController.h
 Match/SkirmishGameMode.cpp -> Player/SkirmishDebug.h
 Match/SkirmishGameMode.cpp -> Sandbox/SandboxUnitTest.h
