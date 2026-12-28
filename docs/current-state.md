@@ -4,7 +4,7 @@ Last reviewed 2026-12-28. Each verification entry below says what was observed o
 
 ## Class splits (phase 3), tasks 1–5
 
-The match loop, the roster, the sandbox posts, movement, attacking, thrown weapons and the camera arm now have their own components. Checked on `dev`: both builds, 299 tests, `scripts/verify_renames.py`, a game launch and one sandbox screenshot. **Waiting for the owner's play check** of movement, attacks, thrown axes and camera before task 6.
+The match loop, the roster, the sandbox posts, movement, attacking, thrown weapons and the camera arm now have their own components. Checked on `dev`: both builds, 299 tests, `scripts/verify_renames.py`, a game launch and one sandbox screenshot. **Owner play check (2026-12-28):** movement, attacks, thrown axes and camera work correctly.
 
 ## Area folders and names (2026-12-28)
 
