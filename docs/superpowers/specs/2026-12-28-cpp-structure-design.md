@@ -118,6 +118,14 @@ Each phase gets its own implementation plan, is merged into `dev` in small commi
 
 1. **Faster testing.** Rename tests into the area groups, using today's files; add `--changed` and its table (mapping current file paths to areas until phase 2); change the rules. Fix `SandboxDebug.cpp`, whose step-name list has four entries for seven steps.
 2. **Folders.** Move files with `git mv`, fix includes, split test files that mix areas, gather repeated test helpers into `TestSupport`. No behaviour change. The table becomes the plain folder mapping.
+The last step of phase 2 is the rename (owner's decisions, 2026-12-28), after the files have moved and before anything is split:
+
+- `Skirmish` means the game and `Sandbox` means only the unit sandbox. Every type and file named `Sandbox*` that is not part of the unit sandbox becomes `Skirmish*`.
+- `ASandboxDummy` becomes `ASkirmishCharacter`, and "dummy" goes from variables and methods. It dates from the four test dummies.
+- The module and project stay `SkirmishSandbox`; launch flags and `SANDBOX_` log lines stay.
+- Each renamed reflected type gets a `CoreRedirects` entry. Scripts and living documents follow. The commit holds renames only.
+- Checked with a build, the full suite, `scripts/ue run`, loading both maps, opening every widget and animation blueprint, and the owner clicking through the menus and playing a match.
+
 3. **Splits.** Every class ends with one job. In this order, each its own commit series:
 
 | Step | Today | Becomes |
@@ -131,8 +139,6 @@ Each phase gets its own implementation plan, is merged into `dev` in small commi
 | 3.7 Reuse | Repeated code | One home each: nearest seen foe, open-ground check, surface gap, group footprint, Army display names, unit portrait by role |
 
 Callers, tests included, use the new class directly; the old class keeps no forwarding methods. Pure functions that already have one job stay as they are.
-
-`ASandboxDummy` is renamed `ASkirmishCharacter` (owner's decision, 2026-12-28). "Dummy" dates from the four test dummies, and `ASandboxCharacter` would read as part of the unit sandbox. The rename is the first commit of step 3.3, with nothing else in it: a `CoreRedirects` entry, the files, variables and methods that say "dummy", the scripts and the living documents. It is checked with a build, the full suite, `scripts/ue run` and loading both maps.
 
 ## Verification
 
