@@ -70,10 +70,10 @@ namespace
     }
 }
 
-void USkirmishSightComponent::SetSides(USkirmishRosterComponent* Player, USkirmishRosterComponent* Enemy)
+void USkirmishSightComponent::SetSides(USkirmishRosterComponent* First, USkirmishRosterComponent* Second)
 {
-    Sides[0] = Player;
-    Sides[1] = Enemy;
+    Sides[0] = First;
+    Sides[1] = Second;
     Watched[0].Reset();
     Watched[1].Reset();
     Quiet = FSkirmishQuietClock();
@@ -139,7 +139,7 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
             Watch.Knowledge.Update(DeltaSeconds, bSpotted, Watch.bAttacked, FVector2D(At), Rules.Sight);
             Watch.bAttacked = false;
             for (const int32 By : First) { OnSpotted.Broadcast(1 - Side, By, At); }
-            if (Side == 1 && Watch.Knowledge.bVisible && !Watch.bEverSeen)
+            if (Side != ViewSide && Watch.Knowledge.bVisible && !Watch.bEverSeen)
             {
                 Watch.bEverSeen = true;
                 bNewEnemy = true;
@@ -147,14 +147,14 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
             }
             for (ASkirmishCharacter* Member : Members)
             {
-                bEnemiesChanged |= Side == 1 && Member->IsSeen() != Watch.Knowledge.bVisible;
+                bEnemiesChanged |= Member->IsSeen() != Watch.Knowledge.bVisible;
                 Member->SetSeen(Watch.Knowledge.bVisible);
             }
         }
     }
     // With everyone shown there is nothing to report.
     if (bNewEnemy && !bRevealAll) { OnNewEnemy.Broadcast(NewSpotter); }
-    // A hidden enemy takes no room on the player's paths, which would give it away.
+    // A hidden enemy takes no room on the viewer's paths, which would give it away.
     if (bEnemiesChanged) { AGeneratedMap::UpdateBlocks(World); }
 }
 
@@ -168,15 +168,16 @@ int32 USkirmishSightComponent::ScoutGround(int32 MaxTraces)
         Scouted.Reset(SizeCm);
         ScoutCursor = 0;
     }
-    if (Scouted.Num() == 0 || !Sides[0]) { return 0; }
+    const USkirmishRosterComponent* Viewers = Sides[ViewSide];
+    if (Scouted.Num() == 0 || !Viewers) { return 0; }
 
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     TArray<FScoutEye> Eyes;
-    for (int32 Group = 0; Group < Sides[0]->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < Viewers->GetGroupCount(); ++Group)
     {
-        const FArmyUnitType* Unit = Sides[0]->GetUnit(Group);
-        const TArray<ASkirmishCharacter*> Members = Sides[0]->GetMembers(Group);
-        if (!Unit || Members.Num() == 0 || Sides[0]->GetHealth(Group) <= 0) { continue; }
+        const FArmyUnitType* Unit = Viewers->GetUnit(Group);
+        const TArray<ASkirmishCharacter*> Members = Viewers->GetMembers(Group);
+        if (!Unit || Members.Num() == 0 || Viewers->GetHealth(Group) <= 0) { continue; }
         const ASkirmishCharacter& Viewer = *Members[0];
         Eyes.Add({ &Viewer, Unit->Stats, Viewer.GetActorLocation(), SkirmishFeetZ(Viewer), SkirmishBodyRadiusCm(Viewer) });
     }

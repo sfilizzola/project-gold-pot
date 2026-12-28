@@ -25,8 +25,10 @@ class SKIRMISHSANDBOX_API USkirmishSightComponent : public UActorComponent
     GENERATED_BODY()
 
 public:
-    // New Teams took the field: forget everything and look at once. Side 0 is the player's.
-    void SetSides(USkirmishRosterComponent* Player, USkirmishRosterComponent* Enemy);
+    // New Teams took the field: forget everything and look at once. 
+    void SetSides(USkirmishRosterComponent* First, USkirmishRosterComponent* Second);
+    // The side watching at this machine: whose ground is scouted and whose first sightings are news.
+    int32 ViewSide = 0;
     // Call once a frame; it looks several times a second.
     void Advance(float DeltaSeconds);
     void Refresh(float DeltaSeconds);
@@ -37,7 +39,7 @@ public:
     // The markers of the other side's Groups that ViewerSide has lost.
     TArray<FSkirmishMarker> GetMarkers(int32 ViewerSide) const;
 
-    // The ground side 0 has seen since SetSides: where one of its Groups would have spotted a figure standing.
+    // The ground ViewSide has seen since SetSides: where one of its Groups would have spotted a figure standing.
     const FScoutedGround& GetScouted() const { return Scouted; }
     // Looks at ground not seen yet, going on from where the last call stopped, with at most MaxTraces lines traced.
     // Returns how many it traced.
@@ -47,11 +49,11 @@ public:
     bool bRevealAll = false;
     // Set while a unit is being placed: the scouting starts with the fight.
     bool bHoldScouting = false;
-    // An enemy Group was seen for the first time, spotted by that Group of side 0 (INDEX_NONE if none spotted it).
+    // An enemy Group was seen for the first time, spotted by that Group of ViewSide (INDEX_NONE if none spotted it).
     DECLARE_MULTICAST_DELEGATE_OneParam(FOnNewEnemy, int32);
     FOnNewEnemy OnNewEnemy;
     // Whether that enemy Group has been seen at any time in this fight.
-    bool HasEverSeen(int32 EnemyGroup) const { return Watched[1].IsValidIndex(EnemyGroup) && Watched[1][EnemyGroup].bEverSeen; }
+    bool HasEverSeen(int32 EnemyGroup) const { return Watched[1 - ViewSide].IsValidIndex(EnemyGroup) && Watched[1 - ViewSide][EnemyGroup].bEverSeen; }
     // That Group of that side is first to see an enemy, there.
     DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnSpotted, int32, int32, const FVector&);
     FOnSpotted OnSpotted;

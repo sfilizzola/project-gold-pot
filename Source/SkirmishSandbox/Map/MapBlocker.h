@@ -17,6 +17,6 @@ class IMapBlocker
     GENERATED_BODY()
 
 public:
-    // Unset while it is in nobody's way.
-    virtual TOptional<FMapFootprint> MapBlock() const = 0;
+    // Unset while it is not in ForSide's way.
+    virtual TOptional<FMapFootprint> MapBlock(int32 ForSide) const = 0;
 };

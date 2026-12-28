@@ -66,13 +66,15 @@ public:
     bool IsWalking() const { return bWalking; }
     // Sandbox: draw it faded while it is Hidden. Changes only the look: it stays Hidden.
     void SetGhost(bool bInGhost);
+    // The side watching at this machine, whose own figures are always drawn.
+    void SetViewerSide(int32 InSide);
     int32 GetSide() const { return Side; }
     bool IsHostileTo(const ASkirmishCharacter& Other) const { return Side != Other.Side; }
     bool IsDead() const { return bFallen || IsActorBeingDestroyed(); }
     // Takes the figure off the field.
     void Fall();
     virtual void Destroyed() override;
-    virtual TOptional<FMapFootprint> MapBlock() const override;
+    virtual TOptional<FMapFootprint> MapBlock(int32 ForSide) const override;
     // Horizontal distance (cm) from a point to this body's surface (0 when inside it).
     float DistanceToSurface2D(const FVector& From) const;
     // The team's Commander, which the HUD gives its own portrait.
@@ -126,6 +128,7 @@ private:
     bool bFallen = false;
     bool bGhost = false;
     bool bFaded = false;
+    int32 ViewerSide = 0;
     UPROPERTY() TObjectPtr<UMaterialInterface> GhostMaterial;
     void ApplyVisibility();
     float BodyScale = 1.f;

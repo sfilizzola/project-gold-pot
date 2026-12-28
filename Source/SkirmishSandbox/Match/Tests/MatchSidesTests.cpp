@@ -1,5 +1,7 @@
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "GameFramework/GameStateBase.h"
+#include "Map/GeneratedMap.h"
+#include "Map/MapPath.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -69,6 +71,72 @@ bool FSidesClickTest::RunTest(const FString&)
     TestEqual(TEXT("picked for side 1"), Match->GetBattle()->GetPick(1, 2), 2);
     Match->GetBattle()->Resolve();
     TestEqual(TEXT("struck"), Match->GetBattle()->GetTarget(1, 2), 2);
+    return true;
+}
+
+SIDES_TEST(FSidesSightTest, "SeesFromTheLocalSide")
+bool FSidesSightTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    PlayAsSecond(Skirmish);
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    for (int32 Group = 0; Group < 3; ++Group)
+    {
+        MoveGroupTo(Match->GetCommands(), Group, FVector2D(1900.0, -600.0 + 600.0 * Group));
+        MoveGroupTo(Match->GetEnemyCommands(), Group, FVector2D(-1900.0, -600.0 + 600.0 * Group));
+    }
+    Match->GetSight()->bRevealAll = false;
+    Match->ResetSight();
+    const ASkirmishCharacter* Mine = Match->GetCommands()->GetRoster()->GetAnchor(0);
+    const ASkirmishCharacter* Theirs = Match->GetEnemyCommands()->GetRoster()->GetAnchor(0);
+    TestFalse(TEXT("mine drawn though unseen"), Mine->IsHidden());
+    TestTrue(TEXT("theirs not drawn at 38 m"), Theirs->IsHidden());
+
+    // Back on side 0 the same figures swap.
+    Match->SetLocalSide(0);
+    Match->ResetSight();
+    TestFalse(TEXT("side 0 drawn"), Theirs->IsHidden());
+    TestTrue(TEXT("side 1 not drawn"), Mine->IsHidden());
+    return true;
+}
+
+SIDES_TEST(FSidesPathTest, "WalksRoundSeenEnemies")
+bool FSidesPathTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    Match->SetLocalSide(1);
+    const AGeneratedMap* Map = nullptr;
+    FVector2D At = FVector2D::ZeroVector;
+    // Start areas are ordinary map: take one with nothing solid around the enemy.
+    bool bOpen = false;
+    for (int32 Seed = 1; Seed < 200 && !bOpen; ++Seed)
+    {
+        USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
+        SpawnCodes(Skirmish, TEXT("C1,M1"));
+        Map = AGeneratedMap::Find(Skirmish.World);
+        if (!TestTrue(TEXT("map"), Map != nullptr)) { return false; }
+        At = FVector2D(Match->GetEnemyCommands()->GetRoster()->GetAnchor(0)->GetActorLocation());
+        const FBox2D Around(At - FVector2D(400, 400), At + FVector2D(400, 400));
+        bOpen = true;
+        const FMapPlan& Plan = Map->GetPlan();
+        for (int32 X = 0; X < Plan.FlagSide(); ++X)
+        {
+            for (int32 Y = 0; Y < Plan.FlagSide(); ++Y)
+            {
+                if (Around.IsInside(Plan.CellCentre(X, Y)) && (Plan.FlagsAt(Plan.CellCentre(X, Y)) & Cell_Blocked)) { bOpen = false; }
+            }
+        }
+    }
+    if (!TestTrue(TEXT("open ground around the enemy"), bOpen)) { return false; }
+    Match->GetSight()->bRevealAll = false;
+    Match->ResetSight();
+    const FVector2D From = At - FVector2D(200, 0), To = At + FVector2D(200, 0);
+    TestTrue(TEXT("the way runs straight through a hidden enemy"), Map->GetPathfinder(1).IsWayOpen(From, To, 60.0));
+    Match->GetSight()->bRevealAll = true;
+    Match->GetSight()->Refresh(0.f);
+    TestFalse(TEXT("and goes round a seen one"), Map->GetPathfinder(1).IsWayOpen(From, To, 60.0));
     return true;
 }
 

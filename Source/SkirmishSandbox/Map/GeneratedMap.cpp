@@ -41,7 +41,7 @@ const FMapPathfinder& AGeneratedMap::GetPathfinder(int32 Side) const
 {
     // Before the first Generate the plan is empty and everywhere is open.
     static const FMapPathfinder Empty{ FMapPlan(), 1.f };
-    const TUniquePtr<FMapPathfinder>& Paths = Side == 0 ? Pathfinder : BarePathfinder;
+    const TUniquePtr<FMapPathfinder>& Paths = Side == ViewerSide ? Pathfinder : BarePathfinder;
     return Paths ? *Paths : Empty;
 }
 
@@ -156,6 +156,12 @@ AGeneratedMap* AGeneratedMap::Find(const UWorld* World)
     return It ? *It : nullptr;
 }
 
+void AGeneratedMap::SetViewerSide(int32 Side)
+{
+    ViewerSide = Side;
+    UpdateBlocks(GetWorld());
+}
+
 void AGeneratedMap::UpdateBlocks(const UWorld* World)
 {
     const AGeneratedMap* Map = Find(World);
@@ -164,7 +170,7 @@ void AGeneratedMap::UpdateBlocks(const UWorld* World)
     for (TActorIterator<ACharacter> It(World); It; ++It)
     {
         const IMapBlocker* Body = Cast<IMapBlocker>(*It);
-        if (const TOptional<FMapFootprint> Block = Body ? Body->MapBlock() : TOptional<FMapFootprint>()) { Blocks.Add(Block.GetValue()); }
+        if (const TOptional<FMapFootprint> Block = Body ? Body->MapBlock(Map->ViewerSide) : TOptional<FMapFootprint>()) { Blocks.Add(Block.GetValue()); }
     }
     Map->Pathfinder->SetBlocks(MoveTemp(Blocks));
 }

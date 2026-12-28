@@ -35,9 +35,10 @@ public:
     // What walking speed is multiplied by at P: the SlowSpeedFactor rule in water and slow patches, else 1.
     float SpeedFactorAt(const FVector& P) const;
     // Paths over the current plan; rebuilt by every Generate.
-    // Side 0 walks round the other side's standing figures; the enemy plans on the bare map.
+    // The viewer's side walks round the other side's standing figures; the other side plans on the bare map.
     const FMapPathfinder& GetPathfinder(int32 Side = 0) const;
-    // Makes the living figures of the enemy obstacles to side 0's paths, where they are now. Called when one appears
+    void SetViewerSide(int32 Side);
+    // Makes the living figures of the enemy obstacles to the viewer side's paths, where they are now. Called when one appears
     // or goes. Does nothing on the flat arena.
     static void UpdateBlocks(const UWorld* World);
     float GetPlanMs() const { return PlanMs; }
@@ -52,6 +53,7 @@ private:
 
     FMapPlan Plan;
     float SlowFactor = 1.f;
+    int32 ViewerSide = 0;
     TUniquePtr<FMapPathfinder> Pathfinder;
     TUniquePtr<FMapPathfinder> BarePathfinder;
     float PlanMs = 0.f;

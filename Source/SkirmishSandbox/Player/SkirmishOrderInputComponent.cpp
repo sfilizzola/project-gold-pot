@@ -395,7 +395,7 @@ void USkirmishOrderInputComponent::GatherPlacement(TArray<FPlacementGroup>& OutG
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (Map)
     {
-        OutWorld.Paths = &Map->GetPathfinder();
+        OutWorld.Paths = &Map->GetPathfinder(Match().GetLocalSide());
         OutWorld.Plan = &Map->GetPlan();
     }
     // Enemy bodies take room like anyone standing.

@@ -5,6 +5,8 @@
 #include "Orders/GroupCommandComponent.h"
 #include "Sight/SkirmishSightComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Map/GeneratedMap.h"
 #include "GameFramework/GameStateBase.h"
 
 USkirmishMatchComponent* USkirmishMatchComponent::Find(const UWorld* World)
@@ -35,6 +37,10 @@ void USkirmishMatchComponent::SetSides()
 
 void USkirmishMatchComponent::ResetSight()
 {
+    // What is drawn, walked round and scouted is all from the local side.
+    Sight->ViewSide = LocalSide;
+    if (AGeneratedMap* Map = AGeneratedMap::Find(GetWorld())) { Map->SetViewerSide(LocalSide); }
+    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It) { It->SetViewerSide(LocalSide); }
     Sight->SetSides(SideCommands[0]->GetRoster(), SideCommands[1]->GetRoster());
 }
 

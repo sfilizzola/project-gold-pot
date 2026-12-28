@@ -227,12 +227,18 @@ void ASkirmishCharacter::SetGhost(bool bInGhost)
     ApplyVisibility();
 }
 
+void ASkirmishCharacter::SetViewerSide(int32 InSide)
+{
+    ViewerSide = InSide;
+    ApplyVisibility();
+}
+
 void ASkirmishCharacter::ApplyVisibility()
 {
-    // The player looks from side 0, so only the other side is ever out of sight.
-    if (GetSide() == 0) { return; }
-    SetActorHiddenInGame(!bSeenByFoe && !bGhost);
-    const bool bFade = bGhost && !bSeenByFoe;
+    // Only the other side from the viewer's is ever out of sight.
+    const bool bOut = GetSide() != ViewerSide && !bSeenByFoe;
+    SetActorHiddenInGame(bOut && !bGhost);
+    const bool bFade = bOut && bGhost;
     if (bFade == bFaded || !GhostMaterial) { return; }
     bFaded = bFade;
     if (bFade)
@@ -281,13 +287,13 @@ void ASkirmishCharacter::SetSide(int32 InSide)
 void ASkirmishCharacter::Destroyed()
 {
     Super::Destroyed();
-    if (Side != 0) { AGeneratedMap::UpdateBlocks(GetWorld()); }
+    AGeneratedMap::UpdateBlocks(GetWorld());
 }
 
-// Only the enemy the player's side can see is walked round.
-TOptional<FMapFootprint> ASkirmishCharacter::MapBlock() const
+// Only an enemy that ForSide can see is walked round.
+TOptional<FMapFootprint> ASkirmishCharacter::MapBlock(int32 ForSide) const
 {
-    if (Side == 0 || IsDead() || !IsSeen()) { return {}; }
+    if (Side == ForSide || IsDead() || !IsSeen()) { return {}; }
     const FVector At = GetActorLocation();
     const double Half = GetCapsuleComponent()->GetScaledCapsuleRadius();
     return FMapFootprint{ FVector2D(At.X, At.Y), FVector2D(Half, Half), 0.f };
