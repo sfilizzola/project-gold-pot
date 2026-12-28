@@ -115,7 +115,7 @@ enum class ESkirmishEdge : uint8 { None, AttackedBehind, Flanked, AttackingBehin
 struct FSkirmishFallenView { int32 Number; FString Name; EArmyRole Role; ESkirmishPortrait Portrait; };
 struct FSkirmishForecastView { FString Mine, Theirs; FVector From, To; bool bHigher = false; FSkirmishForecast Forecast; };
 // FSkirmishHudState adds: TArray<FSkirmishFallenView> Fallen; TOptional<FSkirmishForecastView> Forecast; bool bOrdersShown;
-SKIRMISHSANDBOX_API FString ActivityText(const FSkirmishGroupView& Group);   // "Fighting Battle Orcs · Flanked"
+SKIRMISHSANDBOX_API FString ActivityText(const FSkirmishGroupView& Group);   // "Fighting Warriors · Flanked"
 SKIRMISHSANDBOX_API TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controller, const ASkirmishCharacter* Enemy);
 ```
 
