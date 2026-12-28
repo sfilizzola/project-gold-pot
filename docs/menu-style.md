@@ -1,5 +1,7 @@
 # Fantasy battle UI
 
+Try the [Army Builder prototypes](army-builder-prototype.html) in a browser. Use the bottom bar or arrow keys to switch between Inspect, Compare and Matchup while keeping the same draft team. These studies use a snapshot of Dwarf defaults and concept art. They do not launch a match or save purchases.
+
 [Open the interactive reference](menu.html) locally in a browser. Try Build team with an empty name, toggle Reduce motion in Settings, then open Quit game. Escape closes a popup. The examples keep changes in memory and never start or quit Unreal. The working title in the game is now “Fantasy Battles”; the reference still shows “Skirmish”.
 
 The main menu, army and map screen and both popups are implemented (see [architecture](architecture.md#menus-umg)). The team builder follows the same style.
