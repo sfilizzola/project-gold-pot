@@ -130,7 +130,7 @@ void SkirmishDebug::DumpState(UWorld* World)
             Entry->SetNumberField(TEXT("group"), Controller->FindComponentByClass<USkirmishSelectionComponent>()->GroupIndexOf(Character));
             Entry->SetStringField(TEXT("unit"), Character->GetUnit().Id.ToString());
             Entry->SetNumberField(TEXT("scale"), Character->GetActorScale3D().X);
-            Entry->SetNumberField(TEXT("hp"), Controller->FindComponentByClass<USkirmishMatchComponent>()->GetCommands()->GetRoster()->GetHealth(Controller->FindComponentByClass<USkirmishSelectionComponent>()->GroupIndexOf(Character)));
+            Entry->SetNumberField(TEXT("hp"), USkirmishMatchComponent::Find(Controller->GetWorld())->GetCommands()->GetRoster()->GetHealth(Controller->FindComponentByClass<USkirmishSelectionComponent>()->GroupIndexOf(Character)));
             Entry->SetNumberField(TEXT("maxWalkSpeed"), Character->GetCharacterMovement()->MaxWalkSpeed);
             Entry->SetNumberField(TEXT("ranged"), Character->GetUnit().Stats.Ranged);
             Entry->SetNumberField(TEXT("melee"), Character->GetUnit().Stats.Melee);
@@ -138,7 +138,7 @@ void SkirmishDebug::DumpState(UWorld* World)
             Entry->SetField(TEXT("location"), Vec3(Character->GetActorLocation()));
             Entry->SetNumberField(TEXT("yaw"), Character->GetActorRotation().Yaw);
             Entry->SetNumberField(TEXT("speed"), Character->GetVelocity().Size2D());
-            Entry->SetStringField(TEXT("order"), GroupOrderName(Controller->FindComponentByClass<USkirmishMatchComponent>()->GetCommands()->GetOrder(Controller->FindComponentByClass<USkirmishSelectionComponent>()->GroupIndexOf(Character)).Kind));
+            Entry->SetStringField(TEXT("order"), GroupOrderName(USkirmishMatchComponent::Find(Controller->GetWorld())->GetCommands()->GetOrder(Controller->FindComponentByClass<USkirmishSelectionComponent>()->GroupIndexOf(Character)).Kind));
             Entry->SetStringField(TEXT("anim"), Character->GetAnimName());
             if (Character->GetMover()->HasMoveOrder()) { Entry->SetField(TEXT("moveGoal"), Vec3(Character->GetMover()->GetMoveGoal())); }
             Entry->SetBoolField(TEXT("crouched"), Character->bIsCrouched);
@@ -204,7 +204,7 @@ void SkirmishDebug::GiveOrders(APlayerController& Controller, const FString& Lis
         case TEXT('M'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
         case TEXT('X'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->StopSelected(); break;
         case TEXT('H'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->ToggleHoldFire(); break;
-        case TEXT('!'): Controller.FindComponentByClass<USkirmishMatchComponent>()->GetCommands()->GetRoster()->DamageGroup(Group, 1); break;
+        case TEXT('!'): USkirmishMatchComponent::Find(Controller.GetWorld())->GetCommands()->GetRoster()->DamageGroup(Group, 1); break;
         default: UE_LOG(LogSkirmish, Warning, TEXT("-SandboxOrders: unknown order in %s"), *Item); break;
         }
         Controller.FindComponentByClass<USkirmishSelectionComponent>()->ClickRecipient(INDEX_NONE, false);

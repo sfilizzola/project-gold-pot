@@ -10,6 +10,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Game/SkirmishController.h"
+#include "Game/SkirmishGameState.h"
 #include "Sandbox/SandboxUnitTest.h"
 #include "UI/SkirmishHUD.h"
 
@@ -18,6 +19,7 @@ ASkirmishGameMode::ASkirmishGameMode()
     PlayerControllerClass = ASkirmishController::StaticClass();
     HUDClass = ASkirmishHUD::StaticClass();
     DefaultPawnClass = nullptr;
+    GameStateClass = ASkirmishGameState::StaticClass();
     Field = CreateDefaultSubobject<USkirmishFieldComponent>(TEXT("Field"));
 }
 

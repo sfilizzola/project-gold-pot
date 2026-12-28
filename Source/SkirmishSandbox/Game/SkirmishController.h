@@ -69,21 +69,7 @@ protected:
 
 private:
     UPROPERTY()
-    TObjectPtr<UGroupCommandComponent> Commands;
-    UPROPERTY()
-    TObjectPtr<UGroupCommandComponent> EnemyCommands;
-
-    UPROPERTY(VisibleAnywhere)
-    TObjectPtr<USkirmishBattleComponent> Battle;
-
-    UPROPERTY()
-    TObjectPtr<USkirmishSightComponent> Sight;
-    UPROPERTY()
     TObjectPtr<USkirmishMatchComponent> Match;
-    UPROPERTY()
-    TObjectPtr<USkirmishRosterComponent> Roster;
-    UPROPERTY()
-    TObjectPtr<USkirmishRosterComponent> EnemyRoster;
     UPROPERTY()
     TObjectPtr<class USandboxPostsComponent> Posts;
     // Enter: ends a sandbox hold, begins the match from arranging, or starts it from the builder.

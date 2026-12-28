@@ -112,7 +112,7 @@ namespace
     // What the Group's last blows say it is doing and what helps or hurts it.
     void ReadFight(const APlayerController& Controller, int32 Group, const ASkirmishCharacter& Anchor, FSkirmishGroupView& View)
     {
-        USkirmishMatchComponent& Match = *Controller.FindComponentByClass<USkirmishMatchComponent>();
+        USkirmishMatchComponent& Match = *USkirmishMatchComponent::Find(Controller.GetWorld());
         const FSkirmishBattleRecord Record = Match.GetBattle()->GetRecord(0, Group);
         const double Since = Controller.GetWorld()->GetTimeSeconds() - 1.5 * UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
         const bool bDealt = Record.DealtAt >= Since, bTaken = Record.TakenAt >= Since;
@@ -136,7 +136,7 @@ TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controll
 {
     if (!IsValid(Enemy) || Enemy->IsDead()) { return {}; }
     USkirmishSelectionComponent& Selection = *Controller.FindComponentByClass<USkirmishSelectionComponent>();
-    USkirmishMatchComponent& Match = *Controller.FindComponentByClass<USkirmishMatchComponent>();
+    USkirmishMatchComponent& Match = *USkirmishMatchComponent::Find(Controller.GetWorld());
     const UGroupCommandComponent* Foe = Match.GetEnemyCommands();
     if (!Foe) { return {}; }
     const int32 TheirGroup = Foe->GetRoster()->GroupIndexOf(Enemy);
@@ -205,7 +205,7 @@ TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controll
 FSkirmishHudState BuildHudState(const APlayerController& Controller)
 {
     USkirmishSelectionComponent& Selection = *Controller.FindComponentByClass<USkirmishSelectionComponent>();
-    USkirmishMatchComponent& Match = *Controller.FindComponentByClass<USkirmishMatchComponent>();
+    USkirmishMatchComponent& Match = *USkirmishMatchComponent::Find(Controller.GetWorld());
     USkirmishFlowComponent& Flow = *Controller.FindComponentByClass<USkirmishFlowComponent>();
     USandboxTestComponent& Sandbox = *Controller.FindComponentByClass<USandboxTestComponent>();
     USkirmishOrderInputComponent& OrderInput = *Controller.FindComponentByClass<USkirmishOrderInputComponent>();

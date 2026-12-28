@@ -36,7 +36,7 @@ void USkirmishNoticeComponent::Notify(const TCHAR* Text)
 
 void USkirmishNoticeComponent::NotifyReleased(const TArray<int32>& Held)
 {
-    const TArray<int32> Released = Held.FilterByPredicate([this](int32 Group) { return !GetOwner()->FindComponentByClass<USkirmishMatchComponent>()->GetCommands()->IsHoldingFire(Group); });
+    const TArray<int32> Released = Held.FilterByPredicate([this](int32 Group) { return !USkirmishMatchComponent::Find(GetWorld())->GetCommands()->IsHoldingFire(Group); });
     if (Released.Num() > 0) { Notify(*(Selection().GroupLabels(Released) + TEXT(": attacking, hold fire off"))); }
 }
 

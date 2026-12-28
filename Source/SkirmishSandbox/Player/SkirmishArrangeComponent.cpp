@@ -34,7 +34,7 @@ namespace
 
 APlayerController& USkirmishArrangeComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
 USkirmishFlowComponent& USkirmishArrangeComponent::Flow() const { return *GetOwner()->FindComponentByClass<USkirmishFlowComponent>(); }
-USkirmishMatchComponent& USkirmishArrangeComponent::Match() const { return *GetOwner()->FindComponentByClass<USkirmishMatchComponent>(); }
+USkirmishMatchComponent& USkirmishArrangeComponent::Match() const { return *USkirmishMatchComponent::Find(GetWorld()); }
 USkirmishNoticeComponent& USkirmishArrangeComponent::Notices() const { return *GetOwner()->FindComponentByClass<USkirmishNoticeComponent>(); }
 USkirmishOrderInputComponent& USkirmishArrangeComponent::OrderInput() const { return *GetOwner()->FindComponentByClass<USkirmishOrderInputComponent>(); }
 USkirmishSelectionComponent& USkirmishArrangeComponent::Selection() const { return *GetOwner()->FindComponentByClass<USkirmishSelectionComponent>(); }

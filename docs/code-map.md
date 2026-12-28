@@ -175,5 +175,6 @@ Puts the game together. No game logic.
 | File | Holds |
 | --- | --- |
 | `SkirmishController` | Binds input, creates the components, connects their events. |
-| `SkirmishGameMode` | Chooses controller and HUD, starts the menu or a flagged match. |
+| `SkirmishGameMode` | Chooses controller, game state and HUD, starts the menu or a flagged match. |
+| `SkirmishGameState` | Creates and owns the match: both rosters and order components, battle, sight, match. |
 | `SkirmishLaunchOptions` | The `-Sandbox*` launch flags. |

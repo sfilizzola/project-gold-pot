@@ -17,7 +17,7 @@ APlayerController& USkirmishFlowComponent::PC() const { return *CastChecked<APla
 USkirmishArrangeComponent& USkirmishFlowComponent::Arrange() const { return *GetOwner()->FindComponentByClass<USkirmishArrangeComponent>(); }
 USkirmishTeamBuilderComponent& USkirmishFlowComponent::Builder() const { return *GetOwner()->FindComponentByClass<USkirmishTeamBuilderComponent>(); }
 USkirmishGamepadComponent& USkirmishFlowComponent::Gamepad() const { return *GetOwner()->FindComponentByClass<USkirmishGamepadComponent>(); }
-USkirmishMatchComponent& USkirmishFlowComponent::Match() const { return *GetOwner()->FindComponentByClass<USkirmishMatchComponent>(); }
+USkirmishMatchComponent& USkirmishFlowComponent::Match() const { return *USkirmishMatchComponent::Find(GetWorld()); }
 USkirmishOrderInputComponent& USkirmishFlowComponent::OrderInput() const { return *GetOwner()->FindComponentByClass<USkirmishOrderInputComponent>(); }
 USkirmishSelectionComponent& USkirmishFlowComponent::Selection() const { return *GetOwner()->FindComponentByClass<USkirmishSelectionComponent>(); }
 USkirmishViewComponent& USkirmishFlowComponent::View() const { return *GetOwner()->FindComponentByClass<USkirmishViewComponent>(); }

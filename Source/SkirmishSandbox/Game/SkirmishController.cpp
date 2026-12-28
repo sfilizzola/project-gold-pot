@@ -1,4 +1,5 @@
 #include "Game/SkirmishController.h"
+#include "Game/SkirmishGameState.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "UI/SkirmishScreenComponent.h"
 #include "Player/SkirmishFlowComponent.h"
@@ -40,14 +41,7 @@
 
 ASkirmishController::ASkirmishController()
 {
-    Roster = CreateDefaultSubobject<USkirmishRosterComponent>(TEXT("Roster"));
-    EnemyRoster = CreateDefaultSubobject<USkirmishRosterComponent>(TEXT("EnemyRoster"));
     Posts = CreateDefaultSubobject<USandboxPostsComponent>(TEXT("Posts"));
-    Commands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("Commands"));
-    EnemyCommands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("EnemyCommands"));
-    Battle = CreateDefaultSubobject<USkirmishBattleComponent>(TEXT("Battle"));
-    Sight = CreateDefaultSubobject<USkirmishSightComponent>(TEXT("Sight"));
-    Match = CreateDefaultSubobject<USkirmishMatchComponent>(TEXT("Match"));
     Flow = CreateDefaultSubobject<USkirmishFlowComponent>(TEXT("Flow"));
     View = CreateDefaultSubobject<USkirmishViewComponent>(TEXT("View"));
     Gamepad = CreateDefaultSubobject<USkirmishGamepadComponent>(TEXT("Gamepad"));
@@ -64,15 +58,13 @@ ASkirmishController::ASkirmishController()
 void ASkirmishController::PostInitializeComponents()
 {
     Super::PostInitializeComponents();
-    Commands->Setup(Roster);
-    EnemyCommands->Setup(EnemyRoster);
-    Posts->Setup(EnemyCommands);
-    Match->Setup(Commands, EnemyCommands, Battle, Sight);
+    Match = GetWorld()->GetGameState<ASkirmishGameState>()->GetMatch();
+    Posts->Setup(Match->GetEnemyCommands());
     Match->OnOver.AddUObject(Sandbox.Get(), &USandboxTestComponent::OnMatchOver);
     Match->OnOver.AddUObject(Flow.Get(), &USkirmishFlowComponent::OnMatchOver);
     Match->OnTeamsSpawning.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
     Match->OnSidesChanged.AddUObject(this, &ASkirmishController::TakeSides);
-    Sight->OnNewEnemy.AddUObject(Notices.Get(), &USkirmishNoticeComponent::NoteEnemySighted);
+    Match->GetSight()->OnNewEnemy.AddUObject(Notices.Get(), &USkirmishNoticeComponent::NoteEnemySighted);
     Selection->OnOneUnitTab.BindUObject(Sandbox.Get(), &USandboxTestComponent::ToggleSandboxControl);
     View->OnTacticalChanged.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropGestures);
     Gamepad->OnCancel.BindUObject(this, &ASkirmishController::CancelPressed);
@@ -80,9 +72,9 @@ void ASkirmishController::PostInitializeComponents()
     View->OnOverviewZoom.AddUObject(Arranger.Get(), &USkirmishArrangeComponent::ZoomArrange);
     Flow->OnStepChanged.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowScreen);
     Flow->OnLeavingMatch.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
-    Battle->OnBlow.AddUObject(Alerts.Get(), &USkirmishAlertComponent::NoteBlow);
-    Roster->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(0, Group); });
-    EnemyRoster->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(1, Group); });
+    Match->GetBattle()->OnBlow.AddUObject(Alerts.Get(), &USkirmishAlertComponent::NoteBlow);
+    Match->GetCommands()->GetRoster()->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(0, Group); });
+    Match->GetEnemyCommands()->GetRoster()->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(1, Group); });
     Match->OnSidesSet.AddUObject(Alerts.Get(), &USkirmishAlertComponent::Reset);
     Flow->OnLeavingMatch.AddUObject(Alerts.Get(), &USkirmishAlertComponent::Reset);
 }

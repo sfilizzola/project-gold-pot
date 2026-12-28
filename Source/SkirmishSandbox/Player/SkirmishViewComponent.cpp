@@ -37,7 +37,7 @@ void USkirmishViewComponent::FaceAction()
 {
     const ASkirmishCharacter* Anchor = Cast<ASkirmishCharacter>(PC().GetPawn());
     if (!Anchor) { return; }
-    const USkirmishRosterComponent* Roster = GetOwner()->FindComponentByClass<USkirmishMatchComponent>()->GetCommands()->GetRoster();
+    const USkirmishRosterComponent* Roster = USkirmishMatchComponent::Find(GetWorld())->GetCommands()->GetRoster();
     const FSkirmishCameraFraming Framing = SkirmishCameraFraming(USkirmishCameraSettings::GetRules(),
         Roster->GetMembers(Roster->GroupIndexOf(Anchor)).Num(), Anchor->GetBodyScale(), CameraZoom);
     PC().SetControlRotation(FRotator(-Framing.PitchDeg, PC().GetControlRotation().Yaw, 0.f));
@@ -67,7 +67,7 @@ void USkirmishViewComponent::UpdateGroupCamera(float DeltaTime)
     UWorld* World = GetWorld();
     if (!Anchor || !World) { return; }
     const FSkirmishCameraRules& Rules = USkirmishCameraSettings::GetRules();
-    const USkirmishRosterComponent* Roster = GetOwner()->FindComponentByClass<USkirmishMatchComponent>()->GetCommands()->GetRoster();
+    const USkirmishRosterComponent* Roster = USkirmishMatchComponent::Find(GetWorld())->GetCommands()->GetRoster();
     const TArray<ASkirmishCharacter*> Members = Roster->GetMembers(Roster->GroupIndexOf(Anchor));
     TArray<FVector> Locations;
     for (const ASkirmishCharacter* Member : Members) { Locations.Add(Member->GetActorLocation()); }

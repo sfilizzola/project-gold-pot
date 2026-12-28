@@ -19,6 +19,8 @@ class SKIRMISHSANDBOX_API USkirmishMatchComponent : public UActorComponent
     GENERATED_BODY()
 
 public:
+    // The match of the world's game state, or nullptr.
+    static USkirmishMatchComponent* Find(const UWorld* World);
     void Setup(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight);
     UGroupCommandComponent* GetCommands() const { return Commands; }
     // The enemy Team's orders, and its figures on the field.

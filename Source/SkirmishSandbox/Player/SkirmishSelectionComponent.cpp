@@ -13,7 +13,7 @@
 
 APlayerController& USkirmishSelectionComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
 USkirmishFlowComponent& USkirmishSelectionComponent::Flow() const { return *GetOwner()->FindComponentByClass<USkirmishFlowComponent>(); }
-USkirmishMatchComponent& USkirmishSelectionComponent::Match() const { return *GetOwner()->FindComponentByClass<USkirmishMatchComponent>(); }
+USkirmishMatchComponent& USkirmishSelectionComponent::Match() const { return *USkirmishMatchComponent::Find(GetWorld()); }
 
 namespace
 {

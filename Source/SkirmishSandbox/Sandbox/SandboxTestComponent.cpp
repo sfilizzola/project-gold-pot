@@ -26,7 +26,7 @@
 APlayerController& USandboxTestComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
 USandboxPostsComponent& USandboxTestComponent::Posts() const { return *GetOwner()->FindComponentByClass<USandboxPostsComponent>(); }
 USkirmishFlowComponent& USandboxTestComponent::Flow() const { return *GetOwner()->FindComponentByClass<USkirmishFlowComponent>(); }
-USkirmishMatchComponent& USandboxTestComponent::Match() const { return *GetOwner()->FindComponentByClass<USkirmishMatchComponent>(); }
+USkirmishMatchComponent& USandboxTestComponent::Match() const { return *USkirmishMatchComponent::Find(GetWorld()); }
 USkirmishNoticeComponent& USandboxTestComponent::Notices() const { return *GetOwner()->FindComponentByClass<USkirmishNoticeComponent>(); }
 USkirmishOrderInputComponent& USandboxTestComponent::OrderInput() const { return *GetOwner()->FindComponentByClass<USkirmishOrderInputComponent>(); }
 USkirmishSelectionComponent& USandboxTestComponent::Selection() const { return *GetOwner()->FindComponentByClass<USkirmishSelectionComponent>(); }

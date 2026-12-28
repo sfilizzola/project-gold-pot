@@ -4,6 +4,14 @@
 #include "Combat/SkirmishBattleComponent.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Sight/SkirmishSightComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
+
+USkirmishMatchComponent* USkirmishMatchComponent::Find(const UWorld* World)
+{
+    const AGameStateBase* State = World ? World->GetGameState() : nullptr;
+    return State ? State->FindComponentByClass<USkirmishMatchComponent>() : nullptr;
+}
 
 void USkirmishMatchComponent::Setup(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight)
 {

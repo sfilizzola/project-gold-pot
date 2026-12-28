@@ -12,7 +12,7 @@
 
 namespace
 {
-    USkirmishMatchComponent& MatchOf(const UActorComponent& Self) { return *Self.GetOwner()->FindComponentByClass<USkirmishMatchComponent>(); }
+    USkirmishMatchComponent& MatchOf(const UActorComponent& Self) { return *USkirmishMatchComponent::Find(Self.GetWorld()); }
 }
 
 TArray<FSkirmishAlertEntry> USkirmishAlertComponent::GetAlerts() const
