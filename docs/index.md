@@ -19,6 +19,7 @@ Start here when joining the project. This wiki is the shared source of project c
 12. [Fantasy battle UI](menu-style.md) — menu typography, controls, popup layouts and interactive reference.
 
 13. [Game rules](game-rules.md) — draft of the first match rules, with the owner's decisions so far.
+14. [Army Builder implementation plan](superpowers/plans/2026-12-28-army-builder.md) — proposed Inspect, Compare and optional Matchup views.
 
 ## Keeping the wiki current
 
