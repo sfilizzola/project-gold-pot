@@ -33,7 +33,8 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | USkirmishFieldComponent | On the game mode: the map, the spawning of Groups and Teams, the preview and the backdrop. |
 | AGeneratedMap | Builds the planned map (`PlanMap`) in the world and owns its pathfinder. |
 | FMapPathfinder | Paths round the planned blockers and the standing enemy figures: pure data, no actors. |
-| ASkirmishController | Binds input, creates the components below and connects their events. |
+| ASkirmishController | Binds input, creates its player components below and connects their events. |
+| ASkirmishGameState | Creates and owns the match: both rosters and Order components, battle, sight and match. It belongs to no player. |
 | USkirmishViewComponent | Action framing, tactical view and cursor, zoom, recentre and the switch transition. |
 | USkirmishGamepadComponent | The device in use, the trigger order, the selection wheel and the hint text. |
 | USkirmishSelectionComponent | The player's Groups, who is selected, and possession, handing control on after losses. |
@@ -43,7 +44,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | USkirmishFlowComponent | The step (`ESkirmishStep`), the match menu, result, rematch and map preview. |
 | USkirmishNoticeComponent | The hint line. |
 | USkirmishScreenComponent | Shows the screen of each step (UI). |
-| USkirmishMatchComponent | One match: both sides' Orders, sight and battle, the Teams on the field and the outcome. |
+| USkirmishMatchComponent | On the game state. One match: both sides' Orders, sight and battle, the Teams on the field, the outcome and the local side. |
 | USkirmishRosterComponent | A side's Groups and their health. |
 | UGroupCommandComponent | The one order each Group has (`FGroupOrder`): issues it, carries it out through the Group's anchor and fire rules, ends it in Defend, and keeps formations. Knows nothing of input or players. |
 | USkirmishBattleComponent | The fighting between the two sides: whom each Group strikes, contact, cover, and the blows that fall together once a second. |
@@ -58,6 +59,10 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | ASkirmishHUD | Creates the UMG match HUD and feeds it; draws routes, order previews, crosshair, hint and map seed on the canvas. |
 | ASkirmishProjectile | A cosmetic shot owned by the figure that fired it. Axes tumble, spears point along the flight path and placeholder archers keep the sphere. |
 | ASkirmishArena | The flat 40 m arena. |
+
+### Sides
+
+Sides are absolute, 0 and 1, in rosters, battle, sight and figures. Side 0 starts at -X facing +X. The match component holds the local side, the one played on this machine (default 0): `GetCommands()` is mine and `GetEnemyCommands()` theirs, for reading, while anything that changes the match names the side through `GetSideCommands`. What is drawn, walked round, scouted, announced and read as victory follows the local side (`ResetSight` hands it to sight, the map and every figure). On side 1 the arranging and builder cameras and the minimap are turned half a circle. `-SandboxSide=1` plays it (non-shipping). The unit sandbox always plays side 0. Tests: `Match/Tests/MatchSidesTests.cpp`.
 
 ### Match HUD (UMG)
 
@@ -120,12 +125,12 @@ Tests: Map/Map/Tests/MapPlanTests.cpp (the plan alone, including 500 seeds) and 
 | FArmyTeam, ArmyRandomTeam | One Team: what was bought, points left, the Groups to field and team text such as `Elves:Marksmen,Guards`. Also the random enemy. |
 | SkirmishCombat | A Group's full health, the side a blow comes from, one blow's damage, and all blows of a moment landing together. |
 | SkirmishSight | How far a Group shoots and spots, and what a Team knows about an enemy Group. |
-| USkirmishSightComponent | On the controller. Ten times a second, and as blows land, works out which Groups each Team sees, marks every figure seen or hidden, and keeps last-seen markers. Targeting, orders, paths and the HUD read the mark. Every frame `ScoutGround` also looks at ground not seen yet, with at most 256 line traces and 2048 cells, one figure looking for each Group. |
-| FScoutedGround | Which ground side 0 has seen this match, in 2 m cells. Plain data: no world, no actors. |
+| USkirmishSightComponent | On the game state. Ten times a second, and as blows land, works out which Groups each Team sees, marks every figure seen or hidden, and keeps last-seen markers. Targeting, orders, paths and the HUD read the mark. Every frame `ScoutGround` also looks at ground not seen yet, with at most 256 line traces and 2048 cells, one figure looking for each Group. |
+| FScoutedGround | Which ground the local side has seen this match, in 2 m cells. Plain data: no world, no actors. |
 | SkirmishMatch | Start-area fit, the outcome from the Groups left, and the quiet-spell clock. Only the outcome is used by the game so far. |
 | SkirmishFormationOffsets | Where each figure of a Group stands relative to its anchor. |
 
-Each Group is one Unit type with one health bar; its figures fall as the health drops, and the anchor (or the figure you control) falls last. `USkirmishFieldComponent` puts both Teams on the field, each in its own start zone, and `ASkirmishCharacter::ApplyUnit` sets size and speed. Each side has its own `UGroupCommandComponent`; the enemy's only defends.
+Each Group is one Unit type with one health bar; its figures fall as the health drops, and the anchor (or the figure you control) falls last. `USkirmishFieldComponent` puts both Teams on the field, each in its own start zone, and `ASkirmishCharacter::ApplyUnit` sets size and speed. Each side has its own `UGroupCommandComponent`; the side nobody plays only defends.
 
 `USkirmishBattleComponent` runs one clock for both sides. A Group strikes only while standing still, only figures with a clear line shoot, and nothing is struck through something solid. `USkirmishMatchComponent` reads the outcome each frame and `WBP_Result` is shown; Rematch keeps your Team and brings a new enemy and map. Tests: `Combat/Tests/`, `Sight/Tests/`, `Match/Tests/` and `Army/Tests/` (the pure rules, and `Battle.*` in a test world).
 
@@ -139,7 +144,7 @@ A player can join before the game mode's `BeginPlay`, so the map actor is create
 
 Pathfinding (generated map only; the flat arena walks in straight lines as before): `AGeneratedMap::Generate` rebuilds an `FMapPathfinder` from the plan. It keeps a clearance (capsule radius + 30 cm) from the blockers' true footprints, searches the 1 m cells (8 neighbours, no corner cutting, slow and water cells cost 1 / `SlowSpeedFactor`) and string-pulls the result. If the clearance closes the only way it tries less, down to the planner's blocked cells, for the same goal. A goal inside a blocker's clearance margin is always moved to the nearest open spot; any other goal moves only when no level reaches it. `USkirmishMoveComponent` steers move orders, follow spots and the attack approach; `OrderMoveTo` moves each goal to an open spot away from the others, a follow spot stays put unless a unit cannot stand on it (moved spots keep apart), and a move order that gets nowhere for 3 s is dropped, unless a friend is what holds the unit up: then `StepAside` sends it past first.
 
-Standing enemy figures are obstacles to the player's paths: `AGeneratedMap::UpdateBlocks` hands them to `FMapPathfinder::SetBlocks`; the enemy plans on the bare grid. The grids of the plan alone are kept; only the copies with the blocks stamped in are redone, once per change, when a path next needs them. Paths, clear lines, follow spots and nearest-open spots all count the blocks. No level goes closer to a block than the body's radius, so a gap too narrow for a Large unit is gone round. An attacker walks to a spot beside its target (`ApproachPoint`) rather than to its centre, and passes the target as `Beside`, which drops the 30 cm margin (not the radius) for that one block.
+Standing enemy figures are obstacles to the local side's paths: `AGeneratedMap::UpdateBlocks` hands them to `FMapPathfinder::SetBlocks`; the other side plans on the bare grid. The grids of the plan alone are kept; only the copies with the blocks stamped in are redone, once per change, when a path next needs them. Paths, clear lines, follow spots and nearest-open spots all count the blocks. No level goes closer to a block than the body's radius, so a gap too narrow for a Large unit is gone round. An attacker walks to a spot beside its target (`ApproachPoint`) rather than to its centre, and passes the target as `Beside`, which drops the 30 cm margin (not the radius) for that one block.
 
 Thrown weapons. The battle resolves damage once per Group and calls `Strikes` on each standing figure with a clear shot. The Berserker and Goblin Spearman use [standalone weapon meshes](../SourceArt/Armies/README.md#thrown-weapons). Each tracks its own Throw montage in clip time, so speeding up an attack also speeds up the release. At 30 fps, counting from zero, the axe releases on frame 15 and rearms on 30. The spear releases on 25 and rearms on 41. During that interval the weapon bone is hidden, including the Goblin clip's preview flight. Once the pose is final the figure launches one visual from `hand_r` toward its target or the saved position if the target has fallen. A thrower that falls before release leaves no pending shot.
 
@@ -166,7 +171,7 @@ Input mappings live in Config/DefaultInput.ini. The engine entry map is a minima
 
 ## Boundaries
 
-This milestone runs locally. Squad orders, the points budget, fighting a second Team that stands its ground, hidden enemies, match results arranging the Team and the generated map exist. Network replication and opponent logic are future work. Before adding multiplayer, decide how authority and ownership will work and test with separate clients.
+This milestone runs locally: one machine plays one side and the other stands its ground. Network play follows [the multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md); only its first stage, separating the sides, is done.
 
 Use C++ for reusable gameplay behavior. Introduce Blueprints when designer tuning or authored presentation becomes useful. Keep theme-specific assets separate from gameplay logic.
 

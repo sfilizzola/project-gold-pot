@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Multiplayer stage 1: separate the sides (2026-12-28)
+
+The match moved from the player's controller to `ASkirmishGameState`, and can be played from either side ([plan](superpowers/plans/2026-12-28-multiplayer-stage1-sides.md), [architecture](architecture.md#sides)). There is no networking code. A normal match is side 0; `-SandboxSide=1` plays side 1.
+
+Observed: `scripts/ue test` passed 336 tests, and the editor build with `-DisableAdaptiveUnity` succeeded. `scripts/ue shot` with seed 1 showed side 1 arranging in the far start area, and a side 1 match with its minimap turned and no enemy drawn; a side 0 match looked as before. Not yet done: the owner's play check of one match on each side (menu, builder, arrange, fight, result, rematch). The minimap frame's "N" badge still points up on side 1, where the map is turned.
+
 ## High Archer modeling review (2026-12-28)
 
 The revised [triangle budgets](../SourceArt/Armies/Army_Art_Standard.md#5-build-distance-versions) allow up to 24,000 triangles for a Commander at LOD0. High Archer draft 03 has 13,098 including gear. Keep that count unless a visible detail warrants more geometry. The budget change affects authoring guidance only. Formation performance remains unmeasured.
