@@ -2,7 +2,7 @@
 #include "Sight/SkirmishSightComponent.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
-#include "Match/SkirmishGameMode.h"
+#include "Match/SkirmishFieldComponent.h"
 #include "Movement/SkirmishFormation.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -365,7 +365,7 @@ void ASkirmishController::LeaveArranging()
     KeepLayout();
     KeptEnemy = CurrentEnemy;
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
-    if (Map && Mode) { Mode->SetNextSeed(Map->GetPlan().Seed); }
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (Map && Field) { Field->SetNextSeed(Map->GetPlan().Seed); }
     EnterTeamBuilder();
 }

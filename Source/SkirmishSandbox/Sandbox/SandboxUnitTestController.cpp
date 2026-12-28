@@ -1,8 +1,12 @@
+#include "EngineUtils.h"
+#include "Map/GeneratedMap.h"
+#include "Sandbox/TestCourse.h"
+#include "Characters/SkirmishProjectile.h"
+#include "Match/SkirmishFieldComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Player/SkirmishController.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Sight/SkirmishSightComponent.h"
-#include "Match/SkirmishGameMode.h"
 #include "Sandbox/SandboxPostsComponent.h"
 
 // The rest of ASkirmishController: the unit sandbox.
@@ -41,10 +45,44 @@ void ASkirmishController::KeepSandboxPlaces()
     if (const ASkirmishCharacter* Anchor = Commands->GetRoster()->GetAnchor(0)) { SandboxSpot = FVector2D(Anchor->GetActorLocation()); }
 }
 
+// The test course, the player's one Group (at SandboxSpot, else the course's start) and the foes.
+void ASkirmishController::SpawnSandboxFight()
+{
+    USkirmishFieldComponent& Field = *USkirmishFieldComponent::Find(GetWorld());
+    AGeneratedMap* Map = Field.EnsureMap();
+    if (!Map) { return; }
+    const FSandboxTestFight& Fight = SandboxFight.GetValue();
+    Field.ClearCharacters();
+    for (TActorIterator<ASkirmishProjectile> It(GetWorld()); It; ++It) { It->Destroy(); }
+    const FMapRules& MapRules = UMapGenSettings::GetRules();
+    Map->Build(PlanTestCourse(MapRules), MapRules);
+
+    const auto Stand = [&Field, Map](const FArmyUnitType& Unit, ESkirmishArmy Army, int32 Side, int32 Group, const FVector2D& Anchor)
+    {
+        const double Turn = Side == 0 ? 1.0 : -1.0;
+        return Field.SpawnGroup(Unit, Army, Side, Group, [&](const FVector2D& Offset, const ASkirmishCharacter* Body)
+        {
+            return USkirmishFieldComponent::StandingSpawn(*Map, Anchor + Offset * Turn, Unit.Role, Body);
+        });
+    };
+    const TArray<ASkirmishCharacter*> Mine = Stand(Fight.Unit, Fight.Army, 0, 0, SandboxSpot.Get(TestCourseStart()));
+    TArray<ASkirmishCharacter*> Foes;
+    for (int32 Group = 0; Group < Fight.Foes.Num(); ++Group)
+    {
+        Foes.Append(Stand(Fight.Foes[Group].Unit, Fight.FoeArmy, 1, Group, TestCourseFoeSpot(Group, Fight.Foes.Num())));
+    }
+
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxRevealAll"))) { Sight->bRevealAll = true; }
+#endif
+    Match->SetEnemySquad(Foes);
+    SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
+    SetSquad(Mine);
+}
+
 void ASkirmishController::FieldSandboxTest()
 {
-    ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
-    if (!Mode || !SandboxFight.IsSet()) { return; }
+    if (!USkirmishFieldComponent::Find(GetWorld()) || !SandboxFight.IsSet()) { return; }
     CurrentStep = ESkirmishStep::Match;
     Match->SetOutcome(ESkirmishOutcome::Ongoing);
     bMatchMenu = false;
@@ -53,7 +91,7 @@ void ASkirmishController::FieldSandboxTest()
     ResetViewMode();
     bSandboxOver = false;
     Sight->bNoQuietReveal = true;
-    Mode->SpawnSandboxTest(this, SandboxFight.GetValue(), SandboxSpot);
+    SpawnSandboxFight();
     // Each foe takes its post, and strikes or not, as picked.
     const ASkirmishCharacter* Me = Commands->GetRoster()->GetAnchor(0);
     for (int32 Group = 0; Me && Group < EnemyRoster->GetGroupCount() && Group < SandboxFight->Foes.Num(); ++Group)

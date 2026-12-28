@@ -5,7 +5,7 @@
 #include "Characters/SkirmishCharacter.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
-#include "Match/SkirmishGameMode.h"
+#include "Match/SkirmishFieldComponent.h"
 #include "UI/SkirmishHUD.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Components/InputComponent.h"
@@ -49,6 +49,8 @@ void ASkirmishController::PostInitializeComponents()
     Posts->Setup(EnemyCommands);
     Match->Setup(Commands, EnemyCommands, Battle, Sight);
     Match->OnOver.AddUObject(this, &ASkirmishController::OnMatchOver);
+    Match->OnTeamsSpawning.AddUObject(this, &ASkirmishController::EndSandboxTest);
+    Match->OnSidesChanged.AddUObject(this, &ASkirmishController::TakeSides);
     Sight->OnNewEnemy.AddUObject(this, &ASkirmishController::NoteEnemySighted);
 }
 
@@ -170,6 +172,13 @@ bool ASkirmishController::InputKey(const FInputKeyEventArgs& Params)
     if (Params.Key.IsGamepadKey() && (Params.Event == IE_Pressed || Params.Event == IE_Released)
         && HandleGamepadKey(Params.Key, Params.Event == IE_Pressed)) { return true; }
     return Super::InputKey(Params);
+}
+
+void ASkirmishController::TakeSides(const TArray<ASkirmishCharacter*>& InSquad, const FArmyTeam* Picked)
+{
+    if (Picked) { SetTeam(*Picked); }
+    SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
+    SetSquad(InSquad);
 }
 
 void ASkirmishController::SetSquad(const TArray<ASkirmishCharacter*>& InSquad)
@@ -908,22 +917,22 @@ bool ASkirmishController::BuilderStart()
 {
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     if (CurrentStep != ESkirmishStep::Builder || !Rules.Validate() || !Team.Validate(Rules)) { return false; }
-    ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
-    if (!Mode) { return false; }
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (!Field) { return false; }
     return StartMatch();
 }
 
 bool ASkirmishController::StartMatch()
 {
-    ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
-    if (!Mode) { return false; }
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (!Field) { return false; }
     CurrentStep = ESkirmishStep::Arrange;
     Match->SetOutcome(ESkirmishOutcome::Ongoing);
     ShowScreen();
     ResetIgnoreLookInput();
-    CurrentEnemy = KeptEnemy.IsSet() ? KeptEnemy.GetValue() : Mode->MakeEnemyTeam();
+    CurrentEnemy = KeptEnemy.IsSet() ? KeptEnemy.GetValue() : Field->MakeEnemyTeam();
     KeptEnemy.Reset();
-    Mode->SpawnTeams(this, Team, CurrentEnemy);
+    Field->SpawnTeams(*Match, Team, CurrentEnemy);
     Commands->Hold();
     EnemyCommands->Hold();
     // Nothing is seen until the match starts.

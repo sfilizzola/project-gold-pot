@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -296,7 +297,7 @@ bool FArrangeRematchTest::RunTest(const FString&)
     C->BeginMatch();
     C->GiveUp();
     // The same map again, so that the same spot is surely open.
-    Skirmish.GameMode->SetNextSeed(5);
+    USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(5);
     C->Rematch();
     TestTrue(TEXT("arranging again"), C->IsArranging());
     TestTrue(TEXT("same layout"), FVector2D::Distance(SpotOf(C, 1), Laid) < 5.0);
@@ -341,7 +342,7 @@ bool FArrangeFlagTest::RunTest(const FString&)
     if (!Skirmish.IsReady()) { return false; }
     // As -SandboxTeam= does.
     const FArmyTeam Team = TeamFrom(TEXT("M1"));
-    Skirmish.GameMode->SpawnTeams(Skirmish.Controller, Team, Team);
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Team, Team);
     TestFalse(TEXT("straight into the match"), Skirmish.Controller->IsArranging());
     return true;
 }
@@ -562,7 +563,7 @@ bool FArrangeBuilderCameraTest::RunTest(const FString&)
     for (int32 Seed = 1; Seed < 100; ++Seed)
     {
         C->EnterMainMenu();
-        Skirmish.GameMode->SetNextSeed(Seed);
+        USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
         C->EnterNewGame();
         const AActor* Camera = C->GetViewTarget();
         const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);

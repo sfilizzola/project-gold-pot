@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -184,7 +185,7 @@ bool FMoveOnMapTest::RunTest(const FString&)
     if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
     Skirmish.bFight = false;
     // A fixed map: followers do not path round objects, so on some maps one stops short of its place behind something.
-    Skirmish.GameMode->SetNextSeed(5);
+    USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(5);
     for (TActorIterator<ASkirmishCharacter> It(Skirmish.World); It; ++It) { It->Destroy(); }
     // Three-figure Groups: a four-figure one can leave a follower caught behind its neighbour.
     SpawnCodes(Skirmish, TEXT("C1,M7"));
@@ -234,7 +235,7 @@ namespace
     bool SpawnOnMap(FSkirmishTestWorld& Skirmish, const TCHAR* Text, int32 Seed)
     {
         if (!Skirmish.IsReady()) { return false; }
-        Skirmish.GameMode->SetNextSeed(Seed);
+        USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
         SpawnCodes(Skirmish, Text);
         RemoveEnemies(Skirmish);
         return AGeneratedMap::Find(Skirmish.World) != nullptr;

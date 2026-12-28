@@ -9,7 +9,8 @@
 #include "Sight/SkirmishSightComponent.h"
 #include "Player/SkirmishController.h"
 #include "Characters/SkirmishCharacter.h"
-#include "Match/SkirmishGameMode.h"
+#include "Game/SkirmishGameMode.h"
+#include "Match/SkirmishFieldComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineBaseTypes.h"
@@ -74,7 +75,7 @@ struct FSkirmishTestWorld
         if (GameMode)
         {
             GameMode->SetTeamBuilderEnabled(false);   // the squad spawns at once (four Mediums)
-            GameMode->SetGeneratedMapEnabled(bGenerated);
+            USkirmishFieldComponent::Find(World)->SetGeneratedMapEnabled(bGenerated);
         }
         World->InitializeActorsForPlay(FURL());
         World->BeginPlay();
@@ -149,7 +150,7 @@ inline FArmyTeam TeamFrom(const TCHAR* Codes, ESkirmishArmy Army = ESkirmishArmy
 inline void SpawnCodes(const FSkirmishTestWorld& Skirmish, const TCHAR* Codes, ESkirmishArmy Army = ESkirmishArmy::OrcsAndGoblins)
 {
     const FArmyTeam Team = TeamFrom(Codes, Army);
-    Skirmish.GameMode->SpawnTeams(Skirmish.Controller, Team, Team);
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Team, Team);
     if (FCString::Strchr(Codes, TEXT('C'))) { return; }
     TArray<ASkirmishCharacter*> Rest;
     for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad())

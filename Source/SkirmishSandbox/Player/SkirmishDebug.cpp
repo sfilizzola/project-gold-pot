@@ -22,7 +22,7 @@ const TCHAR* SkirmishDebug::StepName(ESkirmishStep Step)
 #include "Characters/SkirmishCharacter.h"
 #include "EngineUtils.h"
 #include "Map/GeneratedMap.h"
-#include "Match/SkirmishGameMode.h"
+#include "Map/SkirmishArena.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
@@ -95,7 +95,7 @@ void SkirmishDebug::DumpState(UWorld* World)
     }
 
     const AGeneratedMap* Map = AGeneratedMap::Find(World);
-    const float SizeMeters = Map ? Map->GetPlan().SizeCm / 100.f : ASkirmishGameMode::ArenaSizeMeters;
+    const float SizeMeters = Map ? Map->GetPlan().SizeCm / 100.f : ASkirmishArena::ArenaSizeMeters;
     if (Map)
     {
         TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();

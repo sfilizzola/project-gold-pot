@@ -248,6 +248,8 @@ public:
     void MenuBack();
     const FArmyTeam& GetTeam() const { return Team; }
     void SetTeam(const FArmyTeam& InTeam);
+    // Takes the figures just put on the field as the squad.
+    void TakeSides(const TArray<ASkirmishCharacter*>& InSquad, const FArmyTeam* Picked);
     void EnterTeamBuilder();
     bool BuilderAdd(FName Unit);
     bool BuilderRemove(FName Unit);
@@ -385,6 +387,7 @@ private:
     int32 ShieldedGroup() const { return IsControlReleased() ? INDEX_NONE : UnnumberedGroup(); }
     bool bSandboxOver = false;          // and the player was told
     void FieldSandboxTest();
+    void SpawnSandboxFight();
     FArmyTeam Team;
     ESkirmishStep CurrentStep = ESkirmishStep::Match;
     bool bMatchMenu = false;

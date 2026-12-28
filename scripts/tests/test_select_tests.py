@@ -23,10 +23,14 @@ class SelectTests(unittest.TestCase):
         self.assertEqual(areas([M + "Characters/SkirmishProjectile.h"]), {"Characters", "Movement", "Combat"})
 
     def test_mixed_files_add_their_extras(self):
-        self.assertEqual(areas([M + "Characters/SkirmishCharacter.cpp"]), {"Characters", "Movement", "Combat", "Sight", "Player"})
+        self.assertEqual(areas([M + "Characters/SkirmishAttackComponent.cpp"]), {"Characters", "Movement", "Combat", "Sight"})
+        self.assertEqual(areas([M + "Characters/SkirmishCameraRigComponent.h"]), {"Characters", "Movement", "Combat", "Player"})
         self.assertEqual(areas([M + "UI/SandboxSetupWidget.cpp"]), {"UI", "Sandbox"})
         self.assertEqual(areas([M + "UI/SkirmishHudState.cpp"]), {"UI", "Sight", "Player", "Orders", "Sandbox"})
         self.assertEqual(areas([M + "Sight/ScoutedGround.cpp"]), {"Sight", "UI"})
+
+    def test_game_runs_what_it_assembles(self):
+        self.assertEqual(areas([M + "Game/SkirmishLaunchOptions.cpp"]), {"Player", "Match", "Sandbox", "UI"})
 
     def test_ui_generator_runs_ui(self):
         self.assertEqual(areas(["Source/SkirmishSandboxUIGen/SkirmishUIGenLibrary.cpp"]), {"UI"})

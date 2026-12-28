@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 
@@ -13,7 +14,7 @@ bool FSkirmishFieldSpawnTest::RunTest(const FString&)
     FArmyTeam Player, Enemy;
     TestTrue(TEXT("player parses"), FArmyTeam::Parse(TEXT("Dwarves:Guards,Berserkers,Brute"), Rules, Player));
     TestTrue(TEXT("enemy parses"), FArmyTeam::Parse(TEXT("Elves:Riders"), Rules, Enemy));
-    Skirmish.GameMode->SpawnTeams(C, Player, Enemy);
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), Player, Enemy);
     if (!TestEqual(TEXT("Commander and three Groups"), C->GetGroupCount(), 4)) { return false; }
     TestEqual(TEXT("the enemy's Commander and Riders"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount(), 2);
     const int32 Figures[] = { 1, 4, 3, 1 };

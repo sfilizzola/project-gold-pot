@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -233,8 +234,8 @@ namespace
     inline TArray<ASkirmishCharacter*> StartTeam(FSkirmishTestWorld& Skirmish, const TCHAR* Text, int32 Seed)
     {
         Skirmish.Controller->EnterTeamBuilder();
-        Skirmish.GameMode->SetNextSeed(Seed);
-        Skirmish.GameMode->SpawnTeams(Skirmish.Controller, TeamOf(Text), TeamOf(Text));
+        USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
+        USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), TeamOf(Text), TeamOf(Text));
         Skirmish.Tick(30);
         TArray<ASkirmishCharacter*> Squad;
         for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad()) { Squad.Add(Character); }

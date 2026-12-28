@@ -31,6 +31,12 @@ void USkirmishMatchComponent::SetEnemySquad(const TArray<ASkirmishCharacter*>& I
     SetSides();
 }
 
+void USkirmishMatchComponent::Field(const TArray<ASkirmishCharacter*>& Squad, const TArray<ASkirmishCharacter*>& Enemy, const FArmyTeam* Team)
+{
+    SetEnemySquad(Enemy);
+    OnSidesChanged.Broadcast(Squad, Team);
+}
+
 void USkirmishMatchComponent::Advance(float DeltaSeconds, bool bFight)
 {
     Commands->TickOrders(DeltaSeconds);

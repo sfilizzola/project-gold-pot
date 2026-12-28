@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -38,8 +39,8 @@ bool FMapTeamSpawnTest::RunTest(const FString&)
     {
         const FArmyTeam Team = TeamOf(Text);
         Skirmish.Controller->EnterTeamBuilder();
-        Skirmish.GameMode->SetNextSeed(++Seed);
-        Skirmish.GameMode->SpawnTeams(Skirmish.Controller, Team, Team);
+        USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(++Seed);
+        USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Team, Team);
         AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
         if (!TestNotNull(TEXT("map"), Map)) { return false; }
         const FMapPlan& Plan = Map->GetPlan();
@@ -73,7 +74,7 @@ bool FMapEnemySpawnTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish(true);
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     const FArmyTeam Team = TeamOf(TEXT("C1,S1,M1,L1"));
-    Skirmish.GameMode->SpawnTeams(Skirmish.Controller, Team, Team);
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Team, Team);
     const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
     if (!TestNotNull(TEXT("map"), Map)) { return false; }
     int32 Ours = 0, Theirs = 0;
@@ -106,7 +107,7 @@ bool FMapRestartTest::RunTest(const FString&)
         Controller->EnterTeamBuilder();
         while (Controller->GetTeam().Units.Num() > 0) { Controller->BuilderRemoveLast(); }
         TestTrue(TEXT("add"), Controller->BuilderAdd(TEXT("Berserkers")));
-        Skirmish.GameMode->SetNextSeed(20 + Round);
+        USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(20 + Round);
         TestTrue(TEXT("start"), Controller->BuilderStart());
         Controller->BeginMatch();
         Skirmish.Tick(5);
@@ -134,13 +135,13 @@ MAP_PLAY_TEST(FMapParseSeedTest, "Match.Map.ParseSeed")
 bool FMapParseSeedTest::RunTest(const FString&)
 {
     int32 Seed = 123;
-    TestTrue(TEXT("zero"), ASkirmishGameMode::ParseSeed(TEXT("-game -SandboxSeed=0 -log"), Seed) && Seed == 0);
-    TestTrue(TEXT("negative"), ASkirmishGameMode::ParseSeed(TEXT("-SandboxSeed=-4"), Seed) && Seed == -4);
-    TestTrue(TEXT("positive"), ASkirmishGameMode::ParseSeed(TEXT("-SandboxSeed=17"), Seed) && Seed == 17);
+    TestTrue(TEXT("zero"), USkirmishFieldComponent::ParseSeed(TEXT("-game -SandboxSeed=0 -log"), Seed) && Seed == 0);
+    TestTrue(TEXT("negative"), USkirmishFieldComponent::ParseSeed(TEXT("-SandboxSeed=-4"), Seed) && Seed == -4);
+    TestTrue(TEXT("positive"), USkirmishFieldComponent::ParseSeed(TEXT("-SandboxSeed=17"), Seed) && Seed == 17);
     for (const TCHAR* Junk : { TEXT("-SandboxSeed=abc"), TEXT("-SandboxSeed=12abc"), TEXT("-SandboxSeed="), TEXT("-SandboxSeed=-"),
         TEXT("-SandboxSeed=99999999999"), TEXT("-game -log"), TEXT("") })
     {
-        TestFalse(Junk, ASkirmishGameMode::ParseSeed(Junk, Seed));
+        TestFalse(Junk, USkirmishFieldComponent::ParseSeed(Junk, Seed));
     }
     return true;
 }
@@ -166,7 +167,7 @@ bool FMapBackdropTest::RunTest(const FString&)
         return Maps.Num() > 0 ? Maps[0] : nullptr;
     };
 
-    Skirmish.GameMode->SetNextSeed(77);
+    USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(77);
     OpenAtLaunch();
     const AGeneratedMap* Map = TheMap();
     if (!TestNotNull(TEXT("backdrop"), Map)) { return false; }

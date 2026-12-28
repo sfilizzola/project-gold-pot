@@ -11,7 +11,7 @@
 #include "Map/SkirmishArena.h"
 #include "Characters/SkirmishProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
-#include "Match/SkirmishGameMode.h"
+#include "Match/SkirmishFieldComponent.h"
 #include "Movement/SkirmishFormation.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -35,7 +35,7 @@ bool FSkirmishBerserkerTest::RunTest(const FString&)
     C->SetArmy(ESkirmishArmy::Dwarves);
     C->EnterTeamBuilder();
     for (int32 i = 0; i < 2; ++i) { TestTrue(TEXT("add Berserkers"), C->BuilderAdd(TEXT("Berserkers"))); }
-    Skirmish.GameMode->SetNextSeed(5);
+    USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(5);
     if (!TestTrue(TEXT("start"), C->BuilderStart())) { return false; }
     C->BeginMatch();
     Skirmish.Tick(30);

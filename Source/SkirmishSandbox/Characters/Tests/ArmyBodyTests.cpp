@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Animation/AnimInstance.h"
 #include "Components/CapsuleComponent.h"
@@ -16,7 +17,7 @@ bool FSkirmishArmyBodiesTest::RunTest(const FString&)
     FArmyTeam Dwarves, Orcs;
     if (!TestTrue(TEXT("dwarves parse"), FArmyTeam::Parse(TEXT("Dwarves:Warriors,Berserkers,Riders,Guards"), Rules, Dwarves))) { return false; }
     if (!TestTrue(TEXT("orcs parse"), FArmyTeam::Parse(TEXT("Orcs:Warriors,Archers,Brute,Riders"), Rules, Orcs))) { return false; }
-    Skirmish.GameMode->SpawnTeams(C, Dwarves, Orcs);
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), Dwarves, Orcs);
     Skirmish.Tick(5);
 
     // Empty for a squad that still has no model of its own.

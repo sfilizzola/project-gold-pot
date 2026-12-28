@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "UI/SkirmishHudState.h"
 #include "UI/SandboxSetupWidget.h"
 #include "UI/SkirmishMenuWidgets.h"
@@ -203,7 +204,7 @@ bool FUnitLeaveTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     C->StartSandboxTest(Setup(1, ESandboxMove::No, ESandboxChoice::No));
     Skirmish.Tick(2);
-    Skirmish.GameMode->SpawnTeams(C, TeamFrom(TEXT("S1")), TeamFrom(TEXT("S1")));
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), TeamFrom(TEXT("S1")), TeamFrom(TEXT("S1")));
     Skirmish.Tick(2);
     TestEqual(TEXT("full map"), MapCm(Skirmish.World), 20000.f);
     TestFalse(TEXT("not a sandbox fight"), C->IsSandboxTest());
@@ -327,7 +328,7 @@ bool FUnitReleaseOnlySandboxTest::RunTest(const FString&)
 {
     FSkirmishTestWorld Skirmish(true);
     ASkirmishController* C = Skirmish.Controller;
-    Skirmish.GameMode->SpawnTeams(C, TeamFrom(TEXT("S1")), TeamFrom(TEXT("S1")));
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), TeamFrom(TEXT("S1")), TeamFrom(TEXT("S1")));
     Skirmish.Tick(2);
     const int32 Controlled = C->GetMatch()->GetCommands()->GetControlled();
     C->ToggleSandboxControl();
@@ -382,7 +383,7 @@ bool FUnitShowHiddenTest::RunTest(const FString&)
     TestFalse(TEXT("off when a fight starts"), C->IsShowingHidden());
 
     FSkirmishTestWorld Match(true);
-    Match.GameMode->SpawnTeams(Match.Controller, TeamFrom(TEXT("S1")), TeamFrom(TEXT("S1")));
+    USkirmishFieldComponent::Find(Match.World)->SpawnTeams(*Match.Controller->GetMatch(), TeamFrom(TEXT("S1")), TeamFrom(TEXT("S1")));
     Match.Tick(2);
     Match.Controller->ToggleShowHidden();
     TestFalse(TEXT("sandbox only"), Match.Controller->IsShowingHidden());

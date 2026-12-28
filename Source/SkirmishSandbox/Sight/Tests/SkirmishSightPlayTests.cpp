@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -235,7 +236,7 @@ bool FSightPathTest::RunTest(const FString&)
     bool bOpen = false;
     for (int32 Seed = 1; Seed < 200 && !bOpen; ++Seed)
     {
-        Skirmish.GameMode->SetNextSeed(Seed);
+        USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
         SpawnCodes(Skirmish, TEXT("C1,M1"));
         Map = AGeneratedMap::Find(Skirmish.World);
         if (!TestTrue(TEXT("map"), Map != nullptr)) { return false; }

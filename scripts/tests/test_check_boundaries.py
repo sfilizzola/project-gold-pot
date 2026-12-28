@@ -22,6 +22,11 @@ class BoundaryTests(unittest.TestCase):
                  "Characters/C.h": "", "Combat/F.h": ""}
         self.assertEqual(violations(files), ["Characters/C.cpp -> Combat/F.h", "Movement/M.cpp -> Characters/C.h"])
 
+    def test_the_top_areas_are_ordered(self):
+        files = {"Game/G.cpp": '#include "UI/U.h"', "UI/U.cpp": '#include "Sandbox/S.h"', "Sandbox/S.cpp": '#include "UI/U.h"',
+                 "Player/P.cpp": '#include "Sandbox/S.h"', "Game/G.h": "", "UI/U.h": "", "Sandbox/S.h": ""}
+        self.assertEqual(violations(files), ["Player/P.cpp -> Sandbox/S.h", "Sandbox/S.cpp -> UI/U.h"])
+
     def test_tests_may_include_anything(self):
         self.assertEqual(violations({"Army/Tests/T.cpp": '#include "UI/W.h"', "TestSupport/H.h": '#include "UI/W.h"',
                                      "UI/W.h": ""}), [])

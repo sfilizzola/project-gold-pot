@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Characters/SkirmishProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
@@ -14,7 +15,7 @@ bool FSkirmishThrowTest::RunTest(const FString&)
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     if (!FArmyTeam::Parse(TEXT("Dwarves:Berserkers"), Rules, Dwarves)
         || !FArmyTeam::Parse(TEXT("Orcs:Archers"), Rules, Orcs)) { return false; }
-    Skirmish.GameMode->SpawnTeams(Skirmish.Controller, Dwarves, Orcs);
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Dwarves, Orcs);
     Skirmish.Tick(5);
     UGroupCommandComponent* Teams[] = {Skirmish.Controller->GetMatch()->GetCommands(), Skirmish.Controller->GetMatch()->GetEnemyCommands()};
     // Let the real battle pick targets and issue a simultaneous volley.

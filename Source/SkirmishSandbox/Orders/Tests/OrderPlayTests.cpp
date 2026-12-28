@@ -11,7 +11,6 @@
 #include "Map/SkirmishArena.h"
 #include "Characters/SkirmishProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
-#include "Match/SkirmishGameMode.h"
 #include "Movement/SkirmishFormation.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"

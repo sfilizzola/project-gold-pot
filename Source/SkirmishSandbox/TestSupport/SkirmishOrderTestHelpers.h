@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -134,7 +135,7 @@ inline bool OpenArranging(FSkirmishTestWorld& Skirmish, const TCHAR* Codes, int3
     ASkirmishController* C = Skirmish.Controller;
     C->EnterTeamBuilder();
     C->SetTeam(TeamFrom(Codes));
-    Skirmish.GameMode->SetNextSeed(Seed);
+    USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
     return C->BuilderStart() && C->IsArranging();
 }
 

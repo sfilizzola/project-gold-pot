@@ -22,7 +22,8 @@ NOTHING_FILES = (".gitignore", ".gitattributes", ".mcp.json")
 
 # A file runs its folder's areas. Army is the base of everything, so it and any unlisted folder run everything.
 FOLDERS = {area: (area,) for area in AREAS if area != "Army"}
-FOLDERS.update(Map=("Map", "Movement"), Characters=("Characters", "Movement", "Combat"))
+FOLDERS.update(Map=("Map", "Movement"), Characters=("Characters", "Movement", "Combat"),
+               Game=("Player", "Match", "Sandbox", "UI"))   # no tests of its own
 
 # Files that still do more than one job, or that tests of other areas check: more areas, by file name.
 # A row goes when the file is split.
@@ -31,7 +32,7 @@ EXTRA = {stem: tuple(areas.split()) for stem, areas in (
     ("SkirmishCameraRigComponent", "Player"),
     ("GroupCommandComponent", "Movement"),
     ("GroupOrders", "Movement Combat"),
-    ("SkirmishGameMode", "Sandbox"),
+    ("SkirmishFieldComponent", "Sandbox"),
     ("SkirmishController", "Match Orders"),
     ("SkirmishOrders", "Orders"),
     ("SkirmishMenu", "UI"),

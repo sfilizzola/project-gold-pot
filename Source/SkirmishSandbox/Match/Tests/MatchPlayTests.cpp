@@ -11,7 +11,7 @@
 #include "Map/SkirmishArena.h"
 #include "Characters/SkirmishProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
-#include "Match/SkirmishGameMode.h"
+#include "Match/SkirmishFieldComponent.h"
 #include "Movement/SkirmishFormation.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -35,7 +35,7 @@ bool FSkirmishSpawnTest::RunTest(const FString&)
 
     const auto& Squad = Skirmish.Controller->GetSquad();
     TestEqual(TEXT("character count"), Squad.Num(), 4);
-    const float HalfArenaCm = ASkirmishGameMode::ArenaSizeMeters * 100.f / 2.f;
+    const float HalfArenaCm = ASkirmishArena::ArenaSizeMeters * 100.f / 2.f;
     for (const ASkirmishCharacter* Character : Squad)
     {
         const FVector Location = Character->GetActorLocation();
@@ -59,13 +59,13 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishFormationTest, "SkirmishSandbox.Match.
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSkirmishFormationTest::RunTest(const FString&)
 {
-    const float HalfArenaCm = ASkirmishGameMode::ArenaSizeMeters * 100.f / 2.f - 100.f;   // keep clear of the walls
+    const float HalfArenaCm = ASkirmishArena::ArenaSizeMeters * 100.f / 2.f - 100.f;   // keep clear of the walls
     for (const int32 Count : {1, 7, 8})
     {
         TArray<FVector> Spots;
         for (int32 i = 0; i < Count; ++i)
         {
-            const FVector Spot = ASkirmishGameMode::FormationSpot(i, Count);
+            const FVector Spot = USkirmishFieldComponent::FormationSpot(i, Count);
             TestTrue(FString::Printf(TEXT("spot %d of %d is inside the arena"), i, Count), FMath::Abs(Spot.X) < HalfArenaCm && FMath::Abs(Spot.Y) < HalfArenaCm);
             for (const FVector& Other : Spots) { TestTrue(TEXT("no two spots closer than 200 cm"), FVector::Dist2D(Spot, Other) >= 200.f); }
             Spots.Add(Spot);

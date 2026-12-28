@@ -15,6 +15,7 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 - Put a new file in its area's folder under `Source/SkirmishSandbox/` and its tests in `<Area>/Tests/`, named `SkirmishSandbox.<Area>.…`. Include project headers as `"Area/File.h"`.
 - An area may include only its own layer and earlier ones (see docs/architecture.md#where-code-lives). Never add a line to `scripts/lib/boundary_baseline.txt`; remove one when you fix it.
 - Try to keep each source file under 600 lines (tests aside). When a file you touched is over, tell the owner in your report that it probably needs a refactor. It is a warning, not a failure: do not split a file only to get under.
+- `Source/SkirmishSandbox/Game` assembles the game (controller, game mode, launch flags). It holds setup and input binding, never game logic.
 - `Skirmish` names the game, `Sandbox` only the unit sandbox, and `Army` only an Army.
 - A normal build compiles uncommitted files on their own, so a name clash can show up only after committing. Before saying a change builds, run the engine's Build.sh with `-DisableAdaptiveUnity` (the command is in docs/development-workflow.md).
 - Do not claim a build or play test passed without observing it. Use `scripts/ue` to observe (see docs/development-workflow.md#agent-verification-tools).

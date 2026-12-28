@@ -1,6 +1,6 @@
 #include "Player/SkirmishMenu.h"
 #include "Player/SkirmishController.h"
-#include "Match/SkirmishGameMode.h"
+#include "Match/SkirmishFieldComponent.h"
 #include "Map/GeneratedMap.h"
 #include "UI/SkirmishBuilderWidget.h"
 #include "UI/SkirmishMenuWidgets.h"
@@ -15,11 +15,11 @@ void ASkirmishController::LeaveMatch()
     ForgetCursor();
     Match->SetOutcome(ESkirmishOutcome::Ongoing);
     EndSandboxTest();
-    if (ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr)
+    if (USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld()))
     {
-        Mode->ClearCharacters();
-        Mode->EnsureBackdrop();
-        Mode->FocusBuilderCamera(this);
+        Field->ClearCharacters();
+        Field->EnsureBackdrop();
+        Field->FocusBuilderCamera(this);
     }
     Squad.Reset();
     Commands->SetCharacters({});
@@ -85,11 +85,11 @@ void ASkirmishController::EnterMainMenu()
     KeptEnemy.Reset();
     CurrentStep = ESkirmishStep::MainMenu;
     LeaveMatch();
-    ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
-    if (bCourseShown && Mode)
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (bCourseShown && Field)
     {
         bCourseShown = false;
-        Mode->NewPreviewMap();
+        Field->NewPreviewMap();
     }
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
@@ -131,8 +131,8 @@ void ASkirmishController::EnterNewGame()
     const bool bFresh = CurrentStep == ESkirmishStep::MainMenu;
     CurrentStep = ESkirmishStep::NewGame;
     LeaveMatch();
-    ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
-    if (bFresh && Mode) { Mode->NewPreviewMap(); }
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (bFresh && Field) { Field->NewPreviewMap(); }
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
 }
@@ -140,21 +140,21 @@ void ASkirmishController::EnterNewGame()
 void ASkirmishController::ContinueToBuilder()
 {
     if (CurrentStep != ESkirmishStep::NewGame) { return; }
-    ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
-    if (Mode && GetPreviewSeed() != 0) { Mode->SetNextSeed(GetPreviewSeed()); }
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (Field && GetPreviewSeed() != 0) { Field->SetNextSeed(GetPreviewSeed()); }
     EnterTeamBuilder();
 }
 
 void ASkirmishController::RegenerateMap()
 {
     if (CurrentStep != ESkirmishStep::NewGame || !CanRegenerate()) { return; }
-    GetWorld()->GetAuthGameMode<ASkirmishGameMode>()->NewPreviewMap();
+    USkirmishFieldComponent::Find(GetWorld())->NewPreviewMap();
 }
 
 bool ASkirmishController::CanRegenerate() const
 {
-    const ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
-    return Mode && !Mode->HasFixedSeed() && GetPreviewSeed() != 0;
+    const USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    return Field && !Field->HasFixedSeed() && GetPreviewSeed() != 0;
 }
 
 int32 ASkirmishController::GetPreviewSeed() const

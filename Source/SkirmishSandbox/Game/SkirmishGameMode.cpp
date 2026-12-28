@@ -1,0 +1,75 @@
+#include "Game/SkirmishGameMode.h"
+#include "Army/ArmyRulesSettings.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Game/SkirmishLaunchOptions.h"
+#include "Match/SkirmishFieldComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Player/SkirmishController.h"
+#include "Sandbox/SandboxUnitTest.h"
+#include "UI/SkirmishHUD.h"
+
+ASkirmishGameMode::ASkirmishGameMode()
+{
+    PlayerControllerClass = ASkirmishController::StaticClass();
+    HUDClass = ASkirmishHUD::StaticClass();
+    DefaultPawnClass = nullptr;
+    Field = CreateDefaultSubobject<USkirmishFieldComponent>(TEXT("Field"));
+}
+
+void ASkirmishGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+    Super::InitGame(MapName, Options, ErrorMessage);
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFlatArena"))) { Field->SetGeneratedMapEnabled(false); }
+#endif
+}
+
+void ASkirmishGameMode::BeginPlay()
+{
+    Super::BeginPlay();
+    // The models lined up in the level are for looking at in the editor (scripts/create_skirmish_map.py).
+    for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+    {
+        if (It->ActorHasTag(TEXT("EditorLineup"))) { It->Destroy(); }
+    }
+    // On a generated map the enemies come with each match.
+    if (Field->IsGeneratedMapEnabled()) { Field->EnsureMap(); }
+    else { Field->CreateArena(); }
+    FSkirmishLaunchOptions::Apply(*this);
+}
+
+void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
+{
+    ASkirmishController* Controller = Cast<ASkirmishController>(NewPlayer);
+    if (!Controller || Controller->GetPawn() || Controller->GetStep() != ESkirmishStep::Match) { return; }
+
+#if !UE_BUILD_SHIPPING
+    FString Menu;
+    if (FParse::Value(FCommandLine::Get(), TEXT("SandboxMenu="), Menu)) { Controller->OpenMenuForShot(Menu); return; }
+#endif
+#if !UE_BUILD_SHIPPING
+    FSandboxTestSetup Setup;
+    TArray<FString> Warnings;
+    const bool bSandbox = ParseSandboxTest(FCommandLine::Get(), UArmyRulesSettings::GetRules(), Setup, Warnings);
+    for (const FString& Warning : Warnings) { UE_LOG(LogTemp, Warning, TEXT("%s"), *Warning); }
+    if (bSandbox)
+    {
+        Controller->StartSandboxTest(Setup);
+        // For screenshots: the fight already begun, or the G view from the first frame.
+        if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFight"))) { Controller->BeginSandboxFight(); }
+        if (FParse::Param(FCommandLine::Get(), TEXT("SandboxShowHidden"))) { Controller->ToggleShowHidden(); }
+        return;
+    }
+#endif
+    FArmyTeam Team;
+    if (USkirmishFieldComponent::ReadCommandLineTeam(TEXT("SandboxTeam="), Team))
+    {
+        Field->SpawnTeams(*Controller->GetMatch(), Team, Field->MakeEnemyTeam());
+        return;
+    }
+    if (bTeamBuilderEnabled) { Controller->EnterMainMenu(); return; }
+    // No builder.
+    Field->SpawnBasicSquad(*Controller->GetMatch());
+}

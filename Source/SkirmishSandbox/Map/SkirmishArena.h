@@ -12,5 +12,8 @@ class SKIRMISHSANDBOX_API ASkirmishArena : public AActor
     GENERATED_BODY()
 
 public:
+    // Side length of the square arena floor, in meters.
+    static constexpr float ArenaSizeMeters = 40.f;
+
     ASkirmishArena();
 };

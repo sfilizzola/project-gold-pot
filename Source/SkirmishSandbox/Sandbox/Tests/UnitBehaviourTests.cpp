@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "Sandbox/SandboxPostsComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -20,7 +21,7 @@ namespace UnitBehaviour
 
         FDuel(const TCHAR* MyCode, const TCHAR* TheirCode)
         {
-            Skirmish.GameMode->SpawnTeams(Skirmish.Controller, TeamFrom(MyCode), TeamFrom(TheirCode));
+            USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), TeamFrom(MyCode), TeamFrom(TheirCode));
             TArray<ASkirmishCharacter*> Squad, Enemies;
             for (TActorIterator<ASkirmishCharacter> It(Skirmish.World); It; ++It)
             {

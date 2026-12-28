@@ -11,7 +11,7 @@ import sys
 from select_tests import MODULE, NAMED
 
 LAYERS = (("Army",), ("Map",), ("Movement",), ("Characters",), ("Combat",), ("Sight",), ("Orders",), ("Match",),
-          ("Player", "UI", "Sandbox"))
+          ("Player",), ("Sandbox",), ("UI",), ("Game",))
 LAYER = {area: number for number, areas in enumerate(LAYERS) for area in areas}
 EXEMPT = ("TestSupport",)  # and every <Area>/Tests folder
 BASELINE = "scripts/lib/boundary_baseline.txt"

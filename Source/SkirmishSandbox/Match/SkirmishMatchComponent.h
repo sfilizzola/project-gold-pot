@@ -28,6 +28,13 @@ public:
     // Battle and sight take both sides afresh.
     void SetSides();
     void SetEnemySquad(const TArray<ASkirmishCharacter*>& InSquad);
+    // New figures are on the ground: the enemy's join here, and whoever leads the player's takes its own from
+    // OnSidesChanged. Team is the player's, null when the figures are not one that was picked.
+    void Field(const TArray<ASkirmishCharacter*>& Squad, const TArray<ASkirmishCharacter*>& Enemy, const struct FArmyTeam* Team);
+    DECLARE_MULTICAST_DELEGATE_TwoParams(FOnSidesChanged, const TArray<ASkirmishCharacter*>&, const struct FArmyTeam*);
+    FOnSidesChanged OnSidesChanged;
+    // Broadcast before new Teams take the field, so that whatever was running ends.
+    FSimpleMulticastDelegate OnTeamsSpawning;
     // One frame: orders, then with bFight sight, blows unless held, and the outcome.
     void Advance(float DeltaSeconds, bool bFight = true);
     // Nobody strikes and no ground is scouted: the unit sandbox while the unit is being placed.

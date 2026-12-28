@@ -1,3 +1,4 @@
+#include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -122,7 +123,7 @@ bool FUnitCourseSightTest::RunTest(const FString&)
 {
     FSkirmishTestWorld Skirmish(true);
     if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
-    Skirmish.GameMode->ClearCharacters();
+    USkirmishFieldComponent::Find(Skirmish.World)->ClearCharacters();
     AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
     if (!TestNotNull(TEXT("map"), Map)) { return false; }
     Map->Build(PlanTestCourse(UMapGenSettings::GetRules()), UMapGenSettings::GetRules());

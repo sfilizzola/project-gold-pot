@@ -15,7 +15,7 @@ namespace SkirmishDebug
     // How a dump names a step.
     const TCHAR* StepName(ESkirmishStep Step);
 #if !UE_BUILD_SHIPPING
-    // For -SandboxOrders= (see SkirmishGameMode.cpp).
+    // For -SandboxOrders= (see SkirmishLaunchOptions.cpp).
     void GiveOrders(ASkirmishController& Controller, const FString& List);
 #endif
 }
