@@ -6,7 +6,7 @@ Last reviewed 2026-12-28. Each verification entry below says what was observed o
 
 Matches are now played against a computer that moves and fights ([design](superpowers/specs/2026-12-28-computer-opponent-design.md), [plan](superpowers/plans/2026-12-28-computer-opponent.md), [behaviour](game-design.md#the-enemy)). `-SandboxStand` brings back the standing enemy; a `-SandboxTeam=` launch keeps it unless `-SandboxOpponent` is added.
 
-Observed: automated tests show it attacking a Team that never moves on three maps, finding a lone Commander in a far corner, and two runs of the same match ending with every figure in the same place. A screenshot and state dump with seed 1 showed it marching with its Guards in front, then Commander and Warriors, then Archers. Not yet done: the owner has not played against it (the design passes when it punishes a careless move in at least one of three matches), and nobody had played a full match by hand before it was built.
+Observed: automated tests show it attacking a Team that never moves on three maps, finding a lone Commander in a far corner, and two runs of the same match ending with every figure in the same place. A screenshot and state dump with seed 1 showed it marching with its Guards in front, then Commander and Warriors, then Archers. The owner played it on 2026-12-28 and reported all green; the game log of that launch holds two matches, both defeats. It was built before anybody had played a full match by hand.
 
 ## Multiplayer stage 1: separate the sides (2026-12-28)
 
@@ -180,7 +180,7 @@ Known gaps: Death and Hit clips are not played; a thrown axe or spear leaves whe
 
 ## Next step
 
-Play three matches against the [computer opponent](superpowers/specs/2026-12-28-computer-opponent-design.md).
+The owner's play check of [multiplayer stage 1](superpowers/plans/2026-12-28-multiplayer-stage1-sides.md), one match on each side.
 
 ## Arranging the Team (2026-12-27)
 
