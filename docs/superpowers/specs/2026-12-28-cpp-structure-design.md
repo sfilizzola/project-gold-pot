@@ -76,11 +76,13 @@ Dependencies point from later to earlier in this order:
 
 1. Army
 2. Map
-3. Characters, Movement, Combat
-4. Sight
-5. Orders
-6. Match
-7. Player, UI, Sandbox
+3. Movement
+4. Characters
+5. Combat
+6. Sight
+7. Orders
+8. Match
+9. Player, UI, Sandbox
 
 An area may use its own layer and the layers before it. Tests and TestSupport may use anything.
 
