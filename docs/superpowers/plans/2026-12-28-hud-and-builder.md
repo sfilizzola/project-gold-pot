@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship the Battle Captain match HUD and an Army Builder that lets the player inspect and compare Groups before buying, sharing one set of Unit names, icons, art and damage numbers.
+**Goal:** Ship the Battle Captain match HUD and an Army Builder that lets the player inspect Groups before buying (and compare them, if the owner asks after trying Inspect), sharing one set of Unit names, icons, art and damage numbers.
 
 **Architecture:** Rules and Combat give the numbers, UI turns them into plain data, UMG widgets draw it, and the editor-only generator `SkirmishSandboxUIGen` builds the widget assets. Neither feature changes a game rule, price or outcome.
 
@@ -16,8 +16,8 @@
 | --- | --- | --- |
 | Shared groundwork | 1-3 | No visible change |
 | Match HUD | 4-9 | **Owner plays it** |
-| Builder: Inspect | 10-11 | **Owner checks both Armies** |
-| Builder: Compare | 12 | **Owner decides whether Matchup is needed** |
+| Builder: Inspect | 10-11 | **Owner checks both Armies and decides on Compare** |
+| Builder: Compare (optional) | 12 | Only if the owner asks; **then decides on Matchup** |
 | Builder: Matchup (optional) | 13 | Only if the owner asks |
 | Close out | 14 | Docs true, prototypes retired |
 
@@ -41,6 +41,7 @@ After Task 3 the HUD and builder phases touch different widgets and can be swapp
 - An area includes only itself and earlier areas: Army, Map, Movement, Characters, Combat, Sight, Orders, Match, Player, Sandbox, UI, Game.
 - Game tests are named `SkirmishSandbox.<Area>.…`, in `<Area>/Tests/`, using `TestSupport/` helpers.
 - HUD widget sizes are at 1080p; builder sizes are style-guide pixels through `Menu::Px`. Colours from `UI/SkirmishMenuStyle.h`. Words, not colour alone.
+- No screen shows how many figures a Group has or has left: it changes nothing in play (owner, 2026-12-28). This overrides the Army Builder plan.
 - Nothing about a Hidden enemy, or the real enemy Team before a match, reaches the screen.
 - Builder numbers are for one Group and follow Project Settings; the plan's defaults are test expectations, never hard-coded values.
 - New `.uasset` files go through Git LFS; PNGs in `SourceArt/UI/` are stored as plain files, as before (`.gitattributes`). Regenerating a widget discards hand edits made to it in the editor.
@@ -242,7 +243,7 @@ Texts: `"1 Warriors: flanked"`, `"1 Warriors: attacked from behind"`, `"4 Warrio
 
 **Interfaces:**
 - Consumes: Tasks 2 and 5. A card shows `UnitPortraitName(Army, Unit)` when that asset exists, else today's `PortraitTextureName`.
-- Produces: `USkirmishCardWidget` binds `RoleIcon` (UImage), `NameText` and `StateText` (UTextBlock); it keeps `NumberText`, `CountText`, `DistanceText`, `Bars`, `OrderIcon`, `Portrait`, `Frame` and the chips; its `LabelText` and `HealthText` go (the marker widget keeps its own `LabelText`). It has `void ShowFallen(const FSkirmishFallenView&, ESkirmishArmy)`. `USkirmishBarsWidget::Show(float HealthFraction, bool bEnemy = false)`. `USkirmishOverheadWidget` binds `RoleIcon` and `Plate` (UBorder) and has `void ShowSide(bool bEnemy, EArmyRole Role)`; `Emblem` leaves the overhead widget, `ActiveCard` leaves `USkirmishHudWidget`, `DefenseBar` leaves the bars widget. `ShowBrief(true)` hides the bars and the role plate, leaving the text and chips.
+- Produces: `USkirmishCardWidget` binds `RoleIcon` (UImage), `NameText` and `StateText` (UTextBlock); it keeps `NumberText`, `DistanceText`, `Bars`, `OrderIcon`, `Portrait`, `Frame` and the chips; its `CountText`, `LabelText` and `HealthText` go (the marker widget keeps its own `LabelText`). It has `void ShowFallen(const FSkirmishFallenView&, ESkirmishArmy)`. `USkirmishBarsWidget::Show(float HealthFraction, bool bEnemy = false)`. `USkirmishOverheadWidget` binds `RoleIcon` and `Plate` (UBorder) and has `void ShowSide(bool bEnemy, EArmyRole Role)`; `Emblem` leaves the overhead widget, `ActiveCard` leaves `USkirmishHudWidget`, `DefenseBar` leaves the bars widget. `ShowBrief(true)` hides the bars and the role plate, leaving the text and chips.
 
 - [ ] **Step 1: Change `UI.Hud.WidgetAssetsFill`** to expect: 8 cards in number order with fallen ones in place, portrait grey-tinted and `StateText` "Lost"; `StateText` equals `ActivityText`; `NumberText` "1" and `NameText` "Warriors"; `RoleIcon` brush `T_Role_Warriors`; overhead title is the number for yours, the name for a seen enemy, "Hidden" for a hidden one; no `ActiveCard`. Drop the emblem and defense assertions.
 - [ ] **Step 2:** Build fails.
@@ -296,13 +297,13 @@ Texts: `"1 Warriors: flanked"`, `"1 Warriors: attacked from behind"`, `"4 Warrio
 **Files:** Create `Source/SkirmishSandbox/UI/SkirmishBuilderDetails.{h,cpp}`. Modify `UI/SkirmishBuilderWidget.{h,cpp}`, `SkirmishSandboxUIGen/SkirmishBuilderGen.cpp`, `UI/Tests/MenuTests.cpp`, `docs/code-map.md`. Regenerate `WBP_Builder`, `WBP_BuilderRow`.
 
 **Interfaces:**
-- Consumes: `SkirmishBaseDamage` (Task 3); `FArmyTeam::CheckAdd`, `Validate`; `ArmyFigures`, `SkirmishMaxHealth`, `SkirmishRangeCm`, `SkirmishSpotCm`, `ArmySpeedCm`.
+- Consumes: `SkirmishBaseDamage` (Task 3); `FArmyTeam::CheckAdd`, `Validate`; `SkirmishMaxHealth`, `SkirmishRangeCm`, `SkirmishSpotCm`, `ArmySpeedCm`.
 - Produces:
 
 ```cpp
 struct FSkirmishUnitFacts
 {
-    FName Id; FString Name; EArmyRole Role; int32 Cost = 0, Figures = 0, Health = 0, DefensePercent = 0;
+    FName Id; FString Name; EArmyRole Role; int32 Cost = 0, Health = 0, DefensePercent = 0;
     int32 Melee = 0, Shot = 0;                        // Shot 0: no ranged attack
     double RangeM = 0, SightM = 0, SpeedMs = 0;
     FString Summary;
@@ -316,7 +317,7 @@ TArray<TArray<USkirmishButtonWidget*>> Lines() const; // Commander; one line per
 ```
 
 - [ ] **Step 1: Failing tests** `SkirmishSandbox.UI.Builder.Facts` and `.Selection`:
-  - Gate Wardens: cost 100, figures 4, health 1120, defense 50, melee 45, shot 0, speed 3, sight 32. Marksmen: shot 75, range 40, sight 32. Pathfinders: 60, 32, 80. Berserkers: melee 45, shot 45, range 16.
+  - Gate Wardens: cost 100, health 1120, defense 50, melee 45, shot 0, speed 3, sight 32. Marksmen: shot 75, range 40, sight 32. Pathfinders: 60, 32, 80. Berserkers: melee 45, shot 45, range 16.
   - changing `Combat.DefensePercentPerPoint` to 5 gives Gate Wardens 25.
   - on entry the first offered Unit is selected; `Select` changes nothing in the Team; changing Army drops the old selection; the Commander can be selected and has no - or +.
   - `Neighbour` moves down the same column, skips disabled buttons and falls back to the row's name; names stay usable when unaffordable or full.
@@ -337,22 +338,20 @@ TArray<TArray<USkirmishButtonWidget*>> Lines() const; // Commander; one line per
 - Consumes: Task 10; `RoleIconName`, `RoleDisplayName`, `UnitPortraitName`, `EmblemTextureName`.
 - Produces: bound widgets `DetailPortrait`, `DetailRoleIcon`, `DetailNameText`, `DetailRoleText`, `DetailSummaryText`, `DetailValuesText`.
 
-- [ ] **Step 1: Failing test `.Detail`:** selecting Gate Wardens shows name, "Guards", "4 figures", "100 points", "1120 HP shared", "50% defense", "45 melee", "No ranged attack", "3 m/s", "32 m sight"; a one-figure Unit reads "1 figure"; with no per-Unit portrait the Army emblem shows and the name stays.
+- [ ] **Step 1: Failing test `.Detail`:** selecting Gate Wardens shows name, "Guards", "100 points", "1120 HP shared", "50% defense", "45 melee", "No ranged attack", "3 m/s", "32 m sight"; no figure count; with no per-Unit portrait the Army emblem shows and the name stays.
 - [ ] **Step 2:** Build fails.
 - [ ] **Step 3: Implement** one framed panel: list left, detail right, points, slots and Commander above, Back and Start below. Refresh on selection, Team change and entry, not per frame. Localised text (`FText`).
 - [ ] **Step 4:** Regenerate, build, `test --changed` passes. Shots at 1280x720 and 1920x1080: no overlap, footer visible, longest name fits.
 - [ ] **Step 5:** By hand in Play: mouse, keyboard and gamepad reach everything; New game, buy, Back, return, start, arrange, return from a match, change Army. Record what was seen.
 - [ ] **Step 6: Commit** `feat: inspect a Group before buying it`.
 
-**Review gate:** the owner explains shared HP and range against sight, inspects an unaffordable Group and builds both Armies without an unwanted buy.
+**Review gate:** the owner explains shared HP and range against sight, inspects an unaffordable Group and builds both Armies without an unwanted buy. Then the owner says whether to build Compare (Task 12).
 
 ---
 
-## Phase 4: Compare
+## Phase 4: Compare (optional, only when the owner asks)
 
 ### Task 12: Compare view
-
-Approved for production by the owner on 2026-12-28, with Inspect. Matchup (Task 13) is still optional.
 
 **Files:** Create `UI/SkirmishBuilderCompare.{h,cpp}`. Modify `UI/SkirmishBuilderWidget.{h,cpp}`, `UI/SkirmishBuilderDetails.{h,cpp}`, `SkirmishBuilderGen.cpp`, `UI/Tests/MenuTests.cpp`, docs, code map. Regenerate `WBP_Builder`; new `WBP_CompareRow`.
 
@@ -369,7 +368,7 @@ Widgets `InspectButton` and `CompareButton` add a line at the top of `Lines()`.
 
 - [ ] **Step 1: Failing test `.Compare`:** by Sight high to low puts Pathfinders first, reversed puts it last; ties keep list order; Units without a shot stay last for Shot and Range both ways; `Original` restores; after sorting, key 1 still buys the first offered Unit, Shift+1 removes it, Backspace undoes the last buy; switching views keeps selection, counts and points.
 - [ ] **Step 2:** Build fails.
-- [ ] **Step 3: Implement.** Columns: name and shortcut, cost, figures, HP, defense, melee, shot (dash, with a legend), range, sight, speed, count, - and +. Header stays while scrolling; first press sorts high to low, the second reverses, an arrow shows it. If columns crowd at 720p, split them into Combat and Movement sets with name, cost and buttons fixed.
+- [ ] **Step 3: Implement.** Columns: name and shortcut, cost, HP, defense, melee, shot (dash, with a legend), range, sight, speed, count, - and +. Header stays while scrolling; first press sorts high to low, the second reverses, an arrow shows it. If columns crowd at 720p, split them into Combat and Movement sets with name, cost and buttons fixed.
 - [ ] **Step 4:** Regenerate, build, `test --changed` passes; shots at both sizes; gamepad by hand.
 - [ ] **Step 5: Commit** `feat: compare Groups in the builder`.
 
@@ -381,7 +380,7 @@ Widgets `InspectButton` and `CompareButton` add a line at the top of `Lines()`.
 
 ### Task 13: One hit against a sample enemy
 
-**Files:** Modify the builder files of Task 12 and `UI/Tests/MenuTests.cpp`.
+**Files:** Modify the builder files of Tasks 10-11 (and 12 if built) and `UI/Tests/MenuTests.cpp`.
 
 **Interfaces:** Consumes `SkirmishBlowDamage` with a chosen defender; frontal, level, no cover; shots assume a seen target in range and a clear path.
 

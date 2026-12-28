@@ -40,7 +40,7 @@ The owner picked C.
 
 | Where | What |
 | --- | --- |
-| Top left | One card per Group by number, Commander first: portrait, role icon, number and name, health bar, figures left, distance, order icon, a state line. Alert plates stay. Fallen Groups greyed, "Lost" |
+| Top left | One card per Group by number, Commander first: portrait, role icon, number and name, health bar (no figure count: owner, 2026-12-28), distance, order icon, a state line. Alert plates stay. Fallen Groups greyed, "Lost" |
 | Top centre | Up to 3 alerts, newest on top, 8 s each |
 | Top right | "Enemy seen": Unit name, role icon and health of each enemy Group now in view |
 | Right, under it | Forecast, only while aiming at a seen enemy |
