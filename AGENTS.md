@@ -4,7 +4,7 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 
 ## Scope
 
-- Build the smallest playable increment. The current milestone is local movement and switching among four dummies.
+- Build the smallest playable increment. The current milestone is local movement and switching among four characters.
 - Keep gameplay independent of setting, visual theme and final game name.
 - Target PC first. Keep future console support in mind without implementing platform-specific systems prematurely.
 - Preserve the user's changes. Inspect the working tree before editing and coordinate ownership of shared files.
@@ -12,7 +12,10 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 - Explain editor actions in small steps suitable for an experienced software developer learning Unreal.
 - Verify changes with an editor build and the manual play check in docs/development-workflow.md when possible. Report checks that could not run.
 - After each step run `scripts/ue build && scripts/ue test --changed`. Run the full `scripts/ue test` once, as the last step of each feature (a small fix included), before reporting it finished.
-- Name a new test `SkirmishSandbox.<Area>.…` (areas in `scripts/lib/select_tests.py`), and give a new source file a row in that file's table; without one, any change to it runs every test.
+- Put a new file in its area's folder under `Source/SkirmishSandbox/` and its tests in `<Area>/Tests/`, named `SkirmishSandbox.<Area>.…`. Include project headers as `"Area/File.h"`.
+- An area may include only its own layer and earlier ones (see docs/architecture.md#where-code-lives). Never add a line to `scripts/lib/boundary_baseline.txt`; remove one when you fix it.
+- `Skirmish` names the game, `Sandbox` only the unit sandbox, and `Army` only an Army.
+- A normal build compiles uncommitted files on their own, so a name clash can show up only after committing. Before saying a change builds, run the engine's Build.sh with `-DisableAdaptiveUnity` (the command is in docs/development-workflow.md).
 - Do not claim a build or play test passed without observing it. Use `scripts/ue` to observe (see docs/development-workflow.md#agent-verification-tools).
 
 ## Running the game
