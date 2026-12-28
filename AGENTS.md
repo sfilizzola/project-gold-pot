@@ -11,6 +11,8 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 - Keep generated Unreal folders out of source control. Use Unreal Editor for binary assets and Git LFS for tracked Unreal assets.
 - Explain editor actions in small steps suitable for an experienced software developer learning Unreal.
 - Verify changes with an editor build and the manual play check in docs/development-workflow.md when possible. Report checks that could not run.
+- After each step run `scripts/ue build && scripts/ue test --changed`. Run the full `scripts/ue test` once, as the last step of each feature (a small fix included), before reporting it finished.
+- Name a new test `SkirmishSandbox.<Area>.…` (areas in `scripts/lib/select_tests.py`), and give a new source file a row in that file's table; without one, any change to it runs every test.
 - Do not claim a build or play test passed without observing it. Use `scripts/ue` to observe (see docs/development-workflow.md#agent-verification-tools).
 
 ## Running the game

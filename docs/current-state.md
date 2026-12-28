@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Testing by area (2026-12-28)
+
+Phase 1 of the [structure design](superpowers/specs/2026-12-28-cpp-structure-design.md): tests are grouped by area, `scripts/ue test --changed` runs the changed ones, the full suite runs in several editors, and the state dump names all seven steps. No new features until the three phases are done.
+
+On `dev`, `scripts/ue build` passed and all 294 tests passed; the 293 renamed tests matched one for one before and after. Wall times on the owner's Mac: full suite in one editor 77 to 102 s, in three 57 s, in five 58 s; the 32 movement tests alone 48 s; the 148 tests a `SandboxDummy` change selects 58 s. So selection saves little until the splits narrow it and while each run pays about 20 s of editor startup. One full run, the first through the new record, exited after 17 s without a report; its log was lost and six later single-editor runs passed, so the cause is unknown.
+
 ## Ambient fog and minimap scouting (2026-12-28)
 
 Built: distance haze, thin mist over ponds and rivers, and a light gray on the minimap over ground none of your Groups has seen this match ([design](superpowers/specs/2026-12-27-ambient-fog-design.md), [plan](superpowers/plans/2026-12-27-ambient-fog.md)). Outside the map edge the void is now blue-gray where it was black.
