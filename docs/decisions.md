@@ -1,5 +1,13 @@
 # Project decisions
 
+## 2026-12-28: organise the C++ before adding features
+
+The owner's decisions; the design is [C++ structure and area-based testing](superpowers/specs/2026-12-28-cpp-structure-design.md). Planned, not built.
+
+- No new features until the code is split into areas with one job per class. Organising it matters more now; bug fixes continue.
+- One folder per area with its tests, in one Unreal module. Separate modules would let the build enforce the boundaries, but need much more untangling first.
+- Each step runs only the changed areas' tests. The full suite runs once, as the last step of each feature or reorganisation step, split across several editors.
+
 ## 2026-12-27: Light fog, and gray on the minimap by line of sight
 
 - The owner chose distance haze with a touch of mist over the water. No volumetric fog: it costs more, and it ignores the start distance and opacity limits that keep the fighting clear.

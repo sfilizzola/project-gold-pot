@@ -29,6 +29,7 @@ The owner is afraid that the code will get out of control as the game grows, and
 
 - Unreal 5.9, one runtime module plus the editor module `SkirmishSandboxUIGen`, which includes the runtime module's UI headers.
 - Work on `dev`, without worktrees. Never `main`.
+- No new features until all three phases are done (owner's decision, 2026-12-28): organising the code comes first. Bug fixes are still made.
 - Moving a `UCLASS`, `USTRUCT` or `UENUM` between folders is safe for assets while its name and module stay the same. Renaming one needs a core redirect, so nothing is renamed here.
 - Tests need the editor closed, and starting a headless editor takes about 20 seconds.
 
@@ -99,7 +100,7 @@ The full suite runs split by area across several headless editors at once (owner
 
 ### Phases
 
-Each phase gets its own implementation plan, is merged into `dev` in small commits, and ends with the full suite passing with the same number of tests or more.
+Each phase gets its own implementation plan, is merged into `dev` in small commits, and ends with the full suite passing with the same number of tests or more. So does each step of phase 3.
 
 1. **Faster testing.** Rename tests into the area groups, using today's files; add `--changed` and its table (mapping current file paths to areas until phase 2); change the rules. Fix `SandboxDebug.cpp`, whose step-name list has four entries for seven steps.
 2. **Folders.** Move files with `git mv`, fix includes, split test files that mix areas, gather repeated test helpers into `TestSupport`. No behaviour change. The table becomes the plain folder mapping.
@@ -130,4 +131,4 @@ File-by-file placement, component and method names, the table's format, how incl
 
 - A change in one area can break another, including direct dependents left out of the table, and show only at the full run that ends the feature.
 - Until phase 3, a change to the figure still runs several groups.
-- Phase 3 touches most of the code and many tests. Feature work on the same classes during a step will conflict with it.
+- Phase 3 touches most of the code and many tests, and nothing new is playable until it is done.
