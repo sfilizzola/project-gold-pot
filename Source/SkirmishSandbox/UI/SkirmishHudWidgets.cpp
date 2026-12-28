@@ -1,5 +1,6 @@
 #include "UI/SkirmishHudWidgets.h"
 #include "UI/SkirmishMenuStyle.h"
+#include "UI/SkirmishUnitArt.h"
 #include "GameFramework/PlayerController.h"
 #include "Sight/ScoutedGround.h"
 #include "Map/GeneratedMap.h"
@@ -14,6 +15,7 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Texture2D.h"
 #include "Engine/LocalPlayer.h"
+#include "Misc/PackageName.h"
 #include "SceneView.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
@@ -38,14 +40,6 @@ namespace
     // The Commander has no number.
     FText NumberLabel(int32 Number) { return Number == 0 ? FText::FromString(TEXT("C")) : FText::AsNumber(Number); }
 
-    FString GroupTag(const FSkirmishGroupView& Group)
-    {
-        if (Group.bActive) { return TEXT("YOU"); }
-        FString Tag = GroupOrderName(Group.Order);
-        if (Group.FollowNumber > 0) { Tag += FString::Printf(TEXT(" %d"), Group.FollowNumber); }
-        // Brackets as well as the card colour, so recipients read without colour.
-        return Group.bCommanded ? FString::Printf(TEXT("> %s <"), *Tag) : Tag;
-    }
 
     void ShowIcon(UImage& Image, FString& Shown, const TCHAR* Name)
     {
@@ -129,12 +123,10 @@ namespace
     }
 }
 
-void USkirmishBarsWidget::Show(float HealthFraction, float DefenseFraction, bool bEnemy)
+void USkirmishBarsWidget::Show(float HealthFraction, bool bEnemy)
 {
     HealthBar->SetFillColorAndOpacity(bEnemy ? EnemyHealthColor : HealthColor);
     HealthBar->SetPercent(HealthFraction);
-    DefenseBar->SetPercent(DefenseFraction);
-    DefenseBar->SetVisibility(bEnemy ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 }
 
 void USkirmishCardWidget::Show(const FSkirmishGroupView& Group, ESkirmishArmy Army)
@@ -142,8 +134,12 @@ void USkirmishCardWidget::Show(const FSkirmishGroupView& Group, ESkirmishArmy Ar
     Frame->SetBrushColor(Group.bActive ? ActiveColor : Group.bCommanded ? CommandedColor : FrameColor);
     NumberText->SetText(NumberLabel(Group.Number));
     NumberText->SetColorAndOpacity(FSlateColor(Group.Color));
-    LabelText->SetText(FText::FromString(GroupTag(Group)));
-    CountText->SetText(FText::FromString(FString::Printf(TEXT("x%d"), Group.Members)));
+    NameText->SetText(FText::FromString(Group.Name));
+    StateText->SetText(FText::FromString(Group.bActive ? FString(TEXT("You")) : ActivityText(Group)));
+    ShowRole(Group.Role);
+    Portrait->SetColorAndOpacity(FLinearColor::White);
+    Bars->SetVisibility(ESlateVisibility::HitTestInvisible);
+    SetRenderOpacity(1.f);
     // The group you move by hand carries out no order.
     ShowIcon(*OrderIcon, ShownIcon, OrderIconName(Group.Order));
     if (Group.bActive) { OrderIcon->SetVisibility(ESlateVisibility::Collapsed); ShownIcon.Reset(); }
@@ -152,14 +148,46 @@ void USkirmishCardWidget::Show(const FSkirmishGroupView& Group, ESkirmishArmy Ar
     HoldFireChip->SetVisibility(ShownIf(Group.bHoldFire));
     ConcealedChip->SetVisibility(ShownIf(Group.bConcealed));
     UnderFireChip->SetVisibility(ShownIf(Group.bUnderFire));
-    if (HealthText) { HealthText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Group.HitPoints, Group.MaxHitPoints))); }
-    Bars->Show(Group.HealthFraction, Group.DefenseFraction);
-    const FString Face = PortraitTextureName(Army, Group.Portrait);
-    if (ShownPortrait != Face)
+    Bars->Show(Group.HealthFraction);
+    ShowFace(Army, Group.Unit, Group.Portrait);
+}
+
+void USkirmishCardWidget::ShowFallen(const FSkirmishFallenView& Group, ESkirmishArmy Army)
+{
+    Frame->SetBrushColor(FrameColor);
+    NumberText->SetText(NumberLabel(Group.Number));
+    NumberText->SetColorAndOpacity(FSlateColor(SkirmishMenuStyle::Muted()));
+    NameText->SetText(FText::FromString(Group.Name));
+    StateText->SetText(FText::FromString(TEXT("Lost")));
+    ShowRole(Group.Role);
+    ShowFace(Army, Group.Unit, Group.Portrait);
+    Portrait->SetColorAndOpacity(FLinearColor(0.25f, 0.25f, 0.25f));
+    OrderIcon->SetVisibility(ESlateVisibility::Collapsed);
+    ShownIcon.Reset();
+    for (UWidget* Gone : TArray<UWidget*>{ DistanceText, HoldFireChip, ConcealedChip, UnderFireChip, Bars })
     {
-        ShownPortrait = Face;
-        SetOptionalTexture(*Portrait, TEXT("Portraits"), Face);
+        Gone->SetVisibility(ESlateVisibility::Collapsed);
     }
+    SetRenderOpacity(0.6f);
+}
+
+void USkirmishCardWidget::ShowRole(EArmyRole Role)
+{
+    const FString Name = RoleIconName(Role);
+    if (ShownRole == Name) { return; }
+    ShownRole = Name;
+    SetOptionalTexture(*RoleIcon, TEXT("Icons"), Name);
+}
+
+// The Unit's own face, or the one its weight shares.
+void USkirmishCardWidget::ShowFace(ESkirmishArmy Army, FName Unit, ESkirmishPortrait Fallback)
+{
+    const FString Own = UnitPortraitName(Army, Unit);
+    const bool bOwn = FPackageName::DoesPackageExist(TEXT("/Game/UI/Portraits/") + Own);
+    const FString Face = bOwn ? Own : PortraitTextureName(Army, Fallback);
+    if (ShownPortrait == Face) { return; }
+    ShownPortrait = Face;
+    SetOptionalTexture(*Portrait, TEXT("Portraits"), Face);
 }
 
 void USkirmishOrderWidget::Show(ESkirmishOrder Order, const FSkirmishOrderView& View, bool bGamepad)
@@ -181,12 +209,13 @@ void USkirmishOrderWidget::Show(ESkirmishOrder Order, const FSkirmishOrderView& 
     SetRenderOpacity(View.bAvailable ? 1.f : 0.55f);
 }
 
-void USkirmishOverheadWidget::ShowSide(bool bEnemy, ESkirmishArmy Army)
+void USkirmishOverheadWidget::ShowSide(bool bEnemy, EArmyRole Role)
 {
-    const FString Name = EmblemTextureName(Army, bEnemy);
-    if (!Emblem || ShownEmblem == Name) { return; }
-    ShownEmblem = Name;
-    SetOptionalTexture(*Emblem, TEXT("Emblems"), Name);
+    Plate->SetBrushColor(bEnemy ? SkirmishMenuStyle::Danger() : SkirmishMenuStyle::Enamel());
+    const FString Name = RoleIconName(Role);
+    if (ShownRole == Name) { return; }
+    ShownRole = Name;
+    SetOptionalTexture(*RoleIcon, TEXT("Icons"), Name);
 }
 
 void USkirmishOverheadWidget::ShowAlerts(bool bUnderFire, bool bHoldFire, bool bConcealed)
@@ -199,7 +228,7 @@ void USkirmishOverheadWidget::ShowAlerts(bool bUnderFire, bool bHoldFire, bool b
 void USkirmishOverheadWidget::ShowBrief(bool bBrief)
 {
     Bars->SetVisibility(ShownIf(!bBrief));
-    if (Emblem && Emblem->GetVisibility() != ESlateVisibility::Hidden) { Emblem->SetVisibility(ShownIf(!bBrief)); }   // hidden: no art
+    Plate->SetVisibility(ShownIf(!bBrief));
 }
 
 void USkirmishMarkerWidget::ShowGroup(const FSkirmishGroupView& Group, TOptional<float> ArrowDegrees)
@@ -356,24 +385,25 @@ int32 USkirmishMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometr
 
 void USkirmishHudWidget::Refresh(const FSkirmishHudState& State, APlayerController& Player)
 {
-    while (Cards.Num() < State.Groups.Num() && CardClass)
+    const int32 CardCount = State.Groups.Num() + State.Fallen.Num();
+    while (Cards.Num() < CardCount && CardClass)
     {
         USkirmishCardWidget* Card = CreateWidget<USkirmishCardWidget>(this, CardClass);
         if (!Card) { break; }
         Cards.Add(Card);
-        Roster->AddChildToVerticalBox(Card)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+        Roster->AddChildToVerticalBox(Card)->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
     }
-    ActiveCard->SetVisibility(ESlateVisibility::Collapsed);
+    // In number order, the fallen where they stood: a number never changes hands in a match.
+    TArray<TTuple<int32, const FSkirmishGroupView*, const FSkirmishFallenView*>> Rows;
+    for (const FSkirmishGroupView& Group : State.Groups) { Rows.Emplace(Group.Number, &Group, nullptr); }
+    for (const FSkirmishFallenView& Group : State.Fallen) { Rows.Emplace(Group.Number, nullptr, &Group); }
+    Rows.StableSort([](const auto& A, const auto& B) { return A.template Get<0>() < B.template Get<0>(); });
     for (int32 i = 0; i < Cards.Num(); ++i)
     {
-        Cards[i]->SetVisibility(i < State.Groups.Num() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-        if (i < State.Groups.Num()) { Cards[i]->Show(State.Groups[i], State.Army); }
-    }
-    for (const FSkirmishGroupView& Group : State.Groups)
-    {
-        if (!Group.bActive) { continue; }
-        ActiveCard->SetVisibility(ESlateVisibility::HitTestInvisible);
-        ActiveCard->Show(Group, State.Army);
+        Cards[i]->SetVisibility(i < Rows.Num() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+        if (i >= Rows.Num()) { continue; }
+        if (Rows[i].Get<1>()) { Cards[i]->Show(*Rows[i].Get<1>(), State.Army); }
+        else { Cards[i]->ShowFallen(*Rows[i].Get<2>(), State.Army); }
     }
     USkirmishOrderWidget* Orders[Order_Count] = { DefendOrder, AttackOrder, ScoutOrder, FollowOrder, MoveOrder, StopOrder, HoldFireOrder };
     for (int32 Order = 0; Order < Order_Count; ++Order)
@@ -412,10 +442,10 @@ void USkirmishHudWidget::RefreshOverheads(const FSkirmishHudState& State, APlaye
     {
         Place(Group.OverHead(), [this, &Group, &State](USkirmishOverheadWidget& Widget)
         {
-            Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%s %s"), *NumberLabel(Group.Number).ToString(), *GroupTag(Group))));
+            Widget.TagText->SetText(NumberLabel(Group.Number));
             Widget.ShowAlerts(Group.bUnderFire, Group.bHoldFire, Group.bConcealed);
-            Widget.Bars->Show(Group.HealthFraction, Group.DefenseFraction);
-            Widget.ShowSide(false, State.Army);
+            Widget.Bars->Show(Group.HealthFraction);
+            Widget.ShowSide(false, Group.Role);
             Widget.ShowBrief(Group.DistanceM > GroupBarRangeM);
         });
     }
@@ -429,22 +459,20 @@ void USkirmishHudWidget::RefreshOverheads(const FSkirmishHudState& State, APlaye
         if (FVector::Dist(Eye, Above) > EnemyBarRangeCm) { continue; }
         if (Enemy.bHidden)
         {
-            Place(Above, [&State](USkirmishOverheadWidget& Widget)
+            Place(Above, [](USkirmishOverheadWidget& Widget)
             {
                 Widget.TagText->SetText(FText::FromString(TEXT("Hidden")));
                 Widget.ShowAlerts(false, false, false);
-                Widget.ShowSide(true, State.Army);
                 Widget.ShowBrief(true);
             });
             continue;
         }
-        const int32 Left = Enemy.HitPoints, Full = Enemy.MaxHitPoints;
-        Place(Above, [Left, Full, &State](USkirmishOverheadWidget& Widget)
+        Place(Above, [&Enemy](USkirmishOverheadWidget& Widget)
         {
-            Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Left, Full)));
+            Widget.TagText->SetText(FText::FromString(Enemy.Name));
             Widget.ShowAlerts(false, false, false);
-            Widget.Bars->Show(float(Left) / FMath::Max(Full, 1), 0.f, true);
-            Widget.ShowSide(true, State.Army);
+            Widget.Bars->Show(float(Enemy.HitPoints) / FMath::Max(Enemy.MaxHitPoints, 1), true);
+            Widget.ShowSide(true, Enemy.Role);
             Widget.ShowBrief(false);
         });
     }

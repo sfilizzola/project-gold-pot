@@ -49,7 +49,6 @@ bool FSkirmishHudStateTest::RunTest(const FString&)
     {
         Commanders += Group.Portrait == ESkirmishPortrait::Commander ? 1 : 0;
         TestEqual(TEXT("unhurt"), Group.HealthFraction, 1.f);
-        TestTrue(TEXT("defense bar in range"), Group.DefenseFraction > 0.f && Group.DefenseFraction <= 1.f);
     }
     TestEqual(TEXT("one commander portrait"), Commanders, 1);
     TestTrue(TEXT("first group is active"), State.Groups[0].bActive);
@@ -86,7 +85,7 @@ bool FSkirmishHudWidgetTest::RunTest(const FString&)
     if (!TestNotNull(TEXT("WBP_Hud"), Class)) { return false; }
     USkirmishHudWidget* Hud = CreateWidget<USkirmishHudWidget>(Skirmish.World, Class);
     if (!TestNotNull(TEXT("widget"), Hud)) { return false; }
-    if (!TestTrue(TEXT("bindings"), Hud->Roster && Hud->ActiveCard && Hud->DefendOrder && Hud->AttackOrder
+    if (!TestTrue(TEXT("bindings"), Hud->Roster && Hud->DefendOrder && Hud->AttackOrder
         && Hud->ScoutOrder && Hud->FollowOrder && Hud->MoveOrder && Hud->StopOrder && Hud->HoldFireOrder && Hud->MarkerClass && Hud->Minimap && Hud->OverheadLayer && Hud->CardClass && Hud->OverheadClass)) { return false; }
 
     Hud->Refresh(BuildHudState(*Skirmish.Controller), *Skirmish.Controller);
@@ -101,46 +100,56 @@ bool FSkirmishHudWidgetTest::RunTest(const FString&)
     TestEqual(TEXT("Follow key"), Hud->FollowOrder->KeyText->GetText().ToString(), FString(TEXT("F")));
     TestEqual(TEXT("Move key"), Hud->MoveOrder->KeyText->GetText().ToString(), FString(TEXT("R-click")));
     TestEqual(TEXT("eight cards"), Hud->Roster->GetChildrenCount(), 8);
-    TestEqual(TEXT("the Commander's card has a letter for a number"), Hud->ActiveCard->NumberText->GetText().ToString(), FString(TEXT("C")));
-    TestEqual(TEXT("health bar full"), Hud->ActiveCard->Bars->HealthBar->GetPercent(), 1.f);
+    const auto CardAt = [Hud](int32 i) { return Cast<USkirmishCardWidget>(Hud->Roster->GetChildAt(i)); };
+    USkirmishCardWidget* First = CardAt(0);
+    if (!TestNotNull(TEXT("first card"), First)) { return false; }
+    TestEqual(TEXT("the Commander's card has a letter for a number"), First->NumberText->GetText().ToString(), FString(TEXT("C")));
+    TestEqual(TEXT("health bar full"), First->Bars->HealthBar->GetPercent(), 1.f);
     TestTrue(TEXT("minimap has markers"), Hud->Minimap->GetMarkers().Num() >= 8);
 
     // The imported art is in use: panel and minimap frames, the serif font and both team emblems.
     const auto NameOf = [](const UObject* Object) { return Object ? Object->GetName() : FString(TEXT("none")); };
-    const UBorder* Edge = Cast<UBorder>(Hud->ActiveCard->WidgetTree->FindWidget(TEXT("Edge")));
+    const UBorder* Edge = Cast<UBorder>(First->WidgetTree->FindWidget(TEXT("Edge")));
     TestEqual(TEXT("card frame"), NameOf(Edge ? Edge->Background.GetResourceObject() : nullptr), FString(TEXT("T_Frame_Panel")));
     const UImage* MapFrame = Cast<UImage>(Hud->Minimap->WidgetTree->FindWidget(TEXT("FrameImage")));
     TestEqual(TEXT("minimap frame"), NameOf(MapFrame ? MapFrame->GetBrush().GetResourceObject() : nullptr), FString(TEXT("T_Frame_Minimap")));
-    TestEqual(TEXT("font"), NameOf(Hud->ActiveCard->NumberText->GetFont().FontObject), FString(TEXT("F_AlegreyaSC")));
+    TestEqual(TEXT("font"), NameOf(First->NumberText->GetFont().FontObject), FString(TEXT("F_AlegreyaSC")));
     USkirmishOverheadWidget* Overhead = CreateWidget<USkirmishOverheadWidget>(Skirmish.World, Hud->OverheadClass);
-    if (!TestTrue(TEXT("overhead has an emblem"), Overhead && Overhead->Emblem)) { return false; }
-    Overhead->ShowSide(false, ESkirmishArmy::Dwarves);
-    TestEqual(TEXT("friendly emblem"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Dwarves")));
-    Overhead->ShowSide(true, ESkirmishArmy::Dwarves);
-    TestEqual(TEXT("enemy emblem"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Orcs")));
-    // Another army on a widget that is kept: the art follows.
-    Overhead->ShowSide(true, ESkirmishArmy::OrcsAndGoblins);
-    TestEqual(TEXT("enemy of the orcs"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Dwarves_Red")));
-    Overhead->ShowSide(false, ESkirmishArmy::OrcsAndGoblins);
-    TestEqual(TEXT("your orcs"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Orcs_Blue")));
+    if (!TestTrue(TEXT("overhead has a role plate"), Overhead && Overhead->RoleIcon && Overhead->Plate)) { return false; }
+    Overhead->ShowSide(false, EArmyRole::Warriors);
+    TestEqual(TEXT("role on the plate"), NameOf(Overhead->RoleIcon->GetBrush().GetResourceObject()), FString(TEXT("T_Role_Warriors")));
+    const FLinearColor Yours = Overhead->Plate->GetBrushColor();
+    Overhead->ShowSide(true, EArmyRole::Riders);
+    TestEqual(TEXT("another role on a kept widget"), NameOf(Overhead->RoleIcon->GetBrush().GetResourceObject()), FString(TEXT("T_Role_Riders")));
+    TestFalse(TEXT("an enemy's plate has its own colour"), Overhead->Plate->GetBrushColor().Equals(Yours));
     FSkirmishGroupView View = BuildHudState(*Skirmish.Controller).Groups[0];
+    View.bActive = false;
+    View.Number = 1;
+    View.Name = TEXT("Warriors");
+    View.Role = EArmyRole::Warriors;
+    View.Activity = ESkirmishActivity::Fighting;
+    View.Against = TEXT("Brute");
+    First->Show(View, ESkirmishArmy::Dwarves);
+    TestEqual(TEXT("number"), First->NumberText->GetText().ToString(), FString(TEXT("1")));
+    TestEqual(TEXT("name"), First->NameText->GetText().ToString(), FString(TEXT("Warriors")));
+    TestEqual(TEXT("what it does"), First->StateText->GetText().ToString(), ActivityText(View));
+    TestEqual(TEXT("role icon"), NameOf(First->RoleIcon->GetBrush().GetResourceObject()), FString(TEXT("T_Role_Warriors")));
     // Danger and hold fire are words, so that they read without colour, and both can show at once.
     const auto Shown = [](const UWidget* Widget) { return Widget->GetVisibility() == ESlateVisibility::HitTestInvisible; };
-    Hud->ActiveCard->Show(View, ESkirmishArmy::Dwarves);
-    TestFalse(TEXT("no alerts"), Shown(Hud->ActiveCard->HoldFireChip) || Shown(Hud->ActiveCard->UnderFireChip));
+    First->Show(View, ESkirmishArmy::Dwarves);
+    TestFalse(TEXT("no alerts"), Shown(First->HoldFireChip) || Shown(First->UnderFireChip));
     View.bHoldFire = View.bUnderFire = true;
-    View.bActive = false;
     View.DistanceM = 34.4f;
-    Hud->ActiveCard->Show(View, ESkirmishArmy::Dwarves);
-    TestTrue(TEXT("both alerts"), Shown(Hud->ActiveCard->HoldFireChip) && Shown(Hud->ActiveCard->UnderFireChip));
-    TestEqual(TEXT("distance"), Hud->ActiveCard->DistanceText->GetText().ToString(), FString(TEXT("34 m")));
+    First->Show(View, ESkirmishArmy::Dwarves);
+    TestTrue(TEXT("both alerts"), Shown(First->HoldFireChip) && Shown(First->UnderFireChip));
+    TestEqual(TEXT("distance"), First->DistanceText->GetText().ToString(), FString(TEXT("34 m")));
     Overhead->ShowAlerts(true, true, false);
     TestTrue(TEXT("over its head too"), Shown(Overhead->HoldFireChip) && Shown(Overhead->UnderFireChip));
     Overhead->ShowAlerts(false, false, false);
     Overhead->ShowBrief(true);
-    TestFalse(TEXT("far off: the tag alone"), Shown(Overhead->Bars) || Shown(Overhead->Emblem));
+    TestFalse(TEXT("far off: the tag alone"), Shown(Overhead->Bars) || Shown(Overhead->Plate));
     Overhead->ShowBrief(false);
-    TestTrue(TEXT("near: all of it"), Shown(Overhead->Bars) && Shown(Overhead->Emblem));
+    TestTrue(TEXT("near: all of it"), Shown(Overhead->Bars) && Shown(Overhead->Plate));
     USkirmishMarkerWidget* Marker = CreateWidget<USkirmishMarkerWidget>(Skirmish.World, Hud->MarkerClass);
     if (!TestNotNull(TEXT("marker"), Marker)) { return false; }
     View.Number = 3;
@@ -158,12 +167,33 @@ bool FSkirmishHudWidgetTest::RunTest(const FString&)
     Marker->ShowSighting(Sighting);
     TestEqual(TEXT("one not seen"), Marker->LabelText->GetText().ToString(), FString(TEXT("?")));
     TestFalse(TEXT("and gone again"), Shown(Overhead->HoldFireChip) || Shown(Overhead->UnderFireChip));
-    Hud->ActiveCard->Show(View, ESkirmishArmy::Dwarves);
-    const FString DwarfFace = NameOf(Hud->ActiveCard->Portrait->GetBrush().GetResourceObject());
-    Hud->ActiveCard->Show(View, ESkirmishArmy::OrcsAndGoblins);
-    const FString OrcFace = NameOf(Hud->ActiveCard->Portrait->GetBrush().GetResourceObject());
+    View.Unit = TEXT("NoSuchUnit");   // no art of its own: the shared face
+    First->Show(View, ESkirmishArmy::Dwarves);
+    const FString DwarfFace = NameOf(First->Portrait->GetBrush().GetResourceObject());
+    First->Show(View, ESkirmishArmy::OrcsAndGoblins);
+    const FString OrcFace = NameOf(First->Portrait->GetBrush().GetResourceObject());
     TestTrue(TEXT("dwarf face first"), !DwarfFace.StartsWith(TEXT("T_Portrait_Orc_")));
-    TestTrue(TEXT("then an orc face"), OrcFace.StartsWith(TEXT("T_Portrait_Orc_")));
+    TestTrue(TEXT("then an orc face"), OrcFace.StartsWith(TEXT("T_Portrait_Orc")));
+    View.Unit = TEXT("Warriors");
+    First->Show(View, ESkirmishArmy::Dwarves);
+    TestEqual(TEXT("the Unit's own face"), NameOf(First->Portrait->GetBrush().GetResourceObject()), FString(TEXT("T_Portrait_Unit_Dwarves_Warriors")));
+    View.bActive = true;
+    First->Show(View, ESkirmishArmy::Dwarves);
+    TestEqual(TEXT("the one you move"), First->StateText->GetText().ToString(), FString(TEXT("You")));
+
+    // A Group with nobody left keeps its place.
+    FSkirmishHudState State = BuildHudState(*Skirmish.Controller);
+    const FSkirmishGroupView Gone = State.Groups[1];
+    State.Groups.RemoveAt(1);
+    State.Fallen.Add({ Gone.Number, Gone.Name, Gone.Unit, Gone.Role, Gone.Portrait });
+    Hud->Refresh(State, *Skirmish.Controller);
+    USkirmishCardWidget* Lost = CardAt(1);
+    TestEqual(TEXT("in its place"), Lost->NameText->GetText().ToString(), Gone.Name);
+    TestEqual(TEXT("lost"), Lost->StateText->GetText().ToString(), FString(TEXT("Lost")));
+    TestTrue(TEXT("grayed"), Lost->Portrait->GetColorAndOpacity().R < 1.f && Lost->GetRenderOpacity() < 1.f);
+    TestEqual(TEXT("still eight"), Hud->Roster->GetChildrenCount(), 8);
+    Hud->Refresh(BuildHudState(*Skirmish.Controller), *Skirmish.Controller);
+    TestTrue(TEXT("and whole again"), CardAt(1)->Portrait->GetColorAndOpacity().R == 1.f && CardAt(1)->GetRenderOpacity() == 1.f);
     return true;
 }
 

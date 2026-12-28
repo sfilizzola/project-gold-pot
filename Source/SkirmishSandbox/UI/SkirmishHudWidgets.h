@@ -23,13 +23,12 @@ class SKIRMISHSANDBOX_API USkirmishBarsWidget : public UUserWidget
 
 public:
     // An enemy bar is health only, in its own colour.
-    void Show(float HealthFraction, float DefenseFraction, bool bEnemy = false);
+    void Show(float HealthFraction, bool bEnemy = false);
 
     UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor HealthColor = FLinearColor(0.12f, 0.62f, 0.04f);
     UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor EnemyHealthColor = FLinearColor(0.75f, 0.03f, 0.02f);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UProgressBar> HealthBar;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<UProgressBar> DefenseBar;
 };
 
 // A group on the roster, and the larger card of the controlled group.
@@ -40,15 +39,17 @@ class SKIRMISHSANDBOX_API USkirmishCardWidget : public UUserWidget
 
 public:
     void Show(const FSkirmishGroupView& Group, ESkirmishArmy Army);
+    // A Group with nobody left keeps its place, grayed.
+    void ShowFallen(const FSkirmishFallenView& Group, ESkirmishArmy Army);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> Frame;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NumberText;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LabelText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> RoleIcon;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StateText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Portrait;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishBarsWidget> Bars;
-    UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UTextBlock> HealthText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> OrderIcon;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CountText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> DistanceText;
     // Beside the card, each only while it is so.
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> HoldFireChip;
@@ -60,8 +61,12 @@ public:
     UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor CommandedColor = FLinearColor(0.02f, 0.09f, 0.22f, 0.95f);
 
 private:
+    void ShowFace(ESkirmishArmy Army, FName Unit, ESkirmishPortrait Fallback);
+    void ShowRole(EArmyRole Role);
+
     FString ShownPortrait;
     FString ShownIcon;
+    FString ShownRole;
 };
 
 // One order button: its key, its name and an icon from /Game/UI/Icons when there is one.
@@ -92,10 +97,10 @@ class SKIRMISHSANDBOX_API USkirmishOverheadWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
-    // Picks the team emblem for a side of a match the player fights as Army.
-    void ShowSide(bool bEnemy, ESkirmishArmy Army);
+    // The plate in the side's colour, with the Role's icon.
+    void ShowSide(bool bEnemy, EArmyRole Role);
     void ShowAlerts(bool bUnderFire, bool bHoldFire, bool bConcealed);
-    // The tag and alerts alone, without emblem and bars.
+    // The tag and alerts alone, without plate and bars.
     void ShowBrief(bool bBrief);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TagText;
@@ -103,10 +108,11 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> HoldFireChip;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> ConcealedChip;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> UnderFireChip;
-    UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UImage> Emblem;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> Plate;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> RoleIcon;
 
 private:
-    FString ShownEmblem;
+    FString ShownRole;
 };
 
 // A small plate on the world: where a group is bound, where a group off the screen is, or where a scout met the enemy.
@@ -190,7 +196,6 @@ public:
     void Refresh(const FSkirmishHudState& State, APlayerController& Player);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UVerticalBox> Roster;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishCardWidget> ActiveCard;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> DefendOrder;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> AttackOrder;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> FollowOrder;

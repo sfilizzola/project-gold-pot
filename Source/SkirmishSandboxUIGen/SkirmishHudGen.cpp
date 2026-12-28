@@ -41,19 +41,18 @@ bool SkirmishGen::HudAssets(FString& Report)
         UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
         Back->AddChild(Box);
         Bar(B, *Box, TEXT("HealthBar"), TEXT("HealthSize"), FLinearColor(0.12f, 0.62f, 0.04f), 10.f);
-        Bar(B, *Box, TEXT("DefenseBar"), TEXT("DefenseSize"), FLinearColor(0.03f, 0.27f, 0.8f), 7.f);
     }, Report);
     if (!Bars) { return false; }
     UClass* BarsClass = Bars->GeneratedClass;
 
-    // Both cards are WBP_UnitCard: the roster creates it, the active one is a scaled instance in WBP_Hud.
+    // The roster creates one per Group.
     UWidgetBlueprint* Card = FindOrCreate(TEXT("WBP_UnitCard"), USkirmishCardWidget::StaticClass(), [BarsClass](UWidgetBlueprint& B)
     {
         UBorder* Edge = FramedPanel(B);
         // The alerts hang on its right side, outside the frame, so that they stand out and nothing else moves.
         UHorizontalBox* Outer = Make<UHorizontalBox>(B, TEXT("Outer"));
         B.WidgetTree->RootWidget = Outer;
-        Outer->AddChildToHorizontalBox(Sized(B, TEXT("CardSize"), 300.f, 100.f, Edge));
+        Outer->AddChildToHorizontalBox(Sized(B, TEXT("CardSize"), 300.f, 76.f, Edge));
         UVerticalBox* Alerts = Make<UVerticalBox>(B, TEXT("Alerts"));
         UHorizontalBoxSlot* AlertSlot = Outer->AddChildToHorizontalBox(Alerts);
         AlertSlot->SetPadding(FMargin(4.f, 0.f, 0.f, 0.f));
@@ -66,7 +65,7 @@ bool SkirmishGen::HudAssets(FString& Report)
         UHorizontalBox* Row = Make<UHorizontalBox>(B, TEXT("Row"));
         Frame->AddChild(Row);
         UImage* Portrait = Make<UImage>(B, TEXT("Portrait"));
-        Row->AddChildToHorizontalBox(Sized(B, TEXT("PortraitSize"), 80.f, 80.f, Portrait))->SetVerticalAlignment(VAlign_Center);
+        Row->AddChildToHorizontalBox(Sized(B, TEXT("PortraitSize"), 60.f, 60.f, Portrait))->SetVerticalAlignment(VAlign_Center);
         UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
         UHorizontalBoxSlot* ColumnSlot = Row->AddChildToHorizontalBox(Column);
         ColumnSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
@@ -74,20 +73,28 @@ bool SkirmishGen::HudAssets(FString& Report)
         ColumnSlot->SetVerticalAlignment(VAlign_Center);
         UHorizontalBox* Title = Make<UHorizontalBox>(B, TEXT("Title"));
         Column->AddChildToVerticalBox(Title);
-        Title->AddChildToHorizontalBox(Text(B, TEXT("NumberText"), TEXT("1"), 17))->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
-        UHorizontalBoxSlot* IconSlot = Title->AddChildToHorizontalBox(Sized(B, TEXT("OrderIconSize"), 26.f, 26.f, Make<UImage>(B, TEXT("OrderIcon"))));
-        IconSlot->SetVerticalAlignment(VAlign_Center);
-        IconSlot->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
-        UHorizontalBoxSlot* LabelSlot = Title->AddChildToHorizontalBox(Text(B, TEXT("LabelText"), TEXT("DEFEND"), 13));
-        LabelSlot->SetVerticalAlignment(VAlign_Center);
-        LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-        Title->AddChildToHorizontalBox(Text(B, TEXT("CountText"), TEXT("x4"), 13))->SetVerticalAlignment(VAlign_Center);
+        Title->AddChildToHorizontalBox(Text(B, TEXT("NumberText"), TEXT("1"), 16))->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+        const auto Icon = [&B, Title](const TCHAR* Name, const TCHAR* SizeName)
+        {
+            UHorizontalBoxSlot* IconSlot = Title->AddChildToHorizontalBox(Sized(B, SizeName, 22.f, 22.f, Make<UImage>(B, Name)));
+            IconSlot->SetVerticalAlignment(VAlign_Center);
+            IconSlot->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+        };
+        Icon(TEXT("RoleIcon"), TEXT("RoleIconSize"));
+        UHorizontalBoxSlot* NameSlot = Title->AddChildToHorizontalBox(Text(B, TEXT("NameText"), TEXT("Warriors"), 15));
+        NameSlot->SetVerticalAlignment(VAlign_Center);
+        NameSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        Icon(TEXT("OrderIcon"), TEXT("OrderIconSize"));
         Column->AddChildToVerticalBox(Make<USkirmishBarsWidget>(B, TEXT("Bars"), BarsClass));
         UHorizontalBox* Foot = Make<UHorizontalBox>(B, TEXT("Foot"));
         Column->AddChildToVerticalBox(Foot);
-        UHorizontalBoxSlot* HealthSlot = Foot->AddChildToHorizontalBox(Text(B, TEXT("HealthText"), TEXT("48 / 48"), 13));
-        HealthSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-        Foot->AddChildToHorizontalBox(Text(B, TEXT("DistanceText"), TEXT("34 m"), 13));
+        UTextBlock* State = Text(B, TEXT("StateText"), TEXT("Fighting Brute \u00B7 Flanked"), 11);
+        // A long line ends in dots rather than widening the card.
+        State->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+        State->SetClipping(EWidgetClipping::ClipToBounds);
+        UHorizontalBoxSlot* StateSlot = Foot->AddChildToHorizontalBox(State);
+        StateSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        Foot->AddChildToHorizontalBox(Text(B, TEXT("DistanceText"), TEXT("34 m"), 11))->SetPadding(FMargin(4.f, 0.f, 0.f, 0.f));
     }, Report);
 
     UWidgetBlueprint* Order = FindOrCreate(TEXT("WBP_OrderButton"), USkirmishOrderWidget::StaticClass(), [](UWidgetBlueprint& B)
@@ -108,8 +115,9 @@ bool SkirmishGen::HudAssets(FString& Report)
     {
         UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
         B.WidgetTree->RootWidget = Box;
-        UImage* Emblem = Make<UImage>(B, TEXT("Emblem"));
-        Box->AddChildToVerticalBox(Sized(B, TEXT("EmblemSize"), 36.f, 36.f, Emblem))->SetHorizontalAlignment(HAlign_Center);
+        UBorder* Plate = Panel(B, TEXT("Plate"), Menu::Enamel(), 3.f);
+        Plate->AddChild(Sized(B, TEXT("RoleIconSize"), 24.f, 24.f, Make<UImage>(B, TEXT("RoleIcon"))));
+        Box->AddChildToVerticalBox(Plate)->SetHorizontalAlignment(HAlign_Center);
         // Straight on the scenery, so outlined.
         UTextBlock* Tag = Text(B, TEXT("TagText"), TEXT("2 ATTACK"), 14);
         FSlateFontInfo Font = Tag->GetFont();
@@ -173,7 +181,7 @@ bool SkirmishGen::HudAssets(FString& Report)
     UClass* OrderClass = Order->GeneratedClass;
     UClass* MinimapClass = Minimap->GeneratedClass;
     const bool bNewHud = Load(TEXT("WBP_Hud")) == nullptr;
-    UWidgetBlueprint* Hud = FindOrCreate(TEXT("WBP_Hud"), USkirmishHudWidget::StaticClass(), [CardClass, OrderClass, MinimapClass](UWidgetBlueprint& B)
+    UWidgetBlueprint* Hud = FindOrCreate(TEXT("WBP_Hud"), USkirmishHudWidget::StaticClass(), [OrderClass, MinimapClass](UWidgetBlueprint& B)
     {
         UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
         B.WidgetTree->RootWidget = Root;
@@ -191,11 +199,6 @@ bool SkirmishGen::HudAssets(FString& Report)
             CanvasSlot->SetAutoSize(true);
         };
         Pin(Make<UVerticalBox>(B, TEXT("Roster")), FVector2D(0, 0), FVector2D(24, 24));
-        USkirmishCardWidget* Active = Make<USkirmishCardWidget>(B, TEXT("ActiveCard"), CardClass);
-        // Larger than the roster cards, growing from its bottom-left corner.
-        Active->SetRenderTransformPivot(FVector2D(0.0, 1.0));
-        Active->SetRenderScale(FVector2D(1.25, 1.25));
-        Pin(Active, FVector2D(0, 1), FVector2D(24, -24));
         UHorizontalBox* Orders = Make<UHorizontalBox>(B, TEXT("Orders"));
         for (const TCHAR* Name : { TEXT("DefendOrder"), TEXT("AttackOrder"), TEXT("ScoutOrder"), TEXT("FollowOrder"),
             TEXT("MoveOrder"), TEXT("StopOrder"), TEXT("HoldFireOrder") })

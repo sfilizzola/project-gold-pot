@@ -239,8 +239,6 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         View.HitPoints = Commands.GetRoster()->GetHealth(Group);
         View.MaxHitPoints = Commands.GetRoster()->GetMaxHealth(Group);
         View.HealthFraction = View.MaxHitPoints > 0 ? FMath::Clamp(float(View.HitPoints) / View.MaxHitPoints, 0.f, 1.f) : 0.f;
-        View.Defense = Anchor->GetUnit().Stats.Defense;
-        View.DefenseFraction = FMath::Clamp(float(View.Defense) / ArmyMaxStat, 0.f, 1.f);
         View.Order = Commands.GetOrder(Group).Kind;
         ReadFight(Controller, Group, *Anchor, View);
         View.bHoldFire = Commands.IsHoldingFire(Group);

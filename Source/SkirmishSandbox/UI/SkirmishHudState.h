@@ -36,9 +36,7 @@ struct FSkirmishGroupView
     int32 Members = 0;
     int32 HitPoints = 0;
     int32 MaxHitPoints = 0;
-    int32 Defense = 0;
     float HealthFraction = 0.f;
-    float DefenseFraction = 0.f;   // against the highest defense any selection has
     EGroupOrder Order = EGroupOrder::Defend;
     bool bHoldFire = false;
     bool bUnderFire = false;    // hit in the last UnderFireSeconds
