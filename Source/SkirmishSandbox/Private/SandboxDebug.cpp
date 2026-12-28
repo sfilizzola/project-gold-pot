@@ -1,4 +1,20 @@
 #include "SandboxDebug.h"
+#include "SandboxMenu.h"
+
+const TCHAR* SandboxDebug::StepName(ESandboxStep Step)
+{
+    switch (Step)
+    {
+    case ESandboxStep::MainMenu: return TEXT("mainMenu");
+    case ESandboxStep::NewGame: return TEXT("newGame");
+    case ESandboxStep::Builder: return TEXT("builder");
+    case ESandboxStep::Arrange: return TEXT("arrange");
+    case ESandboxStep::Match: return TEXT("match");
+    case ESandboxStep::Result: return TEXT("result");
+    case ESandboxStep::SandboxSetup: return TEXT("sandboxSetup");
+    }
+    return TEXT("unknown");
+}
 
 #if !UE_BUILD_SHIPPING
 
@@ -59,10 +75,9 @@ void SandboxDebug::DumpState(UWorld* World)
 
     Root->SetBoolField(TEXT("following"), Controller && Controller->IsFollowing());
     Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->IsInTeamBuilder());
-    static const TCHAR* Steps[] = { TEXT("mainMenu"), TEXT("newGame"), TEXT("builder"), TEXT("match") };
     if (Controller)
     {
-        Root->SetStringField(TEXT("step"), Steps[static_cast<int32>(Controller->GetStep())]);
+        Root->SetStringField(TEXT("step"), SandboxDebug::StepName(Controller->GetStep()));
         static const TCHAR* Armies[] = { TEXT("dwarves"), TEXT("orcsAndGoblins"), TEXT("elves") };
         Root->SetStringField(TEXT("army"), Armies[static_cast<int32>(Controller->GetArmy())]);
     }

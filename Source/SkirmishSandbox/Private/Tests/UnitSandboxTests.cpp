@@ -7,6 +7,8 @@
 #include "GeneratedMap.h"
 #include "SandboxTestWorld.h"
 #include "TestCourse.h"
+#include "../SandboxDebug.h"
+#include "SandboxMenu.h"
 
 #define UNIT_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Sandbox.Unit." Name, \
@@ -192,6 +194,22 @@ bool FUnitCycleTest::RunTest(const FString&)
     TestTrue(TEXT("on its own"), S.bReleased);
     Next(ESandboxField::Control);
     TestFalse(TEXT("you"), S.bReleased);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDumpStepNamesTest, "SkirmishSandbox.Sandbox.DumpStepNames",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FDumpStepNamesTest::RunTest(const FString&)
+{
+    const TPair<ESandboxStep, const TCHAR*> Names[] = {
+        { ESandboxStep::MainMenu, TEXT("mainMenu") }, { ESandboxStep::NewGame, TEXT("newGame") },
+        { ESandboxStep::Builder, TEXT("builder") }, { ESandboxStep::Arrange, TEXT("arrange") },
+        { ESandboxStep::Match, TEXT("match") }, { ESandboxStep::Result, TEXT("result") },
+        { ESandboxStep::SandboxSetup, TEXT("sandboxSetup") } };
+    for (const TPair<ESandboxStep, const TCHAR*>& Name : Names)
+    {
+        TestEqual(Name.Value, FString(SandboxDebug::StepName(Name.Key)), FString(Name.Value));
+    }
     return true;
 }
 
