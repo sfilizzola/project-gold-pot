@@ -118,6 +118,7 @@ One match and what is put on the field.
 | `SkirmishFieldComponent` | The map, seeds, spawning Teams and Groups. On the game mode. |
 | `SkirmishMatch` | The outcome rule. |
 | `SkirmishMarch` | Who goes where when the computer opponent marches. |
+| `SkirmishOpponentComponent` | The computer opponent: gives one side its Orders. |
 
 ## Player
 

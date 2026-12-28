@@ -8,6 +8,7 @@
 class ASkirmishCharacter;
 class UGroupCommandComponent;
 class USkirmishBattleComponent;
+class USkirmishOpponentComponent;
 class USkirmishSightComponent;
 struct FSkirmishStrike;
 
@@ -21,12 +22,12 @@ class SKIRMISHSANDBOX_API USkirmishMatchComponent : public UActorComponent
 public:
     // The match of the world's game state, or nullptr.
     static USkirmishMatchComponent* Find(const UWorld* World);
-    void Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight);
+    void Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight, USkirmishOpponentComponent* InBrain);
     // Which side this machine plays. Set before Teams are spawned.
     void SetLocalSide(int32 Side) { LocalSide = Side; }
     int32 GetLocalSide() const { return LocalSide; }
     // The side the computer plays, unset for none. Set before Teams are spawned.
-    void SetOpponent(TOptional<int32> Side) { Opponent = Side; }
+    void SetOpponent(TOptional<int32> Side);
     TOptional<int32> GetOpponentSide() const { return Opponent; }
     UGroupCommandComponent* GetSideCommands(int32 Side) const { return SideCommands[Side]; }
     // Mine and theirs, for reading. Anything that changes the match names the side.
@@ -69,6 +70,8 @@ private:
     TObjectPtr<UGroupCommandComponent> SideCommands[2];
     int32 LocalSide = 0;
     TOptional<int32> Opponent;
+    UPROPERTY()
+    TObjectPtr<USkirmishOpponentComponent> Brain;
     UPROPERTY()
     TObjectPtr<USkirmishBattleComponent> Battle;
     UPROPERTY()

@@ -2,6 +2,7 @@
 #include "Characters/SkirmishRosterComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Match/SkirmishMatchComponent.h"
+#include "Match/SkirmishOpponentComponent.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Sight/SkirmishSightComponent.h"
 
@@ -13,6 +14,7 @@ ASkirmishGameState::ASkirmishGameState()
     EnemyCommands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("EnemyCommands"));
     Battle = CreateDefaultSubobject<USkirmishBattleComponent>(TEXT("Battle"));
     Sight = CreateDefaultSubobject<USkirmishSightComponent>(TEXT("Sight"));
+    Opponent = CreateDefaultSubobject<USkirmishOpponentComponent>(TEXT("Opponent"));
     Match = CreateDefaultSubobject<USkirmishMatchComponent>(TEXT("Match"));
 }
 
@@ -21,5 +23,5 @@ void ASkirmishGameState::PostInitializeComponents()
     Super::PostInitializeComponents();
     Commands->Setup(Roster);
     EnemyCommands->Setup(EnemyRoster);
-    Match->Setup(Commands, EnemyCommands, Battle, Sight);
+    Match->Setup(Commands, EnemyCommands, Battle, Sight, Opponent);
 }

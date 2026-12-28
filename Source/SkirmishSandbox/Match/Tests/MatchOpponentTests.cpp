@@ -1,6 +1,8 @@
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Map/GeneratedMap.h"
 #include "Match/SkirmishMarch.h"
+#include "Match/SkirmishOpponentComponent.h"
+#include "GameFramework/GameStateBase.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -46,6 +48,164 @@ bool FOpponentArrangesTest::RunTest(const FString&)
     {
         TestTrue(FString::Printf(TEXT("group %d is not ahead of the leader"), Group), Theirs->GetRoster()->GetAnchor(Group)->GetActorLocation().X >= LeadX - 1.0);
     }
+    return true;
+}
+
+// The computer plays side 1 on a named map; the lane is straight on for seeds 1, 4, 7.
+static bool StartOpponent(FSkirmishTestWorld& Skirmish, const TCHAR* Codes, int32 Seed = 4)
+{
+    if (!Skirmish.IsReady()) { return false; }
+    Skirmish.Controller->GetMatch()->SetOpponent(1);
+    USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
+    SpawnCodes(Skirmish, Codes);
+    return AGeneratedMap::Find(Skirmish.World) != nullptr;
+}
+
+static void SightOn(FSkirmishTestWorld& Skirmish)
+{
+    Skirmish.Controller->GetMatch()->GetSight()->bRevealAll = false;
+    Skirmish.Controller->GetMatch()->ResetSight();
+}
+
+static FVector2D GoalOf(const FSkirmishTestWorld& Skirmish)
+{
+    return FVector2D(Skirmish.World->GetGameState()->FindComponentByClass<USkirmishOpponentComponent>()->GetGoal());
+}
+
+static FVector2D AnchorAt(const UGroupCommandComponent* Side, int32 Group)
+{
+    return FVector2D(Side->GetRoster()->GetAnchor(Group)->GetActorLocation());
+}
+
+// Groups of "C1,L1,M2,S1", in roster order.
+namespace { constexpr int32 TheCommander = 0, TheBrute = 1, TheArchers = 2, TheGuards = 4; }
+
+OPPONENT_TEST(FOpponentMarchesTest, "OpponentMarches")
+bool FOpponentMarchesTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,L1,M2,S1")))) { return false; }
+    SightOn(Skirmish);
+    const UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+    const double From = AnchorAt(Theirs, TheGuards).X;
+    Skirmish.Tick(200, 0.05f);
+    TestTrue(TEXT("the leader attack-moves"), Theirs->GetOrder(TheGuards).Kind == EGroupOrder::AttackMove);
+    TestTrue(TEXT("the Commander follows it"), Theirs->GetOrder(TheCommander).Kind == EGroupOrder::Follow && Theirs->GetOrder(TheCommander).Leader == TheGuards);
+    TestTrue(TEXT("a shooting Group follows the Commander"), Theirs->GetOrder(TheArchers).Kind == EGroupOrder::Follow && Theirs->GetOrder(TheArchers).Leader == TheCommander);
+    TestTrue(TEXT("25 m nearer"), From - AnchorAt(Theirs, TheGuards).X >= 2500.0);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentRouteTest, "OpponentTakesTheRouteOfItsSeed")
+bool FOpponentRouteTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    double Y[3] = {};
+    for (int32 Seed = 0; Seed < 3; ++Seed)
+    {
+        if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,S1"), Seed))) { return false; }
+        SightOn(Skirmish);
+        Skirmish.Tick(1);
+        Y[Seed] = GoalOf(Skirmish).Y;
+    }
+    TestTrue(TEXT("left"), Y[0] < -3000.0);
+    TestTrue(TEXT("middle"), FMath::Abs(Y[1]) < 3000.0);
+    TestTrue(TEXT("right"), Y[2] > 3000.0);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentCommitsTest, "OpponentCommits")
+bool FOpponentCommitsTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,L1,M2,S1")))) { return false; }
+    Skirmish.bFight = false;   // trouble is what the test says it is
+    UGroupCommandComponent* Mine = Skirmish.Controller->GetMatch()->GetSideCommands(0);
+    UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+    const FVector2D Spot = AnchorAt(Theirs, TheBrute) - FVector2D(600.0, 0.0);
+    MoveGroupTo(Mine, TheGuards, Spot);
+    MoveGroupTo(Theirs, TheCommander, Spot + FVector2D(6000.0, 0.0));
+    Theirs->GetRoster()->DamageGroup(TheBrute, 1);
+    Skirmish.Tick(12, 0.05f);
+    for (int32 Group = TheBrute; Group < 5; ++Group)
+    {
+        const FGroupOrder& Order = Theirs->GetOrder(Group);
+        TestTrue(FString::Printf(TEXT("group %d goes there"), Group), Order.Kind != EGroupOrder::Follow && FVector2D::Distance(FVector2D(Order.Goal), Spot) <= 500.0);
+    }
+    TestTrue(TEXT("the far Commander follows the leader"), Theirs->GetOrder(TheCommander).Kind == EGroupOrder::Follow && Theirs->GetOrder(TheCommander).Leader == TheGuards);
+    MoveGroupTo(Theirs, TheCommander, Spot + FVector2D(2000.0, 0.0));
+    Theirs->GetRoster()->DamageGroup(TheBrute, 1);
+    Skirmish.Tick(12, 0.05f);
+    TestTrue(TEXT("the near Commander attacks"), Theirs->GetOrder(TheCommander).Kind == EGroupOrder::AttackMove);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentFirstFightTest, "OpponentStaysOnTheFirstFight")
+bool FOpponentFirstFightTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,L1,M2,S1")))) { return false; }
+    Skirmish.bFight = false;
+    UGroupCommandComponent* Mine = Skirmish.Controller->GetMatch()->GetSideCommands(0);
+    UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+    const FVector2D First = AnchorAt(Theirs, TheBrute) - FVector2D(600.0, 0.0);
+    const FVector2D Second = First + FVector2D(0.0, 6000.0);
+    const FVector2D Home = AnchorAt(Mine, TheGuards);
+    MoveGroupTo(Mine, TheGuards, First);
+    MoveGroupTo(Mine, TheBrute, Second);
+    MoveGroupTo(Theirs, TheGuards, Second + FVector2D(600.0, 0.0));
+    for (int32 Step = 0; Step < 4; ++Step)
+    {
+        Theirs->GetRoster()->DamageGroup(TheBrute, 1);
+        if (Step > 0) { Theirs->GetRoster()->DamageGroup(TheGuards, 1); }
+        Skirmish.Tick(20, 0.05f);
+        TestTrue(TEXT("stays on the first"), FVector2D::Distance(GoalOf(Skirmish), First) <= 500.0);
+    }
+    // The first fight ends: the enemy there is gone.
+    MoveGroupTo(Mine, TheGuards, Home);
+    for (int32 Step = 0; Step < 4; ++Step)
+    {
+        Theirs->GetRoster()->DamageGroup(TheGuards, 1);
+        Skirmish.Tick(20, 0.05f);
+    }
+    // The enemy it goes for may have walked a little.
+    TestTrue(TEXT("then turns to the second"), FVector2D::Distance(GoalOf(Skirmish), Second) <= 2000.0);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentLeaderTest, "OpponentReplacesItsLeader")
+bool FOpponentLeaderTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,L1,M2,S1")))) { return false; }
+    Skirmish.bFight = false;
+    SightOn(Skirmish);
+    UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+    Skirmish.Tick(40, 0.05f);
+    Theirs->GetRoster()->DamageGroup(TheGuards, 100000);
+    Skirmish.Tick(20, 0.05f);
+    TestTrue(TEXT("the next melee Group leads"), Theirs->GetOrder(TheBrute).Kind == EGroupOrder::AttackMove);
+    for (int32 Group = 0; Group < 4; ++Group)
+    {
+        const FGroupOrder& Order = Theirs->GetOrder(Group);
+        TestTrue(TEXT("no ring"), Order.Kind != EGroupOrder::Follow || Theirs->CanFollow(Group, Order.Leader));
+    }
+    Theirs->GetRoster()->DamageGroup(TheBrute, 100000);
+    Skirmish.Tick(20, 0.05f);
+    TestTrue(TEXT("then the Commander"), Theirs->GetOrder(TheCommander).Kind == EGroupOrder::AttackMove);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentShootersTest, "OpponentOfShootersAdvances")
+bool FOpponentShootersTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,M2")))) { return false; }
+    SightOn(Skirmish);
+    const UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+    const double From = AnchorAt(Theirs, TheCommander).X;
+    Skirmish.Tick(200, 0.05f);
+    TestTrue(TEXT("25 m nearer"), From - AnchorAt(Theirs, TheCommander).X >= 2500.0);
     return true;
 }
 

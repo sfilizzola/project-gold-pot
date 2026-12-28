@@ -1,4 +1,5 @@
 #include "Match/SkirmishMatchComponent.h"
+#include "Match/SkirmishOpponentComponent.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Characters/SkirmishRosterComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
@@ -15,8 +16,9 @@ USkirmishMatchComponent* USkirmishMatchComponent::Find(const UWorld* World)
     return State ? State->FindComponentByClass<USkirmishMatchComponent>() : nullptr;
 }
 
-void USkirmishMatchComponent::Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight)
+void USkirmishMatchComponent::Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight, USkirmishOpponentComponent* InBrain)
 {
+    Brain = InBrain;
     SideCommands[0] = First;
     SideCommands[1] = Second;
     Battle = InBattle;
@@ -26,6 +28,12 @@ void USkirmishMatchComponent::Setup(UGroupCommandComponent* First, UGroupCommand
     {
         SideCommands[Side]->NoteSpotted(Group, At);
     });
+}
+
+void USkirmishMatchComponent::SetOpponent(TOptional<int32> Side)
+{
+    Opponent = Side;
+    Brain->Reset();
 }
 
 void USkirmishMatchComponent::SetSides()
@@ -60,6 +68,7 @@ void USkirmishMatchComponent::Field(const TArray<ASkirmishCharacter*>& First, co
 
 void USkirmishMatchComponent::Advance(float DeltaSeconds, bool bFight)
 {
+    if (Opponent && Outcome == ESkirmishOutcome::Ongoing && !bHeld && !SideCommands[*Opponent]->IsHeld()) { Brain->Think(*this, *Opponent, DeltaSeconds); }
     SideCommands[0]->TickOrders(DeltaSeconds);
     SideCommands[1]->TickOrders(DeltaSeconds);
     if (!bFight) { return; }

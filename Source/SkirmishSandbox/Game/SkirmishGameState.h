@@ -7,6 +7,7 @@
 class UGroupCommandComponent;
 class USkirmishBattleComponent;
 class USkirmishMatchComponent;
+class USkirmishOpponentComponent;
 class USkirmishRosterComponent;
 class USkirmishSightComponent;
 
@@ -36,6 +37,8 @@ private:
     TObjectPtr<USkirmishBattleComponent> Battle;
     UPROPERTY()
     TObjectPtr<USkirmishSightComponent> Sight;
+    UPROPERTY()
+    TObjectPtr<USkirmishOpponentComponent> Opponent;
     UPROPERTY()
     TObjectPtr<USkirmishMatchComponent> Match;
 };
