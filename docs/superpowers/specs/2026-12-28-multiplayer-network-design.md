@@ -101,7 +101,7 @@ Both machines build the map from the seed. They compare a checksum of the plan b
 
 Lobby, then each player picks an Army (mirrors allowed) and builds a Team, then both arrange (90 s limit, then the layout as it stands), then the match, then result with Rematch (both must accept) or leave. *(my call, including the time limit)*
 
-Versus maps stay random (owner, 2026-12-28, for now). On the result screen the players choose the rematch: the same map with ends swapped, or a new map. Point-symmetric maps are to be decided later.
+Versus maps stay random (owner, 2026-12-28, for now). On the result screen the players choose the rematch: the same map with ends swapped, or a new map. If they differ, ends are swapped; a new map needs both. Swapping ends means the two players exchange sides *(my call)*. Point-symmetric maps are to be decided later.
 
 The match menu does not pause, as today. If the guest drops, the host wins. If the host drops, the match ends with no result *(my call)*.
 
