@@ -64,7 +64,10 @@ void ASkirmishController::PostInitializeComponents()
     Match->OnOver.AddUObject(Flow.Get(), &USkirmishFlowComponent::OnMatchOver);
     Match->OnTeamsSpawning.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
     Match->OnSidesChanged.AddUObject(this, &ASkirmishController::TakeSides);
-    Match->GetSight()->OnNewEnemy.AddUObject(Notices.Get(), &USkirmishNoticeComponent::NoteEnemySighted);
+    Match->GetSight()->OnNewEnemy.AddWeakLambda(this, [this](int32 Viewer, int32 Spotter)
+    {
+        if (Viewer == Match->GetLocalSide()) { Notices->NoteEnemySighted(Spotter); }
+    });
     Selection->OnOneUnitTab.BindUObject(Sandbox.Get(), &USandboxTestComponent::ToggleSandboxControl);
     View->OnTacticalChanged.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropGestures);
     Gamepad->OnCancel.BindUObject(this, &ASkirmishController::CancelPressed);

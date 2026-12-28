@@ -134,6 +134,13 @@ int32 USkirmishBattleComponent::GetPick(int32 Side, int32 Group) const
     return Fights[Side].IsValidIndex(Group) ? Fights[Side][Group].Pick : INDEX_NONE;
 }
 
+void USkirmishBattleComponent::Mirror(int32 Side, int32 Group, int32 InPick, const FSkirmishBattleRecord& Record)
+{
+    FGroupFight& Fight = FightOf(Side, Group);
+    Fight.Pick = InPick;
+    Fight.Record = Record;
+}
+
 FSkirmishBattleRecord USkirmishBattleComponent::GetRecord(int32 Side, int32 Group) const
 {
     return Side >= 0 && Side < 2 && Fights[Side].IsValidIndex(Group) ? Fights[Side][Group].Record : FSkirmishBattleRecord();

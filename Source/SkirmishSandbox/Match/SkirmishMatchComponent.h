@@ -50,7 +50,10 @@ public:
     FOnSidesChanged OnSidesChanged;
     // Broadcast before new Teams take the field, so that whatever was running ends.
     FSimpleMulticastDelegate OnTeamsSpawning;
-    // One frame: orders, then with bFight sight, blows unless held, and the outcome.
+    // Without authority: both sides' rosters from the figures this machine has.
+    void MirrorFigures();
+    // One frame: orders, then with bFight sight, blows unless held, and the outcome. Without authority only
+    // MirrorFigures and the scouting: the host decides the rest.
     void Advance(float DeltaSeconds, bool bFight = true);
     // Nobody strikes and no ground is scouted: the unit sandbox while the unit is being placed.
     bool bHeld = false;

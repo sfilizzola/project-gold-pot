@@ -66,6 +66,8 @@ public:
     int32 GetTarget(int32 Side, int32 Group) const;
     // Defaults for an unknown Group.
     FSkirmishBattleRecord GetRecord(int32 Side, int32 Group) const;
+    // Without authority: the host's pick and record of one Group.
+    void Mirror(int32 Side, int32 Group, int32 Pick, const FSkirmishBattleRecord& Record);
 
 private:
     struct FGroupFight

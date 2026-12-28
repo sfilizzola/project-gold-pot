@@ -76,6 +76,8 @@ void USkirmishSightComponent::SetSides(USkirmishRosterComponent* First, USkirmis
     Sides[1] = Second;
     Watched[0].Reset();
     Watched[1].Reset();
+    Mirrored[0].Reset();
+    Mirrored[1].Reset();
     Quiet = FSkirmishQuietClock();
     bBlowLanded = false;
     SinceRefresh = 0.f;
@@ -98,12 +100,17 @@ void USkirmishSightComponent::NoteAttack(int32 Side, int32 Group)
 
 void USkirmishSightComponent::Advance(float DeltaSeconds)
 {
-    // Placing a unit in the sandbox is like arranging: the fight, and the scouting, start later.
-    if (!bRevealAll && !bHoldScouting) { ScoutGround(ScoutTraces); }
+    AdvanceScouting();
     SinceRefresh += DeltaSeconds;
     if (SinceRefresh < RefreshSeconds) { return; }
     Refresh(SinceRefresh);
     SinceRefresh = 0.f;
+}
+
+void USkirmishSightComponent::AdvanceScouting()
+{
+    // Placing a unit in the sandbox is like arranging: the fight, and the scouting, start later.
+    if (!bRevealAll && !bHoldScouting) { ScoutGround(ScoutTraces); }
 }
 
 void USkirmishSightComponent::Refresh(float DeltaSeconds)
@@ -119,9 +126,9 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
     const AGeneratedMap* Map = AGeneratedMap::Find(World);
     const bool bBoth = Map && Map->HasTwoViewers();
     bool bBlocksChanged = false;
-    // An enemy Group come into view for the first time, and who spotted it: one notice however many there are.
-    bool bNewEnemy = false;
-    int32 NewSpotter = INDEX_NONE;
+    // For each viewer, an enemy Group come into view for the first time, and who spotted it: one notice however many there are.
+    bool bNewEnemy[2] = { false, false };
+    int32 NewSpotter[2] = { INDEX_NONE, INDEX_NONE };
     for (int32 Side = 0; Side < 2; ++Side)
     {
         for (int32 Group = 0; Group < Sides[Side]->GetGroupCount(); ++Group)
@@ -142,11 +149,12 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
             Watch.Knowledge.Update(DeltaSeconds, bSpotted, Watch.bAttacked, FVector2D(At), Rules.Sight);
             Watch.bAttacked = false;
             for (const int32 By : First) { OnSpotted.Broadcast(1 - Side, By, At); }
-            if (Side != ViewSide && Watch.Knowledge.bVisible && !Watch.bEverSeen)
+            if (Watch.Knowledge.bVisible) { Watch.SeenZ = At.Z; }
+            if (Watch.Knowledge.bVisible && !Watch.bEverSeen)
             {
                 Watch.bEverSeen = true;
-                bNewEnemy = true;
-                if (NewSpotter == INDEX_NONE && First.Num() > 0) { NewSpotter = First[0]; }
+                bNewEnemy[1 - Side] = true;
+                if (NewSpotter[1 - Side] == INDEX_NONE && First.Num() > 0) { NewSpotter[1 - Side] = First[0]; }
             }
             for (ASkirmishCharacter* Member : Members)
             {
@@ -156,7 +164,10 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
         }
     }
     // With everyone shown there is nothing to report.
-    if (bNewEnemy && !bRevealAll) { OnNewEnemy.Broadcast(NewSpotter); }
+    for (int32 Viewer = 0; Viewer < 2; ++Viewer)
+    {
+        if (bNewEnemy[Viewer] && !bRevealAll) { OnNewEnemy.Broadcast(Viewer, NewSpotter[Viewer]); }
+    }
     // A hidden enemy takes no room on a viewer's paths, which would give it away.
     if (bBlocksChanged) { AGeneratedMap::UpdateBlocks(World); }
 }
@@ -231,6 +242,7 @@ TArray<FSkirmishMarker> USkirmishSightComponent::GetMarkers(int32 ViewerSide) co
 {
     TArray<FSkirmishMarker> Markers;
     if (ViewerSide != 0 && ViewerSide != 1) { return Markers; }
+    if (Mirrored[ViewerSide]) { return *Mirrored[ViewerSide]; }
     const int32 Side = 1 - ViewerSide;
     const float Seconds = UArmyRulesSettings::GetRules().Sight.MarkerSeconds;
     for (int32 Group = 0; Group < Watched[Side].Num(); ++Group)
@@ -238,9 +250,22 @@ TArray<FSkirmishMarker> USkirmishSightComponent::GetMarkers(int32 ViewerSide) co
         const FSkirmishKnowledge& Knowledge = Watched[Side][Group].Knowledge;
         const ASkirmishCharacter* Anchor = Sides[Side] ? Sides[Side]->GetAnchor(Group) : nullptr;
         if (!Anchor || !Knowledge.HasMarker()) { continue; }
-        // The height of the ground it stood on is near enough the one it stands on now.
-        Markers.Add({ FVector(Knowledge.LastSeen.X, Knowledge.LastSeen.Y, Anchor->GetActorLocation().Z),
+        Markers.Add({ FVector(Knowledge.LastSeen.X, Knowledge.LastSeen.Y, Watched[Side][Group].SeenZ),
             Knowledge.MarkerLeft / FMath::Max(Seconds, KINDA_SMALL_NUMBER) });
     }
     return Markers;
+}
+
+uint8 USkirmishSightComponent::GetEverSeen(int32 ViewerSide) const
+{
+    uint8 Bits = 0;
+    const TArray<FWatched>& Theirs = Watched[1 - ViewerSide];
+    for (int32 Group = 0; Group < Theirs.Num() && Group < 8; ++Group) { Bits |= Theirs[Group].bEverSeen ? 1 << Group : 0; }
+    return Bits;
+}
+
+void USkirmishSightComponent::Mirror(int32 ViewerSide, const TArray<FSkirmishMarker>& Markers, uint8 EverSeen)
+{
+    Mirrored[ViewerSide] = Markers;
+    for (int32 Group = 0; Group < 8; ++Group) { WatchedOf(1 - ViewerSide, Group).bEverSeen = (EverSeen & (1 << Group)) != 0; }
 }

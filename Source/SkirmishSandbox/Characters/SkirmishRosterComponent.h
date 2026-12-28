@@ -30,6 +30,11 @@ class SKIRMISHSANDBOX_API USkirmishRosterComponent : public UActorComponent
 public:
     // A new army, grouped by GroupId in first-seen order, at full health.
     void SetCharacters(const TArray<ASkirmishCharacter*>& InCharacters);
+    // Without authority: the Groups as this machine's figures of one side show them, GroupId being the Group's index.
+    // At least Slots Groups; one with no figure here has no health. Runs no game logic.
+    void Mirror(const TArray<ASkirmishCharacter*>& Figures, int32 Slots = 0);
+    // Without authority: exactly Count Groups, the ones already there kept.
+    void MirrorCount(int32 Count);
     int32 GetGroupCount() const { return Groups.Num(); }
     int32 GroupIndexOf(const ASkirmishCharacter* Character) const;
     // The living ones; the first is the group's anchor, which carries the order while the rest keep formation on it.

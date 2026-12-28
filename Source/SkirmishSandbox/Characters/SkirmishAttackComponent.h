@@ -35,6 +35,8 @@ public:
     bool HasPriority() const { return bHasPriority; }
     // The target of the order while it lives, else nullptr.
     ASkirmishCharacter* GetPriorityTarget() const;
+    // Without authority: whom the host has it on, for whoever shows it. Changes nothing else.
+    void MirrorPriorityTarget(ASkirmishCharacter* Target) { PriorityTarget = Target; bHasPriority = Target != nullptr; }
     bool CanAttack() const;
     // The enemy closest to this character (by distance to its surface), or nullptr when none is left.
     ASkirmishCharacter* FindClosestEnemy() const;

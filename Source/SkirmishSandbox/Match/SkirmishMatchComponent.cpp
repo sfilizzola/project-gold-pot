@@ -1,5 +1,6 @@
 #include "Match/SkirmishMatchComponent.h"
 #include "Match/SkirmishOpponentComponent.h"
+#include "Army/ArmyRulesSettings.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Characters/SkirmishRosterComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
@@ -66,8 +67,29 @@ void USkirmishMatchComponent::Field(const TArray<ASkirmishCharacter*>& First, co
     OnSidesChanged.Broadcast(LocalSide == 0 ? First : Second, LocalSide == 0 ? FirstTeam : SecondTeam);
 }
 
+void USkirmishMatchComponent::MirrorFigures()
+{
+    TArray<ASkirmishCharacter*> Figures[2];
+    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It) { Figures[It->GetSide() == 1 ? 1 : 0].Add(*It); }
+    for (int32 Side = 0; Side < 2; ++Side)
+    {
+        // The enemy's Groups are never counted for a guest, so it holds every slot there can be.
+        SideCommands[Side]->GetRoster()->Mirror(Figures[Side], Side == LocalSide ? 0 : UArmyRulesSettings::GetRules().MaxGroups);
+    }
+}
+
 void USkirmishMatchComponent::Advance(float DeltaSeconds, bool bFight)
 {
+    if (!GetOwner()->HasAuthority())
+    {
+        MirrorFigures();
+        if (bFight)
+        {
+            Sight->bHoldScouting = bHeld;
+            Sight->AdvanceScouting();
+        }
+        return;
+    }
     if (Opponent && Outcome == ESkirmishOutcome::Ongoing && !bHeld && !SideCommands[*Opponent]->IsHeld()) { Brain->Think(*this, *Opponent, DeltaSeconds); }
     SideCommands[0]->TickOrders(DeltaSeconds);
     SideCommands[1]->TickOrders(DeltaSeconds);

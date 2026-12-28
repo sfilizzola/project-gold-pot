@@ -116,6 +116,7 @@ One match and what is put on the field.
 | File | Holds |
 | --- | --- |
 | `SkirmishMatchComponent` | The match loop over both sides (`Advance`), outcome. |
+| `SkirmishSideView` | What one side alone may know: exported from the host, mirrored into a guest's components. |
 | `SkirmishFieldComponent` | The map, seeds, spawning Teams and Groups. On the game mode. |
 | `SkirmishMatch` | The outcome rule. |
 | `SkirmishMarch` | Who goes where when the computer opponent marches. |

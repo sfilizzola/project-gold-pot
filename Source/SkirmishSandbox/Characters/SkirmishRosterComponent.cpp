@@ -1,6 +1,7 @@
 #include "Characters/SkirmishRosterComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Characters/SkirmishCharacter.h"
+#include "Algo/StableSort.h"
 #include "Engine/World.h"
 
 void USkirmishRosterComponent::SetCharacters(const TArray<ASkirmishCharacter*>& InCharacters)
@@ -22,6 +23,40 @@ void USkirmishRosterComponent::SetCharacters(const TArray<ASkirmishCharacter*>& 
         Groups[Group].MaxHealth = SkirmishMaxHealth(Groups[Group].Unit.Stats, Rules.Combat);
         Groups[Group].Health = Groups[Group].MaxHealth;
         for (ASkirmishCharacter* Member : Members) { Member->GroupHealth = Member->GroupMaxHealth = Groups[Group].MaxHealth; }
+    }
+}
+
+void USkirmishRosterComponent::MirrorCount(int32 Count)
+{
+    Groups.SetNum(Count);
+    for (int32 Group = 0; Group < Count; ++Group) { Groups[Group].Id = Group; }
+}
+
+void USkirmishRosterComponent::Mirror(const TArray<ASkirmishCharacter*>& Figures, int32 Slots)
+{
+    TArray<ASkirmishCharacter*> Sorted = Figures.FilterByPredicate([](const ASkirmishCharacter* Figure) { return IsValid(Figure) && !Figure->IsDead(); });
+    Algo::StableSortBy(Sorted, [](const ASkirmishCharacter* Figure) { return Figure->GetSpawnIndex(); });
+    Characters.Reset();
+    for (ASkirmishCharacter* Figure : Sorted)
+    {
+        Characters.Add(Figure);
+        Slots = FMath::Max(Slots, Figure->GetGroupId() + 1);
+    }
+    MirrorCount(FMath::Max(Slots, Groups.Num()));
+    for (int32 Group = 0; Group < Groups.Num(); ++Group)
+    {
+        FSkirmishRosterGroup& State = Groups[Group];
+        const TArray<ASkirmishCharacter*> Members = GetMembers(Group);
+        if (Members.Num() == 0)
+        {
+            State.Health = 0;
+            continue;
+        }
+        if (Members[0]->GroupHealth < State.Health) { State.HurtAt = GetWorld()->GetTimeSeconds(); }
+        State.Unit = Members[0]->GetUnit();
+        State.Figures = FMath::Max(State.Figures, Members.Num());
+        State.Health = Members[0]->GroupHealth;
+        State.MaxHealth = Members[0]->GroupMaxHealth;
     }
 }
 

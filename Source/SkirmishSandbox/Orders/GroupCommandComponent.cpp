@@ -72,6 +72,13 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASkirmishCharacter*>& In
     UpdateFormations();
 }
 
+void UGroupCommandComponent::Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled)
+{
+    Groups.SetNum(Orders.Num());
+    for (int32 Group = 0; Group < Groups.Num(); ++Group) { Groups[Group].Order = Orders[Group]; }
+    Controlled = InControlled;
+}
+
 ASkirmishCharacter* UGroupCommandComponent::NextOfGroup(const ASkirmishCharacter& Fallen)
 {
     ASkirmishCharacter* Best = nullptr;

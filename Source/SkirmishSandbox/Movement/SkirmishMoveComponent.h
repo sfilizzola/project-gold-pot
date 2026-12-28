@@ -72,6 +72,14 @@ public:
     void Repath() { RepathIn = 0.f; }
     // The corners still ahead on the way to its move order's goal, the goal left out. Empty when it walks straight there.
     TArray<FVector2D> GetRouteCorners() const;
+    // Without authority: whether the host has it under a move order, and the corners still ahead. It walks nothing.
+    void MirrorRoute(bool bOrdered, const TArray<FVector2D>& Corners)
+    {
+        bHasMoveOrder = bOrdered;
+        bOnPath = Corners.Num() > 0;
+        Path = Corners;
+        Path.AddZeroed();   // the goal's place, which GetRouteCorners leaves out
+    }
     // Path searches made so far, and the spot a follower on a generated map is walking to (tests read these).
     int32 GetPathSearches() const { return PathSearches; }
     FVector2D GetFollowSpot() const { return FollowSpot; }

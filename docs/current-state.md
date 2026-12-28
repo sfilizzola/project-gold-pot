@@ -20,6 +20,8 @@ Task 1, figures on the network (2026-12-29): figures replicate, and only to thei
 
 Task 2, path blocks for both sides (2026-12-29): `AGeneratedMap::SetTwoViewers(true)` gives each side its own blocks, made only of the enemy figures it sees. Nothing turns it on yet, so a normal match is unchanged. Checked by automation tests only (all 365 pass).
 
+Task 3, one side's private data (2026-12-29): `SkirmishExportSide` and `SkirmishApplySide` move one side's Group state, markers and first sightings into a guest's components, and without authority `Advance` only rebuilds the rosters from the figures and scouts. First sightings are now told to either side. Nothing sends a view yet. Checked by automation tests only, on one machine (all 369 pass).
+
 ## Elven archer motion review (2026-12-28)
 
 [Ranger 02](../SourceArt/Armies/Elves/Ranger_02/README.md) and the [High Archer](../SourceArt/Armies/Elves/High_Archer/README.md) now have separate rigged and static scenes. The [archery review](../SourceArt/Armies/Elves/Archery.md) covers the seven-action timeline and the separate Draw, Aim and Release actions. The right hand retrieves an arrow from the quiver. The left carries the bow. Release occurs at frame 58 of Shoot, or 8 of Release.

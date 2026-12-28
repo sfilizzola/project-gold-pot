@@ -36,6 +36,8 @@ public:
     // follow it; with no Commander every group defends.
     // With bFollowCommander false every group starts on Defend.
     void SetCharacters(const TArray<ASkirmishCharacter*>& InCharacters, bool bFollowCommander = true);
+    // Without authority: the host's orders by Group and controlled Group, stored and not carried out.
+    void Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled);
     // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order
     // cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
     // A Scout that runs into the enemy goes back to the order held before it, and to Defend if that one no longer can
