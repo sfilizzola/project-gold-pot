@@ -204,7 +204,8 @@ The snapshot is taken before the editor starts, and that snapshot is what gets r
 **Files:**
 - Modify: `AGENTS.md`, `docs/development-workflow.md`, `docs/current-state.md`, `docs/decisions.md`
 
-- [ ] **Step 1:** In `AGENTS.md`, extend the verification bullet: after each step, `scripts/ue build && scripts/ue test --changed`; the full `scripts/ue test` once, as the last step of each feature (a small fix included), before it is merged into `dev` and reported ready to play; new tests are named `SkirmishSandbox.<Area>.…`; a new source file gets a row in `scripts/lib/select_tests.py`, else it runs everything.
+- [ ] **Step 1:** In `AGENTS.md`, extend the verification bullet: after each step, `scripts/ue build && scripts/ue test --changed`; the full `scripts/ue test` once, as the last step of each feature (a small fix included), before it is reported finished; new tests are named `SkirmishSandbox.<Area>.…`; a new source file gets a row in `scripts/lib/select_tests.py`, else it runs everything.
 - [ ] **Step 2:** In `development-workflow.md`, document `--changed`, the record (`refs/ue/last-passed`, per clone) and that a filtered run does not move it. Record in `current-state.md` the commands run and both wall times; in `decisions.md`, area selection and its known gap (undeclared cross-area breakage shows at the full run).
 - [ ] **Step 3: Verify** `scripts/ue test --changed`. Expected: `nothing to run`.
 - [ ] **Step 4: Commit** as `docs: test by area`.
+- [ ] **Step 5: End the feature with the full suite.** `scripts/ue build && scripts/ue test`. Expected: `TESTS PASS: 294 passed`.

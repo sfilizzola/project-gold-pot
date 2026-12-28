@@ -84,14 +84,14 @@ Dependencies point from later to earlier in this order: Army, Map, Units with Mo
 - Documents, `scripts/` (which have their own tests) and `SourceArt/` run nothing.
 - Until phases 2 and 3, a file that mixes areas runs each of them. `SandboxDummy` also runs `Sight` and `Player`.
 
-The table lists only these dependents, on purpose (builder's-check call). Other direct dependencies exist: a change in Sight or Orders can break Combat, and most areas can break Match. Those show at the full run before a build. A pair that breaks this way more than once gets added to the table.
+The table lists only these dependents, on purpose (builder's-check call). Other direct dependencies exist: a change in Sight or Orders can break Combat, and most areas can break Match. Those show at the full run that ends the feature. A pair that breaks this way more than once gets added to the table.
 
 It prints the groups it chose and why before running them. `scripts/ue test` with no argument stays the full suite. The selection logic is a small Python file with its own tests in `scripts/tests/`.
 
 ### When each runs
 
 - Each step of a task: build, then `scripts/ue test --changed`.
-- As the last step of each feature, a small fix included, before it is merged into `dev` and reported ready to play: the full suite. Owner's decision, 2026-12-28. It replaces "before a build", which never happens today: `main` is at the initial baseline and there is no packaging step.
+- As the last step of each feature, a small fix included, before it is reported finished: the full suite. Owner's decision, 2026-12-28. It replaces "before a build", which never happens today: `main` is at the initial baseline and there is no packaging step.
 
 `AGENTS.md` and `docs/development-workflow.md` say so, and new plans follow them.
 
