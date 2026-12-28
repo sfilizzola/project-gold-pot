@@ -72,6 +72,9 @@ A **Group** seen because it attacked, at any distance.
 The mark left for a short while where a **Group** became **Hidden**.
 _Avoid_: Ghost, sighting
 
+**Unit sandbox**:
+A practice fight, outside a match, between one chosen **Unit type** and the enemies picked for it.
+
 **Patrol**:
 A sandbox enemy **Group** that walks back and forth about the spot where it started.
 
