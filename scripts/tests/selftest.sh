@@ -86,12 +86,20 @@ REPO="$(mktemp -d)"
 STUBS="$(mktemp -d)"
 cat > "$STUBS/editor" <<'STUB'
 #!/usr/bin/env bash
+list= log=
 for a in "$@"; do
   case "$a" in
+    -abslog=*) log="${a#*=}" ;;
     -ReportExportPath=*) mkdir -p "${a#*=}" && cp "$REPORT_FIXTURE" "${a#*=}/index.json" ;;
-    -ExecCmds=*) echo "${a#*=}" >> "$STUB_CALLS" ;;
+    -ExecCmds=*) echo "${a#*=}" >> "$STUB_CALLS"; case "$a" in *"Automation List"*) list=1 ;; esac ;;
   esac
 done
+if [ -n "$list" ]; then
+  mkdir -p "$(dirname "$log")"
+  for n in Move.OnlyPossessedMoves Spawn.FourDummiesInsideArena Switch.SelectByIndexAndCycle ${STUB_EXTRA:-}; do
+    printf "LogAutomationCommandLine: Display: \t'SkirmishSandbox.%s'\n" "$n"
+  done > "$log"
+fi
 [ -z "${STUB_WRITES:-}" ] || echo edited > "$STUB_WRITES"
 STUB
 chmod +x "$STUBS/editor"
@@ -112,7 +120,7 @@ ue_test test_report_pass.json Some.Filter
 check "test: a filter is passed through" 0 $rc "RunTests Some.Filter;" "$(cat "$STUBS/calls")"
 same "test: a filtered pass leaves no record" none "$(record)"
 ue_test test_report_pass.json --changed
-check "test: with no record, --changed runs everything" 0 $rc "RunTests SkirmishSandbox;" "$(cat "$STUBS/calls")"
+check "test: with no record, --changed runs everything" 0 $rc "Automation List;" "$(cat "$STUBS/calls")"
 first="$(record)"; [ "$first" != none ]; check "test: a passing run records what it tested" 0 $?
 mkdir -p "$REPO/docs"; echo x > "$REPO/docs/x.md"
 ue_test test_report_pass.json --changed
@@ -124,9 +132,16 @@ ue_test test_report_fail.json --changed
 check "test: a changed area runs its filter" 1 $rc "RunTests ^SkirmishSandbox.Sight.;" "$(cat "$STUBS/calls")"
 same "test: a failing run does not move the record" "$before" "$(record)"
 STUB_WRITES="$REPO/Source/SkirmishSandbox/Private/MapPlan.cpp" ue_test test_report_pass.json
-check "test: with no argument everything runs" 0 $rc "RunTests SkirmishSandbox;" "$(cat "$STUBS/calls")"
+check "test: with no argument everything runs" 0 $rc "Automation List;" "$(cat "$STUBS/calls")"
 ue_test test_report_pass.json --changed
 check "test: a file edited during a run is picked up next time" 0 $rc "MapPlan.cpp: Map Movement" "$out"
+UE_TEST_SHARDS=2 ue_test test_report_pass.json
+same "test: a full run starts one editor per shard and one to list" 3 "$(wc -l < "$STUBS/calls" | tr -d ' ')"
+before="$(record)"; echo y > "$REPO/docs/x.md"
+STUB_EXTRA=Map.Forgotten ue_test test_report_pass.json
+check "test: a listed test that no editor ran fails the run" 1 $rc "NOT RUN  SkirmishSandbox.Map.Forgotten" "$out"
+same "test: and leaves the record where it was" "$before" "$(record)"
+[ -f "$REPO/Saved/AgentLogs/failed/list.log" ]; check "test: a failed run keeps its logs" 0 $?
 rm -rf "$REPO" "$STUBS"
 
 [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }
