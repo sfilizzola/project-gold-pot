@@ -21,6 +21,10 @@
 - "Host to guest under 20 KB/s averaged over a match, under 40 KB/s in the worst second." Over that after tuning update rates: stop and ask (approach B is a redesign).
 - Arranging limit 90 s, "then the layout as it stands".
 - The match menu does not pause.
+- Neither player chooses the map: a random one is picked when the guest joins, both see the same preview, and neither can regenerate it.
+- Building the Team has no time limit and shows "Waiting for the other player". Arranging shows the 90 s countdown and when the other player is ready.
+- A player who leaves or drops ends the match with no result, and the one remaining reads "The other player left. No result": the host on its waiting screen, the guest on its main menu. Giving up is a loss with the result screen.
+- A friend elsewhere joins over a virtual private network (Tailscale); there is no code for it.
 - No Steam, lobby, invite or rejoin: stage 3. A plain Windows package for a friend is part of stage 2, as are Host and Join buttons in the main menu; Windows setup comes after the networking (owner, 2026-12-28). Join is `?listen` and an IP address on the command line. A guest who drops ends the match with no result.
 - Area layering (`scripts/lib/check_boundaries.py`): Army, Map, Movement, Characters, Combat, Sight, Orders, Match, Player, Sandbox, UI, Game. An area includes only itself and earlier ones. Every new source file gets a row in `docs/code-map.md`.
 - Tests are named `SkirmishSandbox.<Area>.<Name>` and live in `<Area>/Tests/`.
@@ -153,12 +157,12 @@ Also assert that `BuildHudState` for side 1 gives the same `Groups` (name, order
 
 **Interfaces:**
 - Produces: `enum class ESkirmishPhase : uint8 { Solo, Waiting, Choosing, Arranging, Fighting, Result }`.
-- Produces on the component (replicated: `Phase`, `MapSeed`, `ArrangeEndsAt`, `Outcome`, the two Armies, which side each player has): `void Join(int32 Player)` / `void Leave(int32 Player)` (player 0 host, 1 guest); `bool SubmitTeam(int32 Player, const FString& Team)`; `void Ready(int32 Player)`; `void GiveUp(int32 Player)`; `void Tick(float Now)`; `bool CheckMap(int32 Player, uint32 Checksum)`; `int32 SideOf(int32 Player) const`; `OnPhaseChanged`.
+- Produces on the component (replicated: `Phase`, `MapSeed`, `ArrangeEndsAt`, `Outcome`, the two Armies, which side each player has, who has submitted and who is ready): `void Join(int32 Player)` / `void Leave(int32 Player)` (player 0 host, 1 guest); `bool SubmitTeam(int32 Player, const FString& Team)`; `void Ready(int32 Player)`; `void GiveUp(int32 Player)`; `void Tick(float Now)`; `bool CheckMap(int32 Player, uint32 Checksum)`; `int32 SideOf(int32 Player) const`; `OnPhaseChanged`.
 - Produces: `uint32 SkirmishPlanChecksum(const FMapPlan&)`; `static AGeneratedMap* USkirmishFieldComponent::EnsureMapIn(UWorld*)` (also removes `EditorLineup` actors, which a client loads with the level).
 
 Rules: both Teams legal (`FArmyTeam::Parse`) → spawn both, `Hold` both, all figures `SetSeen(false)`, `Arranging`. Both ready, or 90 s → `Release` both, `ResetSight`, `Fighting`. `OnOver` or give up → `Result`. The versus component calls `SetOpponent({})` before it spawns and never goes through `USkirmishFlowComponent::StartMatch`, which would turn the computer on. Guest leaves → `Outcome` stays `Ongoing` ("no result"), figures cleared, `Waiting`. Host leaving needs nothing here: the engine returns the guest to its own main menu.
 
-- [ ] **Step 1: Failing tests** `Match.VersusFlow` (phases in the order above; an over-budget Team is refused and the phase stays `Choosing`; one Ready stays `Arranging`, `Tick(start + 90.f)` begins), `Match.VersusLeaver` (leave while `Arranging` and while `Result` → `Waiting`, no figures), `Match.VersusThirdPlayer` (`PreLogin` returns an error when two have joined or a solo match is running), `Match.VersusHasNoComputer` (with `SetOpponentEnabled(true)` and a stale `SetOpponent(1)`: two join and submit, `GetOpponentSide()` is unset; the guest leaves and the host starts a solo match, it is set again), `Match.MapChecksum` (same seed equal, next seed differs; `CheckMap` with a wrong value returns false and goes to `Waiting`).
+- [ ] **Step 1: Failing tests** `Match.VersusFlow` (phases in the order above; `MapSeed` is set when the guest joins; an over-budget Team is refused and the phase stays `Choosing`; one Ready stays `Arranging`, `Tick(start + 90.f)` begins), `Match.VersusLeaver` (leave while `Arranging` and while `Result` → `Waiting`, no figures), `Match.VersusThirdPlayer` (`PreLogin` returns an error when two have joined or a solo match is running), `Match.VersusHasNoComputer` (with `SetOpponentEnabled(true)` and a stale `SetOpponent(1)`: two join and submit, `GetOpponentSide()` is unset; the guest leaves and the host starts a solo match, it is set again), `Match.MapChecksum` (same seed equal, next seed differs; `CheckMap` with a wrong value returns false and goes to `Waiting`).
 - [ ] **Step 2: Run the area (Match).** Expected: compile failure.
 - [ ] **Step 3: Implement.** Spawning reuses `Field->SpawnTeams`; call `Map->SetTwoViewers(true)` while two players are in.
 - [ ] **Step 4: Run everything.** Expected: PASS.
@@ -174,7 +178,7 @@ Rules: both Teams legal (`FArmyTeam::Parse`) → spawn both, `Hold` both, all fi
 
 Behaviour:
 - The controller binds itself to the match only when `IsLocalController()` and the game state exists (move the block out of `PostInitializeComponents`; retry from `PlayerTick`). The host's copy of the guest's controller binds nothing and shows nothing.
-- The guest follows `Phase`: on a new `MapSeed` it generates the map and sends the checksum; `Choosing` → New game screen (army choice, Regenerate already unavailable) → builder, whose Start submits the Team; `Arranging` → once its own figure counts match the view, `TakeSides` and `Arrange->Open()`; Enter sends ready; `Fighting` and `Result` run the existing screen changes. The host's own Start and Enter call the same versus functions.
+- The guest follows `Phase`: on a new `MapSeed` it generates the map and sends the checksum; `Choosing` → New game screen (army choice; Regenerate unavailable to both players, the host too) → builder, whose Start submits the Team; `Arranging` → once its own figure counts match the view, `TakeSides` and `Arrange->Open()`; Enter sends ready; `Fighting` and `Result` run the existing screen changes. The host's own Start and Enter call the same versus functions.
 - Guest selection does not possess: it sends `ServerControl` and sets the view target to the anchor at once. The host possesses that figure for the guest, and moves to the next anchor when it falls (the guest's controller does not tick there).
 - The host writes `View` 10 times a second and forwards blows, wipes, sightings and first spottings for the guest's side.
 - Armies may mirror, and the HUD assumes the enemy is the other one (`UI/SkirmishHudState.h`): give `FSkirmishHudState` an `EnemyArmy` from the match and use it for the enemy's emblem and portraits in `UI/SkirmishHudState.cpp` and its readers, with `UI.MirrorArmyEmblem` (Dwarves against Dwarves shows the Dwarf symbol in the enemy's colour) failing first.
@@ -212,7 +216,34 @@ Rules: nothing happens until both have voted. `NewMap` only if both chose it, el
 - [ ] **Step 4: Run everything, then `scripts/ue net 240`.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat: rematch with swapped ends or a new map`.
 
-### Task 9: Documents and the owner's check
+### Task 9: Host and Join screens, and what the players are told
+
+**Files:** Modify `UI/SkirmishMenuWidgets.{h,cpp}` (split the new widgets into `UI/SkirmishNetMenuWidgets.{h,cpp}`: the first file is near 600 lines), `UI/SkirmishScreenComponent.cpp`, `Player/SkirmishFlowComponent.{h,cpp}`, `SkirmishSandboxUIGen/SkirmishMenuGen.cpp` (buttons on `WBP_MainMenu`; new `WBP_HostWait`, `WBP_Join`; waiting, countdown and ready texts). Test `UI/Tests/NetMenuTests.cpp`.
+
+**Interfaces:**
+- Produces: `ESkirmishStep::HostWait` and `::Join`; `void USkirmishFlowComponent::HostGame()`, `JoinGame(const FString& Address)`, `CancelNetwork()`; `TArray<FString> SkirmishLocalAddresses()` (from `ISocketSubsystem::GetLocalAdapterAddresses`, IPv4, no loopback).
+
+Behaviour:
+- Host opens the arena with `?listen` and shows the addresses and Cancel; the match setup starts when the guest arrives.
+- Join has one address box, filled with the last one used (kept in `GameUserSettings`), then "Connecting...". A failure returns to the box with "Could not reach the host" or "The host is already in a match".
+- The address box takes mouse and keyboard; every other control still works with a controller.
+- Leaving shows the notice from the Global Constraints.
+
+- [ ] **Step 1: Failing tests** `UI.NetMenus` (the main menu has Host and Join; Join keeps the last address; each failure shows its text; Cancel returns to the main menu) and `UI.NetNotices` (builder waiting text, countdown from `ArrangeEndsAt`, ready sign, the leaver notice on both sides).
+- [ ] **Step 2: Run the area (UI).** Expected: compile failure.
+- [ ] **Step 3: Implement** as above; regenerate the widget assets as `docs/development-workflow.md` describes.
+- [ ] **Step 4: Run everything, then `scripts/ue net 240`.** Take a `scripts/ue shot` of each new screen and look at it.
+- [ ] **Step 5: Commit** `feat: host and join from the menu`.
+
+### Task 10: A package for a friend
+
+**Files:** Create `scripts/package_windows.bat`. Modify `Config/DefaultGame.ini` if a package misses content.
+
+- [ ] **Step 1:** Write `package_windows.bat`: `RunUAT.bat BuildCookRun` for Win64, Development, with `-build -cook -stage -pak -archive`, taking the engine folder from `ENGINE_ROOT`.
+- [ ] **Step 2:** Package for Mac with the same options and play a solo match and a hosted one from it. Content loaded by path that the cooker missed shows here; fix it in `+DirectoriesToAlwaysCook`.
+- [ ] **Step 3: Commit** `build: package the game`. The Windows script stays unrun until Windows is set up.
+
+### Task 11: Documents and the owner's check
 
 **Files:** Modify `docs/architecture.md`, `docs/code-map.md`, `docs/development-workflow.md`, `docs/current-state.md`, `docs/decisions.md`.
 
@@ -220,4 +251,5 @@ Rules: nothing happens until both have voted. `NewMap` only if both chose it, el
   `UnrealEditor.exe <project> SkirmishArena?listen -game -log` and `UnrealEditor.exe <project> <host ip> -game -log`.
 - [ ] **Step 2:** Run everything, the grouped `-DisableAdaptiveUnity` build from `docs/development-workflow.md`, and `scripts/ue net 240 --lag`.
 - [ ] **Step 3: Commit** `docs: two-player local network play`.
-- [ ] **Step 4:** Ask the owner to play, on the Windows PC with two instances and then with a friend's Windows PC: menu, builder, arrange, fight, result, both rematch choices, leaving mid-match; and to say whether their own movement snaps. Stage 2 is not passed until they have. Nothing in this plan has built or run on Windows.
+- [ ] **Step 4:** Windows setup comes now: help the owner install Unreal 5.9, Visual Studio C++ tools and Git LFS, run `package_windows.bat`, and give the friend the package and Tailscale. Fix what Windows rejects.
+- [ ] **Step 5:** Ask the owner to play, on the Windows PC with two instances and then with the friend over Tailscale: menu, builder, arrange, fight, result, both rematch choices, leaving mid-match; and to say whether their own movement snaps. Stage 2 is not passed until they have. Nothing in this plan has built or run on Windows.
