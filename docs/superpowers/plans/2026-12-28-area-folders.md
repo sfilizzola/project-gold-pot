@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** One folder per area with its tests, a check that keeps the areas' dependency direction, and names where `Skirmish` means the game and `Sandbox` only the unit sandbox.
+**Goal:** One folder per area with its tests, a check that keeps the areas' dependency direction, and names where `Skirmish` means the game, `Sandbox` only the unit sandbox, and `Army` only an Army.
 
 **Architecture:** Split mixed test files first, then move everything into `Source/SkirmishSandbox/<Area>/` with `"Area/File.h"` includes. A Python check reads those includes against a baseline of today's violations. Renames come last, with `CoreRedirects` and resaved assets.
 
@@ -161,7 +161,7 @@ A test file whose macro holds the prefix (`"Army." Name`) is read the same way a
 - [ ] **Step 5: Verify.** `scripts/ue test` passes and prints the check's result first.
 - [ ] **Step 6: Commit** as `feat: check the areas' include direction`.
 
-### Task 4: `Skirmish` for the game, `Sandbox` for the unit sandbox
+### Task 4: `Skirmish` for the game, `Sandbox` for the unit sandbox, `Army` for an Army
 
 **Files:**
 - Create: `scripts/verify_renames.py`
@@ -171,10 +171,11 @@ A test file whose macro holds the prefix (`"Army." Name`) is read the same way a
 
 - **Unit sandbox, kept:** files `SandboxUnitTest*`, `SandboxCombatLog`, `SandboxSetupWidget`, `SandboxLogWidget`; types `USandboxSetupWidget`, `USandboxLogWidget`, `FSandboxTestSetup`, `FSandboxTestFight`, `FSandboxFoe`, `ESandboxMove`, `ESandboxChoice`, `ESandboxField`; `ESandboxStep::SandboxSetup`'s value name; every function, member and test that is about the unit sandbox (`StartSandboxTest`, `SpawnSandboxTest`, `IsSandboxHeld`, `bSandbox*`, `SandboxSetup`, `SandboxButton`, `WBP_Sandbox`, `WBP_CombatLog` and their like).
 - **Kept by the spec:** module, project, `SkirmishSandbox*` names and test prefix, launch flags, `Sandbox.Dump`, `SANDBOX_` lines.
+- **`Army` on the field:** `ArmyBattleComponent`, `ArmyCombat`, `ArmyEngage`, `ArmyFieldQueries`, `ArmySight`, `ArmySightComponent`, `ArmyMatch`, `ArmyDeploy` and their tests take `Skirmish` in place of `Army`, and so do the names they declare (`FOnArmyBlow`, `EArmySide`, `ArmyCheckSpot` and their like). Everything declared in `Army/` keeps its name, including `FArmyStats`, `FArmyCombatRules` and `FArmySightRules`, and so do names that mean an Army (`ArmyBodies`, `ESkirmishArmy`).
 - **Not mechanical:** `ASandboxDummy` → `ASkirmishCharacter`. "dummy" and "dummies" become "character(s)" in identifiers, comments, the dump's `dummies` key and `check_run.py --dummies`. `APlayerController` already has a member `Character`, so a local or parameter of that name in the controller shadows it and fails the build: use `Member` or `Who` there.
 - A `TEXT("Sandbox…")` literal that is neither a flag, a command nor an asset path follows its identifier.
 
-**Redirects** (`[CoreRedirects]` in `Config/DefaultEngine.ini`): 35 `ClassRedirects` (the 37 reflected classes with `Sandbox` in their names, less the two kept widgets), 2 `EnumRedirects` (`SandboxArmy`, `SandboxGait`), 2 `StructRedirects` (`SandboxCameraRules`, `SandboxCameraShotRules`). Form, names without the C++ prefix letter:
+**Redirects** (`[CoreRedirects]` in `Config/DefaultEngine.ini`): 37 `ClassRedirects` (the 37 reflected classes with `Sandbox` in their names, less the two kept widgets, plus `ArmyBattleComponent` and `ArmySightComponent`), 2 `EnumRedirects` (`SandboxArmy`, `SandboxGait`), 2 `StructRedirects` (`SandboxCameraRules`, `SandboxCameraShotRules`). Form, names without the C++ prefix letter:
 
 ```ini
 +ClassRedirects=(OldName="/Script/SkirmishSandbox.SandboxDummy",NewName="/Script/SkirmishSandbox.SkirmishCharacter")

@@ -154,3 +154,7 @@ File-by-file placement, component and method names, the table's format, how incl
 - A change in one area can break another, including direct dependents left out of the table, and show only at the full run that ends the feature.
 - Until phase 3, a change to the figure still runs several groups.
 - Phase 3 touches most of the code and many tests, and nothing new is playable until it is done.
+
+## Added after approval
+
+- The rename step also replaces `Army` with `Skirmish` where it means the match on the field, not an **Army** (battle, combat, sight, match and deployment code). Code in the `Army` area keeps its names.
