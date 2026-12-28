@@ -6,6 +6,7 @@
 #include "SkirmishBuilderWidget.generated.h"
 
 class APlayerController;
+class UImage;
 class UProgressBar;
 class UScrollBox;
 class UTextBlock;
@@ -59,6 +60,13 @@ public:
     // Comes with the Army, so it can be looked at and not bought.
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> CommanderButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UScrollBox> UnitList;
+    // The selected Unit type, in full.
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> DetailPortrait;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> DetailRoleIcon;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> DetailNameText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> DetailRoleText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> DetailSummaryText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> DetailValuesText;
     // One per Unit type of the Army, in the order of its list.
     UPROPERTY(Transient) TArray<TObjectPtr<USkirmishBuilderRowWidget>> UnitRows;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HintText;
@@ -78,6 +86,7 @@ private:
     // The row that had focus last tick: a row is selected when focus arrives, not for as long as it stays.
     TWeakObjectPtr<UUserWidget> FocusedRow;
     void MarkSelected();
+    void ShowDetail();
     FName CommanderId() const;
     void LinkButtons();
 };

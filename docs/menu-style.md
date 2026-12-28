@@ -4,7 +4,7 @@ Try the [Army Builder prototypes](army-builder-prototype.html) in a browser. Use
 
 [Open the interactive reference](menu.html) locally in a browser. Try Build team with an empty name, toggle Reduce motion in Settings, then open Quit game. Escape closes a popup. The examples keep changes in memory and never start or quit Unreal. The working title in the game is now “Fantasy Battles”; the reference still shows “Skirmish”.
 
-The main menu, army and map screen and both popups are implemented (see [architecture](architecture.md#menus-umg)). The team builder follows the same style.
+The main menu, army and map screen and both popups are implemented (see [architecture](architecture.md#menus-umg)). The team builder follows the same style. Of the prototypes above, Inspect is implemented: a Unit type's portrait, role and values beside the list, two values to a line so the screen fits 1280x720. Compare and Matchup wait for the owner's decision.
 
 ![Main menu with crossed axes and skull pennants above a bronze panel, with the ruined gate visible on the right](images/menu-reference.png)
 

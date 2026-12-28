@@ -6,6 +6,12 @@
 #include "Player/SkirmishMenu.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Components/Button.h"
+#include "Components/Image.h"
+#include "UI/SkirmishBuilderDetails.h"
+#include "UI/SkirmishHudState.h"
+#include "UI/SkirmishHudWidgets.h"
+#include "UI/SkirmishUnitArt.h"
+#include "Misc/PackageName.h"
 #include "Components/ProgressBar.h"
 #include "Components/ScrollBox.h"
 #include "Components/TextBlock.h"
@@ -36,7 +42,8 @@ bool USkirmishBuilderRowWidget::IsComplete() const
 
 bool USkirmishBuilderWidget::IsComplete() const
 {
-    return HeadingText && ArmyText && PointsText && PointsBar && SlotsText && WholeButton(CommanderButton) && UnitList && HintText
+    return HeadingText && ArmyText && PointsText && PointsBar && SlotsText && WholeButton(CommanderButton) && UnitList
+        && DetailPortrait && DetailRoleIcon && DetailNameText && DetailRoleText && DetailSummaryText && DetailValuesText && HintText
         && WholeButton(BackButton) && WholeButton(StartButton);
 }
 
@@ -49,6 +56,7 @@ bool USkirmishBuilderWidget::Initialize()
     HintText->SetText(BuilderText(TEXT("1-9 add, Shift+1-9 remove, Backspace undo, Esc or B back")));
     BackButton->Setup(BuilderText(TEXT("Back")), ESkirmishButtonKind::Normal);
     StartButton->Setup(BuilderText(TEXT("Start match")), ESkirmishButtonKind::Primary);
+    CommanderButton->Setup(FText::GetEmpty(), ESkirmishButtonKind::Normal);
     CommanderButton->OnPressed.BindWeakLambda(this, [this]() { Select(CommanderId()); });
     BackButton->OnPressed.BindUObject(this, &USkirmishBuilderWidget::HandleBack);
     StartButton->OnPressed.BindWeakLambda(this, [this]()
@@ -162,6 +170,41 @@ void USkirmishBuilderWidget::MarkSelected()
         UnitRows[i]->NameButton->SetSelected(Offered[i]->Id == Selected);
     }
     CommanderButton->SetSelected(Selected == CommanderId());
+    ShowDetail();
+}
+
+void USkirmishBuilderWidget::ShowDetail()
+{
+    if (!ListedArmy) { return; }
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    const bool bCommander = Selected == CommanderId();
+    const FArmyUnitType* Unit = bCommander ? Rules.FindCommander(*ListedArmy) : Rules.FindUnit(*ListedArmy, Selected);
+    if (!Unit) { return; }
+    const FSkirmishUnitFacts Facts = UnitFacts(*Unit, Rules);
+
+    DetailNameText->SetText(BuilderText(Facts.Name));
+    DetailRoleText->SetText(BuilderText(RoleDisplayName(Facts.Role)));
+    DetailSummaryText->SetText(BuilderText(Facts.Summary));
+    SetOptionalTexture(*DetailRoleIcon, TEXT("Icons"), RoleIconName(Facts.Role));
+    const FString Own = UnitPortraitName(*ListedArmy, Facts.Id);
+    const bool bOwn = FPackageName::DoesPackageExist(TEXT("/Game/UI/Portraits/") + Own);
+    SetOptionalTexture(*DetailPortrait, bOwn ? TEXT("Portraits") : TEXT("Emblems"), bOwn ? Own : EmblemTextureName(*ListedArmy, false));
+
+    const auto Number = [](double Value) { return FText::AsNumber(Value, &FNumberFormattingOptions::DefaultNoGrouping()); };
+    TArray<FText> Lines;
+    Lines.Add(bCommander ? NSLOCTEXT("Builder", "Free", "Comes with the army")
+        : FText::Format(NSLOCTEXT("Builder", "Cost", "{0} points"), Number(Facts.Cost)));
+    Lines.Add(FText::Format(NSLOCTEXT("Builder", "Health", "{0} HP shared"), Number(Facts.Health)));
+    Lines.Add(FText::Format(NSLOCTEXT("Builder", "Defense", "{0}% defense"), Number(Facts.DefensePercent)));
+    Lines.Add(FText::Format(NSLOCTEXT("Builder", "Melee", "{0} melee"), Number(Facts.Melee)));
+    Lines.Add(Facts.Shot > 0 ? FText::Format(NSLOCTEXT("Builder", "Shot", "{0} ranged at {1} m"), Number(Facts.Shot), Number(Facts.RangeM))
+        : NSLOCTEXT("Builder", "NoShot", "No ranged attack"));
+    Lines.Add(FText::Format(NSLOCTEXT("Builder", "Speed", "{0} m/s"), Number(Facts.SpeedMs)));
+    Lines.Add(FText::Format(NSLOCTEXT("Builder", "Sight", "{0} m sight"), Number(Facts.SightM)));
+    // Two to a line so the panel fits 720p; the shot keeps its own.
+    const auto Pair = [](const FText& A, const FText& B) { return FText::Format(INVTEXT("{0}  \u00B7  {1}"), A, B); };
+    DetailValuesText->SetText(FText::Join(FText::FromString(TEXT("\n")), TArray<FText>{
+        Pair(Lines[0], Lines[1]), Pair(Lines[2], Lines[3]), Lines[4], Pair(Lines[5], Lines[6]) }));
 }
 
 TArray<TArray<USkirmishButtonWidget*>> USkirmishBuilderWidget::Lines() const

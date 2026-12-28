@@ -18,7 +18,7 @@ namespace SkirmishGen
                 LineSlot->SetVerticalAlignment(VAlign_Center);
                 if (bFill) { LineSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill)); }
             };
-            Add(Sized(B, TEXT("NameSize"), Menu::Px(360.f), 0.f, Make<USkirmishButtonWidget>(B, TEXT("NameButton"), ButtonClass)), 0.f);
+            Add(Sized(B, TEXT("NameSize"), Menu::Px(320.f), 0.f, Make<USkirmishButtonWidget>(B, TEXT("NameButton"), ButtonClass)), 0.f);
             Add(MenuText(B, TEXT("ReasonText"), TEXT(""), 18.f, Menu::Muted(), true), Menu::Px(16.f), true);
             Add(Sized(B, TEXT("RemoveSize"), Menu::Px(72.f), 0.f, Make<USkirmishButtonWidget>(B, TEXT("RemoveButton"), ButtonClass)), Menu::Px(8.f));
             UTextBlock* Count = MenuText(B, TEXT("CountText"), TEXT("0"), 26.f, Menu::Cream());
@@ -32,7 +32,7 @@ namespace SkirmishGen
             UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
             B.WidgetTree->RootWidget = Root;
             UBorder* Edge = MenuPanel(B);
-            UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Sized(B, TEXT("PanelSize"), Menu::Px(1000.f), 0.f, Edge));
+            UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Sized(B, TEXT("PanelSize"), Menu::Px(1200.f), 0.f, Edge));
             PanelSlot->SetAnchors(FAnchors(0.5f, 0.5f));
             PanelSlot->SetAlignment(FVector2D(0.5, 0.5));
             PanelSlot->SetAutoSize(true);
@@ -59,9 +59,38 @@ namespace SkirmishGen
             Points->SetWidgetStyle(BarStyle);
             Points->SetFillColorAndOpacity(Menu::Gold());
             Stack(*Column, Sized(B, TEXT("PointsBarSize"), 0.f, Menu::Px(8.f), Points), Menu::Px(8.f));
-            Stack(*Column, Make<USkirmishButtonWidget>(B, TEXT("CommanderButton"), ButtonClass), Menu::Px(6.f));
+            Stack(*Column, Make<USkirmishButtonWidget>(B, TEXT("CommanderButton"), ButtonClass), 0.f);
             // The rows are made at run time, one per Unit type of the chosen army.
-            Stack(*Column, Sized(B, TEXT("UnitListSize"), 0.f, Menu::Px(430.f), Make<UScrollBox>(B, TEXT("UnitList"))), Menu::Px(6.f));
+            // The list on the left, the selected Unit type in full on the right.
+            UHorizontalBox* Body = Make<UHorizontalBox>(B, TEXT("Body"));
+            UHorizontalBoxSlot* ListSlot = Body->AddChildToHorizontalBox(
+                Sized(B, TEXT("UnitListSize"), 0.f, Menu::Px(340.f), Make<UScrollBox>(B, TEXT("UnitList"))));
+            ListSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+            UBorder* Detail = Panel(B, TEXT("Detail"), Menu::Well(), Menu::Px(12.f));
+            UVerticalBox* Facts = Make<UVerticalBox>(B, TEXT("Facts"));
+            Detail->AddChild(Facts);
+            UBorder* Matte = Panel(B, TEXT("PortraitEdge"), Menu::Bronze(), Menu::Px(2.f));
+            Matte->AddChild(Make<UImage>(B, TEXT("DetailPortrait")));
+            Stack(*Facts, Sized(B, TEXT("PortraitSize"), Menu::Px(96.f), Menu::Px(96.f), Matte), Menu::Px(6.f), HAlign_Center);
+            UTextBlock* Name = MenuText(B, TEXT("DetailNameText"), TEXT("Goblin Wolf Riders"), 26.f, Menu::Cream());
+            Name->SetAutoWrapText(true);
+            Name->SetJustification(ETextJustify::Center);
+            Stack(*Facts, Name, 0.f);
+            UHorizontalBox* Role = Make<UHorizontalBox>(B, TEXT("Role"));
+            Role->AddChildToHorizontalBox(Sized(B, TEXT("RoleIconSize"), Menu::Px(24.f), Menu::Px(24.f), Make<UImage>(B, TEXT("DetailRoleIcon"))))
+                ->SetPadding(FMargin(0.f, 0.f, Menu::Px(8.f), 0.f));
+            Role->AddChildToHorizontalBox(MenuText(B, TEXT("DetailRoleText"), TEXT("Guards"), 18.f, Menu::Gold(), true))->SetVerticalAlignment(VAlign_Center);
+            Stack(*Facts, Role, Menu::Px(6.f), HAlign_Center);
+            UTextBlock* Summary = MenuText(B, TEXT("DetailSummaryText"), TEXT("Absorbs 50% of incoming damage and moves at 3 m/s."), 18.f, Menu::Muted(), true);
+            Summary->SetAutoWrapText(true);
+            Summary->SetJustification(ETextJustify::Center);
+            Stack(*Facts, Summary, Menu::Px(8.f));
+            UTextBlock* Values = MenuText(B, TEXT("DetailValuesText"), TEXT("100 points"), 18.f, Menu::Cream(), true);
+            Values->SetJustification(ETextJustify::Center);
+            Stack(*Facts, Values, 0.f);
+            Body->AddChildToHorizontalBox(Sized(B, TEXT("DetailSize"), Menu::Px(320.f), Menu::Px(340.f), Detail))
+                ->SetPadding(FMargin(Menu::Px(16.f), 0.f, 0.f, 0.f));
+            Stack(*Column, Body, Menu::Px(6.f));
             UTextBlock* Hint = MenuText(B, TEXT("HintText"), TEXT("Hint"), 18.f, Menu::Muted(), true);
             Hint->SetJustification(ETextJustify::Center);
             Stack(*Column, Hint, Menu::Px(8.f));

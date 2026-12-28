@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Unit inspect in the builder (2026-12-28)
+
+Selecting a row or the Commander in the team builder now shows that Unit type's portrait, role, one-line summary and values beside the list. Observed in screenshots of the Dwarf builder at 1280x720 and 1920x1080. Not yet tried by hand with mouse or keyboard, and the Commander and Orc panels were not seen on screen.
+
 ## Match HUD redesign (2026-12-28)
 
 The match HUD now has named Group cards, alerts with **Z**, an enemy list, a one-on-one forecast, a key guide on **K**, order buttons only with a selection, and the minimap bottom left with Group numbers ([what it shows](game-design.md)). Observed in screenshots at 1280x720 and 1920x1080 with seven Groups attacking: cards, a lost card, alerts, enemy list, orders, minimap. The forecast panel was seen only with its aim forced in a temporary build. Not yet played by hand: aiming, Z, K and the match menu's two new control lines. Gamepad got no new bindings.

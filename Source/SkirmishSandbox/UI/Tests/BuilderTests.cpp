@@ -135,4 +135,49 @@ BUILDER_TEST(FBuilderSelectionTest, "Selection")
     return true;
 }
 
+BUILDER_TEST(FBuilderDetailTest, "Detail")
+{
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->GetBuilder()->SetArmy(ESkirmishArmy::Dwarves);
+    C->GetFlow()->EnterMainMenu();
+    C->GetFlow()->EnterNewGame();
+    C->GetFlow()->ContinueToBuilder();
+    USkirmishBuilderWidget* Screen = MakeMenuWidget<USkirmishBuilderWidget>(Skirmish.World, TEXT("WBP_Builder"));
+    if (!TestNotNull(TEXT("widget"), Screen) || !TestTrue(TEXT("complete"), Screen->IsComplete())) { return false; }
+    Screen->SetController(C);
+    const auto Words = [](const UTextBlock* Block) { return Block->GetText().ToString(); };
+    const auto Picture = [](const UImage* Image) { const UObject* Art = Image->GetBrush().GetResourceObject(); return Art ? Art->GetName() : FString(); };
+
+    // The test world plays by round numbers; Facts covers the shipped ones.
+    Screen->Select(TEXT("Guards"));
+    TestEqual(TEXT("name"), Words(Screen->DetailNameText), FString(TEXT("Gate Wardens")));
+    TestEqual(TEXT("role"), Words(Screen->DetailRoleText), FString(TEXT("Guards")));
+    TestEqual(TEXT("role icon"), Picture(Screen->DetailRoleIcon), FString(TEXT("T_Role_Guards")));
+    TestEqual(TEXT("its own face"), Picture(Screen->DetailPortrait), FString(TEXT("T_Portrait_Unit_Dwarves_Guards")));
+    TestTrue(TEXT("summary"), Words(Screen->DetailSummaryText).StartsWith(TEXT("Absorbs 50%")));
+    const FString Values = Words(Screen->DetailValuesText);
+    for (const TCHAR* Line : { TEXT("100 points"), TEXT("1120 HP shared"), TEXT("50% defense"), TEXT("30 melee"), TEXT("No ranged attack"), TEXT("3 m/s"), TEXT("20 m sight") })
+    {
+        TestTrue(Line, Values.Contains(Line));
+    }
+    TestFalse(TEXT("no figure count"), Values.Contains(TEXT("figure")));
+
+    Screen->Select(TEXT("Berserkers"));
+    TestTrue(TEXT("a shot and its range"), Words(Screen->DetailValuesText).Contains(TEXT("30 ranged at 10 m")));
+    TestEqual(TEXT("selection alone follows"), Words(Screen->DetailNameText), FString(TEXT("Berserkers")));
+
+    Screen->Select(UArmyRulesSettings::GetRules().FindCommander(ESkirmishArmy::Dwarves)->Id);
+    TestTrue(TEXT("the Commander costs nothing"), Words(Screen->DetailValuesText).Contains(TEXT("Comes with the army")));
+
+    // No art of its own: the Army's emblem, and the name stays.
+    C->GetBuilder()->SetArmy(ESkirmishArmy::Elves);
+    Screen->Refresh();
+    Screen->Select(UArmyRulesSettings::GetRules().FindCommander(ESkirmishArmy::Elves)->Id);
+    TestEqual(TEXT("emblem instead"), Picture(Screen->DetailPortrait), FString(TEXT("T_Emblem_Elves")));
+    TestEqual(TEXT("and the name"), Words(Screen->DetailNameText), UArmyRulesSettings::GetRules().FindCommander(ESkirmishArmy::Elves)->Name);
+    return true;
+}
+
 #endif
