@@ -67,7 +67,7 @@ Rule:
 - A Team belongs to one Army; changing Army starts an empty Team.
 
 Open:
-- Should maps be mirrored or otherwise balanced?
+- Should maps be mirrored or otherwise balanced? Decide later; for now a versus rematch swaps ends ([design](superpowers/specs/2026-12-28-multiplayer-network-design.md)).
 
 ## 5. Objective and victory
 
