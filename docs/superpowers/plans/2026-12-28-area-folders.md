@@ -206,7 +206,7 @@ A test file whose macro holds the prefix (`"Army." Name`) is read the same way a
 
 - [ ] **Step 1:** `AGENTS.md`: a new file goes in its area folder (no table row needed), its tests in `<Area>/Tests/` named for that area, includes as `"Area/File.h"`, and the boundary baseline only shrinks. `architecture.md`: folders, layers, new class names. `current-state.md`: what ran and what it showed. `decisions.md`: the Debug placement.
 - [ ] **Step 2:** `scripts/ue build && scripts/ue test`. Expected: 294 passed. Commit as `docs: area folders and names`.
-- [ ] **Step 3: Ask the owner** to open the editor and go through this list (about 10 minutes). The phase is not finished until they report it; `before-rename` is there to compare against.
+- [x] **Step 3: Ask the owner** to open the editor and go through this list (about 10 minutes). The phase is not finished until they report it; `before-rename` is there to compare against.
   1. Main menu, then New Game and the team builder.
   2. Arrange the Groups and start a match.
   3. Move, switch Group, give each Order, use the overhead view.

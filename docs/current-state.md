@@ -6,7 +6,7 @@ Last reviewed 2026-12-28. Each verification entry below says what was observed o
 
 Phase 2 of the [structure design](superpowers/specs/2026-12-28-cpp-structure-design.md): one folder per area with its tests, an include check with 19 listed violations for phase 3 to clear, and the renames to `Skirmish` (game), `Sandbox` (unit sandbox) and `Army` (an Army only). The maps are now `SkirmishArena` and `SkirmishPreview`; redirects in `Config/DefaultEngine.ini` cover the old class names.
 
-Checked on `dev`: unity build passed, 294 tests passed, `scripts/verify_renames.py` loaded 27 blueprints and both maps, a game launch passed and one screenshot was looked at. **Not yet checked by the owner:** the menus, the unit sandbox and a played match (`git tag before-rename` marks the state before the rename).
+Checked on `dev`: unity build passed, 294 tests passed, `scripts/verify_renames.py` loaded 27 blueprints and both maps, a game launch passed and one screenshot was looked at. **Owner play check (2026-12-28):** the owner played the game window and reported everything working (`git tag before-rename` marks the state before the rename).
 
 Two intermittent failures of the full run were seen, both from the engine when several editors start together: a crash in the test-listing editor (`PThreadsSharedMutex`), and an error moving `CachedAssetRegistry` counted against whichever test was running. Each passed on a re-run.
 
