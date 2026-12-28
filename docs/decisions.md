@@ -425,3 +425,15 @@ The owner reported melee units standing in guard after an attack order while ene
 ## Stickman removed (2026-12-27)
 
 The owner asked for the Stickman to be removed completely and for the models to stand in a lineup on the initial screen, read as the editor's startup level. A unit with no model borrows the Dwarf Warrior at the plain dummy's size, so capsule, spacing and speeds are unchanged and Elves stay usable from the command line and tests. The earlier Stickman entries above are history.
+
+## 2026-12-28: match HUD redesign
+
+Owner's choices: the "Battle Captain" layout ([design](superpowers/specs/2026-12-28-hud-battle-captain-design.md)), a forecast with verdict and reasons only, "barely" under a quarter health, seen enemies named, no figure counts, keyboard and mouse first, the flanking rule unchanged for now.
+
+Calls made while building, for the owner to revisit:
+
+- The key guide's state is kept while the game runs and is not saved.
+- The forecast sits lower than planned so that a full enemy list does not cover it.
+- The controlled Group's card reads "You" rather than what it is doing.
+- Enemies over heads show their name and a bar, no longer health numbers.
+

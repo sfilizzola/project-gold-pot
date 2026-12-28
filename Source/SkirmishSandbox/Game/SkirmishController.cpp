@@ -159,6 +159,7 @@ void ASkirmishController::SetupInputComponent()
     InputComponent->BindKey(EKeys::H, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::ToggleHoldFire);
     InputComponent->BindKey(EKeys::G, IE_Pressed, Sandbox.Get(), &USandboxTestComponent::ToggleShowHidden);
     InputComponent->BindKey(EKeys::Z, IE_Pressed, Alerts.Get(), &USkirmishAlertComponent::LookAtLatest);
+    InputComponent->BindKey(EKeys::K, IE_Pressed, this, &ASkirmishController::KeysPressed);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASkirmishController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASkirmishController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, Sandbox.Get(), &USandboxTestComponent::RestartSandboxTest);
@@ -295,6 +296,11 @@ void ASkirmishController::GamepadMenuPressed()
     else if (Flow->bMatchMenu) { Flow->CloseMatchMenu(); }
     else if (Sandbox->IsSandboxHeld()) { Sandbox->BeginSandboxFight(); }
     else { Flow->OpenMatchMenu(); }
+}
+
+void ASkirmishController::KeysPressed()
+{
+    if (ASkirmishHUD* Screen = GetHUD<ASkirmishHUD>()) { Screen->ToggleKeys(); }
 }
 
 void ASkirmishController::CancelPressed()

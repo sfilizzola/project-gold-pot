@@ -14,6 +14,9 @@ public:
     virtual void DrawHUD() override;
     // The match HUD (/Game/UI/WBP_Hud), once it has been created.
     class USkirmishHudWidget* GetHudWidget() const { return HudWidget; }
+    // The key guide and map seed: open at first; once closed it stays closed until the game quits.
+    void ToggleKeys();
+    bool IsShowingKeys() const;
 
 private:
     UPROPERTY()

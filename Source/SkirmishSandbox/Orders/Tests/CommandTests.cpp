@@ -1304,7 +1304,7 @@ bool FOrderKeysTest::RunTest(const FString&)
     TestTrue(TEXT("E attack-moves"), Is(C, 1, EGroupOrder::AttackMove));
 
     const FString Keys = USkirmishGamepadComponent::ControlHints(false);
-    for (const TCHAR* Part : { TEXT("Left click an enemy to target it"), TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire"), TEXT("Q tactical view"), TEXT("menu") })
+    for (const TCHAR* Part : { TEXT("Left click an enemy to target it"), TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire"), TEXT("Q tactical view"), TEXT("menu"), TEXT("Z look at alert"), TEXT("K keys") })
     {
         TestTrue(FString::Printf(TEXT("keyboard hints name %s"), Part), Keys.Contains(Part));
     }

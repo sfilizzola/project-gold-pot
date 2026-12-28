@@ -71,7 +71,7 @@ namespace
         // Everything below the key hints, which the canvas draws at a fixed size in pixels: no mark covers them.
         FBox2D BelowHints() const
         {
-            constexpr double HintPixels = 76.0, Far = 1.0e6;
+            constexpr double HintPixels = 96.0, Far = 1.0e6;
             return FBox2D(FVector2D(-Far, Offset().Y + HintPixels / Scale), FVector2D(Far, Far));
         }
         bool IsValid() const { return Size.X > 0.0 && Size.Y > 0.0; }
@@ -288,7 +288,7 @@ void USkirmishMinimapWidget::Refresh(const FSkirmishHudState& State)
     {
         const FVector2D At = WorldToMinimap(FVector2D(Group.Centre), SizeCm);
         if (Group.bActive) { Markers.Add({ At, FLinearColor::White, 13.f }); }
-        Markers.Add({ At, FLinearColor(0.05f, 0.3f, 1.f), 9.f });
+        Markers.Add({ At, FLinearColor(0.05f, 0.3f, 1.f), 9.f, false, Group.Number == 0 ? FString(TEXT("C")) : FString::FromInt(Group.Number) });
     }
 }
 
@@ -381,6 +381,18 @@ int32 USkirmishMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometr
         const FVector2D At = Origin + Marker.At * MapSize - Size * 0.5;
         FSlateDrawElement::MakeBox(Elements, ++Layer, Geometry.ToPaintGeometry(FVector2f(Size), FSlateLayoutTransform(FVector2f(At))),
             Brush, ESlateDrawEffect::None, Marker.Color);
+        if (Marker.Label.IsEmpty()) { continue; }
+        // Dark under light, so that it reads on any ground.
+        const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 9);
+        const FVector2D Beside = At + FVector2D(Marker.Size + 1.0, -3.0);
+        ++Layer;
+        for (const float Shift : { 1.f, 0.f })
+        {
+            FSlateDrawElement::MakeText(Elements, Layer + (Shift > 0.f ? 0 : 1),
+                Geometry.ToPaintGeometry(FVector2f(24.f, 14.f), FSlateLayoutTransform(FVector2f(Beside) + FVector2f(Shift, Shift))),
+                Marker.Label, Font, ESlateDrawEffect::None, Shift > 0.f ? FLinearColor::Black : FLinearColor::White);
+        }
+        ++Layer;
     }
     return Layer;
 }
@@ -411,7 +423,10 @@ void USkirmishHudWidget::Refresh(const FSkirmishHudState& State, APlayerControll
     for (int32 Order = 0; Order < Order_Count; ++Order)
     {
         Orders[Order]->Show(static_cast<ESkirmishOrder>(Order), State.Orders[Order], State.bGamepad);
+        Orders[Order]->SetVisibility(ShownIf(State.bOrdersShown || Order == Order_HoldFire));
     }
+    // With nothing chosen, only a lit Hold fire is worth the room.
+    OrderBar->SetVisibility(ShownIf(State.bOrdersShown || State.Orders[Order_HoldFire].bCurrent));
     Minimap->Refresh(State);
     while (AlertLines.Num() < State.Alerts.Num() && AlertClass)
     {

@@ -14,6 +14,8 @@
 #include "Sandbox/SandboxTestComponent.h"
 #include "UI/SkirmishHudWidgets.h"
 #include "UI/SkirmishIntelWidgets.h"
+#include "UI/SkirmishHUD.h"
+#include "Components/HorizontalBox.h"
 #include "Player/SkirmishAlertComponent.h"
 #include "Components/Border.h"
 #include "Components/Image.h"
@@ -292,6 +294,51 @@ bool FHudIntelWidgetsTest::RunTest(const FString&)
     State.Forecast.Reset();
     Hud->Refresh(State, *Skirmish.Controller);
     TestTrue(TEXT("gone with the aim"), Gone(&Forecast));
+    return true;
+}
+
+ORDER_TEST(FHudDeclutterTest, "UI.Hud.Declutter")
+bool FHudDeclutterTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,S2"));
+    ASkirmishHUD* Screen = Skirmish.World->SpawnActor<ASkirmishHUD>();
+    TestTrue(TEXT("the key guide is open at first"), Screen->IsShowingKeys());
+    Screen->ToggleKeys();
+    TestFalse(TEXT("K closes it"), Screen->IsShowingKeys());
+    // A rematch or a return to the menu makes another HUD in the same game.
+    ASkirmishHUD* Later = Skirmish.World->SpawnActor<ASkirmishHUD>();
+    TestFalse(TEXT("and it stays closed"), Later->IsShowingKeys());
+    Later->ToggleKeys();
+    TestTrue(TEXT("until asked for"), Screen->IsShowingKeys());
+
+    UClass* Class = LoadClass<USkirmishHudWidget>(nullptr, TEXT("/Game/UI/WBP_Hud.WBP_Hud_C"));
+    USkirmishHudWidget* Hud = Class ? CreateWidget<USkirmishHudWidget>(Skirmish.World, Class) : nullptr;
+    if (!TestTrue(TEXT("order bar"), Hud && Hud->OrderBar)) { return false; }
+    FSkirmishHudState State = BuildHudState(*Skirmish.Controller);
+    const auto Gone = [](const UWidget* Widget) { return Widget->GetVisibility() == ESlateVisibility::Collapsed; };
+    const auto Show = [&](bool bShown, bool bHolding)
+    {
+        State.bOrdersShown = bShown;
+        State.Orders[Order_HoldFire] = { true, bHolding };
+        Hud->Refresh(State, *Skirmish.Controller);
+    };
+    Show(false, false);
+    TestTrue(TEXT("nothing chosen and firing: no orders"), Gone(Hud->OrderBar));
+    Show(false, true);
+    TestFalse(TEXT("holding fire shows"), Gone(Hud->OrderBar) || Gone(Hud->HoldFireOrder));
+    TestTrue(TEXT("alone"), Gone(Hud->DefendOrder) && Gone(Hud->MoveOrder) && Gone(Hud->StopOrder));
+    Show(true, false);
+    TestFalse(TEXT("with recipients, all of them"), Gone(Hud->OrderBar) || Gone(Hud->DefendOrder) || Gone(Hud->StopOrder) || Gone(Hud->HoldFireOrder));
+
+    const auto Labelled = [&](const TCHAR* Label)
+    {
+        return Hud->Minimap->GetMarkers().FilterByPredicate([Label](const FSkirmishMinimapMarker& Marker) { return Marker.Label == Label; }).Num();
+    };
+    TestEqual(TEXT("the Commander on the map"), Labelled(TEXT("C")), 1);
+    TestEqual(TEXT("Group 1 on the map"), Labelled(TEXT("1")), 1);
+    TestEqual(TEXT("Group 2 on the map"), Labelled(TEXT("2")), 1);
     return true;
 }
 

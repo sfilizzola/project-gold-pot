@@ -147,6 +147,7 @@ struct FSkirmishMinimapMarker
     FLinearColor Color;
     float Size;
     bool bHollow = false;
+    FString Label;     // a Group's number beside its dot
 };
 
 // The generated map from above with a dot per group and per enemy.
@@ -207,6 +208,7 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> StopOrder;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> HoldFireOrder;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UVerticalBox> Alerts;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> OrderBar;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<class USkirmishEnemyListWidget> EnemyList;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<class USkirmishForecastWidget> Forecast;
     UPROPERTY(EditAnywhere, Category = "HUD") TSubclassOf<class USkirmishAlertLineWidget> AlertClass;
@@ -219,7 +221,7 @@ public:
     // Groups further than this from the unit you control get a tag without bars; their cards have the rest.
     UPROPERTY(EditAnywhere, Category = "HUD", meta = (ClampMin = 0)) float GroupBarRangeM = 40.f;
     // Arrows to groups off the screen keep this far from its edges, clear of the cards, hints and order bar.
-    UPROPERTY(EditAnywhere, Category = "HUD") FMargin ArrowInset = FMargin(500.f, 170.f, 90.f, 250.f);
+    UPROPERTY(EditAnywhere, Category = "HUD") FMargin ArrowInset = FMargin(420.f, 190.f, 340.f, 200.f);
     // Enemy blocks further than this from the camera get no overhead bar.
     UPROPERTY(EditAnywhere, Category = "HUD", meta = (ClampMin = 0)) float EnemyBarRangeCm = 6000.f;
 

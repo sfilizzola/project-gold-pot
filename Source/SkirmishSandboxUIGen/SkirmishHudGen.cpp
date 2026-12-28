@@ -252,16 +252,17 @@ bool SkirmishGen::HudAssets(FString& Report)
             CanvasSlot->SetAutoSize(true);
         };
         Pin(Make<UVerticalBox>(B, TEXT("Roster")), FVector2D(0, 0), FVector2D(24, 24));
-        UHorizontalBox* Orders = Make<UHorizontalBox>(B, TEXT("Orders"));
+        UHorizontalBox* Orders = Make<UHorizontalBox>(B, TEXT("OrderBar"));
         for (const TCHAR* Name : { TEXT("DefendOrder"), TEXT("AttackOrder"), TEXT("ScoutOrder"), TEXT("FollowOrder"),
             TEXT("MoveOrder"), TEXT("StopOrder"), TEXT("HoldFireOrder") })
         {
             Orders->AddChildToHorizontalBox(Make<USkirmishOrderWidget>(B, Name, OrderClass))->SetPadding(FMargin(5.f, 0.f));
         }
-        Pin(Orders, FVector2D(0.5, 1), FVector2D(0, -24));
-        Pin(Make<USkirmishMinimapWidget>(B, TEXT("Minimap"), MinimapClass), FVector2D(1, 1), FVector2D(-24, -24));
+        // Right of the Commander, who stands in the middle.
+        Pin(Orders, FVector2D(0.5, 1), FVector2D(360, -24));
+        Pin(Make<USkirmishMinimapWidget>(B, TEXT("Minimap"), MinimapClass), FVector2D(0, 1), FVector2D(24, -24));
         // Under the key guide, the list under the map seed, the forecast clear of the sandbox log.
-        Pin(Make<UVerticalBox>(B, TEXT("Alerts")), FVector2D(0.5, 0), FVector2D(0, 124));
+        Pin(Make<UVerticalBox>(B, TEXT("Alerts")), FVector2D(0.5, 0), FVector2D(0, 156));
         USkirmishEnemyListWidget* List = Make<USkirmishEnemyListWidget>(B, TEXT("EnemyList"), ListClass);
         List->RowClass = RowClass;
         Pin(List, FVector2D(1, 0), FVector2D(-24, 64));

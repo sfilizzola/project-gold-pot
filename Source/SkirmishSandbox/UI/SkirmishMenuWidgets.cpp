@@ -54,7 +54,9 @@ namespace
         { TEXT("V"), TEXT("Scout") },
         { TEXT("X"), TEXT("Stop and defend here") },
         { TEXT("F"), TEXT("Follow the Commander") },
-        { TEXT("H"), TEXT("Hold fire on or off") } };
+        { TEXT("H"), TEXT("Hold fire on or off") },
+        { TEXT("Z"), TEXT("Look at the latest alert") },
+        { TEXT("K"), TEXT("Show or hide the keys") } };
     const FControlLine PadYou[] = {
         { TEXT("Left stick"), TEXT("Move") },
         { TEXT("Right stick"), TEXT("Look and aim") },

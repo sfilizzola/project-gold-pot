@@ -18,6 +18,15 @@
 #include "Engine/Engine.h"
 #include "Components/CapsuleComponent.h"
 
+namespace
+{
+    // Outlives the HUD, so a rematch keeps it; nothing is saved.
+    bool bKeysClosed = false;
+}
+
+void ASkirmishHUD::ToggleKeys() { bKeysClosed = !bKeysClosed; }
+bool ASkirmishHUD::IsShowingKeys() const { return !bKeysClosed; }
+
 void ASkirmishHUD::DrawHUD()
 {
     Super::DrawHUD();
@@ -48,7 +57,7 @@ void ASkirmishHUD::DrawHUD()
         DrawWheel(*Controller);
         DrawHints();
     }
-    DrawMapSeed();
+    if (bArranging || IsShowingKeys()) { DrawMapSeed(); }
 }
 
 // Top right: the seed of the generated map, so a map can be asked for again with -SandboxSeed=.
@@ -350,8 +359,18 @@ void ASkirmishHUD::DrawCrosshair()
 void ASkirmishHUD::DrawHints()
 {
     const APlayerController* Controller = GetOwningPlayerController();
-    const FString Hint = USkirmishGamepadComponent::ControlHints(Controller && Controller->FindComponentByClass<USkirmishGamepadComponent>()->IsUsingGamepad(), Controller && Controller->FindComponentByClass<USandboxTestComponent>()->IsSandboxTest());
+    const bool bPad = Controller && Controller->FindComponentByClass<USkirmishGamepadComponent>()->IsUsingGamepad();
     float W = 0.f, H = 0.f;
+    // The pad has no key for the guide, so it always shows its own.
+    if (!bPad && !IsShowingKeys())
+    {
+        const FString Label = TEXT("K keys");
+        GetTextSize(Label, W, H, GEngine->GetSmallFont());
+        DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), Canvas->SizeX - W - 32.f, Canvas->SizeY - H - 16.f, W + 16.f, H + 8.f);
+        DrawText(Label, FLinearColor(1.f, 1.f, 1.f, 0.9f), Canvas->SizeX - W - 24.f, Canvas->SizeY - H - 12.f, GEngine->GetSmallFont());
+        return;
+    }
+    const FString Hint = USkirmishGamepadComponent::ControlHints(bPad, Controller && Controller->FindComponentByClass<USandboxTestComponent>()->IsSandboxTest());
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());
     const float X = (Canvas->SizeX - W) * 0.5f;
     DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), X - 8.f, 4.f, W + 16.f, H + 8.f);

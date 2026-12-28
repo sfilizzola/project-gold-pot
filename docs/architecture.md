@@ -61,21 +61,24 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 
 ### Match HUD (UMG)
 
-`BuildHudState` (UI/SkirmishHudState.h) reads the controller into plain data each frame: a view per group (order, hold fire, under fire, distance, destination and route), the state of the seven order buttons, the scout sightings of the last 5 s and the last-seen markers. The classes in UI/SkirmishHudWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets.
+`BuildHudState` (UI/SkirmishHudState.h) reads the controller into plain data each frame: a view per Group (name, order, activity, edge, health, hold fire, under fire, distance, destination and route), the lost Groups, the named enemies in view, the alerts, the fight forecast for the aimed enemy (`Combat/SkirmishForecast`), the state of the seven order buttons, the scout sightings of the last 5 s and the last-seen markers. The classes in UI/SkirmishHudWidgets.h and UI/SkirmishIntelWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets. `USkirmishAlertComponent` on the controller decides what is worth an alert.
 
 | Asset (Content/UI) | C++ base | Shows |
 | --- | --- | --- |
-| WBP_Hud | USkirmishHudWidget | Roster, active group, order buttons, minimap, overhead layer. |
-| WBP_UnitCard | USkirmishCardWidget | Number, portrait, order and icon, count, bars, HP, distance; "Under fire" and "Hold fire" plates beside it. Used by the roster and the active group. |
-| WBP_UnitBars | USkirmishBarsWidget | Health and defense. |
+| WBP_Hud | USkirmishHudWidget | Roster, order buttons, alerts, enemy list, forecast, minimap, overhead layer. |
+| WBP_UnitCard | USkirmishCardWidget | Number, portrait, role icon, name, health bar, state line, order icon, distance; "Under fire" and "Hold fire" plates beside it. One per Group. |
+| WBP_UnitBars | USkirmishBarsWidget | Health. |
 | WBP_OrderButton | USkirmishOrderWidget | Key, name, icon; lit when current, dimmed when it cannot be given. |
-| WBP_Overhead | USkirmishOverheadWidget | Tag, alerts and bars over a group or an enemy group. |
+| WBP_Overhead | USkirmishOverheadWidget | Role plate, number or enemy name, alerts and bar over a Group. |
+| WBP_AlertLine | USkirmishAlertLineWidget | One alert. |
+| WBP_EnemyList, WBP_EnemyRow | USkirmishEnemyListWidget, USkirmishEnemyRowWidget | The enemy Groups in view. |
+| WBP_Forecast | USkirmishForecastWidget | Verdict and reasons for the aimed enemy. |
 | WBP_Marker | USkirmishMarkerWidget | A plate on the world: a destination, a scout sighting, or an arrow to a group off the screen. |
 | WBP_Minimap | USkirmishMinimapWidget | Picture of the map plan (+X up), grayed by `GrayUnseen` where `FSkirmishHudState::Scouted` is unseen (remade at most every 0.2 s, at once for a new match), with group and enemy dots, routes, destinations (hollow blue) and sightings (hollow yellow, pale if the enemy was not seen). |
 
-Widgets bound with `BindWidget` must keep their names, or the blueprint will not compile. Textures are looked up by name and may be missing: `/Game/UI/Portraits/T_Portrait_{Small,Medium,Large,Commander}`, `/Game/UI/Icons/T_Order_{Defend,Attack,Scout,Follow,Move,Stop,HoldFire}` and `/Game/UI/Emblems/T_Emblem_{Dwarves,Orcs}`. The frames and font are set on the assets by the generator.
+Widgets bound with `BindWidget` must keep their names, or the blueprint will not compile. Textures are looked up by name and may be missing: `/Game/UI/Portraits/T_Portrait_Unit_<Army>_<Unit>` (else the shared `T_Portrait_{Small,Medium,Large,Commander}` of the Army), `/Game/UI/Icons/T_Role_<Role>`, `/Game/UI/Icons/T_Order_{Defend,Attack,Scout,Follow,Move,Stop,HoldFire}` and `/Game/UI/Emblems/T_Emblem_{Dwarves,Orcs}`. The frames and font are set on the assets by the generator.
 
-`scripts/ue py scripts/create_hud_assets.py` imports the PNGs in SourceArt/UI and generates any missing `WBP_*` through the editor-only module SkirmishSandboxUIGen. It never overwrites an asset. The defense bar is the Defense rating over the highest configured one; it does not affect combat. Enemy bars show within `EnemyBarRangeCm` (60 m) of the camera. Tests: UI/Tests/HudTests.cpp.
+`scripts/ue py scripts/create_hud_assets.py` imports the PNGs in SourceArt/UI and generates any missing `WBP_*` through the editor-only module SkirmishSandboxUIGen. It never overwrites an asset. Enemy bars show within `EnemyBarRangeCm` (60 m) of the camera. Tests: UI/Tests/HudTests.cpp, UI/Tests/HudStateTests.cpp, Player/Tests/AlertTests.cpp.
 
 ### Menus (UMG)
 

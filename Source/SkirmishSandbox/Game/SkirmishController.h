@@ -44,6 +44,7 @@ public:
     USkirmishMatchComponent* GetMatch() const { return Match; }
     class USandboxPostsComponent* GetPosts() const { return Posts; }
     // Esc: drops a gesture in progress, else clears the recipients, else opens the match menu.
+    void KeysPressed();
     void CancelPressed();
     void MoveForward(float Value);
     void MoveRight(float Value);

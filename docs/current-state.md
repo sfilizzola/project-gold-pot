@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Match HUD redesign (2026-12-28)
+
+The match HUD now has named Group cards, alerts with **Z**, an enemy list, a one-on-one forecast, a key guide on **K**, order buttons only with a selection, and the minimap bottom left with Group numbers ([what it shows](game-design.md)). Observed in screenshots at 1280x720 and 1920x1080 with seven Groups attacking: cards, a lost card, alerts, enemy list, orders, minimap. The forecast panel was seen only with its aim forced in a temporary build. Not yet played by hand: aiming, Z, K and the match menu's two new control lines. Gamepad got no new bindings.
+
 ## Four more playable units (2026-12-28)
 
 Both armies have seven builder rows plus the Commander. Dwarves can buy Gate Wardens (1) and the Forge Golem (7). Orcs & Goblins can buy Tuskwall Orcs (1) and Goblin Wolf Riders (6). The same units are available in sandbox picks and random teams. IDs, prices and stats are unchanged. The Tuskwall Orc uses the original Guard capsule so a team of seven Guard groups fits in the start area.
