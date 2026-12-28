@@ -1,5 +1,6 @@
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Map/GeneratedMap.h"
+#include "Map/MapPath.h"
 #include "Match/SkirmishMarch.h"
 #include "Match/SkirmishOpponentComponent.h"
 #include "GameFramework/GameStateBase.h"
@@ -206,6 +207,145 @@ bool FOpponentShootersTest::RunTest(const FString&)
     const double From = AnchorAt(Theirs, TheCommander).X;
     Skirmish.Tick(200, 0.05f);
     TestTrue(TEXT("25 m nearer"), From - AnchorAt(Theirs, TheCommander).X >= 2500.0);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentLostYouTest, "OpponentGoesWhereItLostYou")
+bool FOpponentLostYouTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    constexpr int32 Guards = 1;
+    FVector2D Home = FVector2D::ZeroVector, Spot = FVector2D::ZeroVector;
+    bool bShown = false;
+    // A map on which 25 m ahead of the leader is in view.
+    for (int32 Seed = 1; Seed < 100 && !bShown; Seed += 3)
+    {
+        if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,S1"), Seed))) { return false; }
+        SightOn(Skirmish);
+        UGroupCommandComponent* Player = Skirmish.Controller->GetMatch()->GetSideCommands(0);
+        Home = AnchorAt(Player, Guards);
+        Spot = AnchorAt(Skirmish.Controller->GetMatch()->GetSideCommands(1), Guards) - FVector2D(2500.0, 0.0);
+        MoveGroupTo(Player, Guards, Spot);
+        Skirmish.Controller->GetMatch()->GetSight()->Refresh(0.f);
+        bShown = Player->GetRoster()->GetAnchor(Guards)->IsSeen();
+    }
+    if (!TestTrue(TEXT("it sees the Group"), bShown)) { return false; }
+    UGroupCommandComponent* Mine = Skirmish.Controller->GetMatch()->GetSideCommands(0);
+    const UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+    Skirmish.Tick(12, 0.05f);
+    const FVector2D Seen = GoalOf(Skirmish);
+    TestTrue(TEXT("it goes for it"), FVector2D::Distance(Seen, Spot) <= 800.0);
+    MoveGroupTo(Mine, Guards, Home);
+    Skirmish.Controller->GetMatch()->GetSight()->Refresh(0.f);
+    bool bArrived = false;
+    for (int32 Second = 0; Second < 30 && !bArrived; ++Second)
+    {
+        Skirmish.Tick(20, 0.05f);
+        bArrived = FVector2D::Distance(AnchorAt(Theirs, Guards), Seen) <= 400.0;
+        if (!bArrived) { TestTrue(TEXT("still going to where it lost it"), FVector2D::Distance(GoalOf(Skirmish), Seen) <= 300.0); }
+    }
+    TestTrue(TEXT("it gets there"), bArrived);
+    Skirmish.Tick(100, 0.05f);
+    TestTrue(TEXT("then goes on"), FVector2D::Distance(GoalOf(Skirmish), Seen) > 500.0);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentSearchPointsTest, "OpponentSearchCoversTheMap")
+bool FOpponentSearchPointsTest::RunTest(const FString&)
+{
+    const TArray<FVector2D> Points = USkirmishOpponentComponent::SearchPoints(20000.f);
+    double Worst = 0.0;
+    for (double X = -10000.0; X <= 10000.0; X += 100.0)
+    {
+        for (double Y = -10000.0; Y <= 10000.0; Y += 100.0)
+        {
+            double Nearest = TNumericLimits<double>::Max();
+            for (const FVector2D& Point : Points) { Nearest = FMath::Min(Nearest, FVector2D::Distance(Point, FVector2D(X, Y))); }
+            Worst = FMath::Max(Worst, Nearest);
+        }
+    }
+    TestTrue(TEXT("within 29 m of a search point"), Worst <= 2900.0);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentCornerTest, "OpponentFindsACornerHider")
+bool FOpponentCornerTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    Match->SetOpponent(1);
+    USkirmishFieldComponent* Ground = USkirmishFieldComponent::Find(Skirmish.World);
+    Ground->SetNextSeed(4);
+    Ground->SpawnTeams(*Match, TeamFrom(TEXT("C1")), TeamFrom(TEXT("C1,S2")));
+    const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
+    if (!TestTrue(TEXT("map"), Map != nullptr)) { return false; }
+    UGroupCommandComponent* Mine = Match->GetSideCommands(0);
+    const UGroupCommandComponent* Theirs = Match->GetSideCommands(1);
+    MoveGroupTo(Mine, 0, Map->GetPathfinder(0).NearestOpen(FVector2D(-9500.0, 9500.0), 100.f));
+    FGroupOrder Stay;
+    Stay.Goal = Mine->GetRoster()->GetAnchor(0)->GetActorLocation();
+    Mine->Issue(0, Stay);
+    Mine->SetHoldFire(0, true);
+    SightOn(Skirmish);
+    bool bFound = false;
+    for (int32 Second = 0; Second < 420 && !bFound; ++Second)
+    {
+        Skirmish.Tick(20, 0.05f);
+        for (int32 Group = 0; Group < Theirs->GetRoster()->GetGroupCount(); ++Group)
+        {
+            for (const ASkirmishCharacter* Member : Theirs->GetRoster()->GetMembers(Group)) { bFound |= Member->GetAttack()->GetAttackedAt() > 0.0; }
+        }
+    }
+    TestTrue(TEXT("it struck the hider"), bFound);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentUnreachableTest, "OpponentPassesWhatItCannotReach")
+bool FOpponentUnreachableTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    USkirmishMatchComponent* Match = Skirmish.IsReady() ? Skirmish.Controller->GetMatch() : nullptr;
+    if (!TestTrue(TEXT("world"), Match != nullptr)) { return false; }
+    constexpr int32 Guards = 1;
+    UGroupCommandComponent* Mine = Match->GetSideCommands(0);
+    FVector2D Home = FVector2D::ZeroVector;
+    bool bShown = false;
+    // A map with water the opponent's leader can see into.
+    for (int32 Seed = 1; Seed < 200 && !bShown; ++Seed)
+    {
+        if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,S1"), Seed))) { return false; }
+        SightOn(Skirmish);
+        const FMapPlan& Plan = AGeneratedMap::Find(Skirmish.World)->GetPlan();
+        const FVector2D Lead = AnchorAt(Match->GetSideCommands(1), Guards);
+        Home = AnchorAt(Mine, Guards);
+        for (int32 X = 0; X < Plan.FlagSide() && !bShown; ++X)
+        {
+            for (int32 Y = 0; Y < Plan.FlagSide() && !bShown; ++Y)
+            {
+                const FVector2D Cell = Plan.CellCentre(X, Y);
+                const double Away = FVector2D::Distance(Cell, Lead);
+                if (!(Plan.FlagsAt(Cell) & Cell_Water) || Away < 800.0 || Away > 2500.0) { continue; }
+                MoveGroupTo(Mine, Guards, Cell);
+                Match->GetSight()->Refresh(0.f);
+                bShown = Mine->GetRoster()->GetAnchor(Guards)->IsSeen();
+                if (!bShown) { MoveGroupTo(Mine, Guards, Home); }
+            }
+        }
+    }
+    if (!TestTrue(TEXT("water in view"), bShown)) { return false; }
+    Skirmish.bFight = false;   // sight stays as it is until refreshed
+    Skirmish.Tick(12, 0.05f);
+    MoveGroupTo(Mine, Guards, Home);
+    Match->GetSight()->Refresh(0.f);
+    const FVector2D Lost = GoalOf(Skirmish);
+    bool bMovedOn = false;
+    for (int32 Second = 0; Second < 30 && !bMovedOn; ++Second)
+    {
+        Skirmish.Tick(20, 0.05f);
+        bMovedOn = FVector2D::Distance(GoalOf(Skirmish), Lost) > 500.0;
+    }
+    TestTrue(TEXT("it moves on"), bMovedOn);
     return true;
 }
 

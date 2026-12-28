@@ -16,8 +16,8 @@ namespace
     constexpr double NearCm = 3000.0;
     // A goal that moved less than this is the same goal.
     constexpr double SameGoalCm = 500.0;
-    // The point partway across counts as passed this near.
-    constexpr double PassedCm = 1000.0;
+    // A point to walk to is reached this near.
+    constexpr double ArrivedCm = 300.0;
     constexpr float RoomCm = 100.f;
 
     bool InTrouble(const USkirmishRosterComponent& Roster, int32 Group, double Now)
@@ -48,7 +48,9 @@ void USkirmishOpponentComponent::Reset()
     Goal = FVector::ZeroVector;
     Fight.Reset();
     Starter = INDEX_NONE;
-    bPassedMiddle = false;
+    LostAt.Reset();
+    RoutePoint = 0;
+    Marcher = INDEX_NONE;
 }
 
 void USkirmishOpponentComponent::Think(USkirmishMatchComponent& Match, int32 Side, float DeltaSeconds)
@@ -75,18 +77,56 @@ void USkirmishOpponentComponent::Give(UGroupCommandComponent& Commands, int32 Gr
     Commands.Issue(Group, Order);
 }
 
-FVector USkirmishOpponentComponent::RouteGoal(int32 Side, const FVector& From)
+TArray<FVector2D> USkirmishOpponentComponent::SearchPoints(float SizeCm)
+{
+    TArray<FVector2D> Points;
+    // Row by row, there and back.
+    for (int32 Row = 0; Row < 5; ++Row)
+    {
+        for (int32 Step = 0; Step < 5; ++Step)
+        {
+            const int32 Column = Row % 2 == 0 ? Step : 4 - Step;
+            Points.Add(FVector2D(Row - 2, Column - 2) * 0.2 * SizeCm);
+        }
+    }
+    return Points;
+}
+
+FVector USkirmishOpponentComponent::HuntGoal(const UGroupCommandComponent& Commands, int32 Side, int32 Lead)
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    // The flat arena has no Start areas: the other side's line.
-    if (!Map) { return FVector(Side == 0 ? 1000.0 : -1000.0, 0.0, From.Z); }
-    const FMapPlan& Plan = Map->GetPlan();
-    const auto Ground = [Map, Side](const FVector2D& P) { return Map->GroundPoint(Map->GetPathfinder(Side).NearestOpen(P, RoomCm)); };
-    // One of three routes, by the map's seed.
-    const int32 Lane = static_cast<int32>(static_cast<uint32>(Plan.Seed) % 3) - 1;
-    const FVector Middle = Ground(FVector2D(0.0, Lane * 0.3 * Plan.SizeCm));
-    bPassedMiddle |= FVector::Dist2D(From, Middle) <= PassedCm;
-    return bPassedMiddle ? Ground(Plan.StartZones[1 - Side].GetCenter()) : Middle;
+    const FVector LeadAt = Commands.GetRoster()->GetAnchor(Lead)->GetActorLocation();
+    const auto Ground = [Map, Side, &LeadAt](const FVector2D& P)
+    {
+        // The flat arena has nothing to walk round.
+        return Map ? Map->GroundPoint(Map->GetPathfinder(Side).NearestOpen(P, RoomCm)) : FVector(P, LeadAt.Z);
+    };
+    // Reached, or the leader's attack-move there ended: it arrived as near as it could, or gave up.
+    const auto Done = [&](const FVector& At)
+    {
+        return FVector::Dist2D(LeadAt, At) <= ArrivedCm
+            || (Marcher == Lead && Commands.GetOrder(Lead).Kind == EGroupOrder::Defend && FVector::Dist2D(MarchGoal, At) <= SameGoalCm);
+    };
+    if (LostAt)
+    {
+        const FVector At = Ground(FVector2D(*LostAt));
+        if (!Done(At)) { return At; }
+        LostAt.Reset();
+    }
+    const FMapPlan* Plan = Map ? &Map->GetPlan() : nullptr;
+    const TArray<FVector2D> Search = SearchPoints(Plan ? Plan->SizeCm : 4000.f);
+    // First one of three routes, by the map's seed, then the other side's Start area, then the search, for ever.
+    // The flat arena has no Start areas and no middle worth a detour: the other side's line.
+    const int32 Lane = Plan ? static_cast<int32>(static_cast<uint32>(Plan->Seed) % 3) - 1 : 0;
+    const auto Point = [&](int32 Index)
+    {
+        if (Index == 0 && Plan) { return Ground(FVector2D(0.0, Lane * 0.3 * Plan->SizeCm)); }
+        if (Index <= 1) { return Ground(Plan ? Plan->StartZones[1 - Side].GetCenter() : FVector2D(Side == 0 ? 1000.0 : -1000.0, 0.0)); }
+        return Ground(Search[(Index - 2) % Search.Num()]);
+    };
+    FVector At = Point(RoutePoint);
+    if (Done(At)) { At = Point(++RoutePoint); }
+    return At;
 }
 
 void USkirmishOpponentComponent::Decide(USkirmishMatchComponent& Match, int32 Side)
@@ -133,6 +173,8 @@ void USkirmishOpponentComponent::Decide(USkirmishMatchComponent& Match, int32 Si
             Fight = Foe ? Foe->GetActorLocation() : At;
         }
         Goal = *Fight;
+        if (Seen.Num() > 0) { LostAt = Goal; }
+        Marcher = INDEX_NONE;   // whatever ends now was not the march
         for (const int32 Group : March.Ordered())
         {
             // The Commander comes behind the leader until it is close.
@@ -145,9 +187,12 @@ void USkirmishOpponentComponent::Decide(USkirmishMatchComponent& Match, int32 Si
 
     Fight.Reset();
     const ASkirmishCharacter* Foe = Nearest(Seen, LeadAt);
-    Goal = Foe ? Foe->GetActorLocation() : RouteGoal(Side, LeadAt);
+    if (Foe) { LostAt = Foe->GetActorLocation(); }
+    Goal = Foe ? Foe->GetActorLocation() : HuntGoal(Commands, Side, March.Lead);
     // The leader first, so that nobody is refused for following a follower.
     Give(Commands, March.Lead, EGroupOrder::AttackMove, Goal);
+    Marcher = March.Lead;
+    MarchGoal = Goal;
     if (March.Commander != INDEX_NONE) { Give(Commands, March.Commander, EGroupOrder::Follow, Goal, March.Lead); }
     for (const int32 Group : March.Melee) { Give(Commands, Group, EGroupOrder::Follow, Goal, March.Lead); }
     const int32 Ahead = March.Commander != INDEX_NONE ? March.Commander : March.Lead;
