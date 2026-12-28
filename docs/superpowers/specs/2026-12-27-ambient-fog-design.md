@@ -1,6 +1,6 @@
 # Ambient fog and minimap scouting: design
 
-Date: 2026-12-27. Status: waiting for the project owner's approval. Nothing is built.
+Date: 2026-12-27. Status: approved 2026-12-27 and implemented; the owner has not judged the look yet.
 
 Lines marked **(my call)** were chosen by the writer, not by the project owner, and can be overruled.
 

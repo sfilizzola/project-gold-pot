@@ -36,7 +36,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | WBP_OrderButton | USandboxOrderWidget | Key, name, icon; lit when current, dimmed when it cannot be given. |
 | WBP_Overhead | USandboxOverheadWidget | Tag, alerts and bars over a group or an enemy group. |
 | WBP_Marker | USandboxMarkerWidget | A plate on the world: a destination, a scout sighting, or an arrow to a group off the screen. |
-| WBP_Minimap | USandboxMinimapWidget | Picture of the map plan (+X up) with group and enemy dots, routes, destinations (hollow blue) and sightings (hollow yellow, pale if the enemy was not seen). |
+| WBP_Minimap | USandboxMinimapWidget | Picture of the map plan (+X up), grayed by `GrayUnseen` where `FSandboxHudState::Scouted` is unseen (remade at most every 0.2 s, at once for a new match), with group and enemy dots, routes, destinations (hollow blue) and sightings (hollow yellow, pale if the enemy was not seen). |
 
 Widgets bound with `BindWidget` must keep their names, or the blueprint will not compile. Textures are looked up by name and may be missing: `/Game/UI/Portraits/T_Portrait_{Small,Medium,Large,Commander}`, `/Game/UI/Icons/T_Order_{Defend,Attack,Scout,Follow,Move,Stop,HoldFire}` and `/Game/UI/Emblems/T_Emblem_{Dwarves,Orcs}`. The frames and font are set on the assets by the generator.
 
@@ -58,11 +58,11 @@ Arranging is its own step (`ESandboxStep::Arrange`). Both Teams are spawned, `UG
 | FMapPlan, PlanMap | The map as plain data: heights, 1 m cell flags, objects, route, start zones. Same seed, rules and build give the same plan. No actors, no world. |
 | MapLayers (private) | The planner's layers: terrain (MapTerrain.cpp), then objects (MapScatter.cpp). |
 | MapShapes (private) | Turns a plan into flat-shaded triangles, with vertex colours: ground blend weights and each object's shade. A pine spot grows a pine or a fractal broadleaf (`IsBroadleaf`, patches from seed and position). |
-| Map surfaces | `scripts/create_map_materials.py` builds `/Game/MapSurfaces`: `M_MapSurface` (one instance a palette colour) and `M_MapGround`, both projecting textures from world position, plus `M_MapWater` (`MI_Map_Pool`): shader-made ripples, depth colour and bank foam. The water mesh covers the water cells and one cell around them, so the ground draws the shoreline, and each corner's vertex colour holds its depth. `AGeneratedMap` sets the palette colours and falls back to flat colour without the assets. Trees are a separate mesh that ignores the visibility trace. |
+| Map surfaces | `scripts/create_map_materials.py` builds `/Game/MapSurfaces`: `M_MapSurface` (one instance a palette colour) and `M_MapGround`, both projecting textures from world position, plus `M_MapWater` (`MI_Map_Pool`): shader-made ripples, depth colour and bank foam. The water mesh covers the water cells and one cell around them, so the ground draws the shoreline, and each corner's vertex colour holds its depth. `M_MapMist` draws the `Mist` component, the same mesh 40 cm higher: translucent, at most 25% opaque, no collision or shadow, and absent when the asset is missing. `AGeneratedMap` sets the palette colours and falls back to flat colour without the assets. Trees are a separate mesh that ignores the visibility trace. |
 | UMapMeshComponent (private) | A procedural mesh whose cached collision is told apart by its triangles. |
 | AGeneratedMap | Builds ground, water, objects, edge walls and light; times planning and building (`SANDBOX_MAP` log line). |
 | FMapPathfinder | A* over the plan's cells. |
-| CreateSandboxSky (private) | The light rig shared by the arena and the generated map. |
+| CreateSandboxSky (private) | The light rig shared by the arena and the generated map, with the `Haze` height fog: none within 40 m, at most 35%, not volumetric. |
 
 Layers, in order: start zones and the route between them, hills and an optional road, ponds and an optional river, big objects (boulders, pines, ruin walls and arches, fences), slow patches (brush, rubble), decoration without collision. `PlanMap` checks that every open cell can be reached; a plan that fails is planned again from a seed derived from the first, and after 20 retries blockers are removed until it passes.
 
@@ -80,7 +80,8 @@ Tests: Private/Tests/MapPlanTests.cpp (the plan alone, including 500 seeds) and 
 | FArmyTeam, ArmyRandomTeam | One Team: what was bought, points left, the Groups to field and team text such as `Elves:Marksmen,Guards`. Also the random enemy. |
 | ArmyCombat | A Group's full health, the side a blow comes from, one blow's damage, and all blows of a moment landing together. |
 | ArmySight | How far a Group shoots and spots, and what a Team knows about an enemy Group. |
-| UArmySightComponent | On the controller. Ten times a second, and as blows land, works out which Groups each Team sees, marks every figure seen or hidden, and keeps last-seen markers. Targeting, orders, paths and the HUD read the mark. |
+| UArmySightComponent | On the controller. Ten times a second, and as blows land, works out which Groups each Team sees, marks every figure seen or hidden, and keeps last-seen markers. Targeting, orders, paths and the HUD read the mark. Every frame `ScoutGround` also looks at ground not seen yet, with at most 256 line traces and 2048 cells, one figure looking for each Group. |
+| FScoutedGround | Which ground side 0 has seen this match, in 2 m cells. Plain data: no world, no actors. |
 | ArmyMatch | Start-area fit, the outcome from the Groups left, and the quiet-spell clock. Only the outcome is used by the game so far. |
 | SkirmishFormationOffsets | Where each figure of a Group stands relative to its anchor. |
 

@@ -1,5 +1,11 @@
 # Project decisions
 
+## 2026-12-27: Light fog, and gray on the minimap by line of sight
+
+- The owner chose distance haze with a touch of mist over the water. No volumetric fog: it costs more, and it ignores the start distance and opacity limits that keep the fighting clear.
+- The minimap grays ground nobody has seen, by true line of sight. Plain Sight circles were simpler, but would show ground behind a hill as seen while an enemy stood there unspotted. Seen ground stays clear for the match.
+- The gray is on the minimap only. The battlefield is not shaded, and the quiet-spell reveal shows enemies, not ground.
+
 ## 2026-12-27: the unit sandbox
 
 - A fixed 50 x 50 m course rather than a small random map: the owner wants to repeat a test of line of sight or cover and get the same ground.

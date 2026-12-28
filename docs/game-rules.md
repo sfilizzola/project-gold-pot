@@ -168,7 +168,8 @@ Rule:
 - Enemies that none of your Groups can see are hidden.
 - When an enemy goes out of sight, a marker stays where it was last seen for 5 seconds.
 - Markers are also left when a quiet-spell reveal ends.
-- Unseen enemies are simply not drawn; nothing shades what a Team cannot see.
+- Unseen enemies are simply not drawn; the battlefield itself is not shaded.
+- The minimap is lightly gray over ground none of your Groups has seen this match. Ground is seen when a Group would spot an enemy standing there. Once seen it stays clear until the next match. An enemy shown by the rules above appears over gray ground too.
 - The player is told the first time each enemy Group is seen.
 - A Group's card shows "Concealed" when trees hide it, and never whether an enemy has spotted it.
 - An attack Order ends when its target disappears: the Group defends where it was last seen.
