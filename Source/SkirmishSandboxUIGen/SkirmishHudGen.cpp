@@ -1,0 +1,233 @@
+#include "SkirmishGenShared.h"
+
+namespace
+{
+    using namespace SkirmishGen;
+
+    void Bar(UWidgetBlueprint& Blueprint, UVerticalBox& Box, const TCHAR* Name, const TCHAR* SizeName, const FLinearColor& Color, float Height)
+    {
+        UProgressBar* Progress = Make<UProgressBar>(Blueprint, Name);
+        Progress->SetPercent(1.f);
+        Progress->SetFillColorAndOpacity(Color);
+        Box.AddChildToVerticalBox(Sized(Blueprint, SizeName, 0.f, Height, Progress))->SetPadding(FMargin(0.f, 1.f));
+    }
+
+    // Words on a plate of their own colour. The code shows it only while it is true.
+    UBorder* AlertChip(UWidgetBlueprint& Blueprint, const TCHAR* Name, const TCHAR* TextName, const TCHAR* Label, const FLinearColor& Color, const FLinearColor& Ink)
+    {
+        UBorder* Border = Panel(Blueprint, Name, Color, 0.f);
+        Border->SetPadding(FMargin(8.f, 2.f));
+        UTextBlock* Words = Text(Blueprint, TextName, Label, 14);
+        Words->SetColorAndOpacity(FSlateColor(Ink));
+        Words->SetShadowColorAndOpacity(FLinearColor::Transparent);
+        Border->AddChild(Words);
+        return Border;
+    }
+
+    UBorder* UnderFireChip(UWidgetBlueprint& B) { return AlertChip(B, TEXT("UnderFireChip"), TEXT("UnderFireText"), TEXT("Under fire"), Menu::Danger(), Menu::Cream()); }
+
+    UBorder* HoldFireChip(UWidgetBlueprint& B) { return AlertChip(B, TEXT("HoldFireChip"), TEXT("HoldFireText"), TEXT("Hold fire"), Menu::Gold(), Menu::Well()); }
+
+    UBorder* ConcealedChip(UWidgetBlueprint& B) { return AlertChip(B, TEXT("ConcealedChip"), TEXT("ConcealedText"), TEXT("Concealed"), Menu::Bronze(), Menu::Cream()); }
+}
+
+bool SkirmishGen::HudAssets(FString& Report)
+{
+    SerifFont(Report);
+    UWidgetBlueprint* Bars = FindOrCreate(TEXT("WBP_UnitBars"), USkirmishBarsWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UBorder* Back = Panel(B, TEXT("Back"), Dark, 2.f);
+        B.WidgetTree->RootWidget = Back;
+        UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
+        Back->AddChild(Box);
+        Bar(B, *Box, TEXT("HealthBar"), TEXT("HealthSize"), FLinearColor(0.12f, 0.62f, 0.04f), 10.f);
+        Bar(B, *Box, TEXT("DefenseBar"), TEXT("DefenseSize"), FLinearColor(0.03f, 0.27f, 0.8f), 7.f);
+    }, Report);
+    if (!Bars) { return false; }
+    UClass* BarsClass = Bars->GeneratedClass;
+
+    // Both cards are WBP_UnitCard: the roster creates it, the active one is a scaled instance in WBP_Hud.
+    UWidgetBlueprint* Card = FindOrCreate(TEXT("WBP_UnitCard"), USkirmishCardWidget::StaticClass(), [BarsClass](UWidgetBlueprint& B)
+    {
+        UBorder* Edge = FramedPanel(B);
+        // The alerts hang on its right side, outside the frame, so that they stand out and nothing else moves.
+        UHorizontalBox* Outer = Make<UHorizontalBox>(B, TEXT("Outer"));
+        B.WidgetTree->RootWidget = Outer;
+        Outer->AddChildToHorizontalBox(Sized(B, TEXT("CardSize"), 300.f, 100.f, Edge));
+        UVerticalBox* Alerts = Make<UVerticalBox>(B, TEXT("Alerts"));
+        UHorizontalBoxSlot* AlertSlot = Outer->AddChildToHorizontalBox(Alerts);
+        AlertSlot->SetPadding(FMargin(4.f, 0.f, 0.f, 0.f));
+        AlertSlot->SetVerticalAlignment(VAlign_Center);
+        Alerts->AddChildToVerticalBox(UnderFireChip(B))->SetPadding(FMargin(0.f, 2.f));
+        Alerts->AddChildToVerticalBox(HoldFireChip(B))->SetPadding(FMargin(0.f, 2.f));
+        Alerts->AddChildToVerticalBox(ConcealedChip(B))->SetPadding(FMargin(0.f, 2.f));
+        UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 4.f);
+        Edge->AddChild(Frame);
+        UHorizontalBox* Row = Make<UHorizontalBox>(B, TEXT("Row"));
+        Frame->AddChild(Row);
+        UImage* Portrait = Make<UImage>(B, TEXT("Portrait"));
+        Row->AddChildToHorizontalBox(Sized(B, TEXT("PortraitSize"), 80.f, 80.f, Portrait))->SetVerticalAlignment(VAlign_Center);
+        UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
+        UHorizontalBoxSlot* ColumnSlot = Row->AddChildToHorizontalBox(Column);
+        ColumnSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        ColumnSlot->SetPadding(FMargin(8.f, 0.f, 2.f, 0.f));
+        ColumnSlot->SetVerticalAlignment(VAlign_Center);
+        UHorizontalBox* Title = Make<UHorizontalBox>(B, TEXT("Title"));
+        Column->AddChildToVerticalBox(Title);
+        Title->AddChildToHorizontalBox(Text(B, TEXT("NumberText"), TEXT("1"), 17))->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+        UHorizontalBoxSlot* IconSlot = Title->AddChildToHorizontalBox(Sized(B, TEXT("OrderIconSize"), 26.f, 26.f, Make<UImage>(B, TEXT("OrderIcon"))));
+        IconSlot->SetVerticalAlignment(VAlign_Center);
+        IconSlot->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+        UHorizontalBoxSlot* LabelSlot = Title->AddChildToHorizontalBox(Text(B, TEXT("LabelText"), TEXT("DEFEND"), 13));
+        LabelSlot->SetVerticalAlignment(VAlign_Center);
+        LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        Title->AddChildToHorizontalBox(Text(B, TEXT("CountText"), TEXT("x4"), 13))->SetVerticalAlignment(VAlign_Center);
+        Column->AddChildToVerticalBox(Make<USkirmishBarsWidget>(B, TEXT("Bars"), BarsClass));
+        UHorizontalBox* Foot = Make<UHorizontalBox>(B, TEXT("Foot"));
+        Column->AddChildToVerticalBox(Foot);
+        UHorizontalBoxSlot* HealthSlot = Foot->AddChildToHorizontalBox(Text(B, TEXT("HealthText"), TEXT("48 / 48"), 13));
+        HealthSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        Foot->AddChildToHorizontalBox(Text(B, TEXT("DistanceText"), TEXT("34 m"), 13));
+    }, Report);
+
+    UWidgetBlueprint* Order = FindOrCreate(TEXT("WBP_OrderButton"), USkirmishOrderWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UBorder* Edge = FramedPanel(B);
+        B.WidgetTree->RootWidget = Sized(B, TEXT("ButtonSize"), 98.f, 158.f, Edge);
+        UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 4.f);
+        Edge->AddChild(Frame);
+        UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
+        Frame->AddChild(Box);
+        UImage* Icon = Make<UImage>(B, TEXT("Icon"));
+        Box->AddChildToVerticalBox(Sized(B, TEXT("IconSize"), 80.f, 80.f, Icon))->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Text(B, TEXT("KeyText"), TEXT("C"), 16))->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Text(B, TEXT("NameText"), TEXT("Defend"), 14))->SetHorizontalAlignment(HAlign_Center);
+    }, Report);
+
+    UWidgetBlueprint* Overhead = FindOrCreate(TEXT("WBP_Overhead"), USkirmishOverheadWidget::StaticClass(), [BarsClass](UWidgetBlueprint& B)
+    {
+        UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
+        B.WidgetTree->RootWidget = Box;
+        UImage* Emblem = Make<UImage>(B, TEXT("Emblem"));
+        Box->AddChildToVerticalBox(Sized(B, TEXT("EmblemSize"), 36.f, 36.f, Emblem))->SetHorizontalAlignment(HAlign_Center);
+        // Straight on the scenery, so outlined.
+        UTextBlock* Tag = Text(B, TEXT("TagText"), TEXT("2 ATTACK"), 14);
+        FSlateFontInfo Font = Tag->GetFont();
+        Font.OutlineSettings = FFontOutlineSettings(2, FLinearColor(0.f, 0.f, 0.f, 0.85f));
+        Tag->SetFont(Font);
+        Box->AddChildToVerticalBox(Tag)->SetHorizontalAlignment(HAlign_Center);
+        UHorizontalBox* Alerts = Make<UHorizontalBox>(B, TEXT("Alerts"));
+        Alerts->AddChildToHorizontalBox(UnderFireChip(B))->SetPadding(FMargin(2.f, 0.f));
+        Alerts->AddChildToHorizontalBox(HoldFireChip(B))->SetPadding(FMargin(2.f, 0.f));
+        Alerts->AddChildToHorizontalBox(ConcealedChip(B))->SetPadding(FMargin(2.f, 0.f));
+        Box->AddChildToVerticalBox(Alerts)->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Sized(B, TEXT("BarsSize"), 110.f, 0.f, Make<USkirmishBarsWidget>(B, TEXT("Bars"), BarsClass)));
+    }, Report);
+
+    UWidgetBlueprint* Marker = FindOrCreate(TEXT("WBP_Marker"), USkirmishMarkerWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UBorder* Edge = Panel(B, TEXT("Edge"), Menu::Bronze(), 2.f);
+        B.WidgetTree->RootWidget = Edge;
+        UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 0.f);
+        Frame->SetPadding(FMargin(6.f, 2.f));
+        Edge->AddChild(Frame);
+        UHorizontalBox* Row = Make<UHorizontalBox>(B, TEXT("Row"));
+        Frame->AddChild(Row);
+        const auto Add = [Row](UWidget* Widget, float Left)
+        {
+            UHorizontalBoxSlot* RowSlot = Row->AddChildToHorizontalBox(Widget);
+            RowSlot->SetVerticalAlignment(VAlign_Center);
+            RowSlot->SetPadding(FMargin(Left, 0.f, 0.f, 0.f));
+        };
+        UImage* Arrow = Make<UImage>(B, TEXT("Arrow"));
+        if (UTexture2D* Texture = Art(TEXT("Icons"), TEXT("T_Icon_EdgeArrow"))) { Arrow->SetBrushFromTexture(Texture); }
+        Arrow->SetDesiredSizeOverride(FVector2D(30.0, 30.0));
+        Add(Arrow, 0.f);
+        Add(Text(B, TEXT("LabelText"), TEXT("1"), 18), 4.f);
+        UImage* Icon = Make<UImage>(B, TEXT("Icon"));
+        Icon->SetDesiredSizeOverride(FVector2D(30.0, 30.0));
+        Add(Icon, 5.f);
+    }, Report);
+
+    UWidgetBlueprint* Minimap = FindOrCreate(TEXT("WBP_Minimap"), USkirmishMinimapWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UOverlay* Stack = Make<UOverlay>(B, TEXT("Stack"));
+        B.WidgetTree->RootWidget = Sized(B, TEXT("MapSize"), 300.f, 300.f, Stack);
+        UImage* Image = Make<UImage>(B, TEXT("MapImage"));
+        UOverlaySlot* MapSlot = Stack->AddChildToOverlay(Image);
+        MapSlot->SetPadding(FMargin(6.f));   // inside the frame's bronze edge
+        MapSlot->SetHorizontalAlignment(HAlign_Fill);
+        MapSlot->SetVerticalAlignment(VAlign_Fill);
+        if (UTexture2D* Texture = Art(TEXT("Frames"), TEXT("T_Frame_Minimap")))
+        {
+            UImage* Over = Make<UImage>(B, TEXT("FrameImage"));
+            Over->SetBrushFromTexture(Texture);
+            UOverlaySlot* OverSlot = Stack->AddChildToOverlay(Over);
+            OverSlot->SetHorizontalAlignment(HAlign_Fill);
+            OverSlot->SetVerticalAlignment(VAlign_Fill);
+        }
+    }, Report);
+    if (!Card || !Order || !Overhead || !Marker || !Minimap) { return false; }
+
+    UClass* CardClass = Card->GeneratedClass;
+    UClass* OrderClass = Order->GeneratedClass;
+    UClass* MinimapClass = Minimap->GeneratedClass;
+    const bool bNewHud = Load(TEXT("WBP_Hud")) == nullptr;
+    UWidgetBlueprint* Hud = FindOrCreate(TEXT("WBP_Hud"), USkirmishHudWidget::StaticClass(), [CardClass, OrderClass, MinimapClass](UWidgetBlueprint& B)
+    {
+        UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+        B.WidgetTree->RootWidget = Root;
+        // Fills the screen, under everything else.
+        UCanvasPanelSlot* Layer = Root->AddChildToCanvas(Make<UCanvasPanel>(B, TEXT("OverheadLayer")));
+        Layer->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+        Layer->SetOffsets(FMargin(0.f));
+
+        const auto Pin = [Root](UWidget* Widget, FVector2D Anchor, FVector2D Position)
+        {
+            UCanvasPanelSlot* CanvasSlot = Root->AddChildToCanvas(Widget);
+            CanvasSlot->SetAnchors(FAnchors(Anchor.X, Anchor.Y));
+            CanvasSlot->SetAlignment(Anchor);
+            CanvasSlot->SetPosition(Position);
+            CanvasSlot->SetAutoSize(true);
+        };
+        Pin(Make<UVerticalBox>(B, TEXT("Roster")), FVector2D(0, 0), FVector2D(24, 24));
+        USkirmishCardWidget* Active = Make<USkirmishCardWidget>(B, TEXT("ActiveCard"), CardClass);
+        // Larger than the roster cards, growing from its bottom-left corner.
+        Active->SetRenderTransformPivot(FVector2D(0.0, 1.0));
+        Active->SetRenderScale(FVector2D(1.25, 1.25));
+        Pin(Active, FVector2D(0, 1), FVector2D(24, -24));
+        UHorizontalBox* Orders = Make<UHorizontalBox>(B, TEXT("Orders"));
+        for (const TCHAR* Name : { TEXT("DefendOrder"), TEXT("AttackOrder"), TEXT("ScoutOrder"), TEXT("FollowOrder"),
+            TEXT("MoveOrder"), TEXT("StopOrder"), TEXT("HoldFireOrder") })
+        {
+            Orders->AddChildToHorizontalBox(Make<USkirmishOrderWidget>(B, Name, OrderClass))->SetPadding(FMargin(5.f, 0.f));
+        }
+        Pin(Orders, FVector2D(0.5, 1), FVector2D(0, -24));
+        Pin(Make<USkirmishMinimapWidget>(B, TEXT("Minimap"), MinimapClass), FVector2D(1, 1), FVector2D(-24, -24));
+    }, Report);
+    if (Hud && bNewHud)
+    {
+        USkirmishHudWidget* Defaults = CastChecked<USkirmishHudWidget>(Hud->GeneratedClass->GetDefaultObject());
+        Defaults->CardClass = CardClass;
+        Defaults->OverheadClass = Overhead->GeneratedClass;
+        Defaults->MarkerClass = Marker->GeneratedClass;
+        Report += Save(*Hud) ? TEXT("set WBP_Hud classes\n") : TEXT("FAILED to save WBP_Hud classes\n");
+    }
+    // The sandbox combat log, right of the screen above the minimap.
+    FindOrCreate(TEXT("WBP_CombatLog"), USandboxLogWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+        B.WidgetTree->RootWidget = Root;
+        UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
+        Stack(*Box, Text(B, TEXT("TimeText"), TEXT("Fight  0s"), 14), 4.f, HAlign_Left);
+        Stack(*Box, Text(B, TEXT("LinesText"), TEXT("12s  Berserkers \u2192 Orc Warriors  18  shot, side"), 11), 0.f, HAlign_Left);
+        UBorder* Back = Panel(B, TEXT("Back"), FLinearColor(0.f, 0.f, 0.f, 0.55f), 8.f);
+        Back->AddChild(Box);
+        UCanvasPanelSlot* CanvasSlot = Root->AddChildToCanvas(Sized(B, TEXT("Width"), 400.f, 0.f, Back));
+        CanvasSlot->SetAnchors(FAnchors(1.f, 0.f));
+        CanvasSlot->SetAlignment(FVector2D(1.f, 0.f));
+        CanvasSlot->SetPosition(FVector2D(-24.f, 100.f));
+        CanvasSlot->SetAutoSize(true);
+    }, Report);
+    return true;
+}
