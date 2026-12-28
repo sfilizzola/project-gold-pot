@@ -146,6 +146,7 @@ Rule:
 - Every Group fights at full strength until it dies. How many figures it shows, and how many are left, is looks only.
 
 Open:
+- Flanking an idle Group: it turns to face before the first blow, so only a Group that is moving, already fighting or unable to strike back takes the side or rear bonus. The owner will judge from play, once the new HUD shows it, whether a surprise charge should count (2026-12-28).
 - Weakening damaged Groups is set aside for now. The idea discussed: power drops one step for each figure lost, which would make the figure count matter.
 - Army specialties, to be balanced later: for example Archers that scout very well, or Riders that are very good Warriors.
 - Final numbers, the Unit types of each Role, each Commander, and health in real numbers.

@@ -88,7 +88,7 @@ SKIRMISHSANDBOX_API const TCHAR* RoleDisplayName(EArmyRole Role);      // "Warri
 SKIRMISHSANDBOX_API FString UnitPortraitName(ESkirmishArmy Army, FName Unit);   // "T_Portrait_Unit_Dwarves_Guards"; the asset may not exist
 ```
 
-No per-Unit portrait exists yet. The HUD falls back to today's size portrait, the builder to the Army emblem. One approved `T_Portrait_Unit_*.png` then shows in both.
+The owner supplied all 16 portraits and 6 role icons on 2026-12-28. A missing portrait still falls back, to today's size portrait in the HUD and the Army emblem in the builder.
 
 - [ ] **Step 1:** Check the six role icons exist at 256x256 with alpha.
 - [ ] **Step 2:** Look at them at 24 px; report any that cannot be told apart.
