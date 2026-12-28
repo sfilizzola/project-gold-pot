@@ -1,5 +1,9 @@
 # Project decisions
 
+## 2026-12-28: a character's attacking lives in Characters
+
+The owner chose `Characters` over `Combat` for what one character does to fight (pick an enemy, approach, find a vantage, give up). The character creates that part itself and may not depend on `Combat`; `Combat` keeps the Group-against-Group battle.
+
 ## 2026-12-28: organise the C++ before adding features
 
 The owner's decisions; the design is [C++ structure and area-based testing](superpowers/specs/2026-12-28-cpp-structure-design.md). Planned, not built.
