@@ -108,6 +108,7 @@ void USandboxTestComponent::FieldSandboxTest()
     Flow().Step = ESkirmishStep::Match;
     Match().SetOutcome(ESkirmishOutcome::Ongoing);
     Match().SetLocalSide(0);
+    Match().SetOpponent({});   // its foes take their posts
     Flow().bMatchMenu = false;
     Flow().OnStepChanged.Broadcast();
     PC().ResetIgnoreLookInput();

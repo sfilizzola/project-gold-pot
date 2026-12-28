@@ -17,7 +17,7 @@ namespace
     // A goal that moved less than this is the same goal.
     constexpr double SameGoalCm = 500.0;
     // A point to walk to is reached this near.
-    constexpr double ArrivedCm = 300.0;
+    constexpr double PointReachedCm = 300.0;
     constexpr float RoomCm = 100.f;
 
     bool InTrouble(const USkirmishRosterComponent& Roster, int32 Group, double Now)
@@ -104,7 +104,7 @@ FVector USkirmishOpponentComponent::HuntGoal(const UGroupCommandComponent& Comma
     // Reached, or the leader's attack-move there ended: it arrived as near as it could, or gave up.
     const auto Done = [&](const FVector& At)
     {
-        return FVector::Dist2D(LeadAt, At) <= ArrivedCm
+        return FVector::Dist2D(LeadAt, At) <= PointReachedCm
             || (Marcher == Lead && Commands.GetOrder(Lead).Kind == EGroupOrder::Defend && FVector::Dist2D(MarchGoal, At) <= SameGoalCm);
     };
     if (LostAt)

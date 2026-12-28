@@ -3,6 +3,9 @@
 #include "Map/MapPath.h"
 #include "Match/SkirmishMarch.h"
 #include "Match/SkirmishOpponentComponent.h"
+#include "Player/SkirmishArrangeComponent.h"
+#include "Sandbox/SandboxTestComponent.h"
+#include "Sandbox/SandboxUnitTest.h"
 #include "GameFramework/GameStateBase.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -346,6 +349,161 @@ bool FOpponentUnreachableTest::RunTest(const FString&)
         bMovedOn = FVector2D::Distance(GoalOf(Skirmish), Lost) > 500.0;
     }
     TestTrue(TEXT("it moves on"), bMovedOn);
+    return true;
+}
+
+// A match started through the builder, up to the arranging step.
+static bool StartMenuMatch(FSkirmishTestWorld& Skirmish, int32 Seed = 4)
+{
+    if (!Skirmish.IsReady()) { return false; }
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(Skirmish.World);
+    Field->SetGeneratedMapEnabled(true);
+    Field->SetOpponentEnabled(true);
+    return OpenArranging(Skirmish, TEXT("C1,S1,M1"), Seed);
+}
+
+static int32 LeadOf(const UGroupCommandComponent* Side)
+{
+    TArray<FArmyUnitType> Units;
+    TArray<bool> Alive;
+    for (int32 Group = 0; Group < Side->GetRoster()->GetGroupCount(); ++Group)
+    {
+        Units.Add(*Side->GetRoster()->GetUnit(Group));
+        Alive.Add(Side->GetRoster()->GetAnchor(Group) != nullptr);
+    }
+    return SkirmishOrderOfMarch(Units, Alive).Lead;
+}
+
+OPPONENT_TEST(FOpponentMenuTest, "MenuMatchHasAnOpponent")
+bool FOpponentMenuTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("arranging"), StartMenuMatch(Skirmish))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    USkirmishMatchComponent* Match = C->GetMatch();
+    TestTrue(TEXT("the other side is the computer's"), Match->GetOpponentSide() == TOptional<int32>(1));
+    const UGroupCommandComponent* Theirs = Match->GetSideCommands(1);
+    const FVector2D Before = AnchorAt(Theirs, LeadOf(Theirs));
+    // As the game does each frame, arranging or not.
+    for (int32 Frame = 0; Frame < 40; ++Frame)
+    {
+        Match->Advance(0.05f);
+        Skirmish.Tick(1, 0.05f);
+    }
+    TestTrue(TEXT("still while arranging"), FVector2D::Distance(AnchorAt(Theirs, LeadOf(Theirs)), Before) < 100.0);
+    C->GetArrange()->BeginMatch();
+    Skirmish.Tick(40, 0.05f);
+    TestTrue(TEXT("then its leader attack-moves"), Theirs->GetOrder(LeadOf(Theirs)).Kind == EGroupOrder::AttackMove);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentForgottenTest, "OpponentIsForgotten")
+bool FOpponentForgottenTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("arranging"), StartMenuMatch(Skirmish))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    USkirmishMatchComponent* Match = C->GetMatch();
+    UGroupCommandComponent* Theirs = Match->GetSideCommands(1);
+    C->GetArrange()->BeginMatch();
+    SightOn(Skirmish);
+    Skirmish.Tick(12, 0.05f);
+    TestTrue(TEXT("first the middle"), FMath::Abs(GoalOf(Skirmish).X) < 2000.0);
+    MoveGroupTo(Theirs, LeadOf(Theirs), GoalOf(Skirmish));
+    Skirmish.Tick(12, 0.05f);
+    TestTrue(TEXT("then the other end"), GoalOf(Skirmish).X < -6000.0);
+    C->GetFlow()->GiveUp();
+    C->GetFlow()->Rematch();
+    C->GetArrange()->BeginMatch();
+    SightOn(Skirmish);
+    Skirmish.Tick(12, 0.05f);
+    TestTrue(TEXT("a rematch starts the route over"), FMath::Abs(GoalOf(Skirmish).X) < 2000.0);
+    C->GetFlow()->EnterMainMenu();
+    TestFalse(TEXT("none in the menu"), Match->GetOpponentSide().IsSet());
+    Match->SetOpponent(1);
+    C->GetSandbox()->StartSandboxTest(FSandboxTestSetup());
+    TestFalse(TEXT("none in the sandbox"), Match->GetOpponentSide().IsSet());
+    return true;
+}
+
+OPPONENT_TEST(FOpponentOtherSideTest, "OpponentPlaysTheOtherSide")
+bool FOpponentOtherSideTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    Match->SetLocalSide(1);
+    if (!TestTrue(TEXT("arranging"), StartMenuMatch(Skirmish))) { return false; }
+    TestTrue(TEXT("side 0 is the computer's"), Match->GetOpponentSide() == TOptional<int32>(0));
+    const UGroupCommandComponent* Theirs = Match->GetSideCommands(0);
+    const int32 Lead = LeadOf(Theirs);
+    const double From = AnchorAt(Theirs, Lead).X;
+    Skirmish.Controller->GetArrange()->BeginMatch();
+    SightOn(Skirmish);
+    Skirmish.Tick(200, 0.05f);
+    TestTrue(TEXT("it comes toward +X"), AnchorAt(Theirs, Lead).X - From >= 1500.0);
+    return true;
+}
+
+// Both Teams on the field, the player's told to stand where it is, sight as in a match.
+static bool StartStandingMatch(FSkirmishTestWorld& Skirmish, int32 Seed)
+{
+    if (!StartOpponent(Skirmish, TEXT("C1,S2,M1"), Seed)) { return false; }
+    DefendAll(Skirmish.Controller);
+    SightOn(Skirmish);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentAttacksTest, "OpponentAttacksAStandingTeam")
+bool FOpponentAttacksTest::RunTest(const FString&)
+{
+    for (int32 Seed = 1; Seed <= 3; ++Seed)
+    {
+        FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+        if (!TestTrue(TEXT("start"), StartStandingMatch(Skirmish, Seed))) { return false; }
+        const UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+        bool bStruck = false;
+        for (int32 Second = 0; Second < 120 && !bStruck; ++Second)
+        {
+            Skirmish.Tick(20, 0.05f);
+            for (int32 Group = 0; Group < Theirs->GetRoster()->GetGroupCount(); ++Group)
+            {
+                for (const ASkirmishCharacter* Member : Theirs->GetRoster()->GetMembers(Group)) { bStruck |= Member->GetAttack()->GetAttackedAt() > 0.0; }
+            }
+        }
+        TestTrue(FString::Printf(TEXT("it attacks on seed %d"), Seed), bStruck);
+    }
+    return true;
+}
+
+OPPONENT_TEST(FOpponentRepeatsTest, "OpponentRepeatsItself")
+bool FOpponentRepeatsTest::RunTest(const FString&)
+{
+    TArray<FVector> At[2];
+    TArray<int32> Health[2];
+    bool bHurt = false;
+    for (int32 Run = 0; Run < 2; ++Run)
+    {
+        FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+        if (!TestTrue(TEXT("start"), StartStandingMatch(Skirmish, 4))) { return false; }
+        Skirmish.Tick(1800, 0.05f);
+        for (int32 Side = 0; Side < 2; ++Side)
+        {
+            const USkirmishRosterComponent* Roster = Skirmish.Controller->GetMatch()->GetSideCommands(Side)->GetRoster();
+            for (int32 Group = 0; Group < Roster->GetGroupCount(); ++Group)
+            {
+                Health[Run].Add(Roster->GetHealth(Group));
+                bHurt |= Roster->GetHealth(Group) < Roster->GetMaxHealth(Group);
+                for (const ASkirmishCharacter* Member : Roster->GetMembers(Group)) { At[Run].Add(Member->GetActorLocation()); }
+            }
+        }
+    }
+    TestTrue(TEXT("blows were struck"), bHurt);
+    TestTrue(TEXT("same health"), Health[0] == Health[1]);
+    if (!TestEqual(TEXT("same figures"), At[0].Num(), At[1].Num())) { return false; }
+    double Worst = 0.0;
+    for (int32 i = 0; i < At[0].Num(); ++i) { Worst = FMath::Max(Worst, FVector::Distance(At[0][i], At[1][i])); }
+    TestTrue(FString::Printf(TEXT("same places (worst %.2f cm)"), Worst), Worst <= 1.0);
     return true;
 }
 

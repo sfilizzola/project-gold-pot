@@ -79,6 +79,7 @@ struct FSkirmishTestWorld
         {
             GameMode->SetTeamBuilderEnabled(false);   // the squad spawns at once (four Mediums)
             USkirmishFieldComponent::Find(World)->SetGeneratedMapEnabled(bGenerated);
+            USkirmishFieldComponent::Find(World)->SetOpponentEnabled(false);   // the enemy stands, unless a test says otherwise
         }
         World->InitializeActorsForPlay(FURL());
         World->BeginPlay();

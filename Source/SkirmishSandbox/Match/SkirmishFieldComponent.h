@@ -24,6 +24,9 @@ public:
     // When true (the default) matches are played on a generated map; `-SandboxFlatArena` and most tests use the flat arena.
     void SetGeneratedMapEnabled(bool bEnabled) { bGeneratedMapEnabled = bEnabled; }
     bool IsGeneratedMapEnabled() const { return bGeneratedMapEnabled; }
+    // When true (the default) the computer plays the other side of a match; tests and some launch flags turn it off.
+    void SetOpponentEnabled(bool bEnabled) { bOpponentEnabled = bEnabled; }
+    bool IsOpponentEnabled() const { return bOpponentEnabled; }
     // The seed of the next match's map; without it (and without `-SandboxSeed=`) the seed is random.
     void SetNextSeed(int32 Seed) { NextSeed = Seed; }
     // Reads -SandboxSeed=<integer>. False if it is absent or not a 32-bit integer.
@@ -74,6 +77,7 @@ private:
     static int32 RandomSeed();
 
     bool bGeneratedMapEnabled = true;
+    bool bOpponentEnabled = true;
     TOptional<int32> NextSeed;
     UPROPERTY()
     TObjectPtr<AActor> BuilderCamera;

@@ -28,6 +28,7 @@ void ASkirmishGameMode::InitGame(const FString& MapName, const FString& Options,
     Super::InitGame(MapName, Options, ErrorMessage);
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFlatArena"))) { Field->SetGeneratedMapEnabled(false); }
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxStand"))) { Field->SetOpponentEnabled(false); }
 #endif
 }
 
@@ -74,7 +75,12 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
     FArmyTeam Team;
     if (USkirmishFieldComponent::ReadCommandLineTeam(TEXT("SandboxTeam="), Team))
     {
-        Field->SpawnTeams(*Controller->GetMatch(), Team, Field->MakeEnemyTeam());
+        USkirmishMatchComponent& Match = *Controller->GetMatch();
+#if !UE_BUILD_SHIPPING
+        // A flagged match is for looking at something: the enemy stands unless the computer is asked for.
+        if (Field->IsOpponentEnabled() && FParse::Param(FCommandLine::Get(), TEXT("SandboxOpponent"))) { Match.SetOpponent(1 - Match.GetLocalSide()); }
+#endif
+        Field->SpawnTeams(Match, Team, Field->MakeEnemyTeam());
         return;
     }
     if (bTeamBuilderEnabled) { Controller->GetFlow()->EnterMainMenu(); return; }

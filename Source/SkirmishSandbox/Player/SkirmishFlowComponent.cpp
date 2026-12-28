@@ -32,6 +32,8 @@ bool USkirmishFlowComponent::StartMatch()
     PC().ResetIgnoreLookInput();
     CurrentEnemy = KeptEnemy.IsSet() ? KeptEnemy.GetValue() : Field->MakeEnemyTeam();
     KeptEnemy.Reset();
+    // Before the Teams: the computer's is arranged in its order of march.
+    Match().SetOpponent(Field->IsOpponentEnabled() ? TOptional<int32>(1 - Match().GetLocalSide()) : TOptional<int32>());
     Field->SpawnTeams(Match(), Builder().GetTeam(), CurrentEnemy);
     Match().GetCommands()->Hold();
     Match().GetEnemyCommands()->Hold();
@@ -166,6 +168,7 @@ void USkirmishFlowComponent::LeaveMatch()
     PC().CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
     Gamepad().ForgetCursor();
     Match().SetOutcome(ESkirmishOutcome::Ongoing);
+    Match().SetOpponent({});
     OnLeavingMatch.Broadcast();
     if (USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld()))
     {
