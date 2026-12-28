@@ -12,6 +12,7 @@
 #include "MapGenSettings.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "SkirmishFormation.h"
+#include "TestCourse.h"
 #include "SandboxArena.h"
 #include "SandboxProjectile.h"
 #include "Components/BoxComponent.h"
@@ -1944,6 +1945,53 @@ bool FMapHazeTest::RunTest(const FString&)
         TestTrue(TEXT("there is some"), Haze->FogDensity > 0.f);
         TestFalse(TEXT("not volumetric"), Haze->bEnableVolumetricFog);
     }
+    return true;
+}
+
+MAP_PLAY_TEST(FMapMistMeshTest, "MistMesh")
+bool FMapMistMeshTest::RunTest(const FString&)
+{
+    const FMapRules& Rules = UMapGenSettings::GetRules();
+    const FMapPlan Plan = PlanTestCourse(Rules);   // has a pond
+    FMapMesh Water, Mist;
+    MapShapes::AddWater(Plan, Rules.WaterSurfaceCm, Water);
+    MapShapes::AddWater(Plan, Rules.WaterSurfaceCm, Mist, 40.f);
+    const FMapMesh::FSection& Low = Water.Sections[static_cast<int32>(EMapColour::Pool)];
+    const FMapMesh::FSection& High = Mist.Sections[static_cast<int32>(EMapColour::Pool)];
+    if (!TestTrue(TEXT("same shape"), Low.Vertices.Num() > 0 && Low.Vertices.Num() == High.Vertices.Num())) { return false; }
+    int32 Wrong = 0;
+    for (int32 i = 0; i < Low.Vertices.Num(); ++i)
+    {
+        Wrong += !High.Vertices[i].Equals(Low.Vertices[i] + FVector(0, 0, 40), 0.01) || High.Colors[i] != Low.Colors[i];
+    }
+    TestEqual(TEXT("lifted, same depths"), Wrong, 0);
+    return true;
+}
+
+MAP_PLAY_TEST(FMapMistTest, "Mist")
+bool FMapMistTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    if (!TestNotNull(TEXT("map"), Map)) { return false; }
+    const FMapRules& Rules = UMapGenSettings::GetRules();
+    Map->Build(PlanTestCourse(Rules), Rules);
+    UProceduralMeshComponent* Mist = nullptr;
+    for (UProceduralMeshComponent* Mesh : TInlineComponentArray<UProceduralMeshComponent*>(Map))
+    {
+        if (Mesh->GetFName() == TEXT("Mist")) { Mist = Mesh; }
+    }
+    if (!TestNotNull(TEXT("run scripts/ue py scripts/create_map_materials.py"), Mist)) { return false; }
+    const int32 Pool = static_cast<int32>(EMapColour::Pool);
+    TestTrue(TEXT("drawn over the pond"), Mist->GetProcMeshSection(Pool) && Mist->GetProcMeshSection(Pool)->ProcVertexBuffer.Num() > 0);
+    TestTrue(TEXT("its own material"), Mist->GetMaterial(Pool) && Mist->GetMaterial(Pool)->GetName() == TEXT("M_MapMist"));
+    TestTrue(TEXT("nothing touches it"), Mist->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+    TestFalse(TEXT("no shadow"), Mist->CastShadow != 0);
+    // A dry map keeps no mist from the last one.
+    FMapPlan Dry = PlanTestCourse(Rules);
+    for (uint8& Cell : Dry.Flags) { Cell &= ~Cell_Water; }
+    Map->Build(MoveTemp(Dry), Rules);
+    TestTrue(TEXT("none on a dry map"), !Mist->GetProcMeshSection(Pool) || Mist->GetProcMeshSection(Pool)->ProcVertexBuffer.Num() == 0);
     return true;
 }
 

@@ -39,7 +39,8 @@ namespace MapShapes
     // is. Otherwise a section for each of the three.
     void AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh, bool bBlend);
     // One quad a cell, over the water cells and the cells around them. Vertex colours are WaterDepthColour.
-    void AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh);
+    // LiftCm raises the sheet, for the mist above the water; the depths stay those of the water.
+    void AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh, float LiftCm = 0.f);
     // R says how far the ground is below the surface: 127.5 at the waterline, 100 cm over the whole range.
     FColor WaterDepthColour(float DepthCm);
     // Blockers go into Solid and stay inside their footprints; everything without collision goes into Decor.

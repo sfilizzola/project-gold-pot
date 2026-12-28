@@ -59,6 +59,8 @@ private:
 
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Water;
+    // Thin mist a little above the water; empty when its material is missing.
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mist;
     // All blocking shapes, and all shapes without collision, one section per colour.
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Solid;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Decor;
@@ -71,4 +73,5 @@ private:
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
     // The blending ground material, or null when its asset is missing.
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> MistMaterial;
 };

@@ -148,6 +148,17 @@ return saturate(lerp(Water, float3(0.62, 0.72, 0.72), Foam));
 """
 
 
+# Mist over the water, from the same vertex colours. Soft patches that drift and change shape; gone at the waterline.
+MIST_CODE = """
+float2 Q = P.xy / 700 + Time * float2(0.02, 0.013);
+Q += 0.6 * sin(Q.yx * 1.7 + Time * 0.05);
+float Patches = sin(Q.x * 1.9) * sin(Q.y * 2.3) + 0.5 * sin(Q.x * 4.1 + 1.3) * sin(Q.y * 3.7 + 0.7);
+float Depth = (Weights.r - 0.5) * 100;
+OutOpacity = 0.25 * smoothstep(-1.2, 0.9, Patches) * smoothstep(0, 15, Depth);
+return float3(0.62, 0.70, 0.76);
+"""
+
+
 def import_textures():
     for name in sorted(os.listdir(SOURCE)):
         stem, ext = os.path.splitext(name)
@@ -287,6 +298,26 @@ def water_material():
     return material
 
 
+def mist_material():
+    material = fresh_material("M_MapMist")
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    inputs = [("P", node(material, unreal.MaterialExpressionWorldPosition), ""),
+              ("Time", node(material, unreal.MaterialExpressionTime), ""),
+              ("Weights", node(material, unreal.MaterialExpressionVertexColor), "")]
+    result = custom(material, MIST_CODE, inputs, [("OutOpacity", unreal.CustomMaterialOutputType.CMOT_FLOAT1)])
+    # Thins out where a figure or the bank stands in it, instead of cutting it with a line.
+    fade = node(material, unreal.MaterialExpressionDepthFade, fade_distance_default=30.0)
+    if not editing.connect_material_expressions(result, "OutOpacity", fade, "Opacity"):
+        raise RuntimeError("cannot connect the mist's fade")
+    for source, output, target in ((result, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR),
+                                   (fade, "", unreal.MaterialProperty.MP_OPACITY)):
+        if not editing.connect_material_property(source, output, target):
+            raise RuntimeError(f"cannot connect {target}")
+    library.save_loaded_asset(material, only_if_is_dirty=False)
+
+
 def instance(name, parent):
     path = f"{ROOT}/{name}"
     if library.does_asset_exist(path):
@@ -315,4 +346,5 @@ surface_instances(surface_material())
 # The water's palette entry has a material of its own.
 library.save_loaded_asset(instance("MI_Map_Pool", water_material()), only_if_is_dirty=False)
 library.save_loaded_asset(instance("MI_Map_Ground", ground_material()), only_if_is_dirty=False)
+mist_material()
 print("map materials built")

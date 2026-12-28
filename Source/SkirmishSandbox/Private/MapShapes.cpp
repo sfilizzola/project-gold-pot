@@ -435,7 +435,7 @@ FColor MapShapes::WaterDepthColour(float DepthCm)
     return FColor(static_cast<uint8>(FMath::RoundToInt32(255.f * FMath::Clamp(0.5f + DepthCm / 100.f, 0.f, 1.f))), 0, 0);
 }
 
-void MapShapes::AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh)
+void MapShapes::AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh, float LiftCm)
 {
     const int32 Side = Plan.FlagSide();
     const double Half = 0.5 * Plan.SizeCm;
@@ -457,7 +457,7 @@ void MapShapes::AddWater(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& M
         {
             if (!NearWater(X, Y)) { continue; }
             const FMapFootprint Print{ FVector2D(-Half + (X + 0.5) * Cell, -Half + (Y + 0.5) * Cell), FVector2D(0.5 * Cell), 0.f };
-            const FRing Quad = Rectangle(Print, WaterSurfaceCm);
+            const FRing Quad = Rectangle(Print, WaterSurfaceCm + LiftCm);
             FColor Depths[4];
             for (int32 i = 0; i < 4; ++i)
             {

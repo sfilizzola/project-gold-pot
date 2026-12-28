@@ -17,6 +17,9 @@
 
 namespace
 {
+    // How far the mist hangs above the water.
+    constexpr float MistLiftCm = 40.f;
+
     // The surface instance made for a palette colour by scripts/create_map_materials.py, or null.
     UMaterialInterface* LoadSurface(EMapColour Colour)
     {
@@ -61,6 +64,8 @@ AGeneratedMap::AGeneratedMap()
     };
     Ground = AddMesh(TEXT("Ground"), true);
     Water = AddMesh(TEXT("Water"), false);
+    Mist = AddMesh(TEXT("Mist"), false);
+    Mist->SetCastShadow(false);
     Solid = AddMesh(TEXT("Solid"), true);
     Decor = AddMesh(TEXT("Decor"), false);
     Trees = AddMesh(TEXT("Trees"), true);
@@ -118,6 +123,15 @@ void AGeneratedMap::Build(FMapPlan InPlan, const FMapRules& Rules)
     ApplyMesh(Ground, GroundMesh, true);
     if (GroundMaterial) { Ground->SetMaterial(static_cast<int32>(EMapColour::Meadow), GroundMaterial); }
     ApplyMesh(Water, WaterMesh, false);
+    if (!MistMaterial)
+    {
+        MistMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/MapSurfaces/M_MapMist.M_MapMist"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    }
+    FMapMesh MistMesh;
+    if (MistMaterial) { MapShapes::AddWater(Plan, Rules.WaterSurfaceCm, MistMesh, MistLiftCm); }
+    ApplyMesh(Mist, MistMesh, false);
+    // ApplyMesh gave it the water's.
+    if (Mist->GetNumSections() > 0) { Mist->SetMaterial(static_cast<int32>(EMapColour::Pool), MistMaterial); }
     BuildObjects();
     PlaceEdgeWalls();
 
