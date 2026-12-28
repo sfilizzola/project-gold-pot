@@ -45,6 +45,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | USkirmishNoticeComponent | The hint line. |
 | USkirmishScreenComponent | Shows the screen of each step (UI). |
 | USkirmishMatchComponent | On the game state. One match: both sides' Orders, sight and battle, the Teams on the field, the outcome and the local side. |
+| USkirmishOpponentComponent | On the game state. The computer opponent: twice a second it reads what its side sees and gives that side's Groups ordinary Orders. No chance of its own. `SkirmishOrderOfMarch` decides who leads. |
 | USkirmishRosterComponent | A side's Groups and their health. |
 | UGroupCommandComponent | The one order each Group has (`FGroupOrder`): issues it, carries it out through the Group's anchor and fire rules, ends it in Defend, and keeps formations. Knows nothing of input or players. |
 | USkirmishBattleComponent | The fighting between the two sides: whom each Group strikes, contact, cover, and the blows that fall together once a second. |
@@ -171,7 +172,7 @@ Input mappings live in Config/DefaultInput.ini. The engine entry map is a minima
 
 ## Boundaries
 
-This milestone runs locally: one machine plays one side and the other stands its ground. Network play follows [the multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md); only its first stage, separating the sides, is done.
+This milestone runs locally: one machine plays one side and the computer plays the other. Network play follows [the multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md); only its first stage, separating the sides, is done.
 
 Use C++ for reusable gameplay behavior. Introduce Blueprints when designer tuning or authored presentation becomes useful. Keep theme-specific assets separate from gameplay logic.
 

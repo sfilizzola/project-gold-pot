@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Computer opponent (2026-12-28)
+
+Matches are now played against a computer that moves and fights ([design](superpowers/specs/2026-12-28-computer-opponent-design.md), [plan](superpowers/plans/2026-12-28-computer-opponent.md), [behaviour](game-design.md#the-enemy)). `-SandboxStand` brings back the standing enemy; a `-SandboxTeam=` launch keeps it unless `-SandboxOpponent` is added.
+
+Observed: automated tests show it attacking a Team that never moves on three maps, finding a lone Commander in a far corner, and two runs of the same match ending with every figure in the same place. A screenshot and state dump with seed 1 showed it marching with its Guards in front, then Commander and Warriors, then Archers. Not yet done: the owner has not played against it (the design passes when it punishes a careless move in at least one of three matches), and nobody had played a full match by hand before it was built.
+
 ## Multiplayer stage 1: separate the sides (2026-12-28)
 
 The match moved from the player's controller to `ASkirmishGameState`, and can be played from either side ([plan](superpowers/plans/2026-12-28-multiplayer-stage1-sides.md), [architecture](architecture.md#sides)). There is no networking code. A normal match is side 0; `-SandboxSide=1` plays side 1.
@@ -164,7 +170,7 @@ Known gaps: Death and Hit clips are not played; a thrown axe or spear leaves whe
 
 ## Next step
 
-The [computer opponent](superpowers/specs/2026-12-27-computer-opponent-brief.md), saved for later and not designed. Play a match by hand first.
+Play three matches against the [computer opponent](superpowers/specs/2026-12-28-computer-opponent-design.md).
 
 ## Arranging the Team (2026-12-27)
 
@@ -192,7 +198,6 @@ Checked: `scripts/ue build` BUILD PASS; `scripts/ue test` TESTS PASS, 196 passed
 
 Known limits:
 
-- The enemy never advances, so shooting Groups can wear its melee Groups down without reply.
 - A follower of a four-figure Group can end up stuck behind a neighbouring Group, because followers do not path round other Groups.
 - A controller picks a target only through the order button with no Group selected.
 - A follower next to an enemy across a fence or thin wall stops, and neither can strike.

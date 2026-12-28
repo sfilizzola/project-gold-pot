@@ -91,7 +91,9 @@ No person has judged the look, the feel or the fairness of these maps. They are 
 
 ## The enemy
 
-Until the computer opponent exists, the enemy is a random Team of a random Army each match. It stands its ground and fights back; it never advances.
+The enemy is a random Team of a random Army each match, played by the computer opponent ([design](superpowers/specs/2026-12-28-computer-opponent-design.md)). It sets off at once by one of three routes picked by the map's seed, its Guards (else Warriors) in front and its shooters behind. When one of its Groups is fighting or being shot, the whole Team goes there and stays until that fight is over. It hunts for you where it last saw you, then across the map.
+
+It is deliberately simple: it can be baited with one fast Group, walks into shooters blind, attacks good ground head-on, and plans its paths without your standing Characters as obstacles. The unit sandbox does not use it.
 
 ## Teams and fighting
 
