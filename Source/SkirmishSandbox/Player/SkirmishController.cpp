@@ -34,6 +34,15 @@ ASkirmishController::ASkirmishController()
     EnemyCommands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("EnemyCommands"));
     Battle = CreateDefaultSubobject<USkirmishBattleComponent>(TEXT("Battle"));
     Sight = CreateDefaultSubobject<USkirmishSightComponent>(TEXT("Sight"));
+    Match = CreateDefaultSubobject<USkirmishMatchComponent>(TEXT("Match"));
+}
+
+void ASkirmishController::PostInitializeComponents()
+{
+    Super::PostInitializeComponents();
+    Match->Setup(Commands, EnemyCommands, Battle, Sight);
+    Match->OnOver.AddUObject(this, &ASkirmishController::OnMatchOver);
+    Sight->OnNewEnemy.AddUObject(this, &ASkirmishController::NoteEnemySighted);
 }
 
 void ASkirmishController::BeginPlay()
@@ -156,22 +165,13 @@ bool ASkirmishController::InputKey(const FInputKeyEventArgs& Params)
     return Super::InputKey(Params);
 }
 
-void ASkirmishController::SetEnemySquad(const TArray<ASkirmishCharacter*>& InSquad)
-{
-    // The stand-in enemy stands its ground: nobody follows anybody.
-    EnemyCommands->SetCharacters(InSquad, false);
-    Battle->SetSides(Commands, EnemyCommands);
-    Sight->SetSides(Commands, EnemyCommands);
-}
-
 void ASkirmishController::SetSquad(const TArray<ASkirmishCharacter*>& InSquad)
 {
     Squad.Reset();
     ActiveSlot = INDEX_NONE;   // a new squad is possessed afresh, whatever slot was controlled before
     for (ASkirmishCharacter* Who : InSquad) { Squad.Add(Who); }
     Commands->SetCharacters(InSquad);
-    Battle->SetSides(Commands, EnemyCommands);
-    Sight->SetSides(Commands, EnemyCommands);
+    Match->SetSides();
     CommandMask = 0;
     bSelecting = false;
     bOrdering = false;
@@ -282,11 +282,7 @@ void ASkirmishController::PlayerTick(float DeltaTime)
     HandleLosses();
     if (CurrentStep == ESkirmishStep::Match)
     {
-        Commands->TickOrders(DeltaTime);
-        EnemyCommands->TickOrders(DeltaTime);
-        Sight->Advance(DeltaTime);
-        if (!bSandboxHeld) { Battle->Advance(DeltaTime); }
-        UpdateOutcome();
+        Match->Advance(DeltaTime);
     }
     UpdateGroupCamera(DeltaTime);
     FVector Pointed;
@@ -915,7 +911,7 @@ bool ASkirmishController::StartMatch()
     ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
     if (!Mode) { return false; }
     CurrentStep = ESkirmishStep::Arrange;
-    Outcome = ESkirmishOutcome::Ongoing;
+    Match->SetOutcome(ESkirmishOutcome::Ongoing);
     ShowScreen();
     ResetIgnoreLookInput();
     CurrentEnemy = KeptEnemy.IsSet() ? KeptEnemy.GetValue() : Mode->MakeEnemyTeam();
@@ -935,29 +931,23 @@ bool ASkirmishController::StartMatch()
     return true;
 }
 
-void ASkirmishController::UpdateOutcome()
+void ASkirmishController::OnMatchOver(ESkirmishOutcome Result)
 {
-    // A side that never took the field has not lost.
-    if (CurrentStep != ESkirmishStep::Match || Commands->GetGroupCount() == 0 || EnemyCommands->GetGroupCount() == 0) { return; }
-    const auto Left = [](const UGroupCommandComponent& Side)
-    {
-        int32 Count = 0;
-        for (int32 Group = 0; Group < Side.GetGroupCount(); ++Group) { Count += Side.GetAnchor(Group) ? 1 : 0; }
-        return Count;
-    };
-    const ESkirmishOutcome Result = SkirmishOutcomeOf(Left(*Commands), Left(*EnemyCommands));
+    if (CurrentStep != ESkirmishStep::Match) { return; }
     // A sandbox fight has no result screen: it says how to go again, once.
     if (IsSandboxTest())
     {
-        if (Result != ESkirmishOutcome::Ongoing && !bSandboxOver)
+        if (!bSandboxOver)
         {
             bSandboxOver = true;
             if (FightStart.IsSet()) { FightEnd = GetWorld()->GetTimeSeconds(); }
-            Notify(Left(*Commands) > 0 ? TEXT("All enemies down \u2014 R to restart") : TEXT("Your unit is down \u2014 R to restart"));
+            bool bLeft = false;
+            for (int32 Group = 0; Group < Commands->GetGroupCount(); ++Group) { bLeft |= Commands->GetAnchor(Group) != nullptr; }
+            Notify(bLeft ? TEXT("All enemies down \u2014 R to restart") : TEXT("Your unit is down \u2014 R to restart"));
         }
         return;
     }
-    if (Result != ESkirmishOutcome::Ongoing) { EndMatch(Result); }
+    EndMatch(Result);
 }
 
 void ASkirmishController::GiveUp()
@@ -972,7 +962,7 @@ void ASkirmishController::Rematch()
 
 void ASkirmishController::EndMatch(ESkirmishOutcome Result)
 {
-    Outcome = Result;
+    Match->SetOutcome(Result);
     if (TacticalPressedAt.IsSet()) { ExitTacticalView(); }
     bSelecting = false;
     bOrdering = false;

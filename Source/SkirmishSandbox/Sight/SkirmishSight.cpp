@@ -1,10 +1,5 @@
 #include "Sight/SkirmishSight.h"
 
-double SkirmishRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules)
-{
-    return static_cast<double>(int64(Stats.Range) * Rules.RangeMetresPerPoint * 100);
-}
-
 bool SkirmishSpots(const FArmyStats& Observer, const FSkirmishSightContext& Context, const FArmySightRules& Rules)
 {
     if (Context.bContact) { return true; }

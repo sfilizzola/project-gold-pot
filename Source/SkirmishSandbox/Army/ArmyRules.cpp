@@ -208,3 +208,8 @@ double SkirmishSpotCm(const FArmyStats& Observer, bool bTrees, bool bObserverHig
     const int64 Num = int64(Observer.Sight) * Rules.SightMetresPerPoint * 100 * (100 - Conceal) * (100 + Higher);
     return static_cast<double>(Num) / 10000.0;
 }
+
+double SkirmishRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules)
+{
+    return static_cast<double>(int64(Stats.Range) * Rules.RangeMetresPerPoint * 100);
+}

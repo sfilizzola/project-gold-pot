@@ -53,12 +53,12 @@ bool FUnitSpawnsTest::RunTest(const FString&)
     Skirmish.Tick(2);
     TestTrue(TEXT("sandbox, held"), C->IsSandboxTest() && C->IsSandboxHeld());
     TestEqual(TEXT("the course"), MapCm(Skirmish.World), 5000.f);
-    TestEqual(TEXT("one Group of mine"), C->GetCommands()->GetGroupCount(), 1);
-    TestEqual(TEXT("no Commander"), C->GetCommands()->GetCommanderGroup(), int32(INDEX_NONE));
-    TestEqual(TEXT("its figures"), C->GetCommands()->GetMembers(0).Num(), ArmyFigures(EArmyRole::Archers));
+    TestEqual(TEXT("one Group of mine"), C->GetMatch()->GetCommands()->GetGroupCount(), 1);
+    TestEqual(TEXT("no Commander"), C->GetMatch()->GetCommands()->GetCommanderGroup(), int32(INDEX_NONE));
+    TestEqual(TEXT("its figures"), C->GetMatch()->GetCommands()->GetMembers(0).Num(), ArmyFigures(EArmyRole::Archers));
     TestTrue(TEXT("controlled"), C->GetPawn() != nullptr);
-    TestTrue(TEXT("at the start"), FVector2D::Distance(Anchor(C->GetCommands(), 0), TestCourseStart()) < 250.0);
-    UGroupCommandComponent* Theirs = C->GetEnemyCommands();
+    TestTrue(TEXT("at the start"), FVector2D::Distance(Anchor(C->GetMatch()->GetCommands(), 0), TestCourseStart()) < 250.0);
+    UGroupCommandComponent* Theirs = C->GetMatch()->GetEnemyCommands();
     TestEqual(TEXT("two foes"), Theirs->GetGroupCount(), 2);
     for (int32 Group = 0; Group < Theirs->GetGroupCount(); ++Group)
     {
@@ -75,8 +75,8 @@ bool FUnitHeldTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     C->StartSandboxTest(Setup(1, ESandboxMove::Advance, ESandboxChoice::Yes));
     Skirmish.Tick(2);
-    UGroupCommandComponent* Mine = C->GetCommands();
-    UGroupCommandComponent* Theirs = C->GetEnemyCommands();
+    UGroupCommandComponent* Mine = C->GetMatch()->GetCommands();
+    UGroupCommandComponent* Theirs = C->GetMatch()->GetEnemyCommands();
     MoveGroupTo(Mine, 0, Anchor(Theirs, 0) + FVector2D(-150, 0));
     const FVector2D Before = Anchor(Theirs, 0);
     const int32 MyHealth = Mine->GetHealth(0), TheirHealth = Theirs->GetHealth(0);
@@ -106,24 +106,24 @@ bool FUnitRestartTest::RunTest(const FString&)
     TArray<FName> Ids;
     TArray<bool> Passive;
     TArray<FVector2D> Spots;
-    for (int32 Group = 0; Group < C->GetEnemyCommands()->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetGroupCount(); ++Group)
     {
-        Ids.Add(C->GetEnemyCommands()->GetUnit(Group)->Id);
-        Passive.Add(C->GetEnemyCommands()->IsPassive(Group));
-        Spots.Add(Anchor(C->GetEnemyCommands(), Group));
+        Ids.Add(C->GetMatch()->GetEnemyCommands()->GetUnit(Group)->Id);
+        Passive.Add(C->GetMatch()->GetEnemyCommands()->IsPassive(Group));
+        Spots.Add(Anchor(C->GetMatch()->GetEnemyCommands(), Group));
     }
-    const int32 MyHealth = C->GetCommands()->GetHealth(0);
+    const int32 MyHealth = C->GetMatch()->GetCommands()->GetHealth(0);
     for (int32 Twice = 0; Twice < 2; ++Twice)
     {
         C->BeginSandboxFight();
-        C->GetCommands()->DamageGroup(0, 100);
-        C->GetEnemyCommands()->DamageGroup(0, 100);
-        MoveGroupTo(C->GetEnemyCommands(), 0, FVector2D(0, -400));
+        C->GetMatch()->GetCommands()->DamageGroup(0, 100);
+        C->GetMatch()->GetEnemyCommands()->DamageGroup(0, 100);
+        MoveGroupTo(C->GetMatch()->GetEnemyCommands(), 0, FVector2D(0, -400));
         Skirmish.World->SpawnActor<ASkirmishProjectile>(FVector(0, 0, 300), FRotator::ZeroRotator);
         C->RestartSandboxTest();
         Skirmish.Tick(2);
     }
-    UGroupCommandComponent* Theirs = C->GetEnemyCommands();
+    UGroupCommandComponent* Theirs = C->GetMatch()->GetEnemyCommands();
     TestEqual(TEXT("same count"), Theirs->GetGroupCount(), Ids.Num());
     for (int32 Group = 0; Group < Theirs->GetGroupCount() && Group < Ids.Num(); ++Group)
     {
@@ -132,7 +132,7 @@ bool FUnitRestartTest::RunTest(const FString&)
         TestEqual(TEXT("full health"), Theirs->GetHealth(Group), Theirs->GetMaxHealth(Group));
         TestTrue(TEXT("back on its spot"), FVector2D::Distance(Anchor(Theirs, Group), Spots[Group]) < 30.0);
     }
-    TestEqual(TEXT("my health"), C->GetCommands()->GetHealth(0), MyHealth);
+    TestEqual(TEXT("my health"), C->GetMatch()->GetCommands()->GetHealth(0), MyHealth);
     TestEqual(TEXT("no shots left"), CountProjectiles(Skirmish.World), 0);
     TestTrue(TEXT("held again"), C->IsSandboxHeld());
     return true;
@@ -146,12 +146,12 @@ bool FUnitRestartSpotTest::RunTest(const FString&)
     C->StartSandboxTest(Setup(1, ESandboxMove::No, ESandboxChoice::No));
     Skirmish.Tick(2);
     const FVector2D Spot(-1400, 500);
-    MoveGroupTo(C->GetCommands(), 0, Spot);
+    MoveGroupTo(C->GetMatch()->GetCommands(), 0, Spot);
     C->BeginSandboxFight();
-    MoveGroupTo(C->GetCommands(), 0, FVector2D(-1000, -500));
+    MoveGroupTo(C->GetMatch()->GetCommands(), 0, FVector2D(-1000, -500));
     C->RestartSandboxTest();
     Skirmish.Tick(2);
-    TestTrue(TEXT("where I placed it"), FVector2D::Distance(Anchor(C->GetCommands(), 0), Spot) < 50.0);
+    TestTrue(TEXT("where I placed it"), FVector2D::Distance(Anchor(C->GetMatch()->GetCommands(), 0), Spot) < 50.0);
     TestTrue(TEXT("held"), C->IsSandboxHeld());
     return true;
 }
@@ -162,10 +162,10 @@ bool FUnitHeldScoutTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish(true);
     ASkirmishController* C = Skirmish.Controller;
     C->StartSandboxTest(Setup(2, ESandboxMove::No, ESandboxChoice::No));
-    C->GetSight()->bRevealAll = false;
+    C->GetMatch()->GetSight()->bRevealAll = false;
     const auto SeenCells = [C]()
     {
-        const FScoutedGround& Ground = C->GetSight()->GetScouted();
+        const FScoutedGround& Ground = C->GetMatch()->GetSight()->GetScouted();
         int32 Seen = 0;
         for (int32 Cell = 0; Cell < Ground.Num(); ++Cell) { Seen += Ground.IsCellSeen(Cell) ? 1 : 0; }
         return Seen;
@@ -187,9 +187,9 @@ bool FUnitNoResultTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     C->StartSandboxTest(Setup(2, ESandboxMove::No, ESandboxChoice::No));
     C->BeginSandboxFight();
-    for (int32 Group = 0; Group < 2; ++Group) { C->GetEnemyCommands()->DamageGroup(Group, 100000); }
+    for (int32 Group = 0; Group < 2; ++Group) { C->GetMatch()->GetEnemyCommands()->DamageGroup(Group, 100000); }
     Skirmish.Tick(2);
-    C->UpdateOutcome();
+    C->GetMatch()->UpdateOutcome();
     TestTrue(TEXT("still in the match"), C->GetStep() == ESkirmishStep::Match);
     TestTrue(TEXT("told how to go again"), C->GetNotice().Contains(TEXT("R to restart")));
     return true;
@@ -207,11 +207,11 @@ bool FUnitLeaveTest::RunTest(const FString&)
     TestEqual(TEXT("full map"), MapCm(Skirmish.World), 20000.f);
     TestFalse(TEXT("not a sandbox fight"), C->IsSandboxTest());
     TestFalse(TEXT("not held"), C->IsSandboxHeld());
-    for (int32 Group = 0; Group < C->GetEnemyCommands()->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetGroupCount(); ++Group)
     {
-        TestFalse(TEXT("nobody passive"), C->GetEnemyCommands()->IsPassive(Group));
+        TestFalse(TEXT("nobody passive"), C->GetMatch()->GetEnemyCommands()->IsPassive(Group));
     }
-    TestTrue(TEXT("a Commander"), C->GetCommands()->GetCommanderGroup() != INDEX_NONE);
+    TestTrue(TEXT("a Commander"), C->GetMatch()->GetCommands()->GetCommanderGroup() != INDEX_NONE);
     return true;
 }
 
@@ -242,18 +242,18 @@ bool FUnitReleaseTest::RunTest(const FString&)
         C->ToggleCommandGroup(0);
         TestTrue(TEXT("and shows it selected"), BuildHudState(*C).Groups[0].bCommanded);
         C->ToggleCommandGroup(0);
-        const FVector2D Start = Anchor(C->GetCommands(), 0);
+        const FVector2D Start = Anchor(C->GetMatch()->GetCommands(), 0);
         for (int32 i = 0; i < 120; ++i) { C->MoveForward(1.f); Skirmish.Tick(1); }
-        TestTrue(TEXT("movement keys do nothing"), FVector2D::Distance(Anchor(C->GetCommands(), 0), Start) < 20.0);
+        TestTrue(TEXT("movement keys do nothing"), FVector2D::Distance(Anchor(C->GetMatch()->GetCommands(), 0), Start) < 20.0);
         C->ToggleCommandGroup(0);
-        const FVector Goal(Start.X + 600.0, Start.Y, C->GetCommands()->GetAnchor(0)->GetActorLocation().Z);
+        const FVector Goal(Start.X + 600.0, Start.Y, C->GetMatch()->GetCommands()->GetAnchor(0)->GetActorLocation().Z);
         TestTrue(FString(Unit) + TEXT(" takes an order"), C->OrderMoveTo(Goal) > 0);
         Skirmish.Tick(300);
-        TestTrue(TEXT("and gets there"), FVector2D::Distance(Anchor(C->GetCommands(), 0), FVector2D(Goal)) < 100.0);
+        TestTrue(TEXT("and gets there"), FVector2D::Distance(Anchor(C->GetMatch()->GetCommands(), 0), FVector2D(Goal)) < 100.0);
         C->ToggleSandboxControl();
-        const FVector2D There = Anchor(C->GetCommands(), 0);
+        const FVector2D There = Anchor(C->GetMatch()->GetCommands(), 0);
         for (int32 i = 0; i < 60; ++i) { C->MoveForward(1.f); Skirmish.Tick(1); }
-        TestTrue(TEXT("taken back, it walks"), FVector2D::Distance(Anchor(C->GetCommands(), 0), There) > 100.0);
+        TestTrue(TEXT("taken back, it walks"), FVector2D::Distance(Anchor(C->GetMatch()->GetCommands(), 0), There) > 100.0);
     }
     return true;
 }
@@ -264,23 +264,23 @@ bool FUnitReleasedFightsTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish(true);
     ASkirmishController* C = Skirmish.Controller;
     Begin(Skirmish, TEXT("Berserkers"));
-    MoveGroupTo(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(600, 0));
+    MoveGroupTo(C->GetMatch()->GetEnemyCommands(), 0, Anchor(C->GetMatch()->GetCommands(), 0) + FVector2D(600, 0));
     C->ToggleSandboxControl();
-    const int32 Health = C->GetEnemyCommands()->GetHealth(0);
+    const int32 Health = C->GetMatch()->GetEnemyCommands()->GetHealth(0);
     int32 Shots = 0;
     for (int32 i = 0; i < 300; ++i) { Skirmish.Tick(1); Shots = FMath::Max(Shots, CountProjectiles(Skirmish.World)); }
-    TestTrue(TEXT("strikes without being told"), C->GetEnemyCommands()->GetHealth(0) < Health);
+    TestTrue(TEXT("strikes without being told"), C->GetMatch()->GetEnemyCommands()->GetHealth(0) < Health);
     TestTrue(TEXT("and is seen to throw"), Shots > 0);
 
     // The front figure walks in by itself: its followers would hide one that just stood there.
     FSkirmishTestWorld Melee(true);
     ASkirmishController* M = Melee.Controller;
     Begin(Melee, TEXT("Warriors"));
-    MoveGroupTo(M->GetEnemyCommands(), 0, Anchor(M->GetCommands(), 0) + FVector2D(0, 600));
+    MoveGroupTo(M->GetMatch()->GetEnemyCommands(), 0, Anchor(M->GetMatch()->GetCommands(), 0) + FVector2D(0, 600));
     M->ToggleSandboxControl();
-    const FVector2D Stood = Anchor(M->GetCommands(), 0);
+    const FVector2D Stood = Anchor(M->GetMatch()->GetCommands(), 0);
     Melee.Tick(400);
-    TestTrue(TEXT("the released front figure closes in"), Anchor(M->GetCommands(), 0).Y - Stood.Y > 200.0);
+    TestTrue(TEXT("the released front figure closes in"), Anchor(M->GetMatch()->GetCommands(), 0).Y - Stood.Y > 200.0);
     return true;
 }
 
@@ -292,15 +292,15 @@ bool FUnitReleaseLossTest::RunTest(const FString&)
     Begin(Skirmish, TEXT("Berserkers"));
     C->ToggleSandboxControl();
     C->ToggleCommandGroup(0);
-    const FVector Start = C->GetCommands()->GetAnchor(0)->GetActorLocation();
+    const FVector Start = C->GetMatch()->GetCommands()->GetAnchor(0)->GetActorLocation();
     C->OrderMoveTo(Start + FVector(900, 0, 0));
     Skirmish.Tick(5);
-    C->GetCommands()->GetAnchor(0)->Destroy();
+    C->GetMatch()->GetCommands()->GetAnchor(0)->Destroy();
     Skirmish.Tick(5);
     TestTrue(TEXT("still released"), C->IsControlReleased());
     const ASkirmishCharacter* Front = Cast<ASkirmishCharacter>(C->GetPawn());
     TestTrue(TEXT("the new front figure too"), Front && !Front->IsHandDriven());
-    TestTrue(TEXT("keeps its order"), C->GetCommands()->GetOrder(0).Kind == EGroupOrder::Move);
+    TestTrue(TEXT("keeps its order"), C->GetMatch()->GetCommands()->GetOrder(0).Kind == EGroupOrder::Move);
     return true;
 }
 
@@ -328,10 +328,10 @@ bool FUnitReleaseOnlySandboxTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     Skirmish.GameMode->SpawnTeams(C, TeamFrom(TEXT("S1")), TeamFrom(TEXT("S1")));
     Skirmish.Tick(2);
-    const int32 Controlled = C->GetCommands()->GetControlled();
+    const int32 Controlled = C->GetMatch()->GetCommands()->GetControlled();
     C->ToggleSandboxControl();
     TestFalse(TEXT("nothing released"), C->IsControlReleased());
-    TestEqual(TEXT("same Group controlled"), C->GetCommands()->GetControlled(), Controlled);
+    TestEqual(TEXT("same Group controlled"), C->GetMatch()->GetCommands()->GetControlled(), Controlled);
     return true;
 }
 
@@ -349,11 +349,11 @@ bool FUnitShowHiddenTest::RunTest(const FString&)
     FSandboxTestSetup Picks = Setup(1, ESandboxMove::No, ESandboxChoice::No);
     Picks.FoeUnit = TEXT("Commander");
     C->StartSandboxTest(Picks);
-    C->GetSight()->bRevealAll = false;   // the test world shows everyone by default
+    C->GetMatch()->GetSight()->bRevealAll = false;   // the test world shows everyone by default
     Skirmish.Tick(2);
     C->BeginSandboxFight();
     Skirmish.Tick(240);   // the wall hides the middle spot; past any reveal left over
-    const TArray<ASkirmishCharacter*> Foes = C->GetEnemyCommands()->GetMembers(0);
+    const TArray<ASkirmishCharacter*> Foes = C->GetMatch()->GetEnemyCommands()->GetMembers(0);
     TestTrue(TEXT("there are foes"), Foes.Num() > 0);
     for (const ASkirmishCharacter* Foe : Foes) { TestTrue(TEXT("hidden and not drawn"), !Foe->IsSeen() && Foe->IsHidden()); }
 
@@ -361,15 +361,15 @@ bool FUnitShowHiddenTest::RunTest(const FString&)
     TestTrue(TEXT("showing"), C->IsShowingHidden());
     for (const ASkirmishCharacter* Foe : Foes) { TestTrue(TEXT("drawn faded, still Hidden"), !Foe->IsHidden() && !Foe->IsSeen() && Faded(*Foe)); }
     TestFalse(TEXT("cannot be picked"), C->PickEnemy(Foes[0]));
-    const int32 Health = C->GetEnemyCommands()->GetHealth(0);
+    const int32 Health = C->GetMatch()->GetEnemyCommands()->GetHealth(0);
     Skirmish.Tick(180);
-    TestEqual(TEXT("cannot be hurt"), C->GetEnemyCommands()->GetHealth(0), Health);
+    TestEqual(TEXT("cannot be hurt"), C->GetMatch()->GetEnemyCommands()->GetHealth(0), Health);
 
     C->ToggleShowHidden();
     for (const ASkirmishCharacter* Foe : Foes) { TestTrue(TEXT("not drawn again"), Foe->IsHidden()); }
 
     C->ToggleShowHidden();
-    MoveGroupTo(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(0, 700));
+    MoveGroupTo(C->GetMatch()->GetEnemyCommands(), 0, Anchor(C->GetMatch()->GetCommands(), 0) + FVector2D(0, 700));
     Skirmish.Tick(30);
     TestTrue(TEXT("once seen it looks itself"), Foes[0]->IsSeen() && !Foes[0]->IsHidden() && !Faded(*Foes[0]));
 
@@ -418,27 +418,27 @@ bool FUnitBlowReportsTest::RunTest(const FString&)
     Picks.Unit = TEXT("Warriors");
     C->StartSandboxTest(Picks);
     Skirmish.Tick(2);
-    MoveGroupTo(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(150, 0));
+    MoveGroupTo(C->GetMatch()->GetEnemyCommands(), 0, Anchor(C->GetMatch()->GetCommands(), 0) + FVector2D(150, 0));
     TArray<FSkirmishBlowReport> Reports;
-    C->GetBattle()->OnBlow.AddLambda([&Reports](const FSkirmishBlowReport& Report) { Reports.Add(Report); });
+    C->GetMatch()->GetBattle()->OnBlow.AddLambda([&Reports](const FSkirmishBlowReport& Report) { Reports.Add(Report); });
     Skirmish.Tick(60);
     TestEqual(TEXT("no time runs while held"), C->GetFightSeconds(), 0.f);
     C->BeginSandboxFight();
-    const int32 Mine = C->GetCommands()->GetHealth(0), Theirs = C->GetEnemyCommands()->GetHealth(0);
-    C->GetBattle()->Resolve();
+    const int32 Mine = C->GetMatch()->GetCommands()->GetHealth(0), Theirs = C->GetMatch()->GetEnemyCommands()->GetHealth(0);
+    C->GetMatch()->GetBattle()->Resolve();
     if (!TestEqual(TEXT("one report each way"), Reports.Num(), 2)) { return false; }
     for (const FSkirmishBlowReport& Report : Reports)
     {
-        const int32 Lost = Report.AttackerSide == 0 ? Theirs - C->GetEnemyCommands()->GetHealth(0) : Mine - C->GetCommands()->GetHealth(0);
+        const int32 Lost = Report.AttackerSide == 0 ? Theirs - C->GetMatch()->GetEnemyCommands()->GetHealth(0) : Mine - C->GetMatch()->GetCommands()->GetHealth(0);
         TestEqual(TEXT("the damage is what was lost"), Report.Damage, Lost);
     }
     TestEqual(TEXT("one line each"), C->GetCombatLog().Num(), 2);
     TestTrue(TEXT("names"), C->GetCombatLog()[0].Contains(TEXT("Orc Warriors")));
-    for (int32 i = 0; i < 10; ++i) { C->GetBattle()->Resolve(); }
+    for (int32 i = 0; i < 10; ++i) { C->GetMatch()->GetBattle()->Resolve(); }
     TestTrue(TEXT("keeps the last 12"), C->GetCombatLog().Num() <= 12);
     Skirmish.Tick(120);
     TestTrue(TEXT("the fight is timed"), C->GetFightSeconds() > 1.5f);
-    C->GetEnemyCommands()->DamageGroup(0, 100000);
+    C->GetMatch()->GetEnemyCommands()->DamageGroup(0, 100000);
     Skirmish.Tick(5);
     const float Ended = C->GetFightSeconds();
     Skirmish.Tick(60);
@@ -485,7 +485,7 @@ bool FUnitSetupScreenTest::RunTest(const FString&)
     Setup->StartButton->OnPressed.Execute();
     Skirmish.Tick(2);
     TestTrue(TEXT("sandbox fight"), C->IsSandboxTest() && C->IsSandboxHeld() && C->GetStep() == ESkirmishStep::Match);
-    TestEqual(TEXT("one foe Group"), C->GetEnemyCommands()->GetGroupCount(), 1);
+    TestEqual(TEXT("one foe Group"), C->GetMatch()->GetEnemyCommands()->GetGroupCount(), 1);
     TestTrue(TEXT("released"), C->IsControlReleased());
 
     C->OpenMatchMenu();
@@ -520,12 +520,12 @@ bool FUnitAdvanceGoalTest::RunTest(const FString&)
     C->StartSandboxTest(Setup(2, ESandboxMove::Advance, ESandboxChoice::No));
     Skirmish.Tick(2);
     const FVector2D Chosen(-800, 1000);
-    MoveGroupTo(C->GetCommands(), 0, Chosen);
+    MoveGroupTo(C->GetMatch()->GetCommands(), 0, Chosen);
     C->BeginSandboxFight();
     for (int32 Group = 0; Group < 2; ++Group)
     {
         TestTrue(TEXT("walks to where you were at Enter"),
-            FVector2D::Distance(FVector2D(C->GetEnemyCommands()->GetPostGoal(Group)), Chosen) < 50.0);
+            FVector2D::Distance(FVector2D(C->GetMatch()->GetEnemyCommands()->GetPostGoal(Group)), Chosen) < 50.0);
     }
     return true;
 }
@@ -540,11 +540,11 @@ bool FUnitRestartPlacesTest::RunTest(const FString&)
     const auto Places = [C]()
     {
         TArray<FVector2D> Out;
-        for (const ASkirmishCharacter* Member : C->GetCommands()->GetMembers(0)) { Out.Add(FVector2D(Member->GetActorLocation())); }
+        for (const ASkirmishCharacter* Member : C->GetMatch()->GetCommands()->GetMembers(0)) { Out.Add(FVector2D(Member->GetActorLocation())); }
         return Out;
     };
     // Just north of the ruin wall, side by side along it: the formation offsets would reach into it.
-    const TArray<ASkirmishCharacter*> Mine = C->GetCommands()->GetMembers(0);
+    const TArray<ASkirmishCharacter*> Mine = C->GetMatch()->GetCommands()->GetMembers(0);
     for (int32 i = 0; i < Mine.Num(); ++i)
     {
         Mine[i]->SetActorLocation(FVector(580.0, -200.0 + 200.0 * i, Mine[i]->GetActorLocation().Z + 100.0));
@@ -592,9 +592,9 @@ bool FUnitCommanderTest::RunTest(const FString&)
     C->ToggleSandboxControl();
     C->TapNumber(1, false, 10.0);
     TestTrue(TEXT("1 selects the released Commander"), C->IsInCommandGroup(0));
-    MoveGroupTo(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(150, 0));
+    MoveGroupTo(C->GetMatch()->GetEnemyCommands(), 0, Anchor(C->GetMatch()->GetCommands(), 0) + FVector2D(150, 0));
     C->BeginSandboxFight();
-    C->GetBattle()->Resolve();
+    C->GetMatch()->GetBattle()->Resolve();
     for (const FString& Line : C->GetCombatLog())
     {
         TestTrue(Line, Line.Contains(TEXT("Orc Commander")) && !Line.Contains(TEXT("Orc Orc")));

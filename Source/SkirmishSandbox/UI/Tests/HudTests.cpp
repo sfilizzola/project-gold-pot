@@ -168,7 +168,7 @@ bool FHudGroupStateTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,S1,M1")))) { return false; }
     ASkirmishController* C = Skirmish.Controller;
-    UGroupCommandComponent* Commands = C->GetCommands();
+    UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
     FSkirmishHudState State = BuildHudState(*C);
     if (!TestEqual(TEXT("four groups"), State.Groups.Num(), 4)) { return false; }
     for (int32 Group = 0; Group < 4; ++Group)
@@ -223,7 +223,7 @@ bool FHudGroupStateTest::RunTest(const FString&)
     Skirmish.Tick(1);
 
     // One group hit: that group alone, for 3 s.
-    C->GetCommands()->DamageGroup(1, 1);
+    C->GetMatch()->GetCommands()->DamageGroup(1, 1);
     Skirmish.Tick(1);
     State = BuildHudState(*C);
     TestTrue(TEXT("under fire"), State.Groups[1].bUnderFire);
@@ -233,13 +233,13 @@ bool FHudGroupStateTest::RunTest(const FString&)
     Skirmish.Tick(20);
     TestFalse(TEXT("3.1 s later no more"), BuildHudState(*C).Groups[1].bUnderFire);
     // A hit that kills leaves only survivors nobody hit.
-    C->GetCommands()->DamageGroup(2, C->GetCommands()->GetMaxHealth(2) / 4);
+    C->GetMatch()->GetCommands()->DamageGroup(2, C->GetMatch()->GetCommands()->GetMaxHealth(2) / 4);
     Skirmish.Tick(1);
     State = BuildHudState(*C);
     TestEqual(TEXT("one of the four Guards down"), State.Groups[2].Members, 3);
     TestTrue(TEXT("a loss is fire too"), State.Groups[2].bUnderFire);
     // So is a hit on the group the player controls.
-    C->GetCommands()->DamageGroup(0, 1);
+    C->GetMatch()->GetCommands()->DamageGroup(0, 1);
     Skirmish.Tick(1);
     TestTrue(TEXT("yours too"), BuildHudState(*C).Groups[0].bUnderFire);
 
@@ -289,9 +289,9 @@ bool FHudSightingsTest::RunTest(const FString&)
         FGroupOrder Order;
         Order.Kind = EGroupOrder::Scout;
         Order.Goal = At(C, Group) + FVector(1500.f, 0.f, 0.f);
-        C->GetCommands()->Issue(Group, Order);
+        C->GetMatch()->GetCommands()->Issue(Group, Order);
     };
-    C->GetSight()->bRevealAll = false;
+    C->GetMatch()->GetSight()->bRevealAll = false;
     Scout(1);
     ASkirmishCharacter* First = SpawnEnemy(Skirmish, FVector2D(At(C, 1)) + FVector2D(1500.f, 0.f));
     Skirmish.Tick(10);
@@ -390,18 +390,18 @@ bool FSkirmishHudWhenGrayTest::RunTest(const FString&)
         FSkirmishTestWorld Skirmish(true);
         if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
         ASkirmishController* C = Skirmish.Controller;
-        C->GetSight()->bRevealAll = false;
+        C->GetMatch()->GetSight()->bRevealAll = false;
         SpawnCodes(Skirmish, TEXT("C1"));
         TestNotNull(TEXT("in a match"), BuildHudState(*C).Scouted);
-        C->GetSight()->bRevealAll = true;
+        C->GetMatch()->GetSight()->bRevealAll = true;
         TestNull(TEXT("everything revealed"), BuildHudState(*C).Scouted);
-        C->GetSight()->bRevealAll = false;
+        C->GetMatch()->GetSight()->bRevealAll = false;
         if (!TestTrue(TEXT("arranging opens"), OpenArranging(Skirmish, TEXT("M1")))) { return false; }
         TestNull(TEXT("arranging"), BuildHudState(*C).Scouted);
     }
     FSkirmishTestWorld Flat;
     if (!TestTrue(TEXT("flat world is ready"), Flat.IsReady())) { return false; }
-    Flat.Controller->GetSight()->bRevealAll = false;
+    Flat.Controller->GetMatch()->GetSight()->bRevealAll = false;
     SpawnCodes(Flat, TEXT("C1"));
     TestNull(TEXT("no map"), BuildHudState(*Flat.Controller).Scouted);
     return true;
@@ -414,7 +414,7 @@ bool FSkirmishHudMinimapGrayTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish(true);
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     ASkirmishController* C = Skirmish.Controller;
-    C->GetSight()->bRevealAll = false;
+    C->GetMatch()->GetSight()->bRevealAll = false;
     SpawnCodes(Skirmish, TEXT("C1"));
     USkirmishMinimapWidget* Map = MakeMenuWidget<USkirmishMinimapWidget>(Skirmish.World, TEXT("WBP_Minimap"));
     if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Map)) { return false; }
@@ -429,12 +429,12 @@ bool FSkirmishHudMinimapGrayTest::RunTest(const FString&)
     const TArray<ASkirmishCharacter*> Enemies = EnemiesIn(Skirmish);
     if (!TestTrue(TEXT("an enemy"), Enemies.Num() > 0)) { return false; }
     Enemies[0]->SetSeen(true);
-    TestFalse(TEXT("on gray ground"), C->GetSight()->GetScouted().IsSeen(FVector2D(Enemies[0]->GetActorLocation())));
+    TestFalse(TEXT("on gray ground"), C->GetMatch()->GetSight()->GetScouted().IsSeen(FVector2D(Enemies[0]->GetActorLocation())));
     Map->Refresh(BuildHudState(*C));
     TestTrue(TEXT("its dot is still drawn"), Map->GetMarkers().ContainsByPredicate(
         [](const FSkirmishMinimapMarker& M) { return M.Color == FLinearColor(0.9f, 0.05f, 0.03f); }));
 
-    C->GetSight()->ScoutGround(MAX_int32);
+    C->GetMatch()->GetSight()->ScoutGround(MAX_int32);
     Map->Refresh(BuildHudState(*C));
     TestTrue(TEXT("not remade every frame"), Map->GetPicture() == AtStart);
     Skirmish.Tick(30);
@@ -443,7 +443,7 @@ bool FSkirmishHudMinimapGrayTest::RunTest(const FString&)
     TestTrue(TEXT("clears where they looked"), Scouted != AtStart);
 
     // The same map in a new match.
-    C->GetSight()->SetSides(C->GetCommands(), C->GetEnemyCommands());
+    C->GetMatch()->GetSight()->SetSides(C->GetMatch()->GetCommands(), C->GetMatch()->GetEnemyCommands());
     Map->Refresh(BuildHudState(*C));
     TestTrue(TEXT("gray again at once"), Map->GetPicture() == AtStart);
     Map->ShowMapOnly();

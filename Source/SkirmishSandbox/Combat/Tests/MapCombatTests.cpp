@@ -162,7 +162,7 @@ bool FSightPreferTest::RunTest(const FString&)
     Shooter->SetFireRule(EFireRule::Seek);
     TestTrue(TEXT("the hidden one is nearer"), Shooter->FindClosestEnemy() == Hidden);
     Shooter->TickAttack(0.1f, true);
-    Skirmish.Controller->GetBattle()->Resolve();
+    Skirmish.Controller->GetMatch()->GetBattle()->Resolve();
     TestTrue(TEXT("it shoots the one it sees"), Shooter->GetAttackedEnemy() == Seen);
     return true;
 }
@@ -253,10 +253,10 @@ bool FSightMeleeTest::RunTest(const FString&)
     const ASkirmishCharacter* Enemy = EnemyAt(Skirmish, FVector(580, 0, 60));
     AActor* Wall = Cover(Skirmish, FVector(528, 0, 200), FVector(5, 150, 200));
     Brute->SetFireRule(EFireRule::Seek);
-    Skirmish.Controller->GetBattle()->Resolve();
+    Skirmish.Controller->GetMatch()->GetBattle()->Resolve();
     TestFalse(TEXT("no swing through the wall"), WasAttacked(Skirmish, Enemy));
     Wall->Destroy();
-    Skirmish.Controller->GetBattle()->Resolve();
+    Skirmish.Controller->GetMatch()->GetBattle()->Resolve();
     TestTrue(TEXT("swings without it"), WasAttacked(Skirmish, Enemy));
     return true;
 }

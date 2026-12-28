@@ -3,7 +3,6 @@
 #include "Army/ArmyRulesSettings.h"
 #include "Map/GeneratedMap.h"
 #include "Orders/GroupCommandComponent.h"
-#include "Player/SkirmishController.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Engine/World.h"
 
@@ -101,8 +100,7 @@ void USkirmishSightComponent::NoteAttack(int32 Side, int32 Group)
 void USkirmishSightComponent::Advance(float DeltaSeconds)
 {
     // Placing a unit in the sandbox is like arranging: the fight, and the scouting, start later.
-    const ASkirmishController* Controller = Cast<ASkirmishController>(GetOwner());
-    if (!bRevealAll && !(Controller && Controller->IsSandboxHeld())) { ScoutGround(ScoutTraces); }
+    if (!bRevealAll && !bHoldScouting) { ScoutGround(ScoutTraces); }
     SinceRefresh += DeltaSeconds;
     if (SinceRefresh < RefreshSeconds) { return; }
     Refresh(SinceRefresh);
@@ -156,8 +154,7 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
         }
     }
     // With everyone shown there is nothing to report.
-    ASkirmishController* Controller = Cast<ASkirmishController>(GetOwner());
-    if (bNewEnemy && !bRevealAll && Controller) { Controller->NoteEnemySighted(NewSpotter); }
+    if (bNewEnemy && !bRevealAll) { OnNewEnemy.Broadcast(NewSpotter); }
     // A hidden enemy takes no room on the player's paths, which would give it away.
     if (bEnemiesChanged) { AGeneratedMap::UpdateBlocks(World); }
 }

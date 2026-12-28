@@ -154,4 +154,7 @@ SKIRMISHSANDBOX_API bool SkirmishPrefersShooting(const FArmyStats& Stats);
 SKIRMISHSANDBOX_API double SkirmishSpotCm(const FArmyStats& Observer, bool bTrees, bool bObserverHigher,
     const FArmySightRules& Rules);
 
+// How far the weapon reaches.
+SKIRMISHSANDBOX_API double SkirmishRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules);
+
 SKIRMISHSANDBOX_API const TCHAR* LexToString(ESkirmishArmy Army);

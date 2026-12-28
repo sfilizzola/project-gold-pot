@@ -45,11 +45,11 @@ inline bool SpawnSpread(FSkirmishTestWorld& Skirmish, const TCHAR* Text)
     ASkirmishController* C = Skirmish.Controller;
     for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
     {
-        MoveGroupTo(C->GetCommands(), Group, FVector2D(-600.f, -1200.f + 600.f * Group));
+        MoveGroupTo(C->GetMatch()->GetCommands(), Group, FVector2D(-600.f, -1200.f + 600.f * Group));
         // Moved by hand: this is where it defends.
         FGroupOrder Hold;
         Hold.Goal = C->GetGroupAnchor(Group)->GetActorLocation();
-        C->GetCommands()->Issue(Group, Hold);
+        C->GetMatch()->GetCommands()->Issue(Group, Hold);
     }
     Skirmish.Tick(30);
     return C->GetGroupCount() == ExpectedGroups(Text);
@@ -121,7 +121,7 @@ inline bool Field(FSkirmishTestWorld& Skirmish, TConstArrayView<FStand> Ours, TC
         for (const FStand& Stand : Ours) { Player.Add(Spawn(Stand, 0)); }
         for (const FStand& Stand : Theirs) { Enemy.Add(Spawn(Stand, 1)); }
         Skirmish.Controller->SetSquad(Player);
-        Skirmish.Controller->SetEnemySquad(Enemy);
+        Skirmish.Controller->GetMatch()->SetEnemySquad(Enemy);
         return true;
     }
 
@@ -149,9 +149,9 @@ T* MakeMenuWidget(UWorld* World, const TCHAR* Asset)
     FSkirmishTestWorld Skirmish; \
     if (!TestTrue(TEXT("field"), Field(Skirmish, __VA_ARGS__))) { return false; } \
     ASkirmishController* C = Skirmish.Controller; \
-    USkirmishBattleComponent* Battle = C->GetBattle(); \
-    const UGroupCommandComponent* Us = C->GetCommands(); \
-    const UGroupCommandComponent* Them = C->GetEnemyCommands(); \
+    USkirmishBattleComponent* Battle = C->GetMatch()->GetBattle(); \
+    const UGroupCommandComponent* Us = C->GetMatch()->GetCommands(); \
+    const UGroupCommandComponent* Them = C->GetMatch()->GetEnemyCommands(); \
     (void)Us; (void)Them; (void)Battle
 
 #endif

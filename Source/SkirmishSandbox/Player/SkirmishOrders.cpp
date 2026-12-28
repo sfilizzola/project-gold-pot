@@ -44,7 +44,7 @@ namespace
 
     TArray<int32> Holding(const ASkirmishController& Controller, const TArray<int32>& Groups)
     {
-        return Groups.FilterByPredicate([&Controller](int32 Group) { return Controller.GetCommands()->IsHoldingFire(Group); });
+        return Groups.FilterByPredicate([&Controller](int32 Group) { return Controller.GetMatch()->GetCommands()->IsHoldingFire(Group); });
     }
 }
 

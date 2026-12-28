@@ -260,11 +260,11 @@ MENU_TEST(FMenuOutcomeTest, "MatchEndsInAResult")
         ASkirmishController* C = Skirmish.Controller;
         SpawnCodes(Skirmish, TEXT("C1,M1"));
         Skirmish.Tick(2);
-        TestTrue(TEXT("running"), C->GetOutcome() == ESkirmishOutcome::Ongoing && C->GetStep() == ESkirmishStep::Match);
-        if (Case.bOurs) { Wipe(C->GetCommands()); }
-        if (Case.bTheirs) { Wipe(C->GetEnemyCommands()); }
+        TestTrue(TEXT("running"), C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing && C->GetStep() == ESkirmishStep::Match);
+        if (Case.bOurs) { Wipe(C->GetMatch()->GetCommands()); }
+        if (Case.bTheirs) { Wipe(C->GetMatch()->GetEnemyCommands()); }
         Skirmish.Tick(1);
-        TestTrue(Case.Name, C->GetOutcome() == Case.Outcome);
+        TestTrue(Case.Name, C->GetMatch()->GetOutcome() == Case.Outcome);
         TestTrue(TEXT("the result is shown"), C->GetStep() == ESkirmishStep::Result);
         TestFalse(TEXT("match input stops"), C->OrderContext(FSkirmishAim()));
         C->OpenMatchMenu();
@@ -281,7 +281,7 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
     C->EnterNewGame();
     C->ContinueToBuilder();
     C->GiveUp();
-    TestTrue(TEXT("nothing to give up in the builder"), C->GetStep() == ESkirmishStep::Builder && C->GetOutcome() == ESkirmishOutcome::Ongoing);
+    TestTrue(TEXT("nothing to give up in the builder"), C->GetStep() == ESkirmishStep::Builder && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
     C->Rematch();
     TestTrue(TEXT("nothing to repeat either"), C->GetStep() == ESkirmishStep::Builder);
     TestTrue(TEXT("bought"), C->BuilderAdd(TEXT("Guards")));
@@ -289,29 +289,29 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
     C->BeginMatch();
     Skirmish.Tick(2);
     const FString Team = C->GetTeam().ToString();
-    C->GetCommands()->DamageGroup(1, 100);
+    C->GetMatch()->GetCommands()->DamageGroup(1, 100);
     C->OpenMatchMenu();
     C->GiveUp();
-    TestTrue(TEXT("a defeat"), C->GetOutcome() == ESkirmishOutcome::SecondWins && C->GetStep() == ESkirmishStep::Result);
+    TestTrue(TEXT("a defeat"), C->GetMatch()->GetOutcome() == ESkirmishOutcome::SecondWins && C->GetStep() == ESkirmishStep::Result);
     TestFalse(TEXT("the menu closed"), C->IsMatchMenuOpen());
 
     C->Rematch();
     TestTrue(TEXT("a rematch is arranged first"), C->IsArranging());
     C->BeginMatch();
     Skirmish.Tick(2);
-    TestTrue(TEXT("a new match"), C->GetStep() == ESkirmishStep::Match && C->GetOutcome() == ESkirmishOutcome::Ongoing);
+    TestTrue(TEXT("a new match"), C->GetStep() == ESkirmishStep::Match && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
     TestEqual(TEXT("the same Team"), C->GetTeam().ToString(), Team);
-    TestEqual(TEXT("at full strength"), C->GetCommands()->GetHealth(1), C->GetCommands()->GetMaxHealth(1));
-    TestTrue(TEXT("against an enemy"), C->GetEnemyCommands()->GetGroupCount() > 0);
+    TestEqual(TEXT("at full strength"), C->GetMatch()->GetCommands()->GetHealth(1), C->GetMatch()->GetCommands()->GetMaxHealth(1));
+    TestTrue(TEXT("against an enemy"), C->GetMatch()->GetEnemyCommands()->GetGroupCount() > 0);
     TestEqual(TEXT("and no figures left over"), EnemiesIn(Skirmish).Num() > 0, true);
-    for (int32 Group = 0; Group < C->GetEnemyCommands()->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetGroupCount(); ++Group)
     {
-        TestEqual(TEXT("enemy at full strength"), C->GetEnemyCommands()->GetHealth(Group), C->GetEnemyCommands()->GetMaxHealth(Group));
+        TestEqual(TEXT("enemy at full strength"), C->GetMatch()->GetEnemyCommands()->GetHealth(Group), C->GetMatch()->GetEnemyCommands()->GetMaxHealth(Group));
     }
 
     C->GiveUp();
     C->EnterMainMenu();
-    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESkirmishStep::MainMenu && C->GetOutcome() == ESkirmishOutcome::Ongoing);
+    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESkirmishStep::MainMenu && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
     return true;
 }
 
@@ -708,8 +708,8 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         TestTrue(TEXT("start"), C->BuilderStart());
         C->BeginMatch();
         const int32 Figures = C->GetSquad().Num();
-        C->GetCommands()->DamageGroup(0, 10);
-        C->GetEnemyCommands()->DamageGroup(0, 10);
+        C->GetMatch()->GetCommands()->DamageGroup(0, 10);
+        C->GetMatch()->GetEnemyCommands()->DamageGroup(0, 10);
         Skirmish.World->SpawnActor<ASkirmishProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
 
         C->ReturnToTeamBuilder();
@@ -717,7 +717,7 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         C->BeginMatch();
         TestEqual(*(Where + TEXT(": ours all there again")), C->GetSquad().Num(), Figures);
         TestEqual(*(Where + TEXT(": no old shots")), MenuActors<ASkirmishProjectile>(Skirmish.World).Num(), 0);
-        for (const UGroupCommandComponent* Commands : { C->GetCommands(), C->GetEnemyCommands() })
+        for (const UGroupCommandComponent* Commands : { C->GetMatch()->GetCommands(), C->GetMatch()->GetEnemyCommands() })
         {
             for (int32 Group = 0; Group < Commands->GetGroupCount(); ++Group)
             {

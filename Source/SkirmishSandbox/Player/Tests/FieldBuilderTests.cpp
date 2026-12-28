@@ -24,7 +24,7 @@ bool FSkirmishFieldBuilderTest::RunTest(const FString&)
     TestTrue(TEXT("the Commander alone may start"), C->BuilderStart());
     C->BeginMatch();
     TestEqual(TEXT("one Group"), C->GetGroupCount(), 1);
-    TestTrue(TEXT("against a team"), C->GetEnemyCommands()->GetGroupCount() > 0);
+    TestTrue(TEXT("against a team"), C->GetMatch()->GetEnemyCommands()->GetGroupCount() > 0);
     return true;
 }
 

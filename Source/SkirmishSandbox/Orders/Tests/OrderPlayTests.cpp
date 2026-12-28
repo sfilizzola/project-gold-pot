@@ -34,7 +34,7 @@ bool FSkirmishStanceTest::RunTest(const FString&)
     Skirmish.Tick(30);
     const auto& Squad = Skirmish.Controller->GetSquad();
 
-    const auto Kind = [&Skirmish](int32 Slot) { return Skirmish.Controller->GetCommands()->GetOrder(Slot).Kind; };
+    const auto Kind = [&Skirmish](int32 Slot) { return Skirmish.Controller->GetMatch()->GetCommands()->GetOrder(Slot).Kind; };
     const FVector Far(1500.f, 0.f, 0.f);
     Become(Squad[0], TEXT("Commander"));   // F follows the Commander, which this squad lacks
 

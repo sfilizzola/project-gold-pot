@@ -24,7 +24,7 @@ bool FSkirmishArmyBodiesTest::RunTest(const FString&)
     const TCHAR* Theirs[] = { TEXT("Worg_Commander"), TEXT("Battle_Orc"), TEXT("Goblin_Spearman"), TEXT("Troll"), TEXT("") };
     for (int32 Side = 0; Side < 2; ++Side)
     {
-        const UGroupCommandComponent* Commands = Side == 0 ? C->GetCommands() : C->GetEnemyCommands();
+        const UGroupCommandComponent* Commands = Side == 0 ? C->GetMatch()->GetCommands() : C->GetMatch()->GetEnemyCommands();
         if (!TestEqual(TEXT("five Groups"), Commands->GetGroupCount(), 5)) { return false; }
         for (int32 Group = 0; Group < 5; ++Group)
         {

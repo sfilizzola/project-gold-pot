@@ -22,7 +22,7 @@ namespace
         for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
         {
             const FVector To = Group == 0 ? FVector(-1600.f, -1600.f, 0.f) : FVector(-1000.f, -900.f + 600.f * (Group - 1), 0.f);
-            MoveGroupTo(C->GetCommands(), Group, FVector2D(To));
+            MoveGroupTo(C->GetMatch()->GetCommands(), Group, FVector2D(To));
         }
         Skirmish.Tick(30);
         return C->GetGroupCount() == TeamFrom(Text).NumGroups();
@@ -252,12 +252,12 @@ bool FMoveFromFollowTest::RunTest(const FString&)
         if (!TestTrue(TEXT("ready"), SpawnOnMap(Skirmish, TEXT("C1,S7"), Seed))) { return false; }
         Skirmish.Tick(30);
         ASkirmishController* C = Skirmish.Controller;
-        TestTrue(TEXT("following"), C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Follow);
+        TestTrue(TEXT("following"), C->GetMatch()->GetCommands()->GetOrder(1).Kind == EGroupOrder::Follow);
         C->SelectAllForCommand();
         const FVector2D Goal = FVector2D(C->GetGroupAnchor(0)->GetActorLocation()) + FVector2D(2270.0, 0.0);
         if (!TestEqual(TEXT("seven groups ordered"), C->OrderMoveTo(AGeneratedMap::Find(Skirmish.World)->GroundPoint(Goal), 0.f), 7)) { return false; }
         TArray<FVector> Goals;
-        for (int32 Group = 0; Group < 8; ++Group) { Goals.Add(C->GetCommands()->GetOrder(Group).Goal); }
+        for (int32 Group = 0; Group < 8; ++Group) { Goals.Add(C->GetMatch()->GetCommands()->GetOrder(Group).Goal); }
         Skirmish.Tick(1500);
         for (int32 Group = 1; Group < 8; ++Group)
         {
@@ -302,18 +302,18 @@ bool FMovePastFriendTest::RunTest(const FString&)
             }
             FGroupOrder Hold;
             Hold.Goal = C->GetGroupAnchor(2)->GetActorLocation();
-            C->GetCommands()->Issue(2, Hold);
+            C->GetMatch()->GetCommands()->Issue(2, Hold);
             Skirmish.Tick(30);
             FGroupOrder Go;
             Go.Kind = EGroupOrder::Move;
             Go.Goal = Map->GroundPoint(Goal);
-            C->GetCommands()->Issue(1, Go);
+            C->GetMatch()->GetCommands()->Issue(1, Go);
             int32 Frames = 0;
-            while (Frames < 45 * 60 && C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Move) { Skirmish.Tick(1); ++Frames; }
+            while (Frames < 45 * 60 && C->GetMatch()->GetCommands()->GetOrder(1).Kind == EGroupOrder::Move) { Skirmish.Tick(1); ++Frames; }
             const double Short = FVector2D::Distance(FVector2D(C->GetGroupAnchor(1)->GetActorLocation()), Goal);
             const FString What = FString::Printf(TEXT("%s seed %d friend on the %s (%.1f s, %.0f cm short)"), Team, Seed, bOnGoal ? TEXT("goal") : TEXT("way"), Frames / 60.0, Short);
             AddInfo(What);
-            TestTrue(What + TEXT(": the order ends"), C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Defend);
+            TestTrue(What + TEXT(": the order ends"), C->GetMatch()->GetCommands()->GetOrder(1).Kind == EGroupOrder::Defend);
             if (!bOnGoal) { TestTrue(What + TEXT(": arrives"), Short < 60.0); }
         }
     }

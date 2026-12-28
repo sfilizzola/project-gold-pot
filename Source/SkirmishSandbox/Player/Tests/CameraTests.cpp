@@ -151,12 +151,12 @@ bool FSkirmishCameraWallTest::RunTest(const FString&)
     Wall->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
     Wall->SetActorScale3D(FVector(0.5f, 6.f, 10.f));
     Wall->SetActorLocation(FVector(-175.f, 0.f, 500.f));
-    MoveGroupTo(Skirmish.Controller->GetCommands(), 0, FVector2D(0.f, 0.f));
+    MoveGroupTo(Skirmish.Controller->GetMatch()->GetCommands(), 0, FVector2D(0.f, 0.f));
     Skirmish.Controller->SetControlRotation(FRotator(-15.f, 0.f, 0.f));
     Skirmish.Controller->UpdateGroupCamera(0.016f);
     const float Pushed = ArmOf(Skirmish.Controller);
     TestTrue(FString::Printf(TEXT("pushed in (%.0f from %.0f)"), Pushed, Open), Pushed < 200.f);
-    MoveGroupTo(Skirmish.Controller->GetCommands(), 0, FVector2D(1000.f, 0.f));
+    MoveGroupTo(Skirmish.Controller->GetMatch()->GetCommands(), 0, FVector2D(1000.f, 0.f));
     Skirmish.Controller->UpdateGroupCamera(0.016f);
     TestTrue(TEXT("eases back out rather than jumping"), ArmOf(Skirmish.Controller) < Open - 50.f);
     Skirmish.Tick(240);
@@ -199,7 +199,7 @@ bool FSkirmishCameraClampedTest::RunTest(const FString&)
 {
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("M1")))) { return false; }
-    MoveGroupTo(Skirmish.Controller->GetCommands(), 0, FVector2D(0.f, 0.f));
+    MoveGroupTo(Skirmish.Controller->GetMatch()->GetCommands(), 0, FVector2D(0.f, 0.f));
     // A wall between the anchor and the members behind it stops the focus. Looking into that wall, the camera
     // is on the anchor's side with open ground behind it.
     AStaticMeshActor* Wall = Skirmish.World->SpawnActor<AStaticMeshActor>();
@@ -509,8 +509,8 @@ bool FSkirmishSwitchCameraTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("C1,L1")))) { return false; }
     ASkirmishController* Controller = Skirmish.Controller;
-    MoveGroupTo(Controller->GetCommands(), 0, FVector2D(0.f, -300.f));
-    MoveGroupTo(Controller->GetCommands(), 1, FVector2D(0.f, 300.f));
+    MoveGroupTo(Controller->GetMatch()->GetCommands(), 0, FVector2D(0.f, -300.f));
+    MoveGroupTo(Controller->GetMatch()->GetCommands(), 1, FVector2D(0.f, 300.f));
     DefendAll(Controller);
     Skirmish.Tick(60);
     Controller->SetControlRotation(FRotator(-15.f, 40.f, 0.f));
@@ -529,8 +529,8 @@ bool FSkirmishSwitchCameraTest::RunTest(const FString&)
     TestFalse(TEXT("the blend ends within half a second"), Controller->IsCameraBlending());
     TestEqual(TEXT("on the new group"), Now->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
 
-    MoveGroupTo(Controller->GetCommands(), 0, FVector2D(0.f, 1900.f));
-    MoveGroupTo(Controller->GetCommands(), 1, FVector2D(0.f, -1900.f));
+    MoveGroupTo(Controller->GetMatch()->GetCommands(), 0, FVector2D(0.f, 1900.f));
+    MoveGroupTo(Controller->GetMatch()->GetCommands(), 1, FVector2D(0.f, -1900.f));
     Skirmish.Tick(30);
     Controller->SelectGroup(0);
     Controller->UpdateGroupCamera(0.016f);

@@ -427,7 +427,7 @@ void USkirmishHudWidget::RefreshOverheads(const FSkirmishHudState& State, APlaye
     FRotator Look;
     Player.GetPlayerViewPoint(Eye, Look);
     const ASkirmishController* Controller = Cast<ASkirmishController>(&Player);
-    const UGroupCommandComponent* Enemy = Controller ? Controller->GetEnemyCommands() : nullptr;
+    const UGroupCommandComponent* Enemy = Controller ? Controller->GetMatch()->GetEnemyCommands() : nullptr;
     for (int32 Group = 0; Enemy && Group < Enemy->GetGroupCount(); ++Group)
     {
         const TArray<ASkirmishCharacter*> Members = Enemy->GetMembers(Group);

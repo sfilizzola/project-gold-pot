@@ -22,7 +22,7 @@ namespace
         return Out;
     }
 
-    inline EGroupOrder OrderOf(const ASkirmishController* C, int32 Group) { return C->GetCommands()->GetOrder(Group).Kind; }
+    inline EGroupOrder OrderOf(const ASkirmishController* C, int32 Group) { return C->GetMatch()->GetCommands()->GetOrder(Group).Kind; }
 
     inline void Choose(ASkirmishController* C, std::initializer_list<int32> Groups)
     {

@@ -27,7 +27,7 @@ inline void DefendAll(ASkirmishController* C)
         if (!Anchor) { continue; }
         FGroupOrder Hold;
         Hold.Goal = Anchor->GetActorLocation();
-        C->GetCommands()->Issue(Group, Hold);
+        C->GetMatch()->GetCommands()->Issue(Group, Hold);
     }
 }
 
@@ -84,7 +84,7 @@ struct FSkirmishTestWorld
         // No ULocalPlayer exists here, so mark the controller local or CharacterMovement ignores its input.
         Controller->SetAsLocalPlayerController();
         // Sight is switched on by the tests that are about it.
-        Controller->GetSight()->bRevealAll = true;
+        Controller->GetMatch()->GetSight()->bRevealAll = true;
         GameMode->RestartPlayer(Controller);
     }
 
@@ -105,18 +105,7 @@ struct FSkirmishTestWorld
             World->Tick(LEVELTICK_All, DeltaSeconds);
             // PlayerTick does not run here either, so do what it does each frame.
             Controller->HandleLosses();
-            const bool bRunning = !Controller->IsArranging();
-            if (bRunning)
-            {
-                Controller->GetCommands()->TickOrders(DeltaSeconds);
-                Controller->GetEnemyCommands()->TickOrders(DeltaSeconds);
-            }
-            if (bRunning && bFight)
-            {
-                Controller->GetSight()->Advance(DeltaSeconds);
-                if (!Controller->IsSandboxHeld()) { Controller->GetBattle()->Advance(DeltaSeconds); }
-                Controller->UpdateOutcome();
-            }
+            if (!Controller->IsArranging()) { Controller->GetMatch()->Advance(DeltaSeconds, bFight); }
             Controller->UpdateGroupCamera(DeltaSeconds);
             // In this bare test world the engine scheduler never ticks the actors' components
             // (measured: pending input is never consumed), so tick the movement explicitly.
@@ -198,15 +187,15 @@ inline TArray<ASkirmishCharacter*> EnemiesIn(const FSkirmishTestWorld& Skirmish)
 // Makes every lone figure of the other side a Group of its own army, so it can be fought. It holds its fire.
 inline void Enlist(const FSkirmishTestWorld& Skirmish)
 {
-    Skirmish.Controller->SetEnemySquad(EnemiesIn(Skirmish));
-    UGroupCommandComponent* Theirs = Skirmish.Controller->GetEnemyCommands();
+    Skirmish.Controller->GetMatch()->SetEnemySquad(EnemiesIn(Skirmish));
+    UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetEnemyCommands();
     for (int32 Group = 0; Group < Theirs->GetGroupCount(); ++Group) { Theirs->SetHoldFire(Group, true); }
 }
 
 inline void RemoveEnemies(const FSkirmishTestWorld& Skirmish)
 {
     for (ASkirmishCharacter* Enemy : EnemiesIn(Skirmish)) { Enemy->Destroy(); }
-    Skirmish.Controller->SetEnemySquad({});
+    Skirmish.Controller->GetMatch()->SetEnemySquad({});
 }
 
 #endif

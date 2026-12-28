@@ -407,7 +407,7 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
         Squad.Add(Character);
     }
     Controller->SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
-    Controller->SetEnemySquad({});
+    Controller->GetMatch()->SetEnemySquad({});
     Controller->SetSquad(Squad);
 }
 
@@ -488,10 +488,10 @@ void ASkirmishGameMode::SpawnTeams(ASkirmishController* Controller, const FArmyT
     };
     const TArray<ASkirmishCharacter*> Squad = SpawnSide(0);
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxRevealAll"))) { Controller->GetSight()->bRevealAll = true; }
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxRevealAll"))) { Controller->GetMatch()->GetSight()->bRevealAll = true; }
 #endif
     // The stand-in enemy takes the far end.
-    Controller->SetEnemySquad(SpawnSide(1));
+    Controller->GetMatch()->SetEnemySquad(SpawnSide(1));
     Controller->SetTeam(Player);
     Controller->SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
     Controller->SetSquad(Squad);
@@ -573,14 +573,14 @@ void ASkirmishGameMode::SpawnSandboxTest(ASkirmishController* Controller, const 
     }
 
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxRevealAll"))) { Controller->GetSight()->bRevealAll = true; }
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxRevealAll"))) { Controller->GetMatch()->GetSight()->bRevealAll = true; }
 #endif
-    Controller->SetEnemySquad(Foes);
+    Controller->GetMatch()->SetEnemySquad(Foes);
     Controller->SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
     Controller->SetSquad(Mine);
 
-    UGroupCommandComponent* Theirs = Controller->GetEnemyCommands();
-    const ASkirmishCharacter* Me = Controller->GetCommands()->GetAnchor(0);
+    UGroupCommandComponent* Theirs = Controller->GetMatch()->GetEnemyCommands();
+    const ASkirmishCharacter* Me = Controller->GetMatch()->GetCommands()->GetAnchor(0);
     for (int32 Group = 0; Group < Theirs->GetGroupCount() && Group < Fight.Foes.Num(); ++Group)
     {
         const ASkirmishCharacter* Anchor = Theirs->GetAnchor(Group);

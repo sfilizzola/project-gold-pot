@@ -34,7 +34,7 @@ namespace
             Map->Build(PlanTestCourse(Rules), Rules);
             GetMutableDefault<UArmyRulesSettings>()->Rules.Sight.SightMetresPerPoint = MetresPerPoint;
             Stand(TestCourseStart());
-            Sight = Skirmish.Controller->GetSight();
+            Sight = Skirmish.Controller->GetMatch()->GetSight();
             Sight->bRevealAll = false;
             NewMatch();
         }
@@ -43,7 +43,7 @@ namespace
         {
             Commander->SetActorLocation(Map->GroundPoint(At) + FVector(0, 0, Commander->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
         }
-        void NewMatch() const { Sight->SetSides(Skirmish.Controller->GetCommands(), Skirmish.Controller->GetEnemyCommands()); }
+        void NewMatch() const { Sight->SetSides(Skirmish.Controller->GetMatch()->GetCommands(), Skirmish.Controller->GetMatch()->GetEnemyCommands()); }
         // One full look round.
         int32 Look() const { return Sight->ScoutGround(MAX_int32); }
         bool IsSeen(const FVector2D& At) const { return Sight->GetScouted().IsSeen(At); }
@@ -178,8 +178,8 @@ bool FScoutNoMapTest::RunTest(const FString&)
 {
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
-    USkirmishSightComponent* Sight = Skirmish.Controller->GetSight();
-    Sight->SetSides(Skirmish.Controller->GetCommands(), Skirmish.Controller->GetEnemyCommands());
+    USkirmishSightComponent* Sight = Skirmish.Controller->GetMatch()->GetSight();
+    Sight->SetSides(Skirmish.Controller->GetMatch()->GetCommands(), Skirmish.Controller->GetMatch()->GetEnemyCommands());
     TestEqual(TEXT("no cells"), Sight->GetScouted().Num(), 0);
     TestEqual(TEXT("no traces"), Sight->ScoutGround(MAX_int32), 0);
     return true;

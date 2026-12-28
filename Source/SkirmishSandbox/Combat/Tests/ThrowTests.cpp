@@ -16,7 +16,7 @@ bool FSkirmishThrowTest::RunTest(const FString&)
         || !FArmyTeam::Parse(TEXT("Orcs:Archers"), Rules, Orcs)) { return false; }
     Skirmish.GameMode->SpawnTeams(Skirmish.Controller, Dwarves, Orcs);
     Skirmish.Tick(5);
-    UGroupCommandComponent* Teams[] = {Skirmish.Controller->GetCommands(), Skirmish.Controller->GetEnemyCommands()};
+    UGroupCommandComponent* Teams[] = {Skirmish.Controller->GetMatch()->GetCommands(), Skirmish.Controller->GetMatch()->GetEnemyCommands()};
     // Let the real battle pick targets and issue a simultaneous volley.
     for (int32 Side = 0; Side < 2; ++Side)
     {
@@ -29,7 +29,7 @@ bool FSkirmishThrowTest::RunTest(const FString&)
             Member->SetSeen(true);
         }
     }
-    Skirmish.Controller->GetBattle()->Resolve();
+    Skirmish.Controller->GetMatch()->GetBattle()->Resolve();
     const int32 Health[] = {Teams[0]->GetHealth(1), Teams[1]->GetHealth(1)};
     Skirmish.Tick(34);
     TSet<AActor*> Volley;

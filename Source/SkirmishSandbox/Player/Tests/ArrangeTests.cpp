@@ -87,17 +87,17 @@ bool FArrangeOpenTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish(true);
     if (!Skirmish.IsReady()) { return false; }
     ASkirmishController* C = Skirmish.Controller;
-    C->GetSight()->bRevealAll = false;
+    C->GetMatch()->GetSight()->bRevealAll = false;
     if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M3")))) { return false; }
-    TestTrue(TEXT("both Teams on the field"), C->GetGroupCount() == 4 && C->GetEnemyCommands()->GetGroupCount() > 0);
-    for (int32 Group = 0; Group < C->GetEnemyCommands()->GetGroupCount(); ++Group)
+    TestTrue(TEXT("both Teams on the field"), C->GetGroupCount() == 4 && C->GetMatch()->GetEnemyCommands()->GetGroupCount() > 0);
+    for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetGroupCount(); ++Group)
     {
-        TestFalse(TEXT("no enemy seen"), C->GetEnemyCommands()->GetAnchor(Group)->IsSeen());
+        TestFalse(TEXT("no enemy seen"), C->GetMatch()->GetEnemyCommands()->GetAnchor(Group)->IsSeen());
     }
     const TArray<FVector> Before = Everyone(C);
     Skirmish.Tick(180);
     TestTrue(TEXT("nobody moved"), Furthest(Before, Everyone(C)) < 5.0);
-    TestEqual(TEXT("no quiet time counted"), C->GetSight()->GetQuiet().QuietSeconds, 0.f);
+    TestEqual(TEXT("no quiet time counted"), C->GetMatch()->GetSight()->GetQuiet().QuietSeconds, 0.f);
     C->GamepadMenuPressed();   // as Enter does
     TestTrue(TEXT("the second START begins the match"), C->GetStep() == ESkirmishStep::Match);
     return true;
@@ -199,7 +199,7 @@ bool FArrangeOrdersTest::RunTest(const FString&)
     const TArray<FVector> Before = Everyone(C);
     Skirmish.Tick(180);
     TestTrue(TEXT("nobody moved"), Furthest(Before, Everyone(C)) < 5.0);
-    for (int32 i = 0; i < 4; ++i) { TestTrue(TEXT("the order is kept"), C->GetCommands()->GetOrder(i + 1).Kind == Kinds[i]); }
+    for (int32 i = 0; i < 4; ++i) { TestTrue(TEXT("the order is kept"), C->GetMatch()->GetCommands()->GetOrder(i + 1).Kind == Kinds[i]); }
     TArray<FVector2D> Start;
     for (int32 Group = 0; Group < 5; ++Group) { Start.Add(SpotOf(C, Group)); }
     C->BeginMatch();
@@ -232,7 +232,7 @@ bool FArrangeFollowersTest::RunTest(const FString&)
         TestEqual(TEXT("facing as arranged"), YawOf(C, 1), 90.f, 1.f);
         TestTrue(TEXT("one told to follow another Group goes at once"), FVector2D::Distance(SpotOf(C, 3), Third) > 50.0);
 
-        if (bStruck) { C->GetCommands()->DamageGroup(0, 1); }
+        if (bStruck) { C->GetMatch()->GetCommands()->DamageGroup(0, 1); }
         else
         {
             const FVector2D From = SpotOf(C, 0);
@@ -257,9 +257,9 @@ bool FArrangeBackTest::RunTest(const FString&)
     const auto Enemy = [C]()
     {
         FString Out;
-        for (int32 Group = 0; Group < C->GetEnemyCommands()->GetGroupCount(); ++Group)
+        for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetGroupCount(); ++Group)
         {
-            Out += C->GetEnemyCommands()->GetUnit(Group)->Id.ToString() + TEXT(",");
+            Out += C->GetMatch()->GetEnemyCommands()->GetUnit(Group)->Id.ToString() + TEXT(",");
         }
         return Out;
     };
@@ -301,7 +301,7 @@ bool FArrangeRematchTest::RunTest(const FString&)
     TestTrue(TEXT("arranging again"), C->IsArranging());
     TestTrue(TEXT("same layout"), FVector2D::Distance(SpotOf(C, 1), Laid) < 5.0);
     TestEqual(TEXT("same facing"), YawOf(C, 1), 90.f, 1.f);
-    TestTrue(TEXT("orders back to Follow"), C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Follow);
+    TestTrue(TEXT("orders back to Follow"), C->GetMatch()->GetCommands()->GetOrder(1).Kind == EGroupOrder::Follow);
     return true;
 }
 
@@ -393,7 +393,7 @@ bool FArrangeRightDragTest::RunTest(const FString&)
     C->ArrangeRelease();
     TestEqual(TEXT("it faces east"), YawOf(C, 1), 90.f, 1.f);
     TestTrue(TEXT("where it stood"), FVector2D::Distance(SpotOf(C, 1), Was) < 5.0);
-    TestTrue(TEXT("no follow Order"), C->GetCommands()->GetOrder(2).Kind == EGroupOrder::Follow && C->GetFollowLeader(2) == INDEX_NONE);
+    TestTrue(TEXT("no follow Order"), C->GetMatch()->GetCommands()->GetOrder(2).Kind == EGroupOrder::Follow && C->GetFollowLeader(2) == INDEX_NONE);
     TestTrue(TEXT("the selection is kept"), Chosen(C, 2));
     return true;
 }
@@ -410,7 +410,7 @@ bool FArrangeRightClickTest::RunTest(const FString&)
     C->ArrangePress(true, Goal);
     C->ArrangeRelease();
     Skirmish.Tick(60);
-    TestTrue(TEXT("a Move is held"), C->GetCommands()->GetOrder(2).Kind == EGroupOrder::Move);
+    TestTrue(TEXT("a Move is held"), C->GetMatch()->GetCommands()->GetOrder(2).Kind == EGroupOrder::Move);
     TestTrue(TEXT("nobody moved"), FVector2D::Distance(SpotOf(C, 2), Was) < 5.0);
 
     C->ToggleCommandGroup(3);
@@ -547,9 +547,9 @@ bool FArrangeHeldRoomTest::RunTest(const FString&)
     C->ToggleCommandGroup(1);
     C->ToggleCommandGroup(2);
     C->OrderMoveTo(Goal, TOptional<float>(), EGroupOrder::AttackMove);
-    const FGroupOrder& Second = C->GetCommands()->GetOrder(2);
+    const FGroupOrder& Second = C->GetMatch()->GetCommands()->GetOrder(2);
     TestTrue(TEXT("not onto the first"), Second.Kind != EGroupOrder::AttackMove
-        || FVector::Dist2D(Second.Goal, C->GetCommands()->GetOrder(1).Goal) > 100.0);
+        || FVector::Dist2D(Second.Goal, C->GetMatch()->GetCommands()->GetOrder(1).Goal) > 100.0);
     return true;
 }
 

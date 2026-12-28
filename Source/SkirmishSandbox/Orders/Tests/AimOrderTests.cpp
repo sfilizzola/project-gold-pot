@@ -47,8 +47,8 @@ bool FAimResolveTest::RunTest(const FString&)
     TestTrue(TEXT("seen enemy"), Seen.Kind == ESkirmishAim::Enemy && Seen.Enemy == Enemy);
     // A tall wall between every friend and the enemy; the aim ray comes from above it.
     SpawnWall(Skirmish.World, FVector(350.f, 0.f, 300.f), FVector(0.5f, 60.f, 6.f));
-    C->GetSight()->bRevealAll = false;
-    C->GetSight()->Refresh(0.f);
+    C->GetMatch()->GetSight()->bRevealAll = false;
+    C->GetMatch()->GetSight()->Refresh(0.f);
     const FVector Target = Enemy->GetActorLocation();
     const FVector Eye = Target + FVector(-100.f, 0.f, 1500.f);
     const FSkirmishAim Hidden = C->ResolveAim(Eye, (Target - Eye).GetSafeNormal());

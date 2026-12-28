@@ -13,7 +13,7 @@ void ASkirmishController::LeaveMatch()
 {
     CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
     ForgetCursor();
-    Outcome = ESkirmishOutcome::Ongoing;
+    Match->SetOutcome(ESkirmishOutcome::Ongoing);
     EndSandboxTest();
     if (ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr)
     {

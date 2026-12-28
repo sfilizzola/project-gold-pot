@@ -139,7 +139,7 @@ BATTLE_TEST(FBattleHoldTest, "HoldFireStillFightsInContact")
 bool FBattleHoldTest::RunTest(const FString&)
 {
     BATTLE_SETUP({ { TEXT("Archers"), { 0, 0 } } }, { { TEXT("Warriors"), { 1000, 0 }, 180.f } });
-    C->GetCommands()->SetHoldFire(0, true);
+    C->GetMatch()->GetCommands()->SetHoldFire(0, true);
     Battle->Resolve();
     TestEqual(TEXT("shoots nothing"), Lost(Them, 0), 0);
     Them->GetAnchor(0)->SetActorLocation(FVector(130, 0, Them->GetAnchor(0)->GetActorLocation().Z));
@@ -153,7 +153,7 @@ bool FBattleFollowerTest::RunTest(const FString&)
 {
     BATTLE_SETUP({ { TEXT("Warriors"), { -1000, 1000 } }, { TEXT("Commander"), { 0, 0 } }, { TEXT("Warriors"), { -300, 0 } } },
         { { TEXT("Guards"), { -430, 0 } } });
-    UGroupCommandComponent* Orders = C->GetCommands();
+    UGroupCommandComponent* Orders = C->GetMatch()->GetCommands();
     FGroupOrder Follow;
     Follow.Kind = EGroupOrder::Follow;
     Follow.Leader = 1;
@@ -178,9 +178,9 @@ bool FBattleMoveOnTest::RunTest(const FString&)
     FGroupOrder Move;
     Move.Kind = EGroupOrder::Move;
     Move.Goal = FVector(1500, 0, 98);
-    TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, Move));
+    TestTrue(TEXT("ordered"), C->GetMatch()->GetCommands()->Issue(1, Move));
     Skirmish.Tick(90);
-    TestTrue(TEXT("walked on"), C->GetCommands()->GetAnchor(1)->GetActorLocation().X > 400.0);
+    TestTrue(TEXT("walked on"), C->GetMatch()->GetCommands()->GetAnchor(1)->GetActorLocation().X > 400.0);
     return true;
 }
 
@@ -249,7 +249,7 @@ bool FBattleCaughtOrderTest::RunTest(const FString&)
     FGroupOrder March;
     March.Kind = EGroupOrder::AttackMove;
     March.Goal = FVector(-2000, 0, 98);
-    TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, March));
+    TestTrue(TEXT("ordered"), C->GetMatch()->GetCommands()->Issue(1, March));
     const FVector Stood = Us->GetAnchor(1)->GetActorLocation();
     Skirmish.Tick(90);
     TestTrue(TEXT("stays to fight"), FVector::Dist2D(Stood, Us->GetAnchor(1)->GetActorLocation()) < 60.0);
@@ -267,12 +267,12 @@ bool FBattleChargeTest::RunTest(const FString&)
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     Us->GetAnchor(1)->ApplyUnit(*Rules.FindCommander(ESkirmishArmy::Dwarves), Rules);
     C->SelectSlot(0);
-    C->GetEnemyCommands()->SetHoldFire(0, true);   // or the Guards come to us
+    C->GetMatch()->GetEnemyCommands()->SetHoldFire(0, true);   // or the Guards come to us
     TestEqual(TEXT("the Commander is left to take orders"), C->GetActiveGroup(), 0);
     FGroupOrder Attack;
     Attack.Kind = EGroupOrder::AttackTarget;
     Attack.Target = Them->GetAnchor(0);
-    TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, Attack));
+    TestTrue(TEXT("ordered"), C->GetMatch()->GetCommands()->Issue(1, Attack));
     Skirmish.Tick(240);
     TestTrue(TEXT("walked in"), Us->GetAnchor(1) && Us->GetAnchor(1)->GetActorLocation().X > 600.0);
     return true;

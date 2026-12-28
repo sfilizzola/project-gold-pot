@@ -45,6 +45,11 @@ public:
 
     // Everyone sees everyone (tests, and the -SandboxRevealAll flag).
     bool bRevealAll = false;
+    // Set while a unit is being placed: the scouting starts with the fight.
+    bool bHoldScouting = false;
+    // An enemy Group was seen for the first time, spotted by that Group of side 0 (INDEX_NONE if none spotted it).
+    DECLARE_MULTICAST_DELEGATE_OneParam(FOnNewEnemy, int32);
+    FOnNewEnemy OnNewEnemy;
     // The unit sandbox: a long quiet spell reveals nobody.
     bool bNoQuietReveal = false;
     const FSkirmishQuietClock& GetQuiet() const { return Quiet; }

@@ -1,10 +1,7 @@
 #include "Combat/SkirmishBattleComponent.h"
 #include "Combat/SkirmishCombat.h"
 #include "Combat/SkirmishFieldQueries.h"
-#include "Sight/SkirmishSightComponent.h"
-#include "Player/SkirmishController.h"
 #include "Army/ArmyRulesSettings.h"
-#include "Sight/SkirmishSight.h"
 #include "Map/GeneratedMap.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Characters/SkirmishCharacter.h"
@@ -263,29 +260,12 @@ void USkirmishBattleComponent::Resolve()
         if (Damage <= 0) { continue; }
         OnBlow.Broadcast({ All[Blow.Attacker].Side, All[Blow.Attacker].Group, All[Blow.Target].Group, Damage, Blow.Context });
     }
-    // Whoever struck gave itself away.
-    if (const ASkirmishController* Controller = Cast<ASkirmishController>(GetOwner()))
+    TArray<FSkirmishStrike> Strikes;
+    for (int32 i = 0; i < All.Num(); ++i)
     {
-        for (int32 i = 0; i < All.Num(); ++i)
-        {
-            if (Targets[i] != INDEX_NONE) { Controller->GetSight()->NoteAttack(All[i].Side, All[i].Group); }
-        }
-        // At once, so that whoever is hit can already see who did it.
-        if (Blows.Num() > 0)
-        {
-            Controller->GetSight()->NoteBlow();
-            Controller->GetSight()->Refresh(0.f);
-        }
-        // A scout that is hit reports whoever did it.
-        for (int32 i = 0; i < All.Num(); ++i)
-        {
-            if (Targets[i] == INDEX_NONE) { continue; }
-            const FStanding& Hit = All[Targets[i]];
-            UGroupCommandComponent* Commands[] = { Controller->GetCommands(), Controller->GetEnemyCommands() };
-            const ASkirmishCharacter* From = Commands[All[i].Side]->GetAnchor(All[i].Group);
-            if (From) { Commands[Hit.Side]->NoteSpotted(Hit.Group, From->GetActorLocation()); }
-        }
+        if (Targets[i] != INDEX_NONE) { Strikes.Add({ All[i].Side, All[i].Group, All[Targets[i]].Group }); }
     }
+    OnStruck.Broadcast(Strikes);
 
     // The strikes are seen before anyone falls to them.
     for (int32 i = 0; i < All.Num(); ++i)

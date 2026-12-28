@@ -27,10 +27,10 @@ namespace UnitBehaviour
                 if (It->IsCommander()) { It->Destroy(); }
                 else { (It->GetSide() == 0 ? Squad : Enemies).Add(*It); }
             }
-            Skirmish.Controller->SetEnemySquad(Enemies);
+            Skirmish.Controller->GetMatch()->SetEnemySquad(Enemies);
             Skirmish.Controller->SetSquad(Squad);
-            Mine = Skirmish.Controller->GetCommands();
-            Theirs = Skirmish.Controller->GetEnemyCommands();
+            Mine = Skirmish.Controller->GetMatch()->GetCommands();
+            Theirs = Skirmish.Controller->GetMatch()->GetEnemyCommands();
         }
 
         // Puts the Group's anchor at To, the others keeping their places around it.
@@ -144,7 +144,7 @@ bool FUnitAdvanceTest::RunTest(const FString&)
 {
     {
         FDuel Duel(TEXT("S1"), TEXT("S1"));
-        Duel.Skirmish.Controller->GetSight()->bRevealAll = false;
+        Duel.Skirmish.Controller->GetMatch()->GetSight()->bRevealAll = false;
         Duel.Put(*Duel.Theirs, FVector2D(1500, 0));
         Duel.Put(*Duel.Mine, FVector2D(-1800, 1500));   // beyond its 20 m sight, goal included
         const FVector2D Goal(1000, -1000);

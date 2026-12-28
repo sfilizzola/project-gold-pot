@@ -9,7 +9,7 @@ bool FSkirmishFieldDamageTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("ready"), SpawnSpread(Skirmish, TEXT("C1,S1,M1")))) { return false; }
     ASkirmishController* C = Skirmish.Controller;
-    UGroupCommandComponent* Commands = C->GetCommands();
+    UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
     // Guards: 4 figures share the pool.
     const int32 Full = Commands->GetMaxHealth(1);
     ASkirmishCharacter* Anchor = C->GetGroupAnchor(1);

@@ -119,7 +119,7 @@ bool FMapRestartTest::RunTest(const FString&)
         TestEqual(TEXT("commander and three berserkers, fresh"), Controller->GetSquad().Num(), 4);
         for (int32 Group = 0; Group < Controller->GetGroupCount(); ++Group)
         {
-            TestEqual(TEXT("fresh"), Controller->GetCommands()->GetHealth(Group), Controller->GetCommands()->GetMaxHealth(Group));
+            TestEqual(TEXT("fresh"), Controller->GetMatch()->GetCommands()->GetHealth(Group), Controller->GetMatch()->GetCommands()->GetMaxHealth(Group));
         }
     }
     // Without a next seed the one used last is not kept.

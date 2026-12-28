@@ -56,7 +56,7 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
 {
     FSkirmishHudState State;
     State.Army = Controller.GetArmy();
-    const UGroupCommandComponent& Commands = *Controller.GetCommands();
+    const UGroupCommandComponent& Commands = *Controller.GetMatch()->GetCommands();
     const ASkirmishCharacter* Controlled = Controller.GetGroupAnchor(Controller.GetActiveGroup());
     bool bAnyTarget = false, bAllSame = true, bAllHoldFire = true;
     EGroupOrder Shared = EGroupOrder::Defend;
@@ -145,11 +145,11 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
         }
     }
     // Where enemies were lost from view.
-    for (const FSkirmishMarker& Marker : Controller.GetSight()->GetMarkers(0))
+    for (const FSkirmishMarker& Marker : Controller.GetMatch()->GetSight()->GetMarkers(0))
     {
         State.Sightings.Add({ Marker.At, false, Marker.Fade });
     }
-    const USkirmishSightComponent& Sight = *Controller.GetSight();
+    const USkirmishSightComponent& Sight = *Controller.GetMatch()->GetSight();
     if (!Controller.IsArranging() && !Controller.IsSandboxHeld() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
     State.bGamepad = Controller.IsUsingGamepad();
     return State;

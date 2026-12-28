@@ -7,7 +7,7 @@
 #include "Characters/SkirmishCharacter.h"
 #include "Player/SkirmishMenu.h"
 #include "Movement/SkirmishPlacement.h"
-#include "Match/SkirmishMatch.h"
+#include "Match/SkirmishMatchComponent.h"
 #include "Movement/SkirmishDeploy.h"
 #include "Sandbox/SandboxUnitTest.h"
 #include "SkirmishController.generated.h"
@@ -35,15 +35,10 @@ class SKIRMISHSANDBOX_API ASkirmishController : public APlayerController
 
 public:
     ASkirmishController();
-    // Every order goes through this.
-    UGroupCommandComponent* GetCommands() const { return Commands; }
-    // The enemy Team's orders, and its figures on the field.
-    UGroupCommandComponent* GetEnemyCommands() const { return EnemyCommands; }
-    USkirmishBattleComponent* GetBattle() const { return Battle; }
-    USkirmishSightComponent* GetSight() const { return Sight; }
+    // The two sides, their fighting and how it ends. Every order goes through its commands.
+    USkirmishMatchComponent* GetMatch() const { return Match; }
     // Has the Controlled group strike this enemy. False, changing nothing, if it cannot be picked.
     bool PickEnemy(const ASkirmishCharacter* Enemy);
-    void SetEnemySquad(const TArray<ASkirmishCharacter*>& InSquad);
     void SetSquad(const TArray<ASkirmishCharacter*>& InSquad);
     // The hit points the group started with, so losses show on its bar.
     int32 GetActiveSlot() const { return ActiveSlot; }
@@ -229,15 +224,11 @@ public:
     void ToggleShowHidden();
     bool IsShowingHidden() const { return bShowHidden; }
     bool IsControlReleased() const { return IsSandboxTest() && bSandboxReleased; }
-    bool IsSandboxHeld() const { return bSandboxHeld; }
+    bool IsSandboxHeld() const { return Match->bHeld; }
     const FSandboxTestSetup& GetSandboxSetup() const { return SandboxSetup; }
     void SetSandboxSetup(const FSandboxTestSetup& Setup) { SandboxSetup = Setup; }
     // The screen where the sandbox fight is picked.
     void EnterSandboxSetup();
-    // Ongoing until a side has no Group left, or the player gives up.
-    ESkirmishOutcome GetOutcome() const { return Outcome; }
-    // Call once a moment has resolved: ends the match if a side is gone.
-    void UpdateOutcome();
     void GiveUp();
     // From the result: the same Team again, a new enemy and a new map.
     void Rematch();
@@ -304,6 +295,7 @@ public:
     int32 GetCameraCutCount() const { return CameraCuts; }
 
 protected:
+    virtual void PostInitializeComponents() override;
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void SetupInputComponent() override;
@@ -322,6 +314,10 @@ private:
 
     UPROPERTY()
     TObjectPtr<USkirmishSightComponent> Sight;
+    UPROPERTY()
+    TObjectPtr<USkirmishMatchComponent> Match;
+    // A side is gone.
+    void OnMatchOver(ESkirmishOutcome Result);
     UPROPERTY()
     TArray<TObjectPtr<ASkirmishCharacter>> Squad;
     int32 ActiveSlot = INDEX_NONE;
@@ -370,7 +366,6 @@ private:
     void KeepSandboxPlaces();
     TOptional<FSandboxTestFight> SandboxFight;
     TOptional<FVector2D> SandboxSpot;   // where the unit stood when the fight last began
-    bool bSandboxHeld = false;
     TArray<FString> CombatLog;
     TOptional<double> FightStart, FightEnd;
     void ResetCombatLog();
@@ -437,7 +432,6 @@ private:
     TArray<FSkirmishSpot> ArrangedSpots() const;
     void PlaceArranged(int32 Group, const FVector2D& Anchor, float Yaw);
     ESkirmishArmy CurrentArmy = ESkirmishArmy::Dwarves;
-    ESkirmishOutcome Outcome = ESkirmishOutcome::Ongoing;
     void EndMatch(ESkirmishOutcome Result);
     // Takes the field with the current Team against a new enemy.
     bool StartMatch();

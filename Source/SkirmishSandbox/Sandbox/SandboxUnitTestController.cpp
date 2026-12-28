@@ -29,7 +29,7 @@ void ASkirmishController::RestartSandboxTest()
 {
     // R is also a key outside the sandbox and behind its menu.
     if (!IsSandboxTest() || !IsPlaying()) { return; }
-    if (bSandboxHeld) { KeepSandboxPlaces(); }
+    if (Match->bHeld) { KeepSandboxPlaces(); }
     FieldSandboxTest();
 }
 
@@ -45,7 +45,7 @@ void ASkirmishController::FieldSandboxTest()
     ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
     if (!Mode || !SandboxFight.IsSet()) { return; }
     CurrentStep = ESkirmishStep::Match;
-    Outcome = ESkirmishOutcome::Ongoing;
+    Match->SetOutcome(ESkirmishOutcome::Ongoing);
     bMatchMenu = false;
     ShowScreen();
     ResetIgnoreLookInput();
@@ -63,7 +63,7 @@ void ASkirmishController::FieldSandboxTest()
     ResetCombatLog();
     Battle->OnBlow.RemoveAll(this);
     Battle->OnBlow.AddUObject(this, &ASkirmishController::NoteBlow);
-    bSandboxHeld = true;
+    Match->bHeld = true;
     Commands->Hold();
     EnemyCommands->Hold();
     SetCursorMode(false);
@@ -75,8 +75,8 @@ void ASkirmishController::FieldSandboxTest()
 
 void ASkirmishController::BeginSandboxFight()
 {
-    if (!bSandboxHeld || !IsPlaying()) { return; }
-    bSandboxHeld = false;
+    if (!Match->bHeld || !IsPlaying()) { return; }
+    Match->bHeld = false;
     KeepSandboxPlaces();
     // An advancing Group walks to where you start from, the same on every run of this fight.
     const ASkirmishCharacter* Me = Commands->GetAnchor(0);
@@ -144,7 +144,7 @@ void ASkirmishController::EndSandboxTest()
     SandboxFight.Reset();
     SandboxSpot.Reset();
     SandboxPlaces.Reset();
-    bSandboxHeld = false;
+    Match->bHeld = false;
     bSandboxOver = false;
     if (Sight) { Sight->bNoQuietReveal = false; }
 }

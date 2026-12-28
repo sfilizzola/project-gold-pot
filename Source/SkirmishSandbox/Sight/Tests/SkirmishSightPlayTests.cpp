@@ -17,9 +17,9 @@
 // A field with sight switched on and worked out once.
 #define SIGHT_PLAY_SETUP(...) \
     BATTLE_SETUP(__VA_ARGS__); \
-    USkirmishSightComponent* Sight = C->GetSight(); \
+    USkirmishSightComponent* Sight = C->GetMatch()->GetSight(); \
     Sight->bRevealAll = false; \
-    Sight->SetSides(C->GetCommands(), C->GetEnemyCommands())
+    Sight->SetSides(C->GetMatch()->GetCommands(), C->GetMatch()->GetEnemyCommands())
 
 namespace
 {
@@ -176,7 +176,7 @@ bool FSightOrderEndsTest::RunTest(const FString&)
     FGroupOrder Attack;
     Attack.Kind = EGroupOrder::AttackTarget;
     Attack.Target = Them->GetAnchor(0);
-    TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, Attack));
+    TestTrue(TEXT("ordered"), C->GetMatch()->GetCommands()->Issue(1, Attack));
     MoveTo(Them->GetAnchor(0), { 1800, -1800 });
     Sight->Refresh(0.1f);
     TestFalse(TEXT("gone"), Them->GetAnchor(0)->IsSeen());
@@ -211,7 +211,7 @@ bool FSightBodyguardTest::RunTest(const FString&)
     FGroupOrder Follow;
     Follow.Kind = EGroupOrder::Follow;
     Follow.Leader = 0;
-    TestTrue(TEXT("follows"), C->GetCommands()->Issue(1, Follow));
+    TestTrue(TEXT("follows"), C->GetMatch()->GetCommands()->Issue(1, Follow));
     Us->GetAnchor(0)->NoteAttack(Them->GetAnchor(0));
     Skirmish.Tick(2);
     TestTrue(TEXT("joins in"), Us->GetAnchor(1)->GetPriorityTarget() == Them->GetAnchor(0));
@@ -239,7 +239,7 @@ bool FSightPathTest::RunTest(const FString&)
         SpawnCodes(Skirmish, TEXT("C1,M1"));
         Map = AGeneratedMap::Find(Skirmish.World);
         if (!TestTrue(TEXT("map"), Map != nullptr)) { return false; }
-        At = FVector2D(C->GetEnemyCommands()->GetAnchor(0)->GetActorLocation());
+        At = FVector2D(C->GetMatch()->GetEnemyCommands()->GetAnchor(0)->GetActorLocation());
         const FBox2D Around(At - FVector2D(400, 400), At + FVector2D(400, 400));
         bOpen = true;
         const FMapPlan& Plan = Map->GetPlan();
@@ -252,9 +252,9 @@ bool FSightPathTest::RunTest(const FString&)
         }
     }
     if (!TestTrue(TEXT("open ground around the enemy"), bOpen)) { return false; }
-    USkirmishSightComponent* Sight = C->GetSight();
+    USkirmishSightComponent* Sight = C->GetMatch()->GetSight();
     Sight->bRevealAll = false;
-    Sight->SetSides(C->GetCommands(), C->GetEnemyCommands());
+    Sight->SetSides(C->GetMatch()->GetCommands(), C->GetMatch()->GetEnemyCommands());
     const FVector2D From = At - FVector2D(200, 0), To = At + FVector2D(200, 0);
     TestTrue(TEXT("the way runs straight through a hidden enemy"), Map->GetPathfinder(0).IsWayOpen(From, To, 60.0));
     Sight->bRevealAll = true;
@@ -339,7 +339,7 @@ bool FSightNoticeTest::RunTest(const FString&)
     Sight->NoteAttack(1, 1);
     Sight->Refresh(0.f);
     TestEqual(TEXT("revealed by attacking"), C->GetNotice(), FString(TEXT("Enemy sighted")));
-    Sight->SetSides(C->GetCommands(), C->GetEnemyCommands());
+    Sight->SetSides(C->GetMatch()->GetCommands(), C->GetMatch()->GetEnemyCommands());
     TestEqual(TEXT("a new match notices anew"), C->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
     return true;
 }
@@ -354,7 +354,7 @@ bool FSightNewMatchTest::RunTest(const FString&)
     Sight->Refresh(1.f);
     TestEqual(TEXT("a marker"), Sight->GetMarkers(0).Num(), 1);
     TestTrue(TEXT("the clock runs"), Sight->GetQuiet().QuietSeconds > 0.f);
-    Sight->SetSides(C->GetCommands(), C->GetEnemyCommands());
+    Sight->SetSides(C->GetMatch()->GetCommands(), C->GetMatch()->GetEnemyCommands());
     TestEqual(TEXT("no marker left over"), Sight->GetMarkers(0).Num(), 0);
     TestTrue(TEXT("the clock is back at zero"), Sight->GetQuiet().QuietSeconds == 0.f && !Sight->GetQuiet().bStruck);
     return true;
@@ -365,12 +365,12 @@ bool FSightAttackMoveTest::RunTest(const FString&)
 {
     SIGHT_PLAY_SETUP({ { TEXT("Warriors"), { 1800, -1800 } }, { TEXT("Archers"), { -1500, 0 } } }, { { TEXT("Guards"), { 200, 0 }, 180.f } });
     // Neither melee group may go for what it sees: the Warriors would keep the Guards in view, the Guards would charge.
-    C->GetCommands()->SetHoldFire(0, true);
-    C->GetEnemyCommands()->SetHoldFire(0, true);
+    C->GetMatch()->GetCommands()->SetHoldFire(0, true);
+    C->GetMatch()->GetEnemyCommands()->SetHoldFire(0, true);
     FGroupOrder March;
     March.Kind = EGroupOrder::AttackMove;
     March.Goal = FVector(-1500, 1500, 0);
-    TestTrue(TEXT("ordered"), C->GetCommands()->Issue(1, March));
+    TestTrue(TEXT("ordered"), C->GetMatch()->GetCommands()->Issue(1, March));
     Skirmish.Tick(30);
     const FVector Halt = Us->GetAnchor(1)->GetActorLocation();
     TestTrue(TEXT("halts to shoot"), FVector::Dist2D(Halt, FVector(-1500, 0, 0)) < 100.0);
@@ -408,7 +408,7 @@ bool FSightScoutShotTest::RunTest(const FString&)
     FGroupOrder Scout;
     Scout.Kind = EGroupOrder::Scout;
     Scout.Goal = FVector(-1500, -1500, 0);
-    TestTrue(TEXT("sent"), C->GetCommands()->Issue(1, Scout));
+    TestTrue(TEXT("sent"), C->GetMatch()->GetCommands()->Issue(1, Scout));
     Battle->Resolve();
     TestTrue(TEXT("shot"), Lost(Us, 1) > 0);
     Skirmish.Tick(2);

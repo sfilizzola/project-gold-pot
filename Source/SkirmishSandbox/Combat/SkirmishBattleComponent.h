@@ -19,6 +19,15 @@ struct FSkirmishBlowReport
 };
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnSkirmishBlow, const FSkirmishBlowReport&);
 
+// One Group striking another of the other side.
+struct FSkirmishStrike
+{
+    int32 Side = 0;
+    int32 Group = 0;
+    int32 TargetGroup = 0;
+};
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnSkirmishStruck, TConstArrayView<FSkirmishStrike>);
+
 // The fighting between two sides: who each Group strikes, and the blows that all land together on one clock.
 UCLASS()
 class SKIRMISHSANDBOX_API USkirmishBattleComponent : public UActorComponent
@@ -27,6 +36,8 @@ class SKIRMISHSANDBOX_API USkirmishBattleComponent : public UActorComponent
 
 public:
     FOnSkirmishBlow OnBlow;
+    // Every strike of one Resolve, before anyone falls to it.
+    FOnSkirmishStruck OnStruck;
     void SetSides(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy);
     // New Teams took the field: forget whom anyone was fighting.
     void Reset();

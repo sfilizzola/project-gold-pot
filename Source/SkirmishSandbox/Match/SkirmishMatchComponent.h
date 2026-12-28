@@ -1,0 +1,56 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "Match/SkirmishMatch.h"
+#include "SkirmishMatchComponent.generated.h"
+
+class ASkirmishCharacter;
+class UGroupCommandComponent;
+class USkirmishBattleComponent;
+class USkirmishSightComponent;
+struct FSkirmishStrike;
+
+// The match loop over two sides: their orders, what they see, their fighting and how it ends. The game and the
+// test world both run it through Advance.
+UCLASS()
+class SKIRMISHSANDBOX_API USkirmishMatchComponent : public UActorComponent
+{
+    GENERATED_BODY()
+
+public:
+    void Setup(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight);
+    UGroupCommandComponent* GetCommands() const { return Commands; }
+    // The enemy Team's orders, and its figures on the field.
+    UGroupCommandComponent* GetEnemyCommands() const { return EnemyCommands; }
+    USkirmishBattleComponent* GetBattle() const { return Battle; }
+    USkirmishSightComponent* GetSight() const { return Sight; }
+    // Battle and sight take both sides afresh.
+    void SetSides();
+    void SetEnemySquad(const TArray<ASkirmishCharacter*>& InSquad);
+    // One frame: orders, then with bFight sight, blows unless held, and the outcome.
+    void Advance(float DeltaSeconds, bool bFight = true);
+    // Nobody strikes and no ground is scouted: the unit sandbox while the unit is being placed.
+    bool bHeld = false;
+    // Broadcasts OnOver if a side is gone.
+    void UpdateOutcome();
+    DECLARE_MULTICAST_DELEGATE_OneParam(FOnMatchOver, ESkirmishOutcome);
+    FOnMatchOver OnOver;
+    // Ongoing until a side has no Group left, or the player gives up.
+    ESkirmishOutcome GetOutcome() const { return Outcome; }
+    void SetOutcome(ESkirmishOutcome InOutcome) { Outcome = InOutcome; }
+
+private:
+    // Who struck gives itself away, and a scout that is hit reports who did it.
+    void OnStruck(TConstArrayView<FSkirmishStrike> Strikes);
+
+    UPROPERTY()
+    TObjectPtr<UGroupCommandComponent> Commands;
+    UPROPERTY()
+    TObjectPtr<UGroupCommandComponent> EnemyCommands;
+    UPROPERTY()
+    TObjectPtr<USkirmishBattleComponent> Battle;
+    UPROPERTY()
+    TObjectPtr<USkirmishSightComponent> Sight;
+    ESkirmishOutcome Outcome = ESkirmishOutcome::Ongoing;
+};
