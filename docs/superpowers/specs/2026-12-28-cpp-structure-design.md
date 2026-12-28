@@ -75,13 +75,14 @@ Dependencies point from later to earlier in this order: Army, Map, Units with Mo
 
 ### Choosing tests
 
-`scripts/ue test --changed` takes the files that differ from the last commit whose tests passed, including uncommitted and untracked files. A passing run moves that record forward when the tree is clean, whether it was a full or a selected run, so one feature's files do not widen the next one's selection (builder's-check call). With no record it runs everything; `main` is far behind `dev` and is not used as a fallback. A table in `scripts/lib/` maps each folder to test groups:
+`scripts/ue test --changed` takes the files that differ from the last tested state that passed. The record is a snapshot of the working tree (a git tree kept under `refs/ue/last-passed`), not a commit, because tests run before committing. A passing full or selected run moves it, so one feature's files do not widen the next one's selection. With no record it runs everything; `main` is far behind `dev` and is not used as a fallback. A table in `scripts/lib/` maps each folder to test groups:
 
 - A folder runs its own group.
 - `Map` also runs `Movement`, which depends on the pathfinder.
 - `Units` also runs `Movement` and `Combat`.
 - `Army`, `TestSupport`, `*.Build.cs`, `Config/`, `Content/` and **any file the table does not know** run everything.
-- Documents and `SourceArt/` run nothing.
+- Documents, `scripts/` (which have their own tests) and `SourceArt/` run nothing.
+- Until phases 2 and 3, a file that mixes areas runs each of them. `SandboxDummy` also runs `Sight` and `Player`.
 
 The table lists only these dependents, on purpose (builder's-check call). Other direct dependencies exist: a change in Sight or Orders can break Combat, and most areas can break Match. Those show at the full run before a build. A pair that breaks this way more than once gets added to the table.
 
