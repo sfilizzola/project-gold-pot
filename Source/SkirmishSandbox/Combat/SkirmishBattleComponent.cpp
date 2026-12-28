@@ -39,7 +39,7 @@ namespace
         {
             for (ASkirmishCharacter* Theirs : B.Members)
             {
-                const double Gap = FMath::Max(0.0, FVector::Dist2D(Mine->GetActorLocation(), Theirs->GetActorLocation()) - SkirmishBodyRadiusCm(*Mine) - SkirmishBodyRadiusCm(*Theirs));
+                const double Gap = SkirmishGapCm(*Mine, *Theirs);
                 if (Gap < Best.GapCm) { Best = { Gap, Mine, Theirs }; }
             }
         }
@@ -80,7 +80,7 @@ namespace
         {
             for (ASkirmishCharacter* Theirs : B.Members)
             {
-                const double Gap = FMath::Max(0.0, FVector::Dist2D(Mine->GetActorLocation(), Theirs->GetActorLocation()) - SkirmishBodyRadiusCm(*Mine) - SkirmishBodyRadiusCm(*Theirs));
+                const double Gap = SkirmishGapCm(*Mine, *Theirs);
                 if (Gap <= WithinCm) { Pairs.Add({ Gap, Mine, Theirs }); }
             }
         }

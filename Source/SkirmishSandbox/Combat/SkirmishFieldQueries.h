@@ -13,6 +13,8 @@ struct FSkirmishPine
 };
 
 double SkirmishBodyRadiusCm(const ASkirmishCharacter& Character);
+// Between the edges of two bodies, over the ground; 0 when they touch.
+double SkirmishGapCm(const ASkirmishCharacter& A, const ASkirmishCharacter& B);
 double SkirmishFeetZ(const ASkirmishCharacter& Character);
 // The map's pines, and any actor tagged "SkirmishPine".
 TArray<FSkirmishPine> SkirmishGatherPines(UWorld* World);

@@ -12,6 +12,10 @@ namespace
 }
 
 double SkirmishBodyRadiusCm(const ASkirmishCharacter& Character) { return Character.GetCapsuleComponent()->GetScaledCapsuleRadius(); }
+double SkirmishGapCm(const ASkirmishCharacter& A, const ASkirmishCharacter& B)
+{
+    return FMath::Max(0.0, FVector::Dist2D(A.GetActorLocation(), B.GetActorLocation()) - SkirmishBodyRadiusCm(A) - SkirmishBodyRadiusCm(B));
+}
 double SkirmishFeetZ(const ASkirmishCharacter& Character) { return Character.GetActorLocation().Z - Character.GetCapsuleComponent()->GetScaledCapsuleHalfHeight(); }
 
 TArray<FSkirmishPine> SkirmishGatherPines(UWorld* World)

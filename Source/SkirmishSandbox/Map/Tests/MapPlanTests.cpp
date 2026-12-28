@@ -763,4 +763,17 @@ bool FMapPathFenceTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMapPathIsOpenTest, "SkirmishSandbox.Map.PathIsOpen",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FMapPathIsOpenTest::RunTest(const FString&)
+{
+    const FMapPathfinder Finder(FlatPlan(), 0.5f);
+    // Half a centimetre past the last spot a unit of this clearance can stand on: inside one tolerance, not the other.
+    const FVector2D Past(2000.0 - 72.0 + 0.5, 0.0);
+    TestTrue(TEXT("open ground"), Finder.IsOpen(FVector2D::ZeroVector, 72.f, nullptr, 0.1));
+    TestTrue(TEXT("within the wider tolerance"), Finder.IsOpen(Past, 72.f, nullptr, 1.0));
+    TestFalse(TEXT("outside the narrow one"), Finder.IsOpen(Past, 72.f, nullptr, 0.1));
+    return true;
+}
+
 #endif

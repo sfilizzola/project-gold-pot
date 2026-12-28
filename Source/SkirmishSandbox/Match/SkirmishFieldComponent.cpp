@@ -298,7 +298,7 @@ void USkirmishFieldComponent::SpawnTeams(USkirmishMatchComponent& Match, const F
             for (FVector2D& Spot : Packed) { Spot *= Turn; }
             const FMapPathfinder& Paths = Map->GetPathfinder();
             Anchors = SkirmishStartLayout(Zone, Footprints, Packed,
-                [&Paths](const FVector2D& P, float Radius) { return Paths.NearestOpen(P, Radius).Equals(P, 1.0); },
+                [&Paths](const FVector2D& P, float Radius) { return Paths.IsOpen(P, Radius, nullptr, 1.0); },
                 [Map](const FVector2D& P) { return (Map->GetPlan().FlagsAt(P) & Cell_Water) != 0; });
         }
         TArray<ASkirmishCharacter*> Squad;

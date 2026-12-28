@@ -335,7 +335,7 @@ FVector2D FMapPathfinder::OpenSpot(FVector2D P, float ClearanceCm, TConstArrayVi
         for (int32 Turn = 0; Turn < 12; ++Turn)
         {
             const FVector2D Spot = Wanted + FVector2D(100.0 * Ring, 0).GetRotated(30.0 * Turn);
-            if (IsFree(Spot) && NearestOpen(Spot, ClearanceCm).Equals(Spot, 0.1)) { return Spot; }
+            if (IsFree(Spot) && IsOpen(Spot, ClearanceCm, nullptr, 0.1)) { return Spot; }
         }
     }
     return Wanted;

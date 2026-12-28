@@ -1,5 +1,12 @@
 # Project decisions
 
+## 2026-12-28: what was merged when the classes were split
+
+- One function each now does the gap between two bodies (`SkirmishGapCm`), an Army's display name, the portrait of a role, the nearest foe in view and whether ground is open (`FMapPathfinder::IsOpen`). Each caller of the last keeps its own clearance and tolerance.
+- `FindSeenEnemy` and `NearestFoeInView` stay two functions: one measures to the body's edge and needs a clear line, the other measures between centres and does not.
+- The two Group footprints stay separate: formations need a box in the Group's own frame, arranging needs a circle and the figures' offsets.
+- The table of extra test areas for mixed files is gone; a file now runs what its folder runs.
+
 ## 2026-12-28: a 600-line warning, not a failure
 
 The owner wants to be told when a source file passes 600 lines, as a sign it probably needs a refactor, and wants new code written to stay under it. The boundary check will print the warning (phase 3, Task 1); nothing fails.

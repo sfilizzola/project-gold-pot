@@ -1,5 +1,6 @@
 #include "UI/SkirmishMenuWidgets.h"
 #include "Match/SkirmishMatchComponent.h"
+#include "Army/ArmyRules.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
@@ -281,9 +282,9 @@ bool USkirmishNewGameWidget::Initialize()
     if (!bFirst || !IsComplete()) { return bFirst; }
     HeadingText->SetText(Words(TEXT("New game")));
     ArmyText->SetText(Words(TEXT("Army")));
-    DwarfButton->Setup(Words(TEXT("Dwarves")), ESkirmishButtonKind::Normal);
-    OrcButton->Setup(Words(TEXT("Orcs & Goblins")), ESkirmishButtonKind::Normal);
-    ElfButton->Setup(Words(TEXT("Elves")), ESkirmishButtonKind::Normal);
+    DwarfButton->Setup(Words(ArmyDisplayName(ESkirmishArmy::Dwarves)), ESkirmishButtonKind::Normal);
+    OrcButton->Setup(Words(ArmyDisplayName(ESkirmishArmy::OrcsAndGoblins)), ESkirmishButtonKind::Normal);
+    ElfButton->Setup(Words(ArmyDisplayName(ESkirmishArmy::Elves)), ESkirmishButtonKind::Normal);
     // An Army with nothing to field is not on the menu.
     const FArmyList* Elves = UArmyRulesSettings::GetRules().FindList(ESkirmishArmy::Elves);
     if (!Elves || Elves->Offered().IsEmpty()) { ElfButton->SetVisibility(ESlateVisibility::Collapsed); }
@@ -532,9 +533,7 @@ void USkirmishArrangeWidget::SetController(APlayerController* InController)
     Controller = InController;
     if (!Controller.IsValid() || !EnemyText) { return; }
     const ESkirmishArmy Army = Controller->FindComponentByClass<USkirmishFlowComponent>()->GetEnemyArmy();
-    const TCHAR* Name = Army == ESkirmishArmy::Elves ? TEXT("Elves")
-        : Army == ESkirmishArmy::OrcsAndGoblins ? TEXT("Orcs & Goblins") : TEXT("Dwarves");
-    EnemyText->SetText(FText::FromString(FString::Printf(TEXT("Enemy: %s"), Name)));
+    EnemyText->SetText(FText::FromString(FString::Printf(TEXT("Enemy: %s"), ArmyDisplayName(Army))));
 }
 
 bool USkirmishResultWidget::IsComplete() const

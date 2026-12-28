@@ -1,18 +1,11 @@
 #include "UI/SandboxSetupWidget.h"
 #include "Sandbox/SandboxTestComponent.h"
+#include "Army/ArmyRules.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "Sandbox/SandboxUnitTest.h"
 #include "Components/TextBlock.h"
-
-namespace
-{
-    const TCHAR* ArmyName(ESkirmishArmy Army)
-    {
-        return Army == ESkirmishArmy::Elves ? TEXT("Elves") : Army == ESkirmishArmy::OrcsAndGoblins ? TEXT("Orcs & Goblins") : TEXT("Dwarves");
-    }
-}
 
 bool USandboxSetupWidget::IsComplete() const
 {
@@ -76,9 +69,9 @@ void USandboxSetupWidget::Refresh()
     };
     const TCHAR* Moves[] = { TEXT("Random"), TEXT("No"), TEXT("Patrol"), TEXT("Advance") };
     const TCHAR* Attacks[] = { TEXT("Random"), TEXT("Yes"), TEXT("No") };
-    Show(*ArmyButton, ArmyName(Picks.Army));
+    Show(*ArmyButton, ArmyDisplayName(Picks.Army));
     Show(*UnitButton, Unit(Picks.Army, Picks.Unit));
-    Show(*FoeArmyButton, Picks.FoeArmy.IsSet() ? ArmyName(Picks.FoeArmy.GetValue()) : TEXT("Random"));
+    Show(*FoeArmyButton, Picks.FoeArmy.IsSet() ? ArmyDisplayName(Picks.FoeArmy.GetValue()) : TEXT("Random"));
     Show(*FoeUnitButton, Picks.FoeArmy.IsSet() && !Picks.FoeUnit.IsNone() ? Unit(Picks.FoeArmy.GetValue(), Picks.FoeUnit) : FString(TEXT("Any")));
     Show(*FoesButton, Picks.Foes > 0 ? FString::FromInt(Picks.Foes) : FString(TEXT("Random")));
     Show(*MovesButton, Moves[static_cast<int32>(Picks.Moves)]);

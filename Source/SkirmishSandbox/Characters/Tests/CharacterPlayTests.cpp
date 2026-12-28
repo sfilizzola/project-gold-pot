@@ -1,5 +1,6 @@
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
+#include "Characters/SkirmishAttackComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
@@ -65,6 +66,31 @@ bool FSkirmishBerserkerTest::RunTest(const FString&)
     C->GetArrange()->BeginMatch();
     TestEqual(TEXT("three figures"), C->GetSelection()->GetGroupMembers(1).Num(), 3);
     TestFalse(TEXT("not Berserkers"), C->GetSelection()->GetGroupAnchor(1)->IsA<ASkirmishBerserker>());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNearestFoeInViewTest, "SkirmishSandbox.Characters.NearestFoeInView",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FNearestFoeInViewTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    const auto Spawn = [&Skirmish](int32 Side, double X)
+    {
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        ASkirmishCharacter* Body = Skirmish.World->SpawnActor<ASkirmishCharacter>(ASkirmishCharacter::StaticClass(), FTransform(FVector(X, 900.0, 98.0)), Params);
+        if (Body) { Body->SetSide(Side); }
+        return Body;
+    };
+    const ASkirmishCharacter* Me = Spawn(0, 0.0);
+    ASkirmishCharacter* Near = Spawn(1, 400.0);
+    ASkirmishCharacter* Far = Spawn(1, 1200.0);
+    if (!TestTrue(TEXT("three figures"), Me && Near && Far)) { return false; }
+    TestTrue(TEXT("the nearest"), Me->GetAttack()->NearestFoeInView(Me->GetActorLocation()) == Near);
+    TestTrue(TEXT("measured from the point given"), Me->GetAttack()->NearestFoeInView(Far->GetActorLocation()) == Far);
+    Near->SetSeen(false);
+    TestTrue(TEXT("only one in view"), Me->GetAttack()->NearestFoeInView(Me->GetActorLocation()) == Far);
     return true;
 }
 

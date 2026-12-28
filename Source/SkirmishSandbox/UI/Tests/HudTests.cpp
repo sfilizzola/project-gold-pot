@@ -1,5 +1,6 @@
 #include "Player/SkirmishNoticeComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
+#include "Army/ArmyRules.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -484,6 +485,17 @@ bool FSkirmishHudMinimapGrayTest::RunTest(const FString&)
     TestTrue(TEXT("gray again at once"), Map->GetPicture() == AtStart);
     Map->ShowMapOnly();
     TestTrue(TEXT("the preview is plain"), Map->GetPicture() == Plain);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPortraitByRoleTest, "SkirmishSandbox.UI.PortraitByRole",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FPortraitByRoleTest::RunTest(const FString&)
+{
+    TestTrue(TEXT("guards"), PortraitOf(EArmyRole::Guards) == ESkirmishPortrait::Small);
+    TestTrue(TEXT("warriors"), PortraitOf(EArmyRole::Warriors) == ESkirmishPortrait::Medium);
+    TestTrue(TEXT("brute"), PortraitOf(EArmyRole::Brute) == ESkirmishPortrait::Large);
+    TestTrue(TEXT("commander"), PortraitOf(EArmyRole::Commander) == ESkirmishPortrait::Commander);
     return true;
 }
 

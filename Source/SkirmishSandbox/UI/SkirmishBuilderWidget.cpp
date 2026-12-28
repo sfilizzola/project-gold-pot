@@ -1,5 +1,6 @@
 #include "UI/SkirmishBuilderWidget.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
+#include "Army/ArmyRules.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/SkirmishMenu.h"
@@ -27,17 +28,6 @@ namespace
         case EArmyAddResult::NoFreeSlot: return TEXT("No free Group");
         case EArmyAddResult::OverBudget: return TEXT("Not enough points");
         default: return TEXT("Not available");
-        }
-    }
-
-    ESkirmishPortrait PortraitOf(EArmyRole Role)
-    {
-        switch (Role)
-        {
-        case EArmyRole::Guards: return ESkirmishPortrait::Small;
-        case EArmyRole::Brute: return ESkirmishPortrait::Large;
-        case EArmyRole::Commander: return ESkirmishPortrait::Commander;
-        default: return ESkirmishPortrait::Medium;
         }
     }
 
@@ -122,8 +112,7 @@ void USkirmishBuilderWidget::Refresh()
         ListedArmy = Army;
     }
 
-    static const TCHAR* Armies[] = { TEXT("Dwarves"), TEXT("Orcs & Goblins"), TEXT("Elves") };
-    ArmyText->SetText(BuilderText(Armies[static_cast<int32>(Army)]));
+    ArmyText->SetText(BuilderText(ArmyDisplayName(Army)));
     const int32 Allowance = Team.Allowance(Rules);
     PointsText->SetText(BuilderText(FString::Printf(TEXT("Points left %d of %d"), Team.Remaining(Rules), Allowance)));
     PointsBar->SetPercent(Allowance > 0 ? FMath::Clamp(float(Team.Spent(Rules)) / Allowance, 0.f, 1.f) : 0.f);

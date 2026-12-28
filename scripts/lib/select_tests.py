@@ -27,15 +27,6 @@ FOLDERS.update(Map=("Map", "Movement"), Characters=("Characters", "Movement", "C
 
 # Files that still do more than one job, or that tests of other areas check: more areas, by file name.
 # A row goes when the file is split.
-EXTRA = {stem: tuple(areas.split()) for stem, areas in (
-    ("SkirmishAttackComponent", "Sight"),
-    ("SkirmishCameraRigComponent", "Player"),
-    ("GroupCommandComponent", "Movement"),
-    ("GroupOrders", "Movement Combat"),
-    ("SkirmishFieldComponent", "Sandbox"),
-    ("TestCourse", "Sight"),
-    ("ScoutedGround", "UI"),
-)}
 
 NAMED = re.compile(r'"(?:SkirmishSandbox\.)?(' + "|".join(AREAS) + r')\.')
 FULL_NAME_AREA = re.compile(r'"SkirmishSandbox\.(\w+)\.')
@@ -53,10 +44,10 @@ def areas_for(path, read):
         if not text or set(FULL_NAME_AREA.findall(text)) - set(AREAS):  # a misspelt or new area
             return None
         return set(NAMED.findall(text)) or None
-    stem, extension = os.path.splitext(parts[-1] if parts else "")
+    extension = os.path.splitext(path)[1]
     if len(parts) < 2 or parts[0] not in FOLDERS or extension not in (".cpp", ".h"):
         return None
-    return set(FOLDERS[parts[0]]) | set(EXTRA.get(stem, ()))
+    return set(FOLDERS[parts[0]])
 
 
 def select(paths, read):

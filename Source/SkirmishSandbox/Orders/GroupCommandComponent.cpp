@@ -429,13 +429,7 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASkirmishCharacter& An
     // Hit: whoever did it has given itself away, so the nearest enemy in view is the one to mark.
     if (!Place)
     {
-        double Nearest = TNumericLimits<double>::Max();
-        for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It)
-        {
-            if (!IsValid(*It) || It->IsDead() || !Anchor.IsHostileTo(**It) || !It->IsSeen()) { continue; }
-            const double Distance = FVector::DistSquared2D(Anchor.GetActorLocation(), It->GetActorLocation());
-            if (Distance < Nearest) { Nearest = Distance; Place = It->GetActorLocation(); }
-        }
+        if (const ASkirmishCharacter* Foe = Anchor.GetAttack()->NearestFoeInView(Anchor.GetActorLocation())) { Place = Foe->GetActorLocation(); }
     }
     if (Place)
     {

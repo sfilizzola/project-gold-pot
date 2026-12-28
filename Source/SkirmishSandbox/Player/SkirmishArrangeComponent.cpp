@@ -110,7 +110,7 @@ ESkirmishDrop USkirmishArrangeComponent::CheckArranged(int32 Group, const FVecto
     Spots[Group].Position = To;
     const FMapPathfinder& Paths = Map->GetPathfinder();
     return SkirmishCheckDrop(Map->GetPlan().StartZones[0], Spots, Group, FootprintOf(Group), Anchor->GetActorRotation().Yaw,
-        [&Paths](const FVector2D& P, float Radius) { return Paths.NearestOpen(P, Radius).Equals(P, 1.0); });
+        [&Paths](const FVector2D& P, float Radius) { return Paths.IsOpen(P, Radius, nullptr, 1.0); });
 }
 
 ESkirmishDrop USkirmishArrangeComponent::MoveArranged(int32 Group, const FVector2D& To)
@@ -139,7 +139,7 @@ bool USkirmishArrangeComponent::CanFace(int32 Group, float Yaw) const
     for (const FVector2D& Offset : Footprint.Offsets)
     {
         const FVector2D P = At + Offset.GetRotated(Yaw);
-        if (!Paths.NearestOpen(P, Footprint.BodyRadiusCm).Equals(P, 1.0)) { return false; }
+        if (!Paths.IsOpen(P, Footprint.BodyRadiusCm, nullptr, 1.0)) { return false; }
     }
     return true;
 }
@@ -366,7 +366,7 @@ void USkirmishArrangeComponent::ApplyLayout()
     const FMapPathfinder& Paths = Map->GetPathfinder();
     // Water was the player's choice where it was, so it is not avoided again.
     const TArray<FVector2D> Spots = SkirmishStartLayout(Zone, Footprints, Wanted,
-        [&Paths](const FVector2D& P, float Radius) { return Paths.NearestOpen(P, Radius).Equals(P, 1.0); },
+        [&Paths](const FVector2D& P, float Radius) { return Paths.IsOpen(P, Radius, nullptr, 1.0); },
         [](const FVector2D&) { return false; });
     for (int32 Group = 0; Group < Spots.Num(); ++Group) { PlaceArranged(Group, Spots[Group], Layout[Group].Yaw); }
 }

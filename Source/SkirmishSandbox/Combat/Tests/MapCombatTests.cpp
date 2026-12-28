@@ -1,5 +1,6 @@
 #include "Player/SkirmishSelectionComponent.h"
 #include "Misc/AutomationTest.h"
+#include "Combat/SkirmishFieldQueries.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -300,6 +301,29 @@ bool FMapSightAttackTest::RunTest(const FString&)
         for (int32 i = 0; i < 1000; ++i) { Members[0]->GetAttack()->CanSee(Enemy); }
         UE_LOG(LogTemp, Display, TEXT("SANDBOX_SIGHT CanSee microseconds=%.1f"), (FPlatformTime::Seconds() - Start) * 1000.0);
     }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishGapTest, "SkirmishSandbox.Combat.GapBetweenBodies",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSkirmishGapTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    const auto Spawn = [&Skirmish](int32 Side, double X)
+    {
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        ASkirmishCharacter* Body = Skirmish.World->SpawnActor<ASkirmishCharacter>(ASkirmishCharacter::StaticClass(), FTransform(FVector(X, 900.0, 98.0)), Params);
+        if (Body) { Body->SetSide(Side); }
+        return Body;
+    };
+    const ASkirmishCharacter* A = Spawn(0, 0.0);
+    const ASkirmishCharacter* B = Spawn(1, 500.0);
+    if (!TestTrue(TEXT("two figures"), A && B)) { return false; }
+    const double Bodies = SkirmishBodyRadiusCm(*A) + SkirmishBodyRadiusCm(*B);
+    TestEqual(TEXT("centres less both bodies"), SkirmishGapCm(*A, *B), 500.0 - Bodies, 0.01);
+    TestEqual(TEXT("never negative"), SkirmishGapCm(*A, *A), 0.0);
     return true;
 }
 

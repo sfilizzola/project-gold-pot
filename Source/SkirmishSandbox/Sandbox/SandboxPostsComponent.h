@@ -40,6 +40,4 @@ private:
     void TickPost(int32 Group);
     void TickPatrol(int32 Group, ASkirmishCharacter& Anchor);
     void TickAdvance(int32 Group, ASkirmishCharacter& Anchor);
-    // The enemy this side sees nearest From, or nullptr.
-    const ASkirmishCharacter* FindSeenFoe(const ASkirmishCharacter& Anchor, const FVector& From) const;
 };

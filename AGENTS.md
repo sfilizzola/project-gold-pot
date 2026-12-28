@@ -13,7 +13,7 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 - Verify changes with an editor build and the manual play check in docs/development-workflow.md when possible. Report checks that could not run.
 - After each step run `scripts/ue build && scripts/ue test --changed`. Run the full `scripts/ue test` once, as the last step of each feature (a small fix included), before reporting it finished.
 - Put a new file in its area's folder under `Source/SkirmishSandbox/` and its tests in `<Area>/Tests/`, named `SkirmishSandbox.<Area>.…`. Include project headers as `"Area/File.h"`.
-- An area may include only its own layer and earlier ones (see docs/architecture.md#where-code-lives). Never add a line to `scripts/lib/boundary_baseline.txt`; remove one when you fix it.
+- An area may include only its own layer and earlier ones (see docs/architecture.md#where-code-lives). `scripts/lib/boundary_baseline.txt` is empty: fix an include that breaks the order, never list it there.
 - Try to keep each source file under 600 lines (tests aside). When a file you touched is over, tell the owner in your report that it probably needs a refactor. It is a warning, not a failure: do not split a file only to get under.
 - `Source/SkirmishSandbox/Game` assembles the game (controller, game mode, launch flags). It holds setup and input binding, never game logic.
 - `Skirmish` names the game, `Sandbox` only the unit sandbox, and `Army` only an Army.

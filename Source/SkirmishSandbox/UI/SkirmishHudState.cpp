@@ -17,6 +17,17 @@
 #include "Sight/ScoutedGround.h"
 #include "Components/CapsuleComponent.h"
 
+ESkirmishPortrait PortraitOf(EArmyRole Role)
+{
+    switch (Role)
+    {
+    case EArmyRole::Guards: return ESkirmishPortrait::Small;
+    case EArmyRole::Brute: return ESkirmishPortrait::Large;
+    case EArmyRole::Commander: return ESkirmishPortrait::Commander;
+    default: return ESkirmishPortrait::Medium;
+    }
+}
+
 FString EmblemTextureName(ESkirmishArmy PlayerArmy, bool bEnemy)
 {
     // Until there is a second player the enemy is the army you did not take: orcs, or dwarves against orcs.
@@ -83,10 +94,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         const ASkirmishCharacter* Anchor = Members[0];
         FSkirmishGroupView& View = State.Groups.AddDefaulted_GetRef();
         View.Number = Selection.NumberForGroup(Group);
-        const EArmyRole Role = Anchor->GetUnit().Role;
-        View.Portrait = Role == EArmyRole::Commander ? ESkirmishPortrait::Commander
-            : Role == EArmyRole::Guards ? ESkirmishPortrait::Small
-            : Role == EArmyRole::Brute ? ESkirmishPortrait::Large : ESkirmishPortrait::Medium;
+        View.Portrait = PortraitOf(Anchor->GetUnit().Role);
         View.Members = Members.Num();
         for (const ASkirmishCharacter* Member : Members)
         {

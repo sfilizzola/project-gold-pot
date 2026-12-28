@@ -14,9 +14,14 @@ Every file of the game module sits in one folder per area, with that area's test
 | 6 | `Sight` |
 | 7 | `Orders` |
 | 8 | `Match` |
-| 9 | `Player`, `UI`, `Sandbox` |
+| 9 | `Player` |
+| 10 | `Sandbox` |
+| 11 | `UI` |
+| 12 | `Game` |
 
-An area may include its own layer and the ones above it in this table. `scripts/lib/check_boundaries.py` enforces that on every `scripts/ue test`; the places that still break it are listed in `scripts/lib/boundary_baseline.txt`, which only gets shorter.
+An area may include its own layer and the ones above it in this table. `scripts/lib/check_boundaries.py` enforces that on every `scripts/ue test`, with no exceptions listed. `Game` assembles the rest (the controller, the game mode, the launch flags) and holds no game logic, so nothing else includes it.
+
+The controller only takes input and owns components; each component has one job and reaches the others through its owner.
 
 ## Current prototype
 
@@ -24,19 +29,32 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 
 | Class | Responsibility |
 | --- | --- |
-| ASkirmishGameMode | Sets up each match: generated map (or flat arena), both Teams and the enemy's random Team. |
+| ASkirmishGameMode | Chooses the controller and HUD, and starts the main menu or the Teams the launch flags name. |
+| USkirmishFieldComponent | On the game mode: the map, the spawning of Groups and Teams, the preview and the backdrop. |
 | AGeneratedMap | Builds the planned map (`PlanMap`) in the world and owns its pathfinder. |
 | FMapPathfinder | Paths round the planned blockers and the standing enemy figures: pure data, no actors. |
-| ASkirmishController | Handles input, the camera (action framing, tactical view and cursor, zoom, recentre, switch transition, walls) and possession of the selected character, handing control on after losses. |
-| UGroupCommandComponent | The one order each group has (`FGroupOrder`): issues it, carries it out through the group's anchor and fire rules, ends it in Defend, and keeps formations. Knows nothing of input or players. |
-| SkirmishOrders.cpp | The rest of ASkirmishController: recipients, selection gestures, aim resolution and placed orders (press, drag, release). |
-| SkirmishGamepad.cpp | The rest of ASkirmishController for a controller: device in use, the trigger order, the selection wheel and the hint text. |
+| ASkirmishController | Binds input, creates the components below and connects their events. |
+| USkirmishViewComponent | Action framing, tactical view and cursor, zoom, recentre and the switch transition. |
+| USkirmishGamepadComponent | The device in use, the trigger order, the selection wheel and the hint text. |
+| USkirmishSelectionComponent | The player's Groups, who is selected, and possession, handing control on after losses. |
+| USkirmishOrderInputComponent | Aim resolution and placed orders (press, drag, release). |
+| USkirmishArrangeComponent | Arranging the Groups before a match. |
+| USkirmishTeamBuilderComponent | The player's Team in the team builder. |
+| USkirmishFlowComponent | The step (`ESkirmishStep`), the match menu, result, rematch and map preview. |
+| USkirmishNoticeComponent | The hint line. |
+| USkirmishScreenComponent | Shows the screen of each step (UI). |
+| USkirmishMatchComponent | One match: both sides' Orders, sight and battle, the Teams on the field and the outcome. |
+| USkirmishRosterComponent | A side's Groups and their health. |
+| UGroupCommandComponent | The one order each Group has (`FGroupOrder`): issues it, carries it out through the Group's anchor and fire rules, ends it in Defend, and keeps formations. Knows nothing of input or players. |
 | USkirmishBattleComponent | The fighting between the two sides: whom each Group strikes, contact, cover, and the blows that fall together once a second. |
 | SkirmishEngage, SkirmishFieldQueries | Pure functions: how a Group chooses its target, and the battlefield measures (contact, height, trees, side of a blow). |
 | SkirmishMenu.cpp | The rest of ASkirmishController outside a match, and its result: the step (`ESkirmishStep`: main menu, new game, builder, match), the chosen `ESkirmishArmy`, map preview and going back. |
 | SkirmishPlacement | Pure planning of where ordered groups stand: facing, line abreast, adjustment, routes. Used by both the preview and the order. |
 | SkirmishCamera | Camera tunables (USkirmishCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
-| ASkirmishCharacter, ASkirmishBerserker | Character movement, collision, skeletal mesh and follow camera. The Berserker keeps its native scale and uses a 75 cm capsule half-height. |
+| ASkirmishCharacter, ASkirmishBerserker | The body: collision, skeletal mesh, posture and health events. The Berserker keeps its native scale and uses a 75 cm capsule half-height. |
+| USkirmishMoveComponent | A character's move orders, following, steering round blockers and friends. |
+| USkirmishAttackComponent | What one character does to fight: picks an enemy, approaches, finds a vantage, gives up. |
+| USkirmishThrowComponent, USkirmishCameraRigComponent | A thrower's weapon and release; the follow camera arm. |
 | USkirmishAnimInstance, UAnimNotify_SkirmishStrike | Feed the `ABP_<Model>` blueprints the gait and play rate; land a melee blow at the swing's strike frame. |
 | ASkirmishHUD | Creates the UMG match HUD and feeds it; draws routes, order previews, crosshair, hint and map seed on the canvas. |
 | ASkirmishProjectile | A cosmetic shot owned by the figure that fired it. Axes tumble, spears point along the flight path and placeholder archers keep the sphere. |
@@ -64,9 +82,9 @@ Widgets bound with `BindWidget` must keep their names, or the blueprint will not
 
 The classes in UI/SkirmishMenuWidgets.h hold behaviour; the generated `WBP_MainMenu`, `WBP_NewGame`, `WBP_Builder`, `WBP_BuilderRow`, `WBP_MatchMenu`, `WBP_Arrange`, `WBP_Result`, `WBP_MenuButton` and `WBP_MenuPopup` hold the look. Shared type sizes, colours and the game's title are in UI/SkirmishMenuStyle.h. Its sizes are the style guide's reference px x 1.5, because Unreal's DPI curve scales by 2/3 at 720p.
 
-The controller shows one screen per step and holds only that step's input; match input is ignored outside a match. A screen takes focus back if it loses it, and Esc or controller B calls `MenuBack`. If a screen's asset, or one nested in it, is missing, the game logs `SANDBOX_MENU missing <asset>` and opens the team builder instead (arranging stays, and works by keys); a missing builder screen leaves its keys working and draws a one-line notice. The match menu is not a step: `OpenMatchMenu` puts `USkirmishMatchMenuWidget` over a running match and drops whatever is held, `IsPlaying()` then turns the match's input away, and `CloseMatchMenu` restores the input mode the view needs. A screen ignores key repeats of Esc and B, and the controller those of a key that closed a menu. The builder screen (UI/SkirmishBuilderWidget.h) sets its own controller navigation so switched-off buttons are skipped. `-SandboxMenu=Main|NewGame|Builder|Arrange|Settings|Quit` opens a screen directly (non-shipping). Tests: UI/Tests/MenuTests.cpp.
+`USkirmishScreenComponent` shows one screen per step and the controller holds only that step's input; match input is ignored outside a match. A screen takes focus back if it loses it, and Esc or controller B calls `MenuBack`. If a screen's asset, or one nested in it, is missing, the game logs `SANDBOX_MENU missing <asset>` and opens the team builder instead (arranging stays, and works by keys); a missing builder screen leaves its keys working and draws a one-line notice. The match menu is not a step: `OpenMatchMenu` puts `USkirmishMatchMenuWidget` over a running match and drops whatever is held, `IsPlaying()` then turns the match's input away, and `CloseMatchMenu` restores the input mode the view needs. A screen ignores key repeats of Esc and B, and the controller those of a key that closed a menu. The builder screen (UI/SkirmishBuilderWidget.h) sets its own controller navigation so switched-off buttons are skipped. `-SandboxMenu=Main|NewGame|Builder|Arrange|Settings|Quit` opens a screen directly (non-shipping). Tests: UI/Tests/MenuTests.cpp.
 
-Arranging is its own step (`ESkirmishStep::Arrange`). Both Teams are spawned, `UGroupCommandComponent::Hold` keeps Orders from running, and neither sight nor fighting advances until `BeginMatch`. Where a Group may stand is decided by `SkirmishDeploy` (circles, the start area, open ground); the top-down camera, the drags and the kept layout are in SkirmishArrange.cpp. Tests: Player/Tests/ArrangeTests.cpp and SkirmishDeployTests.cpp.
+Arranging is its own step (`ESkirmishStep::Arrange`). Both Teams are spawned, `UGroupCommandComponent::Hold` keeps Orders from running, and neither sight nor fighting advances until `BeginMatch`. Where a Group may stand is decided by `SkirmishDeploy` (circles, the start area, open ground); the top-down camera, the drags and the kept layout are in `USkirmishArrangeComponent`. Tests: Player/Tests/ArrangeTests.cpp and SkirmishDeployTests.cpp.
 
 ### Map generator
 
@@ -103,29 +121,29 @@ Tests: Map/Map/Tests/MapPlanTests.cpp (the plan alone, including 500 seeds) and 
 | SkirmishMatch | Start-area fit, the outcome from the Groups left, and the quiet-spell clock. Only the outcome is used by the game so far. |
 | SkirmishFormationOffsets | Where each figure of a Group stands relative to its anchor. |
 
-Each Group is one Unit type with one health bar; its figures fall as the health drops, and the anchor (or the figure you control) falls last. `ASkirmishGameMode::SpawnTeams` puts both Teams on the field, each in its own start zone, and `ASkirmishCharacter::ApplyUnit` sets size and speed. Each side has its own `UGroupCommandComponent`; the enemy's only defends.
+Each Group is one Unit type with one health bar; its figures fall as the health drops, and the anchor (or the figure you control) falls last. `USkirmishFieldComponent` puts both Teams on the field, each in its own start zone, and `ASkirmishCharacter::ApplyUnit` sets size and speed. Each side has its own `UGroupCommandComponent`; the enemy's only defends.
 
-`USkirmishBattleComponent` runs one clock for both sides. A Group strikes only while standing still, only figures with a clear line shoot, and nothing is struck through something solid. The controller reads the outcome each frame and shows `WBP_Result`; Rematch keeps your Team and brings a new enemy and map. Tests: `Combat/Tests/`, `Sight/Tests/`, `Match/Tests/` and `Army/Tests/` (the pure rules, and `Battle.*` in a test world).
+`USkirmishBattleComponent` runs one clock for both sides. A Group strikes only while standing still, only figures with a clear line shoot, and nothing is struck through something solid. `USkirmishMatchComponent` reads the outcome each frame and `WBP_Result` is shown; Rematch keeps your Team and brings a new enemy and map. Tests: `Combat/Tests/`, `Sight/Tests/`, `Match/Tests/` and `Army/Tests/` (the pure rules, and `Battle.*` in a test world).
 
 - Group control: a `ASkirmishCharacter` has a side and a group id (a character without one is a group of its own, which keeps the four-character test squad working). Number keys and Tab are key bindings, not mapped actions: `TapNumber` selects or, on a double tap, takes control, and `GroupForNumber` / `NumberForGroup` translate between the player's numbers (the Commander has none) and group indices. The player possesses a Group's anchor; `UGroupCommandComponent::UpdateFormations` makes the other figures follow it at their formation offsets and lines following Groups up behind their leader. Orders go through `Issue`. Every Group but the Commander's starts on Follow; a following or attack-moving Group that is reached stops to fight. A Scout keeps the order held when it was issued and reissues it on contact.
-- `ASkirmishController` holds the player's `FArmyTeam` and the current step (`EnterTeamBuilder`, `BuilderAdd`, `BuilderRemove`, `BuilderStart`, `ReturnToTeamBuilder`). While the builder is open there is no squad, no pawn and a visible mouse cursor.
+- `USkirmishTeamBuilderComponent` holds the player's `FArmyTeam` (`EnterTeamBuilder`, `BuilderAdd`, `BuilderRemove`, `BuilderStart`, `ReturnToTeamBuilder`). While the builder is open there is no squad, no pawn and a visible mouse cursor.
 - `ASkirmishGameMode::RestartPlayer` opens the main menu, or starts at once when `-SandboxTeam=` is given (or `SetTeamBuilderEnabled(false)`, used by tests, which gives four independent characters).
 
 New game entered from the main menu calls `NewPreviewMap`, which clears the last match's actors and builds a map with a random seed (or `-SandboxSeed=`); regenerate calls it again. Continue passes that seed to `SetNextSeed`, so Start builds the previewed map. The menus and builder otherwise keep whatever map is there (`EnsureBackdrop` makes one if none exists).
 
 A player can join before the game mode's `BeginPlay`, so the map actor is created by whoever needs it first (`EnsureMap`), which also removes a placed `ASkirmishArena`. The seed of a match is `-SandboxSeed=`, else `SetNextSeed`, else random.
 
-Pathfinding (generated map only; the flat arena walks in straight lines as before): `AGeneratedMap::Generate` rebuilds an `FMapPathfinder` from the plan. It keeps a clearance (capsule radius + 30 cm) from the blockers' true footprints, searches the 1 m cells (8 neighbours, no corner cutting, slow and water cells cost 1 / `SlowSpeedFactor`) and string-pulls the result. If the clearance closes the only way it tries less, down to the planner's blocked cells, for the same goal. A goal inside a blocker's clearance margin is always moved to the nearest open spot; any other goal moves only when no level reaches it. `ASkirmishCharacter::SteerPoint` serves move orders, follow spots and the attack approach; `OrderMoveTo` moves each goal to an open spot away from the others, a follow spot stays put unless a unit cannot stand on it (moved spots keep apart), and a move order that gets nowhere for 3 s is dropped, unless a friend is what holds the unit up: then `StepAside` sends it past first.
+Pathfinding (generated map only; the flat arena walks in straight lines as before): `AGeneratedMap::Generate` rebuilds an `FMapPathfinder` from the plan. It keeps a clearance (capsule radius + 30 cm) from the blockers' true footprints, searches the 1 m cells (8 neighbours, no corner cutting, slow and water cells cost 1 / `SlowSpeedFactor`) and string-pulls the result. If the clearance closes the only way it tries less, down to the planner's blocked cells, for the same goal. A goal inside a blocker's clearance margin is always moved to the nearest open spot; any other goal moves only when no level reaches it. `USkirmishMoveComponent` steers move orders, follow spots and the attack approach; `OrderMoveTo` moves each goal to an open spot away from the others, a follow spot stays put unless a unit cannot stand on it (moved spots keep apart), and a move order that gets nowhere for 3 s is dropped, unless a friend is what holds the unit up: then `StepAside` sends it past first.
 
 Standing enemy figures are obstacles to the player's paths: `AGeneratedMap::UpdateBlocks` hands them to `FMapPathfinder::SetBlocks`; the enemy plans on the bare grid. The grids of the plan alone are kept; only the copies with the blocks stamped in are redone, once per change, when a path next needs them. Paths, clear lines, follow spots and nearest-open spots all count the blocks. No level goes closer to a block than the body's radius, so a gap too narrow for a Large unit is gone round. An attacker walks to a spot beside its target (`ApproachPoint`) rather than to its centre, and passes the target as `Beside`, which drops the 30 cm margin (not the radius) for that one block.
 
 Thrown weapons. The battle resolves damage once per Group and calls `Strikes` on each standing figure with a clear shot. The Berserker and Goblin Spearman use [standalone weapon meshes](../SourceArt/Armies/README.md#thrown-weapons). Each tracks its own Throw montage in clip time, so speeding up an attack also speeds up the release. At 30 fps, counting from zero, the axe releases on frame 15 and rearms on 30. The spear releases on 25 and rearms on 41. During that interval the weapon bone is hidden, including the Goblin clip's preview flight. Once the pose is final the figure launches one visual from `hand_r` toward its target or the saved position if the target has fallen. A thrower that falls before release leaves no pending shot.
 
-Line of sight: `ASkirmishCharacter::CanSee` sweeps a small sphere on the Visibility channel from the upper body to the target, ignoring figures and pines. A Group that may move and cannot see its target looks for a spot it can reach that does (`FindVantage`); figures in formation do not move to get a shot.
+Line of sight: `USkirmishAttackComponent::CanSee` sweeps a small sphere on the Visibility channel from the upper body to the target, ignoring figures and pines. A Group that may move and cannot see its target looks for a spot it can reach that does (`FindVantage`); figures in formation do not move to get a shot.
 
 Slow ground: `AGeneratedMap::SpeedFactorAt` gives the `SlowSpeedFactor` rule in water and slow patches, else 1 (always 1 on the flat arena). Each character reads it in `Tick` and walks and crouches at stat x factor, then the group cap, then the follow catch-up boost. `UpdateFormations` sets the cap from the slowest member's stat x factor each frame. A goal under 2 m away with no blocker between is walked to directly, slow ground or not.
 
-Non-shipping debug support lives in SkirmishDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags handled by ASkirmishGameMode. Automation tests are under the `Tests/` folder of each area under Source/SkirmishSandbox. See [development workflow](development-workflow.md#agent-verification-tools).
+Non-shipping debug support lives in SkirmishDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags (read in `Game/SkirmishLaunchOptions.cpp`). Automation tests are under the `Tests/` folder of each area under Source/SkirmishSandbox. See [development workflow](development-workflow.md#agent-verification-tools).
 
 Input mappings live in Config/DefaultInput.ini. The engine entry map is a minimal starting world. The generated map exists only during play; it removes the arena placed in SkirmishArena.umap. The preview level contains separate editor actors and is not yet integrated with runtime spawning.
 
@@ -135,11 +153,12 @@ Input mappings live in Config/DefaultInput.ini. The engine entry map is a minima
 | --- | --- |
 | SandboxUnitTest | The picks (`FSandboxTestSetup`), the roll into one fight, the launch flags and the setup screen's cycling. Pure functions. |
 | TestCourse | The fixed 50 m `FMapPlan`, the start and the enemy spots. Built with `AGeneratedMap::Build`. |
-| SandboxUnitTestController.cpp | The controller's part: start, restart, held start, release, the G view. `FieldSandboxTest` rebuilds everything from the rolled fight. |
+| USandboxTestComponent | Start, restart, held start, release, the G view. `FieldSandboxTest` rebuilds everything from the rolled fight. |
+| USandboxPostsComponent | What a sandbox enemy Group does from its post: rooted, patrol, advance. |
 | SandboxCombatLog.cpp | A line per `USkirmishBattleComponent::OnBlow`, and the fight clock. |
 | USandboxSetupWidget, USandboxLogWidget | `WBP_Sandbox` and `WBP_CombatLog`, made by the widget generator. |
 
-`ASkirmishGameMode::SpawnSandboxTest` fields one Group against the enemy Groups. Enemy behaviour is on `UGroupCommandComponent`: `SetPassive` (never strikes) and `SetPost` (rooted, patrol, advance). A released unit is still possessed, for the camera and the order keys; `ASkirmishCharacter::IsHandDriven` is what stops its own AI, so code that means "the player is moving this figure" asks that and not `IsPlayerControlled`. `SetGhost` swaps a Hidden enemy to the see-through `M_Ghost` material without marking it seen. Tests: `Sandbox/Tests/`; `FSkirmishTestWorld` reveals everyone by default, so a test about hiding turns `bRevealAll` off.
+`USandboxTestComponent` fields one Group against the enemy Groups. `UGroupCommandComponent::SetPassive` makes an enemy Group never strike, and `USandboxPostsComponent::SetPost` gives it its movement. A released unit is still possessed, for the camera and the order keys; `ASkirmishCharacter::IsHandDriven` is what stops its own AI, so code that means "the player is moving this figure" asks that and not `IsPlayerControlled`. `SetGhost` swaps a Hidden enemy to the see-through `M_Ghost` material without marking it seen. Tests: `Sandbox/Tests/`; `FSkirmishTestWorld` reveals everyone by default, so a test about hiding turns `bRevealAll` off.
 
 ## Boundaries
 

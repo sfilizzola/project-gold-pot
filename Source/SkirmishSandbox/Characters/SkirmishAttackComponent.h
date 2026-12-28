@@ -40,6 +40,8 @@ public:
     ASkirmishCharacter* FindClosestEnemy() const;
     // The closest enemy it can see whose surface is within WithinCm, or nullptr.
     ASkirmishCharacter* FindSeenEnemy(float WithinCm) const;
+    // The enemy in view whose centre is nearest From, at any distance and whether or not there is a clear line to it.
+    ASkirmishCharacter* NearestFoeInView(const FVector& From) const;
     // True if a shot from this character's upper body would reach the block: nothing but characters, enemies and shots between.
     bool CanSee(const ASkirmishCharacter* Enemy) const;
     // One step of the fire rule or priority attack: pick the closest enemy it can see within reach (else the closest),

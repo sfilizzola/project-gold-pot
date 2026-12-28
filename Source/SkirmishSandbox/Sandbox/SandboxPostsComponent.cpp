@@ -2,7 +2,6 @@
 #include "Characters/SkirmishCharacter.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 
 namespace
 {
@@ -49,7 +48,7 @@ void USandboxPostsComponent::TickPatrol(int32 Group, ASkirmishCharacter& Anchor)
             const FSkirmishReach& Reach = Member->GetReach();
             bFight |= Member->GetAttack()->FindSeenEnemy(Reach.bShoots ? Reach.RangeCm : Reach.MeleeCm) != nullptr;
         }
-        const ASkirmishCharacter* Near = FindSeenFoe(Anchor, State.Spot);
+        const ASkirmishCharacter* Near = Anchor.GetAttack()->NearestFoeInView(State.Spot);
         bFight |= !Anchor.GetReach().bShoots && Near && Near->DistanceToSurface2D(State.Spot) <= StepOutCm;
     }
     if (bFight)
@@ -70,7 +69,7 @@ void USandboxPostsComponent::TickAdvance(int32 Group, ASkirmishCharacter& Anchor
 {
     FPost& State = Posts[Group];
     // What it sees replaces where it was going; losing sight leaves it bound for the last place seen.
-    if (const ASkirmishCharacter* Foe = FindSeenFoe(Anchor, Anchor.GetActorLocation())) { State.Goal = Foe->GetLastSeen(); }
+    if (const ASkirmishCharacter* Foe = Anchor.GetAttack()->NearestFoeInView(Anchor.GetActorLocation())) { State.Goal = Foe->GetLastSeen(); }
     const EGroupOrder Wanted = Orders->IsPassive(Group) ? EGroupOrder::Move : EGroupOrder::AttackMove;
     if (Orders->GetOrder(Group).Kind != Wanted)
     {
@@ -88,17 +87,4 @@ void USandboxPostsComponent::TickAdvance(int32 Group, ASkirmishCharacter& Anchor
     {
         Anchor.GetMover()->SetMoveOrder(State.Goal);
     }
-}
-
-const ASkirmishCharacter* USandboxPostsComponent::FindSeenFoe(const ASkirmishCharacter& Anchor, const FVector& From) const
-{
-    const ASkirmishCharacter* Best = nullptr;
-    double Nearest = TNumericLimits<double>::Max();
-    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It)
-    {
-        if (!IsValid(*It) || It->IsDead() || !Anchor.IsHostileTo(**It) || !It->IsSeen()) { continue; }
-        const double Distance = FVector::DistSquared2D(From, It->GetActorLocation());
-        if (Distance < Nearest) { Nearest = Distance; Best = *It; }
-    }
-    return Best;
 }

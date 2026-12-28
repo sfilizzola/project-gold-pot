@@ -196,6 +196,11 @@ const TCHAR* LexToString(ESkirmishArmy Army)
     }
 }
 
+const TCHAR* ArmyDisplayName(ESkirmishArmy Army)
+{
+    return Army == ESkirmishArmy::OrcsAndGoblins ? TEXT("Orcs & Goblins") : LexToString(Army);
+}
+
 bool SkirmishPrefersShooting(const FArmyStats& Stats)
 {
     return Stats.Range > 0 && Stats.Ranged >= Stats.Melee;

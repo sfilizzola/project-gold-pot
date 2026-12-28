@@ -34,6 +34,11 @@ public:
     // P itself if a unit can stand there and some route leads to it, else the closest spot where one can. Always
     // inside the map.
     FVector2D NearestOpen(FVector2D P, float ClearanceCm, const FVector2D* Beside = nullptr) const;
+    // Whether NearestOpen leaves P where it is, to within ToleranceCm on each axis.
+    bool IsOpen(const FVector2D& P, float ClearanceCm, const FVector2D* Beside, double ToleranceCm) const
+    {
+        return NearestOpen(P, ClearanceCm, Beside).Equals(P, ToleranceCm);
+    }
     // Waypoints after From, ending at NearestOpen(To). Where the clearance closes the only way, a tighter route to the
     // same goal is given. False only if the goal cannot be reached at all.
     bool Find(FVector2D From, FVector2D To, float ClearanceCm, TArray<FVector2D>& OutPoints, const FVector2D* Beside = nullptr) const;

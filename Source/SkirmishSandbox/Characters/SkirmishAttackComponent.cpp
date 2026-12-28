@@ -64,6 +64,19 @@ ASkirmishCharacter* USkirmishAttackComponent::FindSeenEnemy(float WithinCm) cons
     return Best;
 }
 
+ASkirmishCharacter* USkirmishAttackComponent::NearestFoeInView(const FVector& From) const
+{
+    ASkirmishCharacter* Best = nullptr;
+    double Nearest = TNumericLimits<double>::Max();
+    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It)
+    {
+        if (!IsValid(*It) || It->IsDead() || !Self().IsHostileTo(**It) || !It->IsSeen()) { continue; }
+        const double Distance = FVector::DistSquared2D(From, It->GetActorLocation());
+        if (Distance < Nearest) { Nearest = Distance; Best = *It; }
+    }
+    return Best;
+}
+
 bool USkirmishAttackComponent::CanSee(const ASkirmishCharacter* Enemy) const
 {
     return GetWorld() && Enemy && IsSightClear(Self().GetEyeLocation(), Enemy->GetActorLocation(), Self().GetSightParams());
@@ -156,7 +169,7 @@ bool USkirmishAttackComponent::FindVantage(const ASkirmishCharacter& Target, FVe
             const FMapPathfinder& Paths = Map->GetPathfinder(Self().GetSide());
             const FVector2D P(Spot.X, Spot.Y);
             const FVector2D Beside(Centre.X, Centre.Y);
-            if (!Paths.NearestOpen(P, Self().GetMover()->PathClearance(), &Beside).Equals(P, 0.1)) { continue; }
+            if (!Paths.IsOpen(P, Self().GetMover()->PathClearance(), &Beside, 0.1)) { continue; }
             Spot.Z = Map->GroundPoint(P).Z + HalfHeight;
         }
         const FVector Eye = Spot + FVector(0.0, 0.0, 0.5 * HalfHeight);
@@ -186,7 +199,7 @@ FVector USkirmishAttackComponent::ApproachPoint(const ASkirmishCharacter& Target
     {
         return Middle + Local.GetSafeNormal() * (Half + Off);
     };
-    const auto IsOpen = [this, &Paths, &Middle](const FVector2D& Spot) { return Paths.NearestOpen(Spot, Self().GetMover()->PathClearance(), &Middle).Equals(Spot, 0.1); };
+    const auto IsOpen = [this, &Paths, &Middle](const FVector2D& Spot) { return Paths.IsOpen(Spot, Self().GetMover()->PathClearance(), &Middle, 0.1); };
 
     const FVector2D At(Self().GetActorLocation().X, Self().GetActorLocation().Y);
     FVector2D Best = SpotToward(At - Middle);

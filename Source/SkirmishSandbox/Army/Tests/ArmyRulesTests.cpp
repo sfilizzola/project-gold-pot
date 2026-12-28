@@ -113,4 +113,14 @@ bool FArmyBadRulesTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FArmyDisplayNameTest, "SkirmishSandbox.Army.DisplayName",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FArmyDisplayNameTest::RunTest(const FString&)
+{
+    TestEqual(TEXT("dwarves"), FString(ArmyDisplayName(ESkirmishArmy::Dwarves)), FString(TEXT("Dwarves")));
+    TestEqual(TEXT("orcs"), FString(ArmyDisplayName(ESkirmishArmy::OrcsAndGoblins)), FString(TEXT("Orcs & Goblins")));
+    TestEqual(TEXT("elves"), FString(ArmyDisplayName(ESkirmishArmy::Elves)), FString(TEXT("Elves")));
+    return true;
+}
+
 #endif

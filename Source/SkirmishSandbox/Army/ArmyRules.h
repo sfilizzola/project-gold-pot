@@ -161,3 +161,5 @@ SKIRMISHSANDBOX_API double SkirmishRangeCm(const FArmyStats& Stats, const FArmyS
 SKIRMISHSANDBOX_API int32 SkirmishMaxHealth(const FArmyStats& Stats, const FArmyCombatRules& Rules);
 
 SKIRMISHSANDBOX_API const TCHAR* LexToString(ESkirmishArmy Army);
+// As a screen writes it; LexToString is the short form for logs and flags.
+SKIRMISHSANDBOX_API const TCHAR* ArmyDisplayName(ESkirmishArmy Army);

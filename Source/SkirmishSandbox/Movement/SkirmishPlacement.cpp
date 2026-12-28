@@ -46,7 +46,7 @@ namespace
         {
             if (FVector2D::DistSquared(P, FVector2D(Other.X, Other.Y)) < FMath::Square(Radius + Other.Z + BodyRoomCm)) { return false; }
         }
-        return !World.Paths || World.Paths->NearestOpen(P, Radius + FMapPathfinder::MarginCm).Equals(P, 0.1);
+        return !World.Paths || World.Paths->IsOpen(P, Radius + FMapPathfinder::MarginCm, nullptr, 0.1);
     }
 
     // Fills Group with the shape at Anchor, if every member can stand there and the anchor can get there.

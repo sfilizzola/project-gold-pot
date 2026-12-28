@@ -8,6 +8,7 @@
 class APlayerController;
 struct FMapPlan;
 struct FScoutedGround;
+enum class EArmyRole : uint8;
 
 // Everything the HUD widgets show, read from the game once a frame. No widgets here, so it can be tested.
 enum class ESkirmishPortrait : uint8 { Small, Medium, Large, Commander };
@@ -85,6 +86,7 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
 };
 
 // Art names in /Game/UI. The emblem's symbol follows the army, its colour the side: blue yours, red the enemy's.
+SKIRMISHSANDBOX_API ESkirmishPortrait PortraitOf(EArmyRole Role);
 SKIRMISHSANDBOX_API FString EmblemTextureName(ESkirmishArmy PlayerArmy, bool bEnemy);
 SKIRMISHSANDBOX_API FString PortraitTextureName(ESkirmishArmy PlayerArmy, ESkirmishPortrait Portrait);
 // The icon of an order in /Game/UI/Icons.

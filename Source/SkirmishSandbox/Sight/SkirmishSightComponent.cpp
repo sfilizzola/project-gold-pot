@@ -48,8 +48,7 @@ namespace
                 for (const ASkirmishCharacter* Target : Targets)
                 {
                     FSkirmishSightContext Context;
-                    Context.DistanceCm = FMath::Max(0.0, FVector::Dist2D(Viewer->GetActorLocation(), Target->GetActorLocation())
-                        - SkirmishBodyRadiusCm(*Viewer) - SkirmishBodyRadiusCm(*Target));
+                    Context.DistanceCm = SkirmishGapCm(*Viewer, *Target);
                     Context.bContact = Context.DistanceCm <= Rules.Field.ContactCm;
                     if (!Context.bContact)
                     {
