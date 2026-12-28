@@ -1,0 +1,118 @@
+# Design: 1v1 multiplayer and network infrastructure
+
+Date: 2026-12-28. Status: **draft, not approved**. Items marked *(my call)* were not discussed with the owner.
+
+## Intent
+
+Two people play the existing Team-against-Team match against each other over the internet, sold on Steam. It should feel like a competitive real-time game (the owner named Dota): responsive, little data, and fair.
+
+Casual play ships first. Ranked play on rented servers comes later and must not require rewriting the game.
+
+## Goals
+
+- 1v1, real time, on Steam. Traffic goes through Steam Datagram Relay, so players never learn each other's IP address.
+- No monthly server bill at launch: one player's machine hosts.
+- A guest's machine never receives an enemy it cannot see, so a map hack on the guest side shows nothing.
+- The lead figure of the Group you control responds on your screen at once, at any ping. Its other figures are moved by the host and trail by about a round trip (open question for the owner).
+- Playable at 150 ms round trip with 1% packet loss *(my call)*.
+- Host to guest under 20 KB/s averaged over a match, under 40 KB/s in the worst second *(my call)*.
+- The same build still plays alone (random enemy, sandbox, later the computer opponent) through the same code, as a host with no guest.
+
+## Not in this design
+
+Ranked play, matchmaking by skill, rented servers, anti-cheat software, host migration, reconnecting, spectators, replays, chat or voice, more than two players, consoles.
+
+## Anti-goals
+
+- A separate networked version of the rules beside the single-player one.
+- Sending hidden information and merely not drawing it.
+
+## Constraints
+
+- Unreal 5.9, one C++ module. Gameplay has no network code today.
+- Up to 8 Groups a side, up to 4 figures a Group: at most 64 figures.
+- The host can cheat (the host's machine holds everything) and has no lag. Accepted for casual play.
+- The owner develops on macOS. A Windows build needs a Windows machine; Unreal does not cross-compile it from macOS.
+- A paid Steam app ID (Steam Direct fee) is needed before release. Test with Valve's ID 480 until then.
+- Rented (dedicated) servers later need Unreal built from source.
+
+## Approaches
+
+**Who runs the match** (owner picked 3):
+
+1. Player hosts, for good. Free, but the host is favoured and ranked play is not credible.
+2. Rented servers from launch. Fair, but a monthly bill and matchmaking before there are players.
+3. **Player hosts first, rented servers for ranked later.** Early matches are only as honest as the host.
+
+**How the machines stay in step** (owner picked A):
+
+- **A. Unreal replication with one authority.** Chosen. Fair against the guest, moves to rented servers, uses the engine's movement prediction. Sends an update per figure.
+- B. As A, but send Group state and place figures locally. Less data, more code of our own, and figures could differ between screens where cover depends on the exact spot. Kept as the fallback if A misses the data budget.
+- C. Lockstep (send only commands). Least data, but movement, paths and combat must give identical results on both machines, either player can map-hack, and input waits for the other side.
+
+## Design
+
+### Authority
+
+The host decides everything that affects the outcome: map seed, Team legality, placement, orders, movement, paths, sight, damage, result. The guest sends requests (Team, layout, orders, movement input, give up) and the host rejects any that are illegal: wrong side, unknown Group, over budget, outside the start area.
+
+### Sides
+
+Today the local player is assumed to be side 0, and the orders, rosters, battle, sight and match components all sit on that player's controller. They move to where the host owns both sides, each player gets a side, and every "side 0" becomes "my side". The screens, camera, selection and input stay on the controller. This step has no networking in it and the game plays as before when it is done.
+
+### What each machine receives
+
+| Data | Who gets it |
+| --- | --- |
+| Map seed | Both; each builds the map itself |
+| Own Team, Groups, orders, health, state | That player only |
+| Enemy figures | Only while seen (the existing per-figure seen flag), with their Group's type and health |
+| Last-seen markers, scout sightings, alerts | The player they belong to, decided by the host |
+| Enemy Army | Both, at arranging |
+| Enemy Team and layout | Never, until seen |
+| Phase, quiet-spell reveal, result | Both |
+
+A figure that stops being seen is removed from the guest's machine, not hidden. Anything else that could betray an unseen enemy (shots, sounds, animation events, route blocking, counts) must come only from figures that machine has.
+
+Each machine works out its own greyed minimap ground from its own Groups. Forecasts and order previews are computed locally from what the machine has; the host's answer wins.
+
+### Movement and lag
+
+- The controlled Group's lead figure uses Unreal's character movement prediction. Speed limits (slow ground, slowest member) must match on both machines, or the guest will be pulled back.
+- Every other figure is moved by the host and smoothed on the guest.
+- Switching to another Group waits one round trip, because the host decides possession. The camera starts moving at once *(my call)*.
+- Orders take one round trip. The guest shows the order marker at once and drops it if the host refuses *(my call)*.
+- Blows are resolved by the host only, against the host's positions. No lag rewinding: combat ticks once a second, so it is not worth it *(my call)*.
+
+### Map check
+
+Both machines build the map from the seed. They compare a checksum of the plan before arranging and abort with a message if it differs.
+
+### Steam
+
+- Net driver: SteamSockets, with plain IP as the fallback for local testing.
+- Force relayed connections. Steam may otherwise connect the two players directly and expose their IP addresses, and UE's SteamSockets plugin appears to set no option against it (verify). Stage 3 checks the connection is relayed.
+- Lobby: host a game, invite a Steam friend, or join any open public lobby ("Find match") *(my call)*.
+- The lobby carries the game version; a mismatch is refused with a message.
+- Launch platform: Windows. macOS builds are for development; Mac–Windows play is not promised *(my call)*.
+
+### Match flow
+
+Lobby, then each player picks an Army (mirrors allowed) and builds a Team, then both arrange (90 s limit, then the layout as it stands), then the match, then result with Rematch (both must accept) or leave. *(my call, including the time limit)*
+
+The match menu does not pause, as today. If the guest drops, the host wins. If the host drops, the match ends with no result *(my call)*.
+
+## Order of work
+
+Each stage gets its own plan and ends playable.
+
+1. **Separate the sides.** No networking. Passes when all existing tests pass and a solo match plays as before.
+2. **Two players on a local network.** Replication, withholding, arranging, result. Passes when: two machines finish a match; an automated test shows an unseen enemy is absent on the guest; with 150 ms and 1% loss simulated the guest's own movement does not visibly snap; measured traffic is within budget (if not, do approach B).
+3. **Steam.** Lobby, invite, relay, packaged Windows build. Passes when two accounts on two different home networks finish a match.
+4. **Later, separate design:** rented servers, ranked, matchmaking.
+
+The roadmap has the computer opponent next. Do stage 1 before it, so it is written once against the new structure *(my call)*.
+
+## Left to the builder
+
+Class layout, replication method (plain relevancy should do for 64 figures), Online Subsystem versus Online Services, update rates, screen design for the lobby.
