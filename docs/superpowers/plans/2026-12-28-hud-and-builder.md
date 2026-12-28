@@ -110,9 +110,7 @@ enum class ESkirmishForecast : uint8 { Win, Lose, BothFall, NoHarm };
 struct FSkirmishForecast
 {
     ESkirmishForecast Result = ESkirmishForecast::NoHarm;
-    int32 Deal = 0, Take = 0;          // per blow
-    float Seconds = 0.f;               // 0 for NoHarm
-    float MineLeft = 1.f, TheirsLeft = 1.f;   // share of the health each has now
+    int32 Deal = 0, Take = 0;          // per blow; not shown on screen
 };
 SKIRMISHSANDBOX_API FSkirmishForecast SkirmishForecastFight(const FArmyStats& Mine, int32 MyHealth, const FSkirmishBlowContext& MyBlow,
     const FArmyStats& Theirs, int32 TheirHealth, const FSkirmishBlowContext& TheirBlow, const FArmyCombatRules& Rules);
@@ -121,17 +119,17 @@ SKIRMISHSANDBOX_API int32 SkirmishBaseDamage(const FArmyStats& Attacker, bool bC
 ```
 
 - [ ] **Step 1: Write failing test `SkirmishSandbox.Combat.Forecast`** with default rules. Warriors stats `{3,4,0,0,3,3,2}`, health 840, both contexts `bContact`:
-  - mirror: `BothFall`, Deal 42, Take 42, Seconds 20.
-  - `MyBlow.Side = Behind`: `Win`, Deal 55, Seconds 16, MineLeft `0.2`, TheirsLeft 0.
-  - swapped (their blow from behind): `Lose`, Seconds 16.
-  - Berserkers `{3,3,3,2,1,3,4}` (840) shooting (`bInRange`) at Brute `{5,5,0,0,3,2,1}` (1400), their context empty: `Win`, Take 0, Deal 32, Seconds 44, MineLeft 1.
-  - both contexts empty: `NoHarm`, Seconds 0.
-  - Deal 0 with Take above 0: `Lose`, Seconds from their blows.
-  - one side health 0: `Lose` (mine) with Seconds 0, no crash.
+  - mirror: `BothFall`, Deal 42, Take 42.
+  - `MyBlow.Side = Behind`: `Win`, Deal 55.
+  - swapped (their blow from behind): `Lose`.
+  - Berserkers `{3,3,3,2,1,3,4}` (840) shooting (`bInRange`) at Brute `{5,5,0,0,3,2,1}` (1400), their context empty: `Win`, Take 0, Deal 32.
+  - both contexts empty: `NoHarm`.
+  - Deal 0 with Take above 0: `Lose`.
+  - one side health 0: `Lose` (mine), no crash.
   - agreement: for the second case, looping `SkirmishResolveBlows` until one health is 0 takes the same number of blows.
   - `SkirmishBaseDamage`: Guards `{4,3,0,0,5,2,2}` contact 45, shot 0; Marksmen `{2,1,5,5,1,3,2}` shot 75; Pathfinders `{3,2,4,4,1,4,5}` shot 60.
 - [ ] **Step 2:** `scripts/ue build` fails: header missing.
-- [ ] **Step 3: Implement.** Blows to kill = health divided by damage, rounded up; damage 0 means never. Seconds = fewer blows x `Rules.SecondsPerBlow`. No loop.
+- [ ] **Step 3: Implement.** Blows to kill = health divided by damage, rounded up; damage 0 means never. The side needing fewer blows wins; equal is `BothFall`. No loop.
 - [ ] **Step 4:** `scripts/ue build && scripts/ue test --changed` passes.
 - [ ] **Step 5: Commit** `feat: forecast a fight between two Groups`.
 
@@ -183,7 +181,7 @@ enum class ESkirmishEdge : uint8 { None, AttackedBehind, Flanked, AttackingBehin
 // FSkirmishEnemyView adds: FString Name; EArmyRole Role;
 // Group and fallen views also add: FName Unit (FArmyUnitType::Id), for UnitPortraitName.
 struct FSkirmishFallenView { int32 Number; FString Name; EArmyRole Role; ESkirmishPortrait Portrait; };
-struct FSkirmishForecastView { FString Mine, Theirs; FVector From, To; bool bHigher = false; FSkirmishForecast Forecast; };
+struct FSkirmishForecastView { FString Mine, Theirs; FVector From, To; FSkirmishBlowContext MyBlow, TheirBlow; FSkirmishForecast Forecast; };
 // FSkirmishHudState adds: TArray<FSkirmishFallenView> Fallen; TOptional<FSkirmishForecastView> Forecast; bool bOrdersShown;
 SKIRMISHSANDBOX_API FString ActivityText(const FSkirmishGroupView& Group);   // "Fighting Warriors · Flanked"
 SKIRMISHSANDBOX_API TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controller, const ASkirmishCharacter* Enemy);
@@ -262,7 +260,7 @@ Texts: `"1 Warriors: flanked"`, `"1 Warriors: attacked from behind"`, `"4 Warrio
 - Consumes: `FSkirmishHudState::{Alerts, Enemies, Forecast}`.
 - Produces: `USkirmishAlertLineWidget::Show(const FSkirmishAlertEntry&, bool bLatest)`; `USkirmishEnemyRowWidget::Show(const FSkirmishEnemyView&)`; `USkirmishEnemyListWidget::Refresh(const FSkirmishHudState&)` (collapsed with no named enemy, or in the sandbox); `USkirmishForecastWidget::Show(const TOptional<FSkirmishForecastView>&)`. `USkirmishHudWidget` binds `Alerts` (UVerticalBox), `EnemyList`, `Forecast`.
 
-- [ ] **Step 1: Failing test `UI.Hud.IntelWidgets`:** latest alert line ends "Z: look", others do not; list has a row per seen enemy, none for Hidden, collapsed when empty; forecast headings "2 Berserkers → Brute"; verdicts "You win in about 24 s", "You lose in about 24 s", "Both fall in about 20 s", "Cannot hurt it"; "if nobody else joins" below; "high ground +25%" only when `bHigher`, the number from the rules; collapsed when unset.
+- [ ] **Step 1: Failing test `UI.Hud.IntelWidgets`:** latest alert line ends "Z: look", others do not; list has a row per seen enemy, none for Hidden, collapsed when empty; forecast headings "2 Berserkers → Brute"; verdicts "You win", "You lose", "Both fall", "Cannot hurt it"; reasons only when they apply, from `MyBlow` and `TheirBlow` ("Attacking from behind", "Attacking from the side", "Attacked from behind", "Attacked from the side", "You have high ground", "They have high ground", "They are in cover", "You are in cover"); "One on one" below; no seconds, health or damage figures; collapsed when unset.
 - [ ] **Step 2:** Build fails.
 - [ ] **Step 3: Implement.** Layout: alerts top centre, list top right, forecast at a fixed offset under it, low enough to clear the sandbox combat log (top right, y 100) when the list is collapsed. `ASkirmishHUD` draws a dashed gold line from `Forecast->From` to `To`.
 - [ ] **Step 4:** Delete `WBP_Hud.uasset`, regenerate, build, `test --changed` passes.

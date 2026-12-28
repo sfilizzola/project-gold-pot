@@ -72,6 +72,10 @@ A **Group** seen because it attacked, at any distance.
 The mark left for a short while where a **Group** became **Hidden**.
 _Avoid_: Ghost, sighting
 
+**Forecast**:
+The verdict on a fight between one of your **Groups** and one enemy **Group**, judged one on one as they stand: win, lose, both fall or cannot hurt it. It promises nothing about how long the fight takes or what else joins.
+_Avoid_: Prediction, odds
+
 **Unit sandbox**:
 A practice fight, outside a match, between one chosen **Unit type** and the enemies picked for it.
 
