@@ -2,7 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "SandboxTestWorld.h"
+#include "SandboxOrderTestHelpers.h"
 #include "GeneratedMap.h"
 #include "MapPath.h"
 
@@ -22,8 +22,7 @@ namespace
         for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
         {
             const FVector To = Group == 0 ? FVector(-1600.f, -1600.f, 0.f) : FVector(-1000.f, -900.f + 600.f * (Group - 1), 0.f);
-            const FVector Delta = To - FVector(1, 1, 0) * C->GetGroupAnchor(Group)->GetActorLocation();
-            for (ASandboxDummy* Member : C->GetGroupMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
+            MoveGroupTo(C->GetCommands(), Group, FVector2D(To));
         }
         Sandbox.Tick(30);
         return C->GetGroupCount() == TeamFrom(Text).NumGroups();

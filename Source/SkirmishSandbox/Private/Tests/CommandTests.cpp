@@ -452,15 +452,13 @@ namespace
         SpawnCodes(Sandbox, Text);
         RemoveEnemies(Sandbox);
         Sandbox.Tick(300);
-        const bool bCommander = FCString::Strchr(Text, TEXT('C')) != nullptr;
-        return Sandbox.Controller->GetGroupCount() == TeamFrom(Text).NumGroups() - (bCommander ? 0 : 1);
+        return Sandbox.Controller->GetGroupCount() == ExpectedGroups(Text);
     }
 
     // Moves the whole group by hand and has it defend there.
     void Place(ASandboxController* C, int32 Group, const FVector2D& Where)
     {
-        const FVector Delta = FVector(Where.X, Where.Y, 0.f) - FVector(1, 1, 0) * C->GetGroupAnchor(Group)->GetActorLocation();
-        for (ASandboxDummy* Member : C->GetGroupMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
+        MoveGroupTo(C->GetCommands(), Group, Where);
         C->GetCommands()->Issue(Group, Order(EGroupOrder::Defend, C->GetGroupAnchor(Group)->GetActorLocation()));
     }
 
@@ -1329,13 +1327,6 @@ namespace
             }
         }
         return Fired;
-    }
-
-    int32 ShotsInAir(FSandboxTestWorld& Sandbox)
-    {
-        int32 Count = 0;
-        for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { ++Count; }
-        return Count;
     }
 
     // Turns the view so that the crosshair is on At.

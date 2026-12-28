@@ -2,7 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "SandboxTestWorld.h"
+#include "SandboxOrderTestHelpers.h"
 #include "SandboxCamera.h"
 #include "SandboxProjectile.h"
 #include "Components/SphereComponent.h"
@@ -23,8 +23,7 @@ namespace
         SpawnCodes(Sandbox, Text);
         Sandbox.bFight = false;
         Sandbox.Tick(60);
-        const bool bCommander = FCString::Strchr(Text, TEXT('C')) != nullptr;
-        return Sandbox.Controller->GetGroupCount() == TeamFrom(Text).NumGroups() - (bCommander ? 0 : 1);
+        return Sandbox.Controller->GetGroupCount() == ExpectedGroups(Text);
     }
 
     float ArmOf(const ASandboxController* Controller)
@@ -32,11 +31,6 @@ namespace
         return CastChecked<ASandboxDummy>(Controller->GetPawn())->GetCameraArmLength();
     }
 
-    void MoveGroup(ASandboxController* Controller, int32 Group, const FVector2D& To)
-    {
-        const FVector Delta = FVector(To.X, To.Y, 0.f) - FVector(1.f, 1.f, 0.f) * Controller->GetGroupAnchor(Group)->GetActorLocation();
-        for (ASandboxDummy* Member : Controller->GetGroupMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
-    }
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraFramingTest, "SkirmishSandbox.Player.Camera.FramingStaysInDesignRanges", CameraTestFlags)
@@ -157,12 +151,12 @@ bool FSandboxCameraWallTest::RunTest(const FString&)
     Wall->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
     Wall->SetActorScale3D(FVector(0.5f, 6.f, 10.f));
     Wall->SetActorLocation(FVector(-175.f, 0.f, 500.f));
-    MoveGroup(Sandbox.Controller, 0, FVector2D(0.f, 0.f));
+    MoveGroupTo(Sandbox.Controller->GetCommands(), 0, FVector2D(0.f, 0.f));
     Sandbox.Controller->SetControlRotation(FRotator(-15.f, 0.f, 0.f));
     Sandbox.Controller->UpdateGroupCamera(0.016f);
     const float Pushed = ArmOf(Sandbox.Controller);
     TestTrue(FString::Printf(TEXT("pushed in (%.0f from %.0f)"), Pushed, Open), Pushed < 200.f);
-    MoveGroup(Sandbox.Controller, 0, FVector2D(1000.f, 0.f));
+    MoveGroupTo(Sandbox.Controller->GetCommands(), 0, FVector2D(1000.f, 0.f));
     Sandbox.Controller->UpdateGroupCamera(0.016f);
     TestTrue(TEXT("eases back out rather than jumping"), ArmOf(Sandbox.Controller) < Open - 50.f);
     Sandbox.Tick(240);
@@ -205,7 +199,7 @@ bool FSandboxCameraClampedTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("M1")))) { return false; }
-    MoveGroup(Sandbox.Controller, 0, FVector2D(0.f, 0.f));
+    MoveGroupTo(Sandbox.Controller->GetCommands(), 0, FVector2D(0.f, 0.f));
     // A wall between the anchor and the members behind it stops the focus. Looking into that wall, the camera
     // is on the anchor's side with open ground behind it.
     AStaticMeshActor* Wall = Sandbox.World->SpawnActor<AStaticMeshActor>();
@@ -515,8 +509,8 @@ bool FSandboxSwitchCameraTest::RunTest(const FString&)
     FSandboxTestWorld Sandbox;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Sandbox, TEXT("C1,L1")))) { return false; }
     ASandboxController* Controller = Sandbox.Controller;
-    MoveGroup(Controller, 0, FVector2D(0.f, -300.f));
-    MoveGroup(Controller, 1, FVector2D(0.f, 300.f));
+    MoveGroupTo(Controller->GetCommands(), 0, FVector2D(0.f, -300.f));
+    MoveGroupTo(Controller->GetCommands(), 1, FVector2D(0.f, 300.f));
     DefendAll(Controller);
     Sandbox.Tick(60);
     Controller->SetControlRotation(FRotator(-15.f, 40.f, 0.f));
@@ -535,8 +529,8 @@ bool FSandboxSwitchCameraTest::RunTest(const FString&)
     TestFalse(TEXT("the blend ends within half a second"), Controller->IsCameraBlending());
     TestEqual(TEXT("on the new group"), Now->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
 
-    MoveGroup(Controller, 0, FVector2D(0.f, 1900.f));
-    MoveGroup(Controller, 1, FVector2D(0.f, -1900.f));
+    MoveGroupTo(Controller->GetCommands(), 0, FVector2D(0.f, 1900.f));
+    MoveGroupTo(Controller->GetCommands(), 1, FVector2D(0.f, -1900.f));
     Sandbox.Tick(30);
     Controller->SelectGroup(0);
     Controller->UpdateGroupCamera(0.016f);

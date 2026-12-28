@@ -6,6 +6,8 @@
 
 #include "SandboxTestWorld.h"
 #include "ArmyBattleComponent.h"
+#include "GroupCommandComponent.h"
+#include "SandboxProjectile.h"
 #include "Blueprint/UserWidget.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -13,6 +15,26 @@
 
 #define ORDER_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+// Shifts every member of the Group so that its anchor is at To, at the same height. No order is given.
+inline void MoveGroupTo(UGroupCommandComponent* Side, int32 Group, const FVector2D& To)
+{
+    const FVector2D Delta = To - FVector2D(Side->GetAnchor(Group)->GetActorLocation());
+    for (ASandboxDummy* Member : Side->GetMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + FVector(Delta, 0.0)); }
+}
+
+// The Groups a team of these codes spawns. Without a 'C' in them, the Commander's Group is not there.
+inline int32 ExpectedGroups(const TCHAR* Codes)
+{
+    return TeamFrom(Codes).NumGroups() - (FCString::Strchr(Codes, TEXT('C')) ? 0 : 1);
+}
+
+inline int32 CountProjectiles(UWorld* World)
+{
+    int32 Count = 0;
+    for (TActorIterator<ASandboxProjectile> It(World); It; ++It) { ++Count; }
+    return Count;
+}
 
 // The team on the flat arena with no enemies, each group on its own spot along Y.
 inline bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
@@ -23,16 +45,14 @@ inline bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
     ASandboxController* C = Sandbox.Controller;
     for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
     {
-        const FVector Delta = FVector(-600.f, -1200.f + 600.f * Group, 0.f) - FVector(1, 1, 0) * C->GetGroupAnchor(Group)->GetActorLocation();
-        for (ASandboxDummy* Member : C->GetGroupMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
+        MoveGroupTo(C->GetCommands(), Group, FVector2D(-600.f, -1200.f + 600.f * Group));
         // Moved by hand: this is where it defends.
         FGroupOrder Hold;
         Hold.Goal = C->GetGroupAnchor(Group)->GetActorLocation();
         C->GetCommands()->Issue(Group, Hold);
     }
     Sandbox.Tick(30);
-    const bool bCommander = FCString::Strchr(Text, TEXT('C')) != nullptr;
-    return C->GetGroupCount() == TeamFrom(Text).NumGroups() - (bCommander ? 0 : 1);
+    return C->GetGroupCount() == ExpectedGroups(Text);
 }
 
 // A one-figure enemy Group that stands there and holds its fire.

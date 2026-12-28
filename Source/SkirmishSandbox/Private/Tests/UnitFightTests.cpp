@@ -11,7 +11,7 @@
 
 #include "GeneratedMap.h"
 #include "SandboxProjectile.h"
-#include "SandboxTestWorld.h"
+#include "SandboxOrderTestHelpers.h"
 #include "TestCourse.h"
 
 #define UNIT_TEST(Class, Name) \
@@ -35,19 +35,6 @@ namespace UnitFight
     FVector2D Anchor(UGroupCommandComponent* Side, int32 Group) { return FVector2D(Side->GetAnchor(Group)->GetActorLocation()); }
 
     // Moves a whole Group so that its anchor is at To.
-    void Put(UGroupCommandComponent* Side, int32 Group, const FVector2D& To)
-    {
-        const FVector2D Delta = To - Anchor(Side, Group);
-        for (ASandboxDummy* Member : Side->GetMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + FVector(Delta, 0.0)); }
-    }
-
-    int32 Projectiles(UWorld* World)
-    {
-        int32 Count = 0;
-        for (TActorIterator<ASandboxProjectile> It(World); It; ++It) { Count += IsValid(*It) ? 1 : 0; }
-        return Count;
-    }
-
     float MapCm(UWorld* World)
     {
         const AGeneratedMap* Map = AGeneratedMap::Find(World);
@@ -90,7 +77,7 @@ bool FUnitHeldTest::RunTest(const FString&)
     Sandbox.Tick(2);
     UGroupCommandComponent* Mine = C->GetCommands();
     UGroupCommandComponent* Theirs = C->GetEnemyCommands();
-    Put(Mine, 0, Anchor(Theirs, 0) + FVector2D(-150, 0));
+    MoveGroupTo(Mine, 0, Anchor(Theirs, 0) + FVector2D(-150, 0));
     const FVector2D Before = Anchor(Theirs, 0);
     const int32 MyHealth = Mine->GetHealth(0), TheirHealth = Theirs->GetHealth(0);
     Sandbox.Tick(300);
@@ -100,7 +87,7 @@ bool FUnitHeldTest::RunTest(const FString&)
     const FVector2D From = Anchor(Mine, 0);
     for (int32 i = 0; i < 60; ++i) { C->MoveRight(1.f); Sandbox.Tick(1); }
     TestTrue(TEXT("I walk"), FVector2D::Distance(Anchor(Mine, 0), From) > 100.0);
-    Put(Mine, 0, Anchor(Theirs, 0) + FVector2D(-150, 0));
+    MoveGroupTo(Mine, 0, Anchor(Theirs, 0) + FVector2D(-150, 0));
     C->BeginSandboxFight();
     TestFalse(TEXT("no longer held"), C->IsSandboxHeld());
     Sandbox.Tick(300);
@@ -131,7 +118,7 @@ bool FUnitRestartTest::RunTest(const FString&)
         C->BeginSandboxFight();
         C->GetCommands()->DamageGroup(0, 100);
         C->GetEnemyCommands()->DamageGroup(0, 100);
-        Put(C->GetEnemyCommands(), 0, FVector2D(0, -400));
+        MoveGroupTo(C->GetEnemyCommands(), 0, FVector2D(0, -400));
         Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 300), FRotator::ZeroRotator);
         C->RestartSandboxTest();
         Sandbox.Tick(2);
@@ -146,7 +133,7 @@ bool FUnitRestartTest::RunTest(const FString&)
         TestTrue(TEXT("back on its spot"), FVector2D::Distance(Anchor(Theirs, Group), Spots[Group]) < 30.0);
     }
     TestEqual(TEXT("my health"), C->GetCommands()->GetHealth(0), MyHealth);
-    TestEqual(TEXT("no shots left"), Projectiles(Sandbox.World), 0);
+    TestEqual(TEXT("no shots left"), CountProjectiles(Sandbox.World), 0);
     TestTrue(TEXT("held again"), C->IsSandboxHeld());
     return true;
 }
@@ -159,9 +146,9 @@ bool FUnitRestartSpotTest::RunTest(const FString&)
     C->StartSandboxTest(Setup(1, ESandboxMove::No, ESandboxChoice::No));
     Sandbox.Tick(2);
     const FVector2D Spot(-1400, 500);
-    Put(C->GetCommands(), 0, Spot);
+    MoveGroupTo(C->GetCommands(), 0, Spot);
     C->BeginSandboxFight();
-    Put(C->GetCommands(), 0, FVector2D(-1000, -500));
+    MoveGroupTo(C->GetCommands(), 0, FVector2D(-1000, -500));
     C->RestartSandboxTest();
     Sandbox.Tick(2);
     TestTrue(TEXT("where I placed it"), FVector2D::Distance(Anchor(C->GetCommands(), 0), Spot) < 50.0);
@@ -277,11 +264,11 @@ bool FUnitReleasedFightsTest::RunTest(const FString&)
     FSandboxTestWorld Sandbox(true);
     ASandboxController* C = Sandbox.Controller;
     Begin(Sandbox, TEXT("Berserkers"));
-    Put(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(600, 0));
+    MoveGroupTo(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(600, 0));
     C->ToggleSandboxControl();
     const int32 Health = C->GetEnemyCommands()->GetHealth(0);
     int32 Shots = 0;
-    for (int32 i = 0; i < 300; ++i) { Sandbox.Tick(1); Shots = FMath::Max(Shots, Projectiles(Sandbox.World)); }
+    for (int32 i = 0; i < 300; ++i) { Sandbox.Tick(1); Shots = FMath::Max(Shots, CountProjectiles(Sandbox.World)); }
     TestTrue(TEXT("strikes without being told"), C->GetEnemyCommands()->GetHealth(0) < Health);
     TestTrue(TEXT("and is seen to throw"), Shots > 0);
 
@@ -289,7 +276,7 @@ bool FUnitReleasedFightsTest::RunTest(const FString&)
     FSandboxTestWorld Melee(true);
     ASandboxController* M = Melee.Controller;
     Begin(Melee, TEXT("Warriors"));
-    Put(M->GetEnemyCommands(), 0, Anchor(M->GetCommands(), 0) + FVector2D(0, 600));
+    MoveGroupTo(M->GetEnemyCommands(), 0, Anchor(M->GetCommands(), 0) + FVector2D(0, 600));
     M->ToggleSandboxControl();
     const FVector2D Stood = Anchor(M->GetCommands(), 0);
     Melee.Tick(400);
@@ -382,7 +369,7 @@ bool FUnitShowHiddenTest::RunTest(const FString&)
     for (const ASandboxDummy* Foe : Foes) { TestTrue(TEXT("not drawn again"), Foe->IsHidden()); }
 
     C->ToggleShowHidden();
-    Put(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(0, 700));
+    MoveGroupTo(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(0, 700));
     Sandbox.Tick(30);
     TestTrue(TEXT("once seen it looks itself"), Foes[0]->IsSeen() && !Foes[0]->IsHidden() && !Faded(*Foes[0]));
 
@@ -431,7 +418,7 @@ bool FUnitBlowReportsTest::RunTest(const FString&)
     Picks.Unit = TEXT("Warriors");
     C->StartSandboxTest(Picks);
     Sandbox.Tick(2);
-    Put(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(150, 0));
+    MoveGroupTo(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(150, 0));
     TArray<FArmyBlowReport> Reports;
     C->GetBattle()->OnBlow.AddLambda([&Reports](const FArmyBlowReport& Report) { Reports.Add(Report); });
     Sandbox.Tick(60);
@@ -533,7 +520,7 @@ bool FUnitAdvanceGoalTest::RunTest(const FString&)
     C->StartSandboxTest(Setup(2, ESandboxMove::Advance, ESandboxChoice::No));
     Sandbox.Tick(2);
     const FVector2D Chosen(-800, 1000);
-    Put(C->GetCommands(), 0, Chosen);
+    MoveGroupTo(C->GetCommands(), 0, Chosen);
     C->BeginSandboxFight();
     for (int32 Group = 0; Group < 2; ++Group)
     {
@@ -605,7 +592,7 @@ bool FUnitCommanderTest::RunTest(const FString&)
     C->ToggleSandboxControl();
     C->TapNumber(1, false, 10.0);
     TestTrue(TEXT("1 selects the released Commander"), C->IsInCommandGroup(0));
-    Put(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(150, 0));
+    MoveGroupTo(C->GetEnemyCommands(), 0, Anchor(C->GetCommands(), 0) + FVector2D(150, 0));
     C->BeginSandboxFight();
     C->GetBattle()->Resolve();
     for (const FString& Line : C->GetCombatLog())
