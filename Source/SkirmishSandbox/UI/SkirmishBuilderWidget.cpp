@@ -5,13 +5,10 @@
 #include "GameFramework/PlayerController.h"
 #include "Player/SkirmishMenu.h"
 #include "Army/ArmyRulesSettings.h"
-#include "UI/SkirmishHudState.h"
 #include "Components/Button.h"
-#include "Components/Image.h"
 #include "Components/ProgressBar.h"
 #include "Components/ScrollBox.h"
 #include "Components/TextBlock.h"
-#include "Engine/Texture2D.h"
 
 namespace
 {
@@ -30,23 +27,16 @@ namespace
         default: return TEXT("Not available");
         }
     }
-
-    FString StatsLine(const FArmyUnitType& Unit)
-    {
-        const FArmyStats& S = Unit.Stats;
-        return FString::Printf(TEXT("Health %d, Melee %d, Ranged %d, Range %d, Defense %d, Speed %d, Sight %d"),
-            S.Health, S.Melee, S.Ranged, S.Range, S.Defense, S.Speed, S.Sight);
-    }
 }
 
 bool USkirmishBuilderRowWidget::IsComplete() const
 {
-    return Portrait && NameText && ReasonText && DetailText && CountText && WholeButton(RemoveButton) && WholeButton(AddButton);
+    return WholeButton(NameButton) && ReasonText && CountText && WholeButton(RemoveButton) && WholeButton(AddButton);
 }
 
 bool USkirmishBuilderWidget::IsComplete() const
 {
-    return HeadingText && ArmyText && PointsText && PointsBar && SlotsText && CommanderText && UnitList && HintText
+    return HeadingText && ArmyText && PointsText && PointsBar && SlotsText && WholeButton(CommanderButton) && UnitList && HintText
         && WholeButton(BackButton) && WholeButton(StartButton);
 }
 
@@ -59,6 +49,7 @@ bool USkirmishBuilderWidget::Initialize()
     HintText->SetText(BuilderText(TEXT("1-9 add, Shift+1-9 remove, Backspace undo, Esc or B back")));
     BackButton->Setup(BuilderText(TEXT("Back")), ESkirmishButtonKind::Normal);
     StartButton->Setup(BuilderText(TEXT("Start match")), ESkirmishButtonKind::Primary);
+    CommanderButton->OnPressed.BindWeakLambda(this, [this]() { Select(CommanderId()); });
     BackButton->OnPressed.BindUObject(this, &USkirmishBuilderWidget::HandleBack);
     StartButton->OnPressed.BindWeakLambda(this, [this]()
     {
@@ -79,6 +70,8 @@ void USkirmishBuilderWidget::ListUnits(const FArmyList& List)
         const FName Id = Unit.Id;
         Row->RemoveButton->Setup(BuilderText(TEXT("-")), ESkirmishButtonKind::Normal);
         Row->AddButton->Setup(BuilderText(TEXT("+")), ESkirmishButtonKind::Normal);
+        Row->NameButton->Setup(FText::GetEmpty(), ESkirmishButtonKind::Normal);
+        Row->NameButton->OnPressed.BindWeakLambda(this, [this, Id]() { Select(Id); });
         Row->RemoveButton->OnPressed.BindWeakLambda(this, [this, Id]()
         {
             if (Controller.IsValid()) { Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->BuilderRemove(Id); Refresh(); }
@@ -95,6 +88,7 @@ void USkirmishBuilderWidget::ListUnits(const FArmyList& List)
 void USkirmishBuilderWidget::SetController(APlayerController* InController)
 {
     Controller = InController;
+    Selected = NAME_None;   // each visit starts at the first Unit
     Refresh();
 }
 
@@ -110,6 +104,7 @@ void USkirmishBuilderWidget::Refresh()
     {
         ListUnits(*List);
         ListedArmy = Army;
+        Selected = NAME_None;
     }
 
     ArmyText->SetText(BuilderText(ArmyDisplayName(Army)));
@@ -118,16 +113,14 @@ void USkirmishBuilderWidget::Refresh()
     PointsBar->SetPercent(Allowance > 0 ? FMath::Clamp(float(Team.Spent(Rules)) / Allowance, 0.f, 1.f) : 0.f);
     SlotsText->SetText(BuilderText(FString::Printf(TEXT("Groups %d / %d"), Team.NumGroups(), Rules.MaxGroups)));
     const FArmyUnitType* Commander = Rules.FindCommander(Army);
-    CommanderText->SetText(BuilderText(Commander
-        ? FString::Printf(TEXT("%s comes with the army. %s"), *Commander->Name, *StatsLine(*Commander)) : FString()));
+    CommanderButton->Label->SetText(BuilderText(Commander ? Commander->Name + TEXT(" comes with the army") : FString()));
 
     const TArray<const FArmyUnitType*> Offered = List->Offered();
     for (int32 i = 0; i < UnitRows.Num() && i < Offered.Num(); ++i)
     {
         USkirmishBuilderRowWidget& Row = *UnitRows[i];
         const FArmyUnitType& Unit = *Offered[i];
-        Row.NameText->SetText(BuilderText(i < 9 ? FString::Printf(TEXT("%s (%d)"), *Unit.Name, i + 1) : Unit.Name));
-        Row.DetailText->SetText(BuilderText(FString::Printf(TEXT("%d points. %s"), Unit.Cost, *StatsLine(Unit))));
+        Row.NameButton->Label->SetText(BuilderText(i < 9 ? FString::Printf(TEXT("%s (%d)"), *Unit.Name, i + 1) : Unit.Name));
         int32 Count = 0;
         for (const FName& Id : Team.Units) { Count += Id == Unit.Id; }
         Row.CountText->SetText(BuilderText(FString::FromInt(Count)));
@@ -135,86 +128,101 @@ void USkirmishBuilderWidget::Refresh()
         Row.ReasonText->SetText(BuilderText(Reason(Add)));
         Row.AddButton->Button->SetIsEnabled(Add == EArmyAddResult::Ok);
         Row.RemoveButton->Button->SetIsEnabled(Count > 0);
-
-        const FString Picture = PortraitTextureName(Army, PortraitOf(Unit.Role));
-        if (Row.ShownPortrait != Picture)
-        {
-            Row.ShownPortrait = Picture;
-            const FString Path = FString::Printf(TEXT("/Game/UI/Portraits/%s.%s"), *Picture, *Picture);
-            if (UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
-            {
-                Row.Portrait->SetBrushFromTexture(Texture);
-            }
-        }
     }
+    if (Selected.IsNone() && Offered.Num() > 0) { Selected = Offered[0]->Id; }
+    MarkSelected();
     StartButton->Button->SetIsEnabled(Team.Validate(Rules));
     LinkButtons();
 }
 
-TArray<USkirmishButtonWidget*> USkirmishBuilderWidget::Grid() const
+FName USkirmishBuilderWidget::CommanderId() const
 {
-    TArray<USkirmishButtonWidget*> Buttons;
-    for (const USkirmishBuilderRowWidget* Row : UnitRows) { Buttons.Append({ Row->RemoveButton, Row->AddButton }); }
-    Buttons.Append({ BackButton, StartButton });
-    return Buttons;
+    const FArmyUnitType* Commander = ListedArmy ? UArmyRulesSettings::GetRules().FindCommander(*ListedArmy) : nullptr;
+    return Commander ? Commander->Id : NAME_None;
+}
+
+void USkirmishBuilderWidget::Select(FName Unit)
+{
+    const FArmyList* List = ListedArmy ? UArmyRulesSettings::GetRules().FindList(*ListedArmy) : nullptr;
+    if (!List) { return; }
+    const bool bKnown = Unit == CommanderId()
+        || List->Offered().ContainsByPredicate([Unit](const FArmyUnitType* Offer) { return Offer->Id == Unit; });
+    if (!bKnown) { return; }
+    Selected = Unit;
+    MarkSelected();
+}
+
+void USkirmishBuilderWidget::MarkSelected()
+{
+    const FArmyList* List = ListedArmy ? UArmyRulesSettings::GetRules().FindList(*ListedArmy) : nullptr;
+    if (!List) { return; }
+    const TArray<const FArmyUnitType*> Offered = List->Offered();
+    for (int32 i = 0; i < UnitRows.Num() && i < Offered.Num(); ++i)
+    {
+        UnitRows[i]->NameButton->SetSelected(Offered[i]->Id == Selected);
+    }
+    CommanderButton->SetSelected(Selected == CommanderId());
+}
+
+TArray<TArray<USkirmishButtonWidget*>> USkirmishBuilderWidget::Lines() const
+{
+    TArray<TArray<USkirmishButtonWidget*>> Out;
+    Out.Add({ CommanderButton });
+    for (const USkirmishBuilderRowWidget* Row : UnitRows) { Out.Add({ Row->NameButton, Row->RemoveButton, Row->AddButton }); }
+    Out.Add({ BackButton, StartButton });
+    return Out;
 }
 
 USkirmishButtonWidget* USkirmishBuilderWidget::Neighbour(USkirmishButtonWidget* From, EUINavigation Direction) const
 {
-    const auto Buttons = Grid();
-    const int32 At = Buttons.IndexOfByKey(From);
-    if (At == INDEX_NONE) { return From; }
-    // The Unit rows are pairs; the last line runs Back, Start match.
-    const int32 Bottom = UnitRows.Num();
-    const int32 Line = FMath::Min(At / 2, Bottom), In = At - Line * 2;
-    const auto Width = [](int32) { return 2; };
+    const auto All = Lines();
+    int32 Line = 0, In = INDEX_NONE;
+    for (; Line < All.Num(); ++Line)
+    {
+        In = All[Line].IndexOfByKey(From);
+        if (In != INDEX_NONE) { break; }
+    }
+    if (In == INDEX_NONE) { return From; }
     if (Direction == EUINavigation::Left || Direction == EUINavigation::Right)
     {
         const int32 Step = Direction == EUINavigation::Left ? -1 : 1;
-        for (int32 Next = In + Step; Next >= 0 && Next < Width(Line); Next += Step)
+        for (int32 Next = In + Step; All[Line].IsValidIndex(Next); Next += Step)
         {
-            if (Usable(Buttons[Line * 2 + Next])) { return Buttons[Line * 2 + Next]; }
+            if (Usable(All[Line][Next])) { return All[Line][Next]; }
         }
         return From;
     }
     if (Direction != EUINavigation::Up && Direction != EUINavigation::Down) { return From; }
-    const int32 Step = Direction == EUINavigation::Up ? -1 : 1;
-    const int32 Column = In;
-    for (int32 Next = Line + Step; Next >= 0 && Next <= Bottom; Next += Step)
-    {
-        // The same column when it can be pressed, else the other one of that line.
-        for (const int32 Try : { Column, 1 - Column })
-        {
-            USkirmishButtonWidget* There = Buttons[Next * 2 + Try];
-            if (Usable(There)) { return There; }
-        }
-    }
-    return From;
+    const int32 Next = Line + (Direction == EUINavigation::Up ? -1 : 1);
+    if (!All.IsValidIndex(Next)) { return From; }
+    // Columns are name, -, +; Back stands under the names and Start match under the +.
+    const int32 Column = Line == All.Num() - 1 ? In * 2 : In;
+    const int32 There = Next == All.Num() - 1 ? (Column > 0 ? 1 : 0) : FMath::Min(Column, All[Next].Num() - 1);
+    // A line's first button is never switched off.
+    return Usable(All[Next][There]) ? All[Next][There] : All[Next][0];
 }
 
 void USkirmishBuilderWidget::LinkButtons()
 {
-    for (USkirmishButtonWidget* Button : Grid())
+    for (const TArray<USkirmishButtonWidget*>& Line : Lines())
     {
-        for (const EUINavigation Direction : { EUINavigation::Up, EUINavigation::Down, EUINavigation::Left, EUINavigation::Right })
+        for (USkirmishButtonWidget* Button : Line)
         {
-            Button->Button->SetNavigationRuleExplicit(Direction, Neighbour(Button, Direction)->Button);
+            for (const EUINavigation Direction : { EUINavigation::Up, EUINavigation::Down, EUINavigation::Left, EUINavigation::Right })
+            {
+                Button->Button->SetNavigationRuleExplicit(Direction, Neighbour(Button, Direction)->Button);
+            }
         }
     }
 }
 
 USkirmishButtonWidget* USkirmishBuilderWidget::FocusAfter(const USkirmishButtonWidget* Lost) const
 {
-    // The other button of the same row first, then anything that can be removed.
+    // Stay on the same row: its other button, else its name.
     for (const USkirmishBuilderRowWidget* Row : UnitRows)
     {
-        if (Lost == Row->AddButton && Usable(Row->RemoveButton)) { return Row->RemoveButton; }
-        if (Lost == Row->RemoveButton && Usable(Row->AddButton)) { return Row->AddButton; }
-    }
-    for (const USkirmishBuilderRowWidget* Row : UnitRows)
-    {
-        if (Usable(Row->RemoveButton)) { return Row->RemoveButton; }
-        if (Usable(Row->AddButton)) { return Row->AddButton; }
+        if (Lost == Row->AddButton) { return Usable(Row->RemoveButton) ? Row->RemoveButton : Row->NameButton; }
+        if (Lost == Row->RemoveButton) { return Usable(Row->AddButton) ? Row->AddButton : Row->NameButton; }
     }
     return BackButton;
 }
@@ -224,19 +232,27 @@ void USkirmishBuilderWidget::NativeTick(const FGeometry& Geometry, float DeltaTi
     Super::NativeTick(Geometry, DeltaTime);
     if (!IsComplete()) { return; }
     // A focused button can be switched off by what it just did.
-    for (const USkirmishButtonWidget* Button : Grid())
+    for (const TArray<USkirmishButtonWidget*>& Line : Lines())
     {
-        if (!Usable(Button) && (Button->HasKeyboardFocus() || Button->HasFocusedDescendants()))
+        for (const USkirmishButtonWidget* Button : Line)
         {
-            FocusAfter(Button)->Focus();
-            break;
+            if (!Usable(Button) && (Button->HasKeyboardFocus() || Button->HasFocusedDescendants())) { FocusAfter(Button)->Focus(); }
         }
     }
-    // A row that takes focus is brought into the list's view.
-    for (USkirmishBuilderRowWidget* Row : UnitRows)
+    // Where focus arrives is what is looked at, and a row is brought into the list's view.
+    UUserWidget* Focused = CommanderButton->HasFocusedDescendants() ? CommanderButton.Get() : nullptr;
+    FName Unit = Focused ? CommanderId() : NAME_None;
+    const FArmyList* List = ListedArmy ? UArmyRulesSettings::GetRules().FindList(*ListedArmy) : nullptr;
+    const TArray<const FArmyUnitType*> Offered = List ? List->Offered() : TArray<const FArmyUnitType*>();
+    for (int32 i = 0; i < UnitRows.Num() && i < Offered.Num(); ++i)
     {
-        if (Row->HasFocusedDescendants()) { UnitList->ScrollWidgetIntoView(Row, false); }
+        if (!UnitRows[i]->HasFocusedDescendants()) { continue; }
+        UnitList->ScrollWidgetIntoView(UnitRows[i], false);
+        Focused = UnitRows[i];
+        Unit = Offered[i]->Id;
     }
+    if (Focused && FocusedRow != Focused) { Select(Unit); }
+    FocusedRow = Focused;
 }
 
 bool USkirmishBuilderWidget::HandleKey(const FKey& Key, bool bShift)

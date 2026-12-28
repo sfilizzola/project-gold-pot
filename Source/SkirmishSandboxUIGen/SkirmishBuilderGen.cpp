@@ -6,7 +6,7 @@ namespace SkirmishGen
     {
         UWidgetBlueprint* Row = FindOrCreate(TEXT("WBP_BuilderRow"), USkirmishBuilderRowWidget::StaticClass(), [ButtonClass](UWidgetBlueprint& B)
         {
-            // A raised strip: portrait, name and stats, then - count +.
+            // A raised strip: the name, why no more, then - count +.
             UBorder* Back = Panel(B, TEXT("Back"), Menu::Well(), Menu::Px(4.f));
             B.WidgetTree->RootWidget = Back;
             UHorizontalBox* Line = Make<UHorizontalBox>(B, TEXT("Line"));
@@ -18,18 +18,8 @@ namespace SkirmishGen
                 LineSlot->SetVerticalAlignment(VAlign_Center);
                 if (bFill) { LineSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill)); }
             };
-            UBorder* Matte = Panel(B, TEXT("PortraitEdge"), Menu::Bronze(), Menu::Px(2.f));
-            Matte->AddChild(Make<UImage>(B, TEXT("Portrait")));
-            Add(Sized(B, TEXT("PortraitSize"), Menu::Px(64.f), Menu::Px(64.f), Matte), 0.f);
-            UVerticalBox* About = Make<UVerticalBox>(B, TEXT("About"));
-            UHorizontalBox* Title = Make<UHorizontalBox>(B, TEXT("Title"));
-            Title->AddChildToHorizontalBox(MenuText(B, TEXT("NameText"), TEXT("Small group (1)"), 22.f, Menu::Cream()));
-            UHorizontalBoxSlot* ReasonSlot = Title->AddChildToHorizontalBox(MenuText(B, TEXT("ReasonText"), TEXT(""), 18.f, Menu::Muted(), true));
-            ReasonSlot->SetPadding(FMargin(Menu::Px(16.f), 0.f, 0.f, 0.f));
-            ReasonSlot->SetVerticalAlignment(VAlign_Center);
-            Stack(*About, Title, 0.f);
-            Stack(*About, MenuText(B, TEXT("DetailText"), TEXT("Stats"), 18.f, Menu::Muted(), true), 0.f);
-            Add(About, Menu::Px(16.f), true);
+            Add(Sized(B, TEXT("NameSize"), Menu::Px(360.f), 0.f, Make<USkirmishButtonWidget>(B, TEXT("NameButton"), ButtonClass)), 0.f);
+            Add(MenuText(B, TEXT("ReasonText"), TEXT(""), 18.f, Menu::Muted(), true), Menu::Px(16.f), true);
             Add(Sized(B, TEXT("RemoveSize"), Menu::Px(72.f), 0.f, Make<USkirmishButtonWidget>(B, TEXT("RemoveButton"), ButtonClass)), Menu::Px(8.f));
             UTextBlock* Count = MenuText(B, TEXT("CountText"), TEXT("0"), 26.f, Menu::Cream());
             Count->SetJustification(ETextJustify::Center);
@@ -69,7 +59,7 @@ namespace SkirmishGen
             Points->SetWidgetStyle(BarStyle);
             Points->SetFillColorAndOpacity(Menu::Gold());
             Stack(*Column, Sized(B, TEXT("PointsBarSize"), 0.f, Menu::Px(8.f), Points), Menu::Px(8.f));
-            Stack(*Column, MenuText(B, TEXT("CommanderText"), TEXT("Commander"), 18.f, Menu::Gold(), true), Menu::Px(6.f));
+            Stack(*Column, Make<USkirmishButtonWidget>(B, TEXT("CommanderButton"), ButtonClass), Menu::Px(6.f));
             // The rows are made at run time, one per Unit type of the chosen army.
             Stack(*Column, Sized(B, TEXT("UnitListSize"), 0.f, Menu::Px(430.f), Make<UScrollBox>(B, TEXT("UnitList"))), Menu::Px(6.f));
             UTextBlock* Hint = MenuText(B, TEXT("HintText"), TEXT("Hint"), 18.f, Menu::Muted(), true);

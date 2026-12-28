@@ -412,7 +412,7 @@ MENU_TEST(FMenuIncompleteTest, "IncompleteScreen")
     Without(NewGame, NewGame->ElfButton, TEXT("no army button"));
     Without(NewGame, NewGame->ContinueButton, TEXT("no continue"));
     Without(Builder, Builder->UnitList, TEXT("no list"));
-    Without(Builder, Builder->CommanderText, TEXT("no Commander line"));
+    Without(Builder, Builder->CommanderButton, TEXT("no Commander"));
     Without(Builder, Builder->StartButton, TEXT("no start"));
     return true;
 }
@@ -658,21 +658,18 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     TestEqual(TEXT("army"), Words(Screen->ArmyText), FString(TEXT("Orcs & Goblins")));
     TestEqual(TEXT("points"), Words(Screen->PointsText), FString(TEXT("Points left 1000 of 1000")));
     TestEqual(TEXT("groups"), Words(Screen->SlotsText), FString(TEXT("Groups 1 / 8")));
-    TestTrue(TEXT("the Commander is stated"), Words(Screen->CommanderText).Contains(TEXT("comes with the army")));
-    TestEqual(TEXT("riders"), Words(Screen->UnitRows[5]->NameText), FString(TEXT("Goblin Wolf Riders (6)")));
-    TestEqual(TEXT("first row"), Words(First->NameText), FString(TEXT("Tuskwall Orcs (1)")));
-    TestTrue(TEXT("its price"), Words(First->DetailText).StartsWith(TEXT("100 points.")));
+    TestTrue(TEXT("the Commander is stated"), Words(Screen->CommanderButton->Label).Contains(TEXT("comes with the army")));
+    TestEqual(TEXT("riders"), Words(Screen->UnitRows[5]->NameButton->Label), FString(TEXT("Goblin Wolf Riders (6)")));
+    TestEqual(TEXT("first row"), Words(First->NameButton->Label), FString(TEXT("Tuskwall Orcs (1)")));
     TestFalse(TEXT("nothing to remove"), First->RemoveButton->Button->GetIsEnabled());
     TestTrue(TEXT("start allowed"), Screen->StartButton->Button->GetIsEnabled());
     // With nothing bought, a controller goes up and down the + column.
     TestTrue(TEXT("up from Start"), Screen->Neighbour(Screen->StartButton, EUINavigation::Up) == Last->AddButton);
     TestTrue(TEXT("up the + column"), Screen->Neighbour(Screen->UnitRows[1]->AddButton, EUINavigation::Up) == First->AddButton);
     TestTrue(TEXT("down to Back or Start"), Screen->Neighbour(Last->AddButton, EUINavigation::Down) == Screen->StartButton);
-    TestTrue(TEXT("no further up"), Screen->Neighbour(First->AddButton, EUINavigation::Up) == First->AddButton);
-    TestTrue(TEXT("left of a + with nothing to remove"), Screen->Neighbour(First->AddButton, EUINavigation::Left) == First->AddButton);
+    TestTrue(TEXT("up to the Commander"), Screen->Neighbour(First->AddButton, EUINavigation::Up) == Screen->CommanderButton);
+    TestTrue(TEXT("left of a + with nothing to remove"), Screen->Neighbour(First->AddButton, EUINavigation::Left) == First->NameButton);
     TestTrue(TEXT("Back to Start"), Screen->Neighbour(Screen->BackButton, EUINavigation::Right) == Screen->StartButton);
-    const UObject* Picture = First->Portrait->GetBrush().GetResourceObject();
-    TestEqual(TEXT("the army's portrait"), Picture ? Picture->GetName() : FString(), FString(TEXT("T_Portrait_Orc_Small")));
 
     Click(First->AddButton);
     TestEqual(TEXT("added"), C->GetBuilder()->GetTeam().Units.Num(), 1);
@@ -695,14 +692,14 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     TestFalse(TEXT("no more"), First->AddButton->Button->GetIsEnabled());
     // Focus must not jump to Start match when the focused button switches off: A would start the match.
     TestTrue(TEXT("from a full + to its -"), Screen->FocusAfter(First->AddButton) == First->RemoveButton);
-    TestTrue(TEXT("from a row with nothing on it to another row"), Screen->FocusAfter(Last->AddButton) == First->RemoveButton);
+    TestTrue(TEXT("from a row with nothing on it to its name"), Screen->FocusAfter(Last->AddButton) == Last->NameButton);
 
     C->GetBuilder()->SetArmy(ESkirmishArmy::Dwarves);
     Screen->Refresh();
     TestEqual(TEXT("the other army's points"), Words(Screen->PointsText), FString(TEXT("Points left 900 of 900")));
-    TestEqual(TEXT("guards"), Words(Screen->UnitRows[0]->NameText), FString(TEXT("Gate Wardens (1)")));
-    TestEqual(TEXT("its Archers are Berserkers"), Words(Screen->UnitRows[2]->NameText), FString(TEXT("Berserkers (3)")));
-    TestEqual(TEXT("brute"), Words(Screen->UnitRows.Last()->NameText), FString(TEXT("Forge Golem (7)")));
+    TestEqual(TEXT("guards"), Words(Screen->UnitRows[0]->NameButton->Label), FString(TEXT("Gate Wardens (1)")));
+    TestEqual(TEXT("its Archers are Berserkers"), Words(Screen->UnitRows[2]->NameButton->Label), FString(TEXT("Berserkers (3)")));
+    TestEqual(TEXT("brute"), Words(Screen->UnitRows.Last()->NameButton->Label), FString(TEXT("Forge Golem (7)")));
 
     Click(Screen->BackButton);
     TestTrue(TEXT("back"), C->GetFlow()->GetStep() == ESkirmishStep::NewGame);

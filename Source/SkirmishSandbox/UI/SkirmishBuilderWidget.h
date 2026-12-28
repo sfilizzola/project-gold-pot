@@ -6,12 +6,11 @@
 #include "SkirmishBuilderWidget.generated.h"
 
 class APlayerController;
-class UImage;
 class UProgressBar;
 class UScrollBox;
 class UTextBlock;
 
-// One Unit type in the team builder: the army's portrait, its stats and how many the team has.
+// One Unit type in the team builder: its name, which selects it, and how many the team has.
 UCLASS(Abstract)
 class SKIRMISHSANDBOX_API USkirmishBuilderRowWidget : public UUserWidget
 {
@@ -20,16 +19,12 @@ class SKIRMISHSANDBOX_API USkirmishBuilderRowWidget : public UUserWidget
 public:
     bool IsComplete() const;
 
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Portrait;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> NameButton;
     // Why one more cannot be added.
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ReasonText;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> DetailText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CountText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> RemoveButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> AddButton;
-
-    FString ShownPortrait;
 };
 
 // The team builder: points, the Commander that comes with the Army, a row per Unit type it can buy, Back and Start match.
@@ -46,6 +41,11 @@ public:
     void Refresh();
     // 1-9 add (with Shift remove), Backspace undoes, controller Menu starts. False for any other key.
     bool HandleKey(const FKey& Key, bool bShift);
+    // Looks at a Unit type of the Army, or at its Commander. Never buys.
+    void Select(FName Unit);
+    FName GetSelected() const { return Selected; }
+    // The buttons as they stand: the Commander; a line per row (name, -, +); Back, Start match.
+    TArray<TArray<USkirmishButtonWidget*>> Lines() const;
     // Where focus goes from a button that has just been switched off.
     USkirmishButtonWidget* FocusAfter(const USkirmishButtonWidget* Lost) const;
     // Where a controller or the arrows go from a button, skipping switched-off ones. From itself when nowhere.
@@ -56,8 +56,8 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PointsText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UProgressBar> PointsBar;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SlotsText;
-    // Comes with the Army, so it is stated and not bought.
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CommanderText;
+    // Comes with the Army, so it can be looked at and not bought.
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> CommanderButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UScrollBox> UnitList;
     // One per Unit type of the Army, in the order of its list.
     UPROPERTY(Transient) TArray<TObjectPtr<USkirmishBuilderRowWidget>> UnitRows;
@@ -74,7 +74,10 @@ private:
     UPROPERTY(Transient) TSubclassOf<USkirmishBuilderRowWidget> RowClass;
     TOptional<ESkirmishArmy> ListedArmy;
     void ListUnits(const FArmyList& List);
-    // Every button: - and + of each row, then Back and Start match.
-    TArray<USkirmishButtonWidget*> Grid() const;
+    FName Selected;
+    // The row that had focus last tick: a row is selected when focus arrives, not for as long as it stays.
+    TWeakObjectPtr<UUserWidget> FocusedRow;
+    void MarkSelected();
+    FName CommanderId() const;
     void LinkButtons();
 };
