@@ -12,7 +12,7 @@ Observed: automated tests show it attacking a Team that never moves on three map
 
 The match moved from the player's controller to `ASkirmishGameState`, and can be played from either side ([plan](superpowers/plans/2026-12-28-multiplayer-stage1-sides.md), [architecture](architecture.md#sides)). There is no networking code. A normal match is side 0; `-SandboxSide=1` plays side 1.
 
-Observed: `scripts/ue test` passed 337 tests, and the editor build with `-DisableAdaptiveUnity` succeeded. `scripts/ue shot` with seed 1 showed side 1 arranging in the far start area, and a side 1 match with its minimap turned and no enemy drawn; a side 0 match looked as before. Not yet done: the owner's play check of one match on each side (menu, builder, arrange, fight, result, rematch). The minimap frame's "N" badge still points up on side 1, where the map is turned.
+Observed: `scripts/ue test` passed 337 tests, and the editor build with `-DisableAdaptiveUnity` succeeded. `scripts/ue shot` with seed 1 showed side 1 arranging in the far start area, and a side 1 match with its minimap turned and no enemy drawn; a side 0 match looked as before. The owner played a `-SandboxSide=1` launch on 2026-12-28 and reported that all seemed good, though nothing on screen told them which side they were on; its log holds one match and no rematch. The minimap frame's "N" badge still points up on side 1, where the map is turned.
 
 ## Elven archer motion review (2026-12-28)
 
@@ -180,7 +180,7 @@ Known gaps: Death and Hit clips are not played; a thrown axe or spear leaves whe
 
 ## Next step
 
-The owner's play check of [multiplayer stage 1](superpowers/plans/2026-12-28-multiplayer-stage1-sides.md), one match on each side.
+[Multiplayer stage 2](superpowers/plans/2026-12-28-multiplayer-stage2-lan.md) is on hold; recheck its plan against the code before running it.
 
 ## Arranging the Team (2026-12-27)
 
