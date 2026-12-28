@@ -1,5 +1,9 @@
 # Project decisions
 
+## Character triangle budgets (2026-12-28)
+
+The owner asked to double the triangle budgets to bring models closer to their approved drawings. The [army production guide](../SourceArt/Armies/Army_Art_Standard.md#5-build-distance-versions) doubles the proposed LOD0 ranges for all five figure types and the previous standard infantry ranges at LOD1–3. The other figure types had no agreed distance ranges, so their estimates use 50%, 20% and 10% of LOD0. Preserve approved shapes during cleanup and measure the cost of representative formations in Unreal before treating these budgets as final.
+
 ## Four returning roles (2026-12-28)
 
 The owner asked to make the four revised models playable. Keep the existing Guards, Brute and Riders IDs, prices, stats and group sizes. Show the unit names in the builder and sandbox. Both playable armies now offer every non-Elite role. The wolf bite is part of the rider’s single melee attack.

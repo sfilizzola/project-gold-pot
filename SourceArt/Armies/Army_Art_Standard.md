@@ -10,6 +10,16 @@ Use the same review process for every faction. Share a skeleton within a compati
 - Compare a front view, profile, rear view and formation thumbnail. Check recognition from behind at the over-shoulder camera height. Keep the primary weapon readable and leave the aiming area clear.
 - Get proportions and colors approved. Keep one editable master at `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Match the folder and file names so the exporter finds it. Keep the unit README, verifier and measurements beside it and put images and clips in `Previews/`. Update it in place. Keep approved proportions as reference images.
 
+### Proposed detail review before cleanup
+
+Use the [High Archer comparisons](Elves/High_Archer/README.md) as the example. Work through these passes in Blender and present the results together for visual approval.
+
+1. **Align the drawings.** Place the front, profile and rear on a common ground line. Match the body height, measuring headgear separately. Record the eye line, chin, shoulder width, belt, knees and grips. Keep scale provisional where the drawing gives no dimensions. Note any disagreement between views and which view guides each correction.
+2. **Check the silhouette.** Block in major masses, equipment and negative spaces. Overlay orthographic renders on each drawing at the same scale. Correct width in front, depth in profile and gear placement from behind. Keep cameras fixed while revising the mesh.
+3. **Check the face or defining feature.** Compare enlarged front and profile views side by side, drawing on the left. Inspect eye depth, brows, nose, mouth, chin, ears and headgear. Use a three-quarter view to catch flat features or intersections. For a masked unit, creature or mount, give the same attention to its mask, muzzle or other identifying shape.
+4. **Check equipment and materials.** Inspect hands around grips, weapon edges, armor overlaps and attachments. Use a plain shaded view to spot gaps and a color render to check the palette. Check the back at follow-camera height and compare the unit with existing figures in formation.
+5. **Save the review.** Keep full-body views, close comparisons, formation, follow view, measurements and unresolved differences together. Mark the cameras on the review timeline. Record which version the owner approved. Keep its renders as the baseline and repeat the same views after mesh cleanup and at each intended viewing distance. Flag visible changes to approved features for review.
+
 ## 2. Clean the mesh
 
 - Work in centimeters, with one Blender unit equal to one centimeter, metric scale 0.01, Z up and the face toward −Y. Put the root on the floor between the feet. Check applied scale and rotation before binding.
@@ -33,14 +43,24 @@ Review idle, walk, run, guard, attack, hit and death. For loops, match first and
 
 ## 5. Build distance versions
 
-| Level | Initial infantry budget including gear | Preserve first |
-|---|---:|---|
-| 0 | 2,000–3,000 | Close camera, expression, grip, armor trim |
-| 1 | 1,000–1,500 | Helmet, eyes, beard, faction colors and role |
-| 2 | 400–700 | Large color areas, stride and weapon profile |
-| 3 | 150–300 | Outline, weapon family, team patch and foot contacts |
+Count triangles per figure after triangulation, including weapons and gear. Count a rider and mount together. These provisional ranges allow more detail where it improves the match to the approved drawing. A lighter model can pass review. Record any overage and the feature it preserves.
 
-These are starting estimates for infantry. Record exceptions for large creatures or mounts. Simplify small ornaments first, then combine bands and simplify cross sections. Keep joint centers, sole contact points, attachment axes and silhouette landmarks aligned. Compare versions at the same pose, then at intended screen sizes. Check popping in motion. Choose switching thresholds from real gameplay views and profiling.
+| Figure | LOD0 · close | LOD1 | LOD2 | LOD3 · far |
+|---|---:|---:|---:|---:|
+| Standard infantry | 6,000–10,000 | 2,000–3,000 | 800–1,400 | 300–600 |
+| Elite infantry | 10,000–14,000 | 5,000–7,000 | 2,000–2,800 | 1,000–1,400 |
+| Commander | 16,000–24,000 | 8,000–12,000 | 3,200–4,800 | 1,600–2,400 |
+| Mounted unit | 16,000–28,000 | 8,000–14,000 | 3,200–5,600 | 1,600–2,800 |
+| Large creature | 16,000–30,000 | 8,000–15,000 | 3,200–6,000 | 1,600–3,000 |
+
+Use the mounted row for a mounted commander. Standard infantry retains its own distance targets for formations. For the other rows, LOD1, LOD2 and LOD3 start at 50%, 20% and 10% of the LOD0 range. Revisit these estimates after profiling in Unreal.
+
+- **LOD0** — Compare the face, hairline, hands, weapon curves and armor layers against the approved close-ups. Spend additional triangles on visible differences.
+- **LOD1** — Preserve the head shape, eyes, beard, faction colors and role. Simplify small ornaments first.
+- **LOD2** — Preserve major color areas, stride and weapon profile. Combine trim and simplify cross sections.
+- **LOD3** — Preserve the outline, weapon family, team patch and foot contacts.
+
+Keep joint centers, sole contact points, attachment axes and silhouette landmarks aligned. Compare versions in the same pose, then at intended screen sizes. Check popping in motion. Choose switching thresholds from real gameplay views and profiling.
 
 ## 6. Handoff and engine validation
 

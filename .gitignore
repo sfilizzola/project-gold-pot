@@ -25,3 +25,6 @@ __pycache__/
 
 # Local Blender autosave versions
 SourceArt/Armies/**/*.blend[0-9]*
+
+# Raw image generation outputs. Selected drawings live under docs/images/.
+/generated_images/exec-*.png

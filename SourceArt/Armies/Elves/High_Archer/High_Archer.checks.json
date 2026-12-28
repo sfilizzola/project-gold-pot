@@ -1,0 +1,226 @@
+{
+  "status": "Draft 03 • static model",
+  "blender": "5.3.1",
+  "units": "cm",
+  "axis_bounds_xyz": [
+    [
+      -71.271,
+      70.892
+    ],
+    [
+      -44.282,
+      44.75
+    ],
+    [
+      0.0,
+      193.0
+    ]
+  ],
+  "meshes": 260,
+  "triangles_with_gear": 13098,
+  "camera_markers": {
+    "Portrait": 1,
+    "Front": 31,
+    "Profile": 61,
+    "Back": 91,
+    "Face • Front": 121,
+    "Face • Profile": 151
+  },
+  "nonmanifold_or_degenerate_by_mesh": {},
+  "contact_components": 1,
+  "geometry_by_collection": {
+    "01   Visage": {
+      "bounds_xyz": [
+        [
+          -16.647,
+          16.647
+        ],
+        [
+          -11.385,
+          10.568
+        ],
+        [
+          144.0,
+          179.486
+        ]
+      ],
+      "triangles": 1636
+    },
+    "02   Hair and headdress": {
+      "bounds_xyz": [
+        [
+          -40.061,
+          39.896
+        ],
+        [
+          -12.163,
+          26.713
+        ],
+        [
+          120.954,
+          193.0
+        ]
+      ],
+      "triangles": 2942
+    },
+    "03   Mantle": {
+      "bounds_xyz": [
+        [
+          -67.46,
+          67.46
+        ],
+        [
+          4.8,
+          44.75
+        ],
+        [
+          12.0,
+          148.0
+        ]
+      ],
+      "triangles": 1892
+    },
+    "04   Doublet": {
+      "bounds_xyz": [
+        [
+          -26.561,
+          26.561
+        ],
+        [
+          -17.34,
+          12.0
+        ],
+        [
+          50.104,
+          157.112
+        ]
+      ],
+      "triangles": 600
+    },
+    "05   Belt and skirts": {
+      "bounds_xyz": [
+        [
+          -26.86,
+          26.86
+        ],
+        [
+          -21.82,
+          13.3
+        ],
+        [
+          41.0,
+          125.75
+        ]
+      ],
+      "triangles": 690
+    },
+    "06   Pauldrons": {
+      "bounds_xyz": [
+        [
+          -33.221,
+          33.265
+        ],
+        [
+          -21.805,
+          13.725
+        ],
+        [
+          125.0,
+          150.814
+        ]
+      ],
+      "triangles": 1512
+    },
+    "07   Boots and greaves": {
+      "bounds_xyz": [
+        [
+          -36.9,
+          36.9
+        ],
+        [
+          -18.0,
+          8.224
+        ],
+        [
+          0.0,
+          69.0
+        ]
+      ],
+      "triangles": 860
+    },
+    "08   Arms and hands": {
+      "bounds_xyz": [
+        [
+          -59.451,
+          59.591
+        ],
+        [
+          -42.156,
+          8.042
+        ],
+        [
+          99.781,
+          141.777
+        ]
+      ],
+      "triangles": 884
+    },
+    "09   Quiver": {
+      "bounds_xyz": [
+        [
+          -42.35,
+          1.387
+        ],
+        [
+          15.98,
+          35.157
+        ],
+        [
+          105.538,
+          171.258
+        ]
+      ],
+      "triangles": 458
+    },
+    "10   Bow": {
+      "bounds_xyz": [
+        [
+          39.203,
+          70.892
+        ],
+        [
+          -44.282,
+          -29.686
+        ],
+        [
+          14.554,
+          192.687
+        ]
+      ],
+      "triangles": 1488
+    },
+    "11   Arrow": {
+      "bounds_xyz": [
+        [
+          -71.271,
+          -43.161
+        ],
+        [
+          -8.26,
+          -3.282
+        ],
+        [
+          74.892,
+          147.34
+        ]
+      ],
+      "triangles": 136
+    }
+  },
+  "cape_intersections_with_bow_or_loose_arrow": 0,
+  "bowstring_contacts": [
+    "Gilded recurve",
+    "Gilded recurve.001"
+  ],
+  "armatures": 0
+}

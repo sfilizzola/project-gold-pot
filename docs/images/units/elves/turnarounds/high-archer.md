@@ -1,0 +1,17 @@
+# High Archer · Commander
+
+Owner approved the three-view drawing on 2026-12-28. The [original drawing](../high-archer.png) informed the rear quiver angle and the gold leaves on the back of the cape.
+
+![High Archer from the front, right side and back, holding a gilded bow and a loose arrow](high-archer.png)
+
+Use the boot soles and the central crown point to align the views. Compare the belt, knees and bow grip at the same height. The bow stays in the character’s left hand and the arrow in his right. In profile the arrow hand is nearer the viewer. Use the front drawing for the bow’s full curve. The sheet shows relative proportions. Physical dimensions are open.
+
+<details>
+<summary>Original prompt for the built-in image generator</summary>
+
+Make a wide landscape 5:2 character turnaround drawing sheet for 3D artists, showing precisely THREE full-height views of the SAME Elven High Archer commander. The supplied drawing is the sole source of truth for the face, proportions, costume, palette, equipment and illustration style. Faithfully match this polished faceted low-poly fantasy illustration with crisp broad polygon planes, warm ivory, rich gold, forest green and dark leather, stylized angular adult male face, green eyes, long platinum blond hair, long pointed ears, five-leaf gold diadem with emerald diamond, same overlapping ivory leaf-shaped plate armor, emerald lozenges at chest and belt, gold leaf motif down center tabard, pointed knee plates and armored boots.
+
+Arrange from left to right exact orthographic FRONT, true 90-degree SIDE facing right (his left bow arm nearest viewer), exact BACK. Identical scale, identical stance, feet level on a shared baseline, crown tips at identical height. No three-quarter angles. Three separate full silhouettes, generous white clearance between, minimal outer margins. Flat warm white studio background. No text, titles, panels, graphics, measurement markings or extra objects. Neutral daylight and gentle facet shading as in the original illustration. Feet planted a little apart, head level, arms slightly out, elbows bent with hands forward at waist height. Cape hangs down the back in broad triangular folds just above ankles, no wind. Long hair falling to shoulder blades. Infer hidden rear details from the reference: brown quiver angled across the outside of cape from spine upwards to his anatomical right shoulder with five ivory fletched arrows peeking up (viewer left in front, viewer right in rear). Gold botanical sprigs around cape hem.
+Make both weapons an integral part of the pose in ALL THREE views. His anatomical LEFT hand holds the middle grip of ONE tall vertical golden recurve bow (viewer RIGHT in front, viewer LEFT in back). Copy the two hooked tips and the two green inset diamond gems, one above and one below the hand, and ONE taut string from tip to tip. His anatomical RIGHT hand grips a single loose short brown shaft arrow with golden fletching above fist and gold point down, tilted slightly outwards at the top. Arrow visible at viewer LEFT in front, viewer RIGHT in rear. In the center SIDE view show his left fist forward clear of his torso holding bow upright, bow edge visible beyond his boots, right hand holding the loose arrow slightly closer to his body so both weapons read separately. No archery action. Keep the string and arrow clear of cloth. Leave space for full bow from tip to tip, entire arrow, ears, crown, cape and boots. Preserve original design faithfully across all three views.
+
+</details>

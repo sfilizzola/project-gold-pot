@@ -95,6 +95,8 @@ The Goblin Spearman fills the Archer role with thrown spears. A red chevron betw
 
 ### Elves
 
+The [approved Elven turnaround gallery](images/units/elves/turnarounds/README.md) shows all 14 characters from the front, side and back. Use each sheet for proportions within that character. The sheets do not establish relative heights across units.
+
 The Oak Sentinel carries the leaf shape from the Swordsman’s shoulder plates down to the ground. A branching rack of antlers echoes the Ent’s canopy above the Riders. Reserve ivory armor and the gilded bow for the High Archer. Vary hair and hood placement as in the original formation study. Check the Commander’s bowstring and arrow for unwanted connections to the cape in Blender.
 
 ![Elves — High Archer, Woodland Swordsman, Ranger, Oak Sentinel, Stag Rider, Ent](images/rosters/elves-roster.png)
@@ -103,12 +105,12 @@ The Oak Sentinel carries the leaf shape from the Swordsman’s shoulder plates d
 
 | Role | Unit | Reference |
 | --- | --- | --- |
-| Commander | High Archer | [PNG](images/units/elves/high-archer.png) |
-| Warriors | Woodland Swordsman | [PNG](images/units/elves/woodland-swordsman.png) |
-| Archers | Ranger | [PNG](images/units/elves/ranger.png) |
-| Guards | Oak Sentinel | [PNG](images/units/elves/oak-sentinel.png) |
-| Riders | Stag Rider | [PNG](images/units/elves/stag-rider.png) |
-| Brute | Ent | [PNG](images/units/elves/ent.png) |
+| Commander | High Archer | [PNG](images/units/elves/high-archer.png) · [Approved turnaround](images/units/elves/turnarounds/high-archer.md) |
+| Warriors | Woodland Swordsman | [PNG](images/units/elves/woodland-swordsman.png) · [Three approved turnarounds](images/units/elves/turnarounds/woodland-swordsmen.md) |
+| Archers | Ranger | [PNG](images/units/elves/ranger.png) · [Three approved turnarounds](images/units/elves/turnarounds/rangers.md) |
+| Guards | Oak Sentinel | [PNG](images/units/elves/oak-sentinel.png) · [Four approved turnarounds](images/units/elves/turnarounds/oak-sentinels.md) |
+| Riders | Stag Rider | [PNG](images/units/elves/stag-rider.png) · [Two approved turnarounds](images/units/elves/turnarounds/stag-riders.md) |
+| Brute | Ent | [PNG](images/units/elves/ent.png) · [Approved turnaround](images/units/elves/turnarounds/ent.md) |
 
 ### Humans
 
@@ -129,6 +131,8 @@ The Sun Guard’s tall rectangular shield and pike distinguish it from the Sword
 
 ### Undead
 
+The [approved Undead turnaround gallery](images/units/undead/turnarounds/README.md) contains 14 sheets. Each shows the front, right profile and back. The sheets establish proportions within each character. Heights across units remain open.
+
 Mint eyes and dark teal cloth connect the ranks. The Crypt Guards stand upright behind coffin-shaped shields beside the crouching Ghouls. The Dread Rider’s exposed horse ribs carry the bone motif through the cavalry. In Blender, check the arrow against the Archer’s thigh and the staff against the robe hem for fused geometry.
 
 ![Undead — Necromancer, Ghoul, Skeleton Archer, Crypt Guard, Dread Rider, Flesh Golem](images/rosters/undead-roster.png)
@@ -137,9 +141,9 @@ Mint eyes and dark teal cloth connect the ranks. The Crypt Guards stand upright 
 
 | Role | Unit | Reference |
 | --- | --- | --- |
-| Commander | Necromancer | [PNG](images/units/undead/necromancer.png) |
-| Warriors | Ghoul | [PNG](images/units/undead/ghoul.png) |
-| Archers | Skeleton Archer | [PNG](images/units/undead/skeleton-archer.png) |
-| Guards | Crypt Guard | [PNG](images/units/undead/crypt-guard.png) |
-| Riders | Dread Rider | [PNG](images/units/undead/dread-rider.png) |
-| Brute | Flesh Golem | [PNG](images/units/undead/flesh-golem.png) |
+| Commander | Necromancer | [PNG](images/units/undead/necromancer.png) · [Turnaround](images/units/undead/turnarounds/necromancer.md) |
+| Warriors | Ghoul | [PNG](images/units/undead/ghoul.png) · [Three turnarounds](images/units/undead/turnarounds/ghouls.md) |
+| Archers | Skeleton Archer | [PNG](images/units/undead/skeleton-archer.png) · [Three turnarounds](images/units/undead/turnarounds/skeleton-archers.md) |
+| Guards | Crypt Guard | [PNG](images/units/undead/crypt-guard.png) · [Four turnarounds](images/units/undead/turnarounds/crypt-guards.md) |
+| Riders | Dread Rider | [PNG](images/units/undead/dread-rider.png) · [Two turnarounds](images/units/undead/turnarounds/dread-riders.md) |
+| Brute | Flesh Golem | [PNG](images/units/undead/flesh-golem.png) · [Turnaround](images/units/undead/turnarounds/flesh-golem.md) |

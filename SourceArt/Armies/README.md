@@ -15,6 +15,10 @@ For new models, start with the [individual references](../../docs/images/units) 
 | Orcs and Goblins | [Troll](Orcs_and_Goblins/Troll/Troll.blend) | [Troll](Orcs_and_Goblins/Troll/README.md) | [PNG](../../docs/images/units/orcs-goblins/troll.png) |
 | Orcs and Goblins | [Worg Commander](Orcs_and_Goblins/Worg_Commander/Worg_Commander.blend) | [Worg Commander](Orcs_and_Goblins/Worg_Commander/README.md) | [PNG](../../docs/images/units/orcs-goblins/worg-commander.png) |
 
+## Modeling drafts
+
+The Elven [High Archer](Elves/High_Archer/README.md) received initial visual approval for draft 03. Its static master is separate from the twelve playable models.
+
 ## Blender review
 
 All twelve masters are in Unreal and in the editor lineup. The older comparison images cover the original roster. Dwarf Guards use Gate Wardens and their Brute uses the Forge Golem. Orcs & Goblins field Tuskwall Orcs as Guards and Goblin Wolf Riders as Riders.
