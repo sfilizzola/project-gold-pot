@@ -43,7 +43,7 @@ After Task 3 the HUD and builder phases touch different widgets and can be swapp
 - HUD widget sizes are at 1080p; builder sizes are style-guide pixels through `Menu::Px`. Colours from `UI/SkirmishMenuStyle.h`. Words, not colour alone.
 - Nothing about a Hidden enemy, or the real enemy Team before a match, reaches the screen.
 - Builder numbers are for one Group and follow Project Settings; the plan's defaults are test expectations, never hard-coded values.
-- New assets (`.uasset`, `.png`) go through Git LFS. Regenerating a widget discards hand edits made to it in the editor.
+- New `.uasset` files go through Git LFS; PNGs in `SourceArt/UI/` are stored as plain files, as before (`.gitattributes`). Regenerating a widget discards hand edits made to it in the editor.
 
 ## Review Focus
 
