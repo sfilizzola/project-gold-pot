@@ -4,6 +4,8 @@
 
 The hooded Goblin rides a tawny wolf at 73% of the Worg Commander rig size. The size is baked into both skeletons and their motion. The sabre follows the right hand.
 
+The wolf opens its jaws on the windup and lunges into the [bite](Previews/Goblin_Wolf_Rider_Impact.png) as the sabre swings forward. Both hits land at local frame 24, timeline frames 268 and 300. The verifier checks jaw rotation and forward tip travel over the three frames leading into each hit.
+
 ![Idle pose](Previews/Goblin_Wolf_Rider.png)
 
 **Draft pending owner approval** · [Reel](Previews/Goblin_Wolf_Rider.mp4) · [Front](Previews/Goblin_Wolf_Rider_Front.png) · [Profile](Previews/Goblin_Wolf_Rider_Profile.png) · [Back](Previews/Goblin_Wolf_Rider_Back.png) · [Formation study](Previews/Goblin_Wolf_Rider_Formation.png)

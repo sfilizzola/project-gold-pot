@@ -34,5 +34,15 @@
       "last_frame": 33,
       "minimum_z_cm": -0.0
     }
+  },
+  "attack_timeline": {
+    "268": {
+      "sabre_advance_cm": 96.25,
+      "jaw_closed": true
+    },
+    "300": {
+      "sabre_advance_cm": 96.25,
+      "jaw_closed": true
+    }
   }
 }

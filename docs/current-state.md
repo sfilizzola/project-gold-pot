@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Blender character revisions (2026-12-28)
+
+The Gate Warden chops on the axe side. The Goblin Wolf Rider now pairs the sabre strike with a bite. The Tuskwall Orc has a domed helmet and cheek guards. The Forge Golem has curved pauldrons, segmented fists and revised arm motion. See the [review files](../SourceArt/Armies/README.md#blender-review). These remain drafts.
+
+Blender 5.3.1 checked the four detail levels, LOD0 floor clearance, axe edge alignment and the timing of both mounted hits. Temporary export produced 44 FBX files. Both editor builds and all 312 tests passed. The Golem now has 5,812 triangles at LOD0 and 1,836 at LOD3. Distance budgets need profiling. No Unreal import or play check for these models.
+
 ## Four Blender additions (2026-12-28)
 
 The [army library](../SourceArt/Armies/README.md#blender-review) now has six masters per army. Gate Warden, Forge Golem, Tuskwall Orc and Goblin Wolf Rider are ready for art review. Each draft has a marked playback timeline, video and four review views. Owner approval of proportions and colors is pending. The Warden carries an axe. No Unreal imports or gameplay changes were made.

@@ -4,6 +4,8 @@
 
 The Warrior rig carries a gold-rimmed tower shield and a double-headed axe. The owner changed the weapon after the concept drawing. Dwarves never use spears.
 
+The right arm now stays on the axe side through the overhead chop. [Blade contact](Previews/Gate_Warden_Impact.png) falls on timeline frames 257 and 299. The verifier compares the line between the two blades with the leading edge’s travel through each hit.
+
 ![Idle pose](Previews/Gate_Warden.png)
 
 **Draft pending owner approval** · [Reel](Previews/Gate_Warden.mp4) · [Front](Previews/Gate_Warden_Front.png) · [Profile](Previews/Gate_Warden_Profile.png) · [Back](Previews/Gate_Warden_Back.png) · [Formation study](Previews/Gate_Warden_Formation.png)
