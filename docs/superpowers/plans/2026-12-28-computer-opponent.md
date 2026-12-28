@@ -42,9 +42,9 @@
 - Produces: `FSkirmishMarch SkirmishOrderOfMarch(TConstArrayView<FArmyUnitType> Groups, TConstArrayView<bool> Alive)`.
 - Produces on `USkirmishMatchComponent`: `void SetOpponent(TOptional<int32> Side)`, `TOptional<int32> GetOpponentSide() const`.
 
-Rules: melee means not `SkirmishPrefersShooting`; `Lead` is the living melee non-Commander Group with the most maximum health, ties to the lowest index; with none, `Lead` is the Commander and `Commander` is `INDEX_NONE`. Dead Groups appear nowhere.
+Rules: melee means not `SkirmishPrefersShooting`; `Lead` is a living melee non-Commander Group chosen by Role: Guards, else Warriors, else the one with the most maximum health; ties to the lowest index; with none, `Lead` is the Commander and `Commander` is `INDEX_NONE`. Dead Groups appear nowhere.
 
-- [ ] **Step 1: Failing tests** `Match.OrderOfMarch` (pure: a Team with Guards, Brute, Archers and Commander gives Lead = the Brute, Commander second, Archers last; with the Brute dead, Lead = the Guards; Archers and Commander only gives Lead = Commander) and `Match.OpponentArrangesItsLeaderInFront`: `SetOpponent(1)`, `SpawnTeams` with `TeamFrom(TEXT("S1,M2,L1"))` on a generated map; the Lead's anchor has the smallest X on side 1 of all its anchors, ties allowed within 1 cm.
+- [ ] **Step 1: Failing tests** `Match.OrderOfMarch` (pure: a Team with Brute, Warriors, Guards, Archers and Commander gives Lead = the Guards, Commander second, Archers last; with the Guards dead, Lead = the Warriors; with both dead, the Brute; Archers and Commander only gives Lead = Commander) and `Match.OpponentArrangesItsLeaderInFront`: `SetOpponent(1)`, `SpawnTeams` with `TeamFrom(TEXT("L1,M2,S1"))` on a generated map; the Lead's anchor has the smallest X on side 1 of all its anchors, ties allowed within 1 cm.
 - [ ] **Step 2: Run Match.** Expected: compile failure.
 - [ ] **Step 3: Implement.** `SpawnTeams` packs the opponent side's footprints in `Ordered()` order (`PackGroups` fills from the front) and maps the anchors back to Group order. Other sides are packed as before.
 - [ ] **Step 4: Run everything.** Expected: PASS.

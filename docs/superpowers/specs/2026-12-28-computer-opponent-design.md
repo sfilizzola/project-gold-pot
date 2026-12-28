@@ -15,7 +15,7 @@ A match can be lost by being outplayed. The Computer opponent comes to you and f
 
 ## Behaviour
 
-**Order of march.** The toughest melee Group leads, the Commander follows it, the shooting Groups trail behind. When the leading Group is gone, the next melee Group takes over. *(my call: "toughest" is the most health; with no melee Group left, the Commander leads.)*
+**Order of march.** A melee Group leads, the Commander follows it, the shooting Groups trail behind. When the leading Group is gone, the next melee Group takes over. The leader is chosen by Role (owner, 2026-12-28): Guards, then Warriors, then whichever other melee Group has the most health. *(my call: with no melee Group left, the Commander leads.)*
 
 **Setting off.** At once when the match begins. It walks through one point partway across the map, left, middle or right, picked by the map seed, then on to your Start area.
 
