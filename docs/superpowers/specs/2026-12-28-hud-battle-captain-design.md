@@ -57,7 +57,7 @@ Forecast: the subject is the first selected Group, else the controlled one. It a
 
 ## Calls I made, please check
 
-- Seen enemies show their Unit name. The rules hide the enemy Team only while arranging.
+- Seen enemies show their Unit name. The rules hide the enemy Team only while arranging. Confirmed by the owner, 2026-12-28.
 - No "N groups not yet seen" (the mockup had it): it would give away the enemy's size.
 - K for the key guide (F1 is Unreal's own debug key in development builds), Z to look.
 - Overhead marks are the small ones in the mockup, not A's large banners.
