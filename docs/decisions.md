@@ -1,5 +1,9 @@
 # Project decisions
 
+## 2026-12-28: a Game area assembles everything
+
+The owner chose a new top area, `Game`, for the controller and the game mode, so that every other area follows the include order with no exceptions. It holds setup and input binding only, never game logic.
+
 ## 2026-12-28: a character's attacking lives in Characters
 
 The owner chose `Characters` over `Combat` for what one character does to fight (pick an enemy, approach, find a vantage, give up). The character creates that part itself and may not depend on `Combat`; `Combat` keeps the Group-against-Group battle.

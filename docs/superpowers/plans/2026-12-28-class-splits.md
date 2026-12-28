@@ -125,6 +125,7 @@ Found while reading the code; each is recorded in the spec by Task 1.
 - `SpawnSandboxTest` moves to `Sandbox` and uses `SpawnGroup`.
 - After spawning, the match component broadcasts `OnSidesChanged`; the controller takes its squad from the roster there.
 - `FSkirmishLaunchOptions::Apply(ASkirmishGameMode&)`: the whole `-Sandbox*` timer block of `BeginPlay`.
+- Add to `AGENTS.md`: `Game` holds setup and input binding, never game logic.
 - Layers: `Sandbox`, `UI`, `Game` become three layers after `Player`; `Game` tests select `Player Match Sandbox UI`.
 
 - [ ] **Step 1:** Write failing Python tests: `Game` may include `UI`; `UI` may include `Sandbox`; `Sandbox` may not include `UI`; `Player` may not include `Sandbox`; a `Game/` change selects the four areas. Expected: FAIL.
