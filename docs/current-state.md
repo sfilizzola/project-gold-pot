@@ -18,6 +18,8 @@ Observed: `scripts/ue test` passed 337 tests, and the editor build with `-Disabl
 
 Task 1, figures on the network (2026-12-29): figures replicate, and only to their own side and to a side that sees them (`IsNetRelevantFor`, asked of `ISkirmishViewer`). The moment a figure is lost its channel to the other side is closed (`SetSeen`), since the engine would otherwise keep sending it until `RelevantTimeout` passed. An unseen enemy is no longer a hidden actor, only its body is not drawn, so the flag never reaches a guest. A guest's copy rebuilds its Unit type from the replicated Army and Unit id and only draws; strikes arrive as an unreliable multicast. Checked by automation tests only: nothing has run over a connection yet, and a guest cannot join.
 
+Task 2, path blocks for both sides (2026-12-29): `AGeneratedMap::SetTwoViewers(true)` gives each side its own blocks, made only of the enemy figures it sees. Nothing turns it on yet, so a normal match is unchanged. Checked by automation tests only (all 365 pass).
+
 ## Elven archer motion review (2026-12-28)
 
 [Ranger 02](../SourceArt/Armies/Elves/Ranger_02/README.md) and the [High Archer](../SourceArt/Armies/Elves/High_Archer/README.md) now have separate rigged and static scenes. The [archery review](../SourceArt/Armies/Elves/Archery.md) covers the seven-action timeline and the separate Draw, Aim and Release actions. The right hand retrieves an arrow from the quiver. The left carries the bow. Release occurs at frame 58 of Shoot, or 8 of Release.

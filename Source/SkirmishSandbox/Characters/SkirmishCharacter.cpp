@@ -353,8 +353,9 @@ void ASkirmishCharacter::SetSide(int32 InSide)
 void ASkirmishCharacter::Destroyed()
 {
     Super::Destroyed();
-    // A guest loses a figure from sight this way too, whatever its side.
-    if (Side != ViewerSide || !HasAuthority()) { AGeneratedMap::UpdateBlocks(GetWorld()); }
+    // A guest loses a figure from sight this way too, whatever its side; with two viewers the other may walk round any.
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (Side != ViewerSide || !HasAuthority() || (Map && Map->HasTwoViewers())) { AGeneratedMap::UpdateBlocks(GetWorld()); }
 }
 
 // Only an enemy that ForSide can see is walked round.

@@ -41,7 +41,7 @@ const FMapPathfinder& AGeneratedMap::GetPathfinder(int32 Side) const
 {
     // Before the first Generate the plan is empty and everywhere is open.
     static const FMapPathfinder Empty{ FMapPlan(), 1.f };
-    const TUniquePtr<FMapPathfinder>& Paths = Side == ViewerSide ? Pathfinder : BarePathfinder;
+    const TUniquePtr<FMapPathfinder>& Paths = Pathfinders[Side == 1];
     return Paths ? *Paths : Empty;
 }
 
@@ -103,8 +103,7 @@ void AGeneratedMap::Build(FMapPlan InPlan, const FMapRules& Rules)
     const double Start = FPlatformTime::Seconds();
     Plan = MoveTemp(InPlan);
     SlowFactor = Rules.SlowSpeedFactor;
-    Pathfinder = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor);
-    BarePathfinder = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor);
+    for (TUniquePtr<FMapPathfinder>& Paths : Pathfinders) { Paths = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor); }
     UpdateBlocks(GetWorld());
 
     FMapMesh GroundMesh, WaterMesh;
@@ -159,20 +158,39 @@ AGeneratedMap* AGeneratedMap::Find(const UWorld* World)
 void AGeneratedMap::SetViewerSide(int32 Side)
 {
     ViewerSide = Side;
+    ResetBlocks();
+}
+
+void AGeneratedMap::SetTwoViewers(bool bBoth)
+{
+    bTwoViewers = bBoth;
+    ResetBlocks();
+}
+
+void AGeneratedMap::ResetBlocks()
+{
+    for (const TUniquePtr<FMapPathfinder>& Paths : Pathfinders)
+    {
+        if (Paths) { Paths->SetBlocks({}); }
+    }
     UpdateBlocks(GetWorld());
 }
 
 void AGeneratedMap::UpdateBlocks(const UWorld* World)
 {
     const AGeneratedMap* Map = Find(World);
-    if (!Map || !Map->Pathfinder) { return; }
-    TArray<FMapFootprint> Blocks;
-    for (TActorIterator<ACharacter> It(World); It; ++It)
+    if (!Map || !Map->Pathfinders[0]) { return; }
+    for (int32 Side = 0; Side < 2; ++Side)
     {
-        const IMapBlocker* Body = Cast<IMapBlocker>(*It);
-        if (const TOptional<FMapFootprint> Block = Body ? Body->MapBlock(Map->ViewerSide) : TOptional<FMapFootprint>()) { Blocks.Add(Block.GetValue()); }
+        if (!Map->bTwoViewers && Side != Map->ViewerSide) { continue; }
+        TArray<FMapFootprint> Blocks;
+        for (TActorIterator<ACharacter> It(World); It; ++It)
+        {
+            const IMapBlocker* Body = Cast<IMapBlocker>(*It);
+            if (const TOptional<FMapFootprint> Block = Body ? Body->MapBlock(Side) : TOptional<FMapFootprint>()) { Blocks.Add(Block.GetValue()); }
+        }
+        Map->Pathfinders[Side]->SetBlocks(MoveTemp(Blocks));
     }
-    Map->Pathfinder->SetBlocks(MoveTemp(Blocks));
 }
 
 void AGeneratedMap::ApplyMesh(UProceduralMeshComponent* Component, const FMapMesh& Mesh, bool bCollide)

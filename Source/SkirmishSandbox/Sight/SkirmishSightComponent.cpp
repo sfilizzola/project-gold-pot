@@ -115,7 +115,10 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
     bBlowLanded = false;
     const bool bEveryone = bRevealAll || (!bNoQuietReveal && Quiet.IsRevealing(Rules.Match));
     const TArray<FSkirmishPine> Pines = SkirmishGatherPines(World);
-    bool bEnemiesChanged = false;
+    // Whose sightings change somebody's paths: the enemy's of the viewer, or either side's with a person on each.
+    const AGeneratedMap* Map = AGeneratedMap::Find(World);
+    const bool bBoth = Map && Map->HasTwoViewers();
+    bool bBlocksChanged = false;
     // An enemy Group come into view for the first time, and who spotted it: one notice however many there are.
     bool bNewEnemy = false;
     int32 NewSpotter = INDEX_NONE;
@@ -147,15 +150,15 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
             }
             for (ASkirmishCharacter* Member : Members)
             {
-                bEnemiesChanged |= Side != ViewSide && Member->IsSeen() != Watch.Knowledge.bVisible;
+                bBlocksChanged |= (bBoth || Side != ViewSide) && Member->IsSeen() != Watch.Knowledge.bVisible;
                 Member->SetSeen(Watch.Knowledge.bVisible);
             }
         }
     }
     // With everyone shown there is nothing to report.
     if (bNewEnemy && !bRevealAll) { OnNewEnemy.Broadcast(NewSpotter); }
-    // A hidden enemy takes no room on the viewer's paths, which would give it away.
-    if (bEnemiesChanged) { AGeneratedMap::UpdateBlocks(World); }
+    // A hidden enemy takes no room on a viewer's paths, which would give it away.
+    if (bBlocksChanged) { AGeneratedMap::UpdateBlocks(World); }
 }
 
 int32 USkirmishSightComponent::ScoutGround(int32 MaxTraces)
