@@ -30,7 +30,7 @@ The owner is afraid that the code will get out of control as the game grows, and
 - Unreal 5.9, one runtime module plus the editor module `SkirmishSandboxUIGen`, which includes the runtime module's UI headers.
 - Work on `dev`, without worktrees. Never `main`.
 - No new features until all three phases are done (owner's decision, 2026-12-28): organising the code comes first. Bug fixes are still made.
-- Moving a `UCLASS`, `USTRUCT` or `UENUM` between folders is safe for assets while its name and module stay the same. Renaming one needs a core redirect, so nothing is renamed here.
+- Moving a `UCLASS`, `USTRUCT` or `UENUM` between folders is safe for assets while its name and module stay the same. Renaming one needs a core redirect.
 - Tests need the editor closed, and starting a headless editor takes about 20 seconds.
 
 ## Approaches
@@ -124,13 +124,15 @@ Each phase gets its own implementation plan, is merged into `dev` in small commi
 | --- | --- | --- |
 | 3.1 Match loop | The controller owns and ticks orders, sight, battle and outcome; battle and sight cast back to it | A match component in `Match` with one `Advance()`, used by the game and the test world |
 | 3.2 Groups | `UGroupCommandComponent` also holds group membership, the health pool, damage and formations | Membership and health in `Characters`, formations in `Movement`, sandbox posts and patrols in `Sandbox`; the component keeps orders. Combat damages groups without depending on Orders |
-| 3.3 Figure | `ASandboxDummy` holds art, movement, attacking, throwing, visibility and camera | The actor keeps identity and body. Movement, attack, thrown weapon and camera rig become components |
+| 3.3 Character | `ASandboxDummy` holds art, movement, attacking, throwing, visibility and camera | The actor keeps identity and body. Movement, attack, thrown weapon and camera rig become components |
 | 3.4 Controller | One class across six files | The controller binds input and passes it on. Camera and tactical view, selection and order gestures, gamepad, arranging, menu flow, team builder and unit sandbox each become a component in their area, with the current step owned by menu flow |
 | 3.5 Game mode | Match setup, map lifetime, spawning, menu cameras, launch flags and debug timers | It keeps match setup; spawning, launch flags and debug capture get their own classes |
 | 3.6 HUD | Widgets also walk actors and query enemy orders | Widgets read only `FSandboxHudState` |
 | 3.7 Reuse | Repeated code | One home each: nearest seen foe, open-ground check, surface gap, group footprint, Army display names, unit portrait by role |
 
 Callers, tests included, use the new class directly; the old class keeps no forwarding methods. Pure functions that already have one job stay as they are.
+
+`ASandboxDummy` is renamed `ASkirmishCharacter` (owner's decision, 2026-12-28). "Dummy" dates from the four test dummies, and `ASandboxCharacter` would read as part of the unit sandbox. The rename is the first commit of step 3.3, with nothing else in it: a `CoreRedirects` entry, the files, variables and methods that say "dummy", the scripts and the living documents. It is checked with a build, the full suite, `scripts/ue run` and loading both maps.
 
 ## Verification
 
