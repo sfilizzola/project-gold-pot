@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Areas, exactly: `Army Map Units Movement Combat Sight Orders Match Player UI Sandbox`.
+- Areas, exactly: `Army Map Characters Movement Combat Sight Orders Match Player UI Sandbox`.
 - No source file moves in this phase. No change in game behaviour except the dump's step name.
 - No test is removed or has its assertions changed. 293 tests before, 294 after Task 2.
 - `scripts/ue test` with no argument stays the full suite, split across several editors (Task 5).
@@ -45,7 +45,7 @@
 
 | Old names | Area |
 | --- | --- |
-| `Anim.*`, `Field.ArmiesUseTheirModels`, `Team.DwarfSmallGroup` | Units |
+| `Anim.*`, `Field.ArmiesUseTheirModels`, `Team.DwarfSmallGroup` | Characters |
 | `Battle.*`, `Combat.*`, `Army.BlowDamage`, `Army.SideOf`, `Army.ResolveBlows`, `Army.EngageFirst`, `Army.EngageContact`, `Army.EngagePick`, `Army.PrefersShooting`, `Field.EachFigureThrows`, `Map.AttackersFindSight` | Combat |
 | `MoveOrder.*`, `Placement.*`, `Move.*`, `Follow.*`, `Orders.MoveToPoint`, `Team.FormationShapes`, `Army.DeployDrop`, `Army.DeployLayout`, and from MapPlayTests: `Map.OrderCrossesMap`, `OrderOntoBlockers`, `PinnedUnitGetsOut`, `FollowSpotsStayApart`, `FollowSpotKeptWhenStandable`, `FollowersKeepSpotsOnSlowGround`, `SlowGroundHalvesSpeed`, `PathsSearchedTwiceASecondAtMost`, `OrderPastEnemyBlock`, `OrdersBehindEnemyLine`, `FollowersRoundEnemyBlock`, `DeadBlockIsNoObstacle`, `LargeGoesRoundNarrowLine` | Movement |
 | `Army.StartSpot`, `Army.Outcome`, `Army.QuietClock`, `Field.SpawnsNewSquads`, `Field.CommandLineTeams`, `Spawn.*`, `Team.BiggestTeamsFitTheArena`, `Map.LargestTeamsSpawnInZone`, `Map.EnemiesInFarZone`, `Map.RestartLeavesOneMap`, `Map.ParseSeed`, `Map.BuilderHasBackdrop` | Match |
@@ -70,7 +70,7 @@ print(sorted(collections.Counter(n.split('.')[0] for n in new).items()))
 EOF
 ```
 
-Expected: `[('Army', 8), ('Combat', 32), ('Map', 31), ('Match', 12), ('Movement', 32), ('Orders', 31), ('Player', 47), ('Sandbox', 30), ('Sight', 31), ('UI', 33), ('Units', 6)]`
+Expected: `[('Army', 8), ('Characters', 6), ('Combat', 32), ('Map', 31), ('Match', 12), ('Movement', 32), ('Orders', 31), ('Player', 47), ('Sandbox', 30), ('Sight', 31), ('UI', 33)]`
 - [ ] **Step 5: Commit** as `test: group automation tests by area`.
 
 ### Task 2: Fix the step name in the state dump
@@ -110,8 +110,8 @@ Expected: `[('Army', 8), ('Combat', 32), ('Map', 31), ('Match', 12), ('Movement'
 | --- | --- |
 | `Source/SkirmishSandbox/Private/Tests/*.cpp` | Every area named in a string literal of the file: `"(?:SkirmishSandbox\.)?(<areas>)\.`. A deleted file, or none found: everything |
 | Stems `GeneratedMap MapGenSettings MapLayers MapMeshComponent MapPath MapPlan MapScatter MapShapes MapTerrain SandboxArena SandboxSky` | Map Movement |
-| Stems `SandboxAnimInstance AnimNotify_SandboxStrike SandboxArmyBodies SandboxProjectile` | Units Movement Combat |
-| Stem `SandboxDummy` | Units Movement Combat Sight Player |
+| Stems `SandboxAnimInstance AnimNotify_SandboxStrike SandboxArmyBodies SandboxProjectile` | Characters Movement Combat |
+| Stem `SandboxDummy` | Characters Movement Combat Sight Player |
 | Stems `SkirmishFormation SkirmishPlacement ArmyDeploy` | Movement |
 | Stems `ArmyBattleComponent ArmyCombat ArmyEngage ArmyFieldQueries` | Combat |
 | Stems `ArmySight ArmySightComponent ScoutedGround` | Sight |

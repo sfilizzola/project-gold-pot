@@ -20,6 +20,10 @@ _Avoid_: Class, category
 An entry in an **Army**'s list, with a name, a price and stats, and exactly one **Role**. It is bought when building a **Team**; the Commander comes with the **Army** and is never bought.
 _Avoid_: Selection, selection type, version
 
+**Character**:
+One body on the field. It belongs to exactly one **Group**.
+_Avoid_: Unit (that is a **Unit type**), figure, dummy
+
 **Group**:
 The characters that occupy one **Slot** and move as one, including a lone Commander or Brute.
 _Avoid_: Selection, squad

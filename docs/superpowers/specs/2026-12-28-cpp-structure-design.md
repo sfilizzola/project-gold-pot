@@ -60,7 +60,7 @@ One folder per area under `Source/SkirmishSandbox/`, holding headers and sources
 | --- | --- |
 | Army | Rules, teams, settings, match arithmetic |
 | Map | Plan, terrain, scatter, shapes, pathfinder, generated map, arena, sky |
-| Units | The figure, its animation, bodies, projectiles |
+| Characters | The character: its body, animation and projectiles |
 | Movement | Formations, placement, deploy areas, and movement split out of the figure |
 | Combat | Battle, blows, target choice, and attacking split out of the figure |
 | Sight | Who sees whom, scouted ground |
@@ -71,7 +71,7 @@ One folder per area under `Source/SkirmishSandbox/`, holding headers and sources
 | Sandbox | Unit sandbox, test course, combat log, debug dump |
 | TestSupport | The test world and shared test helpers |
 
-Dependencies point from later to earlier in this order: Army, Map, Units with Movement and Combat, Sight, Orders, Match, Player, UI. Sandbox may use anything. Gameplay areas do not include Player or UI headers. Where today's code breaks this and a step below does not fix it, it is recorded in `docs/architecture.md`.
+Dependencies point from later to earlier in this order: Army, Map, Characters with Movement and Combat, Sight, Orders, Match, Player, UI. Sandbox may use anything. Gameplay areas do not include Player or UI headers. Where today's code breaks this and a step below does not fix it, it is recorded in `docs/architecture.md`.
 
 ### Choosing tests
 
@@ -79,7 +79,7 @@ Dependencies point from later to earlier in this order: Army, Map, Units with Mo
 
 - A folder runs its own group.
 - `Map` also runs `Movement`, which depends on the pathfinder.
-- `Units` also runs `Movement` and `Combat`.
+- `Characters` also runs `Movement` and `Combat`.
 - `Army`, `TestSupport`, `*.Build.cs`, `Config/`, `Content/` and **any file the table does not know** run everything.
 - Documents, `scripts/` (which have their own tests) and `SourceArt/` run nothing.
 - Until phases 2 and 3, a file that mixes areas runs each of them. `SandboxDummy` also runs `Sight` and `Player`.
@@ -108,7 +108,7 @@ Each phase gets its own implementation plan, is merged into `dev` in small commi
 | Step | Today | Becomes |
 | --- | --- | --- |
 | 3.1 Match loop | The controller owns and ticks orders, sight, battle and outcome; battle and sight cast back to it | A match component in `Match` with one `Advance()`, used by the game and the test world |
-| 3.2 Groups | `UGroupCommandComponent` also holds group membership, the health pool, damage and formations | Membership and health in `Units`, formations in `Movement`, sandbox posts and patrols in `Sandbox`; the component keeps orders. Combat damages groups without depending on Orders |
+| 3.2 Groups | `UGroupCommandComponent` also holds group membership, the health pool, damage and formations | Membership and health in `Characters`, formations in `Movement`, sandbox posts and patrols in `Sandbox`; the component keeps orders. Combat damages groups without depending on Orders |
 | 3.3 Figure | `ASandboxDummy` holds art, movement, attacking, throwing, visibility and camera | The actor keeps identity and body. Movement, attack, thrown weapon and camera rig become components |
 | 3.4 Controller | One class across six files | The controller binds input and passes it on. Camera and tactical view, selection and order gestures, gamepad, arranging, menu flow, team builder and unit sandbox each become a component in their area, with the current step owned by menu flow |
 | 3.5 Game mode | Match setup, map lifetime, spawning, menu cameras, launch flags and debug timers | It keeps match setup; spawning, launch flags and debug capture get their own classes |
