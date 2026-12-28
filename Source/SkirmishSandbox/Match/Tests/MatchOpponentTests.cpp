@@ -32,6 +32,9 @@ bool FOrderOfMarchTest::RunTest(const FString&)
     March = SkirmishOrderOfMarch(Groups, Alive);
     TestEqual(TEXT("with no melee the Commander leads"), March.Lead, 0);
     TestTrue(TEXT("and is named once"), March.Commander == INDEX_NONE && March.Ordered() == TArray<int32>({ 0, 4 }));
+    Alive[0] = false;
+    March = SkirmishOrderOfMarch(Groups, Alive);
+    TestTrue(TEXT("shooters left alone still have a leader"), March.Lead == 4 && March.Ordered() == TArray<int32>({ 4 }));
     return true;
 }
 
@@ -504,6 +507,61 @@ bool FOpponentRepeatsTest::RunTest(const FString&)
     double Worst = 0.0;
     for (int32 i = 0; i < At[0].Num(); ++i) { Worst = FMath::Max(Worst, FVector::Distance(At[0][i], At[1][i])); }
     TestTrue(FString::Printf(TEXT("same places (worst %.2f cm)"), Worst), Worst <= 1.0);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentRetreatingFightTest, "OpponentStaysWithARetreatingFoe")
+bool FOpponentRetreatingFightTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,L1,M2,S1")))) { return false; }
+    Skirmish.bFight = false;
+    UGroupCommandComponent* Mine = Skirmish.Controller->GetMatch()->GetSideCommands(0);
+    UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+    const FVector2D First = AnchorAt(Theirs, TheGuards) - FVector2D(600.0, 0.0);
+    const FVector2D Second = First + FVector2D(0.0, 6000.0);
+    MoveGroupTo(Mine, TheGuards, First);
+    MoveGroupTo(Mine, TheBrute, Second);
+    MoveGroupTo(Theirs, TheCommander, Second + FVector2D(600.0, 0.0));
+    Theirs->GetRoster()->DamageGroup(TheGuards, 1);
+    Skirmish.Tick(12, 0.05f);
+    // The first foe backs off past 30 m and goes on shooting while a second fight starts.
+    const FVector2D Back = First - FVector2D(3500.0, 0.0);
+    MoveGroupTo(Mine, TheGuards, Back);
+    Theirs->GetRoster()->DamageGroup(TheGuards, 1);
+    Theirs->GetRoster()->DamageGroup(TheCommander, 1);
+    Skirmish.Tick(12, 0.05f);
+    TestTrue(TEXT("still on the first"), FVector2D::Distance(GoalOf(Skirmish), Back) <= 1000.0);
+    return true;
+}
+
+OPPONENT_TEST(FOpponentFledTest, "OpponentRemembersAFoeThatFled")
+bool FOpponentFledTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,L1,M2,S1")))) { return false; }
+    Skirmish.bFight = false;   // who is seen is what the test says
+    UGroupCommandComponent* Mine = Skirmish.Controller->GetMatch()->GetSideCommands(0);
+    UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+    const auto HideAll = [Mine]()
+    {
+        for (int32 Group = 0; Group < Mine->GetRoster()->GetGroupCount(); ++Group)
+        {
+            for (ASkirmishCharacter* Member : Mine->GetRoster()->GetMembers(Group)) { Member->SetSeen(false); }
+        }
+    };
+    HideAll();
+    const FVector2D First = AnchorAt(Theirs, TheBrute) - FVector2D(1500.0, 0.0);
+    MoveGroupTo(Mine, TheGuards, First);
+    for (ASkirmishCharacter* Member : Mine->GetRoster()->GetMembers(TheGuards)) { Member->SetSeen(true); }
+    Theirs->GetRoster()->DamageGroup(TheBrute, 1);
+    Skirmish.Tick(12, 0.05f);
+    const FVector2D Fled = First + FVector2D(0.0, 2000.0);
+    MoveGroupTo(Mine, TheGuards, Fled);
+    Skirmish.Tick(12, 0.05f);
+    HideAll();
+    Skirmish.Tick(70, 0.05f);
+    TestTrue(TEXT("goes to where it last saw them"), FVector2D::Distance(GoalOf(Skirmish), Fled) <= 500.0);
     return true;
 }
 

@@ -14,5 +14,6 @@ struct FSkirmishMarch
     TArray<int32> Ordered() const;
 };
 
-// Guards lead, else Warriors, else the melee Group with the most health; with none, the Commander. Dead Groups appear nowhere.
+// Guards lead, else Warriors, else the melee Group with the most health; with none, the Commander, and without one a
+// shooting Group. Dead Groups appear nowhere.
 SKIRMISHSANDBOX_API FSkirmishMarch SkirmishOrderOfMarch(TConstArrayView<FArmyUnitType> Groups, TConstArrayView<bool> Alive);

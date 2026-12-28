@@ -167,13 +167,15 @@ void USkirmishOpponentComponent::Decide(USkirmishMatchComponent& Match, int32 Si
             && (Seen.Num() == 0 || Seen.ContainsByPredicate([&](const ASkirmishCharacter* Foe) { return NearFight(Foe->GetActorLocation()); }));
         if (!bHold)
         {
-            Starter = Troubled[0];
+            // While the Group that started a fight is in it, the fight is still its.
+            if (!Troubled.Contains(Starter)) { Starter = Troubled[0]; }
             const FVector At = Roster.GetAnchor(Starter)->GetActorLocation();
             const ASkirmishCharacter* Foe = Nearest(Seen, At);
             Fight = Foe ? Foe->GetActorLocation() : At;
         }
         Goal = *Fight;
-        if (Seen.Num() > 0) { LostAt = Goal; }
+        // The enemy of this fight may move off and vanish: that is where to look.
+        if (const ASkirmishCharacter* Foe = Nearest(Seen, Goal)) { LostAt = Foe->GetActorLocation(); }
         Marcher = INDEX_NONE;   // whatever ends now was not the march
         for (const int32 Group : March.Ordered())
         {
@@ -196,8 +198,5 @@ void USkirmishOpponentComponent::Decide(USkirmishMatchComponent& Match, int32 Si
     if (March.Commander != INDEX_NONE) { Give(Commands, March.Commander, EGroupOrder::Follow, Goal, March.Lead); }
     for (const int32 Group : March.Melee) { Give(Commands, Group, EGroupOrder::Follow, Goal, March.Lead); }
     const int32 Ahead = March.Commander != INDEX_NONE ? March.Commander : March.Lead;
-    for (const int32 Group : March.Shooters)
-    {
-        if (Group != March.Lead) { Give(Commands, Group, EGroupOrder::Follow, Goal, Ahead); }
-    }
+    for (const int32 Group : March.Shooters) { Give(Commands, Group, EGroupOrder::Follow, Goal, Ahead); }
 }

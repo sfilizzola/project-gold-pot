@@ -32,5 +32,10 @@ FSkirmishMarch SkirmishOrderOfMarch(TConstArrayView<FArmyUnitType> Groups, TCons
     }
     March.Melee.Remove(March.Lead);
     if (March.Lead == INDEX_NONE) { Swap(March.Lead, March.Commander); }
+    if (March.Lead == INDEX_NONE && March.Shooters.Num() > 0)
+    {
+        March.Lead = March.Shooters[0];
+        March.Shooters.RemoveAt(0);
+    }
     return March;
 }
