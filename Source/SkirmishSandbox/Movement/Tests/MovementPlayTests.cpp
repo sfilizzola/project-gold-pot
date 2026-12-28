@@ -86,14 +86,14 @@ bool FSkirmishFollowTest::RunTest(const FString&)
     {
         if (Squad[Slot] == Leader) { continue; }
         const float Now = FVector2D::Distance(XY(Squad[Slot]->GetActorLocation()), XY(Leader->GetActorLocation()));
-        TestTrue(FString::Printf(TEXT("slot %d is following"), Slot), Squad[Slot]->IsFollowing());
+        TestTrue(FString::Printf(TEXT("slot %d is following"), Slot), Squad[Slot]->GetMover()->IsFollowing());
         TestTrue(FString::Printf(TEXT("slot %d ended within 450 cm of the leader (was %.0f, now %.0f)"), Slot, StartDistance[Slot], Now), Now < 450.f);
     }
 
     // F never stops a follower; X does.
     Skirmish.Controller->SelectAllForCommand();
     Skirmish.Controller->StopSelected();
-    for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("nobody follows after stopping"), Character->IsFollowing()); }
+    for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("nobody follows after stopping"), Character->GetMover()->IsFollowing()); }
     return true;
 }
 
@@ -150,13 +150,13 @@ bool FSkirmishMoveOrderTest::RunTest(const FString&)
     Skirmish.Tick(10);
     const FVector Goal(-800.f, 0.f, 0.f);
     TestEqual(TEXT("three characters got the order"), Skirmish.Controller->OrderMoveTo(Goal), 3);
-    for (const ASkirmishCharacter* Character : Squad) { TestEqual(TEXT("only the three AI characters have orders"), Character->HasMoveOrder(), Character != Active); }
+    for (const ASkirmishCharacter* Character : Squad) { TestEqual(TEXT("only the three AI characters have orders"), Character->GetMover()->HasMoveOrder(), Character != Active); }
     Skirmish.Tick(480);   // 8 s at 450 cm/s covers any spawn point in the arena
     for (const ASkirmishCharacter* Character : Squad)
     {
         if (Character == Active) { continue; }
         const float Left = FVector2D::Distance(XY(Character->GetActorLocation()), XY(Goal));
-        TestFalse(FString::Printf(TEXT("slot %d finished its order"), Character->GetSlot()), Character->HasMoveOrder());
+        TestFalse(FString::Printf(TEXT("slot %d finished its order"), Character->GetSlot()), Character->GetMover()->HasMoveOrder());
         // Three lone bodies stand abreast, about 185 cm apart.
         TestTrue(FString::Printf(TEXT("slot %d is within 260 cm of the goal (%.0f)"), Character->GetSlot(), Left), Left < 260.f);
         TestTrue(FString::Printf(TEXT("slot %d crouches again after arriving (Defend)"), Character->GetSlot()), Character->bIsCrouched);
@@ -167,7 +167,7 @@ bool FSkirmishMoveOrderTest::RunTest(const FString&)
     Skirmish.Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f));
     Skirmish.Controller->StopSelected();
     TestEqual(TEXT("X cleared the selection"), Skirmish.Controller->GetRecipients().Num(), 0);
-    for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("defend order cleared the move order"), Character->HasMoveOrder()); }
+    for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("defend order cleared the move order"), Character->GetMover()->HasMoveOrder()); }
     return true;
 }
 

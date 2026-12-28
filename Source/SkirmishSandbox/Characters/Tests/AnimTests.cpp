@@ -50,7 +50,7 @@ bool FSkirmishGaitBySizeTest::RunTest(const FString&)
         // The Unit type is applied after spawning, as the team builder does.
         Become(Character, Unit);
 
-        Character->SetMoveOrder(Character->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
+        Character->GetMover()->SetMoveOrder(Character->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
         Skirmish.Tick(20);
         const USkirmishAnimInstance* Anim = Cast<USkirmishAnimInstance>(Character->GetMesh()->GetAnimInstance());
         if (!TestNotNull(TEXT("the blueprint drives the mesh"), Anim)) { return false; }
@@ -60,7 +60,7 @@ bool FSkirmishGaitBySizeTest::RunTest(const FString&)
         const float Expected = Character->GaitRate(Character->GetVelocity().Size2D());
         TestTrue(TEXT("play rate follows velocity"),
             FMath::IsNearlyEqual(Anim->PlayRate, Expected, 0.05f));
-        Character->ClearMoveOrder();
+        Character->GetMover()->ClearMoveOrder();
         Skirmish.Tick(60);
     }
     return true;
@@ -93,10 +93,10 @@ bool FSkirmishGaitPriorityTest::RunTest(const FString&)
     Character->SetOrderPosture(EGroupOrder::Defend);
     Skirmish.Tick(20);
     TestTrue(TEXT("defending: guard"), Character->GetGait() == ESkirmishGait::Guard);
-    Character->SetMoveOrder(Character->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
+    Character->GetMover()->SetMoveOrder(Character->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
     Skirmish.Tick(20);
     TestTrue(TEXT("moving beats the guard"), Character->GetGait() == ESkirmishGait::Jog);
-    Character->ClearMoveOrder();
+    Character->GetMover()->ClearMoveOrder();
     Skirmish.Controller->SelectSlot(Character->GetSlot());
     Skirmish.Tick(60);
     TestTrue(TEXT("player controlled and still: idle"), Character->GetGait() == ESkirmishGait::Idle);
@@ -111,7 +111,7 @@ bool FSkirmishUpperBodyTest::RunTest(const FString&)
     FSwing Swing;
     if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
     ASkirmishCharacter* Brute = Swing.Brute;
-    Brute->SetMoveOrder(Brute->GetActorLocation() + FVector(0.f, 600.f, 0.f));
+    Brute->GetMover()->SetMoveOrder(Brute->GetActorLocation() + FVector(0.f, 600.f, 0.f));
     float HandAboveHead = -1000.f, LegLowest = 1000.f, LegHighest = -1000.f;
     for (int32 Frame = 0; Frame < 30; ++Frame)
     {

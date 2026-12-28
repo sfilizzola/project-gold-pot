@@ -52,7 +52,7 @@ bool FMapOrderCrossesTest::RunTest(const FString&)
     ASkirmishCharacter* Unit = Skirmish.Controller->GetGroupAnchor(1);
     const FVector Far = Map->GroundPoint(Plan.StartZones[1].GetCenter());
     Start = FPlatformTime::Seconds();
-    for (int32 i = 0; i < 1000; ++i) { Unit->SteerPoint(Far, 0.f); }
+    for (int32 i = 0; i < 1000; ++i) { Unit->GetMover()->SteerPoint(Far, 0.f); }
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_PATH steer microseconds=%.1f"), (FPlatformTime::Seconds() - Start) * 1000.0);
 
     Skirmish.Controller->ToggleCommandGroup(1);
@@ -60,7 +60,7 @@ bool FMapOrderCrossesTest::RunTest(const FString&)
     TestEqual(TEXT("one group got the order"), Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal)), 1);
     const ASkirmishCharacter* Anchor = Skirmish.Controller->GetGroupAnchor(1);
     int32 Frames = 0;
-    for (; Frames < 90 * 60 && Anchor->HasMoveOrder(); Frames += 60) { Skirmish.Tick(60); }
+    for (; Frames < 90 * 60 && Anchor->GetMover()->HasMoveOrder(); Frames += 60) { Skirmish.Tick(60); }
     AddInfo(FString::Printf(TEXT("arrived after %d s"), Frames / 60));
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_PATH crossing simulatedSeconds=%d"), Frames / 60);
     const double Left = FVector2D::Distance(Flat(Anchor->GetActorLocation()), Goal);
@@ -89,7 +89,7 @@ bool FMapOrderBlockedTest::RunTest(const FString&)
 
     // Far off the map is beyond any adjustment.
     TestEqual(TEXT("an unreachable goal is refused"), Skirmish.Controller->OrderMoveTo(Map->GroundPoint(FVector2D(10800, Boulder->Position.Y))), 0);
-    for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("and nobody moves"), Character->HasMoveOrder()); }
+    for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("and nobody moves"), Character->GetMover()->HasMoveOrder()); }
 
     const FVector2D Goals[] = { Boulder->Position, Wall->Position, FVector2D(10000, Boulder->Position.Y) };
     for (const FVector2D& Goal : Goals)
@@ -109,15 +109,15 @@ bool FMapOrderBlockedTest::RunTest(const FString&)
         TestEqual(TEXT("two groups got the order"), Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal)), 2);
         for (const ASkirmishCharacter* Anchor : Anchors)
         {
-            TestTrue(TEXT("the goal is an open spot"), StandsOpen(Plan, Flat(Anchor->GetMoveGoal()), Anchor->GetCapsuleComponent()->GetScaledCapsuleRadius()));
-            TestTrue(TEXT("near what was asked"), FVector2D::Distance(Flat(Anchor->GetMoveGoal()), Goal) <= 1400.0);
+            TestTrue(TEXT("the goal is an open spot"), StandsOpen(Plan, Flat(Anchor->GetMover()->GetMoveGoal()), Anchor->GetCapsuleComponent()->GetScaledCapsuleRadius()));
+            TestTrue(TEXT("near what was asked"), FVector2D::Distance(Flat(Anchor->GetMover()->GetMoveGoal()), Goal) <= 1400.0);
         }
-        TestTrue(TEXT("the two goals are apart"), FVector::Dist2D(Anchors[0]->GetMoveGoal(), Anchors[1]->GetMoveGoal()) >= 100.0);
-        for (int32 Second = 0; Second < 90 && (Anchors[0]->HasMoveOrder() || Anchors[1]->HasMoveOrder()); ++Second) { Skirmish.Tick(60); }
+        TestTrue(TEXT("the two goals are apart"), FVector::Dist2D(Anchors[0]->GetMover()->GetMoveGoal(), Anchors[1]->GetMover()->GetMoveGoal()) >= 100.0);
+        for (int32 Second = 0; Second < 90 && (Anchors[0]->GetMover()->HasMoveOrder() || Anchors[1]->GetMover()->HasMoveOrder()); ++Second) { Skirmish.Tick(60); }
         for (const ASkirmishCharacter* Anchor : Anchors)
         {
-            const double Left = FVector2D::Distance(Flat(Anchor->GetActorLocation()), Flat(Anchor->GetMoveGoal()));
-            TestFalse(TEXT("the order ended"), Anchor->HasMoveOrder());
+            const double Left = FVector2D::Distance(Flat(Anchor->GetActorLocation()), Flat(Anchor->GetMover()->GetMoveGoal()));
+            TestFalse(TEXT("the order ended"), Anchor->GetMover()->HasMoveOrder());
             TestTrue(FString::Printf(TEXT("at the goal (%.0f, %.0f): %.0f left"), Goal.X, Goal.Y, Left), Left <= 100.0);
         }
         // Both groups come to rest around their goals without two units wanting one spot.
@@ -159,7 +159,7 @@ bool FMapPinnedUnitTest::RunTest(const FString&)
         Skirmish.Tick(10);
         const FVector2D Goal = Map->GetPathfinder().NearestOpen(Wall->Position - Across * (Side * 500.0), 93.f);
         Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal));
-        for (int32 Second = 0; Second < 30 && Unit->HasMoveOrder(); ++Second) { Skirmish.Tick(60); }
+        for (int32 Second = 0; Second < 30 && Unit->GetMover()->HasMoveOrder(); ++Second) { Skirmish.Tick(60); }
         const double Left = FVector2D::Distance(Flat(Unit->GetActorLocation()), Goal);
         TestTrue(FString::Printf(TEXT("got round the wall (%.0f left)"), Left), Left <= 100.0);
     }
@@ -178,8 +178,8 @@ bool FMapPinnedUnitTest::RunTest(const FString&)
         Cage->SetActorLocationAndRotation(Here + Out * 110.0, FRotator(0, 90 * i, 0));
     }
     Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Flat(Here) + FVector2D(1500, 0)));
-    for (int32 Second = 0; Second < 15 && Unit->HasMoveOrder(); ++Second) { Skirmish.Tick(60); }
-    TestFalse(TEXT("a hopeless order ends"), Unit->HasMoveOrder());
+    for (int32 Second = 0; Second < 15 && Unit->GetMover()->HasMoveOrder(); ++Second) { Skirmish.Tick(60); }
+    TestFalse(TEXT("a hopeless order ends"), Unit->GetMover()->HasMoveOrder());
     return true;
 }
 
@@ -245,7 +245,7 @@ bool FMapSpotKeptTest::RunTest(const FString&)
     for (int32 i = 1; i < First.Num(); ++i)
     {
         const FVector2D Spot = Flat(First[0]->GetActorLocation()) + Offsets[i].GetRotated(First[0]->GetActorRotation().Yaw);
-        const double Off = FVector2D::Distance(First[i]->GetFollowSpot(), Spot);
+        const double Off = FVector2D::Distance(First[i]->GetMover()->GetFollowSpot(), Spot);
         TestTrue(FString::Printf(TEXT("member %d keeps its formation spot (%.0f cm off)"), i, Off), Off <= 1.0);
     }
     return true;
@@ -413,10 +413,10 @@ bool FMapSlowGroundTest::RunTest(const FString&)
     Dry();
     Skirmish.Controller->SelectGroup(0);
     Place(Map, Members[0], Wet);
-    Members[0]->SetMoveOrder(Map->GroundPoint(Zone));
+    Members[0]->GetMover()->SetMoveOrder(Map->GroundPoint(Zone));
     Skirmish.Tick(3);
     TestEqual(TEXT("move order in water"), Speed(Members[0]), 225.f, 0.5f);
-    Members[0]->ClearMoveOrder();
+    Members[0]->GetMover()->ClearMoveOrder();
     Skirmish.Tick(3);
     TestEqual(TEXT("crouched after the order, in water"), Members[0]->GetCharacterMovement()->MaxWalkSpeedCrouched, 100.f, 0.5f);
 
@@ -435,7 +435,7 @@ bool FMapSlowGroundTest::RunTest(const FString&)
     Flat2.Tick(3);
     for (const ASkirmishCharacter* Character : Flat2.Controller->GetSquad())
     {
-        TestEqual(TEXT("flat arena factor"), Character->GetTerrainFactor(), 1.f);
+        TestEqual(TEXT("flat arena factor"), Character->GetMover()->GetTerrainFactor(), 1.f);
         TestEqual(TEXT("flat arena speed"), Speed(Character), Character->GetReach().SpeedCmPerSecond);
     }
     return true;
@@ -455,19 +455,19 @@ bool FMapRepathRateTest::RunTest(const FString&)
     const FVector Goal = Map->GroundPoint(Wall->Position + Across * 500.0);
 
     // The line flickers between clear and blocked.
-    int32 Before = Unit->GetPathSearches();
+    int32 Before = Unit->GetMover()->GetPathSearches();
     for (int32 Frame = 0; Frame < 60; ++Frame)
     {
         Place(Map, Unit, Wall->Position + Across * (Frame % 2 == 0 ? 300.0 : -400.0));
-        Unit->SteerPoint(Goal, 1.f / 60.f);
+        Unit->GetMover()->SteerPoint(Goal, 1.f / 60.f);
     }
-    TestTrue(FString::Printf(TEXT("flickering line: %d searches in a second"), Unit->GetPathSearches() - Before), Unit->GetPathSearches() - Before <= 3);
+    TestTrue(FString::Printf(TEXT("flickering line: %d searches in a second"), Unit->GetMover()->GetPathSearches() - Before), Unit->GetMover()->GetPathSearches() - Before <= 3);
 
     // Off the map there is no way anywhere, so every search fails.
     Place(Map, Unit, FVector2D(10600, 0));
-    Before = Unit->GetPathSearches();
-    for (int32 Frame = 0; Frame < 60; ++Frame) { Unit->SteerPoint(Goal, 1.f / 60.f); }
-    TestTrue(FString::Printf(TEXT("failing search: %d searches in a second"), Unit->GetPathSearches() - Before), Unit->GetPathSearches() - Before <= 3);
+    Before = Unit->GetMover()->GetPathSearches();
+    for (int32 Frame = 0; Frame < 60; ++Frame) { Unit->GetMover()->SteerPoint(Goal, 1.f / 60.f); }
+    TestTrue(FString::Printf(TEXT("failing search: %d searches in a second"), Unit->GetMover()->GetPathSearches() - Before), Unit->GetMover()->GetPathSearches() - Before <= 3);
     return true;
 }
 
@@ -533,7 +533,7 @@ bool FMapPastBlockTest::RunTest(const FString&)
                 Skirmish.Tick(5);
                 const FVector2D Goal = Block + FVector2D(500.0 * Way, Aside);
                 Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal));
-                for (int32 Second = 0; Second < 20 && Members[0]->HasMoveOrder(); ++Second) { Skirmish.Tick(60); }
+                for (int32 Second = 0; Second < 20 && Members[0]->GetMover()->HasMoveOrder(); ++Second) { Skirmish.Tick(60); }
                 Skirmish.Tick(240);
                 const FString Case = FString::Printf(TEXT("%s, way %.0f, %.0f aside"), Text, Way, Aside);
                 const double Left = FVector2D::Distance(Flat(Members[0]->GetActorLocation()), Goal);
@@ -606,7 +606,7 @@ bool FMapBehindLineTest::RunTest(const FString&)
             const auto Walking = [&]()
             {
                 bool bAny = false;
-                for (int32 Group = 1; Group <= 3; ++Group) { bAny |= Skirmish.Controller->GetGroupAnchor(Group)->HasMoveOrder(); }
+                for (int32 Group = 1; Group <= 3; ++Group) { bAny |= Skirmish.Controller->GetGroupAnchor(Group)->GetMover()->HasMoveOrder(); }
                 return bAny;
             };
             for (int32 Second = 0; Second < 180 && Walking(); ++Second) { Skirmish.Tick(60); }
@@ -738,7 +738,7 @@ bool FMapNarrowLineTest::RunTest(const FString&)
         const FVector2D Goal = Centre + FVector2D(500.0 * Way, -110);
         Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal));
         double Widest = 0.0;
-        for (int32 Frame = 0; Frame < 40 * 60 && Unit->HasMoveOrder(); ++Frame)
+        for (int32 Frame = 0; Frame < 40 * 60 && Unit->GetMover()->HasMoveOrder(); ++Frame)
         {
             Skirmish.Tick(1);
             Widest = FMath::Max(Widest, FMath::Abs(Unit->GetActorLocation().Y));

@@ -20,22 +20,6 @@
 
 namespace
 {
-    constexpr float RepathSeconds = 0.5f;
-    constexpr double RepathGoalMovedCm = 200.0;
-    constexpr double WaypointReachedCm = 30.0;
-    // A move order that gets less far than this in this long is hopeless.
-    constexpr double ProgressCm = 60.0;
-    constexpr float GiveUpSeconds = 3.f;
-    constexpr double ArrivedCm = 50.0;
-    // Unless a friend this near is what holds it up. It steps past the friend with this much room, for at most so long,
-    // and so many times before it must have come this much nearer the goal.
-    constexpr double FriendTouchCm = 25.0;
-    constexpr double AsideRoomCm = 40.0;
-    constexpr float AsideMaxSeconds = 2.5f;
-    constexpr int32 MaxStepsAside = 4;
-    constexpr double AsideGainCm = 200.0;
-    // Nearer than this there is nothing to gain by going round slow ground, and a path's first waypoint may lie behind.
-    constexpr double ShortHopCm = 200.0;
     // An approach that gets less far than this in this long looks for another way to see.
     constexpr float StuckCheckSeconds = 0.5f;
     constexpr double StuckCm = 30.0;
@@ -80,6 +64,8 @@ ASkirmishCharacter::ASkirmishCharacter()
     const FArmyRules Rules;
     if (const FArmyUnitType* Basic = Rules.FindUnit(ESkirmishArmy::OrcsAndGoblins, TEXT("Archers"))) { Unit = *Basic; }
     Reach = ReachOf(Unit, Rules);
+    Mover = CreateDefaultSubobject<USkirmishMoveComponent>(TEXT("Mover"));
+    Mover->OnOrdered.BindUObject(this, &ASkirmishCharacter::LetGo);
     GetCharacterMovement()->MaxWalkSpeed = Reach.SpeedCmPerSecond;
     // Characters the player is not possessing still need to fall, settle and walk (follow mode).
     GetCharacterMovement()->bRunPhysicsWithNoController = true;
@@ -177,6 +163,9 @@ void ASkirmishCharacter::BeginPlay()
 {
     Super::BeginPlay();
     bWalking = false;
+    Mover->GroupId = GetGroupId();
+    Mover->Side = Side;
+    Mover->SetSpeed(Reach.SpeedCmPerSecond);
     if (AnimClass) { GetMesh()->SetAnimInstanceClass(AnimClass); }
     if (ThrownMesh)
     {
@@ -208,89 +197,43 @@ void ASkirmishCharacter::Tick(float DeltaSeconds)
     USkeletalMeshComponent* Body = GetMesh();
     bWalking = bShouldWalk;
     // Walking on without a target: the body points the way it goes again.
-    if (bWalking && !bAiming) { AimedFromYaw.Reset(); }
+    if (bWalking && !bAiming) { Mover->AimedYaw.Reset(); }
     bAiming = false;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
     if (bHasPriority && !GetPriorityTarget()) { SetPriorityTarget(nullptr); }
     RefreshPosture();
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
-    if (!FollowTarget && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
+    Mover->SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
+    const USkirmishMoveComponent* Leader = Mover->GetFollowTarget();
+    if (!Leader) { Mover->EndCatchUp(); }
     const bool bFromSpot = !bHasPriority && FireRule == EFireRule::FromSpot;
     // Walking with the player or under a move order, so it has no spot of its own.
-    const bool bMarching = bHasMoveOrder || IsHandDriven()
-        || (FollowTarget && (FollowTarget->IsHandDriven() || FollowTarget->HasMoveOrder()));
+    const bool bMarching = Mover->HasMoveOrder() || IsHandDriven()
+        || (Leader && (Leader->IsHandDriven() || Leader->HasMoveOrder()));
     if (bMarching) { DropPost(); }
     // A defending follower forms up before it holds: until then it fires on the way, like one that is marching.
     // A follower shoots from its formation spot: it keeps after its leader and never holds or leaves a spot to fight.
-    const bool bTrailing = Posture == EGroupOrder::Follow;
-    const bool bHeldMember = bFromSpot && !bTrailing && !bMarching && IsFormationMember();
+    const bool bTrailing = Mover->bTrailing;
+    const bool bHeldMember = bFromSpot && !bTrailing && !bMarching && Mover->IsFormationMember();
     TOptional<FVector> HeldSpot;
-    if (bHeldMember && !Post.IsSet()) { HeldSpot = FormationSpot(true); }
+    if (bHeldMember && !Mover->Post.IsSet()) { HeldSpot = Mover->FormationSpot(true); }
     const bool bFormingUp = HeldSpot.IsSet() && FVector::Dist2D(GetActorLocation(), HeldSpot.GetValue()) > SpotReachedCm;
-    const bool bMayMove = bHasPriority ? !IsFormationMember() : bFromSpot ? !bTrailing && !bMarching && !bFormingUp : FollowTarget == nullptr;
-    if (bHasMoveOrder)
+    const bool bMayMove = bHasPriority ? !Mover->IsFormationMember() : bFromSpot ? !bTrailing && !bMarching && !bFormingUp : Leader == nullptr;
+    if (!Mover->TickOrderedMove(DeltaSeconds))
     {
-        const FVector ToGoal = FVector(MoveGoal.X - GetActorLocation().X, MoveGoal.Y - GetActorLocation().Y, 0.f);
-        const float Distance = ToGoal.Size();
-        if (Distance > ArrivedCm)
+        // A priority attack also takes an anchor away from the group it follows; members keep their formation spot.
+        if ((bHasPriority || FireRule != EFireRule::None) && !IsHandDriven() && TickAttack(DeltaSeconds, bMayMove))
         {
-            AsideSeconds -= DeltaSeconds;
-            if (Aside.IsSet() && (AsideSeconds <= 0.f || FVector2D::Distance(Aside.GetValue(), FVector2D(GetActorLocation())) < PostReachedCm)) { Aside.Reset(); }
-            const FVector Steer = Aside.IsSet() ? FVector(Aside.GetValue(), MoveGoal.Z) : SteerPoint(MoveGoal, DeltaSeconds);
-            const FVector Direction = FVector(Steer.X - GetActorLocation().X, Steer.Y - GetActorLocation().Y, 0.f).GetSafeNormal();
-            AddMovementInput(Direction, FMath::Clamp(Distance / 150.f, 0.25f, 1.f));
-            // Only a generated map has places a unit cannot get to.
-            if (Map)
-            {
-                ProgressSeconds += DeltaSeconds;
-                if (ProgressSeconds >= GiveUpSeconds)
-                {
-                    const FVector2D At(GetActorLocation().X, GetActorLocation().Y);
-                    if (FVector2D::Distance(At, ProgressFrom) < ProgressCm && !StepAside(Direction, Distance)) { ClearMoveOrder(); }
-                    ProgressFrom = At;
-                    ProgressSeconds = 0.f;
-                }
-            }
+            // Steering toward (or standing at) an enemy: the attack logic has the body.
+            // An anchor pulled off a follow drops its catch-up pace.
+            if (bFromSpot || !Mover->IsFormationMember()) { Mover->EndCatchUp(); }
         }
         else
         {
-            FacingYaw = OrderYaw;
-            ClearMoveOrder();
+            Mover->TickFollow(DeltaSeconds, HeldSpot, bHeldMember);
         }
     }
-    // A priority attack also takes an anchor away from the group it follows; members keep their formation spot.
-    else if ((bHasPriority || FireRule != EFireRule::None) && !IsHandDriven()
-        && TickAttack(DeltaSeconds, bMayMove))
-    {
-        // An anchor pulled off a follow drops its catch-up pace.
-        if ((bFromSpot || !IsFormationMember()) && SpeedBoost != 1.f) { SpeedBoost = 1.f; ApplyWalkSpeed(); }
-        // Steering toward (or standing at) an enemy: the attack logic has the body.
-    }
-    else if (FollowTarget)
-    {
-        // Hold a spot beside and behind the leader. The desired velocity is the leader's own velocity (feed-forward, so
-        // matching its pace takes no lag) plus a correction toward the spot; a catch-up boost covers a big gap.
-        const FVector Spot = HeldSpot.IsSet() ? HeldSpot.GetValue() : FormationSpot(bHeldMember);
-        const FVector Steer = SteerPoint(Spot, DeltaSeconds);
-        const FVector ToSpot = FVector(Spot.X - GetActorLocation().X, Spot.Y - GetActorLocation().Y, 0.f);
-        const float Distance = ToSpot.Size();
-        // A defending anchor that steps out and back is not taking the group with it.
-        const FVector LeaderVelocity = bHeldMember && FollowTarget->Post.IsSet() ? FVector::ZeroVector
-            : FVector(FollowTarget->GetVelocity().X, FollowTarget->GetVelocity().Y, 0.f);
-        const float Boost = Distance > 120.f ? 1.3f : 1.f;
-        if (Boost != SpeedBoost) { SpeedBoost = Boost; ApplyWalkSpeed(); }
-        const float MaxSpeed = FMath::Max(GetCharacterMovement()->MaxWalkSpeed, 1.f);
-        FVector Desired = LeaderVelocity + (Distance > 20.f ? ToSpot * 3.f : FVector::ZeroVector);
-        // Something is in the way: walk to the next waypoint instead.
-        if (FVector::Dist2D(Steer, Spot) > 1.f) { Desired = FVector(Steer.X - GetActorLocation().X, Steer.Y - GetActorLocation().Y, 0.f).GetSafeNormal() * MaxSpeed; }
-        if (Distance <= 20.f && LeaderVelocity.SizeSquared() < 25.f) { Desired = FVector::ZeroVector; }
-        const float DesiredSpeed = Desired.Size();
-        // A facing held from an order ends when a followed group moves off; a member takes its anchor's.
-        if (DesiredSpeed > 5.f && !IsFormationMember()) { ClearFacing(); }
-        if (DesiredSpeed > 5.f) { AddMovementInput(Desired / DesiredSpeed, FMath::Min(DesiredSpeed / MaxSpeed, 1.f)); }
-    }
-    TurnToFacing(DeltaSeconds);
+    if (!bAiming) { Mover->TurnToFacing(DeltaSeconds); }
 }
 
 ASkirmishCharacter* ASkirmishCharacter::FindClosestEnemy() const
@@ -330,6 +273,7 @@ bool ASkirmishCharacter::IsSightClear(const FVector& Eye, const FVector& Spot, c
 void ASkirmishCharacter::SetSeen(bool bSeen)
 {
     bSeenByFoe = bSeen;
+    Mover->bSeen = bSeen;
     ApplyVisibility();
     if (bSeen) { LastSeenByFoe = GetActorLocation(); }
 }
@@ -463,7 +407,7 @@ bool ASkirmishCharacter::FindVantage(const ASkirmishCharacter& Target, FVector& 
             const FMapPathfinder& Paths = Map->GetPathfinder(Side);
             const FVector2D P(Spot.X, Spot.Y);
             const FVector2D Beside(Centre.X, Centre.Y);
-            if (!Paths.NearestOpen(P, PathClearance(), &Beside).Equals(P, 0.1)) { continue; }
+            if (!Paths.NearestOpen(P, Mover->PathClearance(), &Beside).Equals(P, 0.1)) { continue; }
             Spot.Z = Map->GroundPoint(P).Z + HalfHeight;
         }
         const FVector Eye = Spot + FVector(0.0, 0.0, 0.5 * HalfHeight);
@@ -493,7 +437,7 @@ FVector ASkirmishCharacter::ApproachPoint(const ASkirmishCharacter& Target) cons
     {
         return Middle + Local.GetSafeNormal() * (Half + Off);
     };
-    const auto IsOpen = [this, &Paths, &Middle](const FVector2D& Spot) { return Paths.NearestOpen(Spot, PathClearance(), &Middle).Equals(Spot, 0.1); };
+    const auto IsOpen = [this, &Paths, &Middle](const FVector2D& Spot) { return Paths.NearestOpen(Spot, Mover->PathClearance(), &Middle).Equals(Spot, 0.1); };
 
     const FVector2D At(GetActorLocation().X, GetActorLocation().Y);
     FVector2D Best = SpotToward(At - Middle);
@@ -534,7 +478,7 @@ bool ASkirmishCharacter::TickAttack(float DeltaSeconds, bool bMayMove)
     const bool bLeashed = bFromSpot && LeashCentre.IsSet();
     const float StepOut = bLeashed ? LeashCm : Reach.SightCm;
     bMayMove &= !bLeashed || LeashCm > 0.f;
-    const FVector From = bLeashed ? LeashCentre.GetValue() : Post.Get(GetActorLocation());
+    const FVector From = bLeashed ? LeashCentre.GetValue() : Mover->Post.Get(GetActorLocation());
     const float Within = bFromSpot ? (Reach.bShoots ? 0.f : StepOut) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
     bool bSeen = false;
     ASkirmishCharacter* Target = Priority ? Priority : FindTarget(bSeen, From, Within);
@@ -580,9 +524,9 @@ bool ASkirmishCharacter::TickAttack(float DeltaSeconds, bool bMayMove)
             bLeftPost |= bFromSpot;
             AddMovementInput(TargetVelocity.GetSafeNormal(), FMath::Min(1.f, TargetVelocity.Size() / FMath::Max(GetCharacterMovement()->MaxWalkSpeed, 1.f)));
         }
-        ClearFacing();
-        if (bWalking) { AimedFromYaw = GetVelocity().Rotation().Yaw; }
-        else if (!AimedFromYaw.IsSet()) { AimedFromYaw = GetActorRotation().Yaw; }
+        Mover->ClearFacing();
+        if (bWalking) { Mover->AimedYaw = GetVelocity().Rotation().Yaw; }
+        else if (!Mover->AimedYaw.IsSet()) { Mover->AimedYaw = GetActorRotation().Yaw; }
         // In reach: stop, face the block and attack on the timer.
         FRotator Facing = GetActorRotation();
         Facing.Yaw = FMath::RInterpConstantTo(Facing, FRotator(0.f, ToTarget.Rotation().Yaw, 0.f), DeltaSeconds, 540.f).Yaw;
@@ -602,7 +546,7 @@ bool ASkirmishCharacter::TickAttack(float DeltaSeconds, bool bMayMove)
         TakePost();
         bLeftPost = true;
     }
-    ClearFacing();
+    Mover->ClearFacing();
     const FVector At = GetActorLocation();
     if (bGaveUp)
     {
@@ -628,7 +572,7 @@ bool ASkirmishCharacter::TickAttack(float DeltaSeconds, bool bMayMove)
         if (bHasVantage) { FailedVantages.Add(Vantage); }
         bHasVantage = FindVantage(*Target, Vantage);
         ++VantageSearches;
-        RepathIn = 0.f;
+        Mover->Repath();
         if (!bHasVantage)
         {
             bGaveUp = true;
@@ -641,7 +585,7 @@ bool ASkirmishCharacter::TickAttack(float DeltaSeconds, bool bMayMove)
             return true;
         }
     }
-    const FVector Steer = SteerPoint(bHasVantage ? Vantage : ApproachPoint(*Target), DeltaSeconds, Target);
+    const FVector Steer = Mover->SteerPoint(bHasVantage ? Vantage : ApproachPoint(*Target), DeltaSeconds, Target);
     // Ease in to a vantage spot, so as to stop on it.
     const float Pace = bHasVantage ? FMath::Clamp(static_cast<float>(FVector::Dist2D(At, Vantage)) / 100.f, 0.5f, 1.f) : 1.f;
     AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), Pace);
@@ -715,140 +659,33 @@ void ASkirmishCharacter::SpawnShot(const FVector& From, float Speed)
 
 void ASkirmishCharacter::TakePost()
 {
-    if (Post.IsSet()) { return; }
-    Post = GetActorLocation();
-    PostYaw = FacingYaw.Get(GetActorRotation().Yaw);
+    if (Mover->Post.IsSet()) { return; }
+    Mover->Post = GetActorLocation();
+    Mover->PostYaw = Mover->GetFacingYaw().Get(GetActorRotation().Yaw);
 }
 
 bool ASkirmishCharacter::ReturnToPost(float DeltaSeconds)
 {
-    if (!Post.IsSet()) { return false; }
+    if (!Mover->Post.IsSet()) { return false; }
     const FVector At = GetActorLocation();
-    FVector Goal = Post.GetValue();
+    FVector Goal = Mover->Post.GetValue();
     if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))
     {
-        const FVector2D Open = Map->GetPathfinder(Side).NearestOpen(FVector2D(Goal.X, Goal.Y), PathClearance());
+        const FVector2D Open = Map->GetPathfinder(Side).NearestOpen(FVector2D(Goal.X, Goal.Y), Mover->PathClearance());
         Goal.X = Open.X;
         Goal.Y = Open.Y;
     }
     const float Distance = FVector::Dist2D(At, Goal);
     if (Distance > PostReachedCm)
     {
-        ClearFacing();
-        const FVector Steer = SteerPoint(Goal, DeltaSeconds);
+        Mover->ClearFacing();
+        const FVector Steer = Mover->SteerPoint(Goal, DeltaSeconds);
         AddMovementInput(FVector(Steer.X - At.X, Steer.Y - At.Y, 0.f).GetSafeNormal(), FMath::Clamp(Distance / 150.f, 0.25f, 1.f));
         return true;
     }
-    FacingYaw = PostYaw;
+    Mover->HoldFacing(Mover->PostYaw);
     DropPost();
     return false;
-}
-
-float ASkirmishCharacter::PathClearance() const
-{
-    return GetCapsuleComponent()->GetScaledCapsuleRadius() + FMapPathfinder::MarginCm;
-}
-
-TArray<FVector2D> ASkirmishCharacter::GetRouteCorners() const
-{
-    return bHasMoveOrder && bOnPath ? TArray<FVector2D>(Path.GetData(), Path.Num() - 1) : TArray<FVector2D>();
-}
-
-FVector ASkirmishCharacter::SteerPoint(const FVector& Goal, float DeltaSeconds, const ASkirmishCharacter* Beside)
-{
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    if (!Map) { return Goal; }
-    const FMapPathfinder& Paths = Map->GetPathfinder(Side);
-    const float Clearance = PathClearance();
-    const FVector2D At(GetActorLocation().X, GetActorLocation().Y);
-    const FVector2D Middle = Beside ? FVector2D(Beside->GetActorLocation().X, Beside->GetActorLocation().Y) : FVector2D::ZeroVector;
-    const FVector2D* Near = Beside ? &Middle : nullptr;
-    const FVector2D Open = Paths.NearestOpen(FVector2D(Goal.X, Goal.Y), Clearance, Near);
-    RepathIn -= DeltaSeconds;
-    // The cached path is kept: should the line close again before the next search, it is at most that old.
-    const float Need = Paths.ClearanceFrom(At, Clearance, Near);
-    bOnPath = false;
-    if (Paths.IsLineClear(At, Open, Need, Near) || (FVector2D::Distance(At, Open) < ShortHopCm && Paths.IsWayOpen(At, Open, Need, Near)))
-    {
-        return FVector(Open.X, Open.Y, Goal.Z);
-    }
-    // A search that found nothing waits for the timer like any other.
-    if (PathSerial != Paths.GetSerial() || RepathIn <= 0.f || FVector2D::Distance(Open, PathGoal) > RepathGoalMovedCm)
-    {
-        Paths.Find(At, Open, Clearance, Path, Near);
-        ++PathSearches;
-        PathSerial = Paths.GetSerial();
-        PathGoal = Open;
-        RepathIn = RepathSeconds;
-    }
-    while (Path.Num() > 1 && (FVector2D::Distance(At, Path[0]) < WaypointReachedCm
-        || Paths.IsLineClear(At, Path[1], Need, Near)))
-    {
-        Path.RemoveAt(0);
-    }
-    // On the last leg head for the goal as it is now, not where it was at the last search. Slow ground is no reason
-    // to hold back here: the search has already weighed it.
-    if (Path.Num() <= 1 && Paths.IsWayOpen(At, Open, Need, Near)) { return FVector(Open.X, Open.Y, Goal.Z); }
-    bOnPath = Path.Num() > 0;
-    const FVector2D Next = bOnPath ? Path[0] : Open;
-    return FVector(Next.X, Next.Y, Goal.Z);
-}
-
-FVector ASkirmishCharacter::FormationSpot(bool bHeld)
-{
-    const ASkirmishCharacter& Leader = *FollowTarget;
-    const FVector Centre = bHeld ? Leader.Post.Get(Leader.GetActorLocation()) : Leader.GetActorLocation();
-    const float Turned = Leader.GetFormationYaw().Get(Leader.GetActorRotation().Yaw);
-    const float Yaw = !bHeld ? Turned : Leader.Post.IsSet() ? Leader.PostYaw : Leader.FacingYaw.Get(Turned);
-    FVector Spot = Centre + FRotator(0.f, Yaw, 0.f).RotateVector(FVector(FollowOffset.X, FollowOffset.Y, 0.f));
-    if (const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld()))
-    {
-        const FVector2D Open = ResolveFollowSpot(Map->GetPathfinder(Side), FVector2D(Spot.X, Spot.Y));
-        Spot.X = Open.X;
-        Spot.Y = Open.Y;
-    }
-    return Spot;
-}
-
-// A follower keeps its formation spot wherever a unit can stand on it. Spots inside a blocker's clearance or off the
-// map move, and many would move to the same face, so a moved spot keeps off its leader, off units that are not
-// following anyone, off the spots that stayed, and off moved spots ahead of it in one fixed order (which keeps two
-// from dodging each other in turn).
-FVector2D ASkirmishCharacter::ResolveFollowSpot(const FMapPathfinder& Paths, const FVector2D& Wanted)
-{
-    bFollowSpotMoved = Paths.GapCm(Wanted) < PathClearance() - 0.5f;
-    bHasFollowSpot = true;
-    FollowSpot = Wanted;
-    if (!bFollowSpotMoved) { return FollowSpot; }
-
-    const double Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
-    const auto Apart = [Radius](const ASkirmishCharacter* Other) { return Radius + Other->GetCapsuleComponent()->GetScaledCapsuleRadius() + 20.0; };
-    const auto Comes = [](const ASkirmishCharacter* A, const ASkirmishCharacter* B)
-    {
-        if (A->GetGroupId() != B->GetGroupId()) { return A->GetGroupId() < B->GetGroupId(); }
-        if (A->FollowOffset.X != B->FollowOffset.X) { return A->FollowOffset.X > B->FollowOffset.X; }
-        if (A->FollowOffset.Y != B->FollowOffset.Y) { return A->FollowOffset.Y < B->FollowOffset.Y; }
-        return A->GetUniqueID() < B->GetUniqueID();
-    };
-    TArray<FVector, TInlineAllocator<16>> Taken;
-    const FVector Leader = FollowTarget->GetActorLocation();
-    Taken.Emplace(Leader.X, Leader.Y, Apart(FollowTarget));
-    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It)
-    {
-        const ASkirmishCharacter* Other = *It;
-        if (Other == this || Other == FollowTarget || (IsHostileTo(*Other) && !Other->IsSeen())) { continue; }
-        if (!Other->FollowTarget)
-        {
-            const FVector Stands = Other->GetActorLocation();
-            Taken.Emplace(Stands.X, Stands.Y, Apart(Other));
-        }
-        else if (Other->bHasFollowSpot && (!Other->bFollowSpotMoved || Comes(Other, this)))
-        {
-            Taken.Emplace(Other->FollowSpot.X, Other->FollowSpot.Y, Apart(Other));
-        }
-    }
-    FollowSpot = Paths.OpenSpot(Wanted, PathClearance(), Taken);
-    return FollowSpot;
 }
 
 // Plays an attack once over the upper body; the blueprint blends back to the gait underneath when it ends.
@@ -877,6 +714,7 @@ ASkirmishCharacter* ASkirmishCharacter::GetAttackedEnemy() const
 void ASkirmishCharacter::SetSide(int32 InSide)
 {
     Side = InSide;
+    Mover->Side = InSide;
     AGeneratedMap::UpdateBlocks(GetWorld());
 }
 
@@ -913,38 +751,6 @@ void ASkirmishCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHei
     GetMesh()->SetRelativeScale3D(GetDefault<ACharacter>(GetClass())->GetMesh()->GetRelativeScale3D());
 }
 
-// Own speed on this ground, held to the group's cap, times the catch-up boost. Crouching keeps its old proportion (200 of 450).
-void ASkirmishCharacter::ApplyWalkSpeed()
-{
-    const float Own = Reach.SpeedCmPerSecond * TerrainFactor;
-    const float Base = GroupSpeedCap > 0.f ? FMath::Min(Own, GroupSpeedCap) : Own;
-    UCharacterMovementComponent* Movement = GetCharacterMovement();
-    Movement->MaxWalkSpeed = Base * SpeedBoost;
-    Movement->MaxWalkSpeedCrouched = Base * SpeedBoost * (200.f / 450.f);
-}
-
-void ASkirmishCharacter::SetGroupSpeedCap(float CmPerSecond)
-{
-    if (FMath::IsNearlyEqual(GroupSpeedCap, CmPerSecond)) { return; }
-    GroupSpeedCap = CmPerSecond;
-    ApplyWalkSpeed();
-}
-
-void ASkirmishCharacter::SetTerrainFactor(float Factor)
-{
-    if (TerrainFactor == Factor) { return; }
-    TerrainFactor = Factor;
-    ApplyWalkSpeed();
-}
-
-void ASkirmishCharacter::SetFollowTarget(ASkirmishCharacter* Target, const FVector2D& Offset)
-{
-    if (Target != FollowTarget) { bHasFollowSpot = false; }
-    FollowTarget = Target == this ? nullptr : Target;
-    FollowOffset = Offset;
-    // Followers keep their own size's speed: a stat is the real speed, with no catch-up bonus.
-}
-
 float ASkirmishCharacter::StandingScale(EArmyRole Role) const
 {
     const ASkirmishCharacter* Defaults = GetClass()->GetDefaultObject<ASkirmishCharacter>();
@@ -972,7 +778,7 @@ void ASkirmishCharacter::ApplyUnit(const FArmyUnitType& InUnit, const FArmyRules
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     // The stat is the real speed in the arena (cm/s). Crouching is slower, in the same proportion as before (200 of 450).
-    ApplyWalkSpeed();
+    Mover->SetSpeed(Reach.SpeedCmPerSecond);
     // Jump height follows body size (a Medium peaks near 1.3 m): v^2 scales with the scale.
     Movement->JumpZVelocity = 500.f * FMath::Sqrt(BodyScale);
     // Keep the camera framing the same share of the body.
@@ -1012,6 +818,7 @@ void ASkirmishCharacter::OnConstruction(const FTransform& Transform)
 void ASkirmishCharacter::SetSlot(int32 InSlot)
 {
     Slot = InSlot;
+    Mover->GroupId = GetGroupId();
 #if WITH_EDITOR
     SetActorLabel(FString::Printf(TEXT("Character %d"), Slot + 1));
 #endif
@@ -1042,94 +849,17 @@ void ASkirmishCharacter::RefreshPosture()
 {
     if (IsHandDriven()) { return; }
     // Members of a group on the move stay on their feet so the group keeps pace.
-    const bool bLed = FollowTarget && (FollowTarget->IsHandDriven() || (IsFormationMember() && FollowTarget->HasMoveOrder()));
-    if (IsGuarding() && !bLeftPost && !bHasMoveOrder && !bLed) { Crouch(); } else { UnCrouch(); }
-}
-
-void ASkirmishCharacter::SetMoveOrder(const FVector& Goal, TOptional<float> ArrivalYaw)
-{
-    bHasMoveOrder = true;
-    OrderYaw = ArrivalYaw;
-    FacingYaw.Reset();
-    bHasPriority = false;
-    PriorityTarget = nullptr;
-    AttackTarget = nullptr;
-    ResetApproach();
-    DropPost();
-    MoveGoal = Goal;
-    ProgressFrom = FVector2D(GetActorLocation().X, GetActorLocation().Y);
-    ProgressSeconds = 0.f;
-    Aside.Reset();
-    StepsAside = 0;
-    AsideLeftCm = TNumericLimits<double>::Max();
-}
-
-bool ASkirmishCharacter::StepAside(const FVector& Direction, double LeftCm)
-{
-    const FVector2D At(GetActorLocation()), Ahead(Direction);
-    const double Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
-    // The one most squarely ahead.
-    const ASkirmishCharacter* Friend = nullptr;
-    double Squarest = 0.3;
-    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It)
-    {
-        const FVector2D To = FVector2D(It->GetActorLocation()) - At;
-        if (*It == this || (IsHostileTo(**It) && !It->IsSeen()) || To.Size() - Radius - It->GetCapsuleComponent()->GetScaledCapsuleRadius() > FriendTouchCm) { continue; }
-        const double Square = To.GetSafeNormal() | Ahead;
-        if (Square > Squarest)
-        {
-            Squarest = Square;
-            Friend = *It;
-        }
-    }
-    if (!Friend) { return false; }
-    const double Sum = Radius + Friend->GetCapsuleComponent()->GetScaledCapsuleRadius();
-    // One that has settled on the goal itself: this is as near as it gets.
-    if (!Friend->HasMoveOrder() && Friend->GetVelocity().Size2D() < 10.0 && FVector2D::Distance(FVector2D(Friend->GetActorLocation()), FVector2D(MoveGoal)) + ArrivedCm < Sum) { return false; }
-    if (LeftCm < AsideLeftCm - AsideGainCm)
-    {
-        StepsAside = 0;
-        AsideLeftCm = LeftCm;
-    }
-    if (++StepsAside > MaxStepsAside) { return false; }
-
-    const FVector2D Right(-Ahead.Y, Ahead.X);
-    const double Near = ((At - FVector2D(Friend->GetActorLocation())) | Right) >= 0.0 ? 1.0 : -1.0;
-    const double Step = Sum + AsideRoomCm;
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    // The nearest spot beside it with a way past, trying the side it is already on first: friends stand in groups, and
-    // the next one may close the way.
-    for (const double Out : { Near, -Near, 2.0 * Near, -2.0 * Near, 3.0 * Near, -3.0 * Near })
-    {
-        const FVector2D Spot = At + Right * (Out * Step), Past = Spot + Ahead * FMath::Min(2.0 * Step, LeftCm);
-        if (Map && !Map->GetPathfinder(Side).IsWayOpen(At, Spot, Map->GetPathfinder(Side).ClearanceFrom(At, PathClearance()))) { continue; }
-        bool bTaken = false;
-        for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It && !bTaken; ++It)
-        {
-            const FVector Body(FVector2D(It->GetActorLocation()), 0.0);
-            bTaken = *It != this && !(IsHostileTo(**It) && !It->IsSeen()) && FMath::PointDistToSegment(Body, FVector(Spot, 0.0), FVector(Past, 0.0)) < Radius + It->GetCapsuleComponent()->GetScaledCapsuleRadius();
-        }
-        if (bTaken) { continue; }
-        Aside = Spot;
-        AsideSeconds = AsideMaxSeconds;
-        break;
-    }
-    // With no room on either side it waits: friends move on.
-    return true;
-}
-
-void ASkirmishCharacter::ClearMoveOrder()
-{
-    if (!bHasMoveOrder) { return; }
-    bHasMoveOrder = false;
+    const USkirmishMoveComponent* Leader = Mover->GetFollowTarget();
+    const bool bLed = Leader && (Leader->IsHandDriven() || (Mover->IsFormationMember() && Leader->HasMoveOrder()));
+    if (IsGuarding() && !bLeftPost && !Mover->HasMoveOrder() && !bLed) { Crouch(); } else { UnCrouch(); }
 }
 
 void ASkirmishCharacter::SetPriorityTarget(ASkirmishCharacter* Target)
 {
     if (!Target && !bHasPriority) { return; }
-    if (Target) { ClearMoveOrder(); }
+    if (Target) { Mover->ClearMoveOrder(); }
     PriorityTarget = Target;
-    if (Target) { ClearFacing(); DropPost(); }
+    if (Target) { Mover->ClearFacing(); DropPost(); }
     bHasPriority = Target != nullptr;
     AttackTarget = nullptr;
     ResetApproach();
@@ -1141,15 +871,12 @@ ASkirmishCharacter* ASkirmishCharacter::GetPriorityTarget() const
     return Target && !Target->IsDead() ? Target : nullptr;
 }
 
-bool ASkirmishCharacter::IsFormationMember() const { return FollowTarget && FollowTarget->GetGroupId() == GetGroupId(); }
-
-// Standing where an order put it: the anchor turns to the ordered way, and members settled beside it turn with it.
-void ASkirmishCharacter::TurnToFacing(float DeltaSeconds)
+// A new move order beats whatever else had the body.
+void ASkirmishCharacter::LetGo()
 {
-    if (bAiming || bHasMoveOrder || GetVelocity().Size2D() > 10.f) { return; }
-    TOptional<float> Wanted = FacingYaw;
-    if (IsFormationMember()) { Wanted = FollowTarget->GetFacingYaw(); }
-    if (!Wanted.IsSet()) { return; }
-    const FRotator Now = GetActorRotation();
-    SetActorRotation(FRotator(Now.Pitch, FMath::FixedTurn(Now.Yaw, Wanted.GetValue(), 540.f * DeltaSeconds), Now.Roll));
+    bHasPriority = false;
+    PriorityTarget = nullptr;
+    AttackTarget = nullptr;
+    ResetApproach();
+    DropPost();
 }

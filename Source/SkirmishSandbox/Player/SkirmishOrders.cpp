@@ -515,7 +515,7 @@ void ASkirmishController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FP
             Out.Yaw = Anchor->GetActorRotation().Yaw;
         }
         // Groups that stay where they are take room; the controlled group and groups on the move do not.
-        else if (Group != HandGroup() && !Anchor->HasMoveOrder()
+        else if (Group != HandGroup() && !Anchor->GetMover()->HasMoveOrder()
             && (IsArranging() || Commands->GetOrder(Group).Kind != EGroupOrder::AttackMove))
         {
             // While arranging, a Group with an order elsewhere takes its room there, not where it stands.

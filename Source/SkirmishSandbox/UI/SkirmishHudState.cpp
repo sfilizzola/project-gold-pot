@@ -45,7 +45,7 @@ namespace
         case EGroupOrder::Follow: return {};
         case EGroupOrder::AttackTarget: return Order.Target.IsValid() ? Order.Target->GetActorLocation() : TOptional<FVector>();
         // While arranging nobody is walking yet, so a post elsewhere is known by its distance.
-        case EGroupOrder::Defend: return Anchor.HasMoveOrder() || (bArranging && FVector::Dist2D(Anchor.GetActorLocation(), Order.Goal) > 100.0)
+        case EGroupOrder::Defend: return Anchor.GetMover()->HasMoveOrder() || (bArranging && FVector::Dist2D(Anchor.GetActorLocation(), Order.Goal) > 100.0)
             ? Order.Goal : TOptional<FVector>();
         default: return Order.Goal;
         }
@@ -104,7 +104,7 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
         if (View.Destination.IsSet() && !bWaits)
         {
             View.Route.Add(Anchor->GetActorLocation());
-            for (const FVector2D& Corner : Anchor->GetRouteCorners()) { View.Route.Emplace(Corner, View.Destination->Z); }
+            for (const FVector2D& Corner : Anchor->GetMover()->GetRouteCorners()) { View.Route.Emplace(Corner, View.Destination->Z); }
             View.Route.Add(*View.Destination);
         }
         const ASkirmishCharacter* Joined = View.Order == EGroupOrder::Follow ? Anchor->GetPriorityTarget() : nullptr;

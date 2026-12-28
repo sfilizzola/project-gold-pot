@@ -53,7 +53,7 @@ namespace
 
     bool AnyOrder(const ASkirmishController* C)
     {
-        for (const ASkirmishCharacter* Character : C->GetSquad()) { if (IsValid(Character) && Character->HasMoveOrder()) { return true; } }
+        for (const ASkirmishCharacter* Character : C->GetSquad()) { if (IsValid(Character) && Character->GetMover()->HasMoveOrder()) { return true; } }
         return false;
     }
 }
@@ -94,12 +94,12 @@ bool FMoveRejectTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     C->SelectAllForCommand();
     TestEqual(TEXT("an order"), C->OrderMoveTo(FVector(0.f, 0.f, 0.f)), 2);
-    const FVector Goal = C->GetGroupAnchor(1)->GetMoveGoal();
+    const FVector Goal = C->GetGroupAnchor(1)->GetMover()->GetMoveGoal();
     C->BeginOrder(Ground(5000.f, 0.f));
     C->UpdateOrderPreview();
     TestTrue(TEXT("shown as invalid"), C->GetPreview() && !C->GetPreview()->bValid);
     TestFalse(TEXT("refused"), C->EndOrder());
-    TestTrue(TEXT("the earlier order stands"), C->GetGroupAnchor(1)->GetMoveGoal() == Goal);
+    TestTrue(TEXT("the earlier order stands"), C->GetGroupAnchor(1)->GetMover()->GetMoveGoal() == Goal);
     TestFalse(TEXT("and it says why"), C->GetNotice().IsEmpty());
 
     const auto Cancelled = [&](const TCHAR* How, TFunctionRef<void()> Cancel)
@@ -108,7 +108,7 @@ bool FMoveRejectTest::RunTest(const FString&)
         Cancel();
         TestFalse(FString::Printf(TEXT("%s ends the drag"), How), C->IsPlacing());
         TestFalse(FString::Printf(TEXT("%s: release does nothing"), How), C->EndOrder());
-        TestTrue(FString::Printf(TEXT("%s: order unchanged"), How), C->GetGroupAnchor(1)->GetMoveGoal() == Goal);
+        TestTrue(FString::Printf(TEXT("%s: order unchanged"), How), C->GetGroupAnchor(1)->GetMover()->GetMoveGoal() == Goal);
     };
     Cancelled(TEXT("Esc"), [C]() { C->CancelPressed(); });
     TestEqual(TEXT("Esc drops the drag before the recipients"), C->GetRecipients().Num(), 2);
@@ -137,13 +137,13 @@ bool FMoveCasualtyTest::RunTest(const FString&)
     TestTrue(TEXT("a casualty plans again"), C->GetPlacementPlans() > Plans);
     const FPlacedGroup* Hurt = C->GetPreview() ? C->GetPreview()->Groups.FindByPredicate([](const FPlacedGroup& G) { return G.Group == 1; }) : nullptr;
     TestTrue(TEXT("two spots"), Hurt && Hurt->Members.Num() == 2);
-    TestTrue(TEXT("still ordered"), C->EndOrder() && C->GetGroupAnchor(1)->HasMoveOrder());
+    TestTrue(TEXT("still ordered"), C->EndOrder() && C->GetGroupAnchor(1)->GetMover()->HasMoveOrder());
     // A new order drops the arrival facing.
     Skirmish.Tick(500);
-    TestTrue(TEXT("facing held"), C->GetGroupAnchor(1)->GetFacingYaw().IsSet());
+    TestTrue(TEXT("facing held"), C->GetGroupAnchor(1)->GetMover()->GetFacingYaw().IsSet());
     C->SelectAllForCommand();
     C->StopSelected();
-    TestFalse(TEXT("a new order drops it"), C->GetGroupAnchor(1)->GetFacingYaw().IsSet());
+    TestFalse(TEXT("a new order drops it"), C->GetGroupAnchor(1)->GetMover()->GetFacingYaw().IsSet());
     return true;
 }
 
@@ -167,12 +167,12 @@ bool FMoveFacingReleaseTest::RunTest(const FString&)
     C->ClickRecipient(2, false);
     C->OrderMoveTo(FVector(0.f, 900.f, 0.f), 90.f);
     Skirmish.Tick(600);
-    TestTrue(TEXT("arrived: facing held"), C->GetGroupAnchor(2)->GetFacingYaw().IsSet());
+    TestTrue(TEXT("arrived: facing held"), C->GetGroupAnchor(2)->GetMover()->GetFacingYaw().IsSet());
     const FVector Arrived = C->GetGroupAnchor(2)->GetActorLocation();
     C->FollowCommander();
     Skirmish.Tick(240);
     TestTrue(TEXT("walked off after the leader"), FVector::Dist2D(C->GetGroupAnchor(2)->GetActorLocation(), Arrived) > 500.0);
-    TestFalse(TEXT("back to following: no held facing"), C->GetGroupAnchor(2)->GetFacingYaw().IsSet());
+    TestFalse(TEXT("back to following: no held facing"), C->GetGroupAnchor(2)->GetMover()->GetFacingYaw().IsSet());
     return true;
 }
 

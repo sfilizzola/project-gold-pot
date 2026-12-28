@@ -141,7 +141,7 @@ bool FSightMemberTest::RunTest(const FString&)
     TestFalse(TEXT("hidden from the member"), Member->CanSee(Enemy));
     Member->SetFireRule(EFireRule::Seek);
     Skirmish.Tick(180);
-    TestTrue(TEXT("still following"), Member->IsFollowing());
+    TestTrue(TEXT("still following"), Member->GetMover()->IsFollowing());
     // The rest of its Group may shoot round the wall; this one does not throw through it.
     TestNull(TEXT("no shot"), Member->GetAttackedEnemy());
     const double Off = FVector::Dist2D(Member->GetActorLocation(), FVector::ZeroVector);

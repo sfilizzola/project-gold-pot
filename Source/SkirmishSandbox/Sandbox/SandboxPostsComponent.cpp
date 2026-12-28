@@ -54,7 +54,7 @@ void USandboxPostsComponent::TickPatrol(int32 Group, ASkirmishCharacter& Anchor)
     }
     if (bFight)
     {
-        if (Anchor.HasMoveOrder()) { Anchor.ClearMoveOrder(); }
+        if (Anchor.GetMover()->HasMoveOrder()) { Anchor.GetMover()->ClearMoveOrder(); }
         return;
     }
     FVector End = State.Spot + FVector(0.0, PatrolCm * State.PatrolSide, 0.0);
@@ -63,7 +63,7 @@ void USandboxPostsComponent::TickPatrol(int32 Group, ASkirmishCharacter& Anchor)
         State.PatrolSide = -State.PatrolSide;
         End = State.Spot + FVector(0.0, PatrolCm * State.PatrolSide, 0.0);
     }
-    if (!Anchor.HasMoveOrder() || FVector::Dist2D(Anchor.GetMoveGoal(), End) > 1.0) { Anchor.SetMoveOrder(End); }
+    if (!Anchor.GetMover()->HasMoveOrder() || FVector::Dist2D(Anchor.GetMover()->GetMoveGoal(), End) > 1.0) { Anchor.GetMover()->SetMoveOrder(End); }
 }
 
 void USandboxPostsComponent::TickAdvance(int32 Group, ASkirmishCharacter& Anchor)
@@ -84,9 +84,9 @@ void USandboxPostsComponent::TickAdvance(int32 Group, ASkirmishCharacter& Anchor
         }
         return;
     }
-    if (Orders->Redirect(Group, State.Goal) && Anchor.HasMoveOrder() && FVector::Dist2D(Anchor.GetMoveGoal(), State.Goal) > 100.0)
+    if (Orders->Redirect(Group, State.Goal) && Anchor.GetMover()->HasMoveOrder() && FVector::Dist2D(Anchor.GetMover()->GetMoveGoal(), State.Goal) > 100.0)
     {
-        Anchor.SetMoveOrder(State.Goal);
+        Anchor.GetMover()->SetMoveOrder(State.Goal);
     }
 }
 

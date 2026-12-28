@@ -84,7 +84,7 @@ bool FSkirmishGroupControlTest::RunTest(const FString&)
     TestEqual(TEXT("four members"), Members.Num(), 4);
     Controller->SelectSlot(Controller->GetSquad().Find(Members[3]));
     TestTrue(TEXT("still the anchor possessed"), Controller->GetPawn() == Anchor);
-    for (int32 i = 1; i < Members.Num(); ++i) { TestTrue(TEXT("members follow the anchor"), Members[i]->IsFollowing()); }
+    for (int32 i = 1; i < Members.Num(); ++i) { TestTrue(TEXT("members follow the anchor"), Members[i]->GetMover()->IsFollowing()); }
 
     // Walk the anchor: the whole group comes along and keeps its shape.
     Controller->SetControlRotation(FRotator(0.f, 0.f, 0.f));
@@ -154,7 +154,7 @@ bool FSkirmishGroupControlTest::RunTest(const FString&)
     // A move order sends the other groups' anchors; members follow.
     TestEqual(TEXT("two groups got the order"), Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f)), 2);
     int32 WithOrder = 0;
-    for (const ASkirmishCharacter* Character : Controller->GetSquad()) { WithOrder += Character->HasMoveOrder(); }
+    for (const ASkirmishCharacter* Character : Controller->GetSquad()) { WithOrder += Character->GetMover()->HasMoveOrder(); }
     TestEqual(TEXT("only the two anchors hold the order"), WithOrder, 2);
 
     // Losing a member keeps the group and closes the formation to the survivors.

@@ -18,11 +18,6 @@ namespace
     constexpr double WaitEndsCm = 100.0;
     // How long a bodyguard leaves alone an enemy it found no way to attack.
     constexpr double UnreachableSeconds = 10.0;
-    // Following groups: from the leader's last body to the first of theirs, from one group to the next, and from the
-    // leader's line to either column.
-    constexpr double LeaderRoomCm = 100.0;
-    constexpr double FollowGapCm = 100.0;
-    constexpr double ColumnRoomCm = 90.0;
 
     float EngageCm(const ASkirmishCharacter& Character)
     {
@@ -30,11 +25,6 @@ namespace
     }
 
     // The ground a group covers round its anchor, facing +X.
-    FBox2D Footprint(const TArray<ASkirmishCharacter*>& Members)
-    {
-        const FBox2D Points(SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Members[0]->GetBodyScale()));
-        return Points.ExpandBy(Members[0]->GetCapsuleComponent()->GetScaledCapsuleRadius());
-    }
 }
 
 const TCHAR* GroupOrderName(EGroupOrder Kind)
@@ -114,8 +104,8 @@ void UGroupCommandComponent::OnReached(int32 Group)
     if (Order.Kind == EGroupOrder::AttackMove)
     {
         // It stops where it was caught, and marches on once rid of the enemy.
-        if (Roster->At(Group).bReached) { Anchor->ClearMoveOrder(); }
-        else if (!Groups[Group].bEngaged) { Anchor->SetMoveOrder(Order.Goal, Order.Yaw); }
+        if (Roster->At(Group).bReached) { Anchor->GetMover()->ClearMoveOrder(); }
+        else if (!Groups[Group].bEngaged) { Anchor->GetMover()->SetMoveOrder(Order.Goal, Order.Yaw); }
     }
     UpdateFormations();
 }
@@ -203,7 +193,7 @@ void UGroupCommandComponent::Apply(int32 Group)
     {
         for (ASkirmishCharacter* Member : Members)
         {
-            Member->ClearMoveOrder();
+            Member->GetMover()->ClearMoveOrder();
             Member->SetPriorityTarget(nullptr);
             Member->SetOrderPosture(State.Order.Kind);
         }
@@ -212,9 +202,9 @@ void UGroupCommandComponent::Apply(int32 Group)
     }
     for (ASkirmishCharacter* Member : Members)
     {
-        Member->ClearMoveOrder();
+        Member->GetMover()->ClearMoveOrder();
         Member->SetPriorityTarget(nullptr);
-        Member->ClearFacing();
+        Member->GetMover()->ClearFacing();
         Member->SetOrderPosture(State.Order.Kind);
     }
     ApplyFire(Group);
@@ -223,7 +213,7 @@ void UGroupCommandComponent::Apply(int32 Group)
     else if (State.Order.Kind == EGroupOrder::Move || State.Order.Kind == EGroupOrder::Scout
         || (State.Order.Kind == EGroupOrder::AttackMove && !Roster->At(Group).bReached))
     {
-        Members[0]->SetMoveOrder(State.Order.Goal, State.Order.Yaw);
+        Members[0]->GetMover()->SetMoveOrder(State.Order.Goal, State.Order.Yaw);
     }
 }
 
@@ -251,11 +241,11 @@ void UGroupCommandComponent::TakePost(int32 Group)
     // The player places and turns their own figure; a post would turn it back each time they stopped.
     if (Group == Controlled)
     {
-        Anchor->ClearFacing();
+        Anchor->GetMover()->ClearFacing();
         return;
     }
-    if (FVector::Dist2D(Anchor->GetActorLocation(), Order.Goal) > AtGoalCm) { Anchor->SetMoveOrder(Order.Goal, Order.Yaw); }
-    else { Anchor->HoldFacing(Order.Yaw); }
+    if (FVector::Dist2D(Anchor->GetActorLocation(), Order.Goal) > AtGoalCm) { Anchor->GetMover()->SetMoveOrder(Order.Goal, Order.Yaw); }
+    else { Anchor->GetMover()->HoldFacing(Order.Yaw); }
 }
 
 void UGroupCommandComponent::DefendHere(int32 Group)
@@ -265,7 +255,7 @@ void UGroupCommandComponent::DefendHere(int32 Group)
     if (const ASkirmishCharacter* Anchor = Roster->GetAnchor(Group))
     {
         Order.Goal = Anchor->GetActorLocation();
-        Order.Yaw = Anchor->GetFacingYaw();
+        Order.Yaw = Anchor->GetMover()->GetFacingYaw();
     }
     Groups[Group].Order = Order;
     Apply(Group);
@@ -277,7 +267,7 @@ void UGroupCommandComponent::SetControlled(int32 Group)
     Controlled = Groups.IsValidIndex(Group) ? Group : INDEX_NONE;
     if (Left != Controlled) { DefendHere(Left); }
     // Whatever the group was doing is over: it moves with whoever controls it.
-    for (ASkirmishCharacter* Member : Roster->GetMembers(Controlled)) { Member->ClearFacing(); }
+    for (ASkirmishCharacter* Member : Roster->GetMembers(Controlled)) { Member->GetMover()->ClearFacing(); }
     DefendHere(Controlled);
     UpdateFormations();
 }
@@ -348,7 +338,7 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
         switch (State.Order.Kind)
         {
         case EGroupOrder::Move:
-            if (!Anchor->HasMoveOrder()) { DefendHere(Group); }
+            if (!Anchor->GetMover()->HasMoveOrder()) { DefendHere(Group); }
             break;
         case EGroupOrder::AttackMove:
             if (!Roster->At(Group).bReached) { TickAttackMove(Group, *Anchor); }
@@ -429,7 +419,7 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASkirmishCharacter& An
     TOptional<FVector> Place = Groups[Group].Spotted;
     if (!Place && Roster->GetHealth(Group) >= Groups[Group].ScoutHealth)
     {
-        if (!Anchor.HasMoveOrder()) { DefendHere(Group); }
+        if (!Anchor.GetMover()->HasMoveOrder()) { DefendHere(Group); }
         return;
     }
     // Hit: whoever did it has given itself away, so the nearest enemy in view is the one to mark.
@@ -460,7 +450,7 @@ void UGroupCommandComponent::TickAttackMove(int32 Group, ASkirmishCharacter& Anc
     FGroupState& State = Groups[Group];
     if (!State.bEngaged)
     {
-        if (!Anchor.HasMoveOrder())
+        if (!Anchor.GetMover()->HasMoveOrder())
         {
             DefendHere(Group);
             return;
@@ -470,14 +460,14 @@ void UGroupCommandComponent::TickAttackMove(int32 Group, ASkirmishCharacter& Anc
         {
             State.bEngaged = true;
             State.TurnedAsideCm = Left;
-            Anchor.ClearMoveOrder();
+            Anchor.GetMover()->ClearMoveOrder();
         }
         return;
     }
     if (Anchor.HasGivenUp()) { State.FightWithinCm = State.TurnedAsideCm - PassCm; }
     else if (HasFight(Group, Anchor)) { return; }
     State.bEngaged = false;
-    Anchor.SetMoveOrder(State.Order.Goal, State.Order.Yaw);
+    Anchor.GetMover()->SetMoveOrder(State.Order.Goal, State.Order.Yaw);
 }
 
 bool UGroupCommandComponent::HasFight(int32 Group, const ASkirmishCharacter& Anchor) const
@@ -496,45 +486,24 @@ bool UGroupCommandComponent::HasFight(int32 Group, const ASkirmishCharacter& Anc
 
 void UGroupCommandComponent::UpdateFormations()
 {
-    // How far back the groups placed so far reach, left and right of each leader.
-    TMap<int32, TStaticArray<double, 2>> Rears;
+    TArray<FFormationGroup> Formations;
+    Formations.SetNum(Groups.Num());
     for (int32 Group = 0; Group < Groups.Num(); ++Group)
     {
-        const TArray<ASkirmishCharacter*> Members = Roster->GetMembers(Group);
-        if (Members.Num() == 0) { continue; }
-        ASkirmishCharacter* Anchor = Members[0];
-        const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Anchor->GetBodyScale());
-        // One pace for the whole group: whoever is slowest right now, ground included, sets it.
-        float Slowest = TNumericLimits<float>::Max();
-        for (const ASkirmishCharacter* Member : Members) { Slowest = FMath::Min(Slowest, Member->GetReach().SpeedCmPerSecond * Member->GetTerrainFactor()); }
-        for (ASkirmishCharacter* Member : Members) { Member->SetGroupSpeedCap(Slowest); }
-        for (int32 i = 1; i < Members.Num(); ++i) { Members[i]->SetFollowTarget(Anchor, Offsets[i]); }
-
+        FFormationGroup& Formation = Formations[Group];
+        for (const ASkirmishCharacter* Member : Roster->GetMembers(Group))
+        {
+            Formation.Members.Add(Member->GetMover());
+            Formation.Speeds.Add(Member->GetReach().SpeedCmPerSecond);
+            if (Formation.Members.Num() == 1) { Formation.BodyScale = Member->GetBodyScale(); }
+        }
         const FGroupOrder& Order = Groups[Group].Order;
         // A reached follower stands and fights before it goes on after its leader.
         // Nor does one still waiting for the Commander leave where it was put.
         const bool bWaits = bHeld || (bAwaiting && Groups[Group].bDefault && Order.Leader == Roster->GetCommanderGroup());
-        ASkirmishCharacter* Ahead = Order.Kind == EGroupOrder::Follow && !Roster->At(Group).bReached && !bWaits ? Roster->GetAnchor(Order.Leader) : nullptr;
-        if (!Ahead)
-        {
-            Anchor->SetFollowTarget(nullptr);
-            continue;
-        }
-        // Following groups line up behind the leader in two columns. A group's place among all the others picks its
-        // column, so it stays on its side whoever joins or leaves; in the column each keeps clear of those before it.
-        const int32 Leader = Order.Leader;
-        const int32 Side = (Group < Leader ? Group : Group - 1) % 2;
-        TStaticArray<double, 2>* Rear = Rears.Find(Leader);
-        if (!Rear)
-        {
-            const double Behind = Footprint(Roster->GetMembers(Leader)).Min.X - LeaderRoomCm;
-            Rear = &Rears.Add(Leader);
-            (*Rear)[0] = (*Rear)[1] = Behind;
-        }
-        const FBox2D Ground = Footprint(Members);
-        Anchor->SetFollowTarget(Ahead, FVector2D((*Rear)[Side] - Ground.Max.X, Side == 0 ? -ColumnRoomCm - Ground.Max.Y : ColumnRoomCm - Ground.Min.Y));
-        (*Rear)[Side] -= Ground.GetSize().X + FollowGapCm;
+        if (Formation.Members.Num() > 0 && Order.Kind == EGroupOrder::Follow && !Roster->At(Group).bReached && !bWaits) { Formation.Leader = Order.Leader; }
     }
+    SkirmishLayFormations(Formations);
 }
 
 void UGroupCommandComponent::SetPassive(int32 Group, bool bPassive)

@@ -132,7 +132,7 @@ void SkirmishDebug::DumpState(UWorld* World)
             Entry->SetNumberField(TEXT("speed"), Character->GetVelocity().Size2D());
             Entry->SetStringField(TEXT("order"), GroupOrderName(Controller->GetMatch()->GetCommands()->GetOrder(Controller->GroupIndexOf(Character)).Kind));
             Entry->SetStringField(TEXT("anim"), Character->GetAnimName());
-            if (Character->HasMoveOrder()) { Entry->SetField(TEXT("moveGoal"), Vec3(Character->GetMoveGoal())); }
+            if (Character->GetMover()->HasMoveOrder()) { Entry->SetField(TEXT("moveGoal"), Vec3(Character->GetMover()->GetMoveGoal())); }
             Entry->SetBoolField(TEXT("crouched"), Character->bIsCrouched);
             Entry->SetBoolField(TEXT("possessed"), Controller->GetPawn() == Character);
             Characters.Add(MakeShared<FJsonValueObject>(Entry));

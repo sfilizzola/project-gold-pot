@@ -427,7 +427,7 @@ bool FControlledOrdersTest::RunTest(const FString&)
     TestTrue(TEXT("another is not"), C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Move, Goal)));
     Skirmish.Tick(30);
     C->SelectGroup(1);
-    TestFalse(TEXT("taking control ends the walk"), C->GetGroupAnchor(1)->HasMoveOrder());
+    TestFalse(TEXT("taking control ends the walk"), C->GetGroupAnchor(1)->GetMover()->HasMoveOrder());
     C->SelectGroup(0);
     TestTrue(TEXT("let go, it defends"), Is(C, 1, EGroupOrder::Defend));
     const FVector Left = At(C, 1);
@@ -559,7 +559,7 @@ bool FFollowSlotsTest::RunTest(const FString&)
                 const TArray<ASkirmishCharacter*> Members = C->GetGroupMembers(Group);
                 for (const ASkirmishCharacter* Member : Members)
                 {
-                    const FVector2D Spot = Members[0]->GetFollowOffset() + (Member == Members[0] ? FVector2D::ZeroVector : Member->GetFollowOffset());
+                    const FVector2D Spot = Members[0]->GetMover()->GetFollowOffset() + (Member == Members[0] ? FVector2D::ZeroVector : Member->GetMover()->GetFollowOffset());
                     Spots.Emplace(Group, FVector(Spot.X, Spot.Y, Member->GetCapsuleComponent()->GetScaledCapsuleRadius()));
                 }
             }
@@ -578,13 +578,13 @@ bool FFollowSlotsTest::RunTest(const FString&)
         {
             if (Gone == Leader) { continue; }
             TMap<int32, double> Before;
-            for (int32 Group = 0; Group < C->GetGroupCount(); ++Group) { Before.Add(Group, C->GetGroupAnchor(Group)->GetFollowOffset().Y); }
+            for (int32 Group = 0; Group < C->GetGroupCount(); ++Group) { Before.Add(Group, C->GetGroupAnchor(Group)->GetMover()->GetFollowOffset().Y); }
             C->GetMatch()->GetCommands()->Issue(Gone, Order(EGroupOrder::Defend, At(C, Gone)));
             for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
             {
                 if (Group == Gone || Group == Leader) { continue; }
                 TestTrue(FString::Printf(TEXT("%s: group %d keeps its side without %d"), Team, Group, Gone),
-                    C->GetGroupAnchor(Group)->GetFollowOffset().Y * Before[Group] > 0.0);
+                    C->GetGroupAnchor(Group)->GetMover()->GetFollowOffset().Y * Before[Group] > 0.0);
             }
             Check(FString::Printf(TEXT("without %d"), Gone));
             C->GetMatch()->GetCommands()->Issue(Gone, Follow);
@@ -623,7 +623,7 @@ bool FScoutTest::RunTest(const FString&)
         const FVector Start = At(C, 1);
         ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(Start.X + 3500.f, Start.Y));
         TestTrue(TEXT("scout"), C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Scout, FVector(Start.X + 1500.f, Start.Y, 0.f))));
-        TestTrue(TEXT("scouting"), Is(C, 1, EGroupOrder::Scout) && C->GetGroupAnchor(1)->HasMoveOrder());
+        TestTrue(TEXT("scouting"), Is(C, 1, EGroupOrder::Scout) && C->GetGroupAnchor(1)->GetMover()->HasMoveOrder());
         TestTrue(TEXT("without firing"), C->GetGroupAnchor(1)->GetFireRule() == EFireRule::None);
         C->GetMatch()->GetSight()->Refresh(0.f);
         TestFalse(TEXT("nobody sees it yet"), Enemy->IsSeen());
@@ -1237,7 +1237,7 @@ bool FFollowSparesCommanderTest::RunTest(const FString&)
     Become(C->GetGroupAnchor(2), TEXT("Commander"));
     TestTrue(TEXT("only the Commander is selected"), C->GetRecipients() == TArray<int32>({ 2 }) && C->GetCommanderGroup() == 2);
     C->FollowCommander();
-    TestTrue(TEXT("it keeps its move"), Is(C, 2, EGroupOrder::Move) && C->GetGroupAnchor(2)->HasMoveOrder());
+    TestTrue(TEXT("it keeps its move"), Is(C, 2, EGroupOrder::Move) && C->GetGroupAnchor(2)->GetMover()->HasMoveOrder());
     TestFalse(TEXT("and says why"), C->GetNotice().IsEmpty());
 
     Select(C, { 1 });

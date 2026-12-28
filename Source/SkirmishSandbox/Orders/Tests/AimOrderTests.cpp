@@ -28,9 +28,9 @@ bool FRecipientMoveTest::RunTest(const FString&)
     TestTrue(TEXT("recipient walks"), FVector::Dist2D(At(C, 1), Second) > 100.0);
     TestTrue(TEXT("controlled group stays"), FVector::Dist2D(At(C, 0), Own) < 10.0);
     TestTrue(TEXT("group 4 stays"), FVector::Dist2D(At(C, 3), Fourth) < 10.0);
-    const FVector Goal = C->GetGroupAnchor(1)->GetMoveGoal();
+    const FVector Goal = C->GetGroupAnchor(1)->GetMover()->GetMoveGoal();
     C->CancelPressed();
-    TestTrue(TEXT("cancel leaves the order"), C->GetGroupAnchor(1)->HasMoveOrder() && C->GetGroupAnchor(1)->GetMoveGoal() == Goal);
+    TestTrue(TEXT("cancel leaves the order"), C->GetGroupAnchor(1)->GetMover()->HasMoveOrder() && C->GetGroupAnchor(1)->GetMover()->GetMoveGoal() == Goal);
     return true;
 }
 
@@ -123,7 +123,7 @@ bool FNamedFollowTest::RunTest(const FString&)
 
     Skirmish.Tick(240);
     // Its place is clear of the leader's own members.
-    const double Away = FVector::Dist2D(At(C, 2), At(C, 1)), Place = C->GetGroupAnchor(2)->GetFollowOffset().Size();
+    const double Away = FVector::Dist2D(At(C, 2), At(C, 1)), Place = C->GetGroupAnchor(2)->GetMover()->GetFollowOffset().Size();
     TestTrue(FString::Printf(TEXT("walked up to the named leader (%.0f cm away, its place %.0f)"), Away, Place), FMath::Abs(Away - Place) < 40.0 && Place < 550.0);
 
     // Controlling the leader keeps it the leader; controlling another group does not change it either.

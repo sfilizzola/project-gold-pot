@@ -198,7 +198,7 @@ bool FHudGroupStateTest::RunTest(const FString&)
         TestTrue(What + TEXT(": bound for its goal"), View.Destination.IsSet() && View.Destination->Equals(Goal, 1.0));
         TestTrue(What + TEXT(": the route joins them"), View.Route.Num() >= 2 && FVector::Dist2D(View.Route[0], At(C, 1)) < 1.0 && FVector::Dist2D(View.Route.Last(), Goal) < 1.0);
     }
-    for (int32 i = 0; i < 1200 && C->GetGroupAnchor(1)->HasMoveOrder(); ++i) { Skirmish.Tick(1); }
+    for (int32 i = 0; i < 1200 && C->GetGroupAnchor(1)->GetMover()->HasMoveOrder(); ++i) { Skirmish.Tick(1); }
     TestFalse(TEXT("there: nothing left to mark"), BuildHudState(*C).Groups[1].Destination.IsSet());
 
     // An attack is bound for the enemy.
