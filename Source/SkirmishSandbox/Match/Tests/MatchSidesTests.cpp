@@ -3,6 +3,7 @@
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
 #include "Player/SkirmishAlertComponent.h"
+#include "Player/SkirmishArrangeComponent.h"
 #include "UI/SkirmishHudState.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -190,6 +191,51 @@ bool FSidesHudTest::RunTest(const FString&)
     const ASkirmishCharacter* Foe = C->GetMatch()->GetEnemyCommands()->GetRoster()->GetAnchor(0);
     const FSkirmishAim Aim = C->GetOrderInput()->ResolveAim(Foe->GetActorLocation() + FVector(0, 0, 2000), FVector(0, 0, -1));
     TestTrue(TEXT("aimed at it"), Aim.Kind == ESkirmishAim::Enemy && Aim.Enemy.Get() == Foe);
+    return true;
+}
+
+SIDES_TEST(FSidesArrangeTest, "ArrangesInItsOwnArea")
+bool FSidesArrangeTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->GetMatch()->SetLocalSide(1);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("C1,S1,M1")))) { return false; }
+    const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
+    const auto AllInZone = [&]()
+    {
+        const FBox2D Zone = Map->GetPlan().StartZones[1];
+        for (int32 Group = 0; Group < C->GetSelection()->GetGroupCount(); ++Group)
+        {
+            if (!Zone.IsInside(FVector2D(C->GetSelection()->GetGroupAnchor(Group)->GetActorLocation()))) { return false; }
+        }
+        return true;
+    };
+    TestTrue(TEXT("placed in zone 1"), AllInZone());
+    const AActor* View = C->GetViewTarget();
+    TestTrue(TEXT("camera over zone 1"), View->GetActorLocation().X > 0.0);
+    TestTrue(TEXT("enemy end up"), FMath::IsNearlyEqual(FMath::Abs(FRotator::NormalizeAxis(View->GetActorRotation().Yaw)), 180.0, 1.0));
+    const double Before = View->GetActorLocation().X;
+    Skirmish.World->DeltaTimeSeconds = 0.1f;
+    C->GetArrange()->PanArrange(FVector2D(1.0, 0.0));
+    TestTrue(TEXT("forward is toward the enemy"), View->GetActorLocation().X < Before);
+    C->GetArrange()->BeginMatch();
+    C->GetFlow()->GiveUp();
+    C->GetFlow()->Rematch();
+    TestTrue(TEXT("rematch keeps zone 1"), C->GetFlow()->IsArranging() && AllInZone());
+    USkirmishFieldComponent::Find(Skirmish.World)->FocusBuilderCamera(C);
+    const AActor* Builder = C->GetViewTarget();
+    TestTrue(TEXT("builder camera behind side 1"), Builder->GetActorLocation().X > 0.0);
+    TestTrue(TEXT("builder camera faces the enemy"), FMath::IsNearlyEqual(FMath::Abs(FRotator::NormalizeAxis(Builder->GetActorRotation().Yaw)), 180.0, 1.0));
+    return true;
+}
+
+SIDES_TEST(FSidesMinimapTest, "MinimapTurnsForSideOne")
+bool FSidesMinimapTest::RunTest(const FString&)
+{
+    const FVector2D At(1000.0, 500.0);
+    TestTrue(TEXT("turned is the opposite point"), WorldToMinimap(At, 4000.f, true).Equals(FVector2D(1.0, 1.0) - WorldToMinimap(At, 4000.f), 1e-6));
     return true;
 }
 

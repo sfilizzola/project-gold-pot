@@ -1,4 +1,5 @@
 #include "UI/SkirmishHUD.h"
+#include "Match/SkirmishMatchComponent.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "UI/SkirmishScreenComponent.h"
 #include "Player/SkirmishNoticeComponent.h"
@@ -117,7 +118,7 @@ void ASkirmishHUD::DrawStartArea()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map) { return; }
-    const FBox2D Zone = Map->GetPlan().StartZones[0];
+    const FBox2D Zone = Map->GetPlan().StartZones[USkirmishMatchComponent::Find(GetWorld())->GetLocalSide()];
     const FVector2D Corners[] = { Zone.Min, FVector2D(Zone.Max.X, Zone.Min.Y), Zone.Max, FVector2D(Zone.Min.X, Zone.Max.Y) };
     constexpr double StepCm = 200.0;
     const float Scale = Canvas->SizeY / 1080.f;

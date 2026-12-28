@@ -189,7 +189,9 @@ void SkirmishDebug::GiveOrders(APlayerController& Controller, const FString& Lis
         }
         FString Ahead, Right;
         Item.Mid(2).Split(TEXT("/"), &Ahead, &Right);
-        const FVector Goal = You->GetActorLocation() + FVector(FCString::Atof(*Ahead), FCString::Atof(*Right), 0.f) * 100.f;
+        const float Turn = USkirmishMatchComponent::Find(Controller.GetWorld())->GetLocalSide() == 0 ? 1.f : -1.f;
+        const float Yaw = Turn > 0.f ? 0.f : 180.f;
+        const FVector Goal = You->GetActorLocation() + FVector(FCString::Atof(*Ahead), FCString::Atof(*Right), 0.f) * Turn * 100.f;
         if (Item[1] == TEXT('S'))
         {
             Controller.FindComponentByClass<USkirmishSelectionComponent>()->ToggleCommandGroup(Group);
@@ -198,10 +200,10 @@ void SkirmishDebug::GiveOrders(APlayerController& Controller, const FString& Lis
         Controller.FindComponentByClass<USkirmishSelectionComponent>()->ClickRecipient(Group, false);
         switch (Item[1])
         {
-        case TEXT('C'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::Defend); break;
-        case TEXT('E'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::AttackMove); break;
-        case TEXT('V'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::Scout); break;
-        case TEXT('M'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
+        case TEXT('C'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, Yaw, EGroupOrder::Defend); break;
+        case TEXT('E'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, Yaw, EGroupOrder::AttackMove); break;
+        case TEXT('V'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, Yaw, EGroupOrder::Scout); break;
+        case TEXT('M'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, Yaw, EGroupOrder::Move); break;
         case TEXT('X'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->StopSelected(); break;
         case TEXT('H'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->ToggleHoldFire(); break;
         case TEXT('!'): USkirmishMatchComponent::Find(Controller.GetWorld())->GetSideCommands(USkirmishMatchComponent::Find(Controller.GetWorld())->GetLocalSide())->GetRoster()->DamageGroup(Group, 1); break;

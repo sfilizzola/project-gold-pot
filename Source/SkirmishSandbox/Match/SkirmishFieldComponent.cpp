@@ -216,8 +216,10 @@ void USkirmishFieldComponent::CreateArena()
 float USkirmishFieldComponent::EnemyLineX() const
 {
     const AGeneratedMap* Map = bGeneratedMapEnabled ? AGeneratedMap::Find(GetWorld()) : nullptr;
-    if (Map) { return Map->GetPlan().StartZones[1].GetCenter().X; }
-    return -FormationSpot(0, 1).X;
+    const USkirmishMatchComponent* Match = USkirmishMatchComponent::Find(GetWorld());
+    const int32 Local = Match ? Match->GetLocalSide() : 0;
+    if (Map) { return Map->GetPlan().StartZones[1 - Local].GetCenter().X; }
+    return (Local == 0 ? -1.f : 1.f) * FormationSpot(0, 1).X;
 }
 
 bool USkirmishFieldComponent::ReadCommandLineTeam(const TCHAR* Switch, FArmyTeam& OutTeam)
@@ -328,6 +330,9 @@ void USkirmishFieldComponent::SpawnTeams(USkirmishMatchComponent& Match, const F
 void USkirmishFieldComponent::FocusBuilderCamera(APlayerController* Controller)
 {
     if (!Controller || !GetWorld()) { return; }
+    // Behind the local side's Team, which is the same seen from the other end.
+    const USkirmishMatchComponent* Match = USkirmishMatchComponent::Find(GetWorld());
+    const double Turn = Match && Match->GetLocalSide() == 1 ? -1.0 : 1.0;
     if (!BuilderCamera)
     {
         FActorSpawnParameters Params;
@@ -340,16 +345,17 @@ void USkirmishFieldComponent::FocusBuilderCamera(APlayerController* Controller)
     if (!BuilderCamera) { return; }
     // Start areas have hills and rocks now: stand that high above the highest ground out to the team's front line.
     FVector At = BuilderCamera->GetActorLocation();
+    At.X = Turn * -FMath::Abs(At.X);   // the camera outlives a change of side
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     double Ground = 0.0;
     for (double Ahead = 0.0; Map && Ahead <= 1100.0; Ahead += 100.0)
     {
-        Ground = FMath::Max(Ground, Map->GroundPoint(FVector2D(At.X + Ahead, At.Y)).Z);
+        Ground = FMath::Max(Ground, Map->GroundPoint(FVector2D(At.X + Turn * Ahead, At.Y)).Z);
     }
     At.Z = Ground + 650.0;
     const FCollisionShape Room = FCollisionShape::MakeSphere(150.f);
     for (int32 Step = 0; Step < 10 && GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Camera, Room); ++Step) { At.Z += 200.0; }
-    BuilderCamera->SetActorLocation(At);
+    BuilderCamera->SetActorLocationAndRotation(At, FRotator(-22.f, Turn > 0.0 ? 0.f : 180.f, 0.f));
     Controller->SetViewTarget(BuilderCamera);
 }
 

@@ -328,7 +328,7 @@ void USkirmishNewGameWidget::Refresh()
     Minimap->SetVisibility(MapShown);
     SeedText->SetVisibility(MapShown);
     SeedText->SetText(Words(*FString::Printf(TEXT("Map seed %d"), Seed)));
-    if (Seed != 0) { Minimap->ShowMapOnly(); }
+    if (Seed != 0) { Minimap->ShowMapOnly(USkirmishMatchComponent::Find(GetWorld())->GetLocalSide() == 1); }
 
     const bool bCan = Controller->FindComponentByClass<USkirmishFlowComponent>()->CanRegenerate();
     RegenerateButton->Button->SetIsEnabled(bCan);

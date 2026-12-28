@@ -332,6 +332,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         View.Role = Members[0]->GetUnit().Role;
     }
     if (const AGeneratedMap* Map = AGeneratedMap::Find(Controller.GetWorld())) { State.MapSizeCm = Map->GetPlan().SizeCm; }
+    State.bMapTurned = Match.GetLocalSide() == 1;
     State.bSandbox = Sandbox.IsSandboxTest();
     State.Alerts = Controller.FindComponentByClass<USkirmishAlertComponent>()->GetAlerts();
     State.bGamepad = Controller.FindComponentByClass<USkirmishGamepadComponent>()->IsUsingGamepad();
@@ -344,8 +345,9 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
     return State;
 }
 
-FVector2D WorldToMinimap(const FVector2D& World, float SizeCm)
+FVector2D WorldToMinimap(const FVector2D& At, float SizeCm, bool bTurned)
 {
+    const FVector2D World = bTurned ? -At : At;
     if (SizeCm <= 0.f) { return FVector2D(0.5, 0.5); }
     return FVector2D(FMath::Clamp(0.5 + World.Y / SizeCm, 0.0, 1.0), FMath::Clamp(0.5 - World.X / SizeCm, 0.0, 1.0));
 }

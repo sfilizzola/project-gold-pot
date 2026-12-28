@@ -117,6 +117,7 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
     TArray<FVector> SeenEnemies;               // every enemy figure in view, for the minimap
     TArray<FSkirmishEnemyView> Enemies;
     float MapSizeCm = 4000.f;                  // the flat arena is 40 m across
+    bool bMapTurned = false;                   // side 1 reads the minimap turned half a circle, its start at the bottom
     // The ground your Team has seen, for the minimap; null when none is to be shaded. Good only for this frame.
     const FScoutedGround* Scouted = nullptr;
     bool bGamepad = false;   // which keys the buttons name
@@ -137,7 +138,7 @@ SKIRMISHSANDBOX_API FString EdgeText(ESkirmishEdge Edge);
 // Unset without a living enemy your side sees. Your side: the first selected Group, else the controlled one.
 SKIRMISHSANDBOX_API TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controller, const ASkirmishCharacter* Enemy);
 // 0..1 across the minimap, +X (the enemy end) up and +Y right, for a square map centred on the origin.
-SKIRMISHSANDBOX_API FVector2D WorldToMinimap(const FVector2D& World, float SizeCm);
+SKIRMISHSANDBOX_API FVector2D WorldToMinimap(const FVector2D& World, float SizeCm, bool bTurned = false);
 // Where to mark something the screen does not show: false if Screen is on it, else Out is on the rectangle Margin inside
 // its edge, on the line from the middle. Behind the camera a projection comes out mirrored through the middle; that is
 // undone here.

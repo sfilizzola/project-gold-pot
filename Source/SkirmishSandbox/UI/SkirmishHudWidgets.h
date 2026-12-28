@@ -159,7 +159,7 @@ class SKIRMISHSANDBOX_API USkirmishMinimapWidget : public UUserWidget
 public:
     void Refresh(const FSkirmishHudState& State);
     // The plan's picture alone, for choosing a map before a match.
-    void ShowMapOnly();
+    void ShowMapOnly(bool bTurned = false);
     const TArray<FSkirmishMinimapMarker>& GetMarkers() const { return Markers; }
     // The groups' ways to where they are bound, 0..1.
     const TArray<TArray<FVector2D>>& GetRoutes() const { return Routes; }
@@ -183,11 +183,12 @@ private:
     TArray<FColor> Picture;
     // What the gray was last drawn from.
     bool bShaded = false;
+    bool bPictureTurned = false;
     uint32 ShadedMatch = 0;
     uint32 ShadedRevision = 0;
     double ShadedAt = 0.0;
     // Scouted is null for the plain map.
-    void UpdatePicture(const class AGeneratedMap* Map, const FScoutedGround* Scouted);
+    void UpdatePicture(const class AGeneratedMap* Map, const FScoutedGround* Scouted, bool bTurned);
     void SendPicture();
 };
 

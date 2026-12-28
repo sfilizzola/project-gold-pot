@@ -8,6 +8,7 @@
 #include "Game/SkirmishGameMode.h"
 #include "GameFramework/PlayerController.h"
 #include "Match/SkirmishFieldComponent.h"
+#include "Match/SkirmishMatchComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Game/SkirmishController.h"
@@ -56,7 +57,8 @@ void FSkirmishLaunchOptions::Apply(ASkirmishGameMode& Mode)
             {
                 Skirmish->GetSelection()->SelectAllForCommand();
                 // Short of the blocks, which would be in the way.
-                Skirmish->GetOrderInput()->OrderMoveTo(FVector(USkirmishFieldComponent::Find(Mode.GetWorld())->EnemyLineX() - 500.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove);
+                const float Turn = Skirmish->GetMatch()->GetLocalSide() == 0 ? 1.f : -1.f;
+                Skirmish->GetOrderInput()->OrderMoveTo(FVector(USkirmishFieldComponent::Find(Mode.GetWorld())->EnemyLineX() - Turn * 500.f, 0.f, 0.f), Turn > 0.f ? 0.f : 180.f, EGroupOrder::AttackMove);
             }
         }), 1.5f, false);
     }
@@ -103,7 +105,8 @@ void FSkirmishLaunchOptions::Apply(ASkirmishGameMode& Mode)
         Mode.GetWorldTimerManager().SetTimer(Unused, FTimerDelegate::CreateWeakLambda(&Mode, [&Mode]()
         {
             APlayerController* Player = Mode.GetWorld()->GetFirstPlayerController();
-            ACameraActor* Above = Mode.GetWorld()->SpawnActor<ACameraActor>(FVector(0.f, 0.f, 19000.f), FRotator(-90.f, 0.f, 0.f));
+            const float Yaw = USkirmishMatchComponent::Find(Mode.GetWorld())->GetLocalSide() == 0 ? 0.f : 180.f;
+            ACameraActor* Above = Mode.GetWorld()->SpawnActor<ACameraActor>(FVector(0.f, 0.f, 19000.f), FRotator(-90.f, Yaw, 0.f));
             if (Player && Above) { Player->SetViewTarget(Above); }
         }), 1.5f, false);
     }

@@ -1,4 +1,5 @@
 #include "UI/SkirmishHudWidgets.h"
+#include "Algo/Reverse.h"
 #include "UI/SkirmishMenuStyle.h"
 #include "UI/SkirmishUnitArt.h"
 #include "UI/SkirmishIntelWidgets.h"
@@ -267,41 +268,41 @@ void USkirmishMinimapWidget::Refresh(const FSkirmishHudState& State)
     if (!World) { return; }
     const AGeneratedMap* Map = AGeneratedMap::Find(World);
     const float SizeCm = State.MapSizeCm;
-    UpdatePicture(Map, State.Scouted);
+    UpdatePicture(Map, State.Scouted, State.bMapTurned);
     for (const FVector& Seen : State.SeenEnemies)
     {
-        Markers.Add({ WorldToMinimap(FVector2D(Seen), SizeCm), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
+        Markers.Add({ WorldToMinimap(FVector2D(Seen), SizeCm, State.bMapTurned), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
     }
     for (const FSkirmishSightingView& Sighting : State.Sightings)
     {
         // Round the enemy's own dot; pale where it was only last seen.
         const float Alpha = FMath::Clamp(Sighting.Fade * 2.f, 0.f, 1.f);
-        Markers.Add({ WorldToMinimap(FVector2D(Sighting.At), SizeCm),
+        Markers.Add({ WorldToMinimap(FVector2D(Sighting.At), SizeCm, State.bMapTurned),
             Sighting.bEnemySeen ? FLinearColor(1.f, 0.75f, 0.05f, Alpha) : FLinearColor(1.f, 0.9f, 0.7f, Alpha), 20.f, true });
     }
     for (const FSkirmishGroupView& Group : State.Groups)
     {
         if (!Group.Destination.IsSet()) { continue; }
         TArray<FVector2D>& Route = Routes.AddDefaulted_GetRef();
-        for (const FVector& Point : Group.Route) { Route.Add(WorldToMinimap(FVector2D(Point), SizeCm)); }
-        Markers.Add({ WorldToMinimap(FVector2D(*Group.Destination), SizeCm), FLinearColor(0.35f, 0.7f, 1.f), 11.f, true });
+        for (const FVector& Point : Group.Route) { Route.Add(WorldToMinimap(FVector2D(Point), SizeCm, State.bMapTurned)); }
+        Markers.Add({ WorldToMinimap(FVector2D(*Group.Destination), SizeCm, State.bMapTurned), FLinearColor(0.35f, 0.7f, 1.f), 11.f, true });
     }
     for (const FSkirmishGroupView& Group : State.Groups)
     {
-        const FVector2D At = WorldToMinimap(FVector2D(Group.Centre), SizeCm);
+        const FVector2D At = WorldToMinimap(FVector2D(Group.Centre), SizeCm, State.bMapTurned);
         if (Group.bActive) { Markers.Add({ At, FLinearColor::White, 13.f }); }
         Markers.Add({ At, FLinearColor(0.05f, 0.3f, 1.f), 9.f, false, Group.Number == 0 ? FString(TEXT("C")) : FString::FromInt(Group.Number) });
     }
 }
 
-void USkirmishMinimapWidget::ShowMapOnly()
+void USkirmishMinimapWidget::ShowMapOnly(bool bTurned)
 {
     Markers.Reset();
     Routes.Reset();
-    UpdatePicture(AGeneratedMap::Find(GetWorld()), nullptr);
+    UpdatePicture(AGeneratedMap::Find(GetWorld()), nullptr, bTurned);
 }
 
-void USkirmishMinimapWidget::UpdatePicture(const AGeneratedMap* Map, const FScoutedGround* Scouted)
+void USkirmishMinimapWidget::UpdatePicture(const AGeneratedMap* Map, const FScoutedGround* Scouted, bool bTurned)
 {
     if (!Map) { return; }
     const bool bNewMap = Map->GetPlan().Seed != MapSeed || Map->GetPlan().Attempt != MapAttempt || !MapTexture;
@@ -310,7 +311,8 @@ void USkirmishMinimapWidget::UpdatePicture(const AGeneratedMap* Map, const FScou
     // A new match goes gray at once; newly seen ground can wait a moment, since the whole picture is made again.
     const bool bNewGray = bShade && (Scouted->GetMatch() != ShadedMatch
         || (Scouted->GetRevision() != ShadedRevision && Now - ShadedAt >= PictureSeconds));
-    if (!bNewMap && bShade == bShaded && !bNewGray) { return; }
+    if (!bNewMap && bShade == bShaded && !bNewGray && bTurned == bPictureTurned) { return; }
+    bPictureTurned = bTurned;
     if (bNewMap)
     {
         MapSeed = Map->GetPlan().Seed;
@@ -325,6 +327,7 @@ void USkirmishMinimapWidget::UpdatePicture(const AGeneratedMap* Map, const FScou
         ShadedAt = Now;
     }
     Picture = bShade ? GrayUnseen(PlainPicture, PictureSide, *Scouted) : PlainPicture;
+    if (bTurned) { Algo::Reverse(Picture); }
     SendPicture();
 }
 

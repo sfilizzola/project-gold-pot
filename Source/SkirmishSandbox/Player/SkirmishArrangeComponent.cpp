@@ -29,6 +29,8 @@ namespace
     // area's middle, which puts the area between that panel above and the command bar below.
     constexpr double ViewMargin = 1.6;
     constexpr double ViewLeadCm = 200.0;
+    // Side 1 sees the map from the other end: ahead is -X and right is -Y.
+    double TurnOf(int32 Side) { return Side == 0 ? 1.0 : -1.0; }
     constexpr double PanCmPerSecond = 2000.0;
 }
 
@@ -109,7 +111,7 @@ ESkirmishDrop USkirmishArrangeComponent::CheckArranged(int32 Group, const FVecto
     TArray<FSkirmishSpot> Spots = ArrangedSpots();
     Spots[Group].Position = To;
     const FMapPathfinder& Paths = Map->GetPathfinder(Match().GetLocalSide());
-    return SkirmishCheckDrop(Map->GetPlan().StartZones[0], Spots, Group, FootprintOf(Group), Anchor->GetActorRotation().Yaw,
+    return SkirmishCheckDrop(Map->GetPlan().StartZones[Match().GetLocalSide()], Spots, Group, FootprintOf(Group), Anchor->GetActorRotation().Yaw,
         [&Paths](const FVector2D& P, float Radius) { return Paths.IsOpen(P, Radius, nullptr, 1.0); });
 }
 
@@ -314,22 +316,24 @@ void USkirmishArrangeComponent::PlaceArrangeCamera()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map || !ArrangeCamera) { return; }
-    const FBox2D Zone = Map->GetPlan().StartZones[0];
+    const FBox2D Zone = Map->GetPlan().StartZones[Match().GetLocalSide()];
+    const double Turn = TurnOf(Match().GetLocalSide());
     const FVector2D Half = Zone.GetExtent();
     // A 90 degree view across a 16:9 screen: the depth of the area goes up the screen, the width across.
     const double Height = ViewMargin * FMath::Max(Half.Y, Half.X * 16.0 / 9.0) * (1.0 + 0.5 * ArrangeZoom);
-    FVector At = Map->GroundPoint(Zone.GetCenter() + FVector2D(ViewLeadCm, 0.0) + ArrangePan);
+    FVector At = Map->GroundPoint(Zone.GetCenter() + FVector2D(Turn * ViewLeadCm, 0.0) + ArrangePan);
     At.Z = Map->GroundPoint(Zone.GetCenter()).Z + Height;
-    ArrangeCamera->SetActorLocationAndRotation(At, FRotator(-90.f, 0.f, 0.f));
+    ArrangeCamera->SetActorLocationAndRotation(At, FRotator(-90.f, Turn > 0.0 ? 0.f : 180.f, 0.f));
 }
 
 void USkirmishArrangeComponent::PanArrange(const FVector2D& Way)
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map || Way.IsZero()) { return; }
-    const FVector2D Middle = Map->GetPlan().StartZones[0].GetCenter() + FVector2D(ViewLeadCm, 0.0);
+    const double Turn = TurnOf(Match().GetLocalSide());
+    const FVector2D Middle = Map->GetPlan().StartZones[Match().GetLocalSide()].GetCenter() + FVector2D(Turn * ViewLeadCm, 0.0);
     const double Edge = Map->GetPlan().SizeCm * 0.5;
-    const FVector2D To = Middle + ArrangePan + Way * PanCmPerSecond * GetWorld()->GetDeltaSeconds();
+    const FVector2D To = Middle + ArrangePan + Way * Turn * PanCmPerSecond * GetWorld()->GetDeltaSeconds();
     ArrangePan = FVector2D(FMath::Clamp(To.X, -Edge, Edge), FMath::Clamp(To.Y, -Edge, Edge)) - Middle;
     PlaceArrangeCamera();
 }
@@ -338,7 +342,7 @@ void USkirmishArrangeComponent::KeepLayout()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map) { return; }
-    const FVector2D Middle = Map->GetPlan().StartZones[0].GetCenter();
+    const FVector2D Middle = Map->GetPlan().StartZones[Match().GetLocalSide()].GetCenter();
     Layout.Reset();
     for (int32 Group = 0; Group < Selection().GetGroupCount(); ++Group)
     {
@@ -353,7 +357,7 @@ void USkirmishArrangeComponent::ApplyLayout()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map || Layout.Num() != Selection().GetGroupCount() || LayoutTeam.Army != Builder().GetTeam().Army || LayoutTeam.Units != Builder().GetTeam().Units) { return; }
-    const FBox2D Zone = Map->GetPlan().StartZones[0];
+    const FBox2D Zone = Map->GetPlan().StartZones[Match().GetLocalSide()];
     TArray<FSkirmishFootprint> Footprints;
     TArray<FVector2D> Wanted;
     for (int32 Group = 0; Group < Layout.Num(); ++Group)

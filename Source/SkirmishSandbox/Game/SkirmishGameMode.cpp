@@ -51,6 +51,9 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
     if (!Controller || Controller->GetPawn() || Controller->GetFlow()->GetStep() != ESkirmishStep::Match) { return; }
 
 #if !UE_BUILD_SHIPPING
+    // Before the menus or the Teams: everything after is seen from this side.
+    int32 Side = 0;
+    if (FParse::Value(FCommandLine::Get(), TEXT("SandboxSide="), Side)) { Controller->GetMatch()->SetLocalSide(Side == 1 ? 1 : 0); }
     FString Menu;
     if (FParse::Value(FCommandLine::Get(), TEXT("SandboxMenu="), Menu)) { Controller->GetScreens()->OpenMenuForShot(Menu); return; }
 #endif
