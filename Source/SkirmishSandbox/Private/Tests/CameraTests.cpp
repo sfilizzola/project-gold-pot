@@ -39,7 +39,7 @@ namespace
     }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraFramingTest, "SkirmishSandbox.Camera.FramingStaysInDesignRanges", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraFramingTest, "SkirmishSandbox.Player.Camera.FramingStaysInDesignRanges", CameraTestFlags)
 bool FSandboxCameraFramingTest::RunTest(const FString&)
 {
     const FSandboxCameraRules Rules;
@@ -67,7 +67,7 @@ bool FSandboxCameraFramingTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraStragglerTest, "SkirmishSandbox.Camera.StragglerCannotDragTheCamera", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraStragglerTest, "SkirmishSandbox.Player.Camera.StragglerCannotDragTheCamera", CameraTestFlags)
 bool FSandboxCameraStragglerTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -82,7 +82,7 @@ bool FSandboxCameraStragglerTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraZoomTest, "SkirmishSandbox.Camera.ZoomStaysBounded", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraZoomTest, "SkirmishSandbox.Player.Camera.ZoomStaysBounded", CameraTestFlags)
 bool FSandboxCameraZoomTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -101,7 +101,7 @@ bool FSandboxCameraZoomTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraPitchTest, "SkirmishSandbox.Camera.MatchStartsAtActionPitchAndRecenters", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraPitchTest, "SkirmishSandbox.Player.Camera.MatchStartsAtActionPitchAndRecenters", CameraTestFlags)
 bool FSandboxCameraPitchTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -117,7 +117,7 @@ bool FSandboxCameraPitchTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraMouseTest, "SkirmishSandbox.Camera.IgnoresTheMouseJumpOnCapture", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraMouseTest, "SkirmishSandbox.Player.Camera.IgnoresTheMouseJumpOnCapture", CameraTestFlags)
 bool FSandboxCameraMouseTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -144,7 +144,7 @@ bool FSandboxCameraMouseTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraWallTest, "SkirmishSandbox.Camera.WallPushesTheCameraIn", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraWallTest, "SkirmishSandbox.Player.Camera.WallPushesTheCameraIn", CameraTestFlags)
 bool FSandboxCameraWallTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -170,7 +170,7 @@ bool FSandboxCameraWallTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraBodiesTest, "SkirmishSandbox.Camera.CharactersDoNotBlockTheCamera", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraBodiesTest, "SkirmishSandbox.Player.Camera.CharactersDoNotBlockTheCamera", CameraTestFlags)
 bool FSandboxCameraBodiesTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -183,7 +183,7 @@ bool FSandboxCameraBodiesTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraShotsTest, "SkirmishSandbox.Camera.ShotsDoNotBlockTheCamera", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraShotsTest, "SkirmishSandbox.Player.Camera.ShotsDoNotBlockTheCamera", CameraTestFlags)
 bool FSandboxCameraShotsTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -200,7 +200,7 @@ bool FSandboxCameraShotsTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraClampedTest, "SkirmishSandbox.Camera.FocusAgainstAWallKeepsItsDistance", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraClampedTest, "SkirmishSandbox.Player.Camera.FocusAgainstAWallKeepsItsDistance", CameraTestFlags)
 bool FSandboxCameraClampedTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -221,7 +221,7 @@ bool FSandboxCameraClampedTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraRecenterMovingTest, "SkirmishSandbox.Camera.RecenterKeepsTheFacingItStartedWith", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxCameraRecenterMovingTest, "SkirmishSandbox.Player.Camera.RecenterKeepsTheFacingItStartedWith", CameraTestFlags)
 bool FSandboxCameraRecenterMovingTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -253,7 +253,7 @@ namespace
     }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalEnterExitTest, "SkirmishSandbox.Tactical.EnterAndExitRestoreTheActionView", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalEnterExitTest, "SkirmishSandbox.Player.Tactical.EnterAndExitRestoreTheActionView", CameraTestFlags)
 bool FSandboxTacticalEnterExitTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -295,7 +295,7 @@ bool FSandboxTacticalEnterExitTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalReversalTest, "SkirmishSandbox.Tactical.ReversalKeepsActionPitchAndHeading", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalReversalTest, "SkirmishSandbox.Player.Tactical.ReversalKeepsActionPitchAndHeading", CameraTestFlags)
 bool FSandboxTacticalReversalTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -316,7 +316,7 @@ bool FSandboxTacticalReversalTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalTapTest, "SkirmishSandbox.Tactical.TapOrHold", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalTapTest, "SkirmishSandbox.Player.Tactical.TapOrHold", CameraTestFlags)
 bool FSandboxTacticalTapTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -355,7 +355,7 @@ bool FSandboxTacticalTapTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalMouseTest, "SkirmishSandbox.Tactical.MouseMovesTheCursorUnlessDragging", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalMouseTest, "SkirmishSandbox.Player.Tactical.MouseMovesTheCursorUnlessDragging", CameraTestFlags)
 bool FSandboxTacticalMouseTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -410,7 +410,7 @@ bool FSandboxTacticalMouseTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalZoomTest, "SkirmishSandbox.Tactical.EachViewKeepsItsZoom", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalZoomTest, "SkirmishSandbox.Player.Tactical.EachViewKeepsItsZoom", CameraTestFlags)
 bool FSandboxTacticalZoomTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -433,7 +433,7 @@ bool FSandboxTacticalZoomTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalRecenterTest, "SkirmishSandbox.Tactical.RecenterAcrossAModeChange", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalRecenterTest, "SkirmishSandbox.Player.Tactical.RecenterAcrossAModeChange", CameraTestFlags)
 bool FSandboxTacticalRecenterTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -468,7 +468,7 @@ bool FSandboxTacticalRecenterTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalModesTest, "SkirmishSandbox.Tactical.SwitchingLossesAndBuilder", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxTacticalModesTest, "SkirmishSandbox.Player.Tactical.SwitchingLossesAndBuilder", CameraTestFlags)
 bool FSandboxTacticalModesTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -509,7 +509,7 @@ bool FSandboxTacticalModesTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchCameraTest, "SkirmishSandbox.Switch.NearBlendsFarCuts", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchCameraTest, "SkirmishSandbox.Player.Switch.NearBlendsFarCuts", CameraTestFlags)
 bool FSandboxSwitchCameraTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -546,7 +546,7 @@ bool FSandboxSwitchCameraTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchCycleTest, "SkirmishSandbox.Switch.CycleSkipsEmptySlots", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchCycleTest, "SkirmishSandbox.Player.Switch.CycleSkipsEmptySlots", CameraTestFlags)
 bool FSandboxSwitchCycleTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -576,7 +576,7 @@ bool FSandboxSwitchCycleTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchLossTest, "SkirmishSandbox.Switch.LossesHandControlOn", CameraTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchLossTest, "SkirmishSandbox.Player.Switch.LossesHandControlOn", CameraTestFlags)
 bool FSandboxSwitchLossTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;

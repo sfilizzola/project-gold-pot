@@ -6,7 +6,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-ORDER_TEST(FSandboxArmyBodiesTest, "Field.ArmiesUseTheirModels")
+ORDER_TEST(FSandboxArmyBodiesTest, "Characters.Field.ArmiesUseTheirModels")
 bool FSandboxArmyBodiesTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;

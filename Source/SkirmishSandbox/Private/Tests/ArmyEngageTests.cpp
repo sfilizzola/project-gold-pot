@@ -5,7 +5,7 @@
 #include "ArmyEngage.h"
 
 #define ARMY_ENGAGE_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Army." Name, \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Combat.Army." Name, \
         EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 
 namespace ArmyEngageTest

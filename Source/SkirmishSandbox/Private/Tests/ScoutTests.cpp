@@ -10,7 +10,7 @@
 // Which ground the player's Team has seen.
 
 #define SCOUT_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Scout." Name, \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Sight.Scout." Name, \
         EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 namespace

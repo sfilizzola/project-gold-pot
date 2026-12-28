@@ -26,7 +26,7 @@
 // The planned map built in a world: collision must agree with the plan.
 
 #define MAP_PLAY_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Map." Name, \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox." Name, \
         EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 namespace
@@ -244,7 +244,7 @@ namespace
     }
 }
 
-MAP_PLAY_TEST(FMapGroundTest, "GroundMatchesPlan")
+MAP_PLAY_TEST(FMapGroundTest, "Map.GroundMatchesPlan")
 bool FMapGroundTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -283,7 +283,7 @@ bool FMapGroundTest::RunTest(const FString&)
 }
 
 // Every drawn section of the colours that have a surface uses its MI_Map_ instance, tinted with the palette colour.
-MAP_PLAY_TEST(FMapSurfaceMaterialsTest, "SurfaceMaterials")
+MAP_PLAY_TEST(FMapSurfaceMaterialsTest, "Map.SurfaceMaterials")
 bool FMapSurfaceMaterialsTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -334,7 +334,7 @@ bool FMapSurfaceMaterialsTest::RunTest(const FString&)
 }
 
 // The ground is one mesh section whose corners carry how much meadow, dry grass and dirt they are.
-MAP_PLAY_TEST(FMapGroundWeightsTest, "GroundWeights")
+MAP_PLAY_TEST(FMapGroundWeightsTest, "Map.GroundWeights")
 bool FMapGroundWeightsTest::RunTest(const FString&)
 {
     const FMapRules& Rules = UMapGenSettings::GetRules();
@@ -381,7 +381,7 @@ bool FMapGroundWeightsTest::RunTest(const FString&)
 }
 
 // Water reaches past its cells into the bank, so the ground draws the shoreline, and every corner says how deep it is.
-MAP_PLAY_TEST(FMapWaterShoreTest, "WaterShore")
+MAP_PLAY_TEST(FMapWaterShoreTest, "Map.WaterShore")
 bool FMapWaterShoreTest::RunTest(const FString&)
 {
     const FMapRules& Rules = UMapGenSettings::GetRules();
@@ -432,7 +432,7 @@ bool FMapWaterShoreTest::RunTest(const FString&)
 }
 
 // Objects differ a little in brightness, the same way every time the seed is built.
-MAP_PLAY_TEST(FMapObjectTintTest, "ObjectTint")
+MAP_PLAY_TEST(FMapObjectTintTest, "Map.ObjectTint")
 bool FMapObjectTintTest::RunTest(const FString&)
 {
     const FMapPlan Plan = PlanMap(5, UMapGenSettings::GetRules());
@@ -463,7 +463,7 @@ bool FMapObjectTintTest::RunTest(const FString&)
 
 // Pine spots grow a pine or a broadleaf, in patches. A broadleaf stays inside the spot and blocks only with a hidden
 // volume round its crown.
-MAP_PLAY_TEST(FMapFractalTreesTest, "FractalTrees")
+MAP_PLAY_TEST(FMapFractalTreesTest, "Map.FractalTrees")
 bool FMapFractalTreesTest::RunTest(const FString&)
 {
     const FMapRules& Rules = UMapGenSettings::GetRules();
@@ -564,7 +564,7 @@ bool FMapFractalTreesTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapBlockersTest, "BlockersCollide")
+MAP_PLAY_TEST(FMapBlockersTest, "Map.BlockersCollide")
 bool FMapBlockersTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -698,7 +698,7 @@ bool FMapBlockersTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapRegenerateTest, "RegenerateReplaces")
+MAP_PLAY_TEST(FMapRegenerateTest, "Map.RegenerateReplaces")
 bool FMapRegenerateTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -742,7 +742,7 @@ bool FMapRegenerateTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapTeamSpawnTest, "LargestTeamsSpawnInZone")
+MAP_PLAY_TEST(FMapTeamSpawnTest, "Match.Map.LargestTeamsSpawnInZone")
 bool FMapTeamSpawnTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -783,7 +783,7 @@ bool FMapTeamSpawnTest::RunTest(const FString&)
 }
 
 // The enemy Team matches ours and stands in the far start zone.
-MAP_PLAY_TEST(FMapEnemySpawnTest, "EnemiesInFarZone")
+MAP_PLAY_TEST(FMapEnemySpawnTest, "Match.Map.EnemiesInFarZone")
 bool FMapEnemySpawnTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -804,7 +804,7 @@ bool FMapEnemySpawnTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapRestartTest, "RestartLeavesOneMap")
+MAP_PLAY_TEST(FMapRestartTest, "Match.Map.RestartLeavesOneMap")
 bool FMapRestartTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -846,7 +846,7 @@ bool FMapRestartTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapParseSeedTest, "ParseSeed")
+MAP_PLAY_TEST(FMapParseSeedTest, "Match.Map.ParseSeed")
 bool FMapParseSeedTest::RunTest(const FString&)
 {
     int32 Seed = 123;
@@ -861,7 +861,7 @@ bool FMapParseSeedTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapOrderCrossesTest, "OrderCrossesMap")
+MAP_PLAY_TEST(FMapOrderCrossesTest, "Movement.Map.OrderCrossesMap")
 bool FMapOrderCrossesTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -909,7 +909,7 @@ bool FMapOrderCrossesTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapOrderBlockedTest, "OrderOntoBlockers")
+MAP_PLAY_TEST(FMapOrderBlockedTest, "Movement.Map.OrderOntoBlockers")
 bool FMapOrderBlockedTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -973,7 +973,7 @@ bool FMapOrderBlockedTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapPinnedUnitTest, "PinnedUnitGetsOut")
+MAP_PLAY_TEST(FMapPinnedUnitTest, "Movement.Map.PinnedUnitGetsOut")
 bool FMapPinnedUnitTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1018,7 +1018,7 @@ bool FMapPinnedUnitTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapFollowersInWallTest, "FollowSpotsStayApart")
+MAP_PLAY_TEST(FMapFollowersInWallTest, "Movement.Map.FollowSpotsStayApart")
 bool FMapFollowersInWallTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1053,7 +1053,7 @@ bool FMapFollowersInWallTest::RunTest(const FString&)
 }
 
 // Another group's leader standing on a formation spot is no reason to move the spot: the ground there is open.
-MAP_PLAY_TEST(FMapSpotKeptTest, "FollowSpotKeptWhenStandable")
+MAP_PLAY_TEST(FMapSpotKeptTest, "Movement.Map.FollowSpotKeptWhenStandable")
 bool FMapSpotKeptTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1087,7 +1087,7 @@ bool FMapSpotKeptTest::RunTest(const FString&)
 }
 
 // The player walks a group straight over a slow patch: the others hold their spots and never turn back.
-MAP_PLAY_TEST(FMapSlowFollowTest, "FollowersKeepSpotsOnSlowGround")
+MAP_PLAY_TEST(FMapSlowFollowTest, "Movement.Map.FollowersKeepSpotsOnSlowGround")
 bool FMapSlowFollowTest::RunTest(const FString&)
 {
     // A slow patch with room to walk 9 m either side of it, on the first seed that has one.
@@ -1147,7 +1147,7 @@ bool FMapSlowFollowTest::RunTest(const FString&)
 }
 
 // Water and brush halve a unit's speed, and a group goes at its slowest member's pace only while someone is in them.
-MAP_PLAY_TEST(FMapSlowGroundTest, "SlowGroundHalvesSpeed")
+MAP_PLAY_TEST(FMapSlowGroundTest, "Movement.Map.SlowGroundHalvesSpeed")
 bool FMapSlowGroundTest::RunTest(const FString&)
 {
     // A spot with Flag under every cell within Reach of it, and room for a unit.
@@ -1276,7 +1276,7 @@ bool FMapSlowGroundTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapRepathRateTest, "PathsSearchedTwiceASecondAtMost")
+MAP_PLAY_TEST(FMapRepathRateTest, "Movement.Map.PathsSearchedTwiceASecondAtMost")
 bool FMapRepathRateTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1561,7 +1561,7 @@ bool FSightMeleeTest::RunTest(const FString&)
 }
 
 // On a generated map: a group behind a ruin wall gets to where it sees the enemy and damages it.
-MAP_PLAY_TEST(FMapSightAttackTest, "AttackersFindSight")
+MAP_PLAY_TEST(FMapSightAttackTest, "Combat.Map.AttackersFindSight")
 bool FMapSightAttackTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1602,7 +1602,7 @@ bool FMapSightAttackTest::RunTest(const FString&)
 }
 
 // The first builder screen has a map behind it, and only the match takes the seed that was asked for.
-MAP_PLAY_TEST(FMapBackdropTest, "BuilderHasBackdrop")
+MAP_PLAY_TEST(FMapBackdropTest, "Match.Map.BuilderHasBackdrop")
 bool FMapBackdropTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1692,7 +1692,7 @@ namespace
     }
 }
 
-MAP_PLAY_TEST(FMapPastBlockTest, "OrderPastEnemyBlock")
+MAP_PLAY_TEST(FMapPastBlockTest, "Movement.Map.OrderPastEnemyBlock")
 bool FMapPastBlockTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1756,7 +1756,7 @@ static TArray<int32> SeedsWithOpen(TConstArrayView<FBox2D> Boxes, int32 Count)
     return Seeds;
 }
 
-MAP_PLAY_TEST(FMapBehindLineTest, "OrdersBehindEnemyLine")
+MAP_PLAY_TEST(FMapBehindLineTest, "Movement.Map.OrdersBehindEnemyLine")
 bool FMapBehindLineTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1809,7 +1809,7 @@ bool FMapBehindLineTest::RunTest(const FString&)
 }
 
 // The player walks a group past a block so that a member's straight way to its spot leads through it.
-MAP_PLAY_TEST(FMapFollowPastBlockTest, "FollowersRoundEnemyBlock")
+MAP_PLAY_TEST(FMapFollowPastBlockTest, "Movement.Map.FollowersRoundEnemyBlock")
 bool FMapFollowPastBlockTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1854,7 +1854,7 @@ bool FMapFollowPastBlockTest::RunTest(const FString&)
 }
 
 // A block counts from the moment it stands until it is destroyed, also on a new map.
-MAP_PLAY_TEST(FMapDeadBlockTest, "DeadBlockIsNoObstacle")
+MAP_PLAY_TEST(FMapDeadBlockTest, "Movement.Map.DeadBlockIsNoObstacle")
 bool FMapDeadBlockTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1901,7 +1901,7 @@ bool FMapDeadBlockTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapNarrowLineTest, "LargeGoesRoundNarrowLine")
+MAP_PLAY_TEST(FMapNarrowLineTest, "Movement.Map.LargeGoesRoundNarrowLine")
 bool FMapNarrowLineTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);
@@ -1933,7 +1933,7 @@ bool FMapNarrowLineTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapHazeTest, "Haze")
+MAP_PLAY_TEST(FMapHazeTest, "Map.Haze")
 bool FMapHazeTest::RunTest(const FString&)
 {
     for (const UClass* Class : { AGeneratedMap::StaticClass(), ASandboxArena::StaticClass() })
@@ -1948,7 +1948,7 @@ bool FMapHazeTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapMistMeshTest, "MistMesh")
+MAP_PLAY_TEST(FMapMistMeshTest, "Map.MistMesh")
 bool FMapMistMeshTest::RunTest(const FString&)
 {
     const FMapRules& Rules = UMapGenSettings::GetRules();
@@ -1968,7 +1968,7 @@ bool FMapMistMeshTest::RunTest(const FString&)
     return true;
 }
 
-MAP_PLAY_TEST(FMapMistTest, "Mist")
+MAP_PLAY_TEST(FMapMistTest, "Map.Mist")
 bool FMapMistTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox(true);

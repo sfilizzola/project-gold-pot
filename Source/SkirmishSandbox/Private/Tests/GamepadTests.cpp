@@ -5,7 +5,7 @@
 #include "SandboxTestWorld.h"
 
 #define PAD_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Gamepad." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Player.Gamepad." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 namespace
 {

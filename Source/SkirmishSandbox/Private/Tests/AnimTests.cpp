@@ -36,7 +36,7 @@ namespace
     };
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGaitBySizeTest, "SkirmishSandbox.Anim.GaitBySize",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGaitBySizeTest, "SkirmishSandbox.Characters.Anim.GaitBySize",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxGaitBySizeTest::RunTest(const FString&)
 {
@@ -66,7 +66,7 @@ bool FSandboxGaitBySizeTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxPlayRateTest, "SkirmishSandbox.Anim.PlayRate",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxPlayRateTest, "SkirmishSandbox.Characters.Anim.PlayRate",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxPlayRateTest::RunTest(const FString&)
 {
@@ -80,7 +80,7 @@ bool FSandboxPlayRateTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGaitPriorityTest, "SkirmishSandbox.Anim.GaitPriority",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGaitPriorityTest, "SkirmishSandbox.Characters.Anim.GaitPriority",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxGaitPriorityTest::RunTest(const FString&)
 {
@@ -104,7 +104,7 @@ bool FSandboxGaitPriorityTest::RunTest(const FString&)
 }
 
 // The graph moves the legs, and an attack plays on the upper body while they keep going.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxUpperBodyTest, "SkirmishSandbox.Anim.AttackOverMovingLegs",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxUpperBodyTest, "SkirmishSandbox.Characters.Anim.AttackOverMovingLegs",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxUpperBodyTest::RunTest(const FString&)
 {

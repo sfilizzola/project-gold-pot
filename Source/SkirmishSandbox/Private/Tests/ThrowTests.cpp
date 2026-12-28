@@ -4,7 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-ORDER_TEST(FSandboxThrowTest, "Field.EachFigureThrows")
+ORDER_TEST(FSandboxThrowTest, "Combat.Field.EachFigureThrows")
 bool FSandboxThrowTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;

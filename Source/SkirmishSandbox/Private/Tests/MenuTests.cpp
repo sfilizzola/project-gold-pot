@@ -22,7 +22,7 @@
 #include "Misc/CommandLine.h"
 
 #define MENU_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Menu." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter) \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.UI.Menu." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter) \
     bool Class::RunTest(const FString&)
 
 MENU_TEST(FMenuStepsTest, "StepsForwardAndBack")

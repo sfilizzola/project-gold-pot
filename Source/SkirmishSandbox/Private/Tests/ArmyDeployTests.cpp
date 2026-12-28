@@ -4,7 +4,7 @@
 #include "Misc/AutomationTest.h"
 
 #define DEPLOY_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Army.Deploy" Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Movement.Army.Deploy" Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 namespace
 {

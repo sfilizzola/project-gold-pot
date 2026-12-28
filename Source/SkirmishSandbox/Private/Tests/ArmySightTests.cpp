@@ -5,7 +5,7 @@
 #include "ArmySight.h"
 
 #define ARMY_SIGHT_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Army." Name, \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Sight.Army." Name, \
         EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 
 ARMY_SIGHT_TEST(FArmySpottingTest, "Spotting")

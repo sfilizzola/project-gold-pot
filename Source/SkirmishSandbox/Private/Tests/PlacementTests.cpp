@@ -7,7 +7,7 @@
 #include "MapPath.h"
 
 #define PLACE_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Placement." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Movement.Placement." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 namespace
 {

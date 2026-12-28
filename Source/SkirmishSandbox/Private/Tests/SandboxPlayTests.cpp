@@ -30,7 +30,7 @@ namespace
     FVector2D XY(const FVector& V) { return FVector2D(V.X, V.Y); }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSpawnTest, "SkirmishSandbox.Spawn.FourDummiesInsideArena",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSpawnTest, "SkirmishSandbox.Match.Spawn.FourDummiesInsideArena",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxSpawnTest::RunTest(const FString&)
 {
@@ -60,7 +60,7 @@ bool FSandboxSpawnTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchTest, "SkirmishSandbox.Switch.SelectByIndexAndCycle",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxSwitchTest, "SkirmishSandbox.Player.Switch.SelectByIndexAndCycle",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxSwitchTest::RunTest(const FString&)
 {
@@ -92,7 +92,7 @@ bool FSandboxSwitchTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxMoveTest, "SkirmishSandbox.Move.OnlyPossessedMoves",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxMoveTest, "SkirmishSandbox.Movement.Move.OnlyPossessedMoves",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxMoveTest::RunTest(const FString&)
 {
@@ -120,7 +120,7 @@ bool FSandboxMoveTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxFollowTest, "SkirmishSandbox.Follow.FollowersTrackTheActiveDummy",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxFollowTest, "SkirmishSandbox.Movement.Follow.FollowersTrackTheActiveDummy",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxFollowTest::RunTest(const FString&)
 {
@@ -159,7 +159,7 @@ bool FSandboxFollowTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxJumpCrouchTest, "SkirmishSandbox.Move.JumpAndCrouch",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxJumpCrouchTest, "SkirmishSandbox.Movement.Move.JumpAndCrouch",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxJumpCrouchTest::RunTest(const FString&)
 {
@@ -194,7 +194,7 @@ bool FSandboxJumpCrouchTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxStanceTest, "SkirmishSandbox.Stance.GroupOrdersAndPosture",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxStanceTest, "SkirmishSandbox.Orders.Stance.GroupOrdersAndPosture",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxStanceTest::RunTest(const FString&)
 {
@@ -268,7 +268,7 @@ bool FSandboxStanceTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxMoveOrderTest, "SkirmishSandbox.Orders.MoveToPoint",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxMoveOrderTest, "SkirmishSandbox.Movement.Orders.MoveToPoint",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxMoveOrderTest::RunTest(const FString&)
 {
@@ -307,7 +307,7 @@ bool FSandboxMoveOrderTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxBerserkerTest, "SkirmishSandbox.Team.DwarfSmallGroup",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxBerserkerTest, "SkirmishSandbox.Characters.Team.DwarfSmallGroup",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxBerserkerTest::RunTest(const FString&)
 {
@@ -347,7 +347,7 @@ bool FSandboxBerserkerTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxFormationTest, "SkirmishSandbox.Team.BiggestTeamsFitTheArena",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxFormationTest, "SkirmishSandbox.Match.Team.BiggestTeamsFitTheArena",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxFormationTest::RunTest(const FString&)
 {
@@ -382,7 +382,7 @@ bool FSandboxFormationTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGroupControlTest, "SkirmishSandbox.Team.PlayerControlsWholeGroups",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGroupControlTest, "SkirmishSandbox.Player.Team.PlayerControlsWholeGroups",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxGroupControlTest::RunTest(const FString&)
 {
@@ -491,7 +491,7 @@ bool FSandboxGroupControlTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishFormationShapeTest, "SkirmishSandbox.Team.FormationShapes",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishFormationShapeTest, "SkirmishSandbox.Movement.Team.FormationShapes",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSkirmishFormationShapeTest::RunTest(const FString&)
 {

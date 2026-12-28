@@ -6,7 +6,7 @@
 #include "ArmyBattleComponent.h"
 #include "Engine/TargetPoint.h"
 
-#define BATTLE_TEST(Class, Name) ORDER_TEST(Class, "Battle." Name)
+#define BATTLE_TEST(Class, Name) ORDER_TEST(Class, "Combat.Battle." Name)
 
 BATTLE_TEST(FBattleEqualTest, "EqualWarriorsFallTogether")
 bool FBattleEqualTest::RunTest(const FString&)

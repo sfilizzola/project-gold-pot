@@ -3,7 +3,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-ORDER_TEST(FSandboxFieldSpawnTest, "Field.SpawnsNewSquads")
+ORDER_TEST(FSandboxFieldSpawnTest, "Match.Field.SpawnsNewSquads")
 bool FSandboxFieldSpawnTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -33,7 +33,7 @@ bool FSandboxFieldSpawnTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FSandboxFieldDamageTest, "Field.FiguresFallWithHealth")
+ORDER_TEST(FSandboxFieldDamageTest, "Orders.Field.FiguresFallWithHealth")
 bool FSandboxFieldDamageTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -65,7 +65,7 @@ bool FSandboxFieldDamageTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FSandboxFieldBuilderTest, "Field.BuilderBuysFromTheArmyList")
+ORDER_TEST(FSandboxFieldBuilderTest, "Player.Field.BuilderBuysFromTheArmyList")
 bool FSandboxFieldBuilderTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -90,7 +90,7 @@ bool FSandboxFieldBuilderTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FSandboxFieldCommandLineTest, "Field.CommandLineTeams")
+ORDER_TEST(FSandboxFieldCommandLineTest, "Match.Field.CommandLineTeams")
 bool FSandboxFieldCommandLineTest::RunTest(const FString&)
 {
     const FString Launch = FCommandLine::Get();

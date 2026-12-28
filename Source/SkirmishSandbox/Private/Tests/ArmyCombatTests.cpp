@@ -5,7 +5,7 @@
 #include "ArmyCombat.h"
 
 #define ARMY_COMBAT_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Army." Name, \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Combat.Army." Name, \
         EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 
 ARMY_COMBAT_TEST(FArmyBlowDamageTest, "BlowDamage")

@@ -12,7 +12,7 @@
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 
-#define ARRANGE_TEST(Class, Name) ORDER_TEST(Class, "Arrange." Name)
+#define ARRANGE_TEST(Class, Name) ORDER_TEST(Class, "Player.Arrange." Name)
 
 namespace
 {

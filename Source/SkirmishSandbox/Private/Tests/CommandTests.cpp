@@ -55,7 +55,7 @@ namespace
     }
 }
 
-ORDER_TEST(FDefendShootsTest, "Command.DefendShoots")
+ORDER_TEST(FDefendShootsTest, "Orders.Command.DefendShoots")
 bool FDefendShootsTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -118,7 +118,7 @@ bool FDefendShootsTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FDefendFormsUpTest, "Command.DefendFormsUp")
+ORDER_TEST(FDefendFormsUpTest, "Orders.Command.DefendFormsUp")
 bool FDefendFormsUpTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -143,7 +143,7 @@ bool FDefendFormsUpTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FSeekEngageTest, "Command.SeekEngageDistance")
+ORDER_TEST(FSeekEngageTest, "Orders.Command.SeekEngageDistance")
 bool FSeekEngageTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -160,7 +160,7 @@ bool FSeekEngageTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FAnchorDiesMidOrderTest, "Command.AnchorDiesMidOrder")
+ORDER_TEST(FAnchorDiesMidOrderTest, "Orders.Command.AnchorDiesMidOrder")
 bool FAnchorDiesMidOrderTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -212,7 +212,7 @@ namespace
     // Enough for a few hits.
 }
 
-ORDER_TEST(FOrdersTest, "Command.Orders")
+ORDER_TEST(FOrdersTest, "Orders.Command.Orders")
 bool FOrdersTest::RunTest(const FString&)
 {
     const TCHAR* Team = TEXT("C1,M1,L1,S1");
@@ -328,7 +328,7 @@ bool FOrdersTest::RunTest(const FString&)
 }
 
 // Seen over a low wall but out of a melee unit's reach: it must not stand there for good.
-ORDER_TEST(FAttackMovePassesTest, "Command.AttackMovePassesUnreachable")
+ORDER_TEST(FAttackMovePassesTest, "Orders.Command.AttackMovePassesUnreachable")
 bool FAttackMovePassesTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -355,7 +355,7 @@ bool FAttackMovePassesTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FAnchorDiesDefendingTest, "Command.AnchorDiesDefending")
+ORDER_TEST(FAnchorDiesDefendingTest, "Orders.Command.AnchorDiesDefending")
 bool FAnchorDiesDefendingTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -382,7 +382,7 @@ bool FAnchorDiesDefendingTest::RunTest(const FString&)
 }
 
 // Whatever changes the rule, a unit's posture fits it: one called off while it was out of its post crouches again.
-ORDER_TEST(FPostureTest, "Command.PostureFollowsTheRule")
+ORDER_TEST(FPostureTest, "Orders.Command.PostureFollowsTheRule")
 bool FPostureTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -415,7 +415,7 @@ bool FPostureTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FControlledOrdersTest, "Command.ControlledTakesNoOrders")
+ORDER_TEST(FControlledOrdersTest, "Orders.Command.ControlledTakesNoOrders")
 bool FControlledOrdersTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -470,7 +470,7 @@ namespace
     }
 }
 
-ORDER_TEST(FFollowTest, "Command.Follow")
+ORDER_TEST(FFollowTest, "Orders.Command.Follow")
 bool FFollowTest::RunTest(const FString&)
 {
     {
@@ -536,7 +536,7 @@ bool FFollowTest::RunTest(const FString&)
 }
 
 // Whatever the mix, the groups behind the Commander have room of their own, and one leaving moves nobody across.
-ORDER_TEST(FFollowSlotsTest, "Command.FollowSlots")
+ORDER_TEST(FFollowSlotsTest, "Orders.Command.FollowSlots")
 bool FFollowSlotsTest::RunTest(const FString&)
 {
     for (const TCHAR* Team : { TEXT("C1,S1,M1,L1"), TEXT("C1,L1,M1,S1"), TEXT("S1,M1,C1,L1,S1"), TEXT("C1,S1,M1,L1,S1,M1,L1,S1"),
@@ -596,7 +596,7 @@ bool FFollowSlotsTest::RunTest(const FString&)
 }
 
 // A melee group on an attack order turns on whatever it sees, not only what is close to its way.
-ORDER_TEST(FAttackMoveSeesTest, "Command.AttackMoveEngagesInSight")
+ORDER_TEST(FAttackMoveSeesTest, "Orders.Command.AttackMoveEngagesInSight")
 bool FAttackMoveSeesTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -611,7 +611,7 @@ bool FAttackMoveSeesTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FScoutTest, "Command.Scout")
+ORDER_TEST(FScoutTest, "Orders.Command.Scout")
 bool FScoutTest::RunTest(const FString&)
 {
     const auto Sightings = [](const ASandboxController* C) { return C->GetCommands()->GetSightings(); };
@@ -734,7 +734,7 @@ bool FScoutTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FNumbersTest, "Command.Numbers")
+ORDER_TEST(FNumbersTest, "Orders.Command.Numbers")
 bool FNumbersTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -834,7 +834,7 @@ bool FNumbersTest::RunTest(const FString&)
 }
 
 // The keys themselves: 0-7 and Tab are bound, and the old selection keys are not.
-ORDER_TEST(FNumberKeysTest, "Command.NumberKeys")
+ORDER_TEST(FNumberKeysTest, "Orders.Command.NumberKeys")
 bool FNumberKeysTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -920,7 +920,7 @@ namespace
     const TCHAR* VerbNames[] = { TEXT("Move"), TEXT("Attack-move"), TEXT("defend"), TEXT("scout") };
 }
 
-ORDER_TEST(FGestureTest, "Command.Gesture")
+ORDER_TEST(FGestureTest, "Orders.Command.Gesture")
 bool FGestureTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -1101,7 +1101,7 @@ bool FGestureTest::RunTest(const FString&)
 }
 
 // What an order would do stays on the screen beside a notice, and the hint to select a group goes once one is.
-ORDER_TEST(FPromptBesideNoticeTest, "Command.PromptBesideNotice")
+ORDER_TEST(FPromptBesideNoticeTest, "Orders.Command.PromptBesideNotice")
 bool FPromptBesideNoticeTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -1147,7 +1147,7 @@ bool FPromptBesideNoticeTest::RunTest(const FString&)
 }
 
 // Crouch is a held key. Losing the keyboard, to the match menu or another window, lets go of it like any other.
-ORDER_TEST(FCrouchLetGoTest, "Command.CrouchLetGoWithTheKeys")
+ORDER_TEST(FCrouchLetGoTest, "Orders.Command.CrouchLetGoWithTheKeys")
 bool FCrouchLetGoTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -1163,7 +1163,7 @@ bool FCrouchLetGoTest::RunTest(const FString&)
 }
 
 // Told to attack, a group on hold fire attacks. No other order touches the switch.
-ORDER_TEST(FAttackEndsHoldFireTest, "Command.AttackEndsHoldFire")
+ORDER_TEST(FAttackEndsHoldFireTest, "Orders.Command.AttackEndsHoldFire")
 bool FAttackEndsHoldFireTest::RunTest(const FString&)
 {
     for (const bool bTarget : { false, true })
@@ -1226,7 +1226,7 @@ bool FAttackEndsHoldFireTest::RunTest(const FString&)
 }
 
 // F must never stop the Commander. No key can select it, so the flag is moved onto a group already selected.
-ORDER_TEST(FFollowSparesCommanderTest, "Command.FollowSparesCommander")
+ORDER_TEST(FFollowSparesCommanderTest, "Orders.Command.FollowSparesCommander")
 bool FFollowSparesCommanderTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -1251,7 +1251,7 @@ bool FFollowSparesCommanderTest::RunTest(const FString&)
 }
 
 // The keys themselves: each order is bound, a release only ends its own key's gesture, and the old keys do nothing.
-ORDER_TEST(FOrderKeysTest, "Command.OrderKeys")
+ORDER_TEST(FOrderKeysTest, "Orders.Command.OrderKeys")
 bool FOrderKeysTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -1353,7 +1353,7 @@ namespace
     }
 }
 
-ORDER_TEST(FBodyguardTest, "Command.Bodyguard")
+ORDER_TEST(FBodyguardTest, "Orders.Command.Bodyguard")
 bool FBodyguardTest::RunTest(const FString&)
 {
     // The Commander attacks an enemy Away cm ahead of it (to its middle) once; the melee group is group 1.
@@ -1482,7 +1482,7 @@ bool FBodyguardTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FEnemyTeamTest, "Command.EnemyTeam")
+ORDER_TEST(FEnemyTeamTest, "Orders.Command.EnemyTeam")
 bool FEnemyTeamTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -1506,7 +1506,7 @@ bool FEnemyTeamTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FAttackSurvivesDeathTest, "Command.AttackMovesToTheNextFigure")
+ORDER_TEST(FAttackSurvivesDeathTest, "Orders.Command.AttackMovesToTheNextFigure")
 bool FAttackSurvivesDeathTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;

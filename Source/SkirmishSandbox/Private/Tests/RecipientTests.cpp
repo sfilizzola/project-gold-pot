@@ -30,7 +30,7 @@ namespace
     }
 }
 
-ORDER_TEST(FRecipientSelectTest, "Recipients.ClickBoxCancelAndOwnKey")
+ORDER_TEST(FRecipientSelectTest, "Player.Recipients.ClickBoxCancelAndOwnKey")
 bool FRecipientSelectTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -236,7 +236,7 @@ bool FFollowerAttackTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FRecipientHudTest, "Hud.RecipientsAndFollowShow")
+ORDER_TEST(FRecipientHudTest, "UI.Hud.RecipientsAndFollowShow")
 bool FRecipientHudTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;

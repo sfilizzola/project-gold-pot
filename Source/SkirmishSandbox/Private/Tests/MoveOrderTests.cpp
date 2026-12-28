@@ -7,7 +7,7 @@
 #include "MapPath.h"
 
 #define MOVE_TEST(Class, Name) \
-    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.MoveOrder." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Movement.MoveOrder." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 namespace
 {

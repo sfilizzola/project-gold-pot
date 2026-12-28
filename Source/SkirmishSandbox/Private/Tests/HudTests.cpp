@@ -15,7 +15,7 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudMinimapTest, "SkirmishSandbox.Hud.MinimapMath",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudMinimapTest, "SkirmishSandbox.UI.Hud.MinimapMath",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxHudMinimapTest::RunTest(const FString&)
 {
@@ -28,7 +28,7 @@ bool FSandboxHudMinimapTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudStateTest, "SkirmishSandbox.Hud.StateFollowsTheSquad",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudStateTest, "SkirmishSandbox.UI.Hud.StateFollowsTheSquad",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxHudStateTest::RunTest(const FString&)
 {
@@ -69,7 +69,7 @@ bool FSandboxHudStateTest::RunTest(const FString&)
 }
 
 // The assets exist, compile against their C++ bases, and fill in with a full roster of eight groups.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudWidgetTest, "SkirmishSandbox.Hud.WidgetAssetsFill",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudWidgetTest, "SkirmishSandbox.UI.Hud.WidgetAssetsFill",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxHudWidgetTest::RunTest(const FString&)
 {
@@ -162,7 +162,7 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FHudGroupStateTest, "Hud.GroupState")
+ORDER_TEST(FHudGroupStateTest, "UI.Hud.GroupState")
 bool FHudGroupStateTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -258,7 +258,7 @@ bool FHudGroupStateTest::RunTest(const FString&)
 }
 
 // A bodyguard keeps its order to follow; the enemy it helps with is marked.
-ORDER_TEST(FHudBodyguardTest, "Hud.BodyguardTarget")
+ORDER_TEST(FHudBodyguardTest, "UI.Hud.BodyguardTarget")
 bool FHudBodyguardTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -278,7 +278,7 @@ bool FHudBodyguardTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FHudSightingsTest, "Hud.Sightings")
+ORDER_TEST(FHudSightingsTest, "UI.Hud.Sightings")
 bool FHudSightingsTest::RunTest(const FString&)
 {
     FSandboxTestWorld Sandbox;
@@ -318,7 +318,7 @@ bool FHudSightingsTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FHudEdgeArrowTest, "Hud.EdgeArrow")
+ORDER_TEST(FHudEdgeArrowTest, "UI.Hud.EdgeArrow")
 bool FHudEdgeArrowTest::RunTest(const FString&)
 {
     const FVector2D Size(1000.0, 500.0);
@@ -342,7 +342,7 @@ bool FHudEdgeArrowTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FHudPlaceClearTest, "Hud.MarksKeepApart")
+ORDER_TEST(FHudPlaceClearTest, "UI.Hud.MarksKeepApart")
 bool FHudPlaceClearTest::RunTest(const FString&)
 {
     const FVector2D Size(20.0, 10.0);
@@ -357,7 +357,7 @@ bool FHudPlaceClearTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudGrayUnseenTest, "SkirmishSandbox.Hud.GrayUnseen",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudGrayUnseenTest, "SkirmishSandbox.UI.Hud.GrayUnseen",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxHudGrayUnseenTest::RunTest(const FString&)
 {
@@ -382,7 +382,7 @@ bool FSandboxHudGrayUnseenTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudWhenGrayTest, "SkirmishSandbox.Hud.WhenGray",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudWhenGrayTest, "SkirmishSandbox.UI.Hud.WhenGray",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxHudWhenGrayTest::RunTest(const FString&)
 {
@@ -407,7 +407,7 @@ bool FSandboxHudWhenGrayTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudMinimapGrayTest, "SkirmishSandbox.Hud.MinimapGray",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudMinimapGrayTest, "SkirmishSandbox.UI.Hud.MinimapGray",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSandboxHudMinimapGrayTest::RunTest(const FString&)
 {
