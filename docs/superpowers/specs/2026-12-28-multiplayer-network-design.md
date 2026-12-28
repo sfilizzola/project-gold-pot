@@ -107,7 +107,7 @@ The match menu does not pause, as today. If the guest drops, the match pauses up
 
 ## Order of work
 
-Each stage gets its own plan and ends playable. Stage 2 is tested with two instances on the Windows PC, then with a friend's Windows PC; Mac with Windows is not required to pass. Stage 2 therefore produces a plain Windows build (no Steam) that a friend can run without Unreal or a compiler (owner, 2026-12-28). A friend elsewhere joins over a virtual private network such as Tailscale, with no code for it (owner, 2026-12-28). Stage 3 is tested with friends.
+Each stage gets its own plan and ends playable. Stage 2 is tested with two instances on the Windows PC, then with a friend's Windows PC; Mac with Windows is not required to pass. Stage 2 therefore produces a plain Windows build (no Steam) that a friend can run without Unreal or a compiler (owner, 2026-12-28). A friend elsewhere joins over a virtual private network such as Tailscale, with no code for it (owner, 2026-12-28). The main menu has Host and Join buttons, Join with a box for the address (owner, 2026-12-28). Stage 3 is tested with friends.
 
 1. **Separate the sides.** No networking. Passes when all existing tests pass and a solo match plays as before.
 2. **Two players on a local network.** Replication, withholding, arranging, result. Passes when: two machines finish a match; an automated test shows an unseen enemy is absent on the guest; with 150 ms and 1% loss simulated the guest's own movement does not visibly snap; measured traffic is within budget (if not, do approach B).

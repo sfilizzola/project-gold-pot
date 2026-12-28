@@ -90,6 +90,14 @@ A sandbox enemy **Group** that walks back and forth about the spot where it star
 A sandbox enemy **Group** that walks toward the player's end of the map.
 _Avoid_: Hunt, charge
 
+**Host**:
+The player whose machine runs a two-player match.
+_Avoid_: Server
+
+**Guest**:
+The player who joins the **Host**'s match.
+_Avoid_: Client
+
 ## Flagged ambiguities
 
 - "Selection" meant both a bought unit and the picking of recipients. It now means only the act of picking **Recipients**.

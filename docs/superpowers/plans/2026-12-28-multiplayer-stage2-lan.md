@@ -21,7 +21,7 @@
 - "Host to guest under 20 KB/s averaged over a match, under 40 KB/s in the worst second." Over that after tuning update rates: stop and ask (approach B is a redesign).
 - Arranging limit 90 s, "then the layout as it stands".
 - The match menu does not pause.
-- No Steam, lobby, invite or rejoin: stage 3. A plain Windows package for a friend is part of stage 2 (owner, 2026-12-28). Join is `?listen` and an IP address on the command line. A guest who drops ends the match with no result.
+- No Steam, lobby, invite or rejoin: stage 3. A plain Windows package for a friend is part of stage 2, as are Host and Join buttons in the main menu; Windows setup comes after the networking (owner, 2026-12-28). Join is `?listen` and an IP address on the command line. A guest who drops ends the match with no result.
 - Area layering (`scripts/lib/check_boundaries.py`): Army, Map, Movement, Characters, Combat, Sight, Orders, Match, Player, Sandbox, UI, Game. An area includes only itself and earlier ones. Every new source file gets a row in `docs/code-map.md`.
 - Tests are named `SkirmishSandbox.<Area>.<Name>` and live in `<Area>/Tests/`.
 - Work on `dev`, commit per task, never push or merge `main`, no worktrees. Leave any uncommitted work of the owner's alone.
