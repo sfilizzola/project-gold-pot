@@ -10,7 +10,7 @@ The owner is afraid that the code will get out of control as the game grows, and
 
 - A change to one area runs that area's tests. The full suite runs before a build.
 - Folders say what code is for, and tests sit with the code they check.
-- The large classes are split so that an area's code is in that area's files.
+- All the code is separated by area, and each class has a single responsibility.
 - Repeated code has one home.
 - Rules in `AGENTS.md` keep new work in this shape.
 
@@ -18,8 +18,7 @@ The owner is afraid that the code will get out of control as the game grows, and
 
 - More than one Unreal runtime module. It stays possible later.
 - Changes in gameplay, controls, look or tuning.
-- Rewriting tests or cutting their coverage.
-- Splitting every part of `ASandboxController` (camera, gestures, arranging, menus, builder). These are follow-ups.
+- Rewriting what tests check or cutting their coverage. Their calls change where a class is split.
 
 ## Anti-goals
 
@@ -101,16 +100,24 @@ Each phase gets its own implementation plan, is merged into `dev` in small commi
 
 1. **Faster testing.** Rename tests into the area groups, using today's files; add `--changed` and its table (mapping current file paths to areas until phase 2); change the rules. Fix `SandboxDebug.cpp`, whose step-name list has four entries for seven steps.
 2. **Folders.** Move files with `git mv`, fix includes, split test files that mix areas, gather repeated test helpers into `TestSupport`. No behaviour change. The table becomes the plain folder mapping.
-3. **Splits.** In this order, each its own commit series:
-   - The match loop moves from the controller to a match component with one `Advance()`; battle and sight stop casting to the controller, and the test world calls the same loop.
-   - Movement leaves `ASandboxDummy` for a component in `Movement`.
-   - Attacking and thrown weapons leave it for components in `Combat`.
-   - Repeated production code gets one home: nearest seen foe, open-ground check, surface gap, group footprint, Army display names, unit portrait by role.
+3. **Splits.** Every class ends with one job. In this order, each its own commit series:
+
+| Step | Today | Becomes |
+| --- | --- | --- |
+| 3.1 Match loop | The controller owns and ticks orders, sight, battle and outcome; battle and sight cast back to it | A match component in `Match` with one `Advance()`, used by the game and the test world |
+| 3.2 Groups | `UGroupCommandComponent` also holds group membership, the health pool, damage and formations | Membership and health in `Units`, formations in `Movement`, sandbox posts and patrols in `Sandbox`; the component keeps orders. Combat damages groups without depending on Orders |
+| 3.3 Figure | `ASandboxDummy` holds art, movement, attacking, throwing, visibility and camera | The actor keeps identity and body. Movement, attack, thrown weapon and camera rig become components |
+| 3.4 Controller | One class across six files | The controller binds input and passes it on. Camera and tactical view, selection and order gestures, gamepad, arranging, menu flow, team builder and unit sandbox each become a component in their area, with the current step owned by menu flow |
+| 3.5 Game mode | Match setup, map lifetime, spawning, menu cameras, launch flags and debug timers | It keeps match setup; spawning, launch flags and debug capture get their own classes |
+| 3.6 HUD | Widgets also walk actors and query enemy orders | Widgets read only `FSandboxHudState` |
+| 3.7 Reuse | Repeated code | One home each: nearest seen foe, open-ground check, surface gap, group footprint, Army display names, unit portrait by role |
+
+Callers, tests included, use the new class directly; the old class keeps no forwarding methods. Pure functions that already have one job stay as they are.
 
 ## Verification
 
 - Phase 1: the full suite's test count matches before and after renaming; changing one file in each area picks the expected groups; an unknown file picks everything.
-- Phases 2 and 3: build, full suite, `scripts/ue run`, and a screenshot of a match. Phase 3 also gets a play check by the owner.
+- Phases 2 and 3: build, full suite, `scripts/ue run`, and a screenshot of a match. In phase 3 the owner does a play check after 3.3 and after 3.4, because input, camera and movement feel are not fully covered by tests.
 
 ## Left to the builder
 
@@ -120,3 +127,4 @@ File-by-file placement, component and method names, the table's format, how incl
 
 - A change in one area can break another, including direct dependents left out of the table, and show only at the full run before a build.
 - Until phase 3, a change to the figure still runs several groups.
+- Phase 3 touches most of the code and many tests. Feature work on the same classes during a step will conflict with it.
