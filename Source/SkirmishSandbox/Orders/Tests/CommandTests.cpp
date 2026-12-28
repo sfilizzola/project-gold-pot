@@ -913,7 +913,7 @@ namespace
         return Out;
     }
 
-    constexpr EOrderVerb Verbs[] = { EOrderVerb::Smart, EOrderVerb::AttackMove, EOrderVerb::Defend, EOrderVerb::Scout };
+    constexpr EOrderVerb TestedVerbs[] = { EOrderVerb::Smart, EOrderVerb::AttackMove, EOrderVerb::Defend, EOrderVerb::Scout };
     constexpr EGroupOrder VerbKinds[] = { EGroupOrder::Move, EGroupOrder::AttackMove, EGroupOrder::Defend, EGroupOrder::Scout };
     const TCHAR* VerbNames[] = { TEXT("Move"), TEXT("Attack-move"), TEXT("defend"), TEXT("scout") };
 }
@@ -937,9 +937,9 @@ bool FGestureTest::RunTest(const FString&)
         Select(C, { 1, 2 });
         const FSandboxAim Ground = OnGround(400.f, -300.f);
         bool bValid = false;
-        const FString Prompt = C->DescribeOrder(Ground, bValid, Verbs[i]);
+        const FString Prompt = C->DescribeOrder(Ground, bValid, TestedVerbs[i]);
         TestTrue(What + TEXT(": the prompt names the verb, got ") + Prompt, bValid && Prompt.Contains(VerbNames[i]));
-        C->BeginOrder(Ground, Verbs[i]);
+        C->BeginOrder(Ground, TestedVerbs[i]);
         C->DragOrder(Ground.Point + FVector(0.f, 500.f, 0.f));
         TestTrue(What + TEXT(": ordered"), C->EndOrder());
         for (const int32 Group : { 1, 2 })
@@ -966,8 +966,8 @@ bool FGestureTest::RunTest(const FString&)
         const FString What = FString(VerbNames[i]) + TEXT(" at an enemy");
         Select(C, { 1 });
         bool bValid = false;
-        TestTrue(What + TEXT(": prompt"), C->DescribeOrder(AtEnemy, bValid, Verbs[i]).Contains(VerbNames[i]) && bValid);
-        C->BeginOrder(AtEnemy, Verbs[i]);
+        TestTrue(What + TEXT(": prompt"), C->DescribeOrder(AtEnemy, bValid, TestedVerbs[i]).Contains(VerbNames[i]) && bValid);
+        C->BeginOrder(AtEnemy, TestedVerbs[i]);
         TestTrue(What + TEXT(": placed"), C->IsPlacing());
         // The crosshair on a body meets the ground beyond it: resting there is not a drag.
         C->DragOrder(AtEnemy.Point + FVector(0.f, 300.f, 0.f));
@@ -1019,7 +1019,7 @@ bool FGestureTest::RunTest(const FString&)
         TestFalse(FString(What) + TEXT(": a notice says why"), C->GetNotice().IsEmpty());
     };
     Select(C, {});
-    for (const EOrderVerb Verb : Verbs)
+    for (const EOrderVerb Verb : TestedVerbs)
     {
         Refused(TEXT("order with nobody"), [&]() { C->BeginOrder(OnGround(0.f, 0.f), Verb); TestFalse(TEXT("nobody"), C->EndOrder()); });
     }

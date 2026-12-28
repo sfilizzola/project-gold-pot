@@ -1,0 +1,34 @@
+#pragma once
+
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "TestSupport/SandboxOrderTestHelpers.h"
+
+// Aiming and choosing recipients, for the tests of orders to recipients.
+namespace
+{
+    inline FSandboxAim AimAt(const ASandboxController* C, const FVector& Target)
+    {
+        const FVector Eye = Target + FVector(-300.f, 0.f, 900.f);
+        return C->ResolveAim(Eye, (Target - Eye).GetSafeNormal());
+    }
+
+    inline FSandboxAim Aim(ESandboxAim Kind, const FVector& Point = FVector::ZeroVector, int32 Group = INDEX_NONE, ASandboxDummy* Enemy = nullptr)
+    {
+        FSandboxAim Out;
+        Out.Kind = Kind; Out.Point = Point; Out.Group = Group; Out.Enemy = Enemy;
+        return Out;
+    }
+
+    inline EGroupOrder OrderOf(const ASandboxController* C, int32 Group) { return C->GetCommands()->GetOrder(Group).Kind; }
+
+    inline void Choose(ASandboxController* C, std::initializer_list<int32> Groups)
+    {
+        C->ClickRecipient(INDEX_NONE, false);
+        for (const int32 Group : Groups) { C->ToggleCommandGroup(Group); }
+    }
+}
+
+#endif
