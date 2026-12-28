@@ -14,7 +14,7 @@ namespace
         return Unit;
     }
 
-    // Every Army starts with the same list; only the Commander differs.
+    // Armies share the base roles and prices.
     FArmyList MakeList(ESkirmishArmy Army, const FArmyUnitType& Commander)
     {
         using R = EArmyRole;
@@ -33,22 +33,21 @@ namespace
             Make(TEXT("Brute"), TEXT("Brute"), R::Brute, 200, 5, 5, 0, 0, 3, 2, 1),
             Make(TEXT("EliteBrute"), TEXT("Elite Brute"), R::Brute, 300, 5, 5, 0, 0, 4, 3, 1),
         };
-        // The Dwarves' Archers throw axes: shorter reach, tougher when reached.
-        if (Army == ESkirmishArmy::Dwarves)
-        {
-            for (FArmyUnitType& Unit : List.Units)
-            {
-                if (Unit.Id == TEXT("Archers")) { Unit = Make(TEXT("Berserkers"), TEXT("Berserkers"), R::Archers, 100, 3, 3, 3, 2, 1, 3, 4); }
-            }
-        }
-        // First version: no Elite types, and nothing without its own model. Give a role its model, then offer it here.
         for (FArmyUnitType& Unit : List.Units)
         {
-            const bool bElite = Unit.Id.ToString().StartsWith(TEXT("Elite"));
-            const bool bNoModel = Army == ESkirmishArmy::Elves
-                || (Army == ESkirmishArmy::Dwarves && (Unit.Role == R::Guards || Unit.Role == R::Brute))
-                || (Army == ESkirmishArmy::OrcsAndGoblins && (Unit.Role == R::Guards || Unit.Role == R::Riders));
-            Unit.bInGame = !bElite && !bNoModel;
+            if (Army == ESkirmishArmy::Dwarves)
+            {
+                if (Unit.Id == TEXT("Guards")) { Unit.Name = TEXT("Gate Wardens"); }
+                if (Unit.Id == TEXT("Brute")) { Unit.Name = TEXT("Forge Golem"); }
+                // The Dwarves' Archers throw axes: shorter reach, tougher when reached.
+                if (Unit.Id == TEXT("Archers")) { Unit = Make(TEXT("Berserkers"), TEXT("Berserkers"), R::Archers, 100, 3, 3, 3, 2, 1, 3, 4); }
+            }
+            else if (Army == ESkirmishArmy::OrcsAndGoblins)
+            {
+                if (Unit.Id == TEXT("Guards")) { Unit.Name = TEXT("Tuskwall Orcs"); }
+                if (Unit.Id == TEXT("Riders")) { Unit.Name = TEXT("Goblin Wolf Riders"); }
+            }
+            Unit.bInGame = Army != ESkirmishArmy::Elves && !Unit.Id.ToString().StartsWith(TEXT("Elite"));
         }
         List.Commanders = { Commander };
         return List;

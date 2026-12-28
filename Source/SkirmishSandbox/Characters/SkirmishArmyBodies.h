@@ -26,6 +26,15 @@ public:
 };
 
 UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishGateWarden : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishGateWarden();
+};
+
+UCLASS()
 class SKIRMISHSANDBOX_API ASkirmishBerserker : public ASkirmishCharacter
 {
     GENERATED_BODY()
@@ -41,6 +50,15 @@ class SKIRMISHSANDBOX_API ASkirmishBoarRider : public ASkirmishCharacter
 
 public:
     ASkirmishBoarRider();
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishForgeGolem : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishForgeGolem();
 };
 
 UCLASS()
@@ -62,12 +80,30 @@ public:
 };
 
 UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishTuskwallOrc : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishTuskwallOrc();
+};
+
+UCLASS()
 class SKIRMISHSANDBOX_API ASkirmishGoblinSpearman : public ASkirmishCharacter
 {
     GENERATED_BODY()
 
 public:
     ASkirmishGoblinSpearman();
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishGoblinWolfRider : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishGoblinWolfRider();
 };
 
 UCLASS()

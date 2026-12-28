@@ -98,8 +98,8 @@ bool FArmyOfferedTest::RunTest(const FString&)
         for (const FArmyUnitType* Unit : Rules.FindList(Army)->Offered()) { Ids.Add(Unit->Id.ToString()); }
         return FString::Join(Ids, TEXT(","));
     };
-    TestEqual(TEXT("dwarves"), Offered(ESkirmishArmy::Dwarves), FString(TEXT("Warriors,Berserkers,Marksmen,Pathfinders,Riders")));
-    TestEqual(TEXT("orcs"), Offered(ESkirmishArmy::OrcsAndGoblins), FString(TEXT("Warriors,Archers,Marksmen,Pathfinders,Brute")));
+    TestEqual(TEXT("dwarves"), Offered(ESkirmishArmy::Dwarves), FString(TEXT("Guards,Warriors,Berserkers,Marksmen,Pathfinders,Riders,Brute")));
+    TestEqual(TEXT("orcs"), Offered(ESkirmishArmy::OrcsAndGoblins), FString(TEXT("Guards,Warriors,Archers,Marksmen,Pathfinders,Riders,Brute")));
     TestEqual(TEXT("elves"), Offered(ESkirmishArmy::Elves), FString());
     return true;
 }

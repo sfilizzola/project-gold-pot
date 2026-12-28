@@ -12,7 +12,7 @@ Use the [UI style guide](menu-style.md) for menus, forms and popups.
 
 ## Army character library
 
-[Army masters, previews and Unreal workflow](../SourceArt/Armies/README.md) covers six Blender masters per army. Four from each army are in Unreal. Open Content → Characters → Armies to review their meshes and animation clips. The Berserker examples below describe the earlier gameplay prototype.
+[Army masters, previews and Unreal workflow](../SourceArt/Armies/README.md) covers six Blender masters per army. All twelve are available in Unreal. Open Content → Characters → Armies to review their meshes and animation clips. The Berserker examples below describe the earlier gameplay prototype.
 
 ## What to carry into the game
 

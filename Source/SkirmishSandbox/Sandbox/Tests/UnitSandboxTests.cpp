@@ -41,7 +41,10 @@ bool FUnitParseTest::RunTest(const FString&)
     Warnings.Reset();
     TestFalse(TEXT("no unit flag"), ParseSandboxTest(TEXT("-SandboxFoes=2"), Rules, Setup, Warnings));
     TestEqual(TEXT("and no warning"), Warnings.Num(), 0);
-    TestFalse(TEXT("not in game"), ParseSandboxTest(TEXT("-SandboxUnit=Dwarves:Guards"), Rules, Setup, Warnings));
+    TestTrue(TEXT("new guards and riders"), ParseSandboxTest(TEXT("-SandboxUnit=Dwarves:Guards -SandboxFoe=Orcs:Riders"), Rules, Setup, Warnings));
+    TestTrue(TEXT("new brute and guards"), ParseSandboxTest(TEXT("-SandboxUnit=Dwarves:Brute -SandboxFoe=Orcs:Guards"), Rules, Setup, Warnings));
+    TestEqual(TEXT("all four available"), Warnings.Num(), 0);
+    TestFalse(TEXT("not in game"), ParseSandboxTest(TEXT("-SandboxUnit=Dwarves:EliteGuards"), Rules, Setup, Warnings));
     TestEqual(TEXT("one warning"), Warnings.Num(), 1);
 
     Warnings.Reset();

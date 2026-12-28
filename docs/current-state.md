@@ -2,6 +2,14 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Four more playable units (2026-12-28)
+
+Both armies have seven builder rows plus the Commander. Dwarves can buy Gate Wardens (1) and the Forge Golem (7). Orcs & Goblins can buy Tuskwall Orcs (1) and Goblin Wolf Riders (6). The same units are available in sandbox picks and random teams. IDs, prices and stats are unchanged. The Tuskwall Orc uses the original Guard capsule so a team of seven Guard groups fits in the start area.
+
+The [army library](../SourceArt/Armies/README.md) contains 12 meshes and animation blueprints and 86 sequences. Unreal reloaded all sequences and checked all four detail levels of every mesh. The rider’s attack also blends the wolf’s head and jaw. The startup lineup includes both armies.
+
+Both editor builds passed, including disabled adaptive unity. The full suite passed all 312 tests with one test shard after retrying a test listing crash. Unreal compiled 31 Blueprints and loaded both maps. The saved lineup contains all 12 distinct models. The animation graph readback confirmed both attack branches on the wolf rider. The normal game process exited cleanly, but desktop control timed out before visual verification. Live attack playback, distance transitions and performance remain unchecked.
+
 ## Blender character revisions (2026-12-28)
 
 The Gate Warden chops on the axe side. The Goblin Wolf Rider now pairs the sabre strike with a bite. The Tuskwall Orc has a domed helmet and cheek guards. The Forge Golem has curved pauldrons, segmented fists and revised arm motion. See the [review files](../SourceArt/Armies/README.md#blender-review). These remain drafts.

@@ -25,7 +25,7 @@ The controller only takes input and owns components; each component has one job 
 
 ## Current prototype
 
-Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshComponent plugin). The battlefield is built at runtime: a generated map by default, the flat arena behind `-SandboxFlatArena`. Units use their Army's model from Content/Characters/Armies, playing its own clips through `ABP_<Model>`. A unit with no model (all Elves, and the roles not offered yet) borrows the Dwarf Warrior, stretched to the 96 cm half height of the plain `ASkirmishCharacter`. The startup level shows every model in a lineup that the game removes when play starts (scripts/create_skirmish_map.py). A separate editor inspection level is present at Content/Maps/SkirmishPreview.umap.
+Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshComponent plugin). The battlefield is built at runtime: a generated map by default, the flat arena behind `-SandboxFlatArena`. Units use their Army's model from Content/Characters/Armies, playing its own clips through `ABP_<Model>`. The Goblin Wolf Rider layers the attack on both rider_spine_01 and the wolf’s head, so the bite plays with the swing while the legs keep their gait. A unit with no model (all Elves) borrows the Dwarf Warrior, stretched to the 96 cm half height of the plain `ASkirmishCharacter`. The startup level shows every model in a lineup that the game removes when play starts (scripts/create_skirmish_map.py). A separate editor inspection level is present at Content/Maps/SkirmishPreview.umap.
 
 | Class | Responsibility |
 | --- | --- |

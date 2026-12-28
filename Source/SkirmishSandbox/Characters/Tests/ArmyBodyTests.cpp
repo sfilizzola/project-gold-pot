@@ -15,29 +15,23 @@ bool FSkirmishArmyBodiesTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     FArmyTeam Dwarves, Orcs;
-    if (!TestTrue(TEXT("dwarves parse"), FArmyTeam::Parse(TEXT("Dwarves:Warriors,Berserkers,Riders,Guards"), Rules, Dwarves))) { return false; }
-    if (!TestTrue(TEXT("orcs parse"), FArmyTeam::Parse(TEXT("Orcs:Warriors,Archers,Brute,Riders"), Rules, Orcs))) { return false; }
+    if (!TestTrue(TEXT("dwarves parse"), FArmyTeam::Parse(TEXT("Dwarves:Warriors,Berserkers,Riders,Guards,Brute"), Rules, Dwarves))) { return false; }
+    if (!TestTrue(TEXT("orcs parse"), FArmyTeam::Parse(TEXT("Orcs:Warriors,Archers,Brute,Riders,Guards"), Rules, Orcs))) { return false; }
     USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), Dwarves, Orcs);
     Skirmish.Tick(5);
 
-    // Empty for a squad that still has no model of its own.
-    const TCHAR* Ours[] = { TEXT("Commander"), TEXT("Warrior"), TEXT("Berserker"), TEXT("Boar_Rider"), TEXT("") };
-    const TCHAR* Theirs[] = { TEXT("Worg_Commander"), TEXT("Battle_Orc"), TEXT("Goblin_Spearman"), TEXT("Troll"), TEXT("") };
+    const TCHAR* Ours[] = { TEXT("Commander"), TEXT("Warrior"), TEXT("Berserker"), TEXT("Boar_Rider"), TEXT("Gate_Warden"), TEXT("Forge_Golem") };
+    const TCHAR* Theirs[] = { TEXT("Worg_Commander"), TEXT("Battle_Orc"), TEXT("Goblin_Spearman"), TEXT("Troll"), TEXT("Goblin_Wolf_Rider"), TEXT("Tuskwall_Orc") };
     for (int32 Side = 0; Side < 2; ++Side)
     {
         const UGroupCommandComponent* Commands = Side == 0 ? C->GetMatch()->GetCommands() : C->GetMatch()->GetEnemyCommands();
-        if (!TestEqual(TEXT("five Groups"), Commands->GetRoster()->GetGroupCount(), 5)) { return false; }
-        for (int32 Group = 0; Group < 5; ++Group)
+        if (!TestEqual(TEXT("six Groups"), Commands->GetRoster()->GetGroupCount(), 6)) { return false; }
+        for (int32 Group = 0; Group < 6; ++Group)
         {
             const FString Model = Side == 0 ? Ours[Group] : Theirs[Group];
             const ASkirmishCharacter* Figure = Commands->GetRoster()->GetAnchor(Group);
             const USkeletalMeshComponent* Body = Figure->GetMesh();
             const FString Mesh = Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetName() : FString();
-            if (Model.IsEmpty())
-            {
-                TestEqual(TEXT("placeholder"), Mesh, FString(TEXT("SK_Warrior")));
-                continue;
-            }
             TestEqual(TEXT("mesh"), Mesh, TEXT("SK_") + Model);
             const UAnimInstance* Anim = Body->GetAnimInstance();
             TestEqual(Model + TEXT(" animation blueprint"), Anim ? Anim->GetClass()->GetName() : FString(), TEXT("ABP_") + Model + TEXT("_C"));

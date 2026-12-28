@@ -14,10 +14,10 @@ ARMIES = "/Game/Characters/Armies"
 TAG = "EditorLineup"
 # Army folder, label, and the models from left to right.
 LINEUP = [
-    ("Dwarves", "DWARVES", ["Commander", "Warrior", "Berserker", "Boar_Rider"]),
-    ("Orcs_and_Goblins", "ORCS & GOBLINS", ["Worg_Commander", "Battle_Orc", "Goblin_Spearman", "Troll"]),
+    ("Dwarves", "DWARVES", ["Commander", "Warrior", "Berserker", "Gate_Warden", "Boar_Rider", "Forge_Golem"]),
+    ("Orcs_and_Goblins", "ORCS & GOBLINS", ["Worg_Commander", "Battle_Orc", "Goblin_Spearman", "Tuskwall_Orc", "Goblin_Wolf_Rider", "Troll"]),
 ]
-SPACING = 280
+SPACING = 360
 # From the middle of the arena to the first model of each army.
 ARMY_GAP = 350
 
@@ -66,7 +66,7 @@ def place_lineup():
 
     # The view the level opens with.
     unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(
-        unreal.Vector(-1350, 0, 420), unreal.Rotator(roll=0, pitch=-8, yaw=0))
+        unreal.Vector(-2650, 0, 550), unreal.Rotator(roll=0, pitch=-8, yaw=0))
 
 
 def create_map():

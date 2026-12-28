@@ -30,8 +30,8 @@ bool FSkirmishFieldSpawnTest::RunTest(const FString&)
     TestTrue(TEXT("the Commander leads"), C->GetSelection()->GetGroupAnchor(0)->IsCommander());
     TestTrue(TEXT("Berserkers use their own body"), C->GetSelection()->GetGroupAnchor(2)->IsA<ASkirmishBerserker>());
     TestFalse(TEXT("Guards do not"), C->GetSelection()->GetGroupAnchor(1)->IsA<ASkirmishBerserker>());
-    TestEqual(TEXT("the Brute is bigger"), float(C->GetSelection()->GetGroupAnchor(3)->GetActorScale3D().X), 1.5f);
-    TestEqual(TEXT("Guards are not"), float(C->GetSelection()->GetGroupAnchor(1)->GetActorScale3D().X), 1.f);
+    TestTrue(TEXT("the Brute is a Forge Golem"), C->GetSelection()->GetGroupAnchor(3)->IsA<ASkirmishForgeGolem>());
+    TestEqual(TEXT("Guards use native scale"), float(C->GetSelection()->GetGroupAnchor(1)->GetActorScale3D().X), 1.f);
     TestTrue(TEXT("the team is kept"), C->GetBuilder()->GetTeam().Units == Player.Units && C->GetBuilder()->GetArmy() == ESkirmishArmy::Dwarves);
     return true;
 }

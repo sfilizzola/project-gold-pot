@@ -1,0 +1,18 @@
+{
+  "bones": 21,
+  "triangles": [
+    5812,
+    4448,
+    3396,
+    1836
+  ],
+  "clips": {
+    "Death": 42,
+    "Guard": 60,
+    "Hit": 18,
+    "Idle": 60,
+    "Run": 32,
+    "Smash": 46,
+    "Walk": 52
+  }
+}

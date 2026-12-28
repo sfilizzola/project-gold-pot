@@ -1,5 +1,9 @@
 # Project decisions
 
+## Four returning roles (2026-12-28)
+
+The owner asked to make the four revised models playable. Keep the existing Guards, Brute and Riders IDs, prices, stats and group sizes. Show the unit names in the builder and sandbox. Both playable armies now offer every non-Elite role. The wolf bite is part of the rider’s single melee attack.
+
 ## Dwarf weapons (2026-12-28)
 
 The owner ruled out spears for Dwarves. Use an axe for the Gate Warden and keep its blue and gold shield. This overrides earlier concept art.

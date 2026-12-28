@@ -659,7 +659,8 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     TestEqual(TEXT("points"), Words(Screen->PointsText), FString(TEXT("Points left 1000 of 1000")));
     TestEqual(TEXT("groups"), Words(Screen->SlotsText), FString(TEXT("Groups 1 / 8")));
     TestTrue(TEXT("the Commander is stated"), Words(Screen->CommanderText).Contains(TEXT("comes with the army")));
-    TestEqual(TEXT("first row"), Words(First->NameText), FString(TEXT("Warriors (1)")));
+    TestEqual(TEXT("riders"), Words(Screen->UnitRows[5]->NameText), FString(TEXT("Goblin Wolf Riders (6)")));
+    TestEqual(TEXT("first row"), Words(First->NameText), FString(TEXT("Tuskwall Orcs (1)")));
     TestTrue(TEXT("its price"), Words(First->DetailText).StartsWith(TEXT("100 points.")));
     TestFalse(TEXT("nothing to remove"), First->RemoveButton->Button->GetIsEnabled());
     TestTrue(TEXT("start allowed"), Screen->StartButton->Button->GetIsEnabled());
@@ -671,7 +672,7 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     TestTrue(TEXT("left of a + with nothing to remove"), Screen->Neighbour(First->AddButton, EUINavigation::Left) == First->AddButton);
     TestTrue(TEXT("Back to Start"), Screen->Neighbour(Screen->BackButton, EUINavigation::Right) == Screen->StartButton);
     const UObject* Picture = First->Portrait->GetBrush().GetResourceObject();
-    TestEqual(TEXT("the army's portrait"), Picture ? Picture->GetName() : FString(), FString(TEXT("T_Portrait_Orc_Medium")));
+    TestEqual(TEXT("the army's portrait"), Picture ? Picture->GetName() : FString(), FString(TEXT("T_Portrait_Orc_Small")));
 
     Click(First->AddButton);
     TestEqual(TEXT("added"), C->GetBuilder()->GetTeam().Units.Num(), 1);
@@ -699,7 +700,9 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     C->GetBuilder()->SetArmy(ESkirmishArmy::Dwarves);
     Screen->Refresh();
     TestEqual(TEXT("the other army's points"), Words(Screen->PointsText), FString(TEXT("Points left 900 of 900")));
-    TestEqual(TEXT("its Archers are Berserkers"), Words(Screen->UnitRows[1]->NameText), FString(TEXT("Berserkers (2)")));
+    TestEqual(TEXT("guards"), Words(Screen->UnitRows[0]->NameText), FString(TEXT("Gate Wardens (1)")));
+    TestEqual(TEXT("its Archers are Berserkers"), Words(Screen->UnitRows[2]->NameText), FString(TEXT("Berserkers (3)")));
+    TestEqual(TEXT("brute"), Words(Screen->UnitRows.Last()->NameText), FString(TEXT("Forge Golem (7)")));
 
     Click(Screen->BackButton);
     TestTrue(TEXT("back"), C->GetFlow()->GetStep() == ESkirmishStep::NewGame);

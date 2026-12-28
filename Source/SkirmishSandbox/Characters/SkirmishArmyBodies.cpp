@@ -13,19 +13,23 @@ namespace
 // Model, half height, radius, run clip speed, melee clip, shooting clip.
 ASkirmishDwarfCommander::ASkirmishDwarfCommander() { Dress(DwarfFolder, TEXT("Commander"), 75.f, Infantry, 150.f, TEXT("Chop"), TEXT("Chop")); }
 ASkirmishDwarfWarrior::ASkirmishDwarfWarrior() { Dress(DwarfFolder, TEXT("Warrior"), 75.f, Infantry, 150.f, TEXT("Chop"), TEXT("Chop")); }
+ASkirmishGateWarden::ASkirmishGateWarden() { Dress(DwarfFolder, TEXT("Gate_Warden"), 75.f, Infantry, 150.f, TEXT("Chop"), TEXT("Chop")); }
 ASkirmishBerserker::ASkirmishBerserker()
 {
     Dress(DwarfFolder, TEXT("Berserker"), 75.f, Infantry, 150.f, TEXT("Chop"), TEXT("Throw"));
     GetThrow()->Equip(TEXT("/Game/Weapons/Projectiles/SM_ThrowingAxe.SM_ThrowingAxe"), TEXT("axe_r"), 15, 30, true);
 }
 ASkirmishBoarRider::ASkirmishBoarRider() { Dress(DwarfFolder, TEXT("Boar_Rider"), 110.f, Huge, 189.f, TEXT("Chop"), TEXT("Chop")); }
+ASkirmishForgeGolem::ASkirmishForgeGolem() { Dress(DwarfFolder, TEXT("Forge_Golem"), 155.f, Huge, 202.f, TEXT("Smash"), TEXT("Smash")); }
 ASkirmishWorgCommander::ASkirmishWorgCommander() { Dress(OrcFolder, TEXT("Worg_Commander"), 140.f, Huge, 266.f, TEXT("Strike"), TEXT("Strike")); }
 ASkirmishBattleOrc::ASkirmishBattleOrc() { Dress(OrcFolder, TEXT("Battle_Orc"), 101.f, Heavy, 189.f, TEXT("Chop"), TEXT("Chop")); }
+ASkirmishTuskwallOrc::ASkirmishTuskwallOrc() { Dress(OrcFolder, TEXT("Tuskwall_Orc"), 96.f, Infantry, 189.f, TEXT("Chop"), TEXT("Chop")); }
 ASkirmishGoblinSpearman::ASkirmishGoblinSpearman()
 {
     Dress(OrcFolder, TEXT("Goblin_Spearman"), 63.f, Infantry, 129.f, TEXT("Thrust"), TEXT("Throw"));
     GetThrow()->Equip(TEXT("/Game/Weapons/Projectiles/SM_ThrowingSpear.SM_ThrowingSpear"), TEXT("spear_r"), 25, 41, false);
 }
+ASkirmishGoblinWolfRider::ASkirmishGoblinWolfRider() { Dress(OrcFolder, TEXT("Goblin_Wolf_Rider"), 108.f, Huge, 194.f, TEXT("Strike"), TEXT("Strike")); }
 ASkirmishTroll::ASkirmishTroll() { Dress(OrcFolder, TEXT("Troll"), 160.f, Huge, 202.f, TEXT("Smash"), TEXT("Smash")); }
 
 const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role)
@@ -36,8 +40,10 @@ const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role)
         {
         case EArmyRole::Commander: return GetDefault<ASkirmishDwarfCommander>();
         case EArmyRole::Warriors: return GetDefault<ASkirmishDwarfWarrior>();
+        case EArmyRole::Guards: return GetDefault<ASkirmishGateWarden>();
         case EArmyRole::Archers: return GetDefault<ASkirmishBerserker>();
         case EArmyRole::Riders: return GetDefault<ASkirmishBoarRider>();
+        case EArmyRole::Brute: return GetDefault<ASkirmishForgeGolem>();
         default: break;
         }
     }
@@ -47,7 +53,9 @@ const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role)
         {
         case EArmyRole::Commander: return GetDefault<ASkirmishWorgCommander>();
         case EArmyRole::Warriors: return GetDefault<ASkirmishBattleOrc>();
+        case EArmyRole::Guards: return GetDefault<ASkirmishTuskwallOrc>();
         case EArmyRole::Archers: return GetDefault<ASkirmishGoblinSpearman>();
+        case EArmyRole::Riders: return GetDefault<ASkirmishGoblinWolfRider>();
         case EArmyRole::Brute: return GetDefault<ASkirmishTroll>();
         default: break;
         }
