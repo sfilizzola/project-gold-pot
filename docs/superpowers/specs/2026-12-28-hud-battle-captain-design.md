@@ -18,7 +18,7 @@ The HUD shows orders well but not why a fight goes well or badly. The redesign s
 
 ## Non-goals
 
-Sounds, a clickable minimap, sight and range outlines while placing orders, gamepad bindings for the new keys, a HUD settings screen, new portraits, menu screens.
+Sounds, a clickable minimap, sight and range outlines while placing orders, all new gamepad work (owner, 2026-12-28: keyboard and mouse first; gamepad is revisited once movement and controls are final), though a gamepad user keeps the on-screen hints they have today, a HUD settings screen, new portraits, menu screens.
 
 ## Anti-goals
 

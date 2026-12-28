@@ -42,6 +42,7 @@ After Task 3 the HUD and builder phases touch different widgets and can be swapp
 - Game tests are named `SkirmishSandbox.<Area>.…`, in `<Area>/Tests/`, using `TestSupport/` helpers.
 - HUD widget sizes are at 1080p; builder sizes are style-guide pixels through `Menu::Px`. Colours from `UI/SkirmishMenuStyle.h`. Words, not colour alone.
 - No screen shows how many figures a Group has or has left: it changes nothing in play (owner, 2026-12-28). This overrides the Army Builder plan.
+- Keyboard and mouse only (owner, 2026-12-28): add no gamepad bindings and do no gamepad checks by hand. Existing gamepad code and tests keep working, and a gamepad user still sees the on-screen hints shown today. This overrides the Army Builder plan.
 - Nothing about a Hidden enemy, or the real enemy Team before a match, reaches the screen.
 - Builder numbers are for one Group and follow Project Settings; the plan's defaults are test expectations, never hard-coded values.
 - New `.uasset` files go through Git LFS; PNGs in `SourceArt/UI/` are stored as plain files, as before (`.gitattributes`). Regenerating a widget discards hand edits made to it in the editor.
@@ -273,7 +274,7 @@ Texts: `"2 Archers: under attack"`, `"1 Warriors: flanked"`, `"1 Warriors: attac
 
 ### Task 9: Declutter, minimap and docs
 
-**Files:** Modify `UI/SkirmishHUD.{h,cpp}`, `UI/SkirmishHudWidgets.{h,cpp}`, the generator, `Game/SkirmishController.cpp`, `Player/SkirmishGamepadComponent.cpp` (hint text gains "K keys" and "Z look at alert"), the match menu's controls list, `UI/Tests/HudTests.cpp`, `docs/{game-design,architecture,hud-assets,current-state,decisions}.md`. Regenerate `WBP_Hud`.
+**Files:** Modify `UI/SkirmishHUD.{h,cpp}`, `UI/SkirmishHudWidgets.{h,cpp}`, the generator, `Game/SkirmishController.cpp`, `Player/SkirmishGamepadComponent.cpp` (keyboard hints move behind K and gain "Z look at alert"; gamepad hints stay as they are, always shown), the match menu's controls list, `UI/Tests/HudTests.cpp`, `docs/{game-design,architecture,hud-assets,current-state,decisions}.md`. Regenerate `WBP_Hud`.
 
 **Interfaces:**
 - Produces: `void ASkirmishHUD::ToggleKeys()`, `bool ASkirmishHUD::IsShowingKeys() const`; `FSkirmishMinimapMarker` adds `FString Label`.
@@ -342,7 +343,7 @@ TArray<TArray<USkirmishButtonWidget*>> Lines() const; // Commander; one line per
 - [ ] **Step 2:** Build fails.
 - [ ] **Step 3: Implement** one framed panel: list left, detail right, points, slots and Commander above, Back and Start below. Refresh on selection, Team change and entry, not per frame. Localised text (`FText`).
 - [ ] **Step 4:** Regenerate, build, `test --changed` passes. Shots at 1280x720 and 1920x1080: no overlap, footer visible, longest name fits.
-- [ ] **Step 5:** By hand in Play: mouse, keyboard and gamepad reach everything; New game, buy, Back, return, start, arrange, return from a match, change Army. Record what was seen.
+- [ ] **Step 5:** By hand in Play: mouse and keyboard reach everything; New game, buy, Back, return, start, arrange, return from a match, change Army. Record what was seen.
 - [ ] **Step 6: Commit** `feat: inspect a Group before buying it`.
 
 **Review gate:** the owner explains shared HP and range against sight, inspects an unaffordable Group and builds both Armies without an unwanted buy. Then the owner says whether to build Compare (Task 12).
@@ -369,7 +370,7 @@ Widgets `InspectButton` and `CompareButton` add a line at the top of `Lines()`.
 - [ ] **Step 1: Failing test `.Compare`:** by Sight high to low puts Pathfinders first, reversed puts it last; ties keep list order; Units without a shot stay last for Shot and Range both ways; `Original` restores; after sorting, key 1 still buys the first offered Unit, Shift+1 removes it, Backspace undoes the last buy; switching views keeps selection, counts and points.
 - [ ] **Step 2:** Build fails.
 - [ ] **Step 3: Implement.** Columns: name and shortcut, cost, HP, defense, melee, shot (dash, with a legend), range, sight, speed, count, - and +. Header stays while scrolling; first press sorts high to low, the second reverses, an arrow shows it. If columns crowd at 720p, split them into Combat and Movement sets with name, cost and buttons fixed.
-- [ ] **Step 4:** Regenerate, build, `test --changed` passes; shots at both sizes; gamepad by hand.
+- [ ] **Step 4:** Regenerate, build, `test --changed` passes; shots at both sizes.
 - [ ] **Step 5: Commit** `feat: compare Groups in the builder`.
 
 **Review gate:** the owner finds the farthest shooter and the best spotter, buys both and switches back. If Inspect alone did as well, question the table.
