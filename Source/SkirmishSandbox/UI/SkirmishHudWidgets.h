@@ -16,6 +16,9 @@ class UVerticalBox;
 // Base classes of the WBP_* assets in /Game/UI. C++ fills in the data; layout, fonts and brushes are the designer's.
 // A BindWidget member must exist in the widget blueprint under the same name.
 
+// Art from /Game/UI/<Folder> on an image; a missing texture hides it.
+SKIRMISHSANDBOX_API void SetOptionalTexture(class UImage& Image, const FString& Folder, const FString& Name);
+
 UCLASS(Abstract)
 class SKIRMISHSANDBOX_API USkirmishBarsWidget : public UUserWidget
 {
@@ -203,6 +206,10 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> ScoutOrder;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> StopOrder;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> HoldFireOrder;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UVerticalBox> Alerts;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<class USkirmishEnemyListWidget> EnemyList;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<class USkirmishForecastWidget> Forecast;
+    UPROPERTY(EditAnywhere, Category = "HUD") TSubclassOf<class USkirmishAlertLineWidget> AlertClass;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishMinimapWidget> Minimap;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UCanvasPanel> OverheadLayer;
 
@@ -218,6 +225,7 @@ public:
 
 private:
     UPROPERTY(Transient) TArray<TObjectPtr<USkirmishCardWidget>> Cards;
+    UPROPERTY(Transient) TArray<TObjectPtr<class USkirmishAlertLineWidget>> AlertLines;
     UPROPERTY(Transient) TArray<TObjectPtr<USkirmishOverheadWidget>> Overheads;
     UPROPERTY(Transient) TArray<TObjectPtr<USkirmishMarkerWidget>> Markers;
     // What each frame has put on the overhead layer so far, which later marks keep clear of.

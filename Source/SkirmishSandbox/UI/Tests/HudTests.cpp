@@ -13,6 +13,8 @@
 #include "UI/SkirmishHudState.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "UI/SkirmishHudWidgets.h"
+#include "UI/SkirmishIntelWidgets.h"
+#include "Player/SkirmishAlertComponent.h"
 #include "Components/Border.h"
 #include "Components/Image.h"
 #include "Components/ProgressBar.h"
@@ -194,6 +196,102 @@ bool FSkirmishHudWidgetTest::RunTest(const FString&)
     TestEqual(TEXT("still eight"), Hud->Roster->GetChildrenCount(), 8);
     Hud->Refresh(BuildHudState(*Skirmish.Controller), *Skirmish.Controller);
     TestTrue(TEXT("and whole again"), CardAt(1)->Portrait->GetColorAndOpacity().R == 1.f && CardAt(1)->GetRenderOpacity() == 1.f);
+    return true;
+}
+
+ORDER_TEST(FHudIntelWidgetsTest, "UI.Hud.IntelWidgets")
+bool FHudIntelWidgetsTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    UClass* Class = LoadClass<USkirmishHudWidget>(nullptr, TEXT("/Game/UI/WBP_Hud.WBP_Hud_C"));
+    USkirmishHudWidget* Hud = Class ? CreateWidget<USkirmishHudWidget>(Skirmish.World, Class) : nullptr;
+    if (!TestTrue(TEXT("the HUD has the intel widgets"), Hud && Hud->Alerts && Hud->AlertClass && Hud->EnemyList && Hud->Forecast)) { return false; }
+    const auto Words = [](const UTextBlock* Text) { return Text->GetText().ToString(); };
+    const auto Gone = [](const UWidget* Widget) { return Widget->GetVisibility() == ESlateVisibility::Collapsed; };
+
+    FSkirmishHudState State;
+    State.Alerts = { { ESkirmishAlert::UnderAttack, TEXT("2 Berserkers: under attack") }, { ESkirmishAlert::Sighted, TEXT("Brute sighted") } };
+    Hud->Refresh(State, *Skirmish.Controller);
+    if (!TestEqual(TEXT("two lines"), Hud->Alerts->GetChildrenCount(), 2)) { return false; }
+    const auto Line = [Hud](int32 i) { return Cast<USkirmishAlertLineWidget>(Hud->Alerts->GetChildAt(i)); };
+    TestEqual(TEXT("the latest says how to look"), Words(Line(0)->LineText), FString(TEXT("2 Berserkers: under attack    Z: look")));
+    TestEqual(TEXT("the older does not"), Words(Line(1)->LineText), FString(TEXT("Brute sighted")));
+    TestTrue(TEXT("no enemy, no list"), Gone(Hud->EnemyList));
+    TestTrue(TEXT("no aim, no forecast"), Gone(Hud->Forecast));
+
+    State.Alerts.Reset();
+    FSkirmishEnemyView Brute;
+    Brute.Name = TEXT("Brute");
+    Brute.Role = EArmyRole::Brute;
+    Brute.HitPoints = 30;
+    Brute.MaxHitPoints = 60;
+    FSkirmishEnemyView Unseen;
+    Unseen.bHidden = true;
+    State.Enemies = { Brute, Unseen };
+    Hud->Refresh(State, *Skirmish.Controller);
+    TestTrue(TEXT("old lines go"), Gone(Line(0)) && Gone(Line(1)));
+    TestFalse(TEXT("list shown"), Gone(Hud->EnemyList));
+    if (!TestEqual(TEXT("a row for the seen one only"), Hud->EnemyList->Rows->GetChildrenCount(), 1)) { return false; }
+    USkirmishEnemyRowWidget* Row = Cast<USkirmishEnemyRowWidget>(Hud->EnemyList->Rows->GetChildAt(0));
+    TestEqual(TEXT("its name"), Words(Row->NameText), FString(TEXT("Brute")));
+    TestEqual(TEXT("its health"), Row->Bars->HealthBar->GetPercent(), 0.5f);
+    State.bSandbox = true;
+    Hud->Refresh(State, *Skirmish.Controller);
+    TestTrue(TEXT("the sandbox has its own log there"), Gone(Hud->EnemyList));
+
+    FSkirmishForecastView View;
+    View.Mine = TEXT("2 Berserkers");
+    View.Theirs = TEXT("Brute");
+    View.MyBlow.bContact = View.TheirBlow.bContact = true;
+    View.Forecast.Result = ESkirmishForecast::Win;
+    View.Forecast.Deal = 17;
+    View.Forecast.Take = 23;
+    USkirmishForecastWidget& Forecast = *Hud->Forecast;
+    const auto Show = [&]() { State.Forecast = View; Hud->Refresh(State, *Skirmish.Controller); };
+    Show();
+    TestFalse(TEXT("forecast shown"), Gone(&Forecast));
+    TestEqual(TEXT("heading"), Words(Forecast.TitleText), FString(TEXT("2 Berserkers \u2192 Brute")));
+    TestEqual(TEXT("win"), Words(Forecast.VerdictText), FString(TEXT("You win")));
+    TestTrue(TEXT("no reasons on level ground head on"), Gone(Forecast.ReasonsText));
+    TestEqual(TEXT("its limit"), Words(Forecast.NoteText), FString(TEXT("One on one")));
+    View.Forecast.bBarely = true;
+    Show();
+    TestEqual(TEXT("barely"), Words(Forecast.VerdictText), FString(TEXT("You barely win")));
+    View.Forecast.Result = ESkirmishForecast::Lose;
+    Show();
+    TestEqual(TEXT("barely lose"), Words(Forecast.VerdictText), FString(TEXT("You barely lose")));
+    View.Forecast.bBarely = false;
+    Show();
+    TestEqual(TEXT("lose"), Words(Forecast.VerdictText), FString(TEXT("You lose")));
+    View.Forecast.Result = ESkirmishForecast::BothFall;
+    Show();
+    TestEqual(TEXT("both"), Words(Forecast.VerdictText), FString(TEXT("Both fall")));
+    View.Forecast.Result = ESkirmishForecast::NoHarm;
+    Show();
+    TestEqual(TEXT("no harm"), Words(Forecast.VerdictText), FString(TEXT("Cannot hurt it")));
+    View.MyBlow.Side = ESkirmishSide::Behind;
+    View.TheirBlow.Side = ESkirmishSide::Side;
+    View.MyBlow.bHigherGround = true;
+    View.MyBlow.bTargetInTrees = true;   // trees do not help against close combat
+    Show();
+    TestEqual(TEXT("reasons"), Words(Forecast.ReasonsText), FString(TEXT("Attacking from behind\nYou have high ground\nAttacked from the side")));
+    View.MyBlow = View.TheirBlow = FSkirmishBlowContext();
+    View.MyBlow.bInRange = View.TheirBlow.bInRange = true;
+    View.MyBlow.Side = ESkirmishSide::Side;
+    View.TheirBlow.Side = ESkirmishSide::Behind;
+    View.TheirBlow.bHigherGround = View.MyBlow.bTargetInTrees = View.TheirBlow.bTargetInTrees = true;
+    Show();
+    TestEqual(TEXT("the other reasons"), Words(Forecast.ReasonsText),
+        FString(TEXT("Attacking from the side\nAttacked from behind\nThey have high ground\nThey are in cover\nYou are in cover")));
+    View.TheirBlow.bInRange = false;
+    Show();
+    TestEqual(TEXT("nothing about a blow that never comes"), Words(Forecast.ReasonsText), FString(TEXT("Attacking from the side\nThey are in cover")));
+    const FString All = Words(Forecast.TitleText) + Words(Forecast.VerdictText) + Words(Forecast.ReasonsText) + Words(Forecast.NoteText);
+    TestFalse(TEXT("no damage or time figures"), All.Contains(TEXT("17")) || All.Contains(TEXT("23")));
+    State.Forecast.Reset();
+    Hud->Refresh(State, *Skirmish.Controller);
+    TestTrue(TEXT("gone with the aim"), Gone(&Forecast));
     return true;
 }
 

@@ -109,6 +109,7 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
     TArray<FSkirmishGroupView> Groups;
     FSkirmishOrderView Orders[Order_Count];
     bool bOrdersShown = false;   // there are recipients
+    bool bSandbox = false;       // the sandbox test course, which keeps its combat log where the enemy list goes
     TArray<FSkirmishFallenView> Fallen;
     TArray<FSkirmishAlertEntry> Alerts;
     TOptional<FSkirmishForecastView> Forecast;

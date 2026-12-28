@@ -3,6 +3,7 @@
 // What the three widget generators share.
 #include "UI/SkirmishBuilderWidget.h"
 #include "UI/SkirmishHudWidgets.h"
+#include "UI/SkirmishIntelWidgets.h"
 #include "UI/SandboxLogWidget.h"
 #include "UI/SkirmishMenuStyle.h"
 #include "UI/SkirmishMenuWidgets.h"

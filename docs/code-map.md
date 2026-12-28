@@ -158,6 +158,7 @@ What is drawn. Reads state, decides nothing about the game.
 | `SkirmishHUD` | Canvas drawing: routes, previews, crosshair. |
 | `SkirmishHudState` | One frame of the game as plain data for the widgets. |
 | `SkirmishHudWidgets` | Match HUD widgets, minimap. |
+| `SkirmishIntelWidgets` | Alert lines, the enemies in view and the fight forecast. |
 | `SkirmishMenuWidgets` | Menu screens, buttons, popup. |
 | `SkirmishMenuStyle` | Shared colours and sizes. |
 | `SkirmishUnitArt` | Role icons and Unit portrait names, shared by the HUD and the builder. |

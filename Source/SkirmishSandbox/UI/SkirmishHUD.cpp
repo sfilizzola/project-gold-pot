@@ -39,6 +39,7 @@ void ASkirmishHUD::DrawHUD()
     DrawOrderMarks(*Controller);
     DrawPlacement(*Controller);
     DrawRoutes();
+    DrawForecastLine();
     DrawOrderPrompt(*Controller);
     // The arranging screen says what its own mouse does, and has no crosshair.
     if (!bArranging)
@@ -151,6 +152,21 @@ void ASkirmishHUD::DrawRoutes()
                 Last = Now;
             }
         }
+    }
+}
+
+void ASkirmishHUD::DrawForecastLine()
+{
+    if (!State.Forecast) { return; }
+    const FVector From = Project(State.Forecast->From), To = Project(State.Forecast->To);
+    if (From.Z <= 0.f || To.Z <= 0.f) { return; }
+    const float Scale = Canvas->SizeY / 1080.f;
+    const FVector2D Start(From), Way = FVector2D(To) - Start;
+    const int32 Dashes = FMath::Clamp(FMath::CeilToInt32(Way.Size() / (24.0 * Scale)), 1, 200);
+    for (int32 i = 0; i < Dashes; ++i)
+    {
+        const FVector2D A = Start + Way * (double(i) / Dashes), B = Start + Way * ((i + 0.6) / Dashes);
+        DrawLine(A.X, A.Y, B.X, B.Y, FLinearColor(0.8f, 0.42f, 0.08f), 3.f * Scale);
     }
 }
 

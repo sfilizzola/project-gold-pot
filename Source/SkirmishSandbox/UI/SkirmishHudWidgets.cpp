@@ -1,6 +1,7 @@
 #include "UI/SkirmishHudWidgets.h"
 #include "UI/SkirmishMenuStyle.h"
 #include "UI/SkirmishUnitArt.h"
+#include "UI/SkirmishIntelWidgets.h"
 #include "GameFramework/PlayerController.h"
 #include "Sight/ScoutedGround.h"
 #include "Map/GeneratedMap.h"
@@ -20,6 +21,15 @@
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 
+// Textures are optional: a missing one hides its image.
+void SetOptionalTexture(UImage& Image, const FString& Folder, const FString& Name)
+{
+    const FString Path = FString::Printf(TEXT("/Game/UI/%s/%s.%s"), *Folder, *Name, *Name);
+    UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+    if (Texture) { Image.SetBrushFromTexture(Texture); }
+    Image.SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+}
+
 namespace
 {
     // The minimap's picture: pixels across, and the least time between two of newly seen ground.
@@ -28,14 +38,6 @@ namespace
 
     // Over a figure's head, clear of its bar.
     constexpr float OverEnemyCm = 140.f;
-    // Textures are optional: a missing one hides its image.
-    void SetOptionalTexture(UImage& Image, const FString& Folder, const FString& Name)
-    {
-        const FString Path = FString::Printf(TEXT("/Game/UI/%s/%s.%s"), *Folder, *Name, *Name);
-        UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
-        if (Texture) { Image.SetBrushFromTexture(Texture); }
-        Image.SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
-    }
 
     // The Commander has no number.
     FText NumberLabel(int32 Number) { return Number == 0 ? FText::FromString(TEXT("C")) : FText::AsNumber(Number); }
@@ -411,6 +413,22 @@ void USkirmishHudWidget::Refresh(const FSkirmishHudState& State, APlayerControll
         Orders[Order]->Show(static_cast<ESkirmishOrder>(Order), State.Orders[Order], State.bGamepad);
     }
     Minimap->Refresh(State);
+    while (AlertLines.Num() < State.Alerts.Num() && AlertClass)
+    {
+        USkirmishAlertLineWidget* Line = CreateWidget<USkirmishAlertLineWidget>(this, AlertClass);
+        if (!Line) { break; }
+        AlertLines.Add(Line);
+        UVerticalBoxSlot* LineSlot = Alerts->AddChildToVerticalBox(Line);
+        LineSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
+        LineSlot->SetHorizontalAlignment(HAlign_Center);
+    }
+    for (int32 i = 0; i < AlertLines.Num(); ++i)
+    {
+        AlertLines[i]->SetVisibility(i < State.Alerts.Num() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+        if (i < State.Alerts.Num()) { AlertLines[i]->Show(State.Alerts[i], i == 0); }
+    }
+    EnemyList->Refresh(State);
+    Forecast->Show(State.Forecast);
     Taken.Reset();
     // Places first: a plate that had to give way would name the wrong one.
     int32 Used = 0;

@@ -29,6 +29,8 @@ private:
     // The edge of the area the Team may be arranged in, following the ground.
     void DrawStartArea();
     void DrawRoutes();
+    // A dashed line between the two Groups the forecast is about.
+    void DrawForecastLine();
     void DrawCrosshair();
     void DrawMapSeed();
     void DrawHints();

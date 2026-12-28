@@ -175,13 +175,66 @@ bool SkirmishGen::HudAssets(FString& Report)
             OverSlot->SetVerticalAlignment(VAlign_Fill);
         }
     }, Report);
-    if (!Card || !Order || !Overhead || !Marker || !Minimap) { return false; }
+    UWidgetBlueprint* AlertLine = FindOrCreate(TEXT("WBP_AlertLine"), USkirmishAlertLineWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UBorder* Frame = Panel(B, TEXT("Frame"), Menu::Danger(), 0.f);
+        Frame->SetPadding(FMargin(14.f, 4.f));
+        B.WidgetTree->RootWidget = Frame;
+        Frame->AddChild(Text(B, TEXT("LineText"), TEXT("2 Berserkers: under attack    Z: look"), 14));
+    }, Report);
+
+    UWidgetBlueprint* EnemyRow = FindOrCreate(TEXT("WBP_EnemyRow"), USkirmishEnemyRowWidget::StaticClass(), [BarsClass](UWidgetBlueprint& B)
+    {
+        UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 4.f);
+        B.WidgetTree->RootWidget = Sized(B, TEXT("RowSize"), 240.f, 0.f, Frame);
+        UHorizontalBox* Row = Make<UHorizontalBox>(B, TEXT("Row"));
+        Frame->AddChild(Row);
+        UBorder* Plate = Panel(B, TEXT("Plate"), Menu::Danger(), 3.f);
+        Plate->AddChild(Sized(B, TEXT("RoleIconSize"), 22.f, 22.f, Make<UImage>(B, TEXT("RoleIcon"))));
+        Row->AddChildToHorizontalBox(Plate)->SetVerticalAlignment(VAlign_Center);
+        UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
+        UHorizontalBoxSlot* ColumnSlot = Row->AddChildToHorizontalBox(Column);
+        ColumnSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        ColumnSlot->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
+        Column->AddChildToVerticalBox(Text(B, TEXT("NameText"), TEXT("Brute"), 14));
+        Column->AddChildToVerticalBox(Make<USkirmishBarsWidget>(B, TEXT("Bars"), BarsClass));
+    }, Report);
+    if (!AlertLine || !EnemyRow) { return false; }
+
+    UClass* RowClass = EnemyRow->GeneratedClass;
+    UWidgetBlueprint* EnemyList = FindOrCreate(TEXT("WBP_EnemyList"), USkirmishEnemyListWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
+        B.WidgetTree->RootWidget = Box;
+        Stack(*Box, Text(B, TEXT("HeadingText"), TEXT("Enemy seen"), 16), 4.f, HAlign_Right);
+        Box->AddChildToVerticalBox(Make<UVerticalBox>(B, TEXT("Rows")));
+    }, Report);
+
+    UWidgetBlueprint* Forecast = FindOrCreate(TEXT("WBP_Forecast"), USkirmishForecastWidget::StaticClass(), [](UWidgetBlueprint& B)
+    {
+        UBorder* Edge = FramedPanel(B);
+        B.WidgetTree->RootWidget = Sized(B, TEXT("Width"), 300.f, 0.f, Edge);
+        UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 8.f);
+        Edge->AddChild(Frame);
+        UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
+        Frame->AddChild(Box);
+        UTextBlock* Title = Text(B, TEXT("TitleText"), TEXT("2 Berserkers \u2192 Brute"), 13);
+        Title->SetAutoWrapText(true);
+        Stack(*Box, Title, 2.f, HAlign_Center);
+        Stack(*Box, Text(B, TEXT("VerdictText"), TEXT("You barely win"), 22), 2.f, HAlign_Center);
+        Stack(*Box, Text(B, TEXT("ReasonsText"), TEXT("Attacking from behind"), 13), 2.f, HAlign_Center);
+        Stack(*Box, Text(B, TEXT("NoteText"), TEXT("One on one"), 11), 0.f, HAlign_Center);
+    }, Report);
+    if (!Card || !Order || !Overhead || !Marker || !Minimap || !EnemyList || !Forecast) { return false; }
 
     UClass* CardClass = Card->GeneratedClass;
     UClass* OrderClass = Order->GeneratedClass;
     UClass* MinimapClass = Minimap->GeneratedClass;
     const bool bNewHud = Load(TEXT("WBP_Hud")) == nullptr;
-    UWidgetBlueprint* Hud = FindOrCreate(TEXT("WBP_Hud"), USkirmishHudWidget::StaticClass(), [OrderClass, MinimapClass](UWidgetBlueprint& B)
+    UClass* AlertClass = AlertLine->GeneratedClass;
+    UClass* ListClass = EnemyList->GeneratedClass;
+    UClass* ForecastClass = Forecast->GeneratedClass;
+    UWidgetBlueprint* Hud = FindOrCreate(TEXT("WBP_Hud"), USkirmishHudWidget::StaticClass(), [OrderClass, MinimapClass, ListClass, ForecastClass, RowClass](UWidgetBlueprint& B)
     {
         UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
         B.WidgetTree->RootWidget = Root;
@@ -207,6 +260,12 @@ bool SkirmishGen::HudAssets(FString& Report)
         }
         Pin(Orders, FVector2D(0.5, 1), FVector2D(0, -24));
         Pin(Make<USkirmishMinimapWidget>(B, TEXT("Minimap"), MinimapClass), FVector2D(1, 1), FVector2D(-24, -24));
+        // Under the key guide, the list under the map seed, the forecast clear of the sandbox log.
+        Pin(Make<UVerticalBox>(B, TEXT("Alerts")), FVector2D(0.5, 0), FVector2D(0, 124));
+        USkirmishEnemyListWidget* List = Make<USkirmishEnemyListWidget>(B, TEXT("EnemyList"), ListClass);
+        List->RowClass = RowClass;
+        Pin(List, FVector2D(1, 0), FVector2D(-24, 64));
+        Pin(Make<USkirmishForecastWidget>(B, TEXT("Forecast"), ForecastClass), FVector2D(1, 0), FVector2D(-24, 510));
     }, Report);
     if (Hud && bNewHud)
     {
@@ -214,6 +273,7 @@ bool SkirmishGen::HudAssets(FString& Report)
         Defaults->CardClass = CardClass;
         Defaults->OverheadClass = Overhead->GeneratedClass;
         Defaults->MarkerClass = Marker->GeneratedClass;
+        Defaults->AlertClass = AlertClass;
         Report += Save(*Hud) ? TEXT("set WBP_Hud classes\n") : TEXT("FAILED to save WBP_Hud classes\n");
     }
     // The sandbox combat log, right of the screen above the minimap.
