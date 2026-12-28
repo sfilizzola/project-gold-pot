@@ -67,9 +67,9 @@ One folder per area under `Source/SkirmishSandbox/`, holding headers and sources
 | Sight | Who sees whom, scouted ground |
 | Orders | Group orders |
 | Match | Game mode and the match loop |
-| Player | Controller, camera, gamepad |
+| Player | Controller, camera, gamepad, debug dump |
 | UI | HUD and menus |
-| Sandbox | Unit sandbox, test course, combat log, debug dump |
+| Sandbox | Unit sandbox, test course, combat log |
 | TestSupport | The test world and shared test helpers |
 
 Dependencies point from later to earlier in this order:
