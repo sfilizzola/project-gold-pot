@@ -16,17 +16,6 @@
 
 namespace
 {
-    // From the builder to the arranging step, on a named map. Codes as in TeamFrom.
-    bool OpenArranging(FSandboxTestWorld& Sandbox, const TCHAR* Codes, int32 Seed = 5)
-    {
-        if (!Sandbox.IsReady()) { return false; }
-        ASandboxController* C = Sandbox.Controller;
-        C->EnterTeamBuilder();
-        C->SetTeam(TeamFrom(Codes));
-        Sandbox.GameMode->SetNextSeed(Seed);
-        return C->BuilderStart() && C->IsArranging();
-    }
-
     FVector2D SpotOf(const ASandboxController* C, int32 Group) { return FVector2D(C->GetGroupAnchor(Group)->GetActorLocation()); }
     float YawOf(const ASandboxController* C, int32 Group) { return C->GetGroupAnchor(Group)->GetActorRotation().Yaw; }
 

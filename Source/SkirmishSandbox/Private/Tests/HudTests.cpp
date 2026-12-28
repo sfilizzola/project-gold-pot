@@ -5,6 +5,7 @@
 #include "SandboxOrderTestHelpers.h"
 #include "ArmySightComponent.h"
 #include "MapPlan.h"
+#include "ScoutedGround.h"
 #include "UI/SandboxHudState.h"
 #include "UI/SandboxHudWidgets.h"
 #include "Components/Border.h"
@@ -353,6 +354,100 @@ bool FHudPlaceClearTest::RunTest(const FString&)
     TestEqual(TEXT("the other way where the first leaves the box"), PlaceClear(Taken, FVector2D(50, 50), Size, FVector2D(22, 0), &Within), FVector2D(28, 50));
     const FBox2D Tight(FVector2D(38, 0), FVector2D(62, 100));
     TestEqual(TEXT("no room: stays"), PlaceClear(Taken, FVector2D(50, 50), Size, FVector2D(22, 0), &Tight), FVector2D(50, 50));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudGrayUnseenTest, "SkirmishSandbox.Hud.GrayUnseen",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxHudGrayUnseenTest::RunTest(const FString&)
+{
+    FScoutedGround Ground;
+    Ground.Reset(20000.f);
+    TArray<FColor> Pixels;
+    Pixels.Init(FColor(208, 110, 12), 200 * 200);
+    const TArray<FColor> Gray = GrayUnseen(Pixels, 200, Ground);
+    TestEqual(TEXT("45% towards the gray"), Gray[0], FColor(172, 119, 66));
+    for (int32 Cell = 0; Cell < Ground.Num(); ++Cell) { Ground.MarkSeen(Cell); }
+    TestTrue(TEXT("all seen: the plain picture"), GrayUnseen(Pixels, 200, Ground) == Pixels);
+    // Only the +X, -Y corner unseen, which is the top left of the picture.
+    Ground.Reset(20000.f);
+    for (int32 Cell = 0; Cell < Ground.Num(); ++Cell)
+    {
+        const FVector2D At = Ground.Centre(Cell);
+        if (At.X < 5000.0 || At.Y > -5000.0) { Ground.MarkSeen(Cell); }
+    }
+    const TArray<FColor> Corner = GrayUnseen(Pixels, 200, Ground);
+    TestTrue(TEXT("top left gray"), Corner[0] != Pixels[0]);
+    TestTrue(TEXT("bottom right clear"), Corner.Last() == Pixels.Last());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudWhenGrayTest, "SkirmishSandbox.Hud.WhenGray",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxHudWhenGrayTest::RunTest(const FString&)
+{
+    {
+        FSandboxTestWorld Sandbox(true);
+        if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+        ASandboxController* C = Sandbox.Controller;
+        C->GetSight()->bRevealAll = false;
+        SpawnCodes(Sandbox, TEXT("C1"));
+        TestNotNull(TEXT("in a match"), BuildHudState(*C).Scouted);
+        C->GetSight()->bRevealAll = true;
+        TestNull(TEXT("everything revealed"), BuildHudState(*C).Scouted);
+        C->GetSight()->bRevealAll = false;
+        if (!TestTrue(TEXT("arranging opens"), OpenArranging(Sandbox, TEXT("M1")))) { return false; }
+        TestNull(TEXT("arranging"), BuildHudState(*C).Scouted);
+    }
+    FSandboxTestWorld Flat;
+    if (!TestTrue(TEXT("flat world is ready"), Flat.IsReady())) { return false; }
+    Flat.Controller->GetSight()->bRevealAll = false;
+    SpawnCodes(Flat, TEXT("C1"));
+    TestNull(TEXT("no map"), BuildHudState(*Flat.Controller).Scouted);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudMinimapGrayTest, "SkirmishSandbox.Hud.MinimapGray",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSandboxHudMinimapGrayTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->GetSight()->bRevealAll = false;
+    SpawnCodes(Sandbox, TEXT("C1"));
+    USandboxMinimapWidget* Map = MakeMenuWidget<USandboxMinimapWidget>(Sandbox.World, TEXT("WBP_Minimap"));
+    if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Map)) { return false; }
+    Map->ShowMapOnly();
+    const TArray<FColor> Plain = Map->GetPicture();
+    TestEqual(TEXT("a picture"), Plain.Num(), 200 * 200);
+    Map->Refresh(BuildHudState(*C));
+    const TArray<FColor> AtStart = Map->GetPicture();
+    TestTrue(TEXT("gray at the start"), AtStart != Plain);
+
+    // An enemy shown over gray ground keeps its dot.
+    const TArray<ASandboxDummy*> Enemies = EnemiesIn(Sandbox);
+    if (!TestTrue(TEXT("an enemy"), Enemies.Num() > 0)) { return false; }
+    Enemies[0]->SetSeen(true);
+    TestFalse(TEXT("on gray ground"), C->GetSight()->GetScouted().IsSeen(FVector2D(Enemies[0]->GetActorLocation())));
+    Map->Refresh(BuildHudState(*C));
+    TestTrue(TEXT("its dot is still drawn"), Map->GetMarkers().ContainsByPredicate(
+        [](const FSandboxMinimapMarker& M) { return M.Color == FLinearColor(0.9f, 0.05f, 0.03f); }));
+
+    C->GetSight()->ScoutGround(MAX_int32);
+    Map->Refresh(BuildHudState(*C));
+    TestTrue(TEXT("not remade every frame"), Map->GetPicture() == AtStart);
+    Sandbox.Tick(30);
+    Map->Refresh(BuildHudState(*C));
+    const TArray<FColor> Scouted = Map->GetPicture();
+    TestTrue(TEXT("clears where they looked"), Scouted != AtStart);
+
+    // The same map in a new match.
+    C->GetSight()->SetSides(C->GetCommands(), C->GetEnemyCommands());
+    Map->Refresh(BuildHudState(*C));
+    TestTrue(TEXT("gray again at once"), Map->GetPicture() == AtStart);
+    Map->ShowMapOnly();
+    TestTrue(TEXT("the preview is plain"), Map->GetPicture() == Plain);
     return true;
 }
 

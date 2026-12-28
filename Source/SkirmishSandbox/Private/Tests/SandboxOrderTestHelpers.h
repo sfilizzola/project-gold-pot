@@ -6,6 +6,7 @@
 
 #include "SandboxTestWorld.h"
 #include "ArmyBattleComponent.h"
+#include "Blueprint/UserWidget.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -105,6 +106,24 @@ inline bool Field(FSandboxTestWorld& Sandbox, TConstArrayView<FStand> Ours, TCon
     }
 
 inline int32 Lost(const UGroupCommandComponent* Commands, int32 Group) { return Commands->GetMaxHealth(Group) - Commands->GetHealth(Group); }
+
+// From the builder to the arranging step, on a named map. Codes as in TeamFrom.
+inline bool OpenArranging(FSandboxTestWorld& Sandbox, const TCHAR* Codes, int32 Seed = 5)
+{
+    if (!Sandbox.IsReady()) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->EnterTeamBuilder();
+    C->SetTeam(TeamFrom(Codes));
+    Sandbox.GameMode->SetNextSeed(Seed);
+    return C->BuilderStart() && C->IsArranging();
+}
+
+template <class T>
+T* MakeMenuWidget(UWorld* World, const TCHAR* Asset)
+{
+    UClass* Class = LoadClass<T>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset));
+    return Class ? CreateWidget<T>(World, Class) : nullptr;
+}
 
 #define BATTLE_SETUP(...) \
     FSandboxTestWorld Sandbox; \

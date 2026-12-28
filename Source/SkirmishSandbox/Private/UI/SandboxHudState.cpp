@@ -4,6 +4,7 @@
 #include "ArmySightComponent.h"
 #include "MapPlan.h"
 #include "SandboxController.h"
+#include "ScoutedGround.h"
 #include "Components/CapsuleComponent.h"
 
 FString EmblemTextureName(ESandboxArmy PlayerArmy, bool bEnemy)
@@ -148,6 +149,8 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
     {
         State.Sightings.Add({ Marker.At, false, Marker.Fade });
     }
+    const UArmySightComponent& Sight = *Controller.GetSight();
+    if (!Controller.IsArranging() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
     State.bGamepad = Controller.IsUsingGamepad();
     return State;
 }
@@ -189,6 +192,35 @@ FVector2D PlaceClear(TConstArrayView<FBox2D> Taken, const FVector2D& Wanted, con
     return Wanted;
 }
 
+namespace
+{
+    // The inverse of WorldToMinimap, at the middle of the pixel.
+    FVector2D PixelToWorld(int32 Row, int32 Column, int32 Side, float SizeCm)
+    {
+        return FVector2D((0.5 - (Row + 0.5) / Side) * SizeCm, ((Column + 0.5) / Side - 0.5) * SizeCm);
+    }
+}
+
+TArray<FColor> GrayUnseen(const TArray<FColor>& Pixels, int32 Side, const FScoutedGround& Ground)
+{
+    // Light enough to read roads and water through.
+    constexpr float Strength = 0.45f;
+    const FColor Gray(128, 130, 132);
+    TArray<FColor> Shaded = Pixels;
+    for (int32 Row = 0; Row < Side; ++Row)
+    {
+        for (int32 Column = 0; Column < Side; ++Column)
+        {
+            const float Part = Strength * Ground.Shade(PixelToWorld(Row, Column, Side, Ground.GetSizeCm()));
+            if (Part <= 0.f) { continue; }
+            FColor& Pixel = Shaded[Row * Side + Column];
+            const auto Mix = [Part](uint8 From, uint8 To) { return static_cast<uint8>(FMath::RoundToInt32(FMath::Lerp(float(From), float(To), Part))); };
+            Pixel = FColor(Mix(Pixel.R, Gray.R), Mix(Pixel.G, Gray.G), Mix(Pixel.B, Gray.B), Pixel.A);
+        }
+    }
+    return Shaded;
+}
+
 TArray<FColor> MinimapPixels(const FMapPlan& Plan, int32 Side)
 {
     TArray<FColor> Pixels;
@@ -197,8 +229,7 @@ TArray<FColor> MinimapPixels(const FMapPlan& Plan, int32 Side)
     {
         for (int32 Column = 0; Column < Side; ++Column)
         {
-            // The inverse of WorldToMinimap, at the middle of the pixel.
-            const FVector2D At((0.5 - (Row + 0.5) / Side) * Plan.SizeCm, ((Column + 0.5) / Side - 0.5) * Plan.SizeCm);
+            const FVector2D At = PixelToWorld(Row, Column, Side, Plan.SizeCm);
             const uint8 Flags = Plan.FlagsAt(At);
             FColor& Pixel = Pixels[Row * Side + Column];
             if (Flags & Cell_Blocked) { Pixel = FColor(52, 54, 50); }

@@ -240,16 +240,6 @@ MENU_TEST(FMenuArmyArtTest, "ArmyArt")
 
 namespace
 {
-    template <class T>
-    T* MakeMenuWidget(UWorld* World, const TCHAR* Asset)
-    {
-        UClass* Class = LoadClass<T>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset));
-        return Class ? CreateWidget<T>(World, Class) : nullptr;
-    }
-}
-
-namespace
-{
     // Takes everything from every Group of one side.
     void Wipe(UGroupCommandComponent* Side)
     {

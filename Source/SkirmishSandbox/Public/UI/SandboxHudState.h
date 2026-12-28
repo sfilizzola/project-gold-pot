@@ -6,6 +6,7 @@
 
 class ASandboxController;
 struct FMapPlan;
+struct FScoutedGround;
 
 // Everything the HUD widgets show, read from the game once a frame. No widgets here, so it can be tested.
 enum class ESandboxPortrait : uint8 { Small, Medium, Large, Commander };
@@ -64,6 +65,8 @@ struct SKIRMISHSANDBOX_API FSandboxHudState
     TArray<FSandboxGroupView> Groups;
     FSandboxOrderView Orders[Order_Count];
     TArray<FSandboxSightingView> Sightings;   // of the last SightingSeconds
+    // The ground your Team has seen, for the minimap; null when none is to be shaded. Good only for this frame.
+    const FScoutedGround* Scouted = nullptr;
     bool bGamepad = false;   // which keys the buttons name
     ESandboxArmy Army = ESandboxArmy::Dwarves;   // the player's; the enemy is the other one
 };
@@ -85,3 +88,5 @@ SKIRMISHSANDBOX_API bool EdgePoint(const FVector2D& Screen, bool bBehind, const 
 SKIRMISHSANDBOX_API FVector2D PlaceClear(TConstArrayView<FBox2D> Taken, const FVector2D& Wanted, const FVector2D& Size, const FVector2D& Step, const FBox2D* Within = nullptr);
 // Side x Side picture of the plan's ground, water, slow patches and blockers, row by row from the top.
 SKIRMISHSANDBOX_API TArray<FColor> MinimapPixels(const FMapPlan& Plan, int32 Side);
+// That picture with a light gray over the ground nobody has seen.
+SKIRMISHSANDBOX_API TArray<FColor> GrayUnseen(const TArray<FColor>& Pixels, int32 Side, const FScoutedGround& Ground);

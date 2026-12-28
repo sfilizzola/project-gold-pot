@@ -153,6 +153,8 @@ public:
     const TArray<FSandboxMinimapMarker>& GetMarkers() const { return Markers; }
     // The groups' ways to where they are bound, 0..1.
     const TArray<TArray<FVector2D>>& GetRoutes() const { return Routes; }
+    // The pixels of the map now shown, gray included.
+    const TArray<FColor>& GetPicture() const { return Picture; }
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> MapImage;
 
@@ -166,7 +168,17 @@ private:
     UPROPERTY(Transient) TObjectPtr<UTexture2D> MapTexture;
     int32 MapSeed = 0;
     int32 MapAttempt = -1;
-    void UpdatePicture(const class AGeneratedMap* Map);
+    // The map without gray, and what is shown.
+    TArray<FColor> PlainPicture;
+    TArray<FColor> Picture;
+    // What the gray was last drawn from.
+    bool bShaded = false;
+    uint32 ShadedMatch = 0;
+    uint32 ShadedRevision = 0;
+    double ShadedAt = 0.0;
+    // Scouted is null for the plain map.
+    void UpdatePicture(const class AGeneratedMap* Map, const FScoutedGround* Scouted);
+    void SendPicture();
 };
 
 UCLASS(Abstract)

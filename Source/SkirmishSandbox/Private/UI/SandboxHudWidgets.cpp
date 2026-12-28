@@ -2,6 +2,7 @@
 #include "UI/SandboxMenuStyle.h"
 #include "SandboxController.h"
 #include "SandboxDummy.h"
+#include "ScoutedGround.h"
 #include "GeneratedMap.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/Border.h"
@@ -21,6 +22,10 @@
 
 namespace
 {
+    // The minimap's picture: pixels across, and the least time between two of newly seen ground.
+    constexpr int32 PictureSide = 200;
+    constexpr double PictureSeconds = 0.2;
+
     // Over a figure's head, clear of its bar.
     constexpr float OverEnemyCm = 140.f;
     // Textures are optional: a missing one hides its image.
@@ -232,7 +237,7 @@ void USandboxMinimapWidget::Refresh(const FSandboxHudState& State)
     const AGeneratedMap* Map = AGeneratedMap::Find(World);
     // The flat arena is 40 m across.
     const float SizeCm = Map ? Map->GetPlan().SizeCm : 4000.f;
-    UpdatePicture(Map);
+    UpdatePicture(Map, State.Scouted);
     for (TActorIterator<ASandboxDummy> It(World); It; ++It)
     {
         if (It->IsDead() || It->GetSide() == 0 || !It->IsSeen()) { continue; }
@@ -264,27 +269,60 @@ void USandboxMinimapWidget::ShowMapOnly()
 {
     Markers.Reset();
     Routes.Reset();
-    UpdatePicture(AGeneratedMap::Find(GetWorld()));
+    UpdatePicture(AGeneratedMap::Find(GetWorld()), nullptr);
 }
 
-void USandboxMinimapWidget::UpdatePicture(const AGeneratedMap* Map)
+void USandboxMinimapWidget::UpdatePicture(const AGeneratedMap* Map, const FScoutedGround* Scouted)
 {
-    if (Map && (Map->GetPlan().Seed != MapSeed || Map->GetPlan().Attempt != MapAttempt || !MapTexture))
+    if (!Map) { return; }
+    const bool bNewMap = Map->GetPlan().Seed != MapSeed || Map->GetPlan().Attempt != MapAttempt || !MapTexture;
+    const bool bShade = Scouted != nullptr;
+    const double Now = GetWorld()->GetTimeSeconds();
+    // A new match goes gray at once; newly seen ground can wait a moment, since the whole picture is made again.
+    const bool bNewGray = bShade && (Scouted->GetMatch() != ShadedMatch
+        || (Scouted->GetRevision() != ShadedRevision && Now - ShadedAt >= PictureSeconds));
+    if (!bNewMap && bShade == bShaded && !bNewGray) { return; }
+    if (bNewMap)
     {
         MapSeed = Map->GetPlan().Seed;
         MapAttempt = Map->GetPlan().Attempt;
-        constexpr int32 Side = 200;
-        const TArray<FColor> Pixels = MinimapPixels(Map->GetPlan(), Side);
-        MapTexture = UTexture2D::CreateTransient(Side, Side, PF_B8G8R8A8);
-        if (MapTexture)
-        {
-            FTexture2DMipMap& Mip = MapTexture->GetPlatformData()->Mips[0];
-            FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Pixels.GetData(), Pixels.Num() * sizeof(FColor));
-            Mip.BulkData.Unlock();
-            MapTexture->UpdateResource();
-            MapImage->SetBrushFromTexture(MapTexture);
-        }
+        PlainPicture = MinimapPixels(Map->GetPlan(), PictureSide);
     }
+    bShaded = bShade;
+    if (bShade)
+    {
+        ShadedMatch = Scouted->GetMatch();
+        ShadedRevision = Scouted->GetRevision();
+        ShadedAt = Now;
+    }
+    Picture = bShade ? GrayUnseen(PlainPicture, PictureSide, *Scouted) : PlainPicture;
+    SendPicture();
+}
+
+void USandboxMinimapWidget::SendPicture()
+{
+    if (!MapTexture)
+    {
+        MapTexture = UTexture2D::CreateTransient(PictureSide, PictureSide, PF_B8G8R8A8);
+        if (!MapTexture) { return; }
+        FTexture2DMipMap& Mip = MapTexture->GetPlatformData()->Mips[0];
+        FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Picture.GetData(), Picture.Num() * sizeof(FColor));
+        Mip.BulkData.Unlock();
+        MapTexture->UpdateResource();
+        MapImage->SetBrushFromTexture(MapTexture);
+        return;
+    }
+    if (!MapTexture->GetResource()) { return; }
+    // The render thread reads these later, so it gets copies of its own and frees them.
+    uint8* Data = static_cast<uint8*>(FMemory::Malloc(Picture.Num() * sizeof(FColor)));
+    FMemory::Memcpy(Data, Picture.GetData(), Picture.Num() * sizeof(FColor));
+    FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, PictureSide, PictureSide);
+    MapTexture->UpdateTextureRegions(0, 1, Region, PictureSide * sizeof(FColor), sizeof(FColor), Data,
+        [](uint8* SentData, const FUpdateTextureRegion2D* SentRegion)
+        {
+            FMemory::Free(SentData);
+            delete SentRegion;
+        });
 }
 
 int32 USandboxMinimapWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling,
