@@ -196,7 +196,7 @@ The snapshot is taken before the editor starts, and that snapshot is what gets r
 - [ ] **Step 2: Run** `bash scripts/tests/selftest.sh`. Expected: the new checks `FAIL`.
 - [ ] **Step 3: Implement** the three modes in `cmd_test.sh`.
 - [ ] **Step 4: Run** the selftest. Expected: only the known shot failure.
-- [ ] **Step 5: Check against the real editor.** `scripts/ue test` (294 pass, record created). Then add a blank line to `SkirmishFormation.cpp`, build, run `scripts/ue test --changed`. Expected: filter `^SkirmishSandbox.Movement.`, `TESTS PASS: 32 passed`. Note the wall time, then `git checkout -- Source/SkirmishSandbox/Private/SkirmishFormation.cpp`.
+- [ ] **Step 5: Check against the real editor.** `scripts/ue test` (294 pass, record created). Then add a blank line to `SkirmishFormation.cpp`, build, run `scripts/ue test --changed`. Expected: filter `^SkirmishSandbox.Movement.`, `TESTS PASS: 32 passed`. Note the wall time. Then `git checkout -- Source/SkirmishSandbox/Private/SkirmishFormation.cpp`, build and run `scripts/ue test --changed` again, so the record matches the restored file.
 - [ ] **Step 6: Commit** as `feat: run only the changed areas' tests`.
 
 ### Task 5: Make it the rule
