@@ -127,21 +127,21 @@ mkdir -p "$REPO/docs"; echo x > "$REPO/docs/x.md"
 ue_test test_report_pass.json --changed
 check "test: only documents changed runs nothing" 0 $rc "nothing to run" "$out"
 [ ! -s "$STUBS/calls" ]; check "test: nothing to run starts no editor" 0 $?
-mkdir -p "$REPO/Source/SkirmishSandbox/Private"; echo x > "$REPO/Source/SkirmishSandbox/Private/ArmySight.cpp"
+mkdir -p "$REPO/Source/SkirmishSandbox/Sight" "$REPO/Source/SkirmishSandbox/Map"; echo x > "$REPO/Source/SkirmishSandbox/Sight/ArmySight.cpp"
 before="$(record)"
 ue_test test_report_fail.json --changed
 check "test: a changed area runs its filter" 1 $rc "RunTests ^SkirmishSandbox.Sight.;" "$(cat "$STUBS/calls")"
 same "test: a failing run drops the record" none "$(record)"
-rm "$REPO/Source/SkirmishSandbox/Private/ArmySight.cpp"
+rm "$REPO/Source/SkirmishSandbox/Sight/ArmySight.cpp"
 ue_test test_report_pass.json --changed
 check "test: after a failure --changed runs everything, so it is not forgotten" 0 $rc "Automation List;" "$(cat "$STUBS/calls")"
 check "test: a full run builds first" 0 $rc "^build" "$(head -1 "$STUBS/calls")"
-before="$(record)"; echo z > "$REPO/Source/SkirmishSandbox/Private/ArmySight.cpp"
+before="$(record)"; echo z > "$REPO/Source/SkirmishSandbox/Sight/ArmySight.cpp"
 STUB_BUILD_RC=1 ue_test test_report_pass.json --changed
 check "test: a failed build runs no tests" 1 $rc "^build$" "$(cat "$STUBS/calls")"
 same "test: a failed build starts no editor" 1 "$(wc -l < "$STUBS/calls" | tr -d ' ')"
 same "test: a failed build leaves the record" "$before" "$(record)"
-STUB_WRITES="$REPO/Source/SkirmishSandbox/Private/MapPlan.cpp" ue_test test_report_pass.json
+STUB_WRITES="$REPO/Source/SkirmishSandbox/Map/MapPlan.cpp" ue_test test_report_pass.json
 check "test: with no argument everything runs" 0 $rc "Automation List;" "$(cat "$STUBS/calls")"
 ue_test test_report_pass.json --changed
 check "test: a file edited during a run is picked up next time" 0 $rc "MapPlan.cpp: Map Movement" "$out"

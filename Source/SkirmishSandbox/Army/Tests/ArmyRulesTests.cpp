@@ -1,0 +1,116 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Army/ArmyRules.h"
+
+// Army rules are pure data, so these tests need no world.
+
+#define ARMY_TEST(Class, Name) \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Army." Name, \
+        EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+ARMY_TEST(FArmyDefaultsTest, "DefaultsMatchTheSpec")
+bool FArmyDefaultsTest::RunTest(const FString&)
+{
+    const FArmyRules Rules;
+    TestTrue(TEXT("valid"), Rules.Validate());
+    TestEqual(TEXT("total"), Rules.TotalPoints, 1200);
+    TestEqual(TEXT("groups"), Rules.MaxGroups, 8);
+    for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
+    {
+        TestEqual(TEXT("unit types"), Rules.FindList(Army)->Units.Num(), 11);
+        TestEqual(TEXT("marksmen cost"), Rules.FindUnit(Army, "Marksmen")->Cost, 200);
+        TestEqual(TEXT("marksmen range"), Rules.FindUnit(Army, "Marksmen")->Stats.Range, 5);
+        TestEqual(TEXT("marksmen sight"), Rules.FindUnit(Army, "Marksmen")->Stats.Sight, 2);
+        TestEqual(TEXT("elite brute"), Rules.FindUnit(Army, "EliteBrute")->Cost, 300);
+        TestNull(TEXT("commander is not bought"), Rules.FindUnit(Army, "Commander"));
+    }
+    TestEqual(TEXT("dwarf commander"), Rules.FindCommander(ESandboxArmy::Dwarves)->Cost, 300);
+    TestEqual(TEXT("orc commander"), Rules.FindCommander(ESandboxArmy::OrcsAndGoblins)->Cost, 200);
+    TestEqual(TEXT("elf commander sight"), Rules.FindCommander(ESandboxArmy::Elves)->Stats.Sight, 4);
+    TestEqual(TEXT("health per point"), Rules.Combat.HealthPerPoint, 280);
+    TestEqual(TEXT("damage per point"), Rules.Combat.DamagePerPoint, 15);
+    TestEqual(TEXT("defense"), Rules.Combat.DefensePercentPerPoint, 10);
+    TestEqual(TEXT("side"), Rules.Combat.SidePercent, 25);
+    TestEqual(TEXT("rear"), Rules.Combat.RearPercent, 30);
+    TestEqual(TEXT("higher"), Rules.Combat.HigherGroundPercent, 25);
+    TestEqual(TEXT("trees"), Rules.Combat.TreeCoverPercent, 25);
+    TestEqual(TEXT("seconds per blow"), Rules.Combat.SecondsPerBlow, 1.f);
+    TestEqual(TEXT("sight scale"), Rules.Sight.SightMetresPerPoint, 16);
+    TestEqual(TEXT("range scale"), Rules.Sight.RangeMetresPerPoint, 8);
+    TestEqual(TEXT("tree concealment"), Rules.Sight.TreeConcealPercent, 66);
+    TestEqual(TEXT("higher sight"), Rules.Sight.HigherGroundPercent, 25);
+    TestEqual(TEXT("reveal"), Rules.Sight.RevealSeconds, 3.f);
+    TestEqual(TEXT("marker"), Rules.Sight.MarkerSeconds, 5.f);
+    TestEqual(TEXT("quiet reveal"), Rules.Match.QuietRevealSeconds, 300.f);
+    TestEqual(TEXT("speed scale"), Rules.Field.SpeedCmPerPoint, 150);
+    TestEqual(TEXT("contact"), Rules.Field.ContactCm, 150);
+    TestEqual(TEXT("higher"), Rules.Field.HigherGroundCm, 150);
+    TestEqual(TEXT("tree near"), Rules.Field.TreeNearCm, 200);
+    TestEqual(TEXT("projectile"), Rules.Field.ProjectileCmPerSecond, 2500);
+    using R = EArmyRole;
+    const R Roles[] = { R::Guards, R::Warriors, R::Archers, R::Riders, R::Brute, R::Commander };
+    const int32 Figures[] = { 4, 3, 3, 2, 1, 1 };
+    for (int32 i = 0; i < ArmyRoleCount; ++i) { TestEqual(TEXT("figures"), ArmyFigures(Roles[i]), Figures[i]); }
+    FArmyStats Speeds;
+    Speeds.Speed = 2; TestEqual(TEXT("speed 2"), ArmySpeedCm(Speeds, Rules.Field), 300);
+    Speeds.Speed = 3; TestEqual(TEXT("speed 3"), ArmySpeedCm(Speeds, Rules.Field), 450);
+    Speeds.Speed = 5; TestEqual(TEXT("speed 5"), ArmySpeedCm(Speeds, Rules.Field), 750);
+    const FArmyUnitType* Berserkers = Rules.FindUnit(ESandboxArmy::Dwarves, "Berserkers");
+    if (TestNotNull(TEXT("berserkers"), Berserkers))
+    {
+        const FArmyStats& S = Berserkers->Stats;
+        TestTrue(TEXT("berserkers are archers"), Berserkers->Role == R::Archers && Berserkers->Cost == 100);
+        TestTrue(TEXT("berserker stats"), S.Health == 3 && S.Melee == 3 && S.Ranged == 3 && S.Range == 2 && S.Defense == 1 && S.Speed == 3 && S.Sight == 4);
+    }
+    TestNull(TEXT("no plain dwarf archers"), Rules.FindUnit(ESandboxArmy::Dwarves, "Archers"));
+    TestNotNull(TEXT("elves keep archers"), Rules.FindUnit(ESandboxArmy::Elves, "Archers"));
+    return true;
+}
+
+ARMY_TEST(FArmyBadRulesTest, "ValidationFindsBadEdits")
+bool FArmyBadRulesTest::RunTest(const FString&)
+{
+    auto Fails = [this](const TCHAR* What, TFunctionRef<void(FArmyRules&)> Edit)
+    {
+        FArmyRules Rules;
+        Edit(Rules);
+        TArray<FString> Problems;
+        TestFalse(What, Rules.Validate(&Problems));
+        TestTrue(What, Problems.Num() > 0);
+    };
+    Fails(TEXT("stat over 5"), [](FArmyRules& R) { R.Armies[0].Units[0].Stats.Melee = 6; });
+    Fails(TEXT("free unit"), [](FArmyRules& R) { R.Armies[0].Units[0].Cost = 0; });
+    Fails(TEXT("repeated id"), [](FArmyRules& R) { R.Armies[0].Units[1].Id = R.Armies[0].Units[0].Id; });
+    Fails(TEXT("no commander"), [](FArmyRules& R) { R.Armies[0].Commanders.Empty(); });
+    Fails(TEXT("army without a list"), [](FArmyRules& R) { R.Armies.RemoveAt(2); });
+    Fails(TEXT("role with nothing to buy"), [](FArmyRules& R)
+    {
+        R.Armies[0].Units.RemoveAll([](const FArmyUnitType& U) { return U.Role == EArmyRole::Riders; });
+    });
+    Fails(TEXT("no health"), [](FArmyRules& R) { R.Combat.HealthPerPoint = 0; });
+    Fails(TEXT("no damage"), [](FArmyRules& R) { R.Combat.DamagePerPoint = 0; });
+    Fails(TEXT("defense blocks everything"), [](FArmyRules& R) { R.Combat.DefensePercentPerPoint = 20; });
+    Fails(TEXT("negative bonus"), [](FArmyRules& R) { R.Combat.RearPercent = -1; });
+    Fails(TEXT("trees block everything"), [](FArmyRules& R) { R.Combat.TreeCoverPercent = 100; });
+    Fails(TEXT("no time between blows"), [](FArmyRules& R) { R.Combat.SecondsPerBlow = 0.f; });
+    Fails(TEXT("no sight scale"), [](FArmyRules& R) { R.Sight.SightMetresPerPoint = 0; });
+    Fails(TEXT("no range scale"), [](FArmyRules& R) { R.Sight.RangeMetresPerPoint = 0; });
+    Fails(TEXT("trees hide everything"), [](FArmyRules& R) { R.Sight.TreeConcealPercent = 100; });
+    Fails(TEXT("negative sight bonus"), [](FArmyRules& R) { R.Sight.HigherGroundPercent = -1; });
+    Fails(TEXT("negative reveal"), [](FArmyRules& R) { R.Sight.RevealSeconds = -1.f; });
+    Fails(TEXT("negative marker"), [](FArmyRules& R) { R.Sight.MarkerSeconds = -1.f; });
+    Fails(TEXT("no quiet time"), [](FArmyRules& R) { R.Match.QuietRevealSeconds = 0.f; });
+    Fails(TEXT("zero SpeedCmPerPoint"), [](FArmyRules& R) { R.Field.SpeedCmPerPoint = 0; });
+    Fails(TEXT("zero ContactCm"), [](FArmyRules& R) { R.Field.ContactCm = 0; });
+    Fails(TEXT("zero HigherGroundCm"), [](FArmyRules& R) { R.Field.HigherGroundCm = 0; });
+    Fails(TEXT("zero TreeNearCm"), [](FArmyRules& R) { R.Field.TreeNearCm = 0; });
+    Fails(TEXT("zero ProjectileCmPerSecond"), [](FArmyRules& R) { R.Field.ProjectileCmPerSecond = 0; });
+    FArmyRules Changed;
+    Changed.Armies[0].Units[0].Cost = 150;
+    TestTrue(TEXT("a 150 price is allowed"), Changed.Validate());
+    return true;
+}
+
+#endif

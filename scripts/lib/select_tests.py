@@ -16,38 +16,31 @@ REF = "refs/ue/last-passed"
 AREAS = ("Army", "Map", "Characters", "Movement", "Combat", "Sight", "Orders", "Match", "Player", "UI", "Sandbox")
 
 MODULE = "Source/SkirmishSandbox/"
-TESTS = MODULE + "Private/Tests/"
+UI_GEN = "Source/SkirmishSandboxUIGen/"
 NOTHING_DIRS = ("docs/", "scripts/", "SourceArt/")
 NOTHING_FILES = (".gitignore", ".gitattributes", ".mcp.json")
-UI_DIRS = (MODULE + "Public/UI/", MODULE + "Private/UI/", "Source/SkirmishSandboxUIGen/")
 
-# Source file name without extension -> the areas whose tests cover it. A file that is not here runs everything.
-TABLE = {stem: tuple(areas.split()) for stems, areas in (
-    ("GeneratedMap MapGenSettings MapLayers MapMeshComponent MapPath MapPlan MapScatter MapShapes MapTerrain "
-     "SandboxArena SandboxSky", "Map Movement"),
-    ("SandboxAnimInstance AnimNotify_SandboxStrike SandboxArmyBodies SandboxProjectile", "Characters Movement Combat"),
-    ("SandboxDummy", "Characters Movement Combat Sight Player"),
-    ("SkirmishFormation SkirmishPlacement ArmyDeploy", "Movement"),
-    ("ArmyBattleComponent ArmyCombat ArmyEngage ArmyFieldQueries", "Combat"),
-    ("ArmySight ArmySightComponent", "Sight"),
-    ("ScoutedGround", "Sight UI"),
-    ("GroupCommandComponent", "Orders Movement Combat Sandbox"),
-    ("GroupOrders", "Orders Movement Combat"),
-    ("ArmyMatch", "Match"),
-    ("SandboxGameMode", "Match Sandbox"),
-    ("SandboxController", "Player Match Orders"),
-    ("SandboxOrders", "Player Orders"),
-    ("SandboxArrange SandboxCamera SandboxGamepad", "Player"),
-    ("SandboxMenu", "UI Player"),
-    ("SandboxHUD", "UI"),
-    ("SandboxUnitTest SandboxUnitTestController SandboxCombatLog SandboxDebug", "Sandbox"),
-    ("TestCourse", "Sandbox Sight"),
-    # UI files, and ScoutedGround, that tests of other areas check too.
-    ("SandboxHudState", "UI Sight Player Orders Sandbox"),
-    ("SandboxHudWidgets", "UI Sight"),
-    ("SandboxMenuWidgets", "UI Player Sandbox"),
-    ("SandboxSetupWidget", "UI Sandbox"),
-) for stem in stems.split()}
+# A file runs its folder's areas. Army is the base of everything, so it and any unlisted folder run everything.
+FOLDERS = {area: (area,) for area in AREAS if area != "Army"}
+FOLDERS.update(Map=("Map", "Movement"), Characters=("Characters", "Movement", "Combat"))
+
+# Files that still do more than one job, or that tests of other areas check: more areas, by file name.
+# A row goes when the file is split.
+EXTRA = {stem: tuple(areas.split()) for stem, areas in (
+    ("SandboxDummy", "Sight Player"),
+    ("GroupCommandComponent", "Movement Combat Sandbox"),
+    ("GroupOrders", "Movement Combat"),
+    ("SandboxGameMode", "Sandbox"),
+    ("SandboxController", "Match Orders"),
+    ("SandboxOrders", "Orders"),
+    ("SandboxMenu", "UI"),
+    ("SandboxHudState", "Sight Player Orders Sandbox"),
+    ("SandboxHudWidgets", "Sight"),
+    ("SandboxMenuWidgets", "Player Sandbox"),
+    ("SandboxSetupWidget", "Sandbox"),
+    ("TestCourse", "Sight"),
+    ("ScoutedGround", "UI"),
+)}
 
 NAMED = re.compile(r'"(?:SkirmishSandbox\.)?(' + "|".join(AREAS) + r')\.')
 FULL_NAME_AREA = re.compile(r'"SkirmishSandbox\.(\w+)\.')
@@ -57,15 +50,18 @@ def areas_for(path, read):
     """The areas one changed file needs, or None for all of them."""
     if path.startswith(NOTHING_DIRS) or path.endswith(".md") or path in NOTHING_FILES:
         return set()
-    if path.startswith(TESTS):
+    if path.startswith(UI_GEN):
+        return {"UI"}
+    parts = path[len(MODULE):].split("/") if path.startswith(MODULE) else []
+    if len(parts) == 3 and parts[1] == "Tests":
         text = read(path) if path.endswith(".cpp") else None
         if not text or set(FULL_NAME_AREA.findall(text)) - set(AREAS):  # a misspelt or new area
             return None
         return set(NAMED.findall(text)) or None
-    stem, extension = os.path.splitext(os.path.basename(path))
-    if path.startswith(MODULE) and extension in (".cpp", ".h") and stem in TABLE:
-        return set(TABLE[stem])
-    return {"UI"} if path.startswith(UI_DIRS) else None
+    stem, extension = os.path.splitext(parts[-1] if parts else "")
+    if len(parts) < 2 or parts[0] not in FOLDERS or extension not in (".cpp", ".h"):
+        return None
+    return set(FOLDERS[parts[0]]) | set(EXTRA.get(stem, ()))
 
 
 def select(paths, read):

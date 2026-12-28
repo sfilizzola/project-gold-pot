@@ -1,0 +1,149 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Player/SandboxMenu.h"
+#include "ArmyRules.generated.h"
+
+// The army rules (docs/game-rules.md) as data, edited in Project Settings.
+
+// The job a Unit type does.
+UENUM()
+enum class EArmyRole : uint8 { Guards, Warriors, Archers, Riders, Brute, Commander };
+
+constexpr int32 ArmyRoleCount = 6;
+constexpr int32 ArmyMaxStat = 5;
+
+// Ratings from 0 to ArmyMaxStat. Health and Speed are at least 1.
+USTRUCT()
+struct FArmyStats
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Stats") int32 Health = 1;
+    UPROPERTY(EditAnywhere, Category = "Stats") int32 Melee = 0;
+    UPROPERTY(EditAnywhere, Category = "Stats") int32 Ranged = 0;
+    // How far the weapon reaches; separate from Sight.
+    UPROPERTY(EditAnywhere, Category = "Stats") int32 Range = 0;
+    UPROPERTY(EditAnywhere, Category = "Stats") int32 Defense = 0;
+    UPROPERTY(EditAnywhere, Category = "Stats") int32 Speed = 1;
+    UPROPERTY(EditAnywhere, Category = "Stats") int32 Sight = 0;
+};
+
+// An entry in an Army's list.
+USTRUCT()
+struct FArmyUnitType
+{
+    GENERATED_BODY()
+
+    // Used in team text and by teams, so renaming it invalidates them.
+    UPROPERTY(EditAnywhere, Category = "Unit type") FName Id;
+    UPROPERTY(EditAnywhere, Category = "Unit type") FString Name;
+    UPROPERTY(EditAnywhere, Category = "Unit type") EArmyRole Role = EArmyRole::Guards;
+    UPROPERTY(EditAnywhere, Category = "Unit type") int32 Cost = 100;
+    UPROPERTY(EditAnywhere, Category = "Unit type") FArmyStats Stats;
+    // Off: the game does not offer it to anyone. Test fixtures and launch flags can still field it.
+    UPROPERTY(EditAnywhere, Category = "Unit type") bool bInGame = true;
+};
+
+USTRUCT()
+struct FArmyList
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Army") ESandboxArmy Army = ESandboxArmy::Dwarves;
+    // What can be bought; never Role Commander.
+    UPROPERTY(EditAnywhere, Category = "Army") TArray<FArmyUnitType> Units;
+    // The first is the Army's Commander. More are for later.
+    UPROPERTY(EditAnywhere, Category = "Army") TArray<FArmyUnitType> Commanders;
+
+    // The Units the game offers, in list order. An Army with none cannot be chosen.
+    TArray<const FArmyUnitType*> Offered() const
+    {
+        TArray<const FArmyUnitType*> Result;
+        for (const FArmyUnitType& Unit : Units) { if (Unit.bInGame) { Result.Add(&Unit); } }
+        return Result;
+    }
+};
+
+// The numbers a fight runs on. Percentages are whole numbers.
+USTRUCT()
+struct FArmyCombatRules
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 HealthPerPoint = 280;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 DamagePerPoint = 15;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 DefensePercentPerPoint = 10;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 SidePercent = 25;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 RearPercent = 30;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 HigherGroundPercent = 25;
+    UPROPERTY(EditAnywhere, Category = "Combat") int32 TreeCoverPercent = 25;
+    // Used when the game adopts these rules.
+    UPROPERTY(EditAnywhere, Category = "Combat") float SecondsPerBlow = 1.f;
+};
+
+// Distances, concealment and how long an enemy stays known.
+USTRUCT()
+struct FArmySightRules
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 SightMetresPerPoint = 16;
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 RangeMetresPerPoint = 8;
+    // Off the spotting distance, for trees around the target or in the way.
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 TreeConcealPercent = 66;
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 HigherGroundPercent = 25;
+    UPROPERTY(EditAnywhere, Category = "Sight") float RevealSeconds = 3.f;
+    UPROPERTY(EditAnywhere, Category = "Sight") float MarkerSeconds = 5.f;
+};
+
+USTRUCT()
+struct FArmyMatchRules
+{
+    GENERATED_BODY()
+
+    // With no blow landed for this long, both sides see every enemy until the next one.
+    UPROPERTY(EditAnywhere, Category = "Match") float QuietRevealSeconds = 300.f;
+};
+
+// How the rules are measured on the map.
+USTRUCT()
+struct FArmyFieldRules
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Field") int32 SpeedCmPerPoint = 150;
+    UPROPERTY(EditAnywhere, Category = "Field") int32 ContactCm = 150;
+    UPROPERTY(EditAnywhere, Category = "Field") int32 HigherGroundCm = 150;
+    UPROPERTY(EditAnywhere, Category = "Field") int32 TreeNearCm = 200;
+    UPROPERTY(EditAnywhere, Category = "Field") int32 ProjectileCmPerSecond = 2500;
+};
+
+USTRUCT()
+struct SKIRMISHSANDBOX_API FArmyRules
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Rules") int32 TotalPoints = 1200;
+    UPROPERTY(EditAnywhere, Category = "Rules") int32 MaxGroups = 8;
+    UPROPERTY(EditAnywhere, Category = "Rules") TArray<FArmyList> Armies;
+    UPROPERTY(EditAnywhere, Category = "Rules") FArmyCombatRules Combat;
+    UPROPERTY(EditAnywhere, Category = "Rules") FArmySightRules Sight;
+    UPROPERTY(EditAnywhere, Category = "Rules") FArmyMatchRules Match;
+    UPROPERTY(EditAnywhere, Category = "Rules") FArmyFieldRules Field;
+
+    FArmyRules();
+
+    const FArmyList* FindList(ESandboxArmy Army) const;
+    // Bought Unit types only; null for the Commander.
+    const FArmyUnitType* FindUnit(ESandboxArmy Army, FName Id) const;
+    const FArmyUnitType* FindCommander(ESandboxArmy Army) const;
+
+    bool Validate(TArray<FString>* OutProblems = nullptr) const;
+};
+
+// How many figures a Group of this Role shows; looks only.
+SKIRMISHSANDBOX_API int32 ArmyFigures(EArmyRole Role);
+SKIRMISHSANDBOX_API int32 ArmySpeedCm(const FArmyStats& Stats, const FArmyFieldRules& Field);
+
+SKIRMISHSANDBOX_API const TCHAR* LexToString(ESandboxArmy Army);

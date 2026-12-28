@@ -9,7 +9,7 @@ sys.path.insert(0, LIB)
 
 from select_tests import changed, filter_for, select, snapshot  # noqa: E402
 
-P = "Source/SkirmishSandbox/Private/"
+M = "Source/SkirmishSandbox/"
 
 
 def areas(paths, read=lambda path: None):
@@ -17,50 +17,46 @@ def areas(paths, read=lambda path: None):
 
 
 class SelectTests(unittest.TestCase):
-    def test_movement_file_runs_movement_only(self):
-        self.assertEqual(areas([P + "SkirmishFormation.cpp"]), {"Movement"})
+    def test_folder_decides(self):
+        self.assertEqual(areas([M + "Movement/Anything.cpp"]), {"Movement"})
+        self.assertEqual(areas([M + "Map/MapPlan.cpp"]), {"Map", "Movement"})
+        self.assertEqual(areas([M + "Characters/SandboxProjectile.h"]), {"Characters", "Movement", "Combat"})
 
-    def test_map_file_adds_movement(self):
-        self.assertEqual(areas([P + "MapPlan.cpp"]), {"Map", "Movement"})
+    def test_mixed_files_add_their_extras(self):
+        self.assertEqual(areas([M + "Characters/SandboxDummy.cpp"]), {"Characters", "Movement", "Combat", "Sight", "Player"})
+        self.assertEqual(areas([M + "UI/SandboxSetupWidget.cpp"]), {"UI", "Sandbox"})
+        self.assertEqual(areas([M + "UI/SandboxHudState.cpp"]), {"UI", "Sight", "Player", "Orders", "Sandbox"})
+        self.assertEqual(areas([M + "Sight/ScoutedGround.cpp"]), {"Sight", "UI"})
 
-    def test_ui_header(self):
-        self.assertEqual(areas(["Source/SkirmishSandbox/Public/UI/SandboxBuilderWidget.h"]), {"UI"})
-
-    def test_ui_files_that_other_areas_test_run_those_too(self):
-        ui = "Source/SkirmishSandbox/Private/UI/"
-        self.assertEqual(areas([ui + "SandboxHudState.cpp"]), {"UI", "Sight", "Player", "Orders", "Sandbox"})
-        self.assertEqual(areas([ui + "SandboxHudWidgets.cpp"]), {"UI", "Sight"})
-        self.assertEqual(areas([ui + "SandboxMenuWidgets.cpp"]), {"UI", "Player", "Sandbox"})
-        self.assertEqual(areas([ui + "SandboxSetupWidget.cpp"]), {"UI", "Sandbox"})
-        self.assertEqual(areas([P + "ScoutedGround.cpp"]), {"Sight", "UI"})
+    def test_ui_generator_runs_ui(self):
+        self.assertEqual(areas(["Source/SkirmishSandboxUIGen/SandboxUIGenLibrary.cpp"]), {"UI"})
 
     def test_a_test_in_an_unknown_area_runs_all(self):
         text = 'T(FA, "SkirmishSandbox.Map.X") T(FB, "SkirmishSandbox.Loot.Y")'
-        self.assertIsNone(areas([P + "Tests/A.cpp"], lambda p: text))
+        self.assertIsNone(areas([M + "Map/Tests/A.cpp"], lambda p: text))
 
     def test_areas_add_up(self):
-        self.assertEqual(areas([P + "ArmySight.cpp", P + "ArmyDeploy.cpp"]), {"Sight", "Movement"})
+        self.assertEqual(areas([M + "Sight/ArmySight.cpp", M + "Movement/ArmyDeploy.cpp"]), {"Sight", "Movement"})
 
-    def test_unknown_file_runs_all(self):
-        self.assertIsNone(areas([P + "Brandnew.cpp"]))
-
-    def test_shared_files_run_all(self):
-        for p in (P + "ArmyRules.cpp", P + "Tests/SandboxTestWorld.h", "Config/DefaultGame.ini",
-                  "Content/Maps/SandboxArena.umap", "Source/SkirmishSandbox/SkirmishSandbox.Build.cs"):
+    def test_shared_and_unknown_run_all(self):
+        for p in ("Army/ArmyTeam.cpp", "TestSupport/SandboxTestWorld.h", "Loot/Loot.cpp",
+                  "Loose.cpp", "SkirmishSandbox.Build.cs"):
+            self.assertIsNone(areas([M + p]), p)
+        for p in ("Config/DefaultGame.ini", "Content/Maps/SandboxArena.umap"):
             self.assertIsNone(areas([p]), p)
 
     def test_one_all_wins(self):
-        self.assertIsNone(areas([P + "ArmySight.cpp", "Config/DefaultGame.ini"]))
+        self.assertIsNone(areas([M + "Sight/ArmySight.cpp", "Config/DefaultGame.ini"]))
 
     def test_documents_run_nothing(self):
         self.assertEqual(areas(["docs/roadmap.md", "scripts/ue", "SourceArt/UI/a.png"]), set())
 
     def test_test_file_runs_the_areas_it_names(self):
         text = 'ORDER_TEST(FA, "Movement.Map.X")\n#define T(C, N) X(C, "SkirmishSandbox.Combat." N)'
-        self.assertEqual(areas([P + "Tests/A.cpp"], lambda p: text), {"Movement", "Combat"})
+        self.assertEqual(areas([M + "Army/Tests/A.cpp"], lambda p: text), {"Movement", "Combat"})
 
     def test_deleted_test_file_runs_all(self):
-        self.assertIsNone(areas([P + "Tests/Gone.cpp"]))
+        self.assertIsNone(areas([M + "Map/Tests/Gone.cpp"]))
 
     def test_filter(self):
         self.assertEqual(filter_for({"Movement", "Combat"}),

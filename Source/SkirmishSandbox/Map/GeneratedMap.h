@@ -1,0 +1,77 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Map/MapPlan.h"
+#include "GeneratedMap.generated.h"
+
+class UBoxComponent;
+class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class UProceduralMeshComponent;
+struct FMapMesh;
+class FMapPathfinder;
+
+// A planned map built in the world: ground, water, objects, edge walls and light. Meant to stand at the origin, unturned.
+UCLASS()
+class SKIRMISHSANDBOX_API AGeneratedMap : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AGeneratedMap();
+    // Out of line, where FMapPathfinder is complete.
+    AGeneratedMap(FVTableHelper& Helper);
+    virtual ~AGeneratedMap() override;
+
+    // Plans and builds the map for Seed; calling again replaces everything.
+    void Generate(int32 Seed);
+    // Builds a plan made elsewhere, replacing everything.
+    void Build(FMapPlan InPlan, const FMapRules& InRules);
+    const FMapPlan& GetPlan() const { return Plan; }
+    // P on the ground: Z is the plan height.
+    FVector GroundPoint(FVector2D P) const;
+    // What walking speed is multiplied by at P: the SlowSpeedFactor rule in water and slow patches, else 1.
+    float SpeedFactorAt(const FVector& P) const;
+    // Paths over the current plan; rebuilt by every Generate.
+    // Side 0 walks round the other side's standing figures; the enemy plans on the bare map.
+    const FMapPathfinder& GetPathfinder(int32 Side = 0) const;
+    // Makes the living figures of the enemy obstacles to side 0's paths, where they are now. Called when one appears
+    // or goes. Does nothing on the flat arena.
+    static void UpdateBlocks(const UWorld* World);
+    float GetPlanMs() const { return PlanMs; }
+    float GetBuildMs() const { return BuildMs; }
+    // The first generated map in World, or nullptr on the flat arena.
+    static AGeneratedMap* Find(const UWorld* World);
+
+private:
+    void ApplyMesh(UProceduralMeshComponent* Component, const FMapMesh& Mesh, bool bCollide);
+    void BuildObjects();
+    void PlaceEdgeWalls();
+
+    FMapPlan Plan;
+    float SlowFactor = 1.f;
+    TUniquePtr<FMapPathfinder> Pathfinder;
+    TUniquePtr<FMapPathfinder> BarePathfinder;
+    float PlanMs = 0.f;
+    float BuildMs = 0.f;
+
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Water;
+    // Thin mist a little above the water; empty when its material is missing.
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mist;
+    // All blocking shapes, and all shapes without collision, one section per colour.
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Solid;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Decor;
+    // Trees: they block units and the camera, but no shot or sight.
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trees;
+    UPROPERTY() TArray<TObjectPtr<UBoxComponent>> EdgeWalls;
+    // One per object kind that has a mesh override.
+    UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Overrides;
+    UPROPERTY() TObjectPtr<UMaterialInterface> BaseMaterial;
+    UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
+    // The blending ground material, or null when its asset is missing.
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInterface> MistMaterial;
+};

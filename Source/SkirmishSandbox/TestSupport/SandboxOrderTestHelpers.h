@@ -1,0 +1,157 @@
+#pragma once
+
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "TestSupport/SandboxTestWorld.h"
+#include "Combat/ArmyBattleComponent.h"
+#include "Orders/GroupCommandComponent.h"
+#include "Characters/SandboxProjectile.h"
+#include "Blueprint/UserWidget.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
+
+#define ORDER_TEST(Class, Name) \
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+// Shifts every member of the Group so that its anchor is at To, at the same height. No order is given.
+inline void MoveGroupTo(UGroupCommandComponent* Side, int32 Group, const FVector2D& To)
+{
+    const FVector2D Delta = To - FVector2D(Side->GetAnchor(Group)->GetActorLocation());
+    for (ASandboxDummy* Member : Side->GetMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + FVector(Delta, 0.0)); }
+}
+
+// The Groups a team of these codes spawns. Without a 'C' in them, the Commander's Group is not there.
+inline int32 ExpectedGroups(const TCHAR* Codes)
+{
+    return TeamFrom(Codes).NumGroups() - (FCString::Strchr(Codes, TEXT('C')) ? 0 : 1);
+}
+
+inline int32 CountProjectiles(UWorld* World)
+{
+    int32 Count = 0;
+    for (TActorIterator<ASandboxProjectile> It(World); It; ++It) { ++Count; }
+    return Count;
+}
+
+// The team on the flat arena with no enemies, each group on its own spot along Y.
+inline bool SpawnSpread(FSandboxTestWorld& Sandbox, const TCHAR* Text)
+{
+    if (!Sandbox.IsReady()) { return false; }
+    SpawnCodes(Sandbox, Text);
+    RemoveEnemies(Sandbox);
+    ASandboxController* C = Sandbox.Controller;
+    for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
+    {
+        MoveGroupTo(C->GetCommands(), Group, FVector2D(-600.f, -1200.f + 600.f * Group));
+        // Moved by hand: this is where it defends.
+        FGroupOrder Hold;
+        Hold.Goal = C->GetGroupAnchor(Group)->GetActorLocation();
+        C->GetCommands()->Issue(Group, Hold);
+    }
+    Sandbox.Tick(30);
+    return C->GetGroupCount() == ExpectedGroups(Text);
+}
+
+// A one-figure enemy Group that stands there and holds its fire.
+inline ASandboxDummy* SpawnEnemy(FSandboxTestWorld& Sandbox, const FVector2D& At)
+{
+    const FTransform Spot(FRotator(0.f, 180.f, 0.f), FVector(At.X, At.Y, 98.f));
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    ASandboxDummy* Enemy = Sandbox.World->SpawnActor<ASandboxDummy>(ASandboxDummy::StaticClass(), Spot, Params);
+    if (!Enemy) { return nullptr; }
+    static int32 NextGroup = 100;
+    Enemy->SetSide(1);
+    Enemy->SetGroupId(NextGroup++);
+    Enlist(Sandbox);
+    return Enemy;
+}
+
+// Whether any of the player's figures has struck or swung at it lately.
+inline bool WasAttacked(const FSandboxTestWorld& Sandbox, const ASandboxDummy* Enemy)
+{
+    for (const ASandboxDummy* Dummy : Sandbox.Controller->GetSquad())
+    {
+        if (IsValid(Dummy) && Enemy && Dummy->GetAttackedEnemy() == Enemy) { return true; }
+    }
+    return false;
+}
+
+inline AActor* SpawnWall(UWorld* World, const FVector& At, const FVector& Scale)
+{
+    AStaticMeshActor* Wall = World->SpawnActor<AStaticMeshActor>(At, FRotator::ZeroRotator);
+    Wall->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+    Wall->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+    Wall->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
+    Wall->SetActorScale3D(Scale);
+    return Wall;
+}
+
+inline FVector At(const ASandboxController* C, int32 Group) { return C->GetGroupAnchor(Group)->GetActorLocation(); }
+
+struct FStand
+    {
+        const TCHAR* Unit;
+        FVector2D At;
+        float Yaw = 0.f;
+    };
+
+// Clears the field and stands one figure per Group on it, so that a blow can be read off each Group's health.
+inline bool Field(FSandboxTestWorld& Sandbox, TConstArrayView<FStand> Ours, TConstArrayView<FStand> Theirs)
+    {
+        if (!Sandbox.IsReady()) { return false; }
+        for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { It->Destroy(); }
+        int32 NextGroup = 0;
+        const auto Spawn = [&](const FStand& Stand, int32 Side)
+        {
+            FActorSpawnParameters Params;
+            Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            const FTransform Spot(FRotator(0.f, Stand.Yaw, 0.f), FVector(Stand.At.X, Stand.At.Y, 98.f));
+            ASandboxDummy* Dummy = Sandbox.World->SpawnActor<ASandboxDummy>(ASandboxDummy::StaticClass(), Spot, Params);
+            Dummy->SetSide(Side);
+            Dummy->SetGroupId(NextGroup);
+            Dummy->SetSlot(NextGroup++);
+            Become(Dummy, Stand.Unit);
+            return Dummy;
+        };
+        TArray<ASandboxDummy*> Player, Enemy;
+        for (const FStand& Stand : Ours) { Player.Add(Spawn(Stand, 0)); }
+        for (const FStand& Stand : Theirs) { Enemy.Add(Spawn(Stand, 1)); }
+        Sandbox.Controller->SetSquad(Player);
+        Sandbox.Controller->SetEnemySquad(Enemy);
+        return true;
+    }
+
+inline int32 Lost(const UGroupCommandComponent* Commands, int32 Group) { return Commands->GetMaxHealth(Group) - Commands->GetHealth(Group); }
+
+// From the builder to the arranging step, on a named map. Codes as in TeamFrom.
+inline bool OpenArranging(FSandboxTestWorld& Sandbox, const TCHAR* Codes, int32 Seed = 5)
+{
+    if (!Sandbox.IsReady()) { return false; }
+    ASandboxController* C = Sandbox.Controller;
+    C->EnterTeamBuilder();
+    C->SetTeam(TeamFrom(Codes));
+    Sandbox.GameMode->SetNextSeed(Seed);
+    return C->BuilderStart() && C->IsArranging();
+}
+
+template <class T>
+T* MakeMenuWidget(UWorld* World, const TCHAR* Asset)
+{
+    UClass* Class = LoadClass<T>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset));
+    return Class ? CreateWidget<T>(World, Class) : nullptr;
+}
+
+#define BATTLE_SETUP(...) \
+    FSandboxTestWorld Sandbox; \
+    if (!TestTrue(TEXT("field"), Field(Sandbox, __VA_ARGS__))) { return false; } \
+    ASandboxController* C = Sandbox.Controller; \
+    UArmyBattleComponent* Battle = C->GetBattle(); \
+    const UGroupCommandComponent* Us = C->GetCommands(); \
+    const UGroupCommandComponent* Them = C->GetEnemyCommands(); \
+    (void)Us; (void)Them; (void)Battle
+
+#endif

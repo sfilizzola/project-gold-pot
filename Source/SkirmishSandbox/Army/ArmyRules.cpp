@@ -1,0 +1,197 @@
+#include "Army/ArmyRules.h"
+
+namespace
+{
+    FArmyUnitType Make(const TCHAR* Id, const TCHAR* Name, EArmyRole Role, int32 Cost,
+        int32 Health, int32 Melee, int32 Ranged, int32 Range, int32 Defense, int32 Speed, int32 Sight)
+    {
+        FArmyUnitType Unit;
+        Unit.Id = Id;
+        Unit.Name = Name;
+        Unit.Role = Role;
+        Unit.Cost = Cost;
+        Unit.Stats = { Health, Melee, Ranged, Range, Defense, Speed, Sight };
+        return Unit;
+    }
+
+    // Every Army starts with the same list; only the Commander differs.
+    FArmyList MakeList(ESandboxArmy Army, const FArmyUnitType& Commander)
+    {
+        using R = EArmyRole;
+        FArmyList List;
+        List.Army = Army;
+        List.Units = {
+            Make(TEXT("Guards"), TEXT("Guards"), R::Guards, 100, 4, 3, 0, 0, 5, 2, 2),
+            Make(TEXT("EliteGuards"), TEXT("Elite Guards"), R::Guards, 200, 5, 4, 0, 0, 5, 2, 2),
+            Make(TEXT("Warriors"), TEXT("Warriors"), R::Warriors, 100, 3, 4, 0, 0, 3, 3, 2),
+            Make(TEXT("EliteWarriors"), TEXT("Elite Warriors"), R::Warriors, 200, 4, 5, 0, 0, 3, 3, 2),
+            Make(TEXT("Archers"), TEXT("Archers"), R::Archers, 100, 2, 1, 4, 4, 1, 3, 4),
+            Make(TEXT("Marksmen"), TEXT("Marksmen"), R::Archers, 200, 2, 1, 5, 5, 1, 3, 2),
+            Make(TEXT("Pathfinders"), TEXT("Pathfinders"), R::Archers, 200, 3, 2, 4, 4, 1, 4, 5),
+            Make(TEXT("Riders"), TEXT("Riders"), R::Riders, 100, 3, 3, 0, 0, 2, 5, 4),
+            Make(TEXT("EliteRiders"), TEXT("Elite Riders"), R::Riders, 200, 4, 4, 0, 0, 2, 5, 4),
+            Make(TEXT("Brute"), TEXT("Brute"), R::Brute, 200, 5, 5, 0, 0, 3, 2, 1),
+            Make(TEXT("EliteBrute"), TEXT("Elite Brute"), R::Brute, 300, 5, 5, 0, 0, 4, 3, 1),
+        };
+        // The Dwarves' Archers throw axes: shorter reach, tougher when reached.
+        if (Army == ESandboxArmy::Dwarves)
+        {
+            for (FArmyUnitType& Unit : List.Units)
+            {
+                if (Unit.Id == TEXT("Archers")) { Unit = Make(TEXT("Berserkers"), TEXT("Berserkers"), R::Archers, 100, 3, 3, 3, 2, 1, 3, 4); }
+            }
+        }
+        // First version: no Elite types, and nothing without its own model. Give a role its model, then offer it here.
+        for (FArmyUnitType& Unit : List.Units)
+        {
+            const bool bElite = Unit.Id.ToString().StartsWith(TEXT("Elite"));
+            const bool bNoModel = Army == ESandboxArmy::Elves
+                || (Army == ESandboxArmy::Dwarves && (Unit.Role == R::Guards || Unit.Role == R::Brute))
+                || (Army == ESandboxArmy::OrcsAndGoblins && (Unit.Role == R::Guards || Unit.Role == R::Riders));
+            Unit.bInGame = !bElite && !bNoModel;
+        }
+        List.Commanders = { Commander };
+        return List;
+    }
+
+    void CheckUnit(const FArmyUnitType& Unit, const TCHAR* Army, TSet<FName>& Ids, TArray<FString>& Problems)
+    {
+        const FString Where = FString::Printf(TEXT("%s: %s"), Army, *Unit.Id.ToString());
+        const FString Id = Unit.Id.ToString();
+        if (Unit.Id.IsNone() || Id.Contains(TEXT(",")) || Id.Contains(TEXT(":")) || Id.Contains(TEXT(" ")))
+        {
+            Problems.Add(Where + TEXT(" needs an id without commas, colons or spaces."));
+        }
+        bool bRepeated = false;
+        Ids.Add(Unit.Id, &bRepeated);
+        if (bRepeated) { Problems.Add(Where + TEXT(" repeats an id.")); }
+        if (Unit.Cost <= 0) { Problems.Add(Where + TEXT(" must cost more than nothing.")); }
+        const FArmyStats& S = Unit.Stats;
+        for (const int32 Value : { S.Health, S.Melee, S.Ranged, S.Range, S.Defense, S.Speed, S.Sight })
+        {
+            if (Value < 0 || Value > ArmyMaxStat) { Problems.Add(Where + TEXT(" has a stat outside 0 to 5.")); break; }
+        }
+        if (S.Health < 1 || S.Speed < 1) { Problems.Add(Where + TEXT(" needs Health and Speed of at least 1.")); }
+    }
+}
+
+FArmyRules::FArmyRules()
+{
+    const EArmyRole C = EArmyRole::Commander;
+    Armies = {
+        MakeList(ESandboxArmy::Dwarves, Make(TEXT("Commander"), TEXT("Dwarf Commander"), C, 300, 5, 4, 2, 2, 5, 2, 3)),
+        MakeList(ESandboxArmy::OrcsAndGoblins, Make(TEXT("Commander"), TEXT("Orc Commander"), C, 200, 4, 5, 0, 0, 3, 3, 2)),
+        MakeList(ESandboxArmy::Elves, Make(TEXT("Commander"), TEXT("Elf Commander"), C, 200, 3, 3, 4, 4, 2, 4, 4)),
+    };
+}
+
+const FArmyList* FArmyRules::FindList(ESandboxArmy Army) const
+{
+    return Armies.FindByPredicate([Army](const FArmyList& List) { return List.Army == Army; });
+}
+
+const FArmyUnitType* FArmyRules::FindUnit(ESandboxArmy Army, FName Id) const
+{
+    const FArmyList* List = FindList(Army);
+    return List ? List->Units.FindByPredicate([Id](const FArmyUnitType& Unit) { return Unit.Id == Id; }) : nullptr;
+}
+
+const FArmyUnitType* FArmyRules::FindCommander(ESandboxArmy Army) const
+{
+    const FArmyList* List = FindList(Army);
+    return List && List->Commanders.Num() > 0 ? &List->Commanders[0] : nullptr;
+}
+
+bool FArmyRules::Validate(TArray<FString>* OutProblems) const
+{
+    TArray<FString> Problems;
+    if (TotalPoints <= 0) { Problems.Add(TEXT("Total points must be positive.")); }
+    if (MaxGroups <= 0) { Problems.Add(TEXT("Max groups must be positive.")); }
+
+    auto Within = [&Problems](const TCHAR* What, int32 Value, int32 Min, int32 Max)
+    {
+        if (Value < Min || Value > Max) { Problems.Add(FString::Printf(TEXT("%s must be %d to %d."), What, Min, Max)); }
+    };
+    Within(TEXT("Health per point"), Combat.HealthPerPoint, 1, 10000);
+    Within(TEXT("Damage per point"), Combat.DamagePerPoint, 1, 10000);
+    // Below 20, so five points of Defense never block everything.
+    Within(TEXT("Defense percent per point"), Combat.DefensePercentPerPoint, 0, 19);
+    Within(TEXT("Side percent"), Combat.SidePercent, 0, 1000);
+    Within(TEXT("Rear percent"), Combat.RearPercent, 0, 1000);
+    Within(TEXT("Higher ground percent"), Combat.HigherGroundPercent, 0, 1000);
+    Within(TEXT("Tree cover percent"), Combat.TreeCoverPercent, 0, 99);
+    if (!(Combat.SecondsPerBlow > 0.f)) { Problems.Add(TEXT("Seconds per blow must be above zero.")); }
+    Within(TEXT("Sight metres per point"), Sight.SightMetresPerPoint, 1, 1000);
+    Within(TEXT("Range metres per point"), Sight.RangeMetresPerPoint, 1, 1000);
+    Within(TEXT("Tree concealment percent"), Sight.TreeConcealPercent, 0, 99);
+    Within(TEXT("Higher ground sight percent"), Sight.HigherGroundPercent, 0, 1000);
+    if (!(Sight.RevealSeconds >= 0.f)) { Problems.Add(TEXT("Reveal seconds cannot be negative.")); }
+    if (!(Sight.MarkerSeconds >= 0.f)) { Problems.Add(TEXT("Marker seconds cannot be negative.")); }
+    if (!(Match.QuietRevealSeconds > 0.f)) { Problems.Add(TEXT("Quiet reveal seconds must be above zero.")); }
+    Within(TEXT("Speed cm per point"), Field.SpeedCmPerPoint, 1, 10000);
+    Within(TEXT("Contact cm"), Field.ContactCm, 1, 10000);
+    Within(TEXT("Higher ground cm"), Field.HigherGroundCm, 1, 10000);
+    Within(TEXT("Tree near cm"), Field.TreeNearCm, 1, 10000);
+    Within(TEXT("Projectile cm per second"), Field.ProjectileCmPerSecond, 1, 100000);
+
+    for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
+    {
+        const TCHAR* Name = LexToString(Army);
+        int32 Lists = 0;
+        for (const FArmyList& List : Armies) { Lists += List.Army == Army ? 1 : 0; }
+        if (Lists != 1) { Problems.Add(FString::Printf(TEXT("%s needs exactly one list; it has %d."), Name, Lists)); }
+        const FArmyList* List = FindList(Army);
+        if (!List) { continue; }
+
+        TSet<FName> Ids;
+        TSet<EArmyRole> Roles;
+        for (const FArmyUnitType& Unit : List->Units)
+        {
+            CheckUnit(Unit, Name, Ids, Problems);
+            Roles.Add(Unit.Role);
+            if (Unit.Role == EArmyRole::Commander) { Problems.Add(FString::Printf(TEXT("%s: a Commander cannot be bought."), Name)); }
+        }
+        for (const FArmyUnitType& Commander : List->Commanders)
+        {
+            CheckUnit(Commander, Name, Ids, Problems);
+            if (Commander.Role != EArmyRole::Commander) { Problems.Add(FString::Printf(TEXT("%s: the Commander needs the Commander Role."), Name)); }
+        }
+        if (List->Commanders.Num() == 0) { Problems.Add(FString::Printf(TEXT("%s has no Commander."), Name)); }
+        else if (List->Commanders[0].Cost >= TotalPoints) { Problems.Add(FString::Printf(TEXT("%s: the Commander leaves no points."), Name)); }
+        for (int32 i = 0; i < ArmyRoleCount - 1; ++i)
+        {
+            if (!Roles.Contains(static_cast<EArmyRole>(i))) { Problems.Add(FString::Printf(TEXT("%s has a Role with nothing to buy."), Name)); break; }
+        }
+    }
+
+    const bool bValid = Problems.Num() == 0;
+    if (OutProblems) { *OutProblems = MoveTemp(Problems); }
+    return bValid;
+}
+
+int32 ArmyFigures(EArmyRole Role)
+{
+    switch (Role)
+    {
+    case EArmyRole::Guards: return 4;
+    case EArmyRole::Warriors:
+    case EArmyRole::Archers: return 3;
+    case EArmyRole::Riders: return 2;
+    default: return 1;
+    }
+}
+
+int32 ArmySpeedCm(const FArmyStats& Stats, const FArmyFieldRules& Field)
+{
+    return Stats.Speed * Field.SpeedCmPerPoint;
+}
+
+const TCHAR* LexToString(ESandboxArmy Army)
+{
+    switch (Army)
+    {
+    case ESandboxArmy::OrcsAndGoblins: return TEXT("Orcs");
+    case ESandboxArmy::Elves: return TEXT("Elves");
+    default: return TEXT("Dwarves");
+    }
+}
