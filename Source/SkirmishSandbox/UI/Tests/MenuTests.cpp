@@ -243,7 +243,7 @@ namespace
     // Takes everything from every Group of one side.
     void Wipe(UGroupCommandComponent* Side)
     {
-        for (int32 Group = 0; Group < Side->GetGroupCount(); ++Group) { Side->DamageGroup(Group, 1000000); }
+        for (int32 Group = 0; Group < Side->GetRoster()->GetGroupCount(); ++Group) { Side->GetRoster()->DamageGroup(Group, 1000000); }
     }
 }
 
@@ -289,7 +289,7 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
     C->BeginMatch();
     Skirmish.Tick(2);
     const FString Team = C->GetTeam().ToString();
-    C->GetMatch()->GetCommands()->DamageGroup(1, 100);
+    C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(1, 100);
     C->OpenMatchMenu();
     C->GiveUp();
     TestTrue(TEXT("a defeat"), C->GetMatch()->GetOutcome() == ESkirmishOutcome::SecondWins && C->GetStep() == ESkirmishStep::Result);
@@ -301,12 +301,12 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
     Skirmish.Tick(2);
     TestTrue(TEXT("a new match"), C->GetStep() == ESkirmishStep::Match && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
     TestEqual(TEXT("the same Team"), C->GetTeam().ToString(), Team);
-    TestEqual(TEXT("at full strength"), C->GetMatch()->GetCommands()->GetHealth(1), C->GetMatch()->GetCommands()->GetMaxHealth(1));
-    TestTrue(TEXT("against an enemy"), C->GetMatch()->GetEnemyCommands()->GetGroupCount() > 0);
+    TestEqual(TEXT("at full strength"), C->GetMatch()->GetCommands()->GetRoster()->GetHealth(1), C->GetMatch()->GetCommands()->GetRoster()->GetMaxHealth(1));
+    TestTrue(TEXT("against an enemy"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount() > 0);
     TestEqual(TEXT("and no figures left over"), EnemiesIn(Skirmish).Num() > 0, true);
-    for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount(); ++Group)
     {
-        TestEqual(TEXT("enemy at full strength"), C->GetMatch()->GetEnemyCommands()->GetHealth(Group), C->GetMatch()->GetEnemyCommands()->GetMaxHealth(Group));
+        TestEqual(TEXT("enemy at full strength"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetHealth(Group), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetMaxHealth(Group));
     }
 
     C->GiveUp();
@@ -708,8 +708,8 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         TestTrue(TEXT("start"), C->BuilderStart());
         C->BeginMatch();
         const int32 Figures = C->GetSquad().Num();
-        C->GetMatch()->GetCommands()->DamageGroup(0, 10);
-        C->GetMatch()->GetEnemyCommands()->DamageGroup(0, 10);
+        C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(0, 10);
+        C->GetMatch()->GetEnemyCommands()->GetRoster()->DamageGroup(0, 10);
         Skirmish.World->SpawnActor<ASkirmishProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
 
         C->ReturnToTeamBuilder();
@@ -719,9 +719,9 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         TestEqual(*(Where + TEXT(": no old shots")), MenuActors<ASkirmishProjectile>(Skirmish.World).Num(), 0);
         for (const UGroupCommandComponent* Commands : { C->GetMatch()->GetCommands(), C->GetMatch()->GetEnemyCommands() })
         {
-            for (int32 Group = 0; Group < Commands->GetGroupCount(); ++Group)
+            for (int32 Group = 0; Group < Commands->GetRoster()->GetGroupCount(); ++Group)
             {
-                TestEqual(*(Where + TEXT(": unhurt")), Commands->GetHealth(Group), Commands->GetMaxHealth(Group));
+                TestEqual(*(Where + TEXT(": unhurt")), Commands->GetRoster()->GetHealth(Group), Commands->GetRoster()->GetMaxHealth(Group));
             }
         }
     }

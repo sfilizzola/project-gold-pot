@@ -1,9 +1,6 @@
 Characters/SkirmishCharacter.h -> Orders/GroupOrders.h
-Combat/SkirmishBattleComponent.cpp -> Orders/GroupCommandComponent.h
 Match/SkirmishGameMode.cpp -> Player/SkirmishController.h
 Match/SkirmishGameMode.cpp -> Player/SkirmishDebug.h
 Match/SkirmishGameMode.cpp -> Sandbox/SandboxUnitTest.h
 Match/SkirmishGameMode.cpp -> Sandbox/TestCourse.h
 Match/SkirmishGameMode.cpp -> UI/SkirmishHUD.h
-Orders/GroupCommandComponent.h -> Sandbox/SandboxUnitTest.h
-Sight/SkirmishSightComponent.cpp -> Orders/GroupCommandComponent.h

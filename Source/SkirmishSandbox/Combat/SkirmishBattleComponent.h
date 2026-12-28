@@ -6,7 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "SkirmishBattleComponent.generated.h"
 
-class UGroupCommandComponent;
+class USkirmishRosterComponent;
 
 // One blow that dealt damage, as Resolve struck it.
 struct FSkirmishBlowReport
@@ -38,7 +38,7 @@ public:
     FOnSkirmishBlow OnBlow;
     // Every strike of one Resolve, before anyone falls to it.
     FOnSkirmishStruck OnStruck;
-    void SetSides(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy);
+    void SetSides(USkirmishRosterComponent* Player, USkirmishRosterComponent* Enemy);
     // New Teams took the field: forget whom anyone was fighting.
     void Reset();
     // Call once a frame: Groups that are reached stop to fight, and every Combat.SecondsPerBlow the blows fall.
@@ -60,7 +60,7 @@ private:
     };
 
     UPROPERTY()
-    TObjectPtr<UGroupCommandComponent> Sides[2];
+    TObjectPtr<USkirmishRosterComponent> Sides[2];
     TArray<FGroupFight> Fights[2];
     double Clock = 0.0;
 

@@ -2,9 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "Army/ArmyRules.h"
+#include "Characters/SkirmishRosterComponent.h"
 #include "Components/ActorComponent.h"
 #include "Orders/GroupOrders.h"
-#include "Sandbox/SandboxUnitTest.h"
 #include "GroupCommandComponent.generated.h"
 
 class ASkirmishCharacter;
@@ -29,7 +29,10 @@ class SKIRMISHSANDBOX_API UGroupCommandComponent : public UActorComponent
     GENERATED_BODY()
 
 public:
-    // A new army, grouped by GroupId in first-seen order. The Commander's group defends where it stands and the others
+    // The side whose orders these are. Call once, before anything else.
+    void Setup(USkirmishRosterComponent* InRoster);
+    USkirmishRosterComponent* GetRoster() const { return Roster; }
+    // A new army (see USkirmishRosterComponent). The Commander's group defends where it stands and the others
     // follow it; with no Commander every group defends.
     // With bFollowCommander false every group starts on Defend.
     void SetCharacters(const TArray<ASkirmishCharacter*>& InCharacters, bool bFollowCommander = true);
@@ -49,8 +52,6 @@ public:
     // Defend for a group that does not exist.
     const FGroupOrder& GetOrder(int32 Group) const;
     bool IsHoldingFire(int32 Group) const;
-    // Game seconds since anyone in the group took damage, the fallen included; very large if nobody has.
-    double GetSecondsSinceHurt(int32 Group) const;
     // The group somebody moves by hand, INDEX_NONE for none. It takes no orders, and its anchor goes only where it is
     // led. The one let go defends where it stands.
     // Call it again when the group's anchor changes.
@@ -60,16 +61,7 @@ public:
     // False if Leader is gone, is Group itself, or follows it, directly or through others.
     bool CanFollow(int32 Group, int32 Leader) const;
 
-    // The group of the living Commander, INDEX_NONE without one.
-    const FArmyUnitType* GetUnit(int32 Group) const { return Groups.IsValidIndex(Group) ? &Groups[Group].Unit : nullptr; }
-    int32 GetHealth(int32 Group) const { return Groups.IsValidIndex(Group) ? Groups[Group].Health : 0; }
-    int32 GetMaxHealth(int32 Group) const { return Groups.IsValidIndex(Group) ? Groups[Group].MaxHealth : 0; }
-    // Takes health from the Group's pool; figures fall as it drops, the one being led last.
-    void DamageGroup(int32 Group, int32 Damage);
-    int32 GetCommanderGroup() const;
     int32 GetControlled() const { return Controlled; }
-    // An enemy is in contact with the Group, or none is. A Group following or on an attack-move stops while one is.
-    void SetReached(int32 Group, bool bReached);
     // The enemy figure the Group is ordered onto, by its own order or with the Commander; nullptr for none.
     const ASkirmishCharacter* GetSoughtTarget(int32 Group) const;
     TConstArrayView<FScoutSighting> GetSightings() const { return Sightings; }
@@ -77,22 +69,20 @@ public:
     // The sight rules: this Group is first to see an enemy there.
     void NoteSpotted(int32 Group, const FVector& At);
 
-    // Sandbox behaviour, forgotten by SetCharacters. A passive Group never strikes, shoots or turns to an enemy.
+    // A passive Group never strikes, shoots or turns to an enemy. Forgotten by SetCharacters.
     void SetPassive(int32 Group, bool bPassive);
-    bool IsPassive(int32 Group) const { return Groups.IsValidIndex(Group) && Groups[Group].bPassive; }
-    // How the Group treats Spot: No never leaves it, Patrol walks to and fro beside it, Advance walks to Goal and
-    // after whatever it sees.
-    void SetPost(int32 Group, const FVector& Spot, ESandboxMove Move, const FVector& Goal);
-    // Where an advancing Group is bound.
-    FVector GetPostGoal(int32 Group) const { return Groups.IsValidIndex(Group) ? Groups[Group].Goal : FVector::ZeroVector; }
-    static constexpr float PatrolCm = 500.f;
-    static constexpr float StepOutCm = 800.f;
-
-    int32 GetGroupCount() const { return Groups.Num(); }
-    int32 GroupIndexOf(const ASkirmishCharacter* Character) const;
-    // The living ones; the first is the group's anchor, which carries the order while the rest keep formation on it.
-    TArray<ASkirmishCharacter*> GetMembers(int32 Group) const;
-    ASkirmishCharacter* GetAnchor(int32 Group) const;
+    bool IsPassive(int32 Group) const { return Roster->IsPassive(Group); }
+    // For behaviour layered over orders (the unit sandbox's posts):
+    // Defend at Spot facing Yaw, never stepping farther than LeashCm from LeashAt if that is set.
+    void Stand(int32 Group, const FVector& Spot, float Yaw, TOptional<FVector> LeashAt, float LeashCm);
+    // Moves the order's goal; true if the Group is free to walk there now, being neither fighting nor reached.
+    bool Redirect(int32 Group, const FVector& Goal);
+    bool IsHeld() const { return bHeld; }
+    // Each living Group not held or controlled, just before its order is carried on.
+    DECLARE_MULTICAST_DELEGATE_OneParam(FOnTickGroup, int32);
+    FOnTickGroup OnTickGroup;
+    // SetCharacters is replacing the army.
+    FSimpleMulticastDelegate OnReset;
 
     // Groups following the Commander join its attack on an enemy this near it (cm, to the enemy's surface).
     static constexpr float BodyguardCm = 800.f;
@@ -100,12 +90,9 @@ public:
 private:
     struct FGroupState
     {
-        int32 Id = 0;
         FGroupOrder Order;
-        bool bHoldFire = false;
         TWeakObjectPtr<ASkirmishCharacter> Anchor;   // who carries the order
         bool bEngaged = false;                  // AttackMove: stopped to fight
-        bool bReached = false;                  // an enemy is in contact
         double TurnedAsideCm = 0.0;             // AttackMove: how far from the goal it last stopped to fight
         // AttackMove: it fights only this near the goal. Giving up on an enemy brings it closer, so the group always
         // gets past one it cannot reach.
@@ -114,24 +101,17 @@ private:
         TWeakObjectPtr<ASkirmishCharacter> Joined;        // Follow: the Commander's enemy it is attacking
         TWeakObjectPtr<ASkirmishCharacter> Unreachable;   // Follow: one it found no way to attack, left alone for a while
         double UnreachableUntil = 0.0;
-        FArmyUnitType Unit;
-        int32 Health = 0;                       // one pool for the whole Group
-        int32 MaxHealth = 0;
-        int32 Figures = 0;                      // how many it took the field with
-        TOptional<double> HurtAt;               // game seconds
         int32 ScoutHealth = 0;                  // Scout: what the group had when sent; less means it was hit
         TOptional<FVector> Spotted;             // Scout: where it was first to see an enemy
         bool bDefault = false;                  // still on the Follow it started with
-        bool bPassive = false;
-        ESandboxMove Move = ESandboxMove::Random;  // Random: no post
-        FVector Spot = FVector::ZeroVector;
-        FVector Goal = FVector::ZeroVector;     // Advance: the player's spot, then where an enemy was last seen
-        double PatrolSide = 1.0;
+        TOptional<FVector> LeashAt;
+        float LeashCm = 0.f;
     };
 
     UPROPERTY()
-    TArray<TObjectPtr<ASkirmishCharacter>> Characters;
+    TObjectPtr<USkirmishRosterComponent> Roster;
     TArray<FGroupState> Groups;
+    void OnReached(int32 Group);
     TArray<FScoutSighting> Sightings;
     int32 Controlled = INDEX_NONE;
     double BrokenOffAt = -1.0;   // the Commander's last attack that its bodyguards have dropped
@@ -158,10 +138,6 @@ private:
     void TickBodyguard(int32 Group, const ASkirmishCharacter& Anchor, ASkirmishCharacter* Target);
     // On contact: records a sighting and restores the order held before.
     void TickScout(int32 Group, const ASkirmishCharacter& Anchor);
-    void TickPatrol(int32 Group, ASkirmishCharacter& Anchor);
-    void TickAdvance(int32 Group, ASkirmishCharacter& Anchor);
-    // The enemy this side sees nearest From, or nullptr.
-    const ASkirmishCharacter* FindSeenFoe(const ASkirmishCharacter& Anchor, const FVector& From) const;
     // Every member holds formation around its anchor at the group's pace, and following groups line up behind their leader.
     void UpdateFormations();
 };

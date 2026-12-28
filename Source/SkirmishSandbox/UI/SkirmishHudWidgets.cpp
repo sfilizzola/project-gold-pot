@@ -428,9 +428,9 @@ void USkirmishHudWidget::RefreshOverheads(const FSkirmishHudState& State, APlaye
     Player.GetPlayerViewPoint(Eye, Look);
     const ASkirmishController* Controller = Cast<ASkirmishController>(&Player);
     const UGroupCommandComponent* Enemy = Controller ? Controller->GetMatch()->GetEnemyCommands() : nullptr;
-    for (int32 Group = 0; Enemy && Group < Enemy->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Enemy && Group < Enemy->GetRoster()->GetGroupCount(); ++Group)
     {
-        const TArray<ASkirmishCharacter*> Members = Enemy->GetMembers(Group);
+        const TArray<ASkirmishCharacter*> Members = Enemy->GetRoster()->GetMembers(Group);
         if (Members.Num() == 0) { continue; }
         if (!Members[0]->IsSeen() && !Controller->IsShowingHidden()) { continue; }
         // Shown on request: tagged Hidden only when none of its figures is seen.
@@ -449,7 +449,7 @@ void USkirmishHudWidget::RefreshOverheads(const FSkirmishHudState& State, APlaye
             });
             continue;
         }
-        const int32 Left = Enemy->GetHealth(Group), Full = Enemy->GetMaxHealth(Group);
+        const int32 Left = Enemy->GetRoster()->GetHealth(Group), Full = Enemy->GetRoster()->GetMaxHealth(Group);
         Place(Above, [Left, Full, &State](USkirmishOverheadWidget& Widget)
         {
             Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Left, Full)));

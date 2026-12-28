@@ -21,7 +21,7 @@ bool FSkirmishThrowTest::RunTest(const FString&)
     for (int32 Side = 0; Side < 2; ++Side)
     {
         int32 Index = 0;
-        for (ASkirmishCharacter* Member : Teams[Side]->GetMembers(1))
+        for (ASkirmishCharacter* Member : Teams[Side]->GetRoster()->GetMembers(1))
         {
             Member->SetActorLocation(FVector(Side ? 300 : -300, 150 * (Index++ - 1), Member->GetActorLocation().Z));
             Member->SetActorRotation(FRotator(0, Side ? 180 : 0, 0));
@@ -30,7 +30,7 @@ bool FSkirmishThrowTest::RunTest(const FString&)
         }
     }
     Skirmish.Controller->GetMatch()->GetBattle()->Resolve();
-    const int32 Health[] = {Teams[0]->GetHealth(1), Teams[1]->GetHealth(1)};
+    const int32 Health[] = {Teams[0]->GetRoster()->GetHealth(1), Teams[1]->GetRoster()->GetHealth(1)};
     Skirmish.Tick(34);
     TSet<AActor*> Volley;
     for (TActorIterator<ASkirmishProjectile> It(Skirmish.World); It; ++It)
@@ -42,15 +42,15 @@ bool FSkirmishThrowTest::RunTest(const FString&)
     Skirmish.Tick(31);
     for (int32 Side = 0; Side < 2; ++Side)
     {
-        TestTrue(TEXT("battle dealt damage"), Health[Side] < Teams[Side]->GetMaxHealth(1));
-        TestEqual(TEXT("release adds no damage"), Teams[Side]->GetHealth(1), Health[Side]);
+        TestTrue(TEXT("battle dealt damage"), Health[Side] < Teams[Side]->GetRoster()->GetMaxHealth(1));
+        TestEqual(TEXT("release adds no damage"), Teams[Side]->GetRoster()->GetHealth(1), Health[Side]);
         const bool bAxe = Side == 0;
         const FName Bone = bAxe ? TEXT("axe_r") : TEXT("spear_r");
         const FString Name = bAxe ? TEXT("SM_ThrowingAxe") : TEXT("SM_ThrowingSpear");
-        ASkirmishCharacter* Target = Teams[1-Side]->GetAnchor(0);
+        ASkirmishCharacter* Target = Teams[1-Side]->GetRoster()->GetAnchor(0);
         for (int32 Count = 3; Count >= 1; --Count)
         {
-            const auto Members = Teams[Side]->GetMembers(1);
+            const auto Members = Teams[Side]->GetRoster()->GetMembers(1);
             if (!TestEqual(Name + TEXT(" standing"), Members.Num(), Count)) { return false; }
             for (ASkirmishCharacter* Member : Members) { Member->Strikes(*Target, false, 2500.f); }
             Skirmish.Tick(26);
@@ -86,7 +86,7 @@ bool FSkirmishThrowTest::RunTest(const FString&)
                 TestFalse(TEXT("rearmed"), Member->GetMesh()->IsBoneHiddenByName(Bone));
             }
             for (TActorIterator<ASkirmishProjectile> It(Skirmish.World); It; ++It) { It->Destroy(); }
-            if (Count > 1) { Teams[Side]->DamageGroup(1, FMath::DivideAndRoundUp(Teams[Side]->GetHealth(1), Count)); }
+            if (Count > 1) { Teams[Side]->GetRoster()->DamageGroup(1, FMath::DivideAndRoundUp(Teams[Side]->GetRoster()->GetHealth(1), Count)); }
         }
     }
     return true;

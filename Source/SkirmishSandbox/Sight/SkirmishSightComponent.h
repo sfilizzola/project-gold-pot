@@ -8,7 +8,7 @@
 #include "SkirmishSightComponent.generated.h"
 
 class ASkirmishCharacter;
-class UGroupCommandComponent;
+class USkirmishRosterComponent;
 
 // Where an enemy was last seen, and how much of the marker is left (1 new, 0 gone).
 struct FSkirmishMarker
@@ -26,7 +26,7 @@ class SKIRMISHSANDBOX_API USkirmishSightComponent : public UActorComponent
 
 public:
     // New Teams took the field: forget everything and look at once. Side 0 is the player's.
-    void SetSides(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy);
+    void SetSides(USkirmishRosterComponent* Player, USkirmishRosterComponent* Enemy);
     // Call once a frame; it looks several times a second.
     void Advance(float DeltaSeconds);
     void Refresh(float DeltaSeconds);
@@ -50,6 +50,9 @@ public:
     // An enemy Group was seen for the first time, spotted by that Group of side 0 (INDEX_NONE if none spotted it).
     DECLARE_MULTICAST_DELEGATE_OneParam(FOnNewEnemy, int32);
     FOnNewEnemy OnNewEnemy;
+    // That Group of that side is first to see an enemy, there.
+    DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnSpotted, int32, int32, const FVector&);
+    FOnSpotted OnSpotted;
     // The unit sandbox: a long quiet spell reveals nobody.
     bool bNoQuietReveal = false;
     const FSkirmishQuietClock& GetQuiet() const { return Quiet; }
@@ -63,7 +66,7 @@ private:
     };
 
     UPROPERTY()
-    TObjectPtr<UGroupCommandComponent> Sides[2];
+    TObjectPtr<USkirmishRosterComponent> Sides[2];
     // By side and Group: what the other Team knows of it.
     TArray<FWatched> Watched[2];
     FSkirmishQuietClock Quiet;

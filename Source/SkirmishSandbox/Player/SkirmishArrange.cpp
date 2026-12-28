@@ -352,7 +352,7 @@ void ASkirmishController::BeginMatch()
     Commands->Release();
     EnemyCommands->Release();
     // Sight starts now, from nothing.
-    Sight->SetSides(Commands, EnemyCommands);
+    Sight->SetSides(Commands->GetRoster(), EnemyCommands->GetRoster());
     // The match is seen from the controlled figure, facing its way.
     SetCursorMode(false);
     if (APawn* Mine = GetPawn()) { SetViewTarget(Mine); }

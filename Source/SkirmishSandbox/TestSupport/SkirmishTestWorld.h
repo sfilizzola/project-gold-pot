@@ -189,7 +189,7 @@ inline void Enlist(const FSkirmishTestWorld& Skirmish)
 {
     Skirmish.Controller->GetMatch()->SetEnemySquad(EnemiesIn(Skirmish));
     UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetEnemyCommands();
-    for (int32 Group = 0; Group < Theirs->GetGroupCount(); ++Group) { Theirs->SetHoldFire(Group, true); }
+    for (int32 Group = 0; Group < Theirs->GetRoster()->GetGroupCount(); ++Group) { Theirs->SetHoldFire(Group, true); }
 }
 
 inline void RemoveEnemies(const FSkirmishTestWorld& Skirmish)

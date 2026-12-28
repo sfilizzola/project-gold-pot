@@ -37,6 +37,7 @@ public:
     ASkirmishController();
     // The two sides, their fighting and how it ends. Every order goes through its commands.
     USkirmishMatchComponent* GetMatch() const { return Match; }
+    class USandboxPostsComponent* GetPosts() const { return Posts; }
     // Has the Controlled group strike this enemy. False, changing nothing, if it cannot be picked.
     bool PickEnemy(const ASkirmishCharacter* Enemy);
     void SetSquad(const TArray<ASkirmishCharacter*>& InSquad);
@@ -68,13 +69,13 @@ public:
     void TakeCommander();
     static constexpr double DoubleTapSeconds = 0.3;
     // Groups are the command selections. A group's anchor is its first living character.
-    int32 GetGroupCount() const { return Commands->GetGroupCount(); }
+    int32 GetGroupCount() const { return Commands->GetRoster()->GetGroupCount(); }
     int32 GetActiveGroup() const;
     // The group of the living Commander, INDEX_NONE without one.
-    int32 GetCommanderGroup() const { return Commands->GetCommanderGroup(); }
-    int32 GroupIndexOf(const ASkirmishCharacter* Who) const { return Commands->GroupIndexOf(Who); }
-    ASkirmishCharacter* GetGroupAnchor(int32 Group) const { return Commands->GetAnchor(Group); }
-    TArray<ASkirmishCharacter*> GetGroupMembers(int32 Group) const { return Commands->GetMembers(Group); }
+    int32 GetCommanderGroup() const { return Commands->GetRoster()->GetCommanderGroup(); }
+    int32 GroupIndexOf(const ASkirmishCharacter* Who) const { return Commands->GetRoster()->GroupIndexOf(Who); }
+    ASkirmishCharacter* GetGroupAnchor(int32 Group) const { return Commands->GetRoster()->GetAnchor(Group); }
+    TArray<ASkirmishCharacter*> GetGroupMembers(int32 Group) const { return Commands->GetRoster()->GetMembers(Group); }
     bool IsFollowing() const;
     // X: the recipients defend where each stands.
     void StopSelected();
@@ -316,6 +317,12 @@ private:
     TObjectPtr<USkirmishSightComponent> Sight;
     UPROPERTY()
     TObjectPtr<USkirmishMatchComponent> Match;
+    UPROPERTY()
+    TObjectPtr<USkirmishRosterComponent> Roster;
+    UPROPERTY()
+    TObjectPtr<USkirmishRosterComponent> EnemyRoster;
+    UPROPERTY()
+    TObjectPtr<class USandboxPostsComponent> Posts;
     // A side is gone.
     void OnMatchOver(ESkirmishOutcome Result);
     UPROPERTY()

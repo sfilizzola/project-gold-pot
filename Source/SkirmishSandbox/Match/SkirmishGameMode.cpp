@@ -578,14 +578,4 @@ void ASkirmishGameMode::SpawnSandboxTest(ASkirmishController* Controller, const 
     Controller->GetMatch()->SetEnemySquad(Foes);
     Controller->SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
     Controller->SetSquad(Mine);
-
-    UGroupCommandComponent* Theirs = Controller->GetMatch()->GetEnemyCommands();
-    const ASkirmishCharacter* Me = Controller->GetMatch()->GetCommands()->GetAnchor(0);
-    for (int32 Group = 0; Group < Theirs->GetGroupCount() && Group < Fight.Foes.Num(); ++Group)
-    {
-        const ASkirmishCharacter* Anchor = Theirs->GetAnchor(Group);
-        if (!Anchor || !Me) { continue; }
-        Theirs->SetPassive(Group, !Fight.Foes[Group].bAttacks);
-        Theirs->SetPost(Group, Anchor->GetActorLocation(), Fight.Foes[Group].Move, Me->GetActorLocation());
-    }
 }

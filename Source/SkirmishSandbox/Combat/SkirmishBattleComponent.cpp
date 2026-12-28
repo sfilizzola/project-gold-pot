@@ -3,7 +3,7 @@
 #include "Combat/SkirmishFieldQueries.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Map/GeneratedMap.h"
-#include "Orders/GroupCommandComponent.h"
+#include "Characters/SkirmishRosterComponent.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -46,7 +46,7 @@ namespace
         return Best;
     }
 
-    TArray<FStanding> Gather(UGroupCommandComponent* const (&Sides)[2])
+    TArray<FStanding> Gather(USkirmishRosterComponent* const (&Sides)[2])
     {
         TArray<FStanding> Out;
         for (int32 Side = 0; Side < 2; ++Side)
@@ -93,7 +93,7 @@ namespace
     }
 }
 
-void USkirmishBattleComponent::SetSides(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy)
+void USkirmishBattleComponent::SetSides(USkirmishRosterComponent* Player, USkirmishRosterComponent* Enemy)
 {
     Sides[0] = Player;
     Sides[1] = Enemy;
@@ -174,7 +174,7 @@ void USkirmishBattleComponent::Resolve()
     for (int32 i = 0; i < All.Num(); ++i)
     {
         const FStanding& Mine = All[i];
-        UGroupCommandComponent& Commands = *Sides[Mine.Side];
+        USkirmishRosterComponent& Commands = *Sides[Mine.Side];
         FGroupFight& Fight = FightOf(Mine.Side, Mine.Group);
         // On the move it strikes nothing and is no longer held by anyone; a passive Group never strikes.
         if (Mine.bMoving || Commands.IsPassive(Mine.Group))

@@ -157,4 +157,7 @@ SKIRMISHSANDBOX_API double SkirmishSpotCm(const FArmyStats& Observer, bool bTree
 // How far the weapon reaches.
 SKIRMISHSANDBOX_API double SkirmishRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules);
 
+// The health pool of a Group.
+SKIRMISHSANDBOX_API int32 SkirmishMaxHealth(const FArmyStats& Stats, const FArmyCombatRules& Rules);
+
 SKIRMISHSANDBOX_API const TCHAR* LexToString(ESkirmishArmy Army);

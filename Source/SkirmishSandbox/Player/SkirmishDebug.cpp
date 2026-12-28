@@ -122,7 +122,7 @@ void SkirmishDebug::DumpState(UWorld* World)
             Entry->SetNumberField(TEXT("group"), Controller->GroupIndexOf(Character));
             Entry->SetStringField(TEXT("unit"), Character->GetUnit().Id.ToString());
             Entry->SetNumberField(TEXT("scale"), Character->GetActorScale3D().X);
-            Entry->SetNumberField(TEXT("hp"), Controller->GetMatch()->GetCommands()->GetHealth(Controller->GroupIndexOf(Character)));
+            Entry->SetNumberField(TEXT("hp"), Controller->GetMatch()->GetCommands()->GetRoster()->GetHealth(Controller->GroupIndexOf(Character)));
             Entry->SetNumberField(TEXT("maxWalkSpeed"), Character->GetCharacterMovement()->MaxWalkSpeed);
             Entry->SetNumberField(TEXT("ranged"), Character->GetUnit().Stats.Ranged);
             Entry->SetNumberField(TEXT("melee"), Character->GetUnit().Stats.Melee);
@@ -196,7 +196,7 @@ void SkirmishDebug::GiveOrders(ASkirmishController& Controller, const FString& L
         case TEXT('M'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
         case TEXT('X'): Controller.StopSelected(); break;
         case TEXT('H'): Controller.ToggleHoldFire(); break;
-        case TEXT('!'): Controller.GetMatch()->GetCommands()->DamageGroup(Group, 1); break;
+        case TEXT('!'): Controller.GetMatch()->GetCommands()->GetRoster()->DamageGroup(Group, 1); break;
         default: UE_LOG(LogSkirmish, Warning, TEXT("-SandboxOrders: unknown order in %s"), *Item); break;
         }
         Controller.ClickRecipient(INDEX_NONE, false);

@@ -223,7 +223,7 @@ bool FHudGroupStateTest::RunTest(const FString&)
     Skirmish.Tick(1);
 
     // One group hit: that group alone, for 3 s.
-    C->GetMatch()->GetCommands()->DamageGroup(1, 1);
+    C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(1, 1);
     Skirmish.Tick(1);
     State = BuildHudState(*C);
     TestTrue(TEXT("under fire"), State.Groups[1].bUnderFire);
@@ -233,13 +233,13 @@ bool FHudGroupStateTest::RunTest(const FString&)
     Skirmish.Tick(20);
     TestFalse(TEXT("3.1 s later no more"), BuildHudState(*C).Groups[1].bUnderFire);
     // A hit that kills leaves only survivors nobody hit.
-    C->GetMatch()->GetCommands()->DamageGroup(2, C->GetMatch()->GetCommands()->GetMaxHealth(2) / 4);
+    C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(2, C->GetMatch()->GetCommands()->GetRoster()->GetMaxHealth(2) / 4);
     Skirmish.Tick(1);
     State = BuildHudState(*C);
     TestEqual(TEXT("one of the four Guards down"), State.Groups[2].Members, 3);
     TestTrue(TEXT("a loss is fire too"), State.Groups[2].bUnderFire);
     // So is a hit on the group the player controls.
-    C->GetMatch()->GetCommands()->DamageGroup(0, 1);
+    C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(0, 1);
     Skirmish.Tick(1);
     TestTrue(TEXT("yours too"), BuildHudState(*C).Groups[0].bUnderFire);
 
@@ -443,7 +443,7 @@ bool FSkirmishHudMinimapGrayTest::RunTest(const FString&)
     TestTrue(TEXT("clears where they looked"), Scouted != AtStart);
 
     // The same map in a new match.
-    C->GetMatch()->GetSight()->SetSides(C->GetMatch()->GetCommands(), C->GetMatch()->GetEnemyCommands());
+    C->GetMatch()->GetSight()->SetSides(C->GetMatch()->GetCommands()->GetRoster(), C->GetMatch()->GetEnemyCommands()->GetRoster());
     Map->Refresh(BuildHudState(*C));
     TestTrue(TEXT("gray again at once"), Map->GetPicture() == AtStart);
     Map->ShowMapOnly();

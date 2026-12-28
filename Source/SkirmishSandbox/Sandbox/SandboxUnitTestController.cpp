@@ -3,6 +3,7 @@
 #include "Army/ArmyRulesSettings.h"
 #include "Sight/SkirmishSightComponent.h"
 #include "Match/SkirmishGameMode.h"
+#include "Sandbox/SandboxPostsComponent.h"
 
 // The rest of ASkirmishController: the unit sandbox.
 
@@ -36,8 +37,8 @@ void ASkirmishController::RestartSandboxTest()
 void ASkirmishController::KeepSandboxPlaces()
 {
     SandboxPlaces.Reset();
-    for (const ASkirmishCharacter* Member : Commands->GetMembers(0)) { SandboxPlaces.Add(Member->GetActorTransform()); }
-    if (const ASkirmishCharacter* Anchor = Commands->GetAnchor(0)) { SandboxSpot = FVector2D(Anchor->GetActorLocation()); }
+    for (const ASkirmishCharacter* Member : Commands->GetRoster()->GetMembers(0)) { SandboxPlaces.Add(Member->GetActorTransform()); }
+    if (const ASkirmishCharacter* Anchor = Commands->GetRoster()->GetAnchor(0)) { SandboxSpot = FVector2D(Anchor->GetActorLocation()); }
 }
 
 void ASkirmishController::FieldSandboxTest()
@@ -53,9 +54,18 @@ void ASkirmishController::FieldSandboxTest()
     bSandboxOver = false;
     Sight->bNoQuietReveal = true;
     Mode->SpawnSandboxTest(this, SandboxFight.GetValue(), SandboxSpot);
+    // Each foe takes its post, and strikes or not, as picked.
+    const ASkirmishCharacter* Me = Commands->GetRoster()->GetAnchor(0);
+    for (int32 Group = 0; Me && Group < EnemyRoster->GetGroupCount() && Group < SandboxFight->Foes.Num(); ++Group)
+    {
+        const ASkirmishCharacter* Anchor = EnemyRoster->GetAnchor(Group);
+        if (!Anchor) { continue; }
+        EnemyCommands->SetPassive(Group, !SandboxFight->Foes[Group].bAttacks);
+        Posts->SetPost(Group, Anchor->GetActorLocation(), SandboxFight->Foes[Group].Move, Me->GetActorLocation());
+    }
     bCourseShown = true;
     // Spawned in formation around the spot; a wall there would take a figure into it, so each goes back to its own.
-    const TArray<ASkirmishCharacter*> Figures = Commands->GetMembers(0);
+    const TArray<ASkirmishCharacter*> Figures = Commands->GetRoster()->GetMembers(0);
     for (int32 i = 0; i < Figures.Num() && i < SandboxPlaces.Num(); ++i)
     {
         Figures[i]->SetActorLocationAndRotation(SandboxPlaces[i].GetLocation(), SandboxPlaces[i].GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
@@ -79,13 +89,13 @@ void ASkirmishController::BeginSandboxFight()
     Match->bHeld = false;
     KeepSandboxPlaces();
     // An advancing Group walks to where you start from, the same on every run of this fight.
-    const ASkirmishCharacter* Me = Commands->GetAnchor(0);
+    const ASkirmishCharacter* Me = Commands->GetRoster()->GetAnchor(0);
     for (int32 Group = 0; Me && SandboxFight.IsSet() && Group < SandboxFight->Foes.Num(); ++Group)
     {
-        const ASkirmishCharacter* Foe = EnemyCommands->GetAnchor(Group);
+        const ASkirmishCharacter* Foe = EnemyCommands->GetRoster()->GetAnchor(Group);
         if (Foe && SandboxFight->Foes[Group].Move == ESandboxMove::Advance)
         {
-            EnemyCommands->SetPost(Group, Foe->GetActorLocation(), ESandboxMove::Advance, Me->GetActorLocation());
+            Posts->SetPost(Group, Foe->GetActorLocation(), ESandboxMove::Advance, Me->GetActorLocation());
         }
     }
     Commands->Release();
@@ -130,9 +140,9 @@ void ASkirmishController::ToggleShowHidden()
 void ASkirmishController::SetShowHidden(bool bShow)
 {
     bShowHidden = bShow;
-    for (int32 Group = 0; EnemyCommands && Group < EnemyCommands->GetGroupCount(); ++Group)
+    for (int32 Group = 0; EnemyCommands && Group < EnemyCommands->GetRoster()->GetGroupCount(); ++Group)
     {
-        for (ASkirmishCharacter* Member : EnemyCommands->GetMembers(Group)) { Member->SetGhost(bShow); }
+        for (ASkirmishCharacter* Member : EnemyCommands->GetRoster()->GetMembers(Group)) { Member->SetGhost(bShow); }
     }
 }
 

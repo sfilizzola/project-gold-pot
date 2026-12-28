@@ -89,10 +89,10 @@ bool FArrangeOpenTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     C->GetMatch()->GetSight()->bRevealAll = false;
     if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M3")))) { return false; }
-    TestTrue(TEXT("both Teams on the field"), C->GetGroupCount() == 4 && C->GetMatch()->GetEnemyCommands()->GetGroupCount() > 0);
-    for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetGroupCount(); ++Group)
+    TestTrue(TEXT("both Teams on the field"), C->GetGroupCount() == 4 && C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount() > 0);
+    for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount(); ++Group)
     {
-        TestFalse(TEXT("no enemy seen"), C->GetMatch()->GetEnemyCommands()->GetAnchor(Group)->IsSeen());
+        TestFalse(TEXT("no enemy seen"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetAnchor(Group)->IsSeen());
     }
     const TArray<FVector> Before = Everyone(C);
     Skirmish.Tick(180);
@@ -232,7 +232,7 @@ bool FArrangeFollowersTest::RunTest(const FString&)
         TestEqual(TEXT("facing as arranged"), YawOf(C, 1), 90.f, 1.f);
         TestTrue(TEXT("one told to follow another Group goes at once"), FVector2D::Distance(SpotOf(C, 3), Third) > 50.0);
 
-        if (bStruck) { C->GetMatch()->GetCommands()->DamageGroup(0, 1); }
+        if (bStruck) { C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(0, 1); }
         else
         {
             const FVector2D From = SpotOf(C, 0);
@@ -257,9 +257,9 @@ bool FArrangeBackTest::RunTest(const FString&)
     const auto Enemy = [C]()
     {
         FString Out;
-        for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetGroupCount(); ++Group)
+        for (int32 Group = 0; Group < C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount(); ++Group)
         {
-            Out += C->GetMatch()->GetEnemyCommands()->GetUnit(Group)->Id.ToString() + TEXT(",");
+            Out += C->GetMatch()->GetEnemyCommands()->GetRoster()->GetUnit(Group)->Id.ToString() + TEXT(",");
         }
         return Out;
     };

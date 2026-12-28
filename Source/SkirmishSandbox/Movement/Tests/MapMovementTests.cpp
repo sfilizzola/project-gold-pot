@@ -589,7 +589,7 @@ bool FMapBehindLineTest::RunTest(const FString&)
         // This is about walking there: neither side turns on what it sees.
         for (UGroupCommandComponent* Commands : { Skirmish.Controller->GetMatch()->GetCommands(), Skirmish.Controller->GetMatch()->GetEnemyCommands() })
         {
-            for (int32 Group = 0; Group < Commands->GetGroupCount(); ++Group) { Commands->SetHoldFire(Group, true); }
+            for (int32 Group = 0; Group < Commands->GetRoster()->GetGroupCount(); ++Group) { Commands->SetHoldFire(Group, true); }
         }
         for (const bool bThere : { true, false })
         {

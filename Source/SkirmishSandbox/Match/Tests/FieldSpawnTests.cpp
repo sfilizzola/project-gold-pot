@@ -15,14 +15,14 @@ bool FSkirmishFieldSpawnTest::RunTest(const FString&)
     TestTrue(TEXT("enemy parses"), FArmyTeam::Parse(TEXT("Elves:Riders"), Rules, Enemy));
     Skirmish.GameMode->SpawnTeams(C, Player, Enemy);
     if (!TestEqual(TEXT("Commander and three Groups"), C->GetGroupCount(), 4)) { return false; }
-    TestEqual(TEXT("the enemy's Commander and Riders"), C->GetMatch()->GetEnemyCommands()->GetGroupCount(), 2);
+    TestEqual(TEXT("the enemy's Commander and Riders"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount(), 2);
     const int32 Figures[] = { 1, 4, 3, 1 };
     const float Speeds[] = { 300.f, 300.f, 450.f, 300.f };   // Dwarf Commander, Guards, Berserkers, Brute
     for (int32 Group = 0; Group < 4; ++Group)
     {
         TestEqual(TEXT("figures"), C->GetGroupMembers(Group).Num(), Figures[Group]);
         TestEqual(TEXT("speed"), C->GetGroupAnchor(Group)->GetReach().SpeedCmPerSecond, Speeds[Group]);
-        TestEqual(TEXT("one health pool, full"), C->GetMatch()->GetCommands()->GetHealth(Group), C->GetMatch()->GetCommands()->GetUnit(Group)->Stats.Health * Rules.Combat.HealthPerPoint);
+        TestEqual(TEXT("one health pool, full"), C->GetMatch()->GetCommands()->GetRoster()->GetHealth(Group), C->GetMatch()->GetCommands()->GetRoster()->GetUnit(Group)->Stats.Health * Rules.Combat.HealthPerPoint);
     }
     TestTrue(TEXT("the Commander leads"), C->GetGroupAnchor(0)->IsCommander());
     TestTrue(TEXT("Berserkers use their own body"), C->GetGroupAnchor(2)->IsA<ASkirmishBerserker>());
@@ -43,7 +43,7 @@ bool FSkirmishFieldCommandLineTest::RunTest(const FString&)
         Skirmish.Controller->UnPossess();
         Skirmish.GameMode->RestartPlayer(Skirmish.Controller);
         TestEqual(TEXT("the named team"), Skirmish.Controller->GetGroupCount(), 2);
-        TestEqual(TEXT("the named enemy"), Skirmish.Controller->GetMatch()->GetEnemyCommands()->GetGroupCount(), 3);
+        TestEqual(TEXT("the named enemy"), Skirmish.Controller->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount(), 3);
     }
     {
         FSkirmishTestWorld Skirmish;

@@ -1,10 +1,5 @@
 #include "Combat/SkirmishCombat.h"
 
-int32 SkirmishMaxHealth(const FArmyStats& Stats, const FArmyCombatRules& Rules)
-{
-    return Stats.Health * Rules.HealthPerPoint;
-}
-
 ESkirmishSide SkirmishSideOf(const FVector2D& TargetFacing, const FVector2D& TargetToAttacker)
 {
     const FVector2D Facing = TargetFacing.GetSafeNormal();

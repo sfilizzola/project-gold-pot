@@ -213,3 +213,8 @@ double SkirmishRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules)
 {
     return static_cast<double>(int64(Stats.Range) * Rules.RangeMetresPerPoint * 100);
 }
+
+int32 SkirmishMaxHealth(const FArmyStats& Stats, const FArmyCombatRules& Rules)
+{
+    return Stats.Health * Rules.HealthPerPoint;
+}

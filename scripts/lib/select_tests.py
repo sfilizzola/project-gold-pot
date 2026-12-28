@@ -28,7 +28,7 @@ FOLDERS.update(Map=("Map", "Movement"), Characters=("Characters", "Movement", "C
 # A row goes when the file is split.
 EXTRA = {stem: tuple(areas.split()) for stem, areas in (
     ("SkirmishCharacter", "Sight Player"),
-    ("GroupCommandComponent", "Movement Combat Sandbox"),
+    ("GroupCommandComponent", "Movement"),
     ("GroupOrders", "Movement Combat"),
     ("SkirmishGameMode", "Sandbox"),
     ("SkirmishController", "Match Orders"),

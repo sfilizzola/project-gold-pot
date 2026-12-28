@@ -80,14 +80,14 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
                 Member->GetActorLocation().Z + Member->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
         }
         View.Centre /= Members.Num();
-        View.HitPoints = Commands.GetHealth(Group);
-        View.MaxHitPoints = Commands.GetMaxHealth(Group);
+        View.HitPoints = Commands.GetRoster()->GetHealth(Group);
+        View.MaxHitPoints = Commands.GetRoster()->GetMaxHealth(Group);
         View.HealthFraction = View.MaxHitPoints > 0 ? FMath::Clamp(float(View.HitPoints) / View.MaxHitPoints, 0.f, 1.f) : 0.f;
         View.Defense = Anchor->GetUnit().Stats.Defense;
         View.DefenseFraction = FMath::Clamp(float(View.Defense) / ArmyMaxStat, 0.f, 1.f);
         View.Order = Commands.GetOrder(Group).Kind;
         View.bHoldFire = Commands.IsHoldingFire(Group);
-        View.bUnderFire = Commands.GetSecondsSinceHurt(Group) < FSkirmishHudState::UnderFireSeconds;
+        View.bUnderFire = Commands.GetRoster()->GetSecondsSinceHurt(Group) < FSkirmishHudState::UnderFireSeconds;
         {
             const float NearCm = UArmyRulesSettings::GetRules().Field.TreeNearCm;
             View.bConcealed = true;

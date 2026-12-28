@@ -1,5 +1,6 @@
 #include "Match/SkirmishMatchComponent.h"
 #include "Characters/SkirmishCharacter.h"
+#include "Characters/SkirmishRosterComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Sight/SkirmishSightComponent.h"
@@ -11,12 +12,16 @@ void USkirmishMatchComponent::Setup(UGroupCommandComponent* Player, UGroupComman
     Battle = InBattle;
     Sight = InSight;
     Battle->OnStruck.AddUObject(this, &USkirmishMatchComponent::OnStruck);
+    Sight->OnSpotted.AddWeakLambda(this, [this](int32 Side, int32 Group, const FVector& At)
+    {
+        (Side == 0 ? Commands : EnemyCommands)->NoteSpotted(Group, At);
+    });
 }
 
 void USkirmishMatchComponent::SetSides()
 {
-    Battle->SetSides(Commands, EnemyCommands);
-    Sight->SetSides(Commands, EnemyCommands);
+    Battle->SetSides(Commands->GetRoster(), EnemyCommands->GetRoster());
+    Sight->SetSides(Commands->GetRoster(), EnemyCommands->GetRoster());
 }
 
 void USkirmishMatchComponent::SetEnemySquad(const TArray<ASkirmishCharacter*>& InSquad)
@@ -40,11 +45,11 @@ void USkirmishMatchComponent::Advance(float DeltaSeconds, bool bFight)
 void USkirmishMatchComponent::UpdateOutcome()
 {
     // A side that never took the field has not lost.
-    if (Commands->GetGroupCount() == 0 || EnemyCommands->GetGroupCount() == 0) { return; }
+    if (Commands->GetRoster()->GetGroupCount() == 0 || EnemyCommands->GetRoster()->GetGroupCount() == 0) { return; }
     const auto Left = [](const UGroupCommandComponent& Side)
     {
         int32 Count = 0;
-        for (int32 Group = 0; Group < Side.GetGroupCount(); ++Group) { Count += Side.GetAnchor(Group) ? 1 : 0; }
+        for (int32 Group = 0; Group < Side.GetRoster()->GetGroupCount(); ++Group) { Count += Side.GetRoster()->GetAnchor(Group) ? 1 : 0; }
         return Count;
     };
     const ESkirmishOutcome Result = SkirmishOutcomeOf(Left(*Commands), Left(*EnemyCommands));
@@ -63,7 +68,7 @@ void USkirmishMatchComponent::OnStruck(TConstArrayView<FSkirmishStrike> Strikes)
     for (const FSkirmishStrike& Strike : Strikes)
     {
         UGroupCommandComponent* Sides[] = { Commands, EnemyCommands };
-        if (const ASkirmishCharacter* From = Sides[Strike.Side]->GetAnchor(Strike.Group))
+        if (const ASkirmishCharacter* From = Sides[Strike.Side]->GetRoster()->GetAnchor(Strike.Group))
         {
             Sides[1 - Strike.Side]->NoteSpotted(Strike.TargetGroup, From->GetActorLocation());
         }

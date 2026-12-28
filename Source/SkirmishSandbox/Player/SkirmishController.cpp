@@ -1,4 +1,5 @@
 #include "Player/SkirmishController.h"
+#include "Sandbox/SandboxPostsComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Sight/SkirmishSightComponent.h"
 #include "Characters/SkirmishCharacter.h"
@@ -30,6 +31,9 @@ namespace { const TCHAR* const AlreadyCommander = TEXT("You already control the 
 
 ASkirmishController::ASkirmishController()
 {
+    Roster = CreateDefaultSubobject<USkirmishRosterComponent>(TEXT("Roster"));
+    EnemyRoster = CreateDefaultSubobject<USkirmishRosterComponent>(TEXT("EnemyRoster"));
+    Posts = CreateDefaultSubobject<USandboxPostsComponent>(TEXT("Posts"));
     Commands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("Commands"));
     EnemyCommands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("EnemyCommands"));
     Battle = CreateDefaultSubobject<USkirmishBattleComponent>(TEXT("Battle"));
@@ -40,6 +44,9 @@ ASkirmishController::ASkirmishController()
 void ASkirmishController::PostInitializeComponents()
 {
     Super::PostInitializeComponents();
+    Commands->Setup(Roster);
+    EnemyCommands->Setup(EnemyRoster);
+    Posts->Setup(EnemyCommands);
     Match->Setup(Commands, EnemyCommands, Battle, Sight);
     Match->OnOver.AddUObject(this, &ASkirmishController::OnMatchOver);
     Sight->OnNewEnemy.AddUObject(this, &ASkirmishController::NoteEnemySighted);
@@ -259,7 +266,7 @@ void ASkirmishController::PossessSlot(int32 Slot)
     {
         FGroupOrder Order;
         Order.Kind = EGroupOrder::AttackTarget;
-        Order.Target = EnemyCommands->GetAnchor(Pick);
+        Order.Target = EnemyCommands->GetRoster()->GetAnchor(Pick);
         // Not if it cannot be seen: that order would only walk the group off to where it was.
         // The pick is kept, to strike it when it is seen again.
         if (Order.Target.IsValid() && Order.Target->IsSeen())
@@ -920,9 +927,9 @@ bool ASkirmishController::StartMatch()
     Commands->Hold();
     EnemyCommands->Hold();
     // Nothing is seen until the match starts.
-    for (int32 Group = 0; Group < EnemyCommands->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < EnemyCommands->GetRoster()->GetGroupCount(); ++Group)
     {
-        for (ASkirmishCharacter* Member : EnemyCommands->GetMembers(Group)) { Member->SetSeen(false); }
+        for (ASkirmishCharacter* Member : EnemyCommands->GetRoster()->GetMembers(Group)) { Member->SetSeen(false); }
     }
     ApplyLayout();
     Gesture.Reset();
@@ -942,7 +949,7 @@ void ASkirmishController::OnMatchOver(ESkirmishOutcome Result)
             bSandboxOver = true;
             if (FightStart.IsSet()) { FightEnd = GetWorld()->GetTimeSeconds(); }
             bool bLeft = false;
-            for (int32 Group = 0; Group < Commands->GetGroupCount(); ++Group) { bLeft |= Commands->GetAnchor(Group) != nullptr; }
+            for (int32 Group = 0; Group < Commands->GetRoster()->GetGroupCount(); ++Group) { bLeft |= Commands->GetRoster()->GetAnchor(Group) != nullptr; }
             Notify(bLeft ? TEXT("All enemies down \u2014 R to restart") : TEXT("Your unit is down \u2014 R to restart"));
         }
         return;

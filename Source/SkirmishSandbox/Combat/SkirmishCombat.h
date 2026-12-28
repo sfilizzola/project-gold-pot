@@ -18,8 +18,6 @@ struct FSkirmishBlowContext
     bool bShotBlocked = false;  // a wall or rock in the way
 };
 
-SKIRMISHSANDBOX_API int32 SkirmishMaxHealth(const FArmyStats& Stats, const FArmyCombatRules& Rules);
-
 // Where the attacker is, seen from the way the target faces.
 SKIRMISHSANDBOX_API ESkirmishSide SkirmishSideOf(const FVector2D& TargetFacing, const FVector2D& TargetToAttacker);
 

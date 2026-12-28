@@ -2,7 +2,7 @@
 #include "Combat/SkirmishFieldQueries.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Map/GeneratedMap.h"
-#include "Orders/GroupCommandComponent.h"
+#include "Characters/SkirmishRosterComponent.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Engine/World.h"
 
@@ -32,7 +32,7 @@ namespace
     };
 
     // Whether any living Group of Viewers spots any of these figures. With By, every Group that does is listed.
-    bool AnySpots(UWorld* World, const UGroupCommandComponent& Viewers, const TArray<ASkirmishCharacter*>& Targets,
+    bool AnySpots(UWorld* World, const USkirmishRosterComponent& Viewers, const TArray<ASkirmishCharacter*>& Targets,
         const TArray<FSkirmishPine>& Pines, const FArmyRules& Rules, TArray<int32>* By = nullptr)
     {
         bool bAny = false;
@@ -71,7 +71,7 @@ namespace
     }
 }
 
-void USkirmishSightComponent::SetSides(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy)
+void USkirmishSightComponent::SetSides(USkirmishRosterComponent* Player, USkirmishRosterComponent* Enemy)
 {
     Sides[0] = Player;
     Sides[1] = Enemy;
@@ -139,7 +139,7 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
             const FVector At = Members[0]->GetActorLocation();
             Watch.Knowledge.Update(DeltaSeconds, bSpotted, Watch.bAttacked, FVector2D(At), Rules.Sight);
             Watch.bAttacked = false;
-            for (const int32 By : First) { Sides[1 - Side]->NoteSpotted(By, At); }
+            for (const int32 By : First) { OnSpotted.Broadcast(1 - Side, By, At); }
             if (Side == 1 && Watch.Knowledge.bVisible && !Watch.bEverSeen)
             {
                 Watch.bEverSeen = true;

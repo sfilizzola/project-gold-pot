@@ -19,8 +19,8 @@
 // Shifts every member of the Group so that its anchor is at To, at the same height. No order is given.
 inline void MoveGroupTo(UGroupCommandComponent* Side, int32 Group, const FVector2D& To)
 {
-    const FVector2D Delta = To - FVector2D(Side->GetAnchor(Group)->GetActorLocation());
-    for (ASkirmishCharacter* Member : Side->GetMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + FVector(Delta, 0.0)); }
+    const FVector2D Delta = To - FVector2D(Side->GetRoster()->GetAnchor(Group)->GetActorLocation());
+    for (ASkirmishCharacter* Member : Side->GetRoster()->GetMembers(Group)) { Member->SetActorLocation(Member->GetActorLocation() + FVector(Delta, 0.0)); }
 }
 
 // The Groups a team of these codes spawns. Without a 'C' in them, the Commander's Group is not there.
@@ -125,7 +125,7 @@ inline bool Field(FSkirmishTestWorld& Skirmish, TConstArrayView<FStand> Ours, TC
         return true;
     }
 
-inline int32 Lost(const UGroupCommandComponent* Commands, int32 Group) { return Commands->GetMaxHealth(Group) - Commands->GetHealth(Group); }
+inline int32 Lost(const UGroupCommandComponent* Commands, int32 Group) { return Commands->GetRoster()->GetMaxHealth(Group) - Commands->GetRoster()->GetHealth(Group); }
 
 // From the builder to the arranging step, on a named map. Codes as in TeamFrom.
 inline bool OpenArranging(FSkirmishTestWorld& Skirmish, const TCHAR* Codes, int32 Seed = 5)

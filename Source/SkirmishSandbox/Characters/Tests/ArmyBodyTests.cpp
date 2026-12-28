@@ -25,11 +25,11 @@ bool FSkirmishArmyBodiesTest::RunTest(const FString&)
     for (int32 Side = 0; Side < 2; ++Side)
     {
         const UGroupCommandComponent* Commands = Side == 0 ? C->GetMatch()->GetCommands() : C->GetMatch()->GetEnemyCommands();
-        if (!TestEqual(TEXT("five Groups"), Commands->GetGroupCount(), 5)) { return false; }
+        if (!TestEqual(TEXT("five Groups"), Commands->GetRoster()->GetGroupCount(), 5)) { return false; }
         for (int32 Group = 0; Group < 5; ++Group)
         {
             const FString Model = Side == 0 ? Ours[Group] : Theirs[Group];
-            const ASkirmishCharacter* Figure = Commands->GetAnchor(Group);
+            const ASkirmishCharacter* Figure = Commands->GetRoster()->GetAnchor(Group);
             const USkeletalMeshComponent* Body = Figure->GetMesh();
             const FString Mesh = Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetName() : FString();
             if (Model.IsEmpty())

@@ -34,7 +34,7 @@ namespace
         }
     }
 
-    int32 GroupHp(ASkirmishController* C, int32 Group) { return C->GetMatch()->GetCommands()->GetHealth(Group); }
+    int32 GroupHp(ASkirmishController* C, int32 Group) { return C->GetMatch()->GetCommands()->GetRoster()->GetHealth(Group); }
 
     // One Medium group, holding fire, and one enemy Away cm ahead of its anchor.
     ASkirmishCharacter* Face(FSkirmishTestWorld& Skirmish, float Away = 600.f)
@@ -661,7 +661,7 @@ bool FScoutTest::RunTest(const FString&)
         // A pine beside it, or the Commander would see it.
         ATargetPoint* Pine = Skirmish.World->SpawnActor<ATargetPoint>(Enemy->GetActorLocation() + FVector(0.f, 120.f, 0.f), FRotator::ZeroRotator);
         Pine->Tags.Add(TEXT("SkirmishPine"));
-        C->GetMatch()->GetCommands()->DamageGroup(1, 1);   // before the order: not this scout's contact
+        C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(1, 1);   // before the order: not this scout's contact
         TestTrue(TEXT("sent"), C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Scout, FVector(Start.X, Start.Y + 300.f, 0.f))));
         Run(Skirmish, 2);
         TestTrue(TEXT("still scouting"), Is(C, 1, EGroupOrder::Scout));
@@ -670,7 +670,7 @@ bool FScoutTest::RunTest(const FString&)
         C->GetMatch()->GetSight()->NoteAttack(1, 0);
         C->GetMatch()->GetSight()->Refresh(0.f);
         TestTrue(TEXT("seen as it attacks"), Enemy->IsSeen());
-        C->GetMatch()->GetCommands()->DamageGroup(1, 1);
+        C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(1, 1);
         Skirmish.Tick(1);
         if (!TestEqual(TEXT("marked"), Sightings(C).Num(), 1)) { return false; }
         TestTrue(TEXT("at the attacker"), Sightings(C)[0].bEnemySeen && FVector::Dist2D(Sightings(C)[0].At, Enemy->GetActorLocation()) <= 1.0);
@@ -725,7 +725,7 @@ bool FScoutTest::RunTest(const FString&)
         C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Scout, At(C, 1) + FVector(1200.f, 0.f, 0.f)));
         Behind.Leader = 1;
         TestTrue(TEXT("its old leader follows the scout"), C->GetMatch()->GetCommands()->Issue(2, Behind));
-        C->GetMatch()->GetCommands()->DamageGroup(1, 1);
+        C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(1, 1);
         Skirmish.Tick(1);
         TestTrue(TEXT("no ring of followers: it defends"), Is(C, 1, EGroupOrder::Defend));
     }
@@ -1481,11 +1481,11 @@ bool FEnemyTeamTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     SpawnCodes(Skirmish, TEXT("C1,M1"));
     const UGroupCommandComponent* Enemy = C->GetMatch()->GetEnemyCommands();
-    TestEqual(TEXT("as many Groups as ours"), Enemy->GetGroupCount(), C->GetGroupCount());
-    for (int32 Group = 0; Group < Enemy->GetGroupCount(); ++Group)
+    TestEqual(TEXT("as many Groups as ours"), Enemy->GetRoster()->GetGroupCount(), C->GetGroupCount());
+    for (int32 Group = 0; Group < Enemy->GetRoster()->GetGroupCount(); ++Group)
     {
         TestTrue(TEXT("stands its ground"), Enemy->GetOrder(Group).Kind == EGroupOrder::Defend);
-        for (const ASkirmishCharacter* Member : Enemy->GetMembers(Group))
+        for (const ASkirmishCharacter* Member : Enemy->GetRoster()->GetMembers(Group))
         {
             TestEqual(TEXT("enemy side"), Member->GetSide(), 1);
             TestTrue(TEXT("at the far end"), Member->GetActorLocation().X > 0.f);

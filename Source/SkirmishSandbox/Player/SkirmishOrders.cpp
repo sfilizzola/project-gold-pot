@@ -300,7 +300,7 @@ bool ASkirmishController::OrderPriorityAttack(ASkirmishCharacter* Enemy)
 bool ASkirmishController::PickEnemy(const ASkirmishCharacter* Enemy)
 {
     const int32 Group = GetActiveGroup();
-    const int32 Target = IsValid(Enemy) && !Enemy->IsDead() ? EnemyCommands->GroupIndexOf(Enemy) : INDEX_NONE;
+    const int32 Target = IsValid(Enemy) && !Enemy->IsDead() ? EnemyCommands->GetRoster()->GroupIndexOf(Enemy) : INDEX_NONE;
     if (!GetGroupAnchor(Group) || Target == INDEX_NONE || !HasSight(*Enemy)) { return false; }
     Battle->Pick(Group, Target);
     Notify(*(Labels(*this, TArray<int32>{ Group }) + TEXT(": attacking that enemy")));
