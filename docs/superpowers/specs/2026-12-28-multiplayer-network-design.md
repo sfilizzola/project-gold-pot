@@ -20,7 +20,7 @@ Casual play ships first. Ranked play on rented servers comes later and must not 
 
 ## Not in this design
 
-Ranked play, matchmaking by skill, rented servers, anti-cheat software, host migration, reconnecting, spectators, replays, chat or voice, more than two players, consoles.
+Ranked play, matchmaking by skill, rented servers, anti-cheat software, host migration, reconnecting beyond the guest's 60 seconds, spectators, replays, chat or voice, more than two players, consoles.
 
 ## Anti-goals
 
@@ -103,7 +103,7 @@ Lobby, then each player picks an Army (mirrors allowed) and builds a Team, then 
 
 Versus maps stay random (owner, 2026-12-28, for now). On the result screen the players choose the rematch: the same map with ends swapped, or a new map. If they differ, ends are swapped; a new map needs both. Swapping ends means the two players exchange sides *(my call)*. In the swapped game both keep their Army and Team and may arrange differently; a new map returns both to the Army choice and team builder (owner, 2026-12-28). Point-symmetric maps are to be decided later.
 
-The match menu does not pause, as today. If the guest drops, the host wins. If the host drops, the match ends with no result *(my call)*.
+The match menu does not pause, as today. If the guest drops, the match pauses up to 60 seconds for them to rejoin, then ends with no result. If the host drops, it ends at once with no result (owner, 2026-12-28). Rejoining is built in stage 3.
 
 ## Order of work
 
