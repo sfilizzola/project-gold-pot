@@ -73,7 +73,7 @@ The mark left for a short while where a **Group** became **Hidden**.
 _Avoid_: Ghost, sighting
 
 **Forecast**:
-The verdict on a fight between one of your **Groups** and one enemy **Group**, judged one on one as they stand: win, lose, both fall or cannot hurt it. It promises nothing about how long the fight takes or what else joins.
+The verdict on a fight between one of your **Groups** and one enemy **Group**, judged one on one as they stand: win, lose, both fall or cannot hurt it. A win or loss is _barely_ one when the winner would be left with less than a quarter of its full health. It promises nothing about how long the fight takes or what else joins.
 _Avoid_: Prediction, odds
 
 **Unit sandbox**:

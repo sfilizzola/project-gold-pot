@@ -111,6 +111,7 @@ struct FSkirmishForecast
 {
     ESkirmishForecast Result = ESkirmishForecast::NoHarm;
     int32 Deal = 0, Take = 0;          // per blow; not shown on screen
+    bool bBarely = false;              // Win or Lose, winner ends under 25% of SkirmishMaxHealth
 };
 SKIRMISHSANDBOX_API FSkirmishForecast SkirmishForecastFight(const FArmyStats& Mine, int32 MyHealth, const FSkirmishBlowContext& MyBlow,
     const FArmyStats& Theirs, int32 TheirHealth, const FSkirmishBlowContext& TheirBlow, const FArmyCombatRules& Rules);
@@ -120,9 +121,9 @@ SKIRMISHSANDBOX_API int32 SkirmishBaseDamage(const FArmyStats& Attacker, bool bC
 
 - [ ] **Step 1: Write failing test `SkirmishSandbox.Combat.Forecast`** with default rules. Warriors stats `{3,4,0,0,3,3,2}`, health 840, both contexts `bContact`:
   - mirror: `BothFall`, Deal 42, Take 42.
-  - `MyBlow.Side = Behind`: `Win`, Deal 55.
-  - swapped (their blow from behind): `Lose`.
-  - Berserkers `{3,3,3,2,1,3,4}` (840) shooting (`bInRange`) at Brute `{5,5,0,0,3,2,1}` (1400), their context empty: `Win`, Take 0, Deal 32.
+  - `MyBlow.Side = Behind`: `Win`, Deal 55, `bBarely` (the winner keeps 168 of 840).
+  - swapped (their blow from behind): `Lose`, `bBarely`.
+  - Berserkers `{3,3,3,2,1,3,4}` (840) shooting (`bInRange`) at Brute `{5,5,0,0,3,2,1}` (1400), their context empty: `Win`, Take 0, Deal 32, not `bBarely`.
   - both contexts empty: `NoHarm`.
   - Deal 0 with Take above 0: `Lose`.
   - one side health 0: `Lose` (mine), no crash.
@@ -260,7 +261,7 @@ Texts: `"1 Warriors: flanked"`, `"1 Warriors: attacked from behind"`, `"4 Warrio
 - Consumes: `FSkirmishHudState::{Alerts, Enemies, Forecast}`.
 - Produces: `USkirmishAlertLineWidget::Show(const FSkirmishAlertEntry&, bool bLatest)`; `USkirmishEnemyRowWidget::Show(const FSkirmishEnemyView&)`; `USkirmishEnemyListWidget::Refresh(const FSkirmishHudState&)` (collapsed with no named enemy, or in the sandbox); `USkirmishForecastWidget::Show(const TOptional<FSkirmishForecastView>&)`. `USkirmishHudWidget` binds `Alerts` (UVerticalBox), `EnemyList`, `Forecast`.
 
-- [ ] **Step 1: Failing test `UI.Hud.IntelWidgets`:** latest alert line ends "Z: look", others do not; list has a row per seen enemy, none for Hidden, collapsed when empty; forecast headings "2 Berserkers → Brute"; verdicts "You win", "You lose", "Both fall", "Cannot hurt it"; reasons only when they apply, from `MyBlow` and `TheirBlow` ("Attacking from behind", "Attacking from the side", "Attacked from behind", "Attacked from the side", "You have high ground", "They have high ground", "They are in cover", "You are in cover"); "One on one" below; no seconds, health or damage figures; collapsed when unset.
+- [ ] **Step 1: Failing test `UI.Hud.IntelWidgets`:** latest alert line ends "Z: look", others do not; list has a row per seen enemy, none for Hidden, collapsed when empty; forecast headings "2 Berserkers → Brute"; verdicts "You win", "You lose", "Both fall", "Cannot hurt it", with "You barely win" and "You barely lose" when `bBarely`; reasons only when they apply, from `MyBlow` and `TheirBlow` ("Attacking from behind", "Attacking from the side", "Attacked from behind", "Attacked from the side", "You have high ground", "They have high ground", "They are in cover", "You are in cover"); "One on one" below; no seconds, health or damage figures; collapsed when unset.
 - [ ] **Step 2:** Build fails.
 - [ ] **Step 3: Implement.** Layout: alerts top centre, list top right, forecast at a fixed offset under it, low enough to clear the sandbox combat log (top right, y 100) when the list is collapsed. `ASkirmishHUD` draws a dashed gold line from `Forecast->From` to `To`.
 - [ ] **Step 4:** Delete `WBP_Hud.uasset`, regenerate, build, `test --changed` passes.
