@@ -48,7 +48,14 @@ def main():
         if not unreal.EditorAssetLibrary.does_asset_exist(level) or not levels.load_level(level):
             wrong.append(f"{level}: does not load")
             continue
-        names = {actor.get_class().get_name() for actor in actors.get_all_level_actors()}
+        placed = actors.get_all_level_actors()
+        # A character saved before its camera arm changed class must still come up with one.
+        for actor in placed:
+            if isinstance(actor, unreal.SkirmishCharacter):
+                arm = actor.get_editor_property("camera_arm")
+                if not arm or arm.get_class().get_name() != "SkirmishCameraRigComponent":
+                    wrong.append(f"{level}: {actor.get_name()} has camera arm {arm and arm.get_class().get_name()}")
+        names = {actor.get_class().get_name() for actor in placed}
         if wanted not in names:
             wrong.append(f"{level}: no {wanted} actor, only {sorted(names)}")
 

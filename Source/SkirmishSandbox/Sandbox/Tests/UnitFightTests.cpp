@@ -634,4 +634,36 @@ bool FUnitCommanderTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUnitTabReleasesTest, "SkirmishSandbox.Sandbox.TabReleasesTheOneUnit",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FUnitTabReleasesTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    ASkirmishController* C = Skirmish.Controller;
+    C->GetSandbox()->StartSandboxTest(Setup(1, ESandboxMove::No, ESandboxChoice::No));
+    Skirmish.Tick(2);
+    C->GetSelection()->TakeCommander();   // what Tab does
+    TestTrue(TEXT("Tab lets the unit go"), C->GetSelection()->IsControlReleased());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUnitSpawnClearsFlagsTest, "SkirmishSandbox.Sandbox.SpawningTeamsEndsTheSandbox",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FUnitSpawnClearsFlagsTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    ASkirmishController* C = Skirmish.Controller;
+    FSandboxTestSetup Picks = Setup(1, ESandboxMove::No, ESandboxChoice::No);
+    Picks.bReleased = true;
+    C->GetSandbox()->StartSandboxTest(Picks);
+    Skirmish.Tick(2);
+    TestTrue(TEXT("held until Enter"), C->GetMatch()->bHeld);
+    // Straight from the fight, with no menu in between.
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), TeamFrom(TEXT("C1,M1")), TeamFrom(TEXT("S1")));
+    TestFalse(TEXT("no longer a sandbox fight"), C->GetSandbox()->IsSandboxTest());
+    TestFalse(TEXT("battle not held"), C->GetMatch()->bHeld);
+    TestFalse(TEXT("unit under hand control"), C->GetSelection()->IsControlReleased());
+    return true;
+}
+
 #endif

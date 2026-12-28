@@ -98,12 +98,8 @@ public:
 
     // Where a mouse button went down or up: by the time the binding runs, the cursor may have moved on.
     void NoteButton(const FKey& Key, EInputEvent Event);
-    FVector2D GetLeftPressedAt() const { return LeftPressedAt; }
-    FVector2D GetLeftReleasedAt() const { return LeftReleasedAt; }
-    FVector2D GetRightPressedAt() const { return RightPressedAt; }
     // A box or a placed order is being dragged.
     bool IsGesturing() const { return bOrdering || bSelecting; }
-    bool IsOrderHeld() const { return bOrdering; }
     // Drops a box or a placed order without giving it.
     void DropGestures() { bSelecting = false; bOrdering = false; }
     // A selection box from where the left button went down.

@@ -584,4 +584,18 @@ bool FArrangeBuilderCameraTest::RunTest(const FString&)
     return false;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FArrangeWheelZoomTest, "SkirmishSandbox.Player.ZoomMovesTheArrangeCamera",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FArrangeWheelZoomTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging opens"), OpenArranging(Skirmish, TEXT("C1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    const AActor* Camera = C->GetViewTarget();
+    const FVector Before = Camera->GetActorLocation();
+    C->GetView()->ZoomCamera(1);
+    TestFalse(TEXT("the overview camera moved"), Camera->GetActorLocation().Equals(Before, 1.0));
+    return true;
+}
+
 #endif

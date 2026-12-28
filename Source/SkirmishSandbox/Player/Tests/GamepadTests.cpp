@@ -174,4 +174,21 @@ bool FPadHandOverTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWheelDropsOrderTest, "SkirmishSandbox.Player.OpeningTheWheelDropsAnOrder",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWheelDropsOrderTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnFour(Skirmish))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->GetSelection()->SelectAllForCommand();
+    FSkirmishAim Ground;
+    Ground.Kind = ESkirmishAim::Ground;
+    C->GetOrderInput()->BeginOrder(Ground);
+    TestTrue(TEXT("placing"), C->GetOrderInput()->IsPlacing());
+    C->GetGamepad()->ToggleWheel();
+    TestFalse(TEXT("placement dropped"), C->GetOrderInput()->IsPlacing());
+    return true;
+}
+
 #endif

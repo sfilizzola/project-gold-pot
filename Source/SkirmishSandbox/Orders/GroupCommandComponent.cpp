@@ -27,8 +27,6 @@ namespace
     {
         return Character.GetReach().bShoots && Character.GetReach().bPrefersShooting ? Character.GetReach().RangeCm : Character.GetReach().SightCm;
     }
-
-    // The ground a group covers round its anchor, facing +X.
 }
 
 const TCHAR* GroupOrderName(EGroupOrder Kind)
