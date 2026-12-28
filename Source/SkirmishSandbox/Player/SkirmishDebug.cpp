@@ -153,7 +153,7 @@ void SkirmishDebug::DumpState(UWorld* World)
     {
         for (TActorIterator<ASkirmishCharacter> It(World); It; ++It)
         {
-            if (It->GetSide() == 0) { continue; }
+            if (It->GetSide() == USkirmishMatchComponent::Find(World)->GetLocalSide()) { continue; }
             TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
             Entry->SetStringField(TEXT("unit"), It->GetUnit().Id.ToString());
             Entry->SetField(TEXT("location"), Vec3(It->GetActorLocation()));

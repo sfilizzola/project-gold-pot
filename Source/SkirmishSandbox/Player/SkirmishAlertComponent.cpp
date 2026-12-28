@@ -29,7 +29,7 @@ void USkirmishAlertComponent::Add(ESkirmishAlert Kind, const FString& Text, cons
 
 void USkirmishAlertComponent::NoteBlow(const FSkirmishBlowReport& Blow)
 {
-    if (Blow.AttackerSide != 1) { return; }
+    if (Blow.AttackerSide == MatchOf(*this).GetLocalSide()) { return; }
     const int32 Group = Blow.TargetGroup;
     const USkirmishRosterComponent& Roster = *MatchOf(*this).GetCommands()->GetRoster();
     const ASkirmishCharacter* Anchor = Roster.GetAnchor(Group);
@@ -61,13 +61,13 @@ void USkirmishAlertComponent::NoteBlow(const FSkirmishBlowReport& Blow)
 
 void USkirmishAlertComponent::NoteWiped(int32 Side, int32 Group)
 {
-    const UGroupCommandComponent* Commands = Side == 0 ? MatchOf(*this).GetCommands() : MatchOf(*this).GetEnemyCommands();
+    const UGroupCommandComponent* Commands = MatchOf(*this).GetSideCommands(Side);
     const USkirmishRosterComponent& Roster = *Commands->GetRoster();
     const ASkirmishCharacter* Anchor = Roster.GetAnchor(Group);
     const FArmyUnitType* Unit = Roster.GetUnit(Group);
     if (!Unit) { return; }
     const FVector At = Anchor ? Anchor->GetActorLocation() : FVector::ZeroVector;
-    if (Side != 0)
+    if (Side != MatchOf(*this).GetLocalSide())
     {
         Add(ESkirmishAlert::EnemyDestroyed, Unit->Name + TEXT(" destroyed"), At);
         return;

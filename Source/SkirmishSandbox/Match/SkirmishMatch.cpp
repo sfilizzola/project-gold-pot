@@ -8,3 +8,10 @@ ESkirmishOutcome SkirmishOutcomeOf(int32 FirstGroupsLeft, int32 SecondGroupsLeft
     if (bFirst) { return ESkirmishOutcome::FirstWins; }
     return bSecond ? ESkirmishOutcome::SecondWins : ESkirmishOutcome::Draw;
 }
+
+ESkirmishOutcome SkirmishOutcomeFor(ESkirmishOutcome Outcome, int32 Side)
+{
+    if (Side == 0) { return Outcome; }
+    if (Outcome == ESkirmishOutcome::FirstWins) { return ESkirmishOutcome::SecondWins; }
+    return Outcome == ESkirmishOutcome::SecondWins ? ESkirmishOutcome::FirstWins : Outcome;
+}

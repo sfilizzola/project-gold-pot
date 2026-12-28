@@ -113,7 +113,7 @@ namespace
     void ReadFight(const APlayerController& Controller, int32 Group, const ASkirmishCharacter& Anchor, FSkirmishGroupView& View)
     {
         USkirmishMatchComponent& Match = *USkirmishMatchComponent::Find(Controller.GetWorld());
-        const FSkirmishBattleRecord Record = Match.GetBattle()->GetRecord(0, Group);
+        const FSkirmishBattleRecord Record = Match.GetBattle()->GetRecord(Match.GetLocalSide(), Group);
         const double Since = Controller.GetWorld()->GetTimeSeconds() - 1.5 * UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
         const bool bDealt = Record.DealtAt >= Since, bTaken = Record.TakenAt >= Since;
         View.Activity = bDealt ? (Record.Dealt.bContact ? ESkirmishActivity::Fighting : ESkirmishActivity::Shooting)
@@ -307,7 +307,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         }
     }
     // Where enemies were lost from view.
-    for (const FSkirmishMarker& Marker : Match.GetSight()->GetMarkers(0))
+    for (const FSkirmishMarker& Marker : Match.GetSight()->GetMarkers(Match.GetLocalSide()))
     {
         State.Sightings.Add({ Marker.At, false, Marker.Fade });
     }
@@ -315,7 +315,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
     if (!Flow.IsArranging() && !Sandbox.IsSandboxHeld() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
     for (TActorIterator<ASkirmishCharacter> It(Controller.GetWorld()); It; ++It)
     {
-        if (!It->IsDead() && It->GetSide() != 0 && It->IsSeen()) { State.SeenEnemies.Add(It->GetActorLocation()); }
+        if (!It->IsDead() && It->GetSide() != Match.GetLocalSide() && It->IsSeen()) { State.SeenEnemies.Add(It->GetActorLocation()); }
     }
     const UGroupCommandComponent* Enemy = Match.GetEnemyCommands();
     for (int32 Group = 0; Enemy && Group < Enemy->GetRoster()->GetGroupCount(); ++Group)

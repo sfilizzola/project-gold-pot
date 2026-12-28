@@ -564,7 +564,8 @@ void USkirmishResultWidget::SetController(APlayerController* InController)
 {
     Controller = InController;
     if (!Controller.IsValid() || !HeadingText) { return; }
-    const ESkirmishOutcome Outcome = USkirmishMatchComponent::Find(Controller->GetWorld())->GetOutcome();
+    const USkirmishMatchComponent& Match = *USkirmishMatchComponent::Find(Controller->GetWorld());
+    const ESkirmishOutcome Outcome = SkirmishOutcomeFor(Match.GetOutcome(), Match.GetLocalSide());
     HeadingText->SetText(Words(Outcome == ESkirmishOutcome::FirstWins ? TEXT("Victory")
         : Outcome == ESkirmishOutcome::SecondWins ? TEXT("Defeat") : TEXT("Draw")));
 }

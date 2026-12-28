@@ -60,14 +60,15 @@ void USkirmishFlowComponent::EndMatch(ESkirmishOutcome Result)
     PC().bShowMouseCursor = true;
     PC().SetIgnoreLookInput(true);
     PC().SetInputMode(FInputModeUIOnly());
-    UE_LOG(LogTemp, Display, TEXT("SANDBOX_MATCH over: %s"), Result == ESkirmishOutcome::FirstWins ? TEXT("victory")
-        : Result == ESkirmishOutcome::SecondWins ? TEXT("defeat") : TEXT("draw"));
+    const ESkirmishOutcome Mine = SkirmishOutcomeFor(Result, Match().GetLocalSide());
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_MATCH over: %s"), Mine == ESkirmishOutcome::FirstWins ? TEXT("victory")
+        : Mine == ESkirmishOutcome::SecondWins ? TEXT("defeat") : TEXT("draw"));
     OnStepChanged.Broadcast();
 }
 
 void USkirmishFlowComponent::GiveUp()
 {
-    if (Step == ESkirmishStep::Match) { EndMatch(ESkirmishOutcome::SecondWins); }
+    if (Step == ESkirmishStep::Match) { EndMatch(SkirmishOutcomeFor(ESkirmishOutcome::SecondWins, Match().GetLocalSide())); }
 }
 
 void USkirmishFlowComponent::Rematch()

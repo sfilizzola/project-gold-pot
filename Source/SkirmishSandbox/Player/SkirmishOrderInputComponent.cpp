@@ -104,7 +104,7 @@ FSkirmishAim USkirmishOrderInputComponent::ResolveAim(const FVector& Start, cons
     // An enemy nobody can see is not there, so that the cursor gives nothing away.
     for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It)
     {
-        if (It->IsDead() || It->GetSide() == 0 || !HasSight(**It) || !Under(**It)) { continue; }
+        if (It->IsDead() || It->GetSide() == Match().GetLocalSide() || !HasSight(**It) || !Under(**It)) { continue; }
         Aim = FSkirmishAim();
         Aim.Kind = ESkirmishAim::Enemy;
         Aim.Enemy = *It;
@@ -401,7 +401,7 @@ void USkirmishOrderInputComponent::GatherPlacement(TArray<FPlacementGroup>& OutG
     // Enemy bodies take room like anyone standing.
     for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It)
     {
-        if (It->IsDead() || It->GetSide() == 0 || !It->IsSeen()) { continue; }
+        if (It->IsDead() || It->GetSide() == Match().GetLocalSide() || !It->IsSeen()) { continue; }
         const FVector At = It->GetActorLocation();
         OutWorld.Occupied.Emplace(At.X, At.Y, It->GetCapsuleComponent()->GetScaledCapsuleRadius());
     }

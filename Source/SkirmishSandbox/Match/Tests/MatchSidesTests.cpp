@@ -2,6 +2,8 @@
 #include "GameFramework/GameStateBase.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
+#include "Player/SkirmishAlertComponent.h"
+#include "UI/SkirmishHudState.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -139,6 +141,55 @@ bool FSidesPathTest::RunTest(const FString&)
     Match->GetSight()->bRevealAll = true;
     Match->GetSight()->Refresh(0.f);
     TestFalse(TEXT("and goes round a seen one"), Map->GetPathfinder(1).IsWayOpen(From, To, 60.0));
+    return true;
+}
+
+SIDES_TEST(FSidesResultTest, "GivingUpOnSideOneIsADefeat")
+bool FSidesResultTest::RunTest(const FString&)
+{
+    TestTrue(TEXT("swapped"), SkirmishOutcomeFor(ESkirmishOutcome::FirstWins, 1) == ESkirmishOutcome::SecondWins);
+    TestTrue(TEXT("draw stays"), SkirmishOutcomeFor(ESkirmishOutcome::Draw, 1) == ESkirmishOutcome::Draw);
+    TestTrue(TEXT("side 0 unchanged"), SkirmishOutcomeFor(ESkirmishOutcome::FirstWins, 0) == ESkirmishOutcome::FirstWins);
+    FSkirmishTestWorld Skirmish;
+    PlayAsSecond(Skirmish);
+    Skirmish.Controller->GetFlow()->GiveUp();
+    TestTrue(TEXT("side 0 won"), Skirmish.Controller->GetMatch()->GetOutcome() == ESkirmishOutcome::FirstWins);
+    return true;
+}
+
+SIDES_TEST(FSidesAlertTest, "OwnWipeOnSideOneIsALoss")
+bool FSidesAlertTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    PlayAsSecond(Skirmish);
+    ASkirmishController* C = Skirmish.Controller;
+    const auto Has = [C](ESkirmishAlert Kind)
+    {
+        return C->GetAlerts()->GetAlerts().ContainsByPredicate([Kind](const FSkirmishAlertEntry& A) { return A.Kind == Kind; });
+    };
+    C->GetAlerts()->NoteBlow({ 0, 0, 1, 1, {} });
+    TestTrue(TEXT("told of a blow from side 0"), Has(ESkirmishAlert::UnderAttack));
+    C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(1, 100000);
+    TestTrue(TEXT("lost"), Has(ESkirmishAlert::Lost));
+    TestFalse(TEXT("not an enemy"), Has(ESkirmishAlert::EnemyDestroyed));
+    return true;
+}
+
+SIDES_TEST(FSidesHudTest, "HudShowsSideZeroAsTheEnemy")
+bool FSidesHudTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    PlayAsSecond(Skirmish);
+    Skirmish.Tick(5);
+    ASkirmishController* C = Skirmish.Controller;
+    const FSkirmishHudState State = BuildHudState(*C);
+    TestEqual(TEXT("enemy groups"), State.Enemies.Num(), 3);
+    if (!TestTrue(TEXT("seen enemies"), State.SeenEnemies.Num() > 0)) { return false; }
+    for (const FVector& At : State.SeenEnemies) { TestTrue(TEXT("at the -X end"), At.X < 0.0); }
+    // The pointer over a side-0 figure finds an enemy.
+    const ASkirmishCharacter* Foe = C->GetMatch()->GetEnemyCommands()->GetRoster()->GetAnchor(0);
+    const FSkirmishAim Aim = C->GetOrderInput()->ResolveAim(Foe->GetActorLocation() + FVector(0, 0, 2000), FVector(0, 0, -1));
+    TestTrue(TEXT("aimed at it"), Aim.Kind == ESkirmishAim::Enemy && Aim.Enemy.Get() == Foe);
     return true;
 }
 
