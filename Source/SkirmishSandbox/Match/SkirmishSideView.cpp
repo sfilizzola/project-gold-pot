@@ -86,6 +86,8 @@ void SkirmishApplySide(USkirmishMatchComponent& Match, int32 Side, const FSkirmi
         // shortcut: a Group wiped before this machine ever had its figures keeps only its Unit id, no name; look the
         // type up by Army once a guest can join a fight under way.
         if (State.Unit.Id.IsNone()) { State.Unit.Id = In.UnitId; }
+        // The view may bring a blow before the figures do, and MirrorFigures would then see no drop.
+        if (In.Health < State.Health) { State.HurtAt = Now; }
         State.Health = In.Health;
         State.MaxHealth = In.MaxHealth;
         State.Figures = In.Figures;

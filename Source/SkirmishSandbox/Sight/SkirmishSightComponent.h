@@ -27,7 +27,7 @@ class SKIRMISHSANDBOX_API USkirmishSightComponent : public UActorComponent
 public:
     // New Teams took the field: forget everything and look at once. 
     void SetSides(USkirmishRosterComponent* First, USkirmishRosterComponent* Second);
-    // The side watching at this machine: whose ground is scouted and whose first sightings are news.
+    // The side watching at this machine: whose ground is scouted and whose paths follow its sightings.
     int32 ViewSide = 0;
     // Call once a frame; it looks several times a second.
     void Advance(float DeltaSeconds);

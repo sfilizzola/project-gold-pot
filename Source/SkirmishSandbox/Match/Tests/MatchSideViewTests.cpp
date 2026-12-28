@@ -17,12 +17,12 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     USkirmishMatchComponent* Match = C->GetMatch();
     Match->SetLocalSide(1);
-    SpawnCodes(Skirmish, TEXT("C1,S1,M1"));
+    SpawnCodes(Skirmish, TEXT("C1,S1,M2"));
     UGroupCommandComponent* Mine = Match->GetSideCommands(1);
     UGroupCommandComponent* Theirs = Match->GetSideCommands(0);
     USkirmishBattleComponent* Battle = Match->GetBattle();
     USkirmishSightComponent* Sight = Match->GetSight();
-    for (int32 Group = 0; Group < 3; ++Group)
+    for (int32 Group = 0; Group < 4; ++Group)
     {
         MoveGroupTo(Mine, Group, FVector2D(1900.0, -600.0 + 600.0 * Group));
         MoveGroupTo(Theirs, Group, FVector2D(-1900.0, -600.0 + 600.0 * Group));
@@ -36,8 +36,12 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     MoveGroupTo(Theirs, 1, FVector2D(1600.0, -600.0));
     Sight->bRevealAll = false;
     Match->ResetSight();
+    const double SeenZ = Theirs->GetRoster()->GetAnchor(1)->GetActorLocation().Z;
     MoveGroupTo(Theirs, 1, FVector2D(-1900.0, 0.0));
     Sight->Refresh(0.5f);
+    // It climbs where nobody sees it: the marker must not follow.
+    for (ASkirmishCharacter* Figure : Theirs->GetRoster()->GetMembers(1)) { Figure->AddActorWorldOffset(FVector(0.0, 0.0, 500.0)); }
+    Sight->Refresh(0.1f);
 
     Mine->GetRoster()->DamageGroup(1, 1);
     const int32 DamagedHealth = Mine->GetRoster()->GetHealth(1);
@@ -48,17 +52,31 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     TestTrue(TEXT("issued"), Mine->Issue(1, Move));
     Mine->SetHoldFire(1, true);
     Battle->Pick(1, 1, 2);
+    // A route with corners, a defender on its way to its post and a follower helping against a seen enemy.
+    const TArray<FVector2D> Corners = { FVector2D(1200.0, -300.0), FVector2D(800.0, 200.0) };
+    Mine->GetRoster()->GetAnchor(1)->GetMover()->MirrorRoute(true, Corners);
+    FGroupOrder Post;
+    Post.Goal = FVector(1000.0, 1200.0, 98.0);
+    TestTrue(TEXT("posted"), Mine->Issue(3, Post));
+    ASkirmishCharacter* Helped = Theirs->GetRoster()->GetAnchor(0);
+    Helped->SetSeen(true);
+    TestEqual(TEXT("following"), Mine->GetOrder(2).Kind, EGroupOrder::Follow);
+    Mine->GetRoster()->GetAnchor(2)->GetAttack()->MirrorPriorityTarget(Helped);
+
     const FSkirmishBattleRecord Record = Battle->GetRecord(1, 2);
-    TestEqual(TEXT("a marker on the host"), Sight->GetMarkers(1).Num(), 1);
+    if (!TestEqual(TEXT("a marker on the host"), Sight->GetMarkers(1).Num(), 1)) { return false; }
+    const FSkirmishMarker Marker = Sight->GetMarkers(1)[0];
+    TestEqual(TEXT("marker height is where it was seen"), Marker.At.Z, SeenZ, 1.0);
     TestTrue(TEXT("a blow was dealt"), Record.DealtTo != INDEX_NONE);
     const FSkirmishHudState Before = BuildHudState(*C);
     const uint8 Seen = Sight->GetEverSeen(1);
 
     const FSkirmishSideView View = SkirmishExportSide(*Match, 1);
     // As on a machine that has only the figures.
+    TestEqual(TEXT("the view's health"), View.Groups[1].Health, DamagedHealth);
     Mine->SetCharacters({});
     Battle->Reset();
-    for (TActorIterator<ASkirmishCharacter> It(Skirmish.World); It; ++It) { It->GetMover()->ClearMoveOrder(); }
+    for (TActorIterator<ASkirmishCharacter> It(Skirmish.World); It; ++It) { It->GetMover()->MirrorRoute(false, {}); It->GetAttack()->MirrorPriorityTarget(nullptr); }
     Match->MirrorFigures();
     Match->ResetSight();
     TestEqual(TEXT("marker forgotten"), Sight->GetMarkers(1).Num(), 0);
@@ -73,12 +91,17 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     TestEqual(TEXT("dealt at"), Battle->GetRecord(1, 2).DealtAt, Record.DealtAt, 0.01);
     TestTrue(TEXT("dealt in contact"), Battle->GetRecord(1, 2).Dealt.bContact == Record.Dealt.bContact && Battle->GetRecord(1, 2).Dealt.Side == Record.Dealt.Side);
     TestEqual(TEXT("controlled"), Mine->GetControlled(), View.Controlled);
-    TestEqual(TEXT("markers"), Sight->GetMarkers(1).Num(), 1);
+    if (!TestEqual(TEXT("markers"), Sight->GetMarkers(1).Num(), 1)) { return false; }
+    TestTrue(TEXT("marker place"), Sight->GetMarkers(1)[0].At.Equals(Marker.At, 0.1));
+    TestEqual(TEXT("marker fade"), Sight->GetMarkers(1)[0].Fade, Marker.Fade);
     TestEqual(TEXT("ever seen"), Sight->GetEverSeen(1), Seen);
     TestTrue(TEXT("and it was seen"), Sight->HasEverSeen(1));
 
     const FSkirmishHudState After = BuildHudState(*C);
-    if (!TestEqual(TEXT("cards"), After.Groups.Num(), Before.Groups.Num())) { return false; }
+    if (!TestEqual(TEXT("cards"), After.Groups.Num(), Before.Groups.Num()) || !TestEqual(TEXT("four"), After.Groups.Num(), 4)) { return false; }
+    TestEqual(TEXT("route through both corners"), Before.Groups[1].Route.Num(), 4);
+    TestTrue(TEXT("helping someone"), Before.Groups[2].Helping.IsSet());
+    TestTrue(TEXT("a defender with somewhere to go"), Before.Groups[3].Order == EGroupOrder::Defend && Before.Groups[3].Destination.IsSet());
     for (int32 i = 0; i < After.Groups.Num(); ++i)
     {
         const FSkirmishGroupView& A = After.Groups[i];
@@ -89,7 +112,12 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
         TestEqual(TEXT("card hold fire"), A.bHoldFire, B.bHoldFire);
         TestEqual(TEXT("has destination"), A.Destination.IsSet(), B.Destination.IsSet());
         TestTrue(TEXT("destination"), A.Destination.Get(FVector::ZeroVector).Equals(B.Destination.Get(FVector::ZeroVector), 1.0));
-        TestEqual(TEXT("route"), A.Route.Num(), B.Route.Num());
+        if (TestEqual(TEXT("route"), A.Route.Num(), B.Route.Num()))
+        {
+            for (int32 Point = 0; Point < A.Route.Num(); ++Point) { TestTrue(TEXT("route point"), A.Route[Point].Equals(B.Route[Point], 1.0)); }
+        }
+        TestEqual(TEXT("helping"), A.Helping.IsSet(), B.Helping.IsSet());
+        TestTrue(TEXT("whom"), A.Helping.Get(FVector::ZeroVector).Equals(B.Helping.Get(FVector::ZeroVector), 1.0));
     }
     return true;
 }
@@ -124,7 +152,7 @@ bool FEnemyComesBackTest::RunTest(const FString&)
 SIDE_VIEW_TEST(FGuestAdvanceTest, "GuestAdvanceOnlyMirrors")
 bool FGuestAdvanceTest::RunTest(const FString&)
 {
-    FSkirmishTestWorld Skirmish;
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
     if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
     SpawnCodes(Skirmish, TEXT("C1,M1"));
     USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
@@ -133,10 +161,19 @@ bool FGuestAdvanceTest::RunTest(const FString&)
     const int32 Health = Mine->GetRoster()->GetHealth(1);
     Mine->SetCharacters({});
     Match->GetOwner()->SetRole(ROLE_SimulatedProxy);
+    Match->GetSight()->bRevealAll = false;
     for (int32 i = 0; i < 180; ++i) { Match->Advance(1.f / 60.f); }
     TestEqual(TEXT("the roster is filled from the figures"), Mine->GetRoster()->GetGroupCount(), 2);
     TestEqual(TEXT("no blows"), Mine->GetRoster()->GetHealth(1), Health);
     TestEqual(TEXT("eight enemy slots"), Match->GetSideCommands(1)->GetRoster()->GetGroupCount(), 8);
+    TestTrue(TEXT("scouting ran"), Match->GetSight()->GetScouted().IsSeen(FVector2D(Mine->GetRoster()->GetAnchor(0)->GetActorLocation())));
+    // With no enemy figure left a host would call it won.
+    bool bCalled = false;
+    Match->OnOver.AddLambda([&bCalled](ESkirmishOutcome) { bCalled = true; });
+    for (ASkirmishCharacter* Enemy : EnemiesIn(Skirmish)) { Enemy->Destroy(); }
+    Match->Advance(1.f / 60.f);
+    TestFalse(TEXT("no result called"), bCalled);
+    TestTrue(TEXT("still going"), Match->GetOutcome() == ESkirmishOutcome::Ongoing);
     return true;
 }
 
@@ -154,6 +191,47 @@ bool FBothSidesSightTest::RunTest(const FString&)
     Match->ResetSight();
     TestTrue(TEXT("side 0 told"), Told.Contains(0));
     TestTrue(TEXT("side 1 told"), Told.Contains(1));
+    return true;
+}
+
+SIDE_VIEW_TEST(FSideViewHitTest, "SideViewMarksAHit")
+bool FSideViewHitTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,S1"));
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    USkirmishRosterComponent* Roster = Match->GetSideCommands(0)->GetRoster();
+    FSkirmishSideView View = SkirmishExportSide(*Match, 0);
+    // The view and the figures bring the same blow, the view first.
+    const int32 Left = --View.Groups[1].Health;
+    SkirmishApplySide(*Match, 0, View);
+    for (ASkirmishCharacter* Figure : Roster->GetMembers(1)) { Figure->GroupHealth = Left; }
+    Match->MirrorFigures();
+    TestTrue(TEXT("under fire"), Roster->GetSecondsSinceHurt(1) < 1.0);
+    TestTrue(TEXT("the other is not"), Roster->GetSecondsSinceHurt(0) > 1000.0);
+    return true;
+}
+
+SIDE_VIEW_TEST(FSideViewTargetTest, "SideViewHidesAnUnseenTarget")
+bool FSideViewTargetTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,S1"));
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    UGroupCommandComponent* Mine = Match->GetSideCommands(0);
+    ASkirmishCharacter* Foe = Match->GetSideCommands(1)->GetRoster()->GetAnchor(0);
+    FGroupOrder Attack;
+    Attack.Kind = EGroupOrder::AttackTarget;
+    Attack.Target = Foe;
+    if (!TestTrue(TEXT("issued"), Mine->Issue(1, Attack))) { return false; }
+    const FSkirmishSideView While = SkirmishExportSide(*Match, 0);
+    TestTrue(TEXT("carried while seen"), While.Groups[1].Target == Foe);
+    SkirmishApplySide(*Match, 0, While);
+    TestTrue(TEXT("and applied"), Mine->GetOrder(1).Target == Foe);
+    Foe->SetSeen(false);
+    TestNull(TEXT("withheld once lost"), SkirmishExportSide(*Match, 0).Groups[1].Target.Get());
     return true;
 }
 
