@@ -158,3 +158,5 @@ File-by-file placement, component and method names, the table's format, how incl
 ## Added after approval
 
 - The rename step also replaces `Army` with `Skirmish` where it means the match on the field, not an **Army** (battle, combat, sight, match and deployment code). Code in the `Army` area keeps its names.
+- `Movement`, `Characters` and `Combat` are no longer one layer: each may use the ones before it, in that order. `Player`, `UI` and `Sandbox` stay one layer until the phase 3 plan splits the controller.
+- Folders: Epic's [modules page](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-modules) says a game's primary module, at the end of the dependency chain, does not need `Public`/`Private`, so one folder per area fits it. It gives no rule for organising by feature inside a module.
