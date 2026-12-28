@@ -1,10 +1,6 @@
 #include "UI/SkirmishHudWidgets.h"
-#include "Match/SkirmishMatchComponent.h"
-#include "Sandbox/SandboxTestComponent.h"
-#include "Orders/GroupCommandComponent.h"
 #include "UI/SkirmishMenuStyle.h"
 #include "GameFramework/PlayerController.h"
-#include "Characters/SkirmishCharacter.h"
 #include "Sight/ScoutedGround.h"
 #include "Map/GeneratedMap.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
@@ -18,7 +14,6 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Texture2D.h"
 #include "Engine/LocalPlayer.h"
-#include "EngineUtils.h"
 #include "SceneView.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
@@ -238,13 +233,11 @@ void USkirmishMinimapWidget::Refresh(const FSkirmishHudState& State)
     UWorld* World = GetWorld();
     if (!World) { return; }
     const AGeneratedMap* Map = AGeneratedMap::Find(World);
-    // The flat arena is 40 m across.
-    const float SizeCm = Map ? Map->GetPlan().SizeCm : 4000.f;
+    const float SizeCm = State.MapSizeCm;
     UpdatePicture(Map, State.Scouted);
-    for (TActorIterator<ASkirmishCharacter> It(World); It; ++It)
+    for (const FVector& Seen : State.SeenEnemies)
     {
-        if (It->IsDead() || It->GetSide() == 0 || !It->IsSeen()) { continue; }
-        Markers.Add({ WorldToMinimap(FVector2D(It->GetActorLocation()), SizeCm), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
+        Markers.Add({ WorldToMinimap(FVector2D(Seen), SizeCm), FLinearColor(0.9f, 0.05f, 0.03f), 8.f });
     }
     for (const FSkirmishSightingView& Sighting : State.Sightings)
     {
@@ -429,19 +422,12 @@ void USkirmishHudWidget::RefreshOverheads(const FSkirmishHudState& State, APlaye
     FVector Eye;
     FRotator Look;
     Player.GetPlayerViewPoint(Eye, Look);
-    const USkirmishMatchComponent* Match = Player.FindComponentByClass<USkirmishMatchComponent>();
-    const UGroupCommandComponent* Enemy = Match ? Match->GetEnemyCommands() : nullptr;
-    for (int32 Group = 0; Enemy && Group < Enemy->GetRoster()->GetGroupCount(); ++Group)
+    for (const FSkirmishEnemyView& Enemy : State.Enemies)
     {
-        const TArray<ASkirmishCharacter*> Members = Enemy->GetRoster()->GetMembers(Group);
-        if (Members.Num() == 0) { continue; }
-        if (!Members[0]->IsSeen() && !Player.FindComponentByClass<USandboxTestComponent>()->IsShowingHidden()) { continue; }
-        // Shown on request: tagged Hidden only when none of its figures is seen.
-        const bool bHidden = !Members.ContainsByPredicate([](const ASkirmishCharacter* Member) { return Member->IsSeen(); });
-        const FVector Above = Members[0]->GetActorLocation() + FVector(0.f, 0.f, OverEnemyCm);
+        const FVector Above = Enemy.At + FVector(0.f, 0.f, OverEnemyCm);
         // Far bars would pile into one unreadable strip.
         if (FVector::Dist(Eye, Above) > EnemyBarRangeCm) { continue; }
-        if (bHidden)
+        if (Enemy.bHidden)
         {
             Place(Above, [&State](USkirmishOverheadWidget& Widget)
             {
@@ -452,7 +438,7 @@ void USkirmishHudWidget::RefreshOverheads(const FSkirmishHudState& State, APlaye
             });
             continue;
         }
-        const int32 Left = Enemy->GetRoster()->GetHealth(Group), Full = Enemy->GetRoster()->GetMaxHealth(Group);
+        const int32 Left = Enemy.HitPoints, Full = Enemy.MaxHitPoints;
         Place(Above, [Left, Full, &State](USkirmishOverheadWidget& Widget)
         {
             Widget.TagText->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Left, Full)));

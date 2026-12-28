@@ -58,6 +58,15 @@ struct FSkirmishSightingView
     float Fade = 1.f;         // 1 when new, 0 when it goes
 };
 
+// An enemy Group the HUD stands bars over: one that is seen, or one the sandbox shows anyway.
+struct FSkirmishEnemyView
+{
+    FVector At = FVector::ZeroVector;   // its anchor
+    bool bHidden = false;               // none of its figures is seen
+    int32 HitPoints = 0;
+    int32 MaxHitPoints = 0;
+};
+
 struct SKIRMISHSANDBOX_API FSkirmishHudState
 {
     static constexpr float UnderFireSeconds = 3.f;
@@ -66,6 +75,9 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
     TArray<FSkirmishGroupView> Groups;
     FSkirmishOrderView Orders[Order_Count];
     TArray<FSkirmishSightingView> Sightings;   // of the last SightingSeconds
+    TArray<FVector> SeenEnemies;               // every enemy figure in view, for the minimap
+    TArray<FSkirmishEnemyView> Enemies;
+    float MapSizeCm = 4000.f;                  // the flat arena is 40 m across
     // The ground your Team has seen, for the minimap; null when none is to be shaded. Good only for this frame.
     const FScoutedGround* Scouted = nullptr;
     bool bGamepad = false;   // which keys the buttons name

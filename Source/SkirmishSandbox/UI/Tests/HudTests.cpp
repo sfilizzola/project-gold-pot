@@ -10,6 +10,7 @@
 #include "Map/MapPlan.h"
 #include "Sight/ScoutedGround.h"
 #include "UI/SkirmishHudState.h"
+#include "Sandbox/SandboxTestComponent.h"
 #include "UI/SkirmishHudWidgets.h"
 #include "Components/Border.h"
 #include "Components/Image.h"
@@ -407,6 +408,38 @@ bool FSkirmishHudWhenGrayTest::RunTest(const FString&)
     Flat.Controller->GetMatch()->GetSight()->bRevealAll = false;
     SpawnCodes(Flat, TEXT("C1"));
     TestNull(TEXT("no map"), BuildHudState(*Flat.Controller).Scouted);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishHudSeenEnemiesTest, "SkirmishSandbox.UI.HudStateHoldsOnlySeenEnemies",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSkirmishHudSeenEnemiesTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->GetSandbox()->StartSandboxTest(FSandboxTestSetup());
+    const UGroupCommandComponent* Enemy = C->GetMatch()->GetEnemyCommands();
+    const int32 Groups = Enemy->GetRoster()->GetGroupCount();
+    if (!TestTrue(TEXT("there are foes"), Groups > 0)) { return false; }
+    for (int32 Group = 0; Group < Groups; ++Group)
+    {
+        for (ASkirmishCharacter* Member : Enemy->GetRoster()->GetMembers(Group)) { Member->SetSeen(false); }
+    }
+    FSkirmishHudState State = BuildHudState(*C);
+    TestEqual(TEXT("no dot for a hidden figure"), State.SeenEnemies.Num(), 0);
+    TestEqual(TEXT("no bar for a hidden Group"), State.Enemies.Num(), 0);
+    TestTrue(TEXT("the size of the map"), State.MapSizeCm > 0.f);
+
+    C->GetSandbox()->ToggleShowHidden();
+    State = BuildHudState(*C);
+    TestEqual(TEXT("shown on request"), State.Enemies.Num(), Groups);
+    TestTrue(TEXT("and marked hidden"), State.Enemies.Num() > 0 && State.Enemies[0].bHidden);
+
+    Enemy->GetRoster()->GetMembers(0)[0]->SetSeen(true);
+    State = BuildHudState(*C);
+    TestEqual(TEXT("a dot for the seen figure only"), State.SeenEnemies.Num(), 1);
+    TestTrue(TEXT("its Group is not marked hidden"), State.Enemies.Num() > 0 && !State.Enemies[0].bHidden && State.Enemies[0].HitPoints > 0);
     return true;
 }
 

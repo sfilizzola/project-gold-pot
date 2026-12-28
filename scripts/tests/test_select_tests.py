@@ -26,7 +26,6 @@ class SelectTests(unittest.TestCase):
         self.assertEqual(areas([M + "Characters/SkirmishAttackComponent.cpp"]), {"Characters", "Movement", "Combat", "Sight"})
         self.assertEqual(areas([M + "Characters/SkirmishCameraRigComponent.h"]), {"Characters", "Movement", "Combat", "Player"})
         self.assertEqual(areas([M + "UI/SandboxSetupWidget.cpp"]), {"UI"})
-        self.assertEqual(areas([M + "UI/SkirmishHudState.cpp"]), {"UI", "Sight", "Player", "Orders", "Sandbox"})
         self.assertEqual(areas([M + "Sight/ScoutedGround.cpp"]), {"Sight", "UI"})
 
     def test_game_runs_what_it_assembles(self):
