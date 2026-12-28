@@ -290,11 +290,15 @@ void USkirmishBuilderWidget::NativeTick(const FGeometry& Geometry, float DeltaTi
     for (int32 i = 0; i < UnitRows.Num() && i < Offered.Num(); ++i)
     {
         if (!UnitRows[i]->HasFocusedDescendants()) { continue; }
-        UnitList->ScrollWidgetIntoView(UnitRows[i], false);
         Focused = UnitRows[i];
         Unit = Offered[i]->Id;
     }
-    if (Focused && FocusedRow != Focused) { Select(Unit); }
+    // Only on arrival: every frame would pull the list back from the wheel.
+    if (Focused && FocusedRow != Focused)
+    {
+        if (Focused != CommanderButton) { UnitList->ScrollWidgetIntoView(Focused, false); }
+        Select(Unit);
+    }
     FocusedRow = Focused;
 }
 
