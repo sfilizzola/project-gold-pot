@@ -42,6 +42,9 @@ public:
     int32 GetMaxHealth(int32 Group) const { return Groups.IsValidIndex(Group) ? Groups[Group].MaxHealth : 0; }
     // Takes health from the Group's pool; figures fall as it drops, the one being led last.
     void DamageGroup(int32 Group, int32 Damage);
+    // Once, when a Group's health reaches 0, while its figures still stand.
+    DECLARE_MULTICAST_DELEGATE_OneParam(FOnWiped, int32);
+    FOnWiped OnWiped;
     // Game seconds since anyone in the group took damage, the fallen included; very large if nobody has.
     double GetSecondsSinceHurt(int32 Group) const;
     // Group must exist.

@@ -46,6 +46,7 @@ void USkirmishRosterComponent::DamageGroup(int32 Group, int32 Damage)
     FSkirmishRosterGroup& State = Groups[Group];
     State.Health = FMath::Max(0, State.Health - Damage);
     State.HurtAt = GetWorld()->GetTimeSeconds();
+    if (State.Health == 0) { OnWiped.Broadcast(Group); }
     TArray<ASkirmishCharacter*> Members = GetMembers(Group);
     if (Members.Num() == 0) { return; }
     const int32 Standing = State.Health > 0 ? FMath::DivideAndRoundUp(State.Health * State.Figures, State.MaxHealth) : 0;

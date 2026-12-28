@@ -28,6 +28,14 @@ struct FSkirmishStrike
 };
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnSkirmishStruck, TConstArrayView<FSkirmishStrike>);
 
+// What a Group last dealt and took, for whoever shows the battle.
+struct FSkirmishBattleRecord
+{
+    double DealtAt = -1.0e9, TakenAt = -1.0e9;   // world seconds
+    int32 DealtTo = INDEX_NONE;                  // Group of the other side
+    FSkirmishBlowContext Dealt, Taken;           // of the last blow each way; Taken keeps the worst side of one Resolve
+};
+
 // The fighting between two sides: who each Group strikes, and the blows that all land together on one clock.
 UCLASS()
 class SKIRMISHSANDBOX_API USkirmishBattleComponent : public UActorComponent
@@ -50,6 +58,8 @@ public:
     int32 GetPick(int32 PlayerGroup) const;
     // Whom the Group struck last, INDEX_NONE for nobody. Side 0 is the player's.
     int32 GetTarget(int32 Side, int32 Group) const;
+    // Defaults for an unknown Group.
+    FSkirmishBattleRecord GetRecord(int32 Side, int32 Group) const;
 
 private:
     struct FGroupFight
@@ -57,6 +67,7 @@ private:
         FSkirmishEngagement Engagement;
         int32 Pick = INDEX_NONE;
         int32 Last = INDEX_NONE;
+        FSkirmishBattleRecord Record;
     };
 
     UPROPERTY()

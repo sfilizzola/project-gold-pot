@@ -123,6 +123,11 @@ int32 USkirmishBattleComponent::GetPick(int32 PlayerGroup) const
     return Fights[0].IsValidIndex(PlayerGroup) ? Fights[0][PlayerGroup].Pick : INDEX_NONE;
 }
 
+FSkirmishBattleRecord USkirmishBattleComponent::GetRecord(int32 Side, int32 Group) const
+{
+    return Side >= 0 && Side < 2 && Fights[Side].IsValidIndex(Group) ? Fights[Side][Group].Record : FSkirmishBattleRecord();
+}
+
 int32 USkirmishBattleComponent::GetTarget(int32 Side, int32 Group) const
 {
     return (Side == 0 || Side == 1) && Fights[Side].IsValidIndex(Group) ? Fights[Side][Group].Last : INDEX_NONE;
@@ -250,6 +255,9 @@ void USkirmishBattleComponent::Resolve()
     }
     const TArray<FSkirmishFighter> Before = Fighters;
     SkirmishResolveBlows(Fighters, Blows, Rules.Combat);
+    TArray<bool> Struck;
+    Struck.SetNumZeroed(All.Num());
+    const double Now = World->GetTimeSeconds();
     // The same test SkirmishResolveBlows makes: nobody strikes, or is struck, at no health.
     for (const FSkirmishBlow& Blow : Blows)
     {
@@ -258,6 +266,14 @@ void USkirmishBattleComponent::Resolve()
         if (Attacker.Health <= 0 || Target.Health <= 0) { continue; }
         const int32 Damage = SkirmishBlowDamage(Attacker.Stats, Target.Stats, Blow.Context, Rules.Combat);
         if (Damage <= 0) { continue; }
+        FSkirmishBattleRecord& Dealt = FightOf(All[Blow.Attacker].Side, All[Blow.Attacker].Group).Record;
+        Dealt.DealtAt = Now;
+        Dealt.DealtTo = All[Blow.Target].Group;
+        Dealt.Dealt = Blow.Context;
+        FSkirmishBattleRecord& Taken = FightOf(All[Blow.Target].Side, All[Blow.Target].Group).Record;
+        if (!Struck[Blow.Target] || Blow.Context.Side > Taken.Taken.Side) { Taken.Taken = Blow.Context; }
+        Taken.TakenAt = Now;
+        Struck[Blow.Target] = true;
         OnBlow.Broadcast({ All[Blow.Attacker].Side, All[Blow.Attacker].Group, All[Blow.Target].Group, Damage, Blow.Context });
     }
     TArray<FSkirmishStrike> Strikes;
