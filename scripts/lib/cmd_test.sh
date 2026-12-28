@@ -1,5 +1,6 @@
 # scripts/ue test [--changed|filter] — run automation tests headlessly and judge the reports.
 # No argument runs everything, --changed the areas changed since the last pass, a filter just that.
+# The include check runs first, in every mode, without an editor.
 # A full or --changed run builds first; a failed one makes the next --changed run everything.
 # Everything is split over UE_TEST_SHARDS editors (default 3).
 if editor_running; then
@@ -8,6 +9,7 @@ fi
 cd "$PROJECT_DIR" || exit 2
 SELECT="$LIB_DIR/select_tests.py"
 SHARD="$LIB_DIR/shard_tests.py"
+python3 "$LIB_DIR/check_boundaries.py" "$PROJECT_DIR" || exit 1
 
 editor() { # log report command
   timeout 600 "$EDITOR_CMD" "$UPROJECT" -ExecCmds="$3; Quit" \

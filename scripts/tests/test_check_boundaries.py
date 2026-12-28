@@ -1,0 +1,48 @@
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+
+from check_boundaries import judge, violations  # noqa: E402
+
+
+class BoundaryTests(unittest.TestCase):
+    def test_later_layer_is_a_violation(self):
+        self.assertEqual(violations({"Combat/A.cpp": '#include "Player/C.h"', "Player/C.h": ""}),
+                         ["Combat/A.cpp -> Player/C.h"])
+
+    def test_same_and_earlier_layers_pass(self):
+        files = {"Combat/A.cpp": '#include "Movement/M.h"\n#include "Army/R.h"\n#include "A.generated.h"\n#include "Components/Button.h"',
+                 "Movement/M.h": "", "Army/R.h": ""}
+        self.assertEqual(violations(files), [])
+
+    def test_movement_characters_combat_are_ordered(self):
+        files = {"Movement/M.cpp": '#include "Characters/C.h"', "Characters/C.cpp": '#include "Combat/F.h"',
+                 "Characters/C.h": "", "Combat/F.h": ""}
+        self.assertEqual(violations(files), ["Characters/C.cpp -> Combat/F.h", "Movement/M.cpp -> Characters/C.h"])
+
+    def test_tests_may_include_anything(self):
+        self.assertEqual(violations({"Army/Tests/T.cpp": '#include "UI/W.h"', "TestSupport/H.h": '#include "UI/W.h"',
+                                     "UI/W.h": ""}), [])
+
+    def test_include_without_its_area_is_reported(self):
+        self.assertEqual(violations({"Combat/A.cpp": '#include "C.h"', "Player/C.h": ""}),
+                         ["Combat/A.cpp -> C.h (write it with its area)"])
+
+    def test_commented_include_is_ignored(self):
+        self.assertEqual(violations({"Combat/A.cpp": '// #include "Player/C.h"\n/*\n#include "Player/C.h"\n*/',
+                                     "Player/C.h": ""}), [])
+
+    def test_test_named_for_another_folder(self):
+        self.assertEqual(violations({"Map/Tests/T.cpp": 'X(A, "SkirmishSandbox.Sight.Y")'}),
+                         ["Map/Tests/T.cpp -> test named for Sight"])
+
+    def test_only_the_baseline_passes(self):
+        self.assertTrue(judge(["a -> b"], ["a -> b"])[0])
+        self.assertFalse(judge(["a -> b", "c -> d"], ["a -> b"])[0])   # new
+        self.assertFalse(judge([], ["a -> b"])[0])                     # fixed, so the line must go
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -152,6 +152,13 @@ STUB_EXTRA=Map.Forgotten ue_test test_report_pass.json
 check "test: a listed test that no editor ran fails the run" 1 $rc "NOT RUN  SkirmishSandbox.Map.Forgotten" "$out"
 same "test: and drops the record" none "$(record)"
 [ -f "$REPO/Saved/AgentLogs/failed/list.log" ]; check "test: a failed run keeps its logs" 0 $?
+before="$(record)"
+mkdir -p "$REPO/Source/SkirmishSandbox/Combat" "$REPO/Source/SkirmishSandbox/Player"
+echo '#include "Player/C.h"' > "$REPO/Source/SkirmishSandbox/Combat/A.cpp"; : > "$REPO/Source/SkirmishSandbox/Player/C.h"
+ue_test test_report_pass.json
+check "test: a new boundary violation fails the run" 1 $rc "NEW    Combat/A.cpp -> Player/C.h" "$out"
+[ ! -s "$STUBS/calls" ]; check "test: and starts no editor" 0 $?
+same "test: and leaves the record alone" "$before" "$(record)"
 rm -rf "$REPO" "$STUBS"
 
 [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }
