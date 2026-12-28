@@ -75,7 +75,7 @@ After Task 3 the HUD and builder phases touch different widgets and can be swapp
 
 ### Task 2: Role icons and Unit art names
 
-**Files:** Create `SourceArt/UI/Vector/T_Role_{Guards,Warriors,Archers,Riders,Brute,Commander}.svg` and the PNGs in `SourceArt/UI/`. Modify `scripts/create_hud_assets.py`, `docs/hud-assets.md`. Create `Source/SkirmishSandbox/UI/SkirmishUnitArt.{h,cpp}`, `UI/Tests/UnitArtTests.cpp`; add the code-map row.
+**Files:** The owner supplies `SourceArt/UI/T_Role_{Guards,Warriors,Archers,Riders,Brute,Commander}.png` and any `T_Portrait_Unit_*.png` ([list](../../hud-assets.md)). If a role icon is missing when the task starts, stop and ask. Modify `docs/hud-assets.md`. Create `Source/SkirmishSandbox/UI/SkirmishUnitArt.{h,cpp}`, `UI/Tests/UnitArtTests.cpp`; add the code-map row.
 
 **Interfaces:**
 - Produces, used by the HUD (Tasks 5, 7, 8) and the builder (Tasks 10-12):
@@ -88,10 +88,10 @@ SKIRMISHSANDBOX_API FString UnitPortraitName(ESkirmishArmy Army, FName Unit);   
 
 No per-Unit portrait exists yet. The HUD falls back to today's size portrait, the builder to the Army emblem. One approved `T_Portrait_Unit_*.png` then shows in both.
 
-- [ ] **Step 1:** Draw six 256x256 cream-on-transparent icons with a dark outline: shield, sword, bow, horse head, fist, crown. Readable at 24 px; silhouettes differ.
-- [ ] **Step 2:** Render with headless Chrome as `docs/hud-assets.md` describes.
-- [ ] **Step 3:** Add `"T_Role_": "/Game/UI/Icons"` to `FOLDERS`; run `scripts/ue py scripts/create_hud_assets.py`. Expected: six `imported T_Role_…` lines, no `FAILED`.
-- [ ] **Step 4:** Look at the PNGs at 24 px; document the six rows.
+- [ ] **Step 1:** Check the six role icons exist at 256x256 with alpha.
+- [ ] **Step 2:** Look at them at 24 px; report any that cannot be told apart.
+- [ ] **Step 3:** Run `scripts/ue py scripts/create_hud_assets.py` (`T_Role_` is already in `FOLDERS`). Expected: `imported` for every new PNG, no `FAILED`.
+- [ ] **Step 4:** Record in `docs/hud-assets.md` which arrived.
 - [ ] **Step 5:** Test `SkirmishSandbox.UI.UnitArt`: each role gives a distinct icon name; Dwarves + `Guards` gives `T_Portrait_Unit_Dwarves_Guards`. Implement; build and `test --changed` pass.
 - [ ] **Step 6: Commit** `art: role icons and Unit art names`.
 

@@ -49,6 +49,46 @@ Four square portraits, 512x512, head and shoulders, three-quarter view facing ri
 | `T_Portrait_Large.png` | Large Unit, boar rider | Roaring helmeted rider with the war boar's head and tusks in front, hammer raised. Keep both faces readable. | [boar rider](images/units/dwarves/boar-rider.png) |
 | `T_Portrait_Commander.png` | Commander | Winged gold helm with a blue gem, braided orange beard with gold rings, blue and gold pauldrons. | [commander](images/units/dwarves/commander.png) |
 
+## Battle Captain and Army Builder art (requested 2026-12-28)
+
+For [the merged plan](superpowers/plans/2026-12-28-hud-and-builder.md). The owner draws these; all go straight into `SourceArt/UI/` with exactly these names. PNG, sRGB, straight alpha, no text.
+
+### Role icons (required, 6)
+
+256x256, transparent background, one cream or gold symbol with a dark outline filling about 80% of the canvas. Readable at 24 px on a dark panel and on a blue or red plate, with clearly different silhouettes.
+
+| File | Shows |
+| --- | --- |
+| `T_Role_Guards.png` | A heater shield seen from the front, one central boss. |
+| `T_Role_Warriors.png` | A single upright sword, broad blade. |
+| `T_Role_Archers.png` | A drawn bow with one arrow. Also used by the axe and spear throwers. |
+| `T_Role_Riders.png` | A mount's head in profile, horse or wolf-like, facing right. |
+| `T_Role_Brute.png` | A clenched fist, front view. |
+| `T_Role_Commander.png` | A three-point crown. |
+
+### Unit portraits (optional, 16)
+
+512x512, head and shoulders, three-quarter view facing right, face filling most of the frame, transparent or dark background (not white), same lighting and camera for all. Any one can be missing: the HUD then shows today's size portrait and the builder the army emblem.
+
+| File | Shows | Concept art |
+| --- | --- | --- |
+| `T_Portrait_Unit_Dwarves_Commander.png` | Winged gold helm with a blue gem, braided orange beard with gold rings, blue and gold pauldrons. | [commander](images/units/dwarves/commander.png) |
+| `T_Portrait_Unit_Dwarves_Guards.png` | Gate Warden: conical steel helm with nose guard, orange beard, top of a tall blue and gold rune shield. | [gate-warden](images/units/dwarves/gate-warden.png) |
+| `T_Portrait_Unit_Dwarves_Warriors.png` | Stern warrior: steel helm, orange beard, blue pauldrons with gold trim, no tall shield. | [warrior](images/units/dwarves/warrior.png) |
+| `T_Portrait_Unit_Dwarves_Berserkers.png` | Bare shoulders, tall orange crest, shouting, blue knotwork tattoos, a throwing axe by the shoulder. | [berserker](images/units/dwarves/berserker.png) |
+| `T_Portrait_Unit_Dwarves_Marksmen.png` | No concept art; a proposal: hooded dwarf, orange beard, one eye narrowed, a crossbow raised by the cheek. | none |
+| `T_Portrait_Unit_Dwarves_Pathfinders.png` | No concept art; a proposal: blue hood and short cloak, no helm, hand shading the eyes while scouting. | none |
+| `T_Portrait_Unit_Dwarves_Riders.png` | Roaring helmeted rider behind the war boar's head and tusks, both faces readable. | [boar-rider](images/units/dwarves/boar-rider.png) |
+| `T_Portrait_Unit_Dwarves_Brute.png` | Forge Golem: blocky dark stone head, glowing orange eyes and grille mouth, blue and gold shoulder plates. | [forge-golem](images/units/dwarves/forge-golem.png) |
+| `T_Portrait_Unit_Orcs_Commander.png` | Green orc in a horned iron helm with a red plume, fang necklace, red cape, the worg's head if it fits. | [worg-commander](images/units/orcs-goblins/worg-commander.png) |
+| `T_Portrait_Unit_Orcs_Guards.png` | Tuskwall Orc: studded iron helm, red scarf, tusked shield edge in the lower corner. | [tuskwall-orc](images/units/orcs-goblins/tuskwall-orc.png) |
+| `T_Portrait_Unit_Orcs_Warriors.png` | Bare-headed green orc, roaring, spiked iron pauldron, axe by the head. | [battle-orc](images/units/orcs-goblins/battle-orc.png) |
+| `T_Portrait_Unit_Orcs_Archers.png` | Goblin Spearman: red pointed hood, big ears, yellow eyes, spear tip beside the face. | [goblin-spearman](images/units/orcs-goblins/goblin-spearman.png) |
+| `T_Portrait_Unit_Orcs_Marksmen.png` | No concept art; a proposal: hooded goblin, one eye shut, aiming a javelin. | none |
+| `T_Portrait_Unit_Orcs_Pathfinders.png` | No concept art; a proposal: lean goblin with a leather cap and red scarf, hand shading the eyes. | none |
+| `T_Portrait_Unit_Orcs_Riders.png` | Goblin in a red hood with a curved blade, the tawny wolf's head in front. | [goblin-wolf-rider](images/units/orcs-goblins/goblin-wolf-rider.png) |
+| `T_Portrait_Unit_Orcs_Brute.png` | Troll: blue-grey skin, heavy brow, two large tusks, dark beard, club end by the shoulder. | [troll](images/units/orcs-goblins/troll.png) |
+
 ## Frames (done)
 
 The panel is drawn as a 9-slice box, so keep detail in its corners and leave edges and centre plain. The minimap frame is drawn whole, on top of the map.
