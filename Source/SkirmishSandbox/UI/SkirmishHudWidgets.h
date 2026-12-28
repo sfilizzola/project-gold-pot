@@ -67,7 +67,7 @@ private:
     void ShowFace(ESkirmishArmy Army, FName Unit, ESkirmishPortrait Fallback);
     void ShowRole(EArmyRole Role);
 
-    FString ShownPortrait;
+    FString ShownUnit;
     FString ShownIcon;
     FString ShownRole;
 };

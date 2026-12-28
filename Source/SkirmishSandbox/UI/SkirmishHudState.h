@@ -132,6 +132,8 @@ SKIRMISHSANDBOX_API const TCHAR* OrderIconName(EGroupOrder Order);
 SKIRMISHSANDBOX_API FSkirmishHudState BuildHudState(const APlayerController& Controller);
 // "Fighting Warriors · Flanked", else the order.
 SKIRMISHSANDBOX_API FString ActivityText(const FSkirmishGroupView& Group);
+// What helps or hurts it, with the dot that joins it to the line; empty for nothing.
+SKIRMISHSANDBOX_API FString EdgeText(ESkirmishEdge Edge);
 // Unset without a living enemy your side sees. Your side: the first selected Group, else the controlled one.
 SKIRMISHSANDBOX_API TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controller, const ASkirmishCharacter* Enemy);
 // 0..1 across the minimap, +X (the enemy end) up and +Y right, for a square map centred on the origin.

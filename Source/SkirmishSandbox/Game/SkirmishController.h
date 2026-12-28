@@ -43,8 +43,8 @@ public:
     // The two sides, their fighting and how it ends. Every order goes through its commands.
     USkirmishMatchComponent* GetMatch() const { return Match; }
     class USandboxPostsComponent* GetPosts() const { return Posts; }
-    // Esc: drops a gesture in progress, else clears the recipients, else opens the match menu.
     void KeysPressed();
+    // Esc: drops a gesture in progress, else clears the recipients, else opens the match menu.
     void CancelPressed();
     void MoveForward(float Value);
     void MoveRight(float Value);

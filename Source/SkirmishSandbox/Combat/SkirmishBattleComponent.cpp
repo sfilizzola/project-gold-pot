@@ -9,10 +9,24 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
+FVector SkirmishGroupCentre(TConstArrayView<ASkirmishCharacter*> Members)
+{
+    FVector Centre = FVector::ZeroVector;
+    for (const ASkirmishCharacter* Member : Members) { Centre += Member->GetActorLocation() / Members.Num(); }
+    return Centre;
+}
+
+FVector2D SkirmishGroupFacing(const ASkirmishCharacter& Anchor, bool& bOutMoving)
+{
+    constexpr double StandingCmPerSecond = 10.0;
+    const FVector2D Velocity(Anchor.GetVelocity());
+    bOutMoving = Velocity.Size() > StandingCmPerSecond;
+    return bOutMoving ? Velocity.GetSafeNormal() : FVector2D(Anchor.GetActorForwardVector()).GetSafeNormal();
+}
+
 namespace
 {
     // Faster than this it is on the move.
-    constexpr double StandingCmPerSecond = 10.0;
 
     struct FStanding
     {
@@ -58,11 +72,8 @@ namespace
                 Standing.Group = Group;
                 Standing.Members = Sides[Side]->GetMembers(Group);
                 if (Standing.Members.Num() == 0 || Sides[Side]->GetHealth(Group) <= 0) { continue; }
-                for (const ASkirmishCharacter* Member : Standing.Members) { Standing.Centre += Member->GetActorLocation() / Standing.Members.Num(); }
-                const ASkirmishCharacter* Anchor = Standing.Members[0];
-                const FVector2D Velocity(Anchor->GetVelocity());
-                Standing.bMoving = Velocity.Size() > StandingCmPerSecond;
-                Standing.Facing = Standing.bMoving ? Velocity.GetSafeNormal() : FVector2D(Anchor->GetActorForwardVector()).GetSafeNormal();
+                Standing.Centre = SkirmishGroupCentre(Standing.Members);
+                Standing.Facing = SkirmishGroupFacing(*Standing.Members[0], Standing.bMoving);
                 Out.Add(MoveTemp(Standing));
             }
         }

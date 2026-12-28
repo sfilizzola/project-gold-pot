@@ -258,8 +258,8 @@ bool SkirmishGen::HudAssets(FString& Report)
         {
             Orders->AddChildToHorizontalBox(Make<USkirmishOrderWidget>(B, Name, OrderClass))->SetPadding(FMargin(5.f, 0.f));
         }
-        // Right of the Commander, who stands in the middle.
-        Pin(Orders, FVector2D(0.5, 1), FVector2D(360, -24));
+        // Bottom right, clear of the Commander in the middle and whole on a narrow screen; above the "K keys" label.
+        Pin(Orders, FVector2D(1, 1), FVector2D(-24, -40));
         Pin(Make<USkirmishMinimapWidget>(B, TEXT("Minimap"), MinimapClass), FVector2D(0, 1), FVector2D(24, -24));
         // Under the key guide, the list under the map seed, the forecast clear of the sandbox log.
         Pin(Make<UVerticalBox>(B, TEXT("Alerts")), FVector2D(0.5, 0), FVector2D(0, 156));

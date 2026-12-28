@@ -105,6 +105,11 @@ bool FSkirmishAlertsTest::RunTest(const FString&)
     Alerts->Reset();
     Alerts->Advance();
     TestEqual(TEXT("reset allows it again"), Count(*Alerts, ESkirmishAlert::Sighted), 1);
+    // Seen once and gone again: saying it now would point at where it hides.
+    for (ASkirmishCharacter* Hidden : EnemiesIn(Skirmish)) { Hidden->SetSeen(false); }
+    Alerts->Reset();
+    Alerts->Advance();
+    TestEqual(TEXT("not while hidden"), Count(*Alerts, ESkirmishAlert::Sighted), 0);
     return true;
 }
 

@@ -137,7 +137,8 @@ void USkirmishCardWidget::Show(const FSkirmishGroupView& Group, ESkirmishArmy Ar
     NumberText->SetText(NumberLabel(Group.Number));
     NumberText->SetColorAndOpacity(FSlateColor(Group.Color));
     NameText->SetText(FText::FromString(Group.Name));
-    StateText->SetText(FText::FromString(Group.bActive ? FString(TEXT("You")) : ActivityText(Group)));
+    // Under your own hand it says so, and still what helps or hurts.
+    StateText->SetText(FText::FromString(Group.bActive ? TEXT("You") + EdgeText(Group.Edge) : ActivityText(Group)));
     ShowRole(Group.Role);
     Portrait->SetColorAndOpacity(FLinearColor::White);
     Bars->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -184,11 +185,12 @@ void USkirmishCardWidget::ShowRole(EArmyRole Role)
 // The Unit's own face, or the one its weight shares.
 void USkirmishCardWidget::ShowFace(ESkirmishArmy Army, FName Unit, ESkirmishPortrait Fallback)
 {
+    // Asked every frame, so the disk is looked at only when the card changes hands.
     const FString Own = UnitPortraitName(Army, Unit);
+    if (ShownUnit == Own) { return; }
+    ShownUnit = Own;
     const bool bOwn = FPackageName::DoesPackageExist(TEXT("/Game/UI/Portraits/") + Own);
     const FString Face = bOwn ? Own : PortraitTextureName(Army, Fallback);
-    if (ShownPortrait == Face) { return; }
-    ShownPortrait = Face;
     SetOptionalTexture(*Portrait, TEXT("Portraits"), Face);
 }
 

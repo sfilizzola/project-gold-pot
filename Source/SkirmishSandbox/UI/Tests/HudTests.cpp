@@ -184,6 +184,10 @@ bool FSkirmishHudWidgetTest::RunTest(const FString&)
     View.bActive = true;
     First->Show(View, ESkirmishArmy::Dwarves);
     TestEqual(TEXT("the one you move"), First->StateText->GetText().ToString(), FString(TEXT("You")));
+    View.Edge = ESkirmishEdge::Flanked;
+    First->Show(View, ESkirmishArmy::Dwarves);
+    TestEqual(TEXT("and what is being done to it"), First->StateText->GetText().ToString(), FString(TEXT("You \u00B7 Flanked")));
+    View.Edge = ESkirmishEdge::None;
 
     // A Group with nobody left keeps its place.
     FSkirmishHudState State = BuildHudState(*Skirmish.Controller);

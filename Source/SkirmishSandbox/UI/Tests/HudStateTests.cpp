@@ -1,3 +1,4 @@
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Misc/AutomationTest.h"
@@ -103,6 +104,39 @@ bool FHudForecastTest::RunTest(const FString&)
         Enemy->Destroy();
         TestFalse(TEXT("dead"), BuildForecast(*C, Enemy).IsSet());
     }
+    return true;
+}
+
+// A side bonus is judged as the battle judges it: from the middle of each Group, not from the nearest two figures.
+ORDER_TEST(FHudForecastSideTest, "UI.Hud.ForecastSide")
+bool FHudForecastSideTest::RunTest(const FString&)
+{
+    BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 130, 600 }, 180.f } });
+    C->GetMatch()->GetEnemyCommands()->SetPassive(0, true);
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    ASkirmishCharacter* Leader = EnemiesIn(Skirmish)[0];
+    ASkirmishCharacter* Wing = Skirmish.World->SpawnActor<ASkirmishCharacter>(ASkirmishCharacter::StaticClass(), FVector(130, 0, 98), FRotator(0.f, 180.f, 0.f), Params);
+    Wing->SetSide(1);
+    Wing->SetGroupId(1);
+    Wing->SetSlot(1);
+    Become(Wing, TEXT("Warriors"));
+    C->GetMatch()->SetEnemySquad({ Leader, Wing });
+    C->GetMatch()->GetEnemyCommands()->SetPassive(0, true);
+    Leader->SetSeen(true);
+    Wing->SetSeen(true);
+    const TOptional<FSkirmishForecastView> View = BuildForecast(*C, Leader);
+    if (!TestTrue(TEXT("forecast"), View.IsSet())) { return false; }
+    TestTrue(TEXT("side of the wide Group, though its near wing faces us"), View->MyBlow.Side == ESkirmishSide::Side);
+    int32 Real = 0;
+    Battle->OnBlow.AddLambda([&](const FSkirmishBlowReport& Blow) { if (Blow.AttackerSide == 0) { Real = Blow.Damage; } });
+    Battle->Resolve();
+    TestEqual(TEXT("and the damage the battle does"), View->Forecast.Deal, Real);
+
+    // Walking away from an enemy is not a weakness in a fight you would start: attacking turns you to face it.
+    C->GetSelection()->GetGroupAnchor(0)->GetCharacterMovement()->Velocity = FVector(-300, 0, 0);
+    const TOptional<FSkirmishForecastView> Walking = BuildForecast(*C, Leader);
+    TestTrue(TEXT("no flank on you"), Walking.IsSet() && Walking->TheirBlow.Side == ESkirmishSide::Front);
     return true;
 }
 

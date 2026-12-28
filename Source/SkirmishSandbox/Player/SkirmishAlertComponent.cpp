@@ -1,4 +1,5 @@
 #include "Player/SkirmishAlertComponent.h"
+#include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Match/SkirmishMatchComponent.h"
 #include "Orders/GroupCommandComponent.h"
@@ -85,6 +86,8 @@ void USkirmishAlertComponent::Advance()
     {
         const ASkirmishCharacter* Anchor = Enemy->GetRoster()->GetAnchor(Group);
         if (!Anchor || Announced.Contains(Group) || !Match.GetSight()->HasEverSeen(Group)) { continue; }
+        // Seen once and gone again: saying it now would point at where it hides.
+        if (!Enemy->GetRoster()->GetMembers(Group).ContainsByPredicate([](const ASkirmishCharacter* Member) { return Member->IsSeen(); })) { continue; }
         Announced.Add(Group);
         Add(ESkirmishAlert::Sighted, Anchor->GetUnit().Name + TEXT(" sighted"), Anchor->GetActorLocation());
     }
@@ -95,6 +98,7 @@ void USkirmishAlertComponent::LookAtLatest()
     APlayerController* Controller = Cast<APlayerController>(GetOwner());
     const TArray<FSkirmishAlertEntry> Alerts = GetAlerts();
     if (!Controller || Alerts.Num() == 0) { return; }
+    if (USkirmishViewComponent* View = Controller->FindComponentByClass<USkirmishViewComponent>()) { View->StopRecentering(); }
     // From the Group the camera follows.
     const USkirmishSelectionComponent& Selection = *Controller->FindComponentByClass<USkirmishSelectionComponent>();
     const ASkirmishCharacter* Followed = Selection.GetGroupAnchor(Selection.GetActiveGroup());

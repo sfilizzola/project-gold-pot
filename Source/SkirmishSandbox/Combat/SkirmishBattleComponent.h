@@ -37,6 +37,12 @@ struct FSkirmishBattleRecord
 };
 
 // The fighting between two sides: who each Group strikes, and the blows that all land together on one clock.
+class ASkirmishCharacter;
+
+// Where a Group is and which way it fronts, as a blow's side is judged.
+SKIRMISHSANDBOX_API FVector SkirmishGroupCentre(TConstArrayView<ASkirmishCharacter*> Members);
+SKIRMISHSANDBOX_API FVector2D SkirmishGroupFacing(const ASkirmishCharacter& Anchor, bool& bOutMoving);
+
 UCLASS()
 class SKIRMISHSANDBOX_API USkirmishBattleComponent : public UActorComponent
 {

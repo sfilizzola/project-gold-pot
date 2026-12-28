@@ -93,9 +93,13 @@ FString ActivityText(const FSkirmishGroupView& Group)
     {
         Text += TEXT(" ") + Group.Against;
     }
+    return Text + EdgeText(Group.Edge);
+}
+
+FString EdgeText(ESkirmishEdge Edge)
+{
     static const TCHAR* Edges[] = { TEXT(""), TEXT("Attacked from behind"), TEXT("Flanked"), TEXT("Attacking from behind"), TEXT("Flanking"), TEXT("High ground"), TEXT("In cover") };
-    if (Group.Edge != ESkirmishEdge::None) { Text += FString(TEXT(" \u00B7 ")) + Edges[static_cast<int32>(Group.Edge)]; }
-    return Text;
+    return Edge == ESkirmishEdge::None ? FString() : FString(TEXT(" \u00B7 ")) + Edges[static_cast<int32>(Edge)];
 }
 
 namespace
@@ -173,18 +177,20 @@ TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controll
     View.TheirBlow.bInRange = bTheyStrike && bIShoot;
 
     const TArray<FSkirmishPine> Pines = SkirmishGatherPines(Controller.GetWorld());
-    const auto Place = [&](FSkirmishBlowContext& Blow, const ASkirmishCharacter& From, const ASkirmishCharacter& At, bool bAtTurns)
+    const auto Place = [&](FSkirmishBlowContext& Blow, const ASkirmishCharacter& From, const ASkirmishCharacter& At)
     {
-        // A defender that can strike back turns to face before the first blow; a moving one faces where it walks.
-        const bool bWalking = At.GetVelocity().Size2D() > 10.0;
-        const FVector2D Facing = bWalking ? FVector2D(At.GetVelocity()) : FVector2D(At.GetActorForwardVector());
-        Blow.Side = bAtTurns && !bWalking ? ESkirmishSide::Front
-            : SkirmishSideOf(Facing, FVector2D(From.GetActorLocation() - At.GetActorLocation()));
         Blow.bHigherGround = SkirmishFeetZ(From) - SkirmishFeetZ(At) >= Rules.Field.HigherGroundCm;
         Blow.bTargetInTrees = SkirmishInTrees(Pines, From.GetActorLocation(), At.GetActorLocation(), Rules.Field.TreeNearCm);
     };
-    Place(View.MyBlow, *A, *B, bTheyStrike);
-    Place(View.TheirBlow, *B, *A, true);
+    Place(View.MyBlow, *A, *B);
+    Place(View.TheirBlow, *B, *A);
+
+    // A defender that can strike back turns to face before the first blow; a moving one fronts where it walks.
+    // Your Group turns by attacking, so it is never taken in the side or rear.
+    bool bWalking = false;
+    const FVector2D Facing = SkirmishGroupFacing(*Theirs[0], bWalking);
+    View.MyBlow.Side = bTheyStrike && !bWalking ? ESkirmishSide::Front
+        : SkirmishSideOf(Facing, FVector2D(SkirmishGroupCentre(Mine) - SkirmishGroupCentre(Theirs)));
 
     const int32 Number = Selection.NumberForGroup(MyGroup);
     View.Mine = Number > 0 ? FString::Printf(TEXT("%d %s"), Number, *A->GetUnit().Name) : A->GetUnit().Name;
