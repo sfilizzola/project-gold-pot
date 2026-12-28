@@ -84,6 +84,7 @@ Group against Group.
 | --- | --- |
 | `SkirmishBattleComponent` | Who strikes whom, once a second. |
 | `SkirmishCombat` | Damage, sides of a blow, blows landing together. |
+| `SkirmishForecast` | How a one-on-one fight ends, and damage against no Defense. |
 | `SkirmishEngage` | Choosing a target Group. |
 | `SkirmishFieldQueries` | Gap between bodies, height, trees. |
 
