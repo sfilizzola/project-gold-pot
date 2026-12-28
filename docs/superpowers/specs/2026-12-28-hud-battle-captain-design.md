@@ -46,7 +46,7 @@ The owner picked C.
 | Right, under it | Forecast, only while aiming at a seen enemy |
 | Bottom centre, right of the Commander | Order buttons while at least one Group is selected. With none, only the lit Hold fire button, and only while your controlled Group holds fire (owner, 2026-12-28) |
 | Bottom left | Minimap, Group numbers on the dots |
-| Bottom | "K keys". K shows or hides the key guide and the map seed |
+| Bottom | "K keys". K shows or hides the key guide and the map seed. The guide is open at the start of play until you first close it, then stays closed until you quit the game (owner, 2026-12-28) |
 | Over heads | Role icon on a side-coloured plate, number or enemy name, health bar. Alert plates as now |
 
 State line, first that applies: "Fighting <enemy>", "Shooting <enemy>", "Under attack", "Moving", else the order name. One tag after it, first that applies: "Attacked from behind", "Flanked", "Attacking from behind", "Flanking", "High ground", "In cover". A state or tag lasts 1.5 blow intervals after the blow that caused it.

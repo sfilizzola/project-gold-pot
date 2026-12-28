@@ -279,7 +279,7 @@ Texts: `"2 Archers: under attack"`, `"1 Warriors: flanked"`, `"1 Warriors: attac
 **Interfaces:**
 - Produces: `void ASkirmishHUD::ToggleKeys()`, `bool ASkirmishHUD::IsShowingKeys() const`; `FSkirmishMinimapMarker` adds `FString Label`.
 
-- [ ] **Step 1: Failing tests:** `ToggleKeys` flips; off by default, on by default in a sandbox fight; minimap markers of your Groups carry "C", "1"…; `Orders` widgets' container is `Collapsed` when `!bOrdersShown` and your controlled Group is firing; with `!bOrdersShown` and it holding fire, only the Hold fire button shows, lit; with recipients, all buttons show.
+- [ ] **Step 1: Failing tests:** `ToggleKeys` flips; on at first, and once closed it stays off through a rematch and a return to the menu until the game quits (no saved setting); minimap markers of your Groups carry "C", "1"…; `Orders` widgets' container is `Collapsed` when `!bOrdersShown` and your controlled Group is firing; with `!bOrdersShown` and it holding fire, only the Hold fire button shows, lit; with recipients, all buttons show.
 - [ ] **Step 2:** Build fails.
 - [ ] **Step 3: Implement.** K binds `ToggleKeys`. Key guide and map seed draw only while shown (seed also while arranging); else a small "K keys". Orders box bound as `OrderBar`, pinned right of centre (position `(360, -24)`). Minimap pinned bottom left, labels drawn in `NativePaint`. `ArrowInset` = `FMargin(420, 190, 340, 200)`.
 - [ ] **Step 4:** Delete `WBP_Hud.uasset`, regenerate, build, `test --changed` passes.
