@@ -13,7 +13,7 @@ Casual play ships first. Ranked play on rented servers comes later and must not 
 - 1v1, real time, on Steam. Traffic goes through Steam Datagram Relay, so players never learn each other's IP address.
 - No monthly server bill at launch: one player's machine hosts.
 - A guest's machine never receives an enemy it cannot see, so a map hack on the guest side shows nothing.
-- The lead figure of the Group you control responds on your screen at once, at any ping. Its other figures are moved by the host and trail by about a round trip (open question for the owner).
+- The lead figure of the Group you control responds on your screen at once, at any ping. Its other figures are moved by the host and trail by about a round trip (standard Unreal behaviour, accepted by the owner 2026-12-28).
 - Playable at 150 ms round trip with 1% packet loss *(my call)*.
 - Host to guest under 20 KB/s averaged over a match, under 40 KB/s in the worst second *(my call)*.
 - The same build still plays alone (random enemy, sandbox, later the computer opponent) through the same code, as a host with no guest.
@@ -33,6 +33,7 @@ Ranked play, matchmaking by skill, rented servers, anti-cheat software, host mig
 - Up to 8 Groups a side, up to 4 figures a Group: at most 64 figures.
 - The host can cheat (the host's machine holds everything) and has no lag. Accepted for casual play.
 - The owner develops on macOS. A Windows build needs a Windows machine; Unreal does not cross-compile it from macOS.
+- Test hardware: the owner's Mac, a Windows PC, and friends who can help test.
 - A paid Steam app ID (Steam Direct fee) is needed before release. Test with Valve's ID 480 until then.
 - Rented (dedicated) servers later need Unreal built from source.
 
@@ -104,7 +105,7 @@ The match menu does not pause, as today. If the guest drops, the host wins. If t
 
 ## Order of work
 
-Each stage gets its own plan and ends playable.
+Each stage gets its own plan and ends playable. Stage 2 is tested with two instances on the Windows PC, then with a friend's Windows PC; Mac with Windows is not required to pass. Stage 3 is tested with friends.
 
 1. **Separate the sides.** No networking. Passes when all existing tests pass and a solo match plays as before.
 2. **Two players on a local network.** Replication, withholding, arranging, result. Passes when: two machines finish a match; an automated test shows an unseen enemy is absent on the guest; with 150 ms and 1% loss simulated the guest's own movement does not visibly snap; measured traffic is within budget (if not, do approach B).
