@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **On hold (owner, 2026-12-28):** the computer opponent comes first. Recheck this plan against the code before running it.
+
 **Goal:** Two machines on a local network play a whole match, and the guest never receives an enemy it cannot see.
 
 **Architecture:** A listen server owns the one real match (stage 1's `ASkirmishGameState`). Figures replicate with per-viewer relevancy; each player's private data (orders, Group health, markers) travels on their own player controller, which only they receive. The guest fills the same roster, command, sight and battle components from that data, so the HUD reads them unchanged; its changes to them are sent to the host as requests.
