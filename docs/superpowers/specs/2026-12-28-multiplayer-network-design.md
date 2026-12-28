@@ -93,7 +93,7 @@ Both machines build the map from the seed. They compare a checksum of the plan b
 
 - Net driver: SteamSockets, with plain IP as the fallback for local testing.
 - Force relayed connections. Steam may otherwise connect the two players directly and expose their IP addresses, and UE's SteamSockets plugin appears to set no option against it (verify). Stage 3 checks the connection is relayed.
-- Lobby: host a game, invite a Steam friend, or join any open public lobby ("Find match") *(my call)*.
+- Lobby: friends only at launch (owner, 2026-12-28): host a game and invite a Steam friend. No public lobby list or "Find match".
 - The lobby carries the game version; a mismatch is refused with a message.
 - Launch platform: Windows. macOS builds are for development; Mac–Windows play is not promised *(my call)*.
 
