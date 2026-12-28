@@ -4,7 +4,9 @@ Last reviewed 2026-12-28. Each verification entry below says what was observed o
 
 ## Unit inspect in the builder (2026-12-28)
 
-Selecting a row or the Commander in the team builder now shows that Unit type's portrait, role, one-line summary and values beside the list. Observed in screenshots of the Dwarf builder at 1280x720 and 1920x1080. Not yet tried by hand with mouse or keyboard, and the Commander and Orc panels were not seen on screen.
+Selecting a row or the Commander in the team builder now shows that Unit type's portrait, role, one-line summary and values beside the list. Observed in screenshots of the Dwarf builder at 1280x720 and 1920x1080. Not yet tried by hand with mouse or keyboard. The Orc Commander panel was seen with a temporary forced selection; other Orc rows were not.
+
+Final checks for the HUD and builder together: `scripts/ue test` 325 passed, engine build with `-DisableAdaptiveUnity` succeeded. A fresh review found one fault, the builder list jumping back to the focused row when scrolled; fixed, with no test because the automated world has no laid-out window (46 UI tests pass). Left as they are: confirming **+** again after it switches off presses **-**; a card showing all three warnings is taller than the rest. Compare and matchup are not built.
 
 ## Match HUD redesign (2026-12-28)
 
