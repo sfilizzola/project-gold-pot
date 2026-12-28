@@ -352,6 +352,8 @@ TArray<TArray<USkirmishButtonWidget*>> Lines() const; // Commander; one line per
 
 ### Task 12: Compare view
 
+Approved for production by the owner on 2026-12-28, with Inspect. Matchup (Task 13) is still optional.
+
 **Files:** Create `UI/SkirmishBuilderCompare.{h,cpp}`. Modify `UI/SkirmishBuilderWidget.{h,cpp}`, `UI/SkirmishBuilderDetails.{h,cpp}`, `SkirmishBuilderGen.cpp`, `UI/Tests/MenuTests.cpp`, docs, code map. Regenerate `WBP_Builder`; new `WBP_CompareRow`.
 
 **Interfaces:**
