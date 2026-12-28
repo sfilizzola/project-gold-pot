@@ -100,7 +100,9 @@ void UArmySightComponent::NoteAttack(int32 Side, int32 Group)
 
 void UArmySightComponent::Advance(float DeltaSeconds)
 {
-    if (!bRevealAll) { ScoutGround(ScoutTraces); }
+    // Placing a unit in the sandbox is like arranging: the fight, and the scouting, start later.
+    const ASandboxController* Controller = Cast<ASandboxController>(GetOwner());
+    if (!bRevealAll && !(Controller && Controller->IsSandboxHeld())) { ScoutGround(ScoutTraces); }
     SinceRefresh += DeltaSeconds;
     if (SinceRefresh < RefreshSeconds) { return; }
     Refresh(SinceRefresh);

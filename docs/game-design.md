@@ -110,7 +110,7 @@ The camera looks straight down on your start area, outlined on the ground; the e
 | Enter or START, Menu on a gamepad | Begin the match |
 | Esc or Back | Back to the builder, keeping the map, the enemy and your layout |
 
-A Group left without a first order stands where you put it until your Commander moves, strikes or is struck, then follows. You cannot switch control until the match starts. A Group among pines shows "Concealed" while you arrange. The minimap has no gray yet; it comes when the match starts. A gamepad can only start with the layout as it stands.
+A Group left without a first order stands where you put it until your Commander moves, strikes or is struck, then follows. You cannot switch control until the match starts. A Group among pines shows "Concealed" while you arrange. The minimap has no gray yet; it comes when the match starts, and in the sandbox when you press Enter. A gamepad can only start with the layout as it stands.
 
 ## Sandbox
 

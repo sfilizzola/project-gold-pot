@@ -150,7 +150,7 @@ FSandboxHudState BuildHudState(const ASandboxController& Controller)
         State.Sightings.Add({ Marker.At, false, Marker.Fade });
     }
     const UArmySightComponent& Sight = *Controller.GetSight();
-    if (!Controller.IsArranging() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
+    if (!Controller.IsArranging() && !Controller.IsSandboxHeld() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
     State.bGamepad = Controller.IsUsingGamepad();
     return State;
 }

@@ -6,7 +6,7 @@ Last reviewed 2026-12-28. Each verification entry below says what was observed o
 
 Built: distance haze, thin mist over ponds and rivers, and a light gray on the minimap over ground none of your Groups has seen this match ([design](superpowers/specs/2026-12-27-ambient-fog-design.md), [plan](superpowers/plans/2026-12-27-ambient-fog.md)). Outside the map edge the void is now blue-gray where it was black.
 
-On dev, `scripts/ue build` BUILD PASS; all 292 tests passed, run in five headless editors at once and counted against the source; `scripts/ue run 90` RUN PASS with 9 figures. Screenshots of seed 1 showed paler, bluer hills in the distance, an unchanged tactical view, gray at 5 s that a scout had partly cleared by 30 s, and no gray while arranging or in the New game preview. With `M_MapMist` removed the map loaded with no mist and no errors.
+On dev, `scripts/ue build` BUILD PASS; all 293 tests passed, run in five headless editors at once and counted against the source; `scripts/ue run 90` RUN PASS with 9 figures. Screenshots of seed 1 showed paler, bluer hills in the distance, an unchanged tactical view, gray at 5 s that a scout had partly cleared by 30 s, and no gray while arranging or in the New game preview. With `M_MapMist` removed the map loaded with no mist and no errors.
 
 Frame time, seed 16, a fight, full screen 1352x878, three runs of 3600 frames each: average 8.4 to 8.6 ms before and after; 99th percentile 10.4 to 16.7 ms before, 14.0 to 16.7 ms after. The frame rate is held at the display's 120 Hz and that percentile varies this much by itself, so a cost of a millisecond or so would not show.
 

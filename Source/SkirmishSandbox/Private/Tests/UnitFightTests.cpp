@@ -169,6 +169,30 @@ bool FUnitRestartSpotTest::RunTest(const FString&)
     return true;
 }
 
+UNIT_TEST(FUnitHeldScoutTest, "PlacingScoutsNothing")
+bool FUnitHeldScoutTest::RunTest(const FString&)
+{
+    FSandboxTestWorld Sandbox(true);
+    ASandboxController* C = Sandbox.Controller;
+    C->StartSandboxTest(Setup(2, ESandboxMove::No, ESandboxChoice::No));
+    C->GetSight()->bRevealAll = false;
+    const auto SeenCells = [C]()
+    {
+        const FScoutedGround& Ground = C->GetSight()->GetScouted();
+        int32 Seen = 0;
+        for (int32 Cell = 0; Cell < Ground.Num(); ++Cell) { Seen += Ground.IsCellSeen(Cell) ? 1 : 0; }
+        return Seen;
+    };
+    Sandbox.Tick(30);
+    TestEqual(TEXT("walking round to pick a spot sees nothing"), SeenCells(), 0);
+    TestNull(TEXT("no gray while placing"), BuildHudState(*C).Scouted);
+    C->BeginSandboxFight();
+    TestNotNull(TEXT("gray once the fight starts"), BuildHudState(*C).Scouted);
+    Sandbox.Tick(30);
+    TestTrue(TEXT("and it clears"), SeenCells() > 0);
+    return true;
+}
+
 UNIT_TEST(FUnitNoResultTest, "NoResult")
 bool FUnitNoResultTest::RunTest(const FString&)
 {
