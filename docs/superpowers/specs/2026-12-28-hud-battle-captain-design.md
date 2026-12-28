@@ -44,7 +44,7 @@ The owner picked C.
 | Top centre | Up to 3 alerts, newest on top, 8 s each |
 | Top right | "Enemy seen": Unit name, role icon and health of each enemy Group now in view |
 | Right, under it | Forecast, only while aiming at a seen enemy |
-| Bottom centre, right of the Commander | Order buttons, only while at least one Group is selected |
+| Bottom centre, right of the Commander | Order buttons while at least one Group is selected. With none, only the lit Hold fire button, and only while your controlled Group holds fire (owner, 2026-12-28) |
 | Bottom left | Minimap, Group numbers on the dots |
 | Bottom | "K keys". K shows or hides the key guide and the map seed |
 | Over heads | Role icon on a side-coloured plate, number or enemy name, health bar. Alert plates as now |
