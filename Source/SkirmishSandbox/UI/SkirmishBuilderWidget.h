@@ -5,7 +5,7 @@
 #include "UI/SkirmishMenuWidgets.h"
 #include "SkirmishBuilderWidget.generated.h"
 
-class ASkirmishController;
+class APlayerController;
 class UImage;
 class UProgressBar;
 class UScrollBox;
@@ -42,7 +42,7 @@ public:
     virtual bool Initialize() override;
     virtual void HandleBack() override;
     virtual bool IsComplete() const override;
-    void SetController(ASkirmishController* InController);
+    void SetController(APlayerController* InController);
     void Refresh();
     // 1-9 add (with Shift remove), Backspace undoes, controller Menu starts. False for any other key.
     bool HandleKey(const FKey& Key, bool bShift);
@@ -70,7 +70,7 @@ protected:
     virtual USkirmishButtonWidget* DefaultFocus() const override;
 
 private:
-    TWeakObjectPtr<ASkirmishController> Controller;
+    TWeakObjectPtr<APlayerController> Controller;
     UPROPERTY(Transient) TSubclassOf<USkirmishBuilderRowWidget> RowClass;
     TOptional<ESkirmishArmy> ListedArmy;
     void ListUnits(const FArmyList& List);

@@ -19,11 +19,11 @@ private:
     UPROPERTY()
     TObjectPtr<class USkirmishHudWidget> HudWidget;
     bool bTriedHudWidget = false;
-    void ShowHudWidget(const class ASkirmishController& Controller);
+    void ShowHudWidget(const class APlayerController& Controller);
     UPROPERTY(Transient)
     TObjectPtr<class USandboxLogWidget> LogWidget;
     bool bTriedLogWidget = false;
-    void ShowLogWidget(const class ASkirmishController& Controller);
+    void ShowLogWidget(const class APlayerController& Controller);
     FSkirmishHudState State;   // of this frame
     // The way of each group to where it is bound, along the ground. The plates at the end are widgets.
     // The edge of the area the Team may be arranged in, following the ground.
@@ -33,10 +33,10 @@ private:
     void DrawMapSeed();
     void DrawHints();
     // Rings under recipients, a diamond under the controlled group, and follow lines.
-    void DrawOrderMarks(const class ASkirmishController& Controller);
+    void DrawOrderMarks(const class APlayerController& Controller);
     // What a right click would do, the last notice under it, and the box being dragged.
-    void DrawOrderPrompt(const class ASkirmishController& Controller);
+    void DrawOrderPrompt(const class APlayerController& Controller);
     // Where the recipients would stand: outlines, facing and route, with a mark that does not rely on colour.
-    void DrawWheel(const class ASkirmishController& Controller);
-    void DrawPlacement(const class ASkirmishController& Controller);
+    void DrawWheel(const class APlayerController& Controller);
+    void DrawPlacement(const class APlayerController& Controller);
 };

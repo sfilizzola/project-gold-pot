@@ -1,4 +1,7 @@
 #include "UI/SkirmishHudState.h"
+#include "Orders/GroupCommandComponent.h"
+#include "Match/SkirmishMatchComponent.h"
+#include "Sandbox/SandboxTestComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
@@ -8,7 +11,7 @@
 #include "Army/ArmyRulesSettings.h"
 #include "Sight/SkirmishSightComponent.h"
 #include "Map/MapPlan.h"
-#include "Player/SkirmishController.h"
+#include "GameFramework/PlayerController.h"
 #include "Sight/ScoutedGround.h"
 #include "Components/CapsuleComponent.h"
 
@@ -57,22 +60,22 @@ namespace
     }
 }
 
-FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
+FSkirmishHudState BuildHudState(const APlayerController& Controller)
 {
     FSkirmishHudState State;
-    State.Army = Controller.GetBuilder()->GetArmy();
-    const UGroupCommandComponent& Commands = *Controller.GetMatch()->GetCommands();
-    const ASkirmishCharacter* Controlled = Controller.GetSelection()->GetGroupAnchor(Controller.GetSelection()->GetActiveGroup());
+    State.Army = Controller.FindComponentByClass<USkirmishTeamBuilderComponent>()->GetArmy();
+    const UGroupCommandComponent& Commands = *Controller.FindComponentByClass<USkirmishMatchComponent>()->GetCommands();
+    const ASkirmishCharacter* Controlled = Controller.FindComponentByClass<USkirmishSelectionComponent>()->GetGroupAnchor(Controller.FindComponentByClass<USkirmishSelectionComponent>()->GetActiveGroup());
     bool bAnyTarget = false, bAllSame = true, bAllHoldFire = true;
     EGroupOrder Shared = EGroupOrder::Defend;
     const TArray<FSkirmishPine> Pines = SkirmishGatherPines(Controller.GetWorld());
-    for (int32 Group = 0; Group < Controller.GetSelection()->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < Controller.FindComponentByClass<USkirmishSelectionComponent>()->GetGroupCount(); ++Group)
     {
-        const TArray<ASkirmishCharacter*> Members = Controller.GetSelection()->GetGroupMembers(Group);
+        const TArray<ASkirmishCharacter*> Members = Controller.FindComponentByClass<USkirmishSelectionComponent>()->GetGroupMembers(Group);
         if (Members.Num() == 0) { continue; }
         const ASkirmishCharacter* Anchor = Members[0];
         FSkirmishGroupView& View = State.Groups.AddDefaulted_GetRef();
-        View.Number = Controller.GetSelection()->NumberForGroup(Group);
+        View.Number = Controller.FindComponentByClass<USkirmishSelectionComponent>()->NumberForGroup(Group);
         const EArmyRole Role = Anchor->GetUnit().Role;
         View.Portrait = Role == EArmyRole::Commander ? ESkirmishPortrait::Commander
             : Role == EArmyRole::Guards ? ESkirmishPortrait::Small
@@ -103,7 +106,7 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
             }
         }
         View.DistanceM = Controlled ? static_cast<float>(FVector::Dist2D(Controlled->GetActorLocation(), Anchor->GetActorLocation()) / 100.0) : 0.f;
-        View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor, Controller.GetFlow()->IsArranging());
+        View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor, Controller.FindComponentByClass<USkirmishFlowComponent>()->IsArranging());
         // Holding fire, a group sent at an enemy stands: its target is marked, but there is no way to show.
         const bool bWaits = View.bHoldFire && View.Order == EGroupOrder::AttackTarget;
         if (View.Destination.IsSet() && !bWaits)
@@ -115,13 +118,13 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
         const ASkirmishCharacter* Joined = View.Order == EGroupOrder::Follow ? Anchor->GetAttack()->GetPriorityTarget() : nullptr;
         if (Joined) { View.Helping = Joined->GetActorLocation(); }
         // Released in the sandbox, the unit is nobody you move: its card shows its order like any other.
-        View.bActive = Group == Controller.GetSelection()->GetActiveGroup() && !Controller.GetSelection()->IsControlReleased();
-        View.bCommanded = !View.bActive && Controller.GetSelection()->IsInCommandGroup(Group);
-        const int32 Leader = Controller.GetOrderInput()->GetFollowLeader(Group);
-        View.FollowNumber = Leader == INDEX_NONE ? 0 : Controller.GetSelection()->NumberForGroup(Leader);
+        View.bActive = Group == Controller.FindComponentByClass<USkirmishSelectionComponent>()->GetActiveGroup() && !Controller.FindComponentByClass<USkirmishSelectionComponent>()->IsControlReleased();
+        View.bCommanded = !View.bActive && Controller.FindComponentByClass<USkirmishSelectionComponent>()->IsInCommandGroup(Group);
+        const int32 Leader = Controller.FindComponentByClass<USkirmishOrderInputComponent>()->GetFollowLeader(Group);
+        View.FollowNumber = Leader == INDEX_NONE ? 0 : Controller.FindComponentByClass<USkirmishSelectionComponent>()->NumberForGroup(Leader);
         View.Color = ASkirmishCharacter::SlotColor(Anchor->GetSlot());
 
-        if (!Controller.GetSelection()->IsCommandTarget(Group)) { continue; }
+        if (!Controller.FindComponentByClass<USkirmishSelectionComponent>()->IsCommandTarget(Group)) { continue; }
         bAllHoldFire &= View.bHoldFire;
         bAllSame &= !bAnyTarget || Shared == View.Order;
         Shared = View.Order;
@@ -129,7 +132,7 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
     }
 
     // Orders need a group other than the controlled one; hold fire falls back on that one.
-    const bool bRecipients = Controller.GetSelection()->GetRecipients().Num() > 0;
+    const bool bRecipients = Controller.FindComponentByClass<USkirmishSelectionComponent>()->GetRecipients().Num() > 0;
     for (FSkirmishOrderView& Order : State.Orders) { Order.bAvailable = bRecipients; }
     State.Orders[Order_HoldFire] = { bAnyTarget, bAnyTarget && bAllHoldFire };
     if (bRecipients && bAllSame)
@@ -150,13 +153,13 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
         }
     }
     // Where enemies were lost from view.
-    for (const FSkirmishMarker& Marker : Controller.GetMatch()->GetSight()->GetMarkers(0))
+    for (const FSkirmishMarker& Marker : Controller.FindComponentByClass<USkirmishMatchComponent>()->GetSight()->GetMarkers(0))
     {
         State.Sightings.Add({ Marker.At, false, Marker.Fade });
     }
-    const USkirmishSightComponent& Sight = *Controller.GetMatch()->GetSight();
-    if (!Controller.GetFlow()->IsArranging() && !Controller.IsSandboxHeld() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
-    State.bGamepad = Controller.GetGamepad()->IsUsingGamepad();
+    const USkirmishSightComponent& Sight = *Controller.FindComponentByClass<USkirmishMatchComponent>()->GetSight();
+    if (!Controller.FindComponentByClass<USkirmishFlowComponent>()->IsArranging() && !Controller.FindComponentByClass<USandboxTestComponent>()->IsSandboxHeld() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
+    State.bGamepad = Controller.FindComponentByClass<USkirmishGamepadComponent>()->IsUsingGamepad();
     return State;
 }
 

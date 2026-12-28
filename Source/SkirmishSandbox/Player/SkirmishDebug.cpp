@@ -1,4 +1,6 @@
 #include "Player/SkirmishDebug.h"
+#include "Orders/GroupCommandComponent.h"
+#include "Match/SkirmishMatchComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
@@ -23,7 +25,7 @@ const TCHAR* SkirmishDebug::StepName(ESkirmishStep Step)
 
 #if !UE_BUILD_SHIPPING
 
-#include "Player/SkirmishController.h"
+#include "GameFramework/PlayerController.h"
 #include "Characters/SkirmishCharacter.h"
 #include "EngineUtils.h"
 #include "Map/GeneratedMap.h"
@@ -74,19 +76,20 @@ void SkirmishDebug::DumpState(UWorld* World)
     }
 
     TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
-    const ASkirmishController* Controller = Cast<ASkirmishController>(World->GetFirstPlayerController());
-    Root->SetNumberField(TEXT("activeSlot"), Controller ? Controller->GetSelection()->GetActiveSlot() : -1);
-    Root->SetNumberField(TEXT("activeGroup"), Controller ? Controller->GetSelection()->GetActiveGroup() : -1);
+    const APlayerController* Controller = World->GetFirstPlayerController();
+    if (Controller && !Controller->FindComponentByClass<USkirmishSelectionComponent>()) { Controller = nullptr; }
+    Root->SetNumberField(TEXT("activeSlot"), Controller ? Controller->FindComponentByClass<USkirmishSelectionComponent>()->GetActiveSlot() : -1);
+    Root->SetNumberField(TEXT("activeGroup"), Controller ? Controller->FindComponentByClass<USkirmishSelectionComponent>()->GetActiveGroup() : -1);
 
-    Root->SetBoolField(TEXT("following"), Controller && Controller->GetSelection()->IsFollowing());
-    Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->GetFlow()->IsInTeamBuilder());
+    Root->SetBoolField(TEXT("following"), Controller && Controller->FindComponentByClass<USkirmishSelectionComponent>()->IsFollowing());
+    Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->FindComponentByClass<USkirmishFlowComponent>()->IsInTeamBuilder());
     if (Controller)
     {
-        Root->SetStringField(TEXT("step"), SkirmishDebug::StepName(Controller->GetFlow()->GetStep()));
+        Root->SetStringField(TEXT("step"), SkirmishDebug::StepName(Controller->FindComponentByClass<USkirmishFlowComponent>()->GetStep()));
         static const TCHAR* Armies[] = { TEXT("dwarves"), TEXT("orcsAndGoblins"), TEXT("elves") };
-        Root->SetStringField(TEXT("army"), Armies[static_cast<int32>(Controller->GetBuilder()->GetArmy())]);
+        Root->SetStringField(TEXT("army"), Armies[static_cast<int32>(Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->GetArmy())]);
     }
-    if (Controller) { Root->SetStringField(TEXT("team"), Controller->GetBuilder()->GetTeam().ToString()); }
+    if (Controller) { Root->SetStringField(TEXT("team"), Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->GetTeam().ToString()); }
     if (Controller && Controller->PlayerCameraManager)
     {
         TSharedRef<FJsonObject> Camera = MakeShared<FJsonObject>();
@@ -94,7 +97,7 @@ void SkirmishDebug::DumpState(UWorld* World)
         Camera->SetNumberField(TEXT("pitch"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch));
         const ASkirmishCharacter* Pawn = Cast<ASkirmishCharacter>(Controller->GetPawn());
         Camera->SetNumberField(TEXT("distance"), Pawn ? Pawn->GetCameraRig()->GetCameraArmLength() : 0.f);
-        Camera->SetBoolField(TEXT("tactical"), Controller->GetView()->IsTacticalView());
+        Camera->SetBoolField(TEXT("tactical"), Controller->FindComponentByClass<USkirmishViewComponent>()->IsTacticalView());
         Camera->SetBoolField(TEXT("cursor"), Controller->bShowMouseCursor);
         Root->SetObjectField(TEXT("camera"), Camera);
     }
@@ -119,15 +122,15 @@ void SkirmishDebug::DumpState(UWorld* World)
     TArray<TSharedPtr<FJsonValue>> Characters;
     if (Controller)
     {
-        for (const ASkirmishCharacter* Character : Controller->GetSelection()->GetSquad())
+        for (const ASkirmishCharacter* Character : Controller->FindComponentByClass<USkirmishSelectionComponent>()->GetSquad())
         {
             if (!IsValid(Character)) { continue; }
             TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
             Entry->SetNumberField(TEXT("slot"), Character->GetSlot());
-            Entry->SetNumberField(TEXT("group"), Controller->GetSelection()->GroupIndexOf(Character));
+            Entry->SetNumberField(TEXT("group"), Controller->FindComponentByClass<USkirmishSelectionComponent>()->GroupIndexOf(Character));
             Entry->SetStringField(TEXT("unit"), Character->GetUnit().Id.ToString());
             Entry->SetNumberField(TEXT("scale"), Character->GetActorScale3D().X);
-            Entry->SetNumberField(TEXT("hp"), Controller->GetMatch()->GetCommands()->GetRoster()->GetHealth(Controller->GetSelection()->GroupIndexOf(Character)));
+            Entry->SetNumberField(TEXT("hp"), Controller->FindComponentByClass<USkirmishMatchComponent>()->GetCommands()->GetRoster()->GetHealth(Controller->FindComponentByClass<USkirmishSelectionComponent>()->GroupIndexOf(Character)));
             Entry->SetNumberField(TEXT("maxWalkSpeed"), Character->GetCharacterMovement()->MaxWalkSpeed);
             Entry->SetNumberField(TEXT("ranged"), Character->GetUnit().Stats.Ranged);
             Entry->SetNumberField(TEXT("melee"), Character->GetUnit().Stats.Melee);
@@ -135,7 +138,7 @@ void SkirmishDebug::DumpState(UWorld* World)
             Entry->SetField(TEXT("location"), Vec3(Character->GetActorLocation()));
             Entry->SetNumberField(TEXT("yaw"), Character->GetActorRotation().Yaw);
             Entry->SetNumberField(TEXT("speed"), Character->GetVelocity().Size2D());
-            Entry->SetStringField(TEXT("order"), GroupOrderName(Controller->GetMatch()->GetCommands()->GetOrder(Controller->GetSelection()->GroupIndexOf(Character)).Kind));
+            Entry->SetStringField(TEXT("order"), GroupOrderName(Controller->FindComponentByClass<USkirmishMatchComponent>()->GetCommands()->GetOrder(Controller->FindComponentByClass<USkirmishSelectionComponent>()->GroupIndexOf(Character)).Kind));
             Entry->SetStringField(TEXT("anim"), Character->GetAnimName());
             if (Character->GetMover()->HasMoveOrder()) { Entry->SetField(TEXT("moveGoal"), Vec3(Character->GetMover()->GetMoveGoal())); }
             Entry->SetBoolField(TEXT("crouched"), Character->bIsCrouched);
@@ -170,16 +173,16 @@ void SkirmishDebug::DumpState(UWorld* World)
     FFileHelper::SaveStringToFile(Json, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AgentLogs/state.json")));
 }
 
-void SkirmishDebug::GiveOrders(ASkirmishController& Controller, const FString& List)
+void SkirmishDebug::GiveOrders(APlayerController& Controller, const FString& List)
 {
     TArray<FString> Items;
     List.ParseIntoArray(Items, TEXT("+"));
     for (const FString& Item : Items)
     {
         const int32 Group = Item.Len() < 2 ? INDEX_NONE
-            : Item[0] == TEXT('0') ? Controller.GetSelection()->GetActiveGroup() : Controller.GetSelection()->GroupForNumber(Item[0] - TEXT('0'));
+            : Item[0] == TEXT('0') ? Controller.FindComponentByClass<USkirmishSelectionComponent>()->GetActiveGroup() : Controller.FindComponentByClass<USkirmishSelectionComponent>()->GroupForNumber(Item[0] - TEXT('0'));
         const APawn* You = Controller.GetPawn();
-        if (!You || !Controller.GetSelection()->GetGroupAnchor(Group))
+        if (!You || !Controller.FindComponentByClass<USkirmishSelectionComponent>()->GetGroupAnchor(Group))
         {
             UE_LOG(LogSkirmish, Warning, TEXT("-SandboxOrders: no group for %s"), *Item);
             continue;
@@ -189,22 +192,22 @@ void SkirmishDebug::GiveOrders(ASkirmishController& Controller, const FString& L
         const FVector Goal = You->GetActorLocation() + FVector(FCString::Atof(*Ahead), FCString::Atof(*Right), 0.f) * 100.f;
         if (Item[1] == TEXT('S'))
         {
-            Controller.GetSelection()->ToggleCommandGroup(Group);
+            Controller.FindComponentByClass<USkirmishSelectionComponent>()->ToggleCommandGroup(Group);
             continue;
         }
-        Controller.GetSelection()->ClickRecipient(Group, false);
+        Controller.FindComponentByClass<USkirmishSelectionComponent>()->ClickRecipient(Group, false);
         switch (Item[1])
         {
-        case TEXT('C'): Controller.GetOrderInput()->OrderMoveTo(Goal, 0.f, EGroupOrder::Defend); break;
-        case TEXT('E'): Controller.GetOrderInput()->OrderMoveTo(Goal, 0.f, EGroupOrder::AttackMove); break;
-        case TEXT('V'): Controller.GetOrderInput()->OrderMoveTo(Goal, 0.f, EGroupOrder::Scout); break;
-        case TEXT('M'): Controller.GetOrderInput()->OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
-        case TEXT('X'): Controller.GetOrderInput()->StopSelected(); break;
-        case TEXT('H'): Controller.GetOrderInput()->ToggleHoldFire(); break;
-        case TEXT('!'): Controller.GetMatch()->GetCommands()->GetRoster()->DamageGroup(Group, 1); break;
+        case TEXT('C'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::Defend); break;
+        case TEXT('E'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::AttackMove); break;
+        case TEXT('V'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::Scout); break;
+        case TEXT('M'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
+        case TEXT('X'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->StopSelected(); break;
+        case TEXT('H'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->ToggleHoldFire(); break;
+        case TEXT('!'): Controller.FindComponentByClass<USkirmishMatchComponent>()->GetCommands()->GetRoster()->DamageGroup(Group, 1); break;
         default: UE_LOG(LogSkirmish, Warning, TEXT("-SandboxOrders: unknown order in %s"), *Item); break;
         }
-        Controller.GetSelection()->ClickRecipient(INDEX_NONE, false);
+        Controller.FindComponentByClass<USkirmishSelectionComponent>()->ClickRecipient(INDEX_NONE, false);
     }
 }
 

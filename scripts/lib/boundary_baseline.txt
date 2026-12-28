@@ -1,6 +1,0 @@
-Player/SkirmishController.cpp -> Sandbox/SandboxPostsComponent.h
-Player/SkirmishController.cpp -> UI/SkirmishHUD.h
-Player/SkirmishController.h -> Sandbox/SandboxUnitTest.h
-Player/SkirmishMenu.cpp -> UI/SandboxSetupWidget.h
-Player/SkirmishMenu.cpp -> UI/SkirmishBuilderWidget.h
-Player/SkirmishMenu.cpp -> UI/SkirmishMenuWidgets.h

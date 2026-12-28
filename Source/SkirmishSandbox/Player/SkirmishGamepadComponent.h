@@ -19,6 +19,8 @@ class SKIRMISHSANDBOX_API USkirmishGamepadComponent : public UActorComponent
 public:
     // The wheel opened: a gesture under way is dropped.
     FSimpleMulticastDelegate OnWheelOpened;
+    // B with a gesture under way: the controller drops it as Esc does.
+    FSimpleDelegate OnCancel;
 
     // Which device spoke last; prompts and the tactical aim follow it.
     void NoteInput(const FKey& Key, EInputEvent Event, float Amount);

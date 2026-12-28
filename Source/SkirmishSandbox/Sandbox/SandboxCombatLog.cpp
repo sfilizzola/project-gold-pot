@@ -1,7 +1,8 @@
 #include "Sandbox/SandboxCombatLog.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Orders/GroupCommandComponent.h"
-#include "Player/SkirmishController.h"
+#include "Match/SkirmishMatchComponent.h"
+#include "Sandbox/SandboxTestComponent.h"
 #include "Engine/World.h"
 
 FString SandboxBlowLine(float Seconds, const FString& Attacker, const FString& Target, const FSkirmishBlowReport& Report)
@@ -20,13 +21,13 @@ namespace
     constexpr int32 LogLines = 12;
 }
 
-void ASkirmishController::NoteBlow(const FSkirmishBlowReport& Report)
+void USandboxTestComponent::NoteBlow(const FSkirmishBlowReport& Report)
 {
     if (!IsSandboxTest()) { return; }
     // Mine by its type; a foe with its army, and a number when there are several.
     const auto Name = [this](int32 Side, int32 Group) -> FString
     {
-        const USkirmishRosterComponent* Of = (Side == 0 ? Commands : EnemyCommands)->GetRoster();
+        const USkirmishRosterComponent* Of = (Side == 0 ? Match().GetCommands() : Match().GetEnemyCommands())->GetRoster();
         const FArmyUnitType* Unit = Of->GetUnit(Group);
         FString Out = Unit ? Unit->Name : FString(TEXT("?"));
         if (Side == 0) { return Out; }
@@ -42,13 +43,13 @@ void ASkirmishController::NoteBlow(const FSkirmishBlowReport& Report)
     if (CombatLog.Num() > LogLines) { CombatLog.RemoveAt(0, CombatLog.Num() - LogLines); }
 }
 
-float ASkirmishController::GetFightSeconds() const
+float USandboxTestComponent::GetFightSeconds() const
 {
     if (!FightStart.IsSet() || !GetWorld()) { return 0.f; }
     return static_cast<float>(FightEnd.Get(GetWorld()->GetTimeSeconds()) - FightStart.GetValue());
 }
 
-void ASkirmishController::ResetCombatLog()
+void USandboxTestComponent::ResetCombatLog()
 {
     CombatLog.Reset();
     FightStart.Reset();

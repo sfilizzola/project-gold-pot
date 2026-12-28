@@ -1,3 +1,4 @@
+#include "Sandbox/SandboxTestComponent.h"
 #include "Player/SkirmishNoticeComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
@@ -862,7 +863,7 @@ bool FNumberKeysTest::RunTest(const FString&)
     // R restarts a unit sandbox fight; in a match it does nothing.
     const FVector Stood = C->GetSelection()->GetGroupAnchor(1)->GetActorLocation();
     TestEqual(TEXT("R is bound once"), Press(EKeys::R), 1);
-    TestTrue(TEXT("R does nothing in a match"), !C->IsSandboxTest() && C->GetSelection()->GetGroupAnchor(1)->GetActorLocation() == Stood);
+    TestTrue(TEXT("R does nothing in a match"), !C->GetSandbox()->IsSandboxTest() && C->GetSelection()->GetGroupAnchor(1)->GetActorLocation() == Stood);
     for (const FInputActionKeyMapping& Mapping : GetDefault<UInputSettings>()->GetActionMappings())
     {
         TestFalse(Mapping.ActionName.ToString() + TEXT(" is gone"), Mapping.ActionName.ToString().StartsWith(TEXT("Select")) && Mapping.Key.IsDigital() && !Mapping.Key.IsGamepadKey());

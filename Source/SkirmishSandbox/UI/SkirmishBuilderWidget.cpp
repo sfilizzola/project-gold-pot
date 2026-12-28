@@ -1,7 +1,7 @@
 #include "UI/SkirmishBuilderWidget.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishFlowComponent.h"
-#include "Player/SkirmishController.h"
+#include "GameFramework/PlayerController.h"
 #include "Player/SkirmishMenu.h"
 #include "Army/ArmyRulesSettings.h"
 #include "UI/SkirmishHudState.h"
@@ -72,7 +72,7 @@ bool USkirmishBuilderWidget::Initialize()
     BackButton->OnPressed.BindUObject(this, &USkirmishBuilderWidget::HandleBack);
     StartButton->OnPressed.BindWeakLambda(this, [this]()
     {
-        if (Controller.IsValid()) { Controller->GetBuilder()->BuilderStart(); }
+        if (Controller.IsValid()) { Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->BuilderStart(); }
     });
     return bFirst;
 }
@@ -91,18 +91,18 @@ void USkirmishBuilderWidget::ListUnits(const FArmyList& List)
         Row->AddButton->Setup(BuilderText(TEXT("+")), ESkirmishButtonKind::Normal);
         Row->RemoveButton->OnPressed.BindWeakLambda(this, [this, Id]()
         {
-            if (Controller.IsValid()) { Controller->GetBuilder()->BuilderRemove(Id); Refresh(); }
+            if (Controller.IsValid()) { Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->BuilderRemove(Id); Refresh(); }
         });
         Row->AddButton->OnPressed.BindWeakLambda(this, [this, Id]()
         {
-            if (Controller.IsValid()) { Controller->GetBuilder()->BuilderAdd(Id); Refresh(); }
+            if (Controller.IsValid()) { Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->BuilderAdd(Id); Refresh(); }
         });
         UnitList->AddChild(Row);
         UnitRows.Add(Row);
     }
 }
 
-void USkirmishBuilderWidget::SetController(ASkirmishController* InController)
+void USkirmishBuilderWidget::SetController(APlayerController* InController)
 {
     Controller = InController;
     Refresh();
@@ -112,7 +112,7 @@ void USkirmishBuilderWidget::Refresh()
 {
     if (!Controller.IsValid() || !IsComplete() || !RowClass) { return; }
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
-    const FArmyTeam& Team = Controller->GetBuilder()->GetTeam();
+    const FArmyTeam& Team = Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->GetTeam();
     const ESkirmishArmy Army = Team.Army;
     const FArmyList* List = Rules.FindList(Army);
     if (!List) { return; }
@@ -255,23 +255,23 @@ bool USkirmishBuilderWidget::HandleKey(const FKey& Key, bool bShift)
     if (!Controller.IsValid()) { return false; }
     if (Key == EKeys::Gamepad_Special_Right)
     {
-        Controller->GetBuilder()->BuilderStart();
+        Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->BuilderStart();
         return true;
     }
     const FKey Numbers[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
-    const FArmyList* List = UArmyRulesSettings::GetRules().FindList(Controller->GetBuilder()->GetTeam().Army);
+    const FArmyList* List = UArmyRulesSettings::GetRules().FindList(Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->GetTeam().Army);
     const TArray<const FArmyUnitType*> Offered = List ? List->Offered() : TArray<const FArmyUnitType*>();
     for (int32 i = 0; i < UE_ARRAY_COUNT(Numbers) && i < Offered.Num(); ++i)
     {
         if (Key != Numbers[i]) { continue; }
-        if (bShift) { Controller->GetBuilder()->BuilderRemove(Offered[i]->Id); }
-        else { Controller->GetBuilder()->BuilderAdd(Offered[i]->Id); }
+        if (bShift) { Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->BuilderRemove(Offered[i]->Id); }
+        else { Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->BuilderAdd(Offered[i]->Id); }
         Refresh();
         return true;
     }
     if (Key == EKeys::BackSpace)
     {
-        Controller->GetBuilder()->BuilderRemoveLast();
+        Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->BuilderRemoveLast();
         Refresh();
         return true;
     }
@@ -288,7 +288,7 @@ FReply USkirmishBuilderWidget::NativeOnKeyDown(const FGeometry& Geometry, const 
 
 void USkirmishBuilderWidget::HandleBack()
 {
-    if (Controller.IsValid()) { Controller->GetFlow()->MenuBack(); }
+    if (Controller.IsValid()) { Controller->FindComponentByClass<USkirmishFlowComponent>()->MenuBack(); }
 }
 
 USkirmishButtonWidget* USkirmishBuilderWidget::DefaultFocus() const

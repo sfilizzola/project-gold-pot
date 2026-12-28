@@ -1,6 +1,9 @@
 #include "UI/SkirmishHudWidgets.h"
+#include "Match/SkirmishMatchComponent.h"
+#include "Sandbox/SandboxTestComponent.h"
+#include "Orders/GroupCommandComponent.h"
 #include "UI/SkirmishMenuStyle.h"
-#include "Player/SkirmishController.h"
+#include "GameFramework/PlayerController.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Sight/ScoutedGround.h"
 #include "Map/GeneratedMap.h"
@@ -426,13 +429,13 @@ void USkirmishHudWidget::RefreshOverheads(const FSkirmishHudState& State, APlaye
     FVector Eye;
     FRotator Look;
     Player.GetPlayerViewPoint(Eye, Look);
-    const ASkirmishController* Controller = Cast<ASkirmishController>(&Player);
-    const UGroupCommandComponent* Enemy = Controller ? Controller->GetMatch()->GetEnemyCommands() : nullptr;
+    const USkirmishMatchComponent* Match = Player.FindComponentByClass<USkirmishMatchComponent>();
+    const UGroupCommandComponent* Enemy = Match ? Match->GetEnemyCommands() : nullptr;
     for (int32 Group = 0; Enemy && Group < Enemy->GetRoster()->GetGroupCount(); ++Group)
     {
         const TArray<ASkirmishCharacter*> Members = Enemy->GetRoster()->GetMembers(Group);
         if (Members.Num() == 0) { continue; }
-        if (!Members[0]->IsSeen() && !Controller->IsShowingHidden()) { continue; }
+        if (!Members[0]->IsSeen() && !Player.FindComponentByClass<USandboxTestComponent>()->IsShowingHidden()) { continue; }
         // Shown on request: tagged Hidden only when none of its figures is seen.
         const bool bHidden = !Members.ContainsByPredicate([](const ASkirmishCharacter* Member) { return Member->IsSeen(); });
         const FVector Above = Members[0]->GetActorLocation() + FVector(0.f, 0.f, OverEnemyCm);

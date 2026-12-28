@@ -8,7 +8,7 @@
 // Two body radii of a Medium figure.
 
 #include "TestSupport/SkirmishTestWorld.h"
-#include "Player/SkirmishController.h"
+#include "Game/SkirmishController.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Map/SkirmishArena.h"
 #include "Characters/SkirmishProjectile.h"

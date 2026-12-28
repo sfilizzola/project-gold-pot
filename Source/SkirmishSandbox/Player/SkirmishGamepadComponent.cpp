@@ -2,7 +2,6 @@
 #include "Player/SkirmishGamepadComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/SkirmishCamera.h"
-#include "Player/SkirmishController.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishNoticeComponent.h"
@@ -58,17 +57,17 @@ void USkirmishGamepadComponent::ForgetCursor()
 
 bool USkirmishGamepadComponent::HandleGamepadKey(const FKey& Key, bool bPressed)
 {
-    ASkirmishController& Controller = *CastChecked<ASkirmishController>(GetOwner());
+    AActor& Player = *GetOwner();
     if (Flow().GetStep() == ESkirmishStep::Builder && bPressed && Key == EKeys::Gamepad_FaceButton_Right)
     {
-        Controller.GetFlow()->MenuBack();
+        Player.FindComponentByClass<USkirmishFlowComponent>()->MenuBack();
         return true;
     }
     if (Flow().GetStep() != ESkirmishStep::Match) { return false; }
     if (!bPressed)
     {
         // Releases always get through, so that nothing stays held.
-        if (Key == EKeys::Gamepad_RightTrigger) { Controller.GetOrderInput()->ReleaseOrder(Key); }
+        if (Key == EKeys::Gamepad_RightTrigger) { Player.FindComponentByClass<USkirmishOrderInputComponent>()->ReleaseOrder(Key); }
         return false;
     }
     if (Key == EKeys::Gamepad_LeftThumbstick)
@@ -83,10 +82,10 @@ bool USkirmishGamepadComponent::HandleGamepadKey(const FKey& Key, bool bPressed)
         else if (Key == EKeys::Gamepad_FaceButton_Right) { bWheel = false; }
         return true;
     }
-    if (Key == EKeys::Gamepad_RightTrigger) { Controller.GetOrderInput()->PressOrder(Key, EOrderVerb::Smart); }
+    if (Key == EKeys::Gamepad_RightTrigger) { Player.FindComponentByClass<USkirmishOrderInputComponent>()->PressOrder(Key, EOrderVerb::Smart); }
     else if (Key == EKeys::Gamepad_RightThumbstick) { View().RecenterCamera(); }
-    else if (Key == EKeys::Gamepad_DPad_Right) { Controller.GetSelection()->SelectAllForCommand(); }
-    else if (Key == EKeys::Gamepad_FaceButton_Right && Controller.GetOrderInput()->IsGesturing()) { Controller.CancelPressed(); }
+    else if (Key == EKeys::Gamepad_DPad_Right) { Player.FindComponentByClass<USkirmishSelectionComponent>()->SelectAllForCommand(); }
+    else if (Key == EKeys::Gamepad_FaceButton_Right && Player.FindComponentByClass<USkirmishOrderInputComponent>()->IsGesturing()) { OnCancel.ExecuteIfBound(); }
     else { return false; }
     return true;
 }
@@ -116,9 +115,9 @@ void USkirmishGamepadComponent::AimWheel(float X, float Y)
 void USkirmishGamepadComponent::ConfirmWheel()
 {
     if (!bWheel || WheelHighlight == INDEX_NONE) { return; }
-    ASkirmishController& Controller = *CastChecked<ASkirmishController>(GetOwner());
-    if (WheelHighlight == WheelAll) { Controller.GetSelection()->SelectAllForCommand(); }
-    else { Controller.GetSelection()->ToggleCommandGroup(WheelHighlight); }
+    AActor& Player = *GetOwner();
+    if (WheelHighlight == WheelAll) { Player.FindComponentByClass<USkirmishSelectionComponent>()->SelectAllForCommand(); }
+    else { Player.FindComponentByClass<USkirmishSelectionComponent>()->ToggleCommandGroup(WheelHighlight); }
 }
 
 FString USkirmishGamepadComponent::ControlHints(bool bGamepad, bool bSandbox)

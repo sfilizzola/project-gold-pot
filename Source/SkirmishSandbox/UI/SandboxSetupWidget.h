@@ -16,7 +16,7 @@ public:
     virtual bool Initialize() override;
     virtual void HandleBack() override;
     virtual bool IsComplete() const override;
-    void SetController(ASkirmishController* InController);
+    void SetController(APlayerController* InController);
     void Refresh();
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HeadingText;
@@ -35,6 +35,6 @@ protected:
     virtual USkirmishButtonWidget* DefaultFocus() const override;
 
 private:
-    TWeakObjectPtr<ASkirmishController> Controller;
+    TWeakObjectPtr<APlayerController> Controller;
     void Cycle(ESandboxField Field);
 };

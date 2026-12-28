@@ -187,3 +187,9 @@ void USkirmishFlowComponent::LeaveMatch()
     PC().SetIgnoreLookInput(true);
     PC().bShowMouseCursor = true;
 }
+
+void USkirmishFlowComponent::OnMatchOver(ESkirmishOutcome Result)
+{
+    // A sandbox fight has no result screen: the sandbox says how to go again.
+    if (Step == ESkirmishStep::Match && !Selection().bOneUnit) { EndMatch(Result); }
+}

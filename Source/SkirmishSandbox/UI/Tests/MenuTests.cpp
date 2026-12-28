@@ -5,6 +5,8 @@
 #include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishFlowComponent.h"
+#include "UI/SkirmishScreenComponent.h"
+#include "Sandbox/SandboxTestComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -31,6 +33,17 @@
 #define MENU_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.UI.Menu." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter) \
     bool Class::RunTest(const FString&)
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FScreenWiringTest, "SkirmishSandbox.UI.StepChangeShowsItsScreen", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FScreenWiringTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    ASkirmishController* C = Skirmish.Controller;
+    // There is no local player here, so no widget can be shown: what is checked is that a change reaches the screens.
+    TestTrue(TEXT("screens follow the step"), C->GetFlow()->OnStepChanged.IsBoundToObject(C->GetScreens()));
+    TestTrue(TEXT("the sandbox ends when the match is left"), C->GetFlow()->OnLeavingMatch.IsBoundToObject(C->GetSandbox()));
+    return true;
+}
 
 MENU_TEST(FMenuStepsTest, "StepsForwardAndBack")
 {

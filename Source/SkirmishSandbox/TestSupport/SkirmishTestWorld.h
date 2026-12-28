@@ -10,7 +10,7 @@
 #include "Army/ArmyRulesSettings.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Sight/SkirmishSightComponent.h"
-#include "Player/SkirmishController.h"
+#include "Game/SkirmishController.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Game/SkirmishGameMode.h"
 #include "Match/SkirmishFieldComponent.h"

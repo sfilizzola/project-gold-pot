@@ -10,7 +10,7 @@
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
-#include "Player/SkirmishController.h"
+#include "Game/SkirmishController.h"
 #include "Player/SkirmishDebug.h"
 #include "TimerManager.h"
 

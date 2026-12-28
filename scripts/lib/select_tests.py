@@ -33,12 +33,8 @@ EXTRA = {stem: tuple(areas.split()) for stem, areas in (
     ("GroupCommandComponent", "Movement"),
     ("GroupOrders", "Movement Combat"),
     ("SkirmishFieldComponent", "Sandbox"),
-    ("SkirmishController", "Match Orders"),
-    ("SkirmishMenu", "UI"),
     ("SkirmishHudState", "Sight Player Orders Sandbox"),
     ("SkirmishHudWidgets", "Sight"),
-    ("SkirmishMenuWidgets", "Player Sandbox"),
-    ("SandboxSetupWidget", "Sandbox"),
     ("TestCourse", "Sight"),
     ("ScoutedGround", "UI"),
 )}

@@ -5,7 +5,7 @@
 #include "Characters/SkirmishCharacter.h"
 #include "Player/SkirmishMenu.h"
 
-class ASkirmishController;
+class APlayerController;
 struct FMapPlan;
 struct FScoutedGround;
 
@@ -77,7 +77,7 @@ SKIRMISHSANDBOX_API FString EmblemTextureName(ESkirmishArmy PlayerArmy, bool bEn
 SKIRMISHSANDBOX_API FString PortraitTextureName(ESkirmishArmy PlayerArmy, ESkirmishPortrait Portrait);
 // The icon of an order in /Game/UI/Icons.
 SKIRMISHSANDBOX_API const TCHAR* OrderIconName(EGroupOrder Order);
-SKIRMISHSANDBOX_API FSkirmishHudState BuildHudState(const ASkirmishController& Controller);
+SKIRMISHSANDBOX_API FSkirmishHudState BuildHudState(const APlayerController& Controller);
 // 0..1 across the minimap, +X (the enemy end) up and +Y right, for a square map centred on the origin.
 SKIRMISHSANDBOX_API FVector2D WorldToMinimap(const FVector2D& World, float SizeCm);
 // Where to mark something the screen does not show: false if Screen is on it, else Out is on the rectangle Margin inside

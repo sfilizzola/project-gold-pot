@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-class ASkirmishController;
+class APlayerController;
 class UWorld;
 enum class ESkirmishStep : uint8;
 
@@ -16,6 +16,6 @@ namespace SkirmishDebug
     const TCHAR* StepName(ESkirmishStep Step);
 #if !UE_BUILD_SHIPPING
     // For -SandboxOrders= (see SkirmishLaunchOptions.cpp).
-    void GiveOrders(ASkirmishController& Controller, const FString& List);
+    void GiveOrders(APlayerController& Controller, const FString& List);
 #endif
 }

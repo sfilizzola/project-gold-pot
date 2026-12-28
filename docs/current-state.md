@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Class splits (phase 3), tasks 6–10 (2026-12-28)
+
+The game mode and the controller are split: the new `Game` area holds setup and input binding, and the camera, gamepad, selection, notices, order input, arranging, menu flow, team builder, unit sandbox and screens each have their own component. The include check lists no violations. `SkirmishOrderInputComponent.cpp` is over 600 lines. One regression from the split was found and fixed: leaving a sandbox fight kept the one-unit flags, so key 1 picked the Commander in the next match.
+
+Checked on `dev`: both builds, 302 tests, `scripts/verify_renames.py`, a game launch, and screenshots of the main menu, arranging and the sandbox setup were looked at. **Waiting for the owner's play check** of menus, arranging, orders, gamepad and the unit sandbox before task 11.
+
 ## Class splits (phase 3), tasks 1–5
 
 The match loop, the roster, the sandbox posts, movement, attacking, thrown weapons and the camera arm now have their own components. Checked on `dev`: both builds, 299 tests, `scripts/verify_renames.py`, a game launch and one sandbox screenshot. **Owner play check (2026-12-28):** movement, attacks, thrown axes and camera work correctly.

@@ -36,6 +36,8 @@ public:
     USkirmishOrderInputComponent* GetOrderInput() const { return OrderInput; }
     class USkirmishArrangeComponent* GetArrange() const { return Arranger; }
     class USkirmishTeamBuilderComponent* GetBuilder() const { return Builder; }
+    class USandboxTestComponent* GetSandbox() const { return Sandbox; }
+    class USkirmishScreenComponent* GetScreens() const { return Screens; }
     // The two sides, their fighting and how it ends. Every order goes through its commands.
     USkirmishMatchComponent* GetMatch() const { return Match; }
     class USandboxPostsComponent* GetPosts() const { return Posts; }
@@ -43,34 +45,6 @@ public:
     void CancelPressed();
     void MoveForward(float Value);
     void MoveRight(float Value);
-    // Team builder: before a match the player picks a team within the points budget, then starts the match.
-    // The squad is empty and nobody is possessed while the builder is open.
-    bool HasMenuScreen() const { return MenuScreen != nullptr; }
-    // The unit sandbox (SandboxUnitTestController.cpp). Rolls a fight from the picks and fields it, held.
-    void StartSandboxTest(const FSandboxTestSetup& Setup);
-    // The same fight again, held, with the unit where it stood when the last one began.
-    void RestartSandboxTest();
-    // Ends the hold: Enter.
-    void BeginSandboxFight();
-    // Forgets the sandbox fight; the picks are kept.
-    void EndSandboxTest();
-    bool IsSandboxTest() const { return SandboxFight.IsSet(); }
-    // Sandbox only: leaves the unit to act on its own, or takes it back.
-    void ToggleSandboxControl();
-    // G in the sandbox: draws Hidden enemies faded. Off when a fight starts or restarts.
-    void NoteBlow(const struct FSkirmishBlowReport& Report);
-    // The last lines of the sandbox combat log, and the time since Enter; it stops when a side is gone.
-    const TArray<FString>& GetCombatLog() const { return CombatLog; }
-    float GetFightSeconds() const;
-    void ToggleShowHidden();
-    bool IsShowingHidden() const { return bShowHidden; }
-    bool IsSandboxHeld() const { return Match->bHeld; }
-    const FSandboxTestSetup& GetSandboxSetup() const { return SandboxSetup; }
-    void SetSandboxSetup(const FSandboxTestSetup& Setup) { SandboxSetup = Setup; }
-    // The screen where the sandbox fight is picked.
-    void EnterSandboxSetup();
-    // For -SandboxMenu=Main|NewGame|Settings|Quit: opens that screen so it can be captured.
-    void OpenMenuForShot(const FString& Name);
     // Takes the figures just put on the field as the squad.
     void TakeSides(const TArray<ASkirmishCharacter*>& InSquad, const FArmyTeam* Picked);
     void GamepadMenuPressed();
@@ -109,26 +83,6 @@ private:
     TObjectPtr<USkirmishRosterComponent> EnemyRoster;
     UPROPERTY()
     TObjectPtr<class USandboxPostsComponent> Posts;
-    // A side is gone.
-    void OnMatchOver(ESkirmishOutcome Result);
-    FSandboxTestSetup SandboxSetup;
-    // Where each of your figures stood, so that R puts them back as you placed them.
-    TArray<FTransform> SandboxPlaces;
-    void KeepSandboxPlaces();
-    TOptional<FSandboxTestFight> SandboxFight;
-    TOptional<FVector2D> SandboxSpot;   // where the unit stood when the fight last began
-    TArray<FString> CombatLog;
-    TOptional<double> FightStart, FightEnd;
-    void ResetCombatLog();
-    bool bShowHidden = false;
-    void SetShowHidden(bool bShow);
-    bool bSandboxOver = false;          // and the player was told
-    void FieldSandboxTest();
-    void SpawnSandboxFight();
-    // The menu widget of the current step, if it has one and there is a screen to show it on.
-    UPROPERTY(Transient)
-    TObjectPtr<class USkirmishScreenWidget> MenuScreen;
-    void ShowScreen();
     // Enter: ends a sandbox hold, begins the match from arranging, or starts it from the builder.
     void BuilderStartPressed();
 
@@ -150,4 +104,8 @@ private:
     TObjectPtr<class USkirmishArrangeComponent> Arranger;
     UPROPERTY()
     TObjectPtr<class USkirmishTeamBuilderComponent> Builder;
+    UPROPERTY()
+    TObjectPtr<class USandboxTestComponent> Sandbox;
+    UPROPERTY()
+    TObjectPtr<class USkirmishScreenComponent> Screens;
 };

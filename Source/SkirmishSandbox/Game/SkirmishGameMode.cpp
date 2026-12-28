@@ -1,4 +1,6 @@
 #include "Game/SkirmishGameMode.h"
+#include "UI/SkirmishScreenComponent.h"
+#include "Sandbox/SandboxTestComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Engine/World.h"
@@ -7,7 +9,7 @@
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
-#include "Player/SkirmishController.h"
+#include "Game/SkirmishController.h"
 #include "Sandbox/SandboxUnitTest.h"
 #include "UI/SkirmishHUD.h"
 
@@ -48,7 +50,7 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
 
 #if !UE_BUILD_SHIPPING
     FString Menu;
-    if (FParse::Value(FCommandLine::Get(), TEXT("SandboxMenu="), Menu)) { Controller->OpenMenuForShot(Menu); return; }
+    if (FParse::Value(FCommandLine::Get(), TEXT("SandboxMenu="), Menu)) { Controller->GetScreens()->OpenMenuForShot(Menu); return; }
 #endif
 #if !UE_BUILD_SHIPPING
     FSandboxTestSetup Setup;
@@ -57,10 +59,10 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
     for (const FString& Warning : Warnings) { UE_LOG(LogTemp, Warning, TEXT("%s"), *Warning); }
     if (bSandbox)
     {
-        Controller->StartSandboxTest(Setup);
+        Controller->GetSandbox()->StartSandboxTest(Setup);
         // For screenshots: the fight already begun, or the G view from the first frame.
-        if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFight"))) { Controller->BeginSandboxFight(); }
-        if (FParse::Param(FCommandLine::Get(), TEXT("SandboxShowHidden"))) { Controller->ToggleShowHidden(); }
+        if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFight"))) { Controller->GetSandbox()->BeginSandboxFight(); }
+        if (FParse::Param(FCommandLine::Get(), TEXT("SandboxShowHidden"))) { Controller->GetSandbox()->ToggleShowHidden(); }
         return;
     }
 #endif

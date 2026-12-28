@@ -1,4 +1,6 @@
-#include "Player/SkirmishController.h"
+#include "Game/SkirmishController.h"
+#include "Sandbox/SandboxTestComponent.h"
+#include "UI/SkirmishScreenComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishViewComponent.h"
@@ -53,6 +55,8 @@ ASkirmishController::ASkirmishController()
     OrderInput = CreateDefaultSubobject<USkirmishOrderInputComponent>(TEXT("OrderInput"));
     Arranger = CreateDefaultSubobject<USkirmishArrangeComponent>(TEXT("Arrange"));
     Builder = CreateDefaultSubobject<USkirmishTeamBuilderComponent>(TEXT("Builder"));
+    Sandbox = CreateDefaultSubobject<USandboxTestComponent>(TEXT("Sandbox"));
+    Screens = CreateDefaultSubobject<USkirmishScreenComponent>(TEXT("Screens"));
 }
 
 void ASkirmishController::PostInitializeComponents()
@@ -62,16 +66,18 @@ void ASkirmishController::PostInitializeComponents()
     EnemyCommands->Setup(EnemyRoster);
     Posts->Setup(EnemyCommands);
     Match->Setup(Commands, EnemyCommands, Battle, Sight);
-    Match->OnOver.AddUObject(this, &ASkirmishController::OnMatchOver);
-    Match->OnTeamsSpawning.AddUObject(this, &ASkirmishController::EndSandboxTest);
+    Match->OnOver.AddUObject(Sandbox.Get(), &USandboxTestComponent::OnMatchOver);
+    Match->OnOver.AddUObject(Flow.Get(), &USkirmishFlowComponent::OnMatchOver);
+    Match->OnTeamsSpawning.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
     Match->OnSidesChanged.AddUObject(this, &ASkirmishController::TakeSides);
     Sight->OnNewEnemy.AddUObject(Notices.Get(), &USkirmishNoticeComponent::NoteEnemySighted);
-    Selection->OnOneUnitTab.BindUObject(this, &ASkirmishController::ToggleSandboxControl);
+    Selection->OnOneUnitTab.BindUObject(Sandbox.Get(), &USandboxTestComponent::ToggleSandboxControl);
     View->OnTacticalChanged.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropGestures);
+    Gamepad->OnCancel.BindUObject(this, &ASkirmishController::CancelPressed);
     Gamepad->OnWheelOpened.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropGestures);
     View->OnOverviewZoom.AddUObject(Arranger.Get(), &USkirmishArrangeComponent::ZoomArrange);
-    Flow->OnStepChanged.AddUObject(this, &ASkirmishController::ShowScreen);
-    Flow->OnLeavingMatch.AddUObject(this, &ASkirmishController::EndSandboxTest);
+    Flow->OnStepChanged.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowScreen);
+    Flow->OnLeavingMatch.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
 }
 
 void ASkirmishController::BeginPlay()
@@ -144,10 +150,10 @@ void ASkirmishController::SetupInputComponent()
     InputComponent->BindKey(EKeys::F, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::FollowCommander);
     InputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::FollowCommander);
     InputComponent->BindKey(EKeys::H, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::ToggleHoldFire);
-    InputComponent->BindKey(EKeys::G, IE_Pressed, this, &ASkirmishController::ToggleShowHidden);
+    InputComponent->BindKey(EKeys::G, IE_Pressed, Sandbox.Get(), &USandboxTestComponent::ToggleShowHidden);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASkirmishController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASkirmishController::BuilderStartPressed);
-    InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ASkirmishController::RestartSandboxTest);
+    InputComponent->BindKey(EKeys::R, IE_Pressed, Sandbox.Get(), &USandboxTestComponent::RestartSandboxTest);
     InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, Builder.Get(), &USkirmishTeamBuilderComponent::BuilderRemoveLast);
     // Gamepad Menu (Start): starts the match from the builder, opens the menu in a match. One handler, so a single press never does both.
     InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ASkirmishController::GamepadMenuPressed);
@@ -273,30 +279,12 @@ void ASkirmishController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(G
 void ASkirmishController::StartCrouch() { if (ACharacter* Body = Flow->IsArranging() || Selection->IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASkirmishController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
 
-void ASkirmishController::OnMatchOver(ESkirmishOutcome Result)
-{
-    if (Flow->Step != ESkirmishStep::Match) { return; }
-    // A sandbox fight has no result screen: it says how to go again, once.
-    if (IsSandboxTest())
-    {
-        if (!bSandboxOver)
-        {
-            bSandboxOver = true;
-            if (FightStart.IsSet()) { FightEnd = GetWorld()->GetTimeSeconds(); }
-            bool bLeft = false;
-            for (int32 Group = 0; Group < Commands->GetRoster()->GetGroupCount(); ++Group) { bLeft |= Commands->GetRoster()->GetAnchor(Group) != nullptr; }
-            Notices->Notify(bLeft ? TEXT("All enemies down \u2014 R to restart") : TEXT("Your unit is down \u2014 R to restart"));
-        }
-        return;
-    }
-    Flow->EndMatch(Result);
-}
 
 void ASkirmishController::GamepadMenuPressed()
 {
     if (Flow->Step == ESkirmishStep::Builder || Flow->IsArranging()) { BuilderStartPressed(); }
     else if (Flow->bMatchMenu) { Flow->CloseMatchMenu(); }
-    else if (IsSandboxHeld()) { BeginSandboxFight(); }
+    else if (Sandbox->IsSandboxHeld()) { Sandbox->BeginSandboxFight(); }
     else { Flow->OpenMatchMenu(); }
 }
 
@@ -326,7 +314,7 @@ void ASkirmishController::CancelPressed()
 
 void ASkirmishController::BuilderStartPressed()
 {
-    if (IsSandboxHeld()) { BeginSandboxFight(); }
+    if (Sandbox->IsSandboxHeld()) { Sandbox->BeginSandboxFight(); }
     else if (Flow->IsArranging()) { Arranger->BeginMatch(); }
     else { Builder->BuilderStart(); }
 }

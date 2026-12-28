@@ -4,7 +4,7 @@
 #include "Blueprint/UserWidget.h"
 #include "SkirmishMenuWidgets.generated.h"
 
-class ASkirmishController;
+class APlayerController;
 class UButton;
 class USkirmishMinimapWidget;
 class UTexture2D;
@@ -129,7 +129,7 @@ public:
     virtual void HandleBack() override;
     virtual bool IsComplete() const override;
     // The controller it acts on; also redraws the screen from it.
-    void SetController(ASkirmishController* InController);
+    void SetController(APlayerController* InController);
     void Refresh();
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HeadingText;
@@ -148,7 +148,7 @@ protected:
     virtual USkirmishButtonWidget* DefaultFocus() const override;
 
 private:
-    TWeakObjectPtr<ASkirmishController> Controller;
+    TWeakObjectPtr<APlayerController> Controller;
     void Choose(ESkirmishArmy Army);
 };
 
@@ -162,7 +162,7 @@ public:
     virtual bool Initialize() override;
     virtual void HandleBack() override;
     virtual bool IsComplete() const override;
-    void SetController(ASkirmishController* InController);
+    void SetController(APlayerController* InController);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> MenuPanel;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HeadingText;
@@ -188,7 +188,7 @@ protected:
     virtual FReply NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 
 private:
-    TWeakObjectPtr<ASkirmishController> Controller;
+    TWeakObjectPtr<APlayerController> Controller;
     TWeakObjectPtr<USkirmishButtonWidget> Opener;   // of the popup, to return focus to
     // What the popup asks about.
     enum class EAsk : uint8 { Leave, GiveUp, Exit };
@@ -214,14 +214,14 @@ public:
     virtual bool IsComplete() const override;
     virtual void HandleBack() override;
     // The controller it acts on; also names the enemy from it.
-    void SetController(ASkirmishController* InController);
+    void SetController(APlayerController* InController);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> EnemyText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> StartButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> BackButton;
 
 private:
-    TWeakObjectPtr<ASkirmishController> Controller;
+    TWeakObjectPtr<APlayerController> Controller;
 };
 
 // Over a finished match: who won, another go, or the main menu.
@@ -234,7 +234,7 @@ public:
     virtual bool Initialize() override;
     virtual bool IsComplete() const override;
     // The controller it acts on; also names the result from it.
-    void SetController(ASkirmishController* InController);
+    void SetController(APlayerController* InController);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HeadingText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> RematchButton;
@@ -244,5 +244,5 @@ protected:
     virtual USkirmishButtonWidget* DefaultFocus() const override;
 
 private:
-    TWeakObjectPtr<ASkirmishController> Controller;
+    TWeakObjectPtr<APlayerController> Controller;
 };

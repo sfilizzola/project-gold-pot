@@ -48,6 +48,8 @@ public:
     // Takes the field with the builder's Team against a new enemy.
     bool StartMatch();
     void EndMatch(ESkirmishOutcome Result);
+    // A side is gone.
+    void OnMatchOver(ESkirmishOutcome Result);
     void GiveUp();
     // From the result: the same Team again, a new enemy and a new map.
     void Rematch();

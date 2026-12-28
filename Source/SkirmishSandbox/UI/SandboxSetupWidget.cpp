@@ -1,7 +1,8 @@
 #include "UI/SandboxSetupWidget.h"
+#include "Sandbox/SandboxTestComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Army/ArmyRulesSettings.h"
-#include "Player/SkirmishController.h"
+#include "GameFramework/PlayerController.h"
 #include "Sandbox/SandboxUnitTest.h"
 #include "Components/TextBlock.h"
 
@@ -42,12 +43,12 @@ bool USandboxSetupWidget::Initialize()
     StartButton->OnPressed.BindWeakLambda(this, [this]()
     {
         // A copy: starting the fight stores the picks over themselves.
-        if (Controller.IsValid()) { Controller->StartSandboxTest(FSandboxTestSetup(Controller->GetSandboxSetup())); }
+        if (Controller.IsValid()) { Controller->FindComponentByClass<USandboxTestComponent>()->StartSandboxTest(FSandboxTestSetup(Controller->FindComponentByClass<USandboxTestComponent>()->GetSandboxSetup())); }
     });
     return bFirst;
 }
 
-void USandboxSetupWidget::SetController(ASkirmishController* InController)
+void USandboxSetupWidget::SetController(APlayerController* InController)
 {
     Controller = InController;
     Refresh();
@@ -56,9 +57,9 @@ void USandboxSetupWidget::SetController(ASkirmishController* InController)
 void USandboxSetupWidget::Cycle(ESandboxField Field)
 {
     if (!Controller.IsValid()) { return; }
-    FSandboxTestSetup Picks = Controller->GetSandboxSetup();
+    FSandboxTestSetup Picks = Controller->FindComponentByClass<USandboxTestComponent>()->GetSandboxSetup();
     CycleSandboxSetup(Picks, Field, 1, UArmyRulesSettings::GetRules());
-    Controller->SetSandboxSetup(Picks);
+    Controller->FindComponentByClass<USandboxTestComponent>()->SetSandboxSetup(Picks);
     Refresh();
 }
 
@@ -66,7 +67,7 @@ void USandboxSetupWidget::Refresh()
 {
     if (!Controller.IsValid() || !IsComplete()) { return; }
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
-    const FSandboxTestSetup& Picks = Controller->GetSandboxSetup();
+    const FSandboxTestSetup& Picks = Controller->FindComponentByClass<USandboxTestComponent>()->GetSandboxSetup();
     const auto Show = [](USkirmishButtonWidget& Button, const FString& Value) { Button.Label->SetText(FText::FromString(Value)); };
     const auto Unit = [&Rules](ESkirmishArmy Army, FName Id)
     {
@@ -87,7 +88,7 @@ void USandboxSetupWidget::Refresh()
 
 void USandboxSetupWidget::HandleBack()
 {
-    if (Controller.IsValid()) { Controller->GetFlow()->MenuBack(); }
+    if (Controller.IsValid()) { Controller->FindComponentByClass<USkirmishFlowComponent>()->MenuBack(); }
 }
 
 USkirmishButtonWidget* USandboxSetupWidget::DefaultFocus() const
