@@ -4,11 +4,11 @@ Status: draft, awaiting the owner's approval. Nothing here is built.
 
 ## Intent
 
-The owner is afraid that the code will get out of control as the game grows, and every feature already loses time to running all the tests. The aim is code split by area, with shared classes reused, so that a change runs the tests of its area. A movement change runs movement tests; map tests wait until a build is made.
+The owner is afraid that the code will get out of control as the game grows, and every feature already loses time to running all the tests. The aim is code split by area, with shared classes reused, so that a change runs the tests of its area. A movement change runs movement tests; map tests wait until the feature is finished.
 
 ## Goals
 
-- A change to one area runs that area's tests. The full suite runs before a build.
+- A change to one area runs that area's tests. The full suite runs once, as the last step of each feature.
 - Folders say what code is for, and tests sit with the code they check.
 - All the code is separated by area, and each class has a single responsibility.
 - Repeated code has one home.
@@ -91,7 +91,7 @@ It prints the groups it chose and why before running them. `scripts/ue test` wit
 ### When each runs
 
 - Each step of a task: build, then `scripts/ue test --changed`.
-- Before merging `dev` into `main`, or making a packaged build: the full suite.
+- As the last step of each feature, a small fix included, before it is merged into `dev` and reported ready to play: the full suite. Owner's decision, 2026-12-28. It replaces "before a build", which never happens today: `main` is at the initial baseline and there is no packaging step.
 
 `AGENTS.md` and `docs/development-workflow.md` say so, and new plans follow them.
 
@@ -126,6 +126,6 @@ File-by-file placement, component and method names, the table's format, how incl
 
 ## Risks
 
-- A change in one area can break another, including direct dependents left out of the table, and show only at the full run before a build.
+- A change in one area can break another, including direct dependents left out of the table, and show only at the full run that ends the feature.
 - Until phase 3, a change to the figure still runs several groups.
 - Phase 3 touches most of the code and many tests. Feature work on the same classes during a step will conflict with it.
