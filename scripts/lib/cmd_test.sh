@@ -1,5 +1,6 @@
 # scripts/ue test [--changed|filter] — run automation tests headlessly and judge the reports.
 # No argument runs everything, --changed the areas changed since the last pass, a filter just that.
+# A full or --changed run builds first; a failed one makes the next --changed run everything.
 # Everything is split over UE_TEST_SHARDS editors (default 3).
 if editor_running; then
   echo "TESTS REFUSED: an editor has this project open; close it first."; exit 3
@@ -12,6 +13,8 @@ editor() { # log report command
   timeout 600 "$EDITOR_CMD" "$UPROJECT" -ExecCmds="$3; Quit" \
     -unattended -nop4 -nosplash -NullRHI -log -abslog="$1" -ReportExportPath="$2" >/dev/null 2>&1
 }
+
+type build_project >/dev/null 2>&1 || build_project() { ( source "$LIB_DIR/cmd_build.sh" ); }
 
 keep_logs() { # of the last failed run
   rm -rf "$LOG_DIR/failed"; mkdir -p "$LOG_DIR/failed"; cp -R "$@" "$LOG_DIR/failed/" 2>/dev/null
@@ -61,7 +64,13 @@ if [ "$FILTER" = "--changed" ]; then
     *) echo "running: $FILTER" ;;
   esac
 fi
+# What is recorded as tested must be what was built.
+if [ -n "$TESTED" ]; then build_project || exit 1; fi
 if [ -n "$FILTER" ]; then run_filtered "$FILTER"; else run_everything; fi
 RC=$?
-if [ "$RC" -eq 0 ] && [ -n "$TESTED" ]; then python3 "$SELECT" record "$TESTED"; fi
+if [ -n "$TESTED" ]; then
+  if [ "$RC" -eq 0 ]; then python3 "$SELECT" record "$TESTED"
+  # Forget the record, so that a later narrow pass cannot hide this failure: the next --changed runs everything.
+  else git update-ref -d refs/ue/last-passed; fi
+fi
 exit "$RC"

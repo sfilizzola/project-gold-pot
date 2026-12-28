@@ -7,6 +7,7 @@ The owner's decisions; the design is [C++ structure and area-based testing](supe
 - No new features until the code is split into areas with one job per class. Organising it matters more now; bug fixes continue.
 - One folder per area with its tests, in one Unreal module. Separate modules would let the build enforce the boundaries, but need much more untangling first.
 - `Skirmish` names the game and `Sandbox` only the unit sandbox, so the other `Sandbox*` types are renamed, and `ASandboxDummy` becomes `ASkirmishCharacter`. It risks saved assets, which redirects and a check of every blueprint cover.
+- `--changed` picks areas from a hand-kept table. Known gap: a break across areas the table does not link shows only at the full run that ends the feature.
 - An include check keeps the areas' dependency direction; its list of today's violations may only shrink.
 - Each step runs only the changed areas' tests. The full suite runs once, as the last step of each feature or reorganisation step, split across several editors.
 

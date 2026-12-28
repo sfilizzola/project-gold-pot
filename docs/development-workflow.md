@@ -48,7 +48,7 @@ The game module has a non-shipping `Sandbox.Dump` console command that logs the 
 
 Tests are named `SkirmishSandbox.<Area>.…`. `scripts/ue test --changed` runs the areas of the files that differ from the last tested state that passed, committed or not, and prints why it chose them. The table is in `scripts/lib/select_tests.py`; a file it does not know runs everything, and documents and `scripts/` run nothing.
 
-A passing full or `--changed` run records a snapshot of what it tested under `refs/ue/last-passed`, separately in each clone; with no record, `--changed` runs everything. A run with a filter records nothing.
+Full and `--changed` runs build first. A passing one records a snapshot of what it tested under `refs/ue/last-passed`, separately in each clone; a failing one drops the record, so a later narrow pass cannot hide the failure. With no record, `--changed` runs everything. A run with a filter neither builds nor touches the record.
 
 The full suite runs in `UE_TEST_SHARDS` editors at once (default 3), with one more listing the tests; it fails if a listed test did not run. `--changed` uses one editor unless it selects everything. A failed run keeps its logs in `Saved/AgentLogs/failed/`. The scripts have their own tests: `bash scripts/tests/selftest.sh`.
 

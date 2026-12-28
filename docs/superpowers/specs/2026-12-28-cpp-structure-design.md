@@ -90,7 +90,7 @@ Added in phase 2, once the folders exist (owner's decision, 2026-12-28). A scrip
 
 ### Choosing tests
 
-`scripts/ue test --changed` takes the files that differ from the last tested state that passed. The record is a snapshot of the working tree (a git tree kept under `refs/ue/last-passed`), not a commit, because tests run before committing. A passing full or selected run moves it, so one feature's files do not widen the next one's selection. With no record it runs everything; `main` is far behind `dev` and is not used as a fallback. A table in `scripts/lib/` maps each folder to test groups:
+`scripts/ue test --changed` takes the files that differ from the last tested state that passed. The record is a snapshot of the working tree (a git tree kept under `refs/ue/last-passed`), not a commit, because tests run before committing. A passing full or selected run moves it, so one feature's files do not widen the next one's selection; a failing one drops it, and both build first. With no record it runs everything; `main` is far behind `dev` and is not used as a fallback. A table in `scripts/lib/` maps each folder to test groups:
 
 - A folder runs its own group.
 - `Map` also runs `Movement`, which depends on the pathfinder.

@@ -29,7 +29,8 @@ TABLE = {stem: tuple(areas.split()) for stems, areas in (
     ("SandboxDummy", "Characters Movement Combat Sight Player"),
     ("SkirmishFormation SkirmishPlacement ArmyDeploy", "Movement"),
     ("ArmyBattleComponent ArmyCombat ArmyEngage ArmyFieldQueries", "Combat"),
-    ("ArmySight ArmySightComponent ScoutedGround", "Sight"),
+    ("ArmySight ArmySightComponent", "Sight"),
+    ("ScoutedGround", "Sight UI"),
     ("GroupCommandComponent", "Orders Movement Combat Sandbox"),
     ("GroupOrders", "Orders Movement Combat"),
     ("ArmyMatch", "Match"),
@@ -41,9 +42,15 @@ TABLE = {stem: tuple(areas.split()) for stems, areas in (
     ("SandboxHUD", "UI"),
     ("SandboxUnitTest SandboxUnitTestController SandboxCombatLog SandboxDebug", "Sandbox"),
     ("TestCourse", "Sandbox Sight"),
+    # UI files, and ScoutedGround, that tests of other areas check too.
+    ("SandboxHudState", "UI Sight Player Orders Sandbox"),
+    ("SandboxHudWidgets", "UI Sight"),
+    ("SandboxMenuWidgets", "UI Player Sandbox"),
+    ("SandboxSetupWidget", "UI Sandbox"),
 ) for stem in stems.split()}
 
 NAMED = re.compile(r'"(?:SkirmishSandbox\.)?(' + "|".join(AREAS) + r')\.')
+FULL_NAME_AREA = re.compile(r'"SkirmishSandbox\.(\w+)\.')
 
 
 def areas_for(path, read):
@@ -52,13 +59,13 @@ def areas_for(path, read):
         return set()
     if path.startswith(TESTS):
         text = read(path) if path.endswith(".cpp") else None
-        return set(NAMED.findall(text or "")) or None
-    if path.startswith(UI_DIRS):
-        return {"UI"}
+        if not text or set(FULL_NAME_AREA.findall(text)) - set(AREAS):  # a misspelt or new area
+            return None
+        return set(NAMED.findall(text)) or None
     stem, extension = os.path.splitext(os.path.basename(path))
     if path.startswith(MODULE) and extension in (".cpp", ".h") and stem in TABLE:
         return set(TABLE[stem])
-    return None
+    return {"UI"} if path.startswith(UI_DIRS) else None
 
 
 def select(paths, read):

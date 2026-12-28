@@ -24,7 +24,19 @@ class SelectTests(unittest.TestCase):
         self.assertEqual(areas([P + "MapPlan.cpp"]), {"Map", "Movement"})
 
     def test_ui_header(self):
-        self.assertEqual(areas(["Source/SkirmishSandbox/Public/UI/SandboxHudState.h"]), {"UI"})
+        self.assertEqual(areas(["Source/SkirmishSandbox/Public/UI/SandboxBuilderWidget.h"]), {"UI"})
+
+    def test_ui_files_that_other_areas_test_run_those_too(self):
+        ui = "Source/SkirmishSandbox/Private/UI/"
+        self.assertEqual(areas([ui + "SandboxHudState.cpp"]), {"UI", "Sight", "Player", "Orders", "Sandbox"})
+        self.assertEqual(areas([ui + "SandboxHudWidgets.cpp"]), {"UI", "Sight"})
+        self.assertEqual(areas([ui + "SandboxMenuWidgets.cpp"]), {"UI", "Player", "Sandbox"})
+        self.assertEqual(areas([ui + "SandboxSetupWidget.cpp"]), {"UI", "Sandbox"})
+        self.assertEqual(areas([P + "ScoutedGround.cpp"]), {"Sight", "UI"})
+
+    def test_a_test_in_an_unknown_area_runs_all(self):
+        text = 'T(FA, "SkirmishSandbox.Map.X") T(FB, "SkirmishSandbox.Loot.Y")'
+        self.assertIsNone(areas([P + "Tests/A.cpp"], lambda p: text))
 
     def test_areas_add_up(self):
         self.assertEqual(areas([P + "ArmySight.cpp", P + "ArmyDeploy.cpp"]), {"Sight", "Movement"})
