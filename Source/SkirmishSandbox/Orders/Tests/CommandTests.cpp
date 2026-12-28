@@ -1280,7 +1280,7 @@ bool FOrderKeysTest::RunTest(const FString&)
     {
         TestEqual(Key.ToString() + TEXT(" is bound"), Fire(Key, IE_Pressed), 1);
     }
-    for (const FKey& Key : { EKeys::Z, EKeys::B, EKeys::Gamepad_DPad_Down }) { TestEqual(Key.ToString() + TEXT(" is free"), Fire(Key, IE_Pressed), 0); }
+    for (const FKey& Key : { EKeys::B, EKeys::Gamepad_DPad_Down }) { TestEqual(Key.ToString() + TEXT(" is free"), Fire(Key, IE_Pressed), 0); }
     TestEqual(TEXT("G shows hidden enemies in the sandbox"), Fire(EKeys::G, IE_Pressed), 1);
     for (const FInputActionKeyMapping& Mapping : GetDefault<UInputSettings>()->GetActionMappings())
     {

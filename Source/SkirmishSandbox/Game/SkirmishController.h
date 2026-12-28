@@ -19,6 +19,7 @@ class USkirmishGamepadComponent;
 class USkirmishViewComponent;
 class USkirmishSightComponent;
 class USkirmishNoticeComponent;
+class USkirmishAlertComponent;
 class USkirmishSelectionComponent;
 
 UCLASS()
@@ -33,6 +34,7 @@ public:
     USkirmishGamepadComponent* GetGamepad() const { return Gamepad; }
     USkirmishSelectionComponent* GetSelection() const { return Selection; }
     USkirmishNoticeComponent* GetNotices() const { return Notices; }
+    USkirmishAlertComponent* GetAlerts() const { return Alerts; }
     USkirmishOrderInputComponent* GetOrderInput() const { return OrderInput; }
     class USkirmishArrangeComponent* GetArrange() const { return Arranger; }
     class USkirmishTeamBuilderComponent* GetBuilder() const { return Builder; }
@@ -98,6 +100,9 @@ private:
     TObjectPtr<USkirmishSelectionComponent> Selection;
     UPROPERTY()
     TObjectPtr<USkirmishNoticeComponent> Notices;
+
+    UPROPERTY()
+    TObjectPtr<USkirmishAlertComponent> Alerts;
     UPROPERTY()
     TObjectPtr<USkirmishOrderInputComponent> OrderInput;
     UPROPERTY()

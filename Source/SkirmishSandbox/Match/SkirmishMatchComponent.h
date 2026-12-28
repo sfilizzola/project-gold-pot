@@ -27,6 +27,8 @@ public:
     USkirmishSightComponent* GetSight() const { return Sight; }
     // Battle and sight take both sides afresh.
     void SetSides();
+    // New sides have taken the field, however they got there.
+    FSimpleMulticastDelegate OnSidesSet;
     void SetEnemySquad(const TArray<ASkirmishCharacter*>& InSquad);
     // New figures are on the ground: the enemy's join here, and whoever leads the player's takes its own from
     // OnSidesChanged. Team is the player's, null when the figures are not one that was picked.

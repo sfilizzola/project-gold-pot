@@ -328,6 +328,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         View.Role = Members[0]->GetUnit().Role;
     }
     if (const AGeneratedMap* Map = AGeneratedMap::Find(Controller.GetWorld())) { State.MapSizeCm = Map->GetPlan().SizeCm; }
+    State.Alerts = Controller.FindComponentByClass<USkirmishAlertComponent>()->GetAlerts();
     State.bGamepad = Controller.FindComponentByClass<USkirmishGamepadComponent>()->IsUsingGamepad();
     // The enemy under a held order, else under the pointer.
     FSkirmishAim Aim;

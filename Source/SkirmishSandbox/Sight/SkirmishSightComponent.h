@@ -50,6 +50,8 @@ public:
     // An enemy Group was seen for the first time, spotted by that Group of side 0 (INDEX_NONE if none spotted it).
     DECLARE_MULTICAST_DELEGATE_OneParam(FOnNewEnemy, int32);
     FOnNewEnemy OnNewEnemy;
+    // Whether that enemy Group has been seen at any time in this fight.
+    bool HasEverSeen(int32 EnemyGroup) const { return Watched[1].IsValidIndex(EnemyGroup) && Watched[1][EnemyGroup].bEverSeen; }
     // That Group of that side is first to see an enemy, there.
     DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnSpotted, int32, int32, const FVector&);
     FOnSpotted OnSpotted;

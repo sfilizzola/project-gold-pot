@@ -7,6 +7,7 @@
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishNoticeComponent.h"
+#include "Player/SkirmishAlertComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Sandbox/SandboxPostsComponent.h"
@@ -53,6 +54,7 @@ ASkirmishController::ASkirmishController()
     Selection = CreateDefaultSubobject<USkirmishSelectionComponent>(TEXT("Selection"));
     Notices = CreateDefaultSubobject<USkirmishNoticeComponent>(TEXT("Notices"));
     OrderInput = CreateDefaultSubobject<USkirmishOrderInputComponent>(TEXT("OrderInput"));
+    Alerts = CreateDefaultSubobject<USkirmishAlertComponent>(TEXT("Alerts"));
     Arranger = CreateDefaultSubobject<USkirmishArrangeComponent>(TEXT("Arrange"));
     Builder = CreateDefaultSubobject<USkirmishTeamBuilderComponent>(TEXT("Builder"));
     Sandbox = CreateDefaultSubobject<USandboxTestComponent>(TEXT("Sandbox"));
@@ -78,6 +80,11 @@ void ASkirmishController::PostInitializeComponents()
     View->OnOverviewZoom.AddUObject(Arranger.Get(), &USkirmishArrangeComponent::ZoomArrange);
     Flow->OnStepChanged.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowScreen);
     Flow->OnLeavingMatch.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
+    Battle->OnBlow.AddUObject(Alerts.Get(), &USkirmishAlertComponent::NoteBlow);
+    Roster->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(0, Group); });
+    EnemyRoster->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(1, Group); });
+    Match->OnSidesSet.AddUObject(Alerts.Get(), &USkirmishAlertComponent::Reset);
+    Flow->OnLeavingMatch.AddUObject(Alerts.Get(), &USkirmishAlertComponent::Reset);
 }
 
 void ASkirmishController::BeginPlay()
@@ -151,6 +158,7 @@ void ASkirmishController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::FollowCommander);
     InputComponent->BindKey(EKeys::H, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::ToggleHoldFire);
     InputComponent->BindKey(EKeys::G, IE_Pressed, Sandbox.Get(), &USandboxTestComponent::ToggleShowHidden);
+    InputComponent->BindKey(EKeys::Z, IE_Pressed, Alerts.Get(), &USkirmishAlertComponent::LookAtLatest);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASkirmishController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASkirmishController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, Sandbox.Get(), &USandboxTestComponent::RestartSandboxTest);
@@ -217,6 +225,7 @@ void ASkirmishController::PlayerTick(float DeltaTime)
     if (Flow->Step == ESkirmishStep::Match)
     {
         Match->Advance(DeltaTime);
+        Alerts->Advance();
     }
     View->UpdateGroupCamera(DeltaTime);
     Arranger->Track();

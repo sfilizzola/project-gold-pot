@@ -133,6 +133,7 @@ What the human does, each a component on the controller.
 | `SkirmishTeamBuilderComponent` | Buying the Team. |
 | `SkirmishFlowComponent` | Which step or screen; match menu, result, rematch. |
 | `SkirmishNoticeComponent` | The short message line. |
+| `SkirmishAlertComponent` | Battle alerts and `Z` to look at the latest. |
 | `SkirmishMenu` | The steps (`ESkirmishStep`). |
 | `SkirmishDebug` | The `Sandbox.Dump` state dump. |
 

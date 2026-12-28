@@ -6,6 +6,7 @@
 #include "Player/SkirmishMenu.h"
 #include "Army/ArmyRules.h"
 #include "Combat/SkirmishForecast.h"
+#include "Player/SkirmishAlertComponent.h"
 
 class APlayerController;
 struct FMapPlan;
@@ -111,6 +112,7 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
     FSkirmishOrderView Orders[Order_Count];
     bool bOrdersShown = false;   // there are recipients
     TArray<FSkirmishFallenView> Fallen;
+    TArray<FSkirmishAlertEntry> Alerts;
     TOptional<FSkirmishForecastView> Forecast;
     TArray<FSkirmishSightingView> Sightings;   // of the last SightingSeconds
     TArray<FVector> SeenEnemies;               // every enemy figure in view, for the minimap

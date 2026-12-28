@@ -22,6 +22,7 @@ void USkirmishMatchComponent::SetSides()
 {
     Battle->SetSides(Commands->GetRoster(), EnemyCommands->GetRoster());
     Sight->SetSides(Commands->GetRoster(), EnemyCommands->GetRoster());
+    OnSidesSet.Broadcast();
 }
 
 void USkirmishMatchComponent::SetEnemySquad(const TArray<ASkirmishCharacter*>& InSquad)
