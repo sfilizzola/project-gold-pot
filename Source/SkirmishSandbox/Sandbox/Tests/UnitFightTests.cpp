@@ -342,6 +342,29 @@ bool FUnitReleaseOnlySandboxTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUnitLeaveFlagsTest, "SkirmishSandbox.Sandbox.LeavingTheFightClearsItsFlags",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FUnitLeaveFlagsTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    ASkirmishController* C = Skirmish.Controller;
+    FSandboxTestSetup Picks = Setup(1, ESandboxMove::No, ESandboxChoice::No);
+    Picks.bReleased = true;
+    C->StartSandboxTest(Picks);
+    Skirmish.Tick(2);
+    C->GetFlow()->EnterMainMenu();
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), TeamFrom(TEXT("C1,M1")), TeamFrom(TEXT("S1")));
+    C->GetFlow()->Step = ESkirmishStep::Match;
+    Skirmish.Tick(2);
+    TestFalse(TEXT("battle not held"), C->GetMatch()->bHeld);
+    TestFalse(TEXT("unit under hand control"), C->GetSelection()->IsControlReleased());
+    TestEqual(TEXT("key 1 is the Group numbered 1"), C->GetSelection()->NumberForGroup(C->GetSelection()->GroupForNumber(1)), 1);
+    C->GetSelection()->SelectGroup(C->GetSelection()->GroupForNumber(1));
+    C->GetSelection()->TakeCommander();
+    TestEqual(TEXT("Tab returns to the Commander"), C->GetSelection()->GetActiveGroup(), C->GetSelection()->GetCommanderGroup());
+    return true;
+}
+
 UNIT_TEST(FUnitShowHiddenTest, "ShowHidden")
 bool FUnitShowHiddenTest::RunTest(const FString&)
 {

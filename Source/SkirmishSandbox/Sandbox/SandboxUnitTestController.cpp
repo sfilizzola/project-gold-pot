@@ -198,6 +198,8 @@ void ASkirmishController::EndSandboxTest()
     ResetCombatLog();
     if (Battle) { Battle->OnBlow.RemoveAll(this); }
     SandboxFight.Reset();
+    Selection->bOneUnit = false;
+    Selection->bReleased = false;
     SandboxSpot.Reset();
     SandboxPlaces.Reset();
     Match->bHeld = false;
