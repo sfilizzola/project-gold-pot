@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Misc/AutomationTest.h"
@@ -24,9 +25,9 @@
 // Matches start with the groups following the Commander; this has them stand where they are instead.
 inline void DefendAll(ASkirmishController* C)
 {
-    for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < C->GetSelection()->GetGroupCount(); ++Group)
     {
-        const ASkirmishCharacter* Anchor = C->GetGroupAnchor(Group);
+        const ASkirmishCharacter* Anchor = C->GetSelection()->GetGroupAnchor(Group);
         if (!Anchor) { continue; }
         FGroupOrder Hold;
         Hold.Goal = Anchor->GetActorLocation();
@@ -100,14 +101,14 @@ struct FSkirmishTestWorld
         if (GameInstance) { GameInstance->RemoveFromRoot(); }
     }
 
-    bool IsReady() const { return World && GameMode && Controller && Controller->GetSquad().Num() > 0; }
+    bool IsReady() const { return World && GameMode && Controller && Controller->GetSelection()->GetSquad().Num() > 0; }
     void Tick(int32 Frames, float DeltaSeconds = 1.f / 60.f)
     {
         for (int32 Frame = 0; Frame < Frames; ++Frame)
         {
             World->Tick(LEVELTICK_All, DeltaSeconds);
             // PlayerTick does not run here either, so do what it does each frame.
-            Controller->HandleLosses();
+            Controller->GetSelection()->HandleLosses();
             if (!Controller->GetFlow()->IsArranging()) { Controller->GetMatch()->Advance(DeltaSeconds, bFight); }
             Controller->GetView()->UpdateGroupCamera(DeltaSeconds);
             // In this bare test world the engine scheduler never ticks the actors' components
@@ -155,13 +156,13 @@ inline void SpawnCodes(const FSkirmishTestWorld& Skirmish, const TCHAR* Codes, E
     USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Team, Team);
     if (FCString::Strchr(Codes, TEXT('C'))) { return; }
     TArray<ASkirmishCharacter*> Rest;
-    for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad())
+    for (ASkirmishCharacter* Character : Skirmish.Controller->GetSelection()->GetSquad())
     {
         if (!IsValid(Character)) { continue; }
         if (Character->IsCommander()) { Character->Destroy(); }
         else { Rest.Add(Character); }
     }
-    Skirmish.Controller->SetSquad(Rest);
+    Skirmish.Controller->GetSelection()->SetSquad(Rest);
 }
 
 // A basic Unit type of the Orc list, or its Commander for "Commander".

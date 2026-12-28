@@ -1,3 +1,4 @@
+#include "Player/SkirmishOrderInputComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -14,13 +15,13 @@ bool FRecipientHudTest::RunTest(const FString&)
     if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
     ASkirmishController* C = Skirmish.Controller;
     Choose(C, { 2 });
-    C->OrderContext(Aim(ESkirmishAim::Friendly, At(C, 1), 1));
+    C->GetOrderInput()->OrderContext(Aim(ESkirmishAim::Friendly, At(C, 1), 1));
     const FSkirmishHudState State = BuildHudState(*C);
     TestTrue(TEXT("recipient marked"), State.Groups[2].bCommanded && !State.Groups[1].bCommanded);
     TestEqual(TEXT("follows group number 1"), State.Groups[2].FollowNumber, 1);
     TestEqual(TEXT("others follow nobody"), State.Groups[1].FollowNumber, 0);
     bool bValid = false;
-    const FString Prompt = C->DescribeOrder(Aim(ESkirmishAim::Friendly, At(C, 1), 1), bValid);
+    const FString Prompt = C->GetOrderInput()->DescribeOrder(Aim(ESkirmishAim::Friendly, At(C, 1), 1), bValid);
     TestEqual(TEXT("prompt names who and what"), bValid ? Prompt : FString(), FString(TEXT("2 follow group 1")));
     return true;
 }

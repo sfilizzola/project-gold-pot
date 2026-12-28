@@ -1,3 +1,6 @@
+#include "Player/SkirmishNoticeComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishViewComponent.h"
@@ -28,7 +31,7 @@ namespace
 FSkirmishFootprint ASkirmishController::FootprintOf(int32 Group) const
 {
     FSkirmishFootprint Out;
-    const TArray<ASkirmishCharacter*> Members = GetGroupMembers(Group);
+    const TArray<ASkirmishCharacter*> Members = Selection->GetGroupMembers(Group);
     if (Members.Num() == 0) { return Out; }
     Out.Offsets = SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Members[0]->GetBodyScale());
     Out.BodyRadiusCm = Members[0]->GetCapsuleComponent()->GetScaledCapsuleRadius();
@@ -38,9 +41,9 @@ FSkirmishFootprint ASkirmishController::FootprintOf(int32 Group) const
 TArray<FSkirmishSpot> ASkirmishController::ArrangedSpots() const
 {
     TArray<FSkirmishSpot> Spots;
-    for (int32 Group = 0; Group < GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < Selection->GetGroupCount(); ++Group)
     {
-        const ASkirmishCharacter* Anchor = GetGroupAnchor(Group);
+        const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
         if (Anchor) { Spots.Add({ FVector2D(Anchor->GetActorLocation()), FootprintOf(Group).RadiusCm() }); }
     }
     return Spots;
@@ -49,7 +52,7 @@ TArray<FSkirmishSpot> ASkirmishController::ArrangedSpots() const
 void ASkirmishController::PlaceArranged(int32 Group, const FVector2D& Anchor, float Yaw)
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const TArray<ASkirmishCharacter*> Members = GetGroupMembers(Group);
+    const TArray<ASkirmishCharacter*> Members = Selection->GetGroupMembers(Group);
     if (!Map || Members.Num() == 0) { return; }
     const FVector From = Members[0]->GetActorLocation();
     const FSkirmishFootprint Footprint = FootprintOf(Group);
@@ -61,7 +64,7 @@ void ASkirmishController::PlaceArranged(int32 Group, const FVector2D& Anchor, fl
         Members[i]->GetCharacterMovement()->StopMovementImmediately();
     }
     // The controlled figure faces as the view does.
-    if (Group == GetActiveGroup())
+    if (Group == Selection->GetActiveGroup())
     {
         FRotator Rotation = GetControlRotation();
         Rotation.Yaw = Yaw;
@@ -73,7 +76,7 @@ void ASkirmishController::PlaceArranged(int32 Group, const FVector2D& Anchor, fl
 ESkirmishDrop ASkirmishController::CheckArranged(int32 Group, const FVector2D& To) const
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const ASkirmishCharacter* Anchor = GetGroupAnchor(Group);
+    const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
     if (!Flow->IsArranging() || !Map || !Anchor) { return ESkirmishDrop::Outside; }
     TArray<FSkirmishSpot> Spots = ArrangedSpots();
     Spots[Group].Position = To;
@@ -88,11 +91,11 @@ ESkirmishDrop ASkirmishController::MoveArranged(int32 Group, const FVector2D& To
     switch (Drop)
     {
     case ESkirmishDrop::Ok:
-        if (const ASkirmishCharacter* Anchor = GetGroupAnchor(Group)) { PlaceArranged(Group, To, Anchor->GetActorRotation().Yaw); }
+        if (const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group)) { PlaceArranged(Group, To, Anchor->GetActorRotation().Yaw); }
         break;
-    case ESkirmishDrop::Outside: Notify(TEXT("Stay inside your start area")); break;
-    case ESkirmishDrop::Overlaps: Notify(TEXT("Too close to another group")); break;
-    case ESkirmishDrop::Blocked: Notify(TEXT("No room to stand there")); break;
+    case ESkirmishDrop::Outside: Notices->Notify(TEXT("Stay inside your start area")); break;
+    case ESkirmishDrop::Overlaps: Notices->Notify(TEXT("Too close to another group")); break;
+    case ESkirmishDrop::Blocked: Notices->Notify(TEXT("No room to stand there")); break;
     }
     return Drop;
 }
@@ -100,7 +103,7 @@ ESkirmishDrop ASkirmishController::MoveArranged(int32 Group, const FVector2D& To
 bool ASkirmishController::CanFace(int32 Group, float Yaw) const
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const ASkirmishCharacter* Anchor = GetGroupAnchor(Group);
+    const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
     if (!Flow->IsArranging() || !Map || !Anchor) { return false; }
     const FVector2D At(Anchor->GetActorLocation());
     const FMapPathfinder& Paths = Map->GetPathfinder();
@@ -115,10 +118,10 @@ bool ASkirmishController::CanFace(int32 Group, float Yaw) const
 
 bool ASkirmishController::TurnArranged(int32 Group, float Yaw)
 {
-    const ASkirmishCharacter* Anchor = GetGroupAnchor(Group);
+    const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
     if (!CanFace(Group, Yaw))
     {
-        Notify(TEXT("No room to face that way"));
+        Notices->Notify(TEXT("No room to face that way"));
         return false;
     }
     PlaceArranged(Group, FVector2D(Anchor->GetActorLocation()), Yaw);
@@ -145,12 +148,12 @@ int32 ASkirmishController::ArrangedUnder(const FVector& Ground) const
 void ASkirmishController::ArrangePress(bool bRight, const FVector& Ground)
 {
     // One gesture at a time, an order key held among them.
-    if (!Flow->IsArranging() || Gesture.IsSet() || bOrdering || bSelecting) { return; }
+    if (!Flow->IsArranging() || Gesture.IsSet() || OrderInput->IsGesturing()) { return; }
     FArrangeGesture Press;
     Press.bRight = bRight;
     Press.From = Ground;
     Press.Group = ArrangedUnder(Ground);
-    if (const ASkirmishCharacter* Anchor = GetGroupAnchor(Press.Group))
+    if (const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Press.Group))
     {
         Press.Spot = FVector2D(Anchor->GetActorLocation());
         Press.Yaw = static_cast<float>(Anchor->GetActorRotation().Yaw);
@@ -159,13 +162,11 @@ void ASkirmishController::ArrangePress(bool bRight, const FVector& Ground)
     if (Press.Group != INDEX_NONE) { return; }
     if (bRight)
     {
-        bPressedOnPad = Gamepad->IsUsingGamepad();
-        BeginOrder(ResolveAim(Ground + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
+        OrderInput->BeginOrder(OrderInput->ResolveAim(Ground + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
     }
     else
     {
-        bSelecting = true;
-        SelectStart = LeftPressedAt;
+        OrderInput->StartBox();
     }
 }
 
@@ -175,7 +176,7 @@ void ASkirmishController::ArrangeDrag(const FVector& Ground)
     FArrangeGesture& Press = Gesture.GetValue();
     if (Press.Group == INDEX_NONE)
     {
-        if (Press.bRight) { DragOrder(Ground); }
+        if (Press.bRight) { OrderInput->DragOrder(Ground); }
         return;
     }
     const FVector2D Way = FVector2D(Ground - Press.From);
@@ -190,7 +191,7 @@ void ASkirmishController::ArrangeDrag(const FVector& Ground)
         return;
     }
     Press.ToSpot = Press.Spot + Way;
-    const ASkirmishCharacter* Anchor = GetGroupAnchor(Press.Group);
+    const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Press.Group);
     Press.bRefused = CheckArranged(Press.Group, Press.ToSpot) != ESkirmishDrop::Ok;
     if (!Press.bRefused && Anchor) { PlaceArranged(Press.Group, Press.ToSpot, Press.Yaw); }
 }
@@ -202,18 +203,18 @@ void ASkirmishController::ArrangeRelease()
     Gesture.Reset();
     if (Press.Group == INDEX_NONE)
     {
-        if (Press.bRight) { EndOrder(); }
-        else { FinishSelection(); }
+        if (Press.bRight) { OrderInput->EndOrder(); }
+        else { OrderInput->FinishSelection(); }
         return;
     }
     if (!Press.bDragged)
     {
         if (Press.bRight)
         {
-            BeginOrder(ResolveAim(Press.From + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
-            EndOrder();
+            OrderInput->BeginOrder(OrderInput->ResolveAim(Press.From + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
+            OrderInput->EndOrder();
         }
-        else { ClickRecipient(Press.Group, IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)); }
+        else { Selection->ClickRecipient(Press.Group, IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)); }
         return;
     }
     if (!Press.bRefused) { return; }
@@ -242,7 +243,7 @@ bool ASkirmishController::ArrangeRayPoint(const FVector& Start, const FVector& D
     // The trace passes through friendly bodies.
     if (!Gesture.IsSet())
     {
-        const FSkirmishAim Aim = ResolveAim(Start, Direction);
+        const FSkirmishAim Aim = OrderInput->ResolveAim(Start, Direction);
         if (Aim.Kind == ESkirmishAim::Friendly)
         {
             Out = Aim.Point;
@@ -250,7 +251,7 @@ bool ASkirmishController::ArrangeRayPoint(const FVector& Start, const FVector& D
         }
     }
     FHitResult Hit;
-    if (!TraceAim(Start, Direction, Hit)) { return false; }
+    if (!OrderInput->TraceAim(Start, Direction, Hit)) { return false; }
     Out = Hit.ImpactPoint;
     return true;
 }
@@ -311,9 +312,9 @@ void ASkirmishController::KeepLayout()
     if (!Map) { return; }
     const FVector2D Middle = Map->GetPlan().StartZones[0].GetCenter();
     Layout.Reset();
-    for (int32 Group = 0; Group < GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < Selection->GetGroupCount(); ++Group)
     {
-        const ASkirmishCharacter* Anchor = GetGroupAnchor(Group);
+        const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
         if (!Anchor) { return; }
         Layout.Add({ FVector2D(Anchor->GetActorLocation()) - Middle, static_cast<float>(Anchor->GetActorRotation().Yaw) });
     }
@@ -323,7 +324,7 @@ void ASkirmishController::KeepLayout()
 void ASkirmishController::ApplyLayout()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    if (!Map || Layout.Num() != GetGroupCount() || LayoutTeam.Army != Team.Army || LayoutTeam.Units != Team.Units) { return; }
+    if (!Map || Layout.Num() != Selection->GetGroupCount() || LayoutTeam.Army != Team.Army || LayoutTeam.Units != Team.Units) { return; }
     const FBox2D Zone = Map->GetPlan().StartZones[0];
     TArray<FSkirmishFootprint> Footprints;
     TArray<FVector2D> Wanted;
@@ -347,10 +348,9 @@ void ASkirmishController::BeginMatch()
     if (!Flow->IsArranging()) { return; }
     DropArrangeGesture(true);
     KeepLayout();
-    bOrdering = false;
-    bSelecting = false;
-    bHasPreview = false;
-    CommandMask = 0;
+    OrderInput->DropGestures();
+    OrderInput->DropPreview();
+    Selection->ClearRecipients();
     Flow->Step = ESkirmishStep::Match;
     ShowScreen();
     Commands->Release();

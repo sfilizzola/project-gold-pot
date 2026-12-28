@@ -1,3 +1,6 @@
+#include "Player/SkirmishNoticeComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -158,15 +161,15 @@ bool FSightCannotPickTest::RunTest(const FString&)
 {
     SIGHT_PLAY_SETUP({ { TEXT("Warriors"), { -1500, 0 } }, { TEXT("Warriors"), { -1500, 600 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
     ASkirmishCharacter* Enemy = Them->GetRoster()->GetAnchor(0);
-    TestFalse(TEXT("cannot be picked"), C->PickEnemy(Enemy));
-    const FSkirmishAim Aim = C->ResolveAim(Enemy->GetActorLocation() + FVector(0, 0, 800), FVector(0, 0, -1));
+    TestFalse(TEXT("cannot be picked"), C->GetOrderInput()->PickEnemy(Enemy));
+    const FSkirmishAim Aim = C->GetOrderInput()->ResolveAim(Enemy->GetActorLocation() + FVector(0, 0, 800), FVector(0, 0, -1));
     TestTrue(TEXT("the crosshair finds only ground"), Aim.Kind == ESkirmishAim::Ground);
-    C->SelectAllForCommand();
+    C->GetSelection()->SelectAllForCommand();
     FSkirmishAim Forged;
     Forged.Kind = ESkirmishAim::Enemy;
     Forged.Enemy = Enemy;
     Forged.Point = Enemy->GetActorLocation();
-    TestFalse(TEXT("cannot be ordered against"), C->OrderContext(Forged));
+    TestFalse(TEXT("cannot be ordered against"), C->GetOrderInput()->OrderContext(Forged));
     return true;
 }
 
@@ -192,7 +195,7 @@ SIGHT_PLAY_TEST(FSightPickKeptTest, "PickIsRemembered")
 bool FSightPickKeptTest::RunTest(const FString&)
 {
     SIGHT_PLAY_SETUP({ { TEXT("Archers"), { -1500, 0 } } }, { { TEXT("Warriors"), { -1500, 900 }, -90.f }, { TEXT("Warriors"), { 0, 0 }, 180.f } });
-    TestTrue(TEXT("picked"), C->PickEnemy(Them->GetRoster()->GetAnchor(1)));
+    TestTrue(TEXT("picked"), C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(1)));
     AActor* Tree = Pine(Skirmish.World, { 0, 0 });
     Sight->Refresh(0.f);
     Battle->Resolve();
@@ -315,7 +318,7 @@ bool FSightPlateTest::RunTest(const FString&)
     Second->SetGroupId(0);
     Second->SetSlot(0);
     Become(Second, TEXT("Warriors"));
-    C->SetSquad({ Us->GetRoster()->GetAnchor(0), Second });
+    C->GetSelection()->SetSquad({ Us->GetRoster()->GetAnchor(0), Second });
     TestFalse(TEXT("one figure outside"), BuildHudState(*C).Groups[0].bConcealed);
     Tree->Destroy();
     return true;
@@ -326,22 +329,22 @@ bool FSightNoticeTest::RunTest(const FString&)
 {
     SIGHT_PLAY_SETUP({ { TEXT("Warriors"), { -1500, 0 } } },
         { { TEXT("Warriors"), { 900, 0 }, 180.f }, { TEXT("Warriors"), { 1500, 1500 }, 180.f } });
-    TestTrue(TEXT("nothing seen, nothing said"), C->GetNotice().IsEmpty());
+    TestTrue(TEXT("nothing seen, nothing said"), C->GetNotices()->GetNotice().IsEmpty());
     MoveTo(Them->GetRoster()->GetAnchor(0), { -500, 0 });
     Sight->Refresh(0.1f);
-    TestEqual(TEXT("first seen"), C->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
+    TestEqual(TEXT("first seen"), C->GetNotices()->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
     MoveTo(Them->GetRoster()->GetAnchor(0), { 900, 0 });
     Sight->Refresh(0.1f);
     Skirmish.Tick(600);
-    TestTrue(TEXT("the notice has gone"), C->GetNotice().IsEmpty());
+    TestTrue(TEXT("the notice has gone"), C->GetNotices()->GetNotice().IsEmpty());
     MoveTo(Them->GetRoster()->GetAnchor(0), { -500, 0 });
     Sight->Refresh(0.1f);
-    TestTrue(TEXT("not said twice"), C->GetNotice().IsEmpty());
+    TestTrue(TEXT("not said twice"), C->GetNotices()->GetNotice().IsEmpty());
     Sight->NoteAttack(1, 1);
     Sight->Refresh(0.f);
-    TestEqual(TEXT("revealed by attacking"), C->GetNotice(), FString(TEXT("Enemy sighted")));
+    TestEqual(TEXT("revealed by attacking"), C->GetNotices()->GetNotice(), FString(TEXT("Enemy sighted")));
     Sight->SetSides(C->GetMatch()->GetCommands()->GetRoster(), C->GetMatch()->GetEnemyCommands()->GetRoster());
-    TestEqual(TEXT("a new match notices anew"), C->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
+    TestEqual(TEXT("a new match notices anew"), C->GetNotices()->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
     return true;
 }
 
@@ -387,13 +390,13 @@ bool FSightPickSwitchTest::RunTest(const FString&)
 {
     SIGHT_PLAY_SETUP({ { TEXT("Archers"), { -1500, 0 } }, { TEXT("Warriors"), { 0, 1500 } } },
         { { TEXT("Warriors"), { -1500, 1500 }, -90.f }, { TEXT("Warriors"), { 0, 0 }, 180.f } });
-    C->SelectGroup(0);
-    TestTrue(TEXT("picked"), C->PickEnemy(Them->GetRoster()->GetAnchor(0)));
+    C->GetSelection()->SelectGroup(0);
+    TestTrue(TEXT("picked"), C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(0)));
     AActor* Tree = Pine(Skirmish.World, { -1500, 1500 });
     MoveTo(Us->GetRoster()->GetAnchor(1), { -1500, -1500 });
     Sight->Refresh(0.f);
     TestFalse(TEXT("hidden"), Them->GetRoster()->GetAnchor(0)->IsSeen());
-    C->SelectGroup(1);
+    C->GetSelection()->SelectGroup(1);
     Tree->Destroy();
     Sight->Refresh(0.f);
     Battle->Resolve();

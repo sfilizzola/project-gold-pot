@@ -1,3 +1,4 @@
+#include "Player/SkirmishSelectionComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
 
@@ -33,7 +34,7 @@ bool FSkirmishSpawnTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     Skirmish.Tick(30);
 
-    const auto& Squad = Skirmish.Controller->GetSquad();
+    const auto& Squad = Skirmish.Controller->GetSelection()->GetSquad();
     TestEqual(TEXT("character count"), Squad.Num(), 4);
     const float HalfArenaCm = ASkirmishArena::ArenaSizeMeters * 100.f / 2.f;
     for (const ASkirmishCharacter* Character : Squad)
@@ -78,15 +79,15 @@ bool FSkirmishFormationTest::RunTest(const FString&)
     Skirmish.Controller->SetArmy(ESkirmishArmy::Elves); // The four-member stand-in formation.
     SpawnCodes(Skirmish, TEXT("C1,S7"));
     Skirmish.Tick(30);
-    TestEqual(TEXT("29 characters"), Skirmish.Controller->GetSquad().Num(), 29);
-    TestEqual(TEXT("in eight groups"), Skirmish.Controller->GetGroupCount(), 8);
-    Skirmish.Controller->SelectGroup(7);
-    TestEqual(TEXT("the last group can be selected"), Skirmish.Controller->GetActiveGroup(), 7);
-    TestFalse(TEXT("the controlled group is never in the command selection"), Skirmish.Controller->IsInCommandGroup(7));
-    Skirmish.Controller->ToggleCommandGroup(3);
-    TestTrue(TEXT("another group can be selected for command"), Skirmish.Controller->IsInCommandGroup(3));
-    Skirmish.Controller->ToggleCommandGroup(3);
-    TestFalse(TEXT("and deselected"), Skirmish.Controller->IsInCommandGroup(3));
+    TestEqual(TEXT("29 characters"), Skirmish.Controller->GetSelection()->GetSquad().Num(), 29);
+    TestEqual(TEXT("in eight groups"), Skirmish.Controller->GetSelection()->GetGroupCount(), 8);
+    Skirmish.Controller->GetSelection()->SelectGroup(7);
+    TestEqual(TEXT("the last group can be selected"), Skirmish.Controller->GetSelection()->GetActiveGroup(), 7);
+    TestFalse(TEXT("the controlled group is never in the command selection"), Skirmish.Controller->GetSelection()->IsInCommandGroup(7));
+    Skirmish.Controller->GetSelection()->ToggleCommandGroup(3);
+    TestTrue(TEXT("another group can be selected for command"), Skirmish.Controller->GetSelection()->IsInCommandGroup(3));
+    Skirmish.Controller->GetSelection()->ToggleCommandGroup(3);
+    TestFalse(TEXT("and deselected"), Skirmish.Controller->GetSelection()->IsInCommandGroup(3));
     return true;
 }
 

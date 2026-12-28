@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Player/SkirmishSelectionComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -238,7 +239,7 @@ namespace
         USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), TeamOf(Text), TeamOf(Text));
         Skirmish.Tick(30);
         TArray<ASkirmishCharacter*> Squad;
-        for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad()) { Squad.Add(Character); }
+        for (ASkirmishCharacter* Character : Skirmish.Controller->GetSelection()->GetSquad()) { Squad.Add(Character); }
         return Squad;
     }
 

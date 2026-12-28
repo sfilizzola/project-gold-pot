@@ -5,6 +5,9 @@
 #include "Player/SkirmishController.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishViewComponent.h"
+#include "Player/SkirmishNoticeComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 
 namespace
 {
@@ -65,7 +68,7 @@ bool USkirmishGamepadComponent::HandleGamepadKey(const FKey& Key, bool bPressed)
     if (!bPressed)
     {
         // Releases always get through, so that nothing stays held.
-        if (Key == EKeys::Gamepad_RightTrigger) { Controller.ReleaseOrder(Key); }
+        if (Key == EKeys::Gamepad_RightTrigger) { Controller.GetOrderInput()->ReleaseOrder(Key); }
         return false;
     }
     if (Key == EKeys::Gamepad_LeftThumbstick)
@@ -80,10 +83,10 @@ bool USkirmishGamepadComponent::HandleGamepadKey(const FKey& Key, bool bPressed)
         else if (Key == EKeys::Gamepad_FaceButton_Right) { bWheel = false; }
         return true;
     }
-    if (Key == EKeys::Gamepad_RightTrigger) { Controller.PressOrder(Key, EOrderVerb::Smart); }
+    if (Key == EKeys::Gamepad_RightTrigger) { Controller.GetOrderInput()->PressOrder(Key, EOrderVerb::Smart); }
     else if (Key == EKeys::Gamepad_RightThumbstick) { View().RecenterCamera(); }
-    else if (Key == EKeys::Gamepad_DPad_Right) { Controller.SelectAllForCommand(); }
-    else if (Key == EKeys::Gamepad_FaceButton_Right && Controller.IsGesturing()) { Controller.CancelPressed(); }
+    else if (Key == EKeys::Gamepad_DPad_Right) { Controller.GetSelection()->SelectAllForCommand(); }
+    else if (Key == EKeys::Gamepad_FaceButton_Right && Controller.GetOrderInput()->IsGesturing()) { Controller.CancelPressed(); }
     else { return false; }
     return true;
 }
@@ -114,8 +117,8 @@ void USkirmishGamepadComponent::ConfirmWheel()
 {
     if (!bWheel || WheelHighlight == INDEX_NONE) { return; }
     ASkirmishController& Controller = *CastChecked<ASkirmishController>(GetOwner());
-    if (WheelHighlight == WheelAll) { Controller.SelectAllForCommand(); }
-    else { Controller.ToggleCommandGroup(WheelHighlight); }
+    if (WheelHighlight == WheelAll) { Controller.GetSelection()->SelectAllForCommand(); }
+    else { Controller.GetSelection()->ToggleCommandGroup(WheelHighlight); }
 }
 
 FString USkirmishGamepadComponent::ControlHints(bool bGamepad, bool bSandbox)

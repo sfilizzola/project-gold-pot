@@ -1,3 +1,6 @@
+#include "Player/SkirmishNoticeComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -50,20 +53,20 @@ bool FSkirmishHudStateTest::RunTest(const FString&)
     TestTrue(TEXT("first group is active"), State.Groups[0].bActive);
     // The controlled group stands on Defend, but it goes where the player walks it: no order to light.
     for (int32 i = 0; i < Order_HoldFire; ++i) { TestFalse(TEXT("nothing selected: no order is current"), State.Orders[i].bCurrent); }
-    Skirmish.Controller->ToggleHoldFire();
+    Skirmish.Controller->GetOrderInput()->ToggleHoldFire();
     State = BuildHudState(*Skirmish.Controller);
     TestTrue(TEXT("but its hold fire is"), State.Orders[Order_HoldFire].bCurrent && !State.Orders[Order_Defend].bCurrent);
-    Skirmish.Controller->ToggleHoldFire();
+    Skirmish.Controller->GetOrderInput()->ToggleHoldFire();
     TestFalse(TEXT("follow needs another group"), State.Orders[Order_Follow].bAvailable);
 
-    Skirmish.Controller->ToggleCommandGroup(1);
-    TestEqual(TEXT("sent to attack"), Skirmish.Controller->OrderMoveTo(FVector(0.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove), 1);
+    Skirmish.Controller->GetSelection()->ToggleCommandGroup(1);
+    TestEqual(TEXT("sent to attack"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(FVector(0.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove), 1);
     State = BuildHudState(*Skirmish.Controller);
     TestTrue(TEXT("group 2 is commanded"), State.Groups[1].bCommanded);
     TestTrue(TEXT("follow is available"), State.Orders[Order_Follow].bAvailable);
     TestTrue(TEXT("attack is current"), State.Orders[Order_AttackMove].bCurrent);
-    Skirmish.Controller->StopSelected();
-    Skirmish.Controller->ToggleCommandGroup(1);
+    Skirmish.Controller->GetOrderInput()->StopSelected();
+    Skirmish.Controller->GetSelection()->ToggleCommandGroup(1);
     TestTrue(TEXT("a selected group's defend is"), BuildHudState(*Skirmish.Controller).Orders[Order_Defend].bCurrent);
     return true;
 }
@@ -198,7 +201,7 @@ bool FHudGroupStateTest::RunTest(const FString&)
         TestTrue(What + TEXT(": bound for its goal"), View.Destination.IsSet() && View.Destination->Equals(Goal, 1.0));
         TestTrue(What + TEXT(": the route joins them"), View.Route.Num() >= 2 && FVector::Dist2D(View.Route[0], At(C, 1)) < 1.0 && FVector::Dist2D(View.Route.Last(), Goal) < 1.0);
     }
-    for (int32 i = 0; i < 1200 && C->GetGroupAnchor(1)->GetMover()->HasMoveOrder(); ++i) { Skirmish.Tick(1); }
+    for (int32 i = 0; i < 1200 && C->GetSelection()->GetGroupAnchor(1)->GetMover()->HasMoveOrder(); ++i) { Skirmish.Tick(1); }
     TestFalse(TEXT("there: nothing left to mark"), BuildHudState(*C).Groups[1].Destination.IsSet());
 
     // An attack is bound for the enemy.
@@ -248,11 +251,11 @@ bool FHudGroupStateTest::RunTest(const FString&)
     State = BuildHudState(*C);
     TestTrue(TEXT("holds fire"), State.Groups[2].bHoldFire && !State.Groups[1].bHoldFire);
     TestFalse(TEXT("not the group you control"), State.Orders[Order_HoldFire].bCurrent);
-    C->ToggleCommandGroup(2);
+    C->GetSelection()->ToggleCommandGroup(2);
     State = BuildHudState(*C);
     TestTrue(TEXT("the selected one does"), State.Orders[Order_HoldFire].bCurrent);
     TestTrue(TEXT("X works now"), State.Orders[Order_Stop].bAvailable);
-    C->ToggleCommandGroup(1);
+    C->GetSelection()->ToggleCommandGroup(1);
     TestFalse(TEXT("not all of them"), BuildHudState(*C).Orders[Order_HoldFire].bCurrent);
     return true;
 }
@@ -264,12 +267,12 @@ bool FHudBodyguardTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
     ASkirmishController* C = Skirmish.Controller;
-    C->ToggleCommandGroup(1);
-    C->FollowCommander();
+    C->GetSelection()->ToggleCommandGroup(1);
+    C->GetOrderInput()->FollowCommander();
     ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(At(C, 0)) + FVector2D(600.f, 0.f));
     Skirmish.Tick(5);
     TestFalse(TEXT("nothing yet"), BuildHudState(*C).Groups[1].Helping.IsSet());
-    C->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
+    C->GetSelection()->GetGroupAnchor(0)->GetAttack()->NoteAttack(Enemy);
     Skirmish.Tick(2);
     const FSkirmishHudState State = BuildHudState(*C);
     TestTrue(TEXT("follows, and helps with this one"), State.Groups[1].Order == EGroupOrder::Follow
@@ -299,7 +302,7 @@ bool FHudSightingsTest::RunTest(const FString&)
     if (!TestEqual(TEXT("one mark"), State.Sightings.Num(), 1)) { return false; }
     TestTrue(TEXT("on the enemy"), State.Sightings[0].bEnemySeen && FVector::Dist2D(State.Sightings[0].At, First->GetActorLocation()) <= 1.0);
     TestTrue(TEXT("new"), State.Sightings[0].Fade > 0.95f);
-    TestEqual(TEXT("and the player is told"), C->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
+    TestEqual(TEXT("and the player is told"), C->GetNotices()->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
     First->Destroy();
 
     Skirmish.Tick(150);

@@ -1,4 +1,7 @@
 #include "UI/SkirmishHUD.h"
+#include "Player/SkirmishNoticeComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
@@ -167,12 +170,12 @@ void ASkirmishHUD::DrawOrderMarks(const ASkirmishController& Controller)
     {
         return Character.GetActorLocation() - FVector(0.f, 0.f, Character.GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 4.f);
     };
-    const TArray<int32> Recipients = Controller.GetRecipients();
-    for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
+    const TArray<int32> Recipients = Controller.GetSelection()->GetRecipients();
+    for (int32 Group = 0; Group < Controller.GetSelection()->GetGroupCount(); ++Group)
     {
-        const TArray<ASkirmishCharacter*> Members = Controller.GetGroupMembers(Group);
+        const TArray<ASkirmishCharacter*> Members = Controller.GetSelection()->GetGroupMembers(Group);
         if (Members.Num() == 0) { continue; }
-        const bool bActive = Group == Controller.GetActiveGroup();
+        const bool bActive = Group == Controller.GetSelection()->GetActiveGroup();
         const bool bChosen = Recipients.Contains(Group);
         for (const ASkirmishCharacter* Member : Members)
         {
@@ -180,8 +183,8 @@ void ASkirmishHUD::DrawOrderMarks(const ASkirmishController& Controller)
             if (bActive) { Loop(Feet(*Member), Radius, 4, FLinearColor::White, 2.f); }
             else if (bChosen) { Loop(Feet(*Member), Radius, 20, FLinearColor(0.2f, 0.7f, 1.f), 2.f); }
         }
-        const int32 Leader = Controller.GetFollowLeader(Group);
-        const ASkirmishCharacter* Ahead = Controller.GetGroupAnchor(Leader);
+        const int32 Leader = Controller.GetOrderInput()->GetFollowLeader(Group);
+        const ASkirmishCharacter* Ahead = Controller.GetSelection()->GetGroupAnchor(Leader);
         if (bChosen && Ahead)
         {
             const FVector From = Project(Feet(*Members[0])), To = Project(Feet(*Ahead));
@@ -195,7 +198,7 @@ void ASkirmishHUD::DrawWheel(const ASkirmishController& Controller)
 {
     if (!Controller.GetGamepad()->IsWheelOpen()) { return; }
     const FVector2D Centre(Canvas->SizeX * 0.5f, Canvas->SizeY * 0.5f);
-    const TArray<int32> Recipients = Controller.GetRecipients();
+    const TArray<int32> Recipients = Controller.GetSelection()->GetRecipients();
     const auto Text = [this](const FString& Label, const FVector2D& At, const FLinearColor& Color)
     {
         float W = 0.f, H = 0.f;
@@ -211,9 +214,9 @@ void ASkirmishHUD::DrawWheel(const ASkirmishController& Controller)
         if (i != USkirmishGamepadComponent::WheelAll)
         {
             // Entries past the last group show their place.
-            const FString Name = i < Controller.GetGroupCount() ? Controller.GroupLabel(i) : FString::FromInt(i + 1);
-            Label = !Controller.GetGroupAnchor(i) ? Name + TEXT("  -")
-                : i == Controller.GetActiveGroup() ? Name + TEXT("  you")
+            const FString Name = i < Controller.GetSelection()->GetGroupCount() ? Controller.GetSelection()->GroupLabel(i) : FString::FromInt(i + 1);
+            Label = !Controller.GetSelection()->GetGroupAnchor(i) ? Name + TEXT("  -")
+                : i == Controller.GetSelection()->GetActiveGroup() ? Name + TEXT("  you")
                 : Recipients.Contains(i) ? FString::Printf(TEXT("> %s <"), *Name) : Name;
         }
         const bool bLit = i == Controller.GetGamepad()->GetWheelHighlight();
@@ -225,7 +228,7 @@ void ASkirmishHUD::DrawWheel(const ASkirmishController& Controller)
 
 void ASkirmishHUD::DrawPlacement(const ASkirmishController& Controller)
 {
-    const FPlacement* Planned = Controller.GetPreview();
+    const FPlacement* Planned = Controller.GetOrderInput()->GetPreview();
     if (!Planned) { return; }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     const auto Ground = [Map](const FVector2D& P) { return (Map ? Map->GroundPoint(P) : FVector(P, 0.f)) + FVector(0.f, 0.f, 8.f); };
@@ -264,7 +267,7 @@ void ASkirmishHUD::DrawPlacement(const ASkirmishController& Controller)
         Line(Tip, Tip - Ahead.GetRotated(30.f) * 70.f, Color, 3.f);
         Line(Tip, Tip - Ahead.GetRotated(-30.f) * 70.f, Color, 3.f);
         // The way there, from where the anchor is.
-        if (const ASkirmishCharacter* Anchor = Controller.GetGroupAnchor(Group.Group))
+        if (const ASkirmishCharacter* Anchor = Controller.GetSelection()->GetGroupAnchor(Group.Group))
         {
             FVector2D Last(Anchor->GetActorLocation());
             for (const FVector2D& Point : Group.Route)
@@ -278,7 +281,7 @@ void ASkirmishHUD::DrawPlacement(const ASkirmishController& Controller)
         {
             const TCHAR* Mark = bBlocked ? TEXT("X blocked") : Group.State == EPlacementState::Adjusted ? TEXT("! moved")
                 : Group.State == EPlacementState::Penalty ? TEXT("! slow ground") : TEXT("OK");
-            DrawText(FString::Printf(TEXT("%s  %s"), *Controller.GroupLabel(Group.Group), Mark), Color, Label.X - 16.f, Label.Y - 8.f, GEngine->GetSmallFont());
+            DrawText(FString::Printf(TEXT("%s  %s"), *Controller.GetSelection()->GroupLabel(Group.Group), Mark), Color, Label.X - 16.f, Label.Y - 8.f, GEngine->GetSmallFont());
         }
     }
 }
@@ -286,7 +289,7 @@ void ASkirmishHUD::DrawPlacement(const ASkirmishController& Controller)
 void ASkirmishHUD::DrawOrderPrompt(const ASkirmishController& Controller)
 {
     FBox2D Box;
-    if (Controller.GetSelectionBox(Box))
+    if (Controller.GetOrderInput()->GetSelectionBox(Box))
     {
         DrawRect(FLinearColor(0.2f, 0.7f, 1.f, 0.15f), Box.Min.X, Box.Min.Y, Box.GetSize().X, Box.GetSize().Y);
         const FVector2D Corners[] = { Box.Min, FVector2D(Box.Max.X, Box.Min.Y), Box.Max, FVector2D(Box.Min.X, Box.Max.Y) };
@@ -309,10 +312,10 @@ void ASkirmishHUD::DrawOrderPrompt(const ASkirmishController& Controller)
     };
     const FLinearColor Amber(1.f, 0.65f, 0.2f);
     bool bValid = false;
-    const FString Prompt = Controller.OrderPrompt(bValid);
+    const FString Prompt = Controller.GetOrderInput()->OrderPrompt(bValid);
     if (!Prompt.IsEmpty()) { Line(Prompt, bValid ? FLinearColor::White : Amber); }
     // Under it, so that neither hides the other. A refused order's reason may be in the prompt already.
-    const FString Notice = Controller.GetNotice();
+    const FString Notice = Controller.GetNotices()->GetNotice();
     if (!Notice.IsEmpty() && !Prompt.EndsWith(Notice)) { Line(Notice, Amber); }
 }
 

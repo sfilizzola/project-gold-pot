@@ -1,3 +1,5 @@
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -35,7 +37,7 @@ bool FMapOrderCrossesTest::RunTest(const FString&)
     const TArray<ASkirmishCharacter*> Squad = StartTeam(Skirmish, TEXT("C1,M1"), 5);
     const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
     const FMapPlan& Plan = Map->GetPlan();
-    const FVector2D From = Flat(Skirmish.Controller->GetGroupAnchor(1)->GetActorLocation());
+    const FVector2D From = Flat(Skirmish.Controller->GetSelection()->GetGroupAnchor(1)->GetActorLocation());
 
     // How long one path across the whole map takes, first with the grid still to be built.
     const FMapPathfinder Fresh(Plan, 0.5f);
@@ -50,16 +52,16 @@ bool FMapOrderCrossesTest::RunTest(const FString&)
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_PATH cross-map Find coldMs=%.2f warmMs=%.2f waypoints=%d"), Cold, Warm, Points.Num());
 
     // And how long the steering of one unit takes in a frame, far goal out of sight.
-    ASkirmishCharacter* Unit = Skirmish.Controller->GetGroupAnchor(1);
+    ASkirmishCharacter* Unit = Skirmish.Controller->GetSelection()->GetGroupAnchor(1);
     const FVector Far = Map->GroundPoint(Plan.StartZones[1].GetCenter());
     Start = FPlatformTime::Seconds();
     for (int32 i = 0; i < 1000; ++i) { Unit->GetMover()->SteerPoint(Far, 0.f); }
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_PATH steer microseconds=%.1f"), (FPlatformTime::Seconds() - Start) * 1000.0);
 
-    Skirmish.Controller->ToggleCommandGroup(1);
+    Skirmish.Controller->GetSelection()->ToggleCommandGroup(1);
     const FVector2D Goal = Map->GetPathfinder().NearestOpen(Plan.StartZones[1].GetCenter() + FVector2D(-600, 0), 72.f);
-    TestEqual(TEXT("one group got the order"), Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal)), 1);
-    const ASkirmishCharacter* Anchor = Skirmish.Controller->GetGroupAnchor(1);
+    TestEqual(TEXT("one group got the order"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(Map->GroundPoint(Goal)), 1);
+    const ASkirmishCharacter* Anchor = Skirmish.Controller->GetSelection()->GetGroupAnchor(1);
     int32 Frames = 0;
     for (; Frames < 90 * 60 && Anchor->GetMover()->HasMoveOrder(); Frames += 60) { Skirmish.Tick(60); }
     AddInfo(FString::Printf(TEXT("arrived after %d s"), Frames / 60));
@@ -67,7 +69,7 @@ bool FMapOrderCrossesTest::RunTest(const FString&)
     const double Left = FVector2D::Distance(Flat(Anchor->GetActorLocation()), Goal);
     TestTrue(FString::Printf(TEXT("anchor within 300 cm of the goal (%.0f)"), Left), Left <= 300.0);
     Skirmish.Tick(240);
-    for (const ASkirmishCharacter* Member : Skirmish.Controller->GetGroupMembers(1))
+    for (const ASkirmishCharacter* Member : Skirmish.Controller->GetSelection()->GetGroupMembers(1))
     {
         const double Gap = FVector2D::Distance(Flat(Member->GetActorLocation()), Goal);
         TestTrue(FString::Printf(TEXT("members arrived too (%.0f)"), Gap), Gap <= 900.0);
@@ -86,10 +88,10 @@ bool FMapOrderBlockedTest::RunTest(const FString&)
     const FMapObject* Boulder = Lonely(Plan, EMapObjectKind::Boulder);
     const FMapObject* Wall = OpenWall(Plan, 600.0);
     if (!TestTrue(TEXT("the map has a lone boulder and an open wall"), Boulder && Wall)) { return false; }
-    Skirmish.Controller->SelectAllForCommand();
+    Skirmish.Controller->GetSelection()->SelectAllForCommand();
 
     // Far off the map is beyond any adjustment.
-    TestEqual(TEXT("an unreachable goal is refused"), Skirmish.Controller->OrderMoveTo(Map->GroundPoint(FVector2D(10800, Boulder->Position.Y))), 0);
+    TestEqual(TEXT("an unreachable goal is refused"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(Map->GroundPoint(FVector2D(10800, Boulder->Position.Y))), 0);
     for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("and nobody moves"), Character->GetMover()->HasMoveOrder()); }
 
     const FVector2D Goals[] = { Boulder->Position, Wall->Position, FVector2D(10000, Boulder->Position.Y) };
@@ -97,17 +99,17 @@ bool FMapOrderBlockedTest::RunTest(const FString&)
     {
         // Start both groups a short walk away, so each case takes seconds.
         const FVector2D Near = Map->GetPathfinder().NearestOpen(Goal * 0.9, 93.f);
-        TArray<ASkirmishCharacter*> Anchors = { Skirmish.Controller->GetGroupAnchor(1), Skirmish.Controller->GetGroupAnchor(2) };
+        TArray<ASkirmishCharacter*> Anchors = { Skirmish.Controller->GetSelection()->GetGroupAnchor(1), Skirmish.Controller->GetSelection()->GetGroupAnchor(2) };
         for (int32 Group = 1; Group <= 2; ++Group)
         {
             int32 i = 0;
-            for (ASkirmishCharacter* Member : Skirmish.Controller->GetGroupMembers(Group))
+            for (ASkirmishCharacter* Member : Skirmish.Controller->GetSelection()->GetGroupMembers(Group))
             {
                 Place(Map, Member, Map->GetPathfinder().NearestOpen(Near + FVector2D(220.0 * (i % 3), 400.0 * Group + 220.0 * (i / 3)), 93.f));
                 ++i;
             }
         }
-        TestEqual(TEXT("two groups got the order"), Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal)), 2);
+        TestEqual(TEXT("two groups got the order"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(Map->GroundPoint(Goal)), 2);
         for (const ASkirmishCharacter* Anchor : Anchors)
         {
             TestTrue(TEXT("the goal is an open spot"), StandsOpen(Plan, Flat(Anchor->GetMover()->GetMoveGoal()), Anchor->GetCapsuleComponent()->GetScaledCapsuleRadius()));
@@ -123,8 +125,8 @@ bool FMapOrderBlockedTest::RunTest(const FString&)
         }
         // Both groups come to rest around their goals without two units wanting one spot.
         Skirmish.Tick(360);
-        TArray<ASkirmishCharacter*> Both = Skirmish.Controller->GetGroupMembers(1);
-        Both.Append(Skirmish.Controller->GetGroupMembers(2));
+        TArray<ASkirmishCharacter*> Both = Skirmish.Controller->GetSelection()->GetGroupMembers(1);
+        Both.Append(Skirmish.Controller->GetSelection()->GetGroupMembers(2));
         TArray<FVector> Before;
         for (const ASkirmishCharacter* Member : Both) { Before.Add(Member->GetActorLocation()); }
         Skirmish.Tick(60);
@@ -149,8 +151,8 @@ bool FMapPinnedUnitTest::RunTest(const FString&)
     const FMapPlan& Plan = Map->GetPlan();
     const FMapObject* Wall = OpenWall(Plan, 600.0);
     if (!TestNotNull(TEXT("the map has an open wall"), Wall)) { return false; }
-    Skirmish.Controller->ToggleCommandGroup(1);
-    ASkirmishCharacter* Unit = Skirmish.Controller->GetGroupAnchor(1);
+    Skirmish.Controller->GetSelection()->ToggleCommandGroup(1);
+    ASkirmishCharacter* Unit = Skirmish.Controller->GetSelection()->GetGroupAnchor(1);
     const double Radius = Unit->GetCapsuleComponent()->GetScaledCapsuleRadius();
     const FVector2D Across = FVector2D(0, 1).GetRotated(Wall->YawDegrees);
     for (const double Side : { -1.0, 1.0 })
@@ -159,7 +161,7 @@ bool FMapPinnedUnitTest::RunTest(const FString&)
         Place(Map, Unit, Wall->Position + Across * (Side * (0.5 * Wall->Size.Y + Radius + 1.0)));
         Skirmish.Tick(10);
         const FVector2D Goal = Map->GetPathfinder().NearestOpen(Wall->Position - Across * (Side * 500.0), 93.f);
-        Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal));
+        Skirmish.Controller->GetOrderInput()->OrderMoveTo(Map->GroundPoint(Goal));
         for (int32 Second = 0; Second < 30 && Unit->GetMover()->HasMoveOrder(); ++Second) { Skirmish.Tick(60); }
         const double Left = FVector2D::Distance(Flat(Unit->GetActorLocation()), Goal);
         TestTrue(FString::Printf(TEXT("got round the wall (%.0f left)"), Left), Left <= 100.0);
@@ -178,7 +180,7 @@ bool FMapPinnedUnitTest::RunTest(const FString&)
         Box->RegisterComponent();
         Cage->SetActorLocationAndRotation(Here + Out * 110.0, FRotator(0, 90 * i, 0));
     }
-    Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Flat(Here) + FVector2D(1500, 0)));
+    Skirmish.Controller->GetOrderInput()->OrderMoveTo(Map->GroundPoint(Flat(Here) + FVector2D(1500, 0)));
     for (int32 Second = 0; Second < 15 && Unit->GetMover()->HasMoveOrder(); ++Second) { Skirmish.Tick(60); }
     TestFalse(TEXT("a hopeless order ends"), Unit->GetMover()->HasMoveOrder());
     return true;
@@ -195,7 +197,7 @@ bool FMapFollowersInWallTest::RunTest(const FString&)
     const FMapPlan& Plan = Map->GetPlan();
     const FMapObject* Wall = OpenWall(Plan, 1100.0);
     if (!TestNotNull(TEXT("the map has an open wall"), Wall)) { return false; }
-    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(1);
+    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetSelection()->GetGroupMembers(1);
     ASkirmishCharacter* Anchor = Members[0];
 
     // The anchor stands with its back to the wall, so the spots behind it are inside the wall.
@@ -231,8 +233,8 @@ bool FMapSpotKeptTest::RunTest(const FString&)
     USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Elves, Elves);
     Skirmish.Tick(30);
     const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
-    const TArray<ASkirmishCharacter*> First = Skirmish.Controller->GetGroupMembers(1);
-    const TArray<ASkirmishCharacter*> Second = Skirmish.Controller->GetGroupMembers(2);
+    const TArray<ASkirmishCharacter*> First = Skirmish.Controller->GetSelection()->GetGroupMembers(1);
+    const TArray<ASkirmishCharacter*> Second = Skirmish.Controller->GetSelection()->GetGroupMembers(2);
     const TArray<FVector2D> Offsets = SkirmishFormationOffsets(First.Num(), 240.f);
     const FVector2D At = Map->GetPlan().StartZones[1].GetCenter() + FVector2D(-300, 600);
     Place(Map, First[0], At);
@@ -241,7 +243,7 @@ bool FMapSpotKeptTest::RunTest(const FString&)
     for (int32 i = 1; i < First.Num(); ++i) { Place(Map, First[i], At + FVector2D(-900.0 - 200.0 * i, 0)); }
     for (int32 i = 1; i < Second.Num(); ++i) { Place(Map, Second[i], At + FVector2D(-900.0 - 200.0 * i, 900)); }
     // Next to the enemy line: nobody is to turn and shoot.
-    for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad()) { Character->GetAttack()->SetFireRule(EFireRule::None); }
+    for (ASkirmishCharacter* Character : Skirmish.Controller->GetSelection()->GetSquad()) { Character->GetAttack()->SetFireRule(EFireRule::None); }
     Skirmish.Tick(5);
     for (int32 i = 1; i < First.Num(); ++i)
     {
@@ -281,8 +283,8 @@ bool FMapSlowFollowTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     StartTeam(Skirmish, TEXT("C1,M1"), Seed);
     const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
-    Skirmish.Controller->SelectGroup(1);
-    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(1);
+    Skirmish.Controller->GetSelection()->SelectGroup(1);
+    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetSelection()->GetGroupMembers(1);
     const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f);
     const FVector2D Start = Patch - FVector2D(900, 0);
     for (int32 i = 0; i < Members.Num(); ++i)
@@ -349,7 +351,7 @@ bool FMapSlowGroundTest::RunTest(const FString&)
     StartTeam(Skirmish, TEXT("C1,M1"), Seed);
     DefendAll(Skirmish.Controller);
     AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
-    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(1);
+    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetSelection()->GetGroupMembers(1);
     if (!TestTrue(TEXT("a group of several"), Members.Num() > 2)) { return false; }
     const FVector2D Zone = Map->GetPlan().StartZones[0].GetCenter();
     const auto Dry = [&]()
@@ -375,7 +377,7 @@ bool FMapSlowGroundTest::RunTest(const FString&)
 
     for (const bool bPossessed : { false, true })
     {
-        Skirmish.Controller->SelectGroup(bPossessed ? 1 : 0);
+        Skirmish.Controller->GetSelection()->SelectGroup(bPossessed ? 1 : 0);
         const TCHAR* Who = bPossessed ? TEXT("controlled") : TEXT("not controlled");
         Dry();
         All(*FString::Printf(TEXT("%s, dry"), Who), 450.f);
@@ -412,7 +414,7 @@ bool FMapSlowGroundTest::RunTest(const FString&)
 
     // A move order on a group the player does not control, ordered to hold: the same rule.
     Dry();
-    Skirmish.Controller->SelectGroup(0);
+    Skirmish.Controller->GetSelection()->SelectGroup(0);
     Place(Map, Members[0], Wet);
     Members[0]->GetMover()->SetMoveOrder(Map->GroundPoint(Zone));
     Skirmish.Tick(3);
@@ -434,7 +436,7 @@ bool FMapSlowGroundTest::RunTest(const FString&)
     FSkirmishTestWorld Flat2;
     if (!TestTrue(TEXT("flat world is ready"), Flat2.IsReady())) { return false; }
     Flat2.Tick(3);
-    for (const ASkirmishCharacter* Character : Flat2.Controller->GetSquad())
+    for (const ASkirmishCharacter* Character : Flat2.Controller->GetSelection()->GetSquad())
     {
         TestEqual(TEXT("flat arena factor"), Character->GetMover()->GetTerrainFactor(), 1.f);
         TestEqual(TEXT("flat arena speed"), Speed(Character), Character->GetReach().SpeedCmPerSecond);
@@ -451,7 +453,7 @@ bool FMapRepathRateTest::RunTest(const FString&)
     const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
     const FMapObject* Wall = OpenWall(Map->GetPlan(), 600.0);
     if (!TestNotNull(TEXT("the map has an open wall"), Wall)) { return false; }
-    ASkirmishCharacter* Unit = Skirmish.Controller->GetGroupAnchor(1);
+    ASkirmishCharacter* Unit = Skirmish.Controller->GetSelection()->GetGroupAnchor(1);
     const FVector2D Across = FVector2D(0, 1).GetRotated(Wall->YawDegrees);
     const FVector Goal = Map->GroundPoint(Wall->Position + Across * 500.0);
 
@@ -524,8 +526,8 @@ bool FMapPastBlockTest::RunTest(const FString&)
         BlockAt(Skirmish, Map, Block);
         // Arrived, it would go back for the enemy it sees.
         Skirmish.Controller->GetMatch()->GetCommands()->SetHoldFire(1, true);
-        Skirmish.Controller->ToggleCommandGroup(1);
-        const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(1);
+        Skirmish.Controller->GetSelection()->ToggleCommandGroup(1);
+        const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetSelection()->GetGroupMembers(1);
         for (const double Way : { 1.0, -1.0 })
         {
             for (const double Aside : { 0.0, 30.0, 60.0 })
@@ -533,7 +535,7 @@ bool FMapPastBlockTest::RunTest(const FString&)
                 PlaceGroup(Map, Members, Block + FVector2D(-500.0 * Way, Aside), Way > 0 ? 0.f : 180.f);
                 Skirmish.Tick(5);
                 const FVector2D Goal = Block + FVector2D(500.0 * Way, Aside);
-                Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal));
+                Skirmish.Controller->GetOrderInput()->OrderMoveTo(Map->GroundPoint(Goal));
                 for (int32 Second = 0; Second < 20 && Members[0]->GetMover()->HasMoveOrder(); ++Second) { Skirmish.Tick(60); }
                 Skirmish.Tick(240);
                 const FString Case = FString::Printf(TEXT("%s, way %.0f, %.0f aside"), Text, Way, Aside);
@@ -600,21 +602,21 @@ bool FMapBehindLineTest::RunTest(const FString&)
             for (int32 Group = 1; Group <= 3; ++Group)
             {
                 Wanted.Add(bThere ? Goals[Group - 1] : FVector2D(-Goals[Group - 1].X + 600.0, Goals[Group - 1].Y));
-                Skirmish.Controller->ToggleCommandGroup(Group);
-                Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Wanted.Last()));
-                Skirmish.Controller->ToggleCommandGroup(Group);
+                Skirmish.Controller->GetSelection()->ToggleCommandGroup(Group);
+                Skirmish.Controller->GetOrderInput()->OrderMoveTo(Map->GroundPoint(Wanted.Last()));
+                Skirmish.Controller->GetSelection()->ToggleCommandGroup(Group);
             }
             const auto Walking = [&]()
             {
                 bool bAny = false;
-                for (int32 Group = 1; Group <= 3; ++Group) { bAny |= Skirmish.Controller->GetGroupAnchor(Group)->GetMover()->HasMoveOrder(); }
+                for (int32 Group = 1; Group <= 3; ++Group) { bAny |= Skirmish.Controller->GetSelection()->GetGroupAnchor(Group)->GetMover()->HasMoveOrder(); }
                 return bAny;
             };
             for (int32 Second = 0; Second < 180 && Walking(); ++Second) { Skirmish.Tick(60); }
             Skirmish.Tick(480);   // followers ease into their spots
             for (int32 Group = 1; Group <= 3; ++Group)
             {
-                const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(Group);
+                const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetSelection()->GetGroupMembers(Group);
                 const FString Case = FString::Printf(TEXT("seed %d, group %d, %s"), Seed, Group, bThere ? TEXT("there") : TEXT("back"));
                 const double Left = FVector2D::Distance(Flat(Members[0]->GetActorLocation()), Wanted[Group - 1]);
                 TestTrue(FString::Printf(TEXT("%s: arrived (%.0f left)"), *Case, Left), Left <= 100.0);
@@ -640,8 +642,8 @@ bool FMapFollowPastBlockTest::RunTest(const FString&)
         StartTeam(Skirmish, Text, Seeds[0]);
         const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
         RemoveEnemies(Skirmish);
-        Skirmish.Controller->SelectGroup(1);
-        const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(1);
+        Skirmish.Controller->GetSelection()->SelectGroup(1);
+        const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetSelection()->GetGroupMembers(1);
         const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f * Members[0]->GetBodyScale());
         const FVector2D Start = Map->GetPlan().StartZones[1].GetCenter() - FVector2D(500, 0);
         for (int32 i = 1; i < Members.Num(); ++i)
@@ -730,14 +732,14 @@ bool FMapNarrowLineTest::RunTest(const FString&)
     const FVector2D Centre = Map->GetPlan().StartZones[1].GetCenter();
     // Gaps of 100 cm: a Large unit is 126 cm wide.
     for (int32 i = 0; i < 9; ++i) { BlockAt(Skirmish, Map, Centre + FVector2D(0, 220.0 * (i - 4))); }
-    Skirmish.Controller->ToggleCommandGroup(1);
-    ASkirmishCharacter* Unit = Skirmish.Controller->GetGroupAnchor(1);
+    Skirmish.Controller->GetSelection()->ToggleCommandGroup(1);
+    ASkirmishCharacter* Unit = Skirmish.Controller->GetSelection()->GetGroupAnchor(1);
     for (const double Way : { 1.0, -1.0 })
     {
         Place(Map, Unit, Centre - FVector2D(500.0 * Way, 110));
         Skirmish.Tick(5);
         const FVector2D Goal = Centre + FVector2D(500.0 * Way, -110);
-        Skirmish.Controller->OrderMoveTo(Map->GroundPoint(Goal));
+        Skirmish.Controller->GetOrderInput()->OrderMoveTo(Map->GroundPoint(Goal));
         double Widest = 0.0;
         for (int32 Frame = 0; Frame < 40 * 60 && Unit->GetMover()->HasMoveOrder(); ++Frame)
         {

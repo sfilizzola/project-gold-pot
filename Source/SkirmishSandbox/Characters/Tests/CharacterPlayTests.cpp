@@ -1,3 +1,4 @@
+#include "Player/SkirmishSelectionComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
 
@@ -39,11 +40,11 @@ bool FSkirmishBerserkerTest::RunTest(const FString&)
     if (!TestTrue(TEXT("start"), C->BuilderStart())) { return false; }
     C->BeginMatch();
     Skirmish.Tick(30);
-    TestEqual(TEXT("one command slot per selection"), C->GetGroupCount(), 3);
-    TestFalse(TEXT("commander unchanged"), C->GetGroupAnchor(0)->IsA<ASkirmishBerserker>());
+    TestEqual(TEXT("one command slot per selection"), C->GetSelection()->GetGroupCount(), 3);
+    TestFalse(TEXT("commander unchanged"), C->GetSelection()->GetGroupAnchor(0)->IsA<ASkirmishBerserker>());
     for (int32 Group : {1, 2})
     {
-        const auto Members = C->GetGroupMembers(Group);
+        const auto Members = C->GetSelection()->GetGroupMembers(Group);
         if (!TestEqual(TEXT("three members"), Members.Num(), 3)) { return false; }
         for (const ASkirmishCharacter* Unit : Members)
         {
@@ -60,8 +61,8 @@ bool FSkirmishBerserkerTest::RunTest(const FString&)
     TestTrue(TEXT("orc Archers"), C->BuilderAdd(TEXT("Archers")));
     if (!TestTrue(TEXT("switch armies and restart"), C->BuilderStart())) { return false; }
     C->BeginMatch();
-    TestEqual(TEXT("three figures"), C->GetGroupMembers(1).Num(), 3);
-    TestFalse(TEXT("not Berserkers"), C->GetGroupAnchor(1)->IsA<ASkirmishBerserker>());
+    TestEqual(TEXT("three figures"), C->GetSelection()->GetGroupMembers(1).Num(), 3);
+    TestFalse(TEXT("not Berserkers"), C->GetSelection()->GetGroupAnchor(1)->IsA<ASkirmishBerserker>());
     return true;
 }
 

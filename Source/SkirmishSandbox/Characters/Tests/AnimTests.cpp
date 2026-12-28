@@ -1,3 +1,4 @@
+#include "Player/SkirmishSelectionComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -26,7 +27,7 @@ namespace
             Skirmish.Tick(30);
             Target = SpawnEnemy(Skirmish, FVector2D(400.f, 0.f));
             if (!Target) { return false; }
-            Brute = Skirmish.Controller->GetSquad()[2];
+            Brute = Skirmish.Controller->GetSelection()->GetSquad()[2];
             Become(Brute, TEXT("Brute"));
             Brute->SetActorLocation(Target->GetActorLocation() + FVector(-(EnemySizeCm * 0.5f + 70.f), 0.f, 0.f));
             Brute->GetAttack()->TickAttack(0.1f, true);
@@ -43,7 +44,7 @@ bool FSkirmishGaitBySizeTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     Skirmish.Tick(30);
-    ASkirmishCharacter* Character = Skirmish.Controller->GetSquad()[1];
+    ASkirmishCharacter* Character = Skirmish.Controller->GetSelection()->GetSquad()[1];
 
     for (const TCHAR* Unit : { TEXT("Guards"), TEXT("Archers"), TEXT("Brute"), TEXT("Commander") })
     {
@@ -87,7 +88,7 @@ bool FSkirmishGaitPriorityTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     Skirmish.Tick(30);
-    ASkirmishCharacter* Character = Skirmish.Controller->GetSquad()[1];
+    ASkirmishCharacter* Character = Skirmish.Controller->GetSelection()->GetSquad()[1];
     Character->SetPosture(ESkirmishPosture::Ready);
     TestTrue(TEXT("still: idle"), Character->GetGait() == ESkirmishGait::Idle);
     Character->SetPosture(ESkirmishPosture::Guard);
@@ -97,7 +98,7 @@ bool FSkirmishGaitPriorityTest::RunTest(const FString&)
     Skirmish.Tick(20);
     TestTrue(TEXT("moving beats the guard"), Character->GetGait() == ESkirmishGait::Jog);
     Character->GetMover()->ClearMoveOrder();
-    Skirmish.Controller->SelectSlot(Character->GetSlot());
+    Skirmish.Controller->GetSelection()->SelectSlot(Character->GetSlot());
     Skirmish.Tick(60);
     TestTrue(TEXT("player controlled and still: idle"), Character->GetGait() == ESkirmishGait::Idle);
     return true;

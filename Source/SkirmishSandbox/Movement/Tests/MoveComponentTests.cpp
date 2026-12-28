@@ -1,3 +1,4 @@
+#include "Player/SkirmishSelectionComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -13,7 +14,7 @@ bool FMoverWalksAPlainCharacterTest::RunTest(const FString&)
     const FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
     // Beside the squad, clear of everyone.
-    const FVector Start = Skirmish.Controller->GetSquad()[0]->GetActorLocation() + FVector(0, 1500, 0);
+    const FVector Start = Skirmish.Controller->GetSelection()->GetSquad()[0]->GetActorLocation() + FVector(0, 1500, 0);
     ACharacter* Body = Skirmish.World->SpawnActor<ACharacter>(Start, FRotator::ZeroRotator);
     if (!TestNotNull(TEXT("body"), Body)) { return false; }
     Body->GetCharacterMovement()->bRunPhysicsWithNoController = true;

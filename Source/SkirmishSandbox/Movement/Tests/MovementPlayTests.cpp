@@ -1,3 +1,5 @@
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
 
@@ -37,7 +39,7 @@ bool FSkirmishMoveTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     Skirmish.Tick(30);
 
-    const auto& Squad = Skirmish.Controller->GetSquad();
+    const auto& Squad = Skirmish.Controller->GetSelection()->GetSquad();
     TArray<FVector2D> Start;
     for (const ASkirmishCharacter* Character : Squad) { Start.Add(XY(Character->GetActorLocation())); }
 
@@ -64,14 +66,14 @@ bool FSkirmishFollowTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     Skirmish.Tick(30);
-    const auto& Squad = Skirmish.Controller->GetSquad();
+    const auto& Squad = Skirmish.Controller->GetSelection()->GetSquad();
     APawn* Leader = Skirmish.Controller->GetPawn();
 
     // Followers need the leader to be moving away from them, so walk it along -X for two seconds.
-    Become(Skirmish.Controller->GetSquad()[0], TEXT("Commander"));   // F follows the Commander, which this squad lacks
-    Skirmish.Controller->SelectAllForCommand();
-    Skirmish.Controller->FollowCommander();
-    TestTrue(TEXT("follow is on"), Skirmish.Controller->IsFollowing());
+    Become(Skirmish.Controller->GetSelection()->GetSquad()[0], TEXT("Commander"));   // F follows the Commander, which this squad lacks
+    Skirmish.Controller->GetSelection()->SelectAllForCommand();
+    Skirmish.Controller->GetOrderInput()->FollowCommander();
+    TestTrue(TEXT("follow is on"), Skirmish.Controller->GetSelection()->IsFollowing());
     TArray<float> StartDistance;
     for (const ASkirmishCharacter* Character : Squad) { StartDistance.Add(FVector2D::Distance(XY(Character->GetActorLocation()), XY(Leader->GetActorLocation()))); }
     for (int32 Frame = 0; Frame < 120; ++Frame)
@@ -90,8 +92,8 @@ bool FSkirmishFollowTest::RunTest(const FString&)
     }
 
     // F never stops a follower; X does.
-    Skirmish.Controller->SelectAllForCommand();
-    Skirmish.Controller->StopSelected();
+    Skirmish.Controller->GetSelection()->SelectAllForCommand();
+    Skirmish.Controller->GetOrderInput()->StopSelected();
     for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("nobody follows after stopping"), Character->GetMover()->IsFollowing()); }
     return true;
 }
@@ -138,17 +140,17 @@ bool FSkirmishMoveOrderTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     Skirmish.Tick(30);
-    const auto& Squad = Skirmish.Controller->GetSquad();
+    const auto& Squad = Skirmish.Controller->GetSelection()->GetSquad();
     const ASkirmishCharacter* Active = Cast<ASkirmishCharacter>(Skirmish.Controller->GetPawn());
     const FVector ActiveStart = Active->GetActorLocation();
 
-    TestEqual(TEXT("with nothing selected a move order reaches nobody"), Skirmish.Controller->OrderMoveTo(FVector(-800.f, 0.f, 0.f)), 0);
-    Skirmish.Controller->SelectAllForCommand();
-    Skirmish.Controller->StopSelected();   // defenders crouch; a move order must stand them up
-    Skirmish.Controller->SelectAllForCommand();
+    TestEqual(TEXT("with nothing selected a move order reaches nobody"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(FVector(-800.f, 0.f, 0.f)), 0);
+    Skirmish.Controller->GetSelection()->SelectAllForCommand();
+    Skirmish.Controller->GetOrderInput()->StopSelected();   // defenders crouch; a move order must stand them up
+    Skirmish.Controller->GetSelection()->SelectAllForCommand();
     Skirmish.Tick(10);
     const FVector Goal(-800.f, 0.f, 0.f);
-    TestEqual(TEXT("three characters got the order"), Skirmish.Controller->OrderMoveTo(Goal), 3);
+    TestEqual(TEXT("three characters got the order"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(Goal), 3);
     for (const ASkirmishCharacter* Character : Squad) { TestEqual(TEXT("only the three AI characters have orders"), Character->GetMover()->HasMoveOrder(), Character != Active); }
     Skirmish.Tick(480);   // 8 s at 450 cm/s covers any spawn point in the arena
     for (const ASkirmishCharacter* Character : Squad)
@@ -163,9 +165,9 @@ bool FSkirmishMoveOrderTest::RunTest(const FString&)
     TestTrue(TEXT("the controlled character did not move"), FVector::Dist2D(ActiveStart, Active->GetActorLocation()) < 1.f);
 
     // A Defend order cancels a walk in progress.
-    Skirmish.Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f));
-    Skirmish.Controller->StopSelected();
-    TestEqual(TEXT("X cleared the selection"), Skirmish.Controller->GetRecipients().Num(), 0);
+    Skirmish.Controller->GetOrderInput()->OrderMoveTo(FVector(800.f, 0.f, 0.f));
+    Skirmish.Controller->GetOrderInput()->StopSelected();
+    TestEqual(TEXT("X cleared the selection"), Skirmish.Controller->GetSelection()->GetRecipients().Num(), 0);
     for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("defend order cleared the move order"), Character->GetMover()->HasMoveOrder()); }
     return true;
 }

@@ -1,3 +1,5 @@
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -18,7 +20,7 @@ bool FBattleEqualTest::RunTest(const FString&)
     Battle->Resolve();
     TestEqual(TEXT("ours after 30"), Us->GetRoster()->GetHealth(0), 0);
     TestEqual(TEXT("theirs after 30"), Them->GetRoster()->GetHealth(0), 0);
-    TestTrue(TEXT("both fell"), C->GetGroupAnchor(0) == nullptr && EnemiesIn(Skirmish).IsEmpty());
+    TestTrue(TEXT("both fell"), C->GetSelection()->GetGroupAnchor(0) == nullptr && EnemiesIn(Skirmish).IsEmpty());
     return true;
 }
 
@@ -55,7 +57,7 @@ BATTLE_TEST(FBattleMovingTest, "MovingStrikesNothing")
 bool FBattleMovingTest::RunTest(const FString&)
 {
     BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 130, 0 }, 180.f } });
-    C->GetGroupAnchor(0)->GetCharacterMovement()->Velocity = FVector(-300, 0, 0);
+    C->GetSelection()->GetGroupAnchor(0)->GetCharacterMovement()->Velocity = FVector(-300, 0, 0);
     Battle->Resolve();
     TestEqual(TEXT("walking away, it strikes nothing"), Lost(Them, 0), 0);
     TestEqual(TEXT("and shows its back"), Lost(Us, 0), 36);
@@ -113,7 +115,7 @@ bool FBattleCornerTest::RunTest(const FString&)
     ASkirmishCharacter* Second = Skirmish.World->SpawnActor<ASkirmishCharacter>(FVector(0, 600, 98), FRotator::ZeroRotator, Params);
     Second->SetGroupId(First->GetGroupId());
     Become(Second, TEXT("Archers"));
-    Skirmish.Controller->SetSquad({ First, Second });
+    Skirmish.Controller->GetSelection()->SetSquad({ First, Second });
     SpawnWall(Skirmish.World, FVector(100, 0, 150), FVector(0.2, 2, 3));
     Battle->Resolve();
     TestEqual(TEXT("shoots"), Lost(Them, 0), 28);
@@ -125,11 +127,11 @@ bool FBattlePickTest::RunTest(const FString&)
 {
     BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } },
         { { TEXT("Warriors"), { 130, 0 }, 180.f }, { TEXT("Warriors"), { 0, 130 }, -90.f }, { TEXT("Warriors"), { 2000, 0 }, 180.f } });
-    TestTrue(TEXT("picked"), C->PickEnemy(Them->GetRoster()->GetAnchor(1)));
+    TestTrue(TEXT("picked"), C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(1)));
     Battle->Resolve();
     TestEqual(TEXT("the pick"), Lost(Them, 1), 28);
     TestEqual(TEXT("not the nearer to its front"), Lost(Them, 0), 0);
-    C->PickEnemy(Them->GetRoster()->GetAnchor(2));
+    C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(2));
     Battle->Resolve();
     TestEqual(TEXT("others while the pick is out of reach"), Lost(Them, 0) + Lost(Them, 1), 56);
     return true;
@@ -189,9 +191,9 @@ bool FBattleLeftPickTest::RunTest(const FString&)
 {
     BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } }, { TEXT("Warriors"), { -600, 600 } } },
         { { TEXT("Warriors"), { 900, 0 }, 180.f } });
-    TestTrue(TEXT("picked"), C->PickEnemy(Them->GetRoster()->GetAnchor(0)));
-    C->SelectSlot(1);
-    TestEqual(TEXT("control moved"), C->GetActiveGroup(), 1);
+    TestTrue(TEXT("picked"), C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(0)));
+    C->GetSelection()->SelectSlot(1);
+    TestEqual(TEXT("control moved"), C->GetSelection()->GetActiveGroup(), 1);
     TestTrue(TEXT("left to attack it"), Us->GetOrder(0).Kind == EGroupOrder::AttackTarget && Us->GetOrder(0).Target == Them->GetRoster()->GetAnchor(0));
     return true;
 }
@@ -220,22 +222,22 @@ bool FBattleClickTest::RunTest(const FString&)
     {
         BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
         Face(Skirmish, Them->GetRoster()->GetAnchor(0)->GetActorLocation());
-        C->SelectPressed();
-        C->SelectReleased();
+        C->GetOrderInput()->SelectPressed();
+        C->GetOrderInput()->SelectReleased();
         TestEqual(TEXT("left click in the action view"), Battle->GetPick(0), 0);
     }
     {
         BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
         Face(Skirmish, Them->GetRoster()->GetAnchor(0)->GetActorLocation());
-        C->PressOrder(EKeys::RightMouseButton, EOrderVerb::Smart);
-        C->ReleaseOrder(EKeys::RightMouseButton);
+        C->GetOrderInput()->PressOrder(EKeys::RightMouseButton, EOrderVerb::Smart);
+        C->GetOrderInput()->ReleaseOrder(EKeys::RightMouseButton);
         TestEqual(TEXT("order button with nobody selected"), Battle->GetPick(0), 0);
     }
     {
         BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
         Face(Skirmish, Them->GetRoster()->GetAnchor(0)->GetActorLocation());
-        C->PressOrder(EKeys::Gamepad_RightTrigger, EOrderVerb::Smart);
-        C->ReleaseOrder(EKeys::Gamepad_RightTrigger);
+        C->GetOrderInput()->PressOrder(EKeys::Gamepad_RightTrigger, EOrderVerb::Smart);
+        C->GetOrderInput()->ReleaseOrder(EKeys::Gamepad_RightTrigger);
         TestEqual(TEXT("trigger with nobody selected"), Battle->GetPick(0), 0);
     }
     return true;
@@ -266,9 +268,9 @@ bool FBattleChargeTest::RunTest(const FString&)
     BATTLE_SETUP({ { TEXT("Warriors"), { -1000, 1000 } }, { TEXT("Commander"), { 0, 0 } } }, { { TEXT("Guards"), { 900, 0 }, 180.f } });
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     Us->GetRoster()->GetAnchor(1)->ApplyUnit(*Rules.FindCommander(ESkirmishArmy::Dwarves), Rules);
-    C->SelectSlot(0);
+    C->GetSelection()->SelectSlot(0);
     C->GetMatch()->GetEnemyCommands()->SetHoldFire(0, true);   // or the Guards come to us
-    TestEqual(TEXT("the Commander is left to take orders"), C->GetActiveGroup(), 0);
+    TestEqual(TEXT("the Commander is left to take orders"), C->GetSelection()->GetActiveGroup(), 0);
     FGroupOrder Attack;
     Attack.Kind = EGroupOrder::AttackTarget;
     Attack.Target = Them->GetRoster()->GetAnchor(0);

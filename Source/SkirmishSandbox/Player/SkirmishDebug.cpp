@@ -1,4 +1,6 @@
 #include "Player/SkirmishDebug.h"
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishMenu.h"
@@ -72,10 +74,10 @@ void SkirmishDebug::DumpState(UWorld* World)
 
     TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
     const ASkirmishController* Controller = Cast<ASkirmishController>(World->GetFirstPlayerController());
-    Root->SetNumberField(TEXT("activeSlot"), Controller ? Controller->GetActiveSlot() : -1);
-    Root->SetNumberField(TEXT("activeGroup"), Controller ? Controller->GetActiveGroup() : -1);
+    Root->SetNumberField(TEXT("activeSlot"), Controller ? Controller->GetSelection()->GetActiveSlot() : -1);
+    Root->SetNumberField(TEXT("activeGroup"), Controller ? Controller->GetSelection()->GetActiveGroup() : -1);
 
-    Root->SetBoolField(TEXT("following"), Controller && Controller->IsFollowing());
+    Root->SetBoolField(TEXT("following"), Controller && Controller->GetSelection()->IsFollowing());
     Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->GetFlow()->IsInTeamBuilder());
     if (Controller)
     {
@@ -116,15 +118,15 @@ void SkirmishDebug::DumpState(UWorld* World)
     TArray<TSharedPtr<FJsonValue>> Characters;
     if (Controller)
     {
-        for (const ASkirmishCharacter* Character : Controller->GetSquad())
+        for (const ASkirmishCharacter* Character : Controller->GetSelection()->GetSquad())
         {
             if (!IsValid(Character)) { continue; }
             TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
             Entry->SetNumberField(TEXT("slot"), Character->GetSlot());
-            Entry->SetNumberField(TEXT("group"), Controller->GroupIndexOf(Character));
+            Entry->SetNumberField(TEXT("group"), Controller->GetSelection()->GroupIndexOf(Character));
             Entry->SetStringField(TEXT("unit"), Character->GetUnit().Id.ToString());
             Entry->SetNumberField(TEXT("scale"), Character->GetActorScale3D().X);
-            Entry->SetNumberField(TEXT("hp"), Controller->GetMatch()->GetCommands()->GetRoster()->GetHealth(Controller->GroupIndexOf(Character)));
+            Entry->SetNumberField(TEXT("hp"), Controller->GetMatch()->GetCommands()->GetRoster()->GetHealth(Controller->GetSelection()->GroupIndexOf(Character)));
             Entry->SetNumberField(TEXT("maxWalkSpeed"), Character->GetCharacterMovement()->MaxWalkSpeed);
             Entry->SetNumberField(TEXT("ranged"), Character->GetUnit().Stats.Ranged);
             Entry->SetNumberField(TEXT("melee"), Character->GetUnit().Stats.Melee);
@@ -132,7 +134,7 @@ void SkirmishDebug::DumpState(UWorld* World)
             Entry->SetField(TEXT("location"), Vec3(Character->GetActorLocation()));
             Entry->SetNumberField(TEXT("yaw"), Character->GetActorRotation().Yaw);
             Entry->SetNumberField(TEXT("speed"), Character->GetVelocity().Size2D());
-            Entry->SetStringField(TEXT("order"), GroupOrderName(Controller->GetMatch()->GetCommands()->GetOrder(Controller->GroupIndexOf(Character)).Kind));
+            Entry->SetStringField(TEXT("order"), GroupOrderName(Controller->GetMatch()->GetCommands()->GetOrder(Controller->GetSelection()->GroupIndexOf(Character)).Kind));
             Entry->SetStringField(TEXT("anim"), Character->GetAnimName());
             if (Character->GetMover()->HasMoveOrder()) { Entry->SetField(TEXT("moveGoal"), Vec3(Character->GetMover()->GetMoveGoal())); }
             Entry->SetBoolField(TEXT("crouched"), Character->bIsCrouched);
@@ -174,9 +176,9 @@ void SkirmishDebug::GiveOrders(ASkirmishController& Controller, const FString& L
     for (const FString& Item : Items)
     {
         const int32 Group = Item.Len() < 2 ? INDEX_NONE
-            : Item[0] == TEXT('0') ? Controller.GetActiveGroup() : Controller.GroupForNumber(Item[0] - TEXT('0'));
+            : Item[0] == TEXT('0') ? Controller.GetSelection()->GetActiveGroup() : Controller.GetSelection()->GroupForNumber(Item[0] - TEXT('0'));
         const APawn* You = Controller.GetPawn();
-        if (!You || !Controller.GetGroupAnchor(Group))
+        if (!You || !Controller.GetSelection()->GetGroupAnchor(Group))
         {
             UE_LOG(LogSkirmish, Warning, TEXT("-SandboxOrders: no group for %s"), *Item);
             continue;
@@ -186,22 +188,22 @@ void SkirmishDebug::GiveOrders(ASkirmishController& Controller, const FString& L
         const FVector Goal = You->GetActorLocation() + FVector(FCString::Atof(*Ahead), FCString::Atof(*Right), 0.f) * 100.f;
         if (Item[1] == TEXT('S'))
         {
-            Controller.ToggleCommandGroup(Group);
+            Controller.GetSelection()->ToggleCommandGroup(Group);
             continue;
         }
-        Controller.ClickRecipient(Group, false);
+        Controller.GetSelection()->ClickRecipient(Group, false);
         switch (Item[1])
         {
-        case TEXT('C'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::Defend); break;
-        case TEXT('E'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::AttackMove); break;
-        case TEXT('V'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::Scout); break;
-        case TEXT('M'): Controller.OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
-        case TEXT('X'): Controller.StopSelected(); break;
-        case TEXT('H'): Controller.ToggleHoldFire(); break;
+        case TEXT('C'): Controller.GetOrderInput()->OrderMoveTo(Goal, 0.f, EGroupOrder::Defend); break;
+        case TEXT('E'): Controller.GetOrderInput()->OrderMoveTo(Goal, 0.f, EGroupOrder::AttackMove); break;
+        case TEXT('V'): Controller.GetOrderInput()->OrderMoveTo(Goal, 0.f, EGroupOrder::Scout); break;
+        case TEXT('M'): Controller.GetOrderInput()->OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
+        case TEXT('X'): Controller.GetOrderInput()->StopSelected(); break;
+        case TEXT('H'): Controller.GetOrderInput()->ToggleHoldFire(); break;
         case TEXT('!'): Controller.GetMatch()->GetCommands()->GetRoster()->DamageGroup(Group, 1); break;
         default: UE_LOG(LogSkirmish, Warning, TEXT("-SandboxOrders: unknown order in %s"), *Item); break;
         }
-        Controller.ClickRecipient(INDEX_NONE, false);
+        Controller.GetSelection()->ClickRecipient(INDEX_NONE, false);
     }
 }
 

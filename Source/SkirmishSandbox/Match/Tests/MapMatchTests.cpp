@@ -1,3 +1,4 @@
+#include "Player/SkirmishSelectionComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -47,7 +48,7 @@ bool FMapTeamSpawnTest::RunTest(const FString&)
         TestEqual(TEXT("the next seed is used"), Plan.Seed, Seed);
 
         TArray<ASkirmishCharacter*> Squad;
-        for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad()) { Squad.Add(Character); }
+        for (ASkirmishCharacter* Character : Skirmish.Controller->GetSelection()->GetSquad()) { Squad.Add(Character); }
         TestEqual(FString::Printf(TEXT("%s: everyone spawned"), Text), Squad.Num(), FiguresOf(Team));
         TestEqual(FString::Printf(TEXT("%s: overlapping pairs at spawn"), Text), OverlappingPairs(Squad), 0);
         Skirmish.Tick(60);
@@ -117,8 +118,8 @@ bool FMapRestartTest::RunTest(const FString&)
         TestEqual(TEXT("this round's seed"), Maps[0]->GetPlan().Seed, 20 + Round);
         TestEqual(TEXT("no flat arena"), All<ASkirmishArena>(Skirmish.World).Num(), 0);
         TestEqual(TEXT("no projectiles"), All<ASkirmishProjectile>(Skirmish.World).Num(), 0);
-        TestEqual(TEXT("commander and three berserkers, fresh"), Controller->GetSquad().Num(), 4);
-        for (int32 Group = 0; Group < Controller->GetGroupCount(); ++Group)
+        TestEqual(TEXT("commander and three berserkers, fresh"), Controller->GetSelection()->GetSquad().Num(), 4);
+        for (int32 Group = 0; Group < Controller->GetSelection()->GetGroupCount(); ++Group)
         {
             TestEqual(TEXT("fresh"), Controller->GetMatch()->GetCommands()->GetRoster()->GetHealth(Group), Controller->GetMatch()->GetCommands()->GetRoster()->GetMaxHealth(Group));
         }

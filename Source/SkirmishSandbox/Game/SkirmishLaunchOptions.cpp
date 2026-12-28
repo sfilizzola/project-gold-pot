@@ -1,4 +1,6 @@
 #include "Game/SkirmishLaunchOptions.h"
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Camera/CameraActor.h"
 #include "Containers/Ticker.h"
@@ -36,7 +38,7 @@ void FSkirmishLaunchOptions::Apply(ASkirmishGameMode& Mode)
                 if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFollow")))
                 {
                     ASkirmishController* Skirmish = Cast<ASkirmishController>(Player);
-                    if (Skirmish && !Skirmish->IsFollowing() && !bFollowRequested) { bFollowRequested = true; Skirmish->SelectAllForCommand(); Skirmish->FollowCommander(); }
+                    if (Skirmish && !Skirmish->GetSelection()->IsFollowing() && !bFollowRequested) { bFollowRequested = true; Skirmish->GetSelection()->SelectAllForCommand(); Skirmish->GetOrderInput()->FollowCommander(); }
                 }
                 Player->SetControlRotation(FRotator(-5.f, 90.f, 0.f));
                 Player->GetPawn()->AddMovementInput(-FVector::XAxisVector, 1.f);
@@ -52,9 +54,9 @@ void FSkirmishLaunchOptions::Apply(ASkirmishGameMode& Mode)
         {
             if (ASkirmishController* Skirmish = Cast<ASkirmishController>(Mode.GetWorld()->GetFirstPlayerController()))
             {
-                Skirmish->SelectAllForCommand();
+                Skirmish->GetSelection()->SelectAllForCommand();
                 // Short of the blocks, which would be in the way.
-                Skirmish->OrderMoveTo(FVector(USkirmishFieldComponent::Find(Mode.GetWorld())->EnemyLineX() - 500.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove);
+                Skirmish->GetOrderInput()->OrderMoveTo(FVector(USkirmishFieldComponent::Find(Mode.GetWorld())->EnemyLineX() - 500.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove);
             }
         }), 1.5f, false);
     }
@@ -66,8 +68,8 @@ void FSkirmishLaunchOptions::Apply(ASkirmishGameMode& Mode)
         {
             if (ASkirmishController* Skirmish = Cast<ASkirmishController>(Mode.GetWorld()->GetFirstPlayerController()))
             {
-                Skirmish->SelectAllForCommand();
-                Skirmish->StopSelected();
+                Skirmish->GetSelection()->SelectAllForCommand();
+                Skirmish->GetOrderInput()->StopSelected();
             }
         }), 1.5f, false);
     }

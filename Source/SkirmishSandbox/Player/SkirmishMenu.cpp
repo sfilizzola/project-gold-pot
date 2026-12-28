@@ -1,4 +1,7 @@
 #include "Player/SkirmishMenu.h"
+#include "Player/SkirmishNoticeComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishViewComponent.h"
@@ -24,19 +27,13 @@ void ASkirmishController::LeaveMatch()
         Field->EnsureBackdrop();
         Field->FocusBuilderCamera(this);
     }
-    Squad.Reset();
     Commands->SetCharacters({});
     EnemyCommands->SetCharacters({});
     Gamepad->CloseWheel();
-    bOrdering = false;
-    bSelecting = false;
-    bHasPreview = false;
+    OrderInput->DropGestures();
+    OrderInput->DropPreview();
     Flow->bMatchMenu = false;
-    ActiveSlot = INDEX_NONE;
-    ActiveGroupNumber = INDEX_NONE;
-    SpawnCommander = INDEX_NONE;
-    LastTap = INDEX_NONE;
-    CommandMask = 0;
+    Selection->Clear();
     View->StopRecentering();
     View->ResetViewMode();
     UnPossess();
@@ -178,11 +175,10 @@ void ASkirmishController::OpenMatchMenu()
     if (!Flow->IsPlaying()) { return; }
     // The releases of keys held now go to the menu, so nothing may wait for one.
     View->EndPeek();
-    bSelecting = false;
-    bOrdering = false;
+    OrderInput->DropGestures();
     View->DropMiddle();
     Gamepad->CloseWheel();
-    LastTap = INDEX_NONE;
+    Selection->ForgetTap();
     Flow->bMatchMenu = true;
     CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
     Gamepad->ForgetCursor();

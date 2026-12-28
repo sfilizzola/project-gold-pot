@@ -1,3 +1,6 @@
+#include "Player/SkirmishNoticeComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishViewComponent.h"
@@ -20,8 +23,9 @@ void ASkirmishController::StartSandboxTest(const FSandboxTestSetup& Setup)
     FRandomStream Stream(static_cast<int32>(FPlatformTime::Cycles()));
     SandboxSpot.Reset();
     SandboxPlaces.Reset();
-    bSandboxReleased = Setup.bReleased;
+    Selection->bReleased = Setup.bReleased;
     SandboxFight = RollSandboxTest(Setup, UArmyRulesSettings::GetRules(), Stream);
+    Selection->bOneUnit = true;
     FieldSandboxTest();
 }
 
@@ -80,7 +84,7 @@ void ASkirmishController::SpawnSandboxFight()
 #endif
     Match->SetEnemySquad(Foes);
     SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
-    SetSquad(Mine);
+    Selection->SetSquad(Mine);
 }
 
 void ASkirmishController::FieldSandboxTest()
@@ -119,9 +123,9 @@ void ASkirmishController::FieldSandboxTest()
     EnemyCommands->Hold();
     View->SetCursorMode(false);
     if (APawn* Mine = GetPawn()) { SetViewTarget(Mine); }
-    if (IsControlReleased()) { View->EnterTacticalView(); }   // for the cursor
+    if (Selection->IsControlReleased()) { View->EnterTacticalView(); }   // for the cursor
     SetShowHidden(false);
-    Notify(TEXT("Place your unit, then Enter to start"));
+    Notices->Notify(TEXT("Place your unit, then Enter to start"));
 }
 
 void ASkirmishController::BeginSandboxFight()
@@ -143,31 +147,30 @@ void ASkirmishController::BeginSandboxFight()
     EnemyCommands->Release();
     SetShowHidden(false);
     FightStart = GetWorld()->GetTimeSeconds();
-    Notify(TEXT("Fight"));
+    Notices->Notify(TEXT("Fight"));
 }
 
 void ASkirmishController::ToggleSandboxControl()
 {
     ASkirmishCharacter* Anchor = Cast<ASkirmishCharacter>(GetPawn());
     if (!IsSandboxTest() || !Flow->IsPlaying() || !Anchor) { return; }
-    bSandboxReleased = !bSandboxReleased;
-    Anchor->SetReleased(bSandboxReleased);
-    CommandMask = 0;
-    bOrdering = false;
-    bSelecting = false;
-    bHasPreview = false;
+    Selection->bReleased = !Selection->bReleased;
+    Anchor->SetReleased(Selection->bReleased);
+    Selection->ClearRecipients();
+    OrderInput->DropGestures();
+    OrderInput->DropPreview();
     StopCrouch();
     StopJump();
-    Commands->SetControlled(HandGroup());
-    if (bSandboxReleased)
+    Commands->SetControlled(Selection->HandGroup());
+    if (Selection->bReleased)
     {
         View->EnterTacticalView();   // for the cursor
-        Notify(TEXT("Your unit is on its own \u2014 Tab to take it back"));
+        Notices->Notify(TEXT("Your unit is on its own \u2014 Tab to take it back"));
     }
     else
     {
         View->ExitTacticalView();
-        Notify(TEXT("You control the unit"));
+        Notices->Notify(TEXT("You control the unit"));
     }
 }
 
@@ -175,7 +178,7 @@ void ASkirmishController::ToggleShowHidden()
 {
     if (!IsSandboxTest() || !Flow->IsPlaying()) { return; }
     SetShowHidden(!bShowHidden);
-    Notify(bShowHidden ? TEXT("Hidden enemies shown") : TEXT("Hidden enemies not shown"));
+    Notices->Notify(bShowHidden ? TEXT("Hidden enemies shown") : TEXT("Hidden enemies not shown"));
 }
 
 void ASkirmishController::SetShowHidden(bool bShow)

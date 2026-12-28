@@ -1,3 +1,4 @@
+#include "Player/SkirmishSelectionComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Sandbox/SandboxPostsComponent.h"
 #include "Misc/AutomationTest.h"
@@ -30,7 +31,7 @@ namespace UnitBehaviour
                 else { (It->GetSide() == 0 ? Squad : Enemies).Add(*It); }
             }
             Skirmish.Controller->GetMatch()->SetEnemySquad(Enemies);
-            Skirmish.Controller->SetSquad(Squad);
+            Skirmish.Controller->GetSelection()->SetSquad(Squad);
             Mine = Skirmish.Controller->GetMatch()->GetCommands();
             Theirs = Skirmish.Controller->GetMatch()->GetEnemyCommands();
         }

@@ -1,3 +1,5 @@
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -24,7 +26,7 @@ namespace
         SpawnCodes(Skirmish, Text);
         Skirmish.bFight = false;
         Skirmish.Tick(60);
-        return Skirmish.Controller->GetGroupCount() == ExpectedGroups(Text);
+        return Skirmish.Controller->GetSelection()->GetGroupCount() == ExpectedGroups(Text);
     }
 
     float ArmOf(const ASkirmishController* Controller)
@@ -68,7 +70,7 @@ bool FSkirmishCameraStragglerTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("M1")))) { return false; }
     const float Before = ArmOf(Skirmish.Controller);
-    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(0);
+    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetSelection()->GetGroupMembers(0);
     Members[2]->SetActorLocation(Members[0]->GetActorLocation() + FVector(0.f, 8000.f, 0.f));
     Skirmish.Controller->GetView()->UpdateGroupCamera(10.f);
     const FVector Offset = Members[0]->GetCameraRig()->GetCameraFocusOffset();
@@ -171,7 +173,7 @@ bool FSkirmishCameraBodiesTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     // A follower walking behind the controlled body must not yank the camera in.
-    for (const ASkirmishCharacter* Character : Skirmish.Controller->GetSquad())
+    for (const ASkirmishCharacter* Character : Skirmish.Controller->GetSelection()->GetSquad())
     {
         TestEqual(TEXT("capsule ignores the camera"), static_cast<int32>(Character->GetCapsuleComponent()->GetCollisionResponseToChannel(ECC_Camera)), static_cast<int32>(ECR_Ignore));
     }
@@ -211,7 +213,7 @@ bool FSkirmishCameraClampedTest::RunTest(const FString&)
     Wall->SetActorLocation(FVector(-90.f, 0.f, 500.f));
     Skirmish.Controller->SetControlRotation(FRotator(-24.f, 180.f, 0.f));
     for (int32 i = 0; i < 5; ++i) { Skirmish.Controller->GetView()->UpdateGroupCamera(0.5f); }
-    TestTrue(TEXT("the focus is stopped short"), Skirmish.Controller->GetGroupAnchor(0)->GetCameraRig()->GetCameraFocusOffset().X > -80.0);
+    TestTrue(TEXT("the focus is stopped short"), Skirmish.Controller->GetSelection()->GetGroupAnchor(0)->GetCameraRig()->GetCameraFocusOffset().X > -80.0);
     TestTrue(FString::Printf(TEXT("the camera keeps its distance (%.0f)"), ArmOf(Skirmish.Controller)), ArmOf(Skirmish.Controller) > 600.f);
     return true;
 }
@@ -261,9 +263,9 @@ bool FSkirmishTacticalEnterExitTest::RunTest(const FString&)
     APawn* Pawn = Controller->GetPawn();
 
     // A live order keeps running through the transitions.
-    Controller->ToggleCommandGroup(1);
-    Controller->OrderMoveTo(FVector(1200.f, 600.f, 0.f));
-    const FVector Start = Controller->GetGroupAnchor(1)->GetActorLocation();
+    Controller->GetSelection()->ToggleCommandGroup(1);
+    Controller->GetOrderInput()->OrderMoveTo(FVector(1200.f, 600.f, 0.f));
+    const FVector Start = Controller->GetSelection()->GetGroupAnchor(1)->GetActorLocation();
 
     for (int32 Round = 0; Round < 3; ++Round)
     {
@@ -286,7 +288,7 @@ bool FSkirmishTacticalEnterExitTest::RunTest(const FString&)
         TestEqual(TEXT("action distance restored"), ArmOf(Controller), ActionArm, 2.f);
         TestEqual(TEXT("action pitch restored"), PitchOf(Controller), -18.0, 0.1);
     }
-    TestTrue(TEXT("the ordered group kept walking"), FVector::Dist2D(Start, Controller->GetGroupAnchor(1)->GetActorLocation()) > 300.f);
+    TestTrue(TEXT("the ordered group kept walking"), FVector::Dist2D(Start, Controller->GetSelection()->GetGroupAnchor(1)->GetActorLocation()) > 300.f);
     return true;
 }
 
@@ -471,13 +473,13 @@ bool FSkirmishTacticalModesTest::RunTest(const FString&)
     ASkirmishController* Controller = Skirmish.Controller;
     Controller->GetView()->TacticalPressed(0.0);
     Skirmish.Tick(60);
-    Controller->SelectGroup(1);
+    Controller->GetSelection()->SelectGroup(1);
     Skirmish.Tick(60);
     TestTrue(TEXT("still tactical after a switch"), Controller->GetView()->IsTacticalView());
     TestEqual(TEXT("over the new group"), ArmOf(Controller), 1500.f, 5.f);
     TestEqual(TEXT("same pitch"), PitchOf(Controller), -52.0, 0.1);
 
-    for (ASkirmishCharacter* Member : Controller->GetGroupMembers(1)) { Member->Destroy(); }
+    for (ASkirmishCharacter* Member : Controller->GetSelection()->GetGroupMembers(1)) { Member->Destroy(); }
     Skirmish.Tick(60);
     TestTrue(TEXT("still tactical after losing a group"), Controller->GetView()->IsTacticalView());
 
@@ -497,7 +499,7 @@ bool FSkirmishTacticalModesTest::RunTest(const FString&)
     TestEqual(TEXT("at the action pitch"), PitchOf(Controller), -15.0, 0.1);
 
     Controller->GetView()->TacticalPressed(0.0);
-    for (ASkirmishCharacter* Character : TArray<TObjectPtr<ASkirmishCharacter>>(Controller->GetSquad())) { if (IsValid(Character)) { Character->Destroy(); } }
+    for (ASkirmishCharacter* Character : TArray<TObjectPtr<ASkirmishCharacter>>(Controller->GetSelection()->GetSquad())) { if (IsValid(Character)) { Character->Destroy(); } }
     Skirmish.Tick(5);
     TestFalse(TEXT("nobody left: no tactical view"), Controller->GetView()->IsTacticalView());
     TestFalse(TEXT("nor cursor"), Controller->bShowMouseCursor);
@@ -517,15 +519,15 @@ bool FSkirmishSwitchCameraTest::RunTest(const FString&)
     Controller->SetControlRotation(FRotator(-15.f, 40.f, 0.f));
     const int32 Cuts = Controller->GetView()->GetCameraCutCount();
 
-    Controller->ToggleCommandGroup(1);
-    Controller->SelectGroup(1);
+    Controller->GetSelection()->ToggleCommandGroup(1);
+    Controller->GetSelection()->SelectGroup(1);
     Controller->GetView()->UpdateGroupCamera(0.016f);
     TestTrue(TEXT("a near switch travels"), Controller->GetView()->IsCameraBlending());
     TestEqual(TEXT("without a cut"), Controller->GetView()->GetCameraCutCount(), Cuts);
-    ASkirmishCharacter* Now = Controller->GetGroupAnchor(1);
+    ASkirmishCharacter* Now = Controller->GetSelection()->GetGroupAnchor(1);
     TestTrue(TEXT("and starts near the old focus"), Now->GetCameraRig()->GetCameraFocusOffset().Y < -400.0);
     TestEqual(TEXT("view yaw kept"), Controller->GetControlRotation().Yaw, 40.0, 0.01);
-    TestEqual(TEXT("recipients cleared"), Controller->IsInCommandGroup(1), false);
+    TestEqual(TEXT("recipients cleared"), Controller->GetSelection()->IsInCommandGroup(1), false);
     Skirmish.Tick(30);
     TestFalse(TEXT("the blend ends within half a second"), Controller->GetView()->IsCameraBlending());
     TestEqual(TEXT("on the new group"), Now->GetCameraRig()->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
@@ -533,11 +535,11 @@ bool FSkirmishSwitchCameraTest::RunTest(const FString&)
     MoveGroupTo(Controller->GetMatch()->GetCommands(), 0, FVector2D(0.f, 1900.f));
     MoveGroupTo(Controller->GetMatch()->GetCommands(), 1, FVector2D(0.f, -1900.f));
     Skirmish.Tick(30);
-    Controller->SelectGroup(0);
+    Controller->GetSelection()->SelectGroup(0);
     Controller->GetView()->UpdateGroupCamera(0.016f);
     TestFalse(TEXT("a distant switch does not travel"), Controller->GetView()->IsCameraBlending());
     TestEqual(TEXT("it cuts"), Controller->GetView()->GetCameraCutCount(), Cuts + 1);
-    TestEqual(TEXT("straight to the new group"), Controller->GetGroupAnchor(0)->GetCameraRig()->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
+    TestEqual(TEXT("straight to the new group"), Controller->GetSelection()->GetGroupAnchor(0)->GetCameraRig()->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
     return true;
 }
 
@@ -547,21 +549,21 @@ bool FSkirmishSwitchCycleTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("C1,M1,L1,S1")))) { return false; }
     ASkirmishController* Controller = Skirmish.Controller;
-    for (ASkirmishCharacter* Member : Controller->GetGroupMembers(1)) { Member->Destroy(); }
-    for (ASkirmishCharacter* Member : Controller->GetGroupMembers(3)) { Member->Destroy(); }
+    for (ASkirmishCharacter* Member : Controller->GetSelection()->GetGroupMembers(1)) { Member->Destroy(); }
+    for (ASkirmishCharacter* Member : Controller->GetSelection()->GetGroupMembers(3)) { Member->Destroy(); }
     Skirmish.Tick(1);
     for (const int32 Expected : { 2, 0, 2 })
     {
-        Controller->SelectNext();
-        TestEqual(TEXT("next living group"), Controller->GetActiveGroup(), Expected);
+        Controller->GetSelection()->SelectNext();
+        TestEqual(TEXT("next living group"), Controller->GetSelection()->GetActiveGroup(), Expected);
     }
     for (const int32 Expected : { 0, 2, 0 })
     {
-        Controller->SelectPrevious();
-        TestEqual(TEXT("previous living group"), Controller->GetActiveGroup(), Expected);
+        Controller->GetSelection()->SelectPrevious();
+        TestEqual(TEXT("previous living group"), Controller->GetSelection()->GetActiveGroup(), Expected);
     }
-    Controller->SelectGroup(1);
-    TestEqual(TEXT("an empty slot cannot be taken"), Controller->GetActiveGroup(), 0);
+    Controller->GetSelection()->SelectGroup(1);
+    TestEqual(TEXT("an empty slot cannot be taken"), Controller->GetSelection()->GetActiveGroup(), 0);
 
     // Tab is bound in code, which reads Shift itself, so that Shift + Tab cannot also count as Tab.
     for (const FInputActionKeyMapping& Mapping : GetDefault<UInputSettings>()->GetActionMappings())
@@ -577,48 +579,48 @@ bool FSkirmishSwitchLossTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("C1,M1,L1,M1")))) { return false; }
     ASkirmishController* Controller = Skirmish.Controller;
-    Controller->SelectGroup(1);
-    Controller->ToggleCommandGroup(2);
-    Controller->ToggleCommandGroup(3);
-    Controller->StopSelected();
+    Controller->GetSelection()->SelectGroup(1);
+    Controller->GetSelection()->ToggleCommandGroup(2);
+    Controller->GetSelection()->ToggleCommandGroup(3);
+    Controller->GetOrderInput()->StopSelected();
     // Every order clears the selection; choose them again for what follows.
-    Controller->ToggleCommandGroup(2);
-    Controller->ToggleCommandGroup(3);
+    Controller->GetSelection()->ToggleCommandGroup(2);
+    Controller->GetSelection()->ToggleCommandGroup(3);
 
     // The anchor falls: the same group goes on under its next member.
-    const TArray<ASkirmishCharacter*> Members = Controller->GetGroupMembers(1);
+    const TArray<ASkirmishCharacter*> Members = Controller->GetSelection()->GetGroupMembers(1);
     Members[0]->Destroy();
     Skirmish.Tick(5);
-    TestEqual(TEXT("same group"), Controller->GetActiveGroup(), 1);
+    TestEqual(TEXT("same group"), Controller->GetSelection()->GetActiveGroup(), 1);
     TestTrue(TEXT("next member possessed"), Controller->GetPawn() == Members[1]);
-    TestTrue(TEXT("recipients kept"), Controller->IsInCommandGroup(2) && Controller->IsInCommandGroup(3));
+    TestTrue(TEXT("recipients kept"), Controller->GetSelection()->IsInCommandGroup(2) && Controller->GetSelection()->IsInCommandGroup(3));
 
     // A recipient group dies: it drops out of the recipients.
-    for (ASkirmishCharacter* Member : Controller->GetGroupMembers(2)) { Member->Destroy(); }
+    for (ASkirmishCharacter* Member : Controller->GetSelection()->GetGroupMembers(2)) { Member->Destroy(); }
     Skirmish.Tick(5);
-    TestFalse(TEXT("a dead group is no recipient"), Controller->IsInCommandGroup(2));
+    TestFalse(TEXT("a dead group is no recipient"), Controller->GetSelection()->IsInCommandGroup(2));
 
     // The controlled group dies: the Commander takes over and the recipients are cleared.
-    for (ASkirmishCharacter* Member : Controller->GetGroupMembers(1)) { Member->Destroy(); }
+    for (ASkirmishCharacter* Member : Controller->GetSelection()->GetGroupMembers(1)) { Member->Destroy(); }
     Skirmish.Tick(5);
-    TestEqual(TEXT("back to the Commander"), Controller->GetActiveGroup(), 0);
-    TestTrue(TEXT("its anchor possessed"), Controller->GetPawn() == Controller->GetGroupAnchor(0));
-    TestFalse(TEXT("recipients cleared"), Controller->IsInCommandGroup(3));
+    TestEqual(TEXT("back to the Commander"), Controller->GetSelection()->GetActiveGroup(), 0);
+    TestTrue(TEXT("its anchor possessed"), Controller->GetPawn() == Controller->GetSelection()->GetGroupAnchor(0));
+    TestFalse(TEXT("recipients cleared"), Controller->GetSelection()->IsInCommandGroup(3));
 
     // The Commander dies under control: the next living group.
-    for (ASkirmishCharacter* Member : Controller->GetGroupMembers(0)) { Member->Destroy(); }
+    for (ASkirmishCharacter* Member : Controller->GetSelection()->GetGroupMembers(0)) { Member->Destroy(); }
     Skirmish.Tick(5);
-    TestEqual(TEXT("next living group"), Controller->GetActiveGroup(), 3);
+    TestEqual(TEXT("next living group"), Controller->GetSelection()->GetActiveGroup(), 3);
 
     // Nobody left: no control, no recipients, no crash.
-    for (ASkirmishCharacter* Member : Controller->GetGroupMembers(3)) { Member->Destroy(); }
+    for (ASkirmishCharacter* Member : Controller->GetSelection()->GetGroupMembers(3)) { Member->Destroy(); }
     Skirmish.Tick(5);
-    TestEqual(TEXT("no controlled group"), Controller->GetActiveGroup(), static_cast<int32>(INDEX_NONE));
+    TestEqual(TEXT("no controlled group"), Controller->GetSelection()->GetActiveGroup(), static_cast<int32>(INDEX_NONE));
     TestNull(TEXT("nothing possessed"), Controller->GetPawn());
-    Controller->SelectNext();
-    Controller->SelectPrevious();
-    Controller->StopSelected();
-    Controller->OrderMoveTo(FVector::ZeroVector);
+    Controller->GetSelection()->SelectNext();
+    Controller->GetSelection()->SelectPrevious();
+    Controller->GetOrderInput()->StopSelected();
+    Controller->GetOrderInput()->OrderMoveTo(FVector::ZeroVector);
     Controller->GetView()->RecenterCamera();
     Skirmish.Tick(5);
     return true;

@@ -1,3 +1,4 @@
+#include "Player/SkirmishSelectionComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 
@@ -23,7 +24,7 @@ bool FSkirmishFieldBuilderTest::RunTest(const FString&)
     TestEqual(TEXT("Elves have 1,000"), C->GetTeam().Remaining(Rules), 1000);
     TestTrue(TEXT("the Commander alone may start"), C->BuilderStart());
     C->BeginMatch();
-    TestEqual(TEXT("one Group"), C->GetGroupCount(), 1);
+    TestEqual(TEXT("one Group"), C->GetSelection()->GetGroupCount(), 1);
     TestTrue(TEXT("against a team"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount() > 0);
     return true;
 }

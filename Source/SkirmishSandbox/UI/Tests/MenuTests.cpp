@@ -1,3 +1,5 @@
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishFlowComponent.h"
@@ -36,7 +38,7 @@ MENU_TEST(FMenuStepsTest, "StepsForwardAndBack")
 
     C->EnterMainMenu();
     TestTrue(TEXT("main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
-    TestEqual(TEXT("no squad"), C->GetSquad().Num(), 0);
+    TestEqual(TEXT("no squad"), C->GetSelection()->GetSquad().Num(), 0);
     TestTrue(TEXT("nobody possessed"), C->GetPawn() == nullptr);
     TestTrue(TEXT("cursor shown"), C->bShowMouseCursor);
     C->ContinueToBuilder();
@@ -269,7 +271,7 @@ MENU_TEST(FMenuOutcomeTest, "MatchEndsInAResult")
         Skirmish.Tick(1);
         TestTrue(Case.Name, C->GetMatch()->GetOutcome() == Case.Outcome);
         TestTrue(TEXT("the result is shown"), C->GetFlow()->GetStep() == ESkirmishStep::Result);
-        TestFalse(TEXT("match input stops"), C->OrderContext(FSkirmishAim()));
+        TestFalse(TEXT("match input stops"), C->GetOrderInput()->OrderContext(FSkirmishAim()));
         C->OpenMatchMenu();
         TestFalse(TEXT("no match menu"), C->GetFlow()->IsMatchMenuOpen());
     }
@@ -410,18 +412,18 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     Ground.Kind = ESkirmishAim::Ground;
     Ground.Point = FVector(600.f, 0.f, 0.f);
 
-    C->ClickRecipient(1, false);
-    C->BeginOrder(Ground, EOrderVerb::AttackMove);
+    C->GetSelection()->ClickRecipient(1, false);
+    C->GetOrderInput()->BeginOrder(Ground, EOrderVerb::AttackMove);
     C->CancelPressed();
-    TestFalse(TEXT("first the gesture"), C->IsPlacing());
-    TestEqual(TEXT("not the selection"), C->GetRecipients().Num(), 1);
+    TestFalse(TEXT("first the gesture"), C->GetOrderInput()->IsPlacing());
+    TestEqual(TEXT("not the selection"), C->GetSelection()->GetRecipients().Num(), 1);
     TestFalse(TEXT("no menu yet"), C->GetFlow()->IsMatchMenuOpen());
     C->CancelPressed();
-    TestEqual(TEXT("then the selection"), C->GetRecipients().Num(), 0);
+    TestEqual(TEXT("then the selection"), C->GetSelection()->GetRecipients().Num(), 0);
     TestFalse(TEXT("still no menu"), C->GetFlow()->IsMatchMenuOpen());
-    C->ClickRecipient(1, false);
-    C->OrderMoveTo(FVector(1200.f, -600.f, 0.f));
-    C->ClickRecipient(INDEX_NONE, false);
+    C->GetSelection()->ClickRecipient(1, false);
+    C->GetOrderInput()->OrderMoveTo(FVector(1200.f, -600.f, 0.f));
+    C->GetSelection()->ClickRecipient(INDEX_NONE, false);
     C->CancelPressed();
     TestTrue(TEXT("then the menu"), C->GetFlow()->IsMatchMenuOpen());
     TestTrue(TEXT("still in the match"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
@@ -446,18 +448,18 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     TestTrue(TEXT("an ordered group walks on"), FVector::Dist2D(Walker, At(C, 1)) > 100.0);
     TestTrue(TEXT("you do not"), FVector::Dist2D(Own, At(C, 0)) < 5.0);
     TestTrue(TEXT("nor turn"), C->GetControlRotation().Equals(Look, 0.5));
-    C->SelectPressed();
+    C->GetOrderInput()->SelectPressed();
     Skirmish.Tick(5);
     TestEqual(TEXT("no attack"), MenuActors<ASkirmishProjectile>(Skirmish.World).Num(), 0);
-    C->SelectReleased();
-    C->TapNumber(1, false, 0.0);
-    TestEqual(TEXT("no selection"), C->GetRecipients().Num(), 0);
+    C->GetOrderInput()->SelectReleased();
+    C->GetSelection()->TapNumber(1, false, 0.0);
+    TestEqual(TEXT("no selection"), C->GetSelection()->GetRecipients().Num(), 0);
     C->GetView()->TacticalPressed(0.0);
     TestFalse(TEXT("no tactical view"), C->GetView()->IsTacticalView());
-    C->SelectAllForCommand();
-    C->BeginOrder(Ground);
-    TestFalse(TEXT("no order"), C->IsPlacing());
-    C->ClickRecipient(INDEX_NONE, false);
+    C->GetSelection()->SelectAllForCommand();
+    C->GetOrderInput()->BeginOrder(Ground);
+    TestFalse(TEXT("no order"), C->GetOrderInput()->IsPlacing());
+    C->GetSelection()->ClickRecipient(INDEX_NONE, false);
     C->GetGamepad()->ToggleWheel();
     TestFalse(TEXT("no wheel"), C->GetGamepad()->IsWheelOpen());
 
@@ -468,12 +470,12 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     TestTrue(TEXT("you walk again"), FVector::Dist2D(Own, At(C, 0)) > 50.0);
 
     // Whatever was being done is dropped.
-    C->SelectAllForCommand();
-    C->BeginOrder(Ground);
+    C->GetSelection()->SelectAllForCommand();
+    C->GetOrderInput()->BeginOrder(Ground);
     C->OpenMatchMenu();
-    TestFalse(TEXT("a gesture is dropped"), C->IsPlacing() || C->EndOrder());
+    TestFalse(TEXT("a gesture is dropped"), C->GetOrderInput()->IsPlacing() || C->GetOrderInput()->EndOrder());
     C->CloseMatchMenu();
-    C->ClickRecipient(INDEX_NONE, false);
+    C->GetSelection()->ClickRecipient(INDEX_NONE, false);
     C->GetGamepad()->ToggleWheel();
     C->OpenMatchMenu();
     TestFalse(TEXT("the wheel closes"), C->GetGamepad()->IsWheelOpen());
@@ -502,7 +504,7 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     C->GetView()->TacticalPressed(0.0);
     C->GetView()->TacticalReleased(0.1);
     C->OpenMatchMenu();
-    for (ASkirmishCharacter* Character : TArray<TObjectPtr<ASkirmishCharacter>>(C->GetSquad())) { if (IsValid(Character)) { Character->Destroy(); } }
+    for (ASkirmishCharacter* Character : TArray<TObjectPtr<ASkirmishCharacter>>(C->GetSelection()->GetSquad())) { if (IsValid(Character)) { Character->Destroy(); } }
     Skirmish.Tick(5);
     TestTrue(TEXT("still open, with its cursor"), C->GetFlow()->IsMatchMenuOpen() && C->bShowMouseCursor);
     C->CloseMatchMenu();
@@ -710,7 +712,7 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         C->EnterTeamBuilder();
         TestTrue(TEXT("start"), C->BuilderStart());
         C->BeginMatch();
-        const int32 Figures = C->GetSquad().Num();
+        const int32 Figures = C->GetSelection()->GetSquad().Num();
         C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(0, 10);
         C->GetMatch()->GetEnemyCommands()->GetRoster()->DamageGroup(0, 10);
         Skirmish.World->SpawnActor<ASkirmishProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
@@ -718,7 +720,7 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         C->ReturnToTeamBuilder();
         TestTrue(TEXT("rematch"), C->BuilderStart());
         C->BeginMatch();
-        TestEqual(*(Where + TEXT(": ours all there again")), C->GetSquad().Num(), Figures);
+        TestEqual(*(Where + TEXT(": ours all there again")), C->GetSelection()->GetSquad().Num(), Figures);
         TestEqual(*(Where + TEXT(": no old shots")), MenuActors<ASkirmishProjectile>(Skirmish.World).Num(), 0);
         for (const UGroupCommandComponent* Commands : { C->GetMatch()->GetCommands(), C->GetMatch()->GetEnemyCommands() })
         {

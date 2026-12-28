@@ -1,3 +1,5 @@
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Misc/AutomationTest.h"
@@ -16,11 +18,11 @@ namespace
         if (!Skirmish.IsReady()) { return false; }
         SpawnCodes(Skirmish, TEXT("C1,M1,M1,M1"));
         Skirmish.Tick(30);
-        return Skirmish.Controller->GetGroupCount() == 4;
+        return Skirmish.Controller->GetSelection()->GetGroupCount() == 4;
     }
 
     // Unit stick towards wheel entry Index.
-    void Point(ASkirmishController* C, int32 Index)
+    void PointStick(ASkirmishController* C, int32 Index)
     {
         const float Angle = 2.f * PI * Index / USkirmishGamepadComponent::WheelEntries;
         C->GetGamepad()->AimWheel(FMath::Sin(Angle), FMath::Cos(Angle));
@@ -41,7 +43,7 @@ bool FGamepadWheelTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     Press(C, EKeys::Gamepad_LeftThumbstick);
     TestTrue(TEXT("open"), C->GetGamepad()->IsWheelOpen());
-    Point(C, 1);
+    PointStick(C, 1);
     TestEqual(TEXT("slot 2 lit"), C->GetGamepad()->GetWheelHighlight(), 1);
     C->GetGamepad()->AimWheel(0.f, 0.f);
     TestEqual(TEXT("letting go keeps it"), C->GetGamepad()->GetWheelHighlight(), 1);
@@ -55,9 +57,9 @@ bool FGamepadWheelTest::RunTest(const FString&)
     C->GetView()->LookPitchRate(0.f);
     TestEqual(TEXT("a released diagonal keeps it"), C->GetGamepad()->GetWheelHighlight(), 1);
     Press(C, EKeys::Gamepad_FaceButton_Bottom);
-    Point(C, 2);
+    PointStick(C, 2);
     Press(C, EKeys::Gamepad_FaceButton_Bottom);
-    TestTrue(TEXT("two recipients"), C->GetRecipients() == TArray<int32>({ 1, 2 }));
+    TestTrue(TEXT("two recipients"), C->GetSelection()->GetRecipients() == TArray<int32>({ 1, 2 }));
     TestTrue(TEXT("X does nothing under the wheel"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Left, true));
     TestFalse(TEXT("the Menu button still works"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_Special_Right, true));
     TestFalse(TEXT("releases get through"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Left, false));
@@ -68,17 +70,17 @@ bool FGamepadWheelTest::RunTest(const FString&)
     TestTrue(TEXT("no walking under the wheel"), FVector::Dist2D(Own, C->GetPawn()->GetActorLocation()) < 5.0);
     TestEqual(TEXT("no turning under the wheel"), C->GetControlRotation().Yaw, static_cast<double>(Yaw), 0.1);
 
-    Point(C, USkirmishGamepadComponent::WheelAll);
+    PointStick(C, USkirmishGamepadComponent::WheelAll);
     Press(C, EKeys::Gamepad_FaceButton_Bottom);
-    TestEqual(TEXT("All"), C->GetRecipients().Num(), 3);
+    TestEqual(TEXT("All"), C->GetSelection()->GetRecipients().Num(), 3);
     Press(C, EKeys::Gamepad_FaceButton_Right);
     TestFalse(TEXT("B closes"), C->GetGamepad()->IsWheelOpen());
-    TestEqual(TEXT("and keeps the recipients"), C->GetRecipients().Num(), 3);
+    TestEqual(TEXT("and keeps the recipients"), C->GetSelection()->GetRecipients().Num(), 3);
     TestFalse(TEXT("buttons are free again"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Left, true));
 
-    C->ClickRecipient(INDEX_NONE, false);
+    C->GetSelection()->ClickRecipient(INDEX_NONE, false);
     Press(C, EKeys::Gamepad_DPad_Right);
-    TestEqual(TEXT("D-pad right selects all others"), C->GetRecipients().Num(), 3);
+    TestEqual(TEXT("D-pad right selects all others"), C->GetSelection()->GetRecipients().Num(), 3);
     return true;
 }
 
@@ -88,13 +90,13 @@ bool FGamepadCancelTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team"), SpawnFour(Skirmish))) { return false; }
     ASkirmishController* C = Skirmish.Controller;
-    C->SelectAllForCommand();
+    C->GetSelection()->SelectAllForCommand();
     FSkirmishAim Ground;
     Ground.Kind = ESkirmishAim::Ground;
-    C->BeginOrder(Ground);
+    C->GetOrderInput()->BeginOrder(Ground);
     TestTrue(TEXT("B is used up by the gesture"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true));
-    TestFalse(TEXT("placement dropped"), C->IsPlacing());
-    TestEqual(TEXT("recipients kept"), C->GetRecipients().Num(), 3);
+    TestFalse(TEXT("placement dropped"), C->GetOrderInput()->IsPlacing());
+    TestEqual(TEXT("recipients kept"), C->GetSelection()->GetRecipients().Num(), 3);
     TestFalse(TEXT("B then crouches as usual"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true));
 
     TestFalse(TEXT("keyboard first"), C->GetGamepad()->IsUsingGamepad());
@@ -147,16 +149,16 @@ bool FPadHandOverTest::RunTest(const FString&)
     TestFalse(TEXT("moving it takes over"), C->GetGamepad()->IsUsingGamepad());
 
     // A held order keeps the facing from the device that pressed it.
-    C->ClickRecipient(1, false);
+    C->GetSelection()->ClickRecipient(1, false);
     FSkirmishAim Ground;
     Ground.Kind = ESkirmishAim::Ground;
     Ground.Point = FVector(0, 500, 0);
-    C->BeginOrder(Ground);
-    C->DragOrder(Ground.Point + FVector(300, 0, 0));
+    C->GetOrderInput()->BeginOrder(Ground);
+    C->GetOrderInput()->DragOrder(Ground.Point + FVector(300, 0, 0));
     C->GetGamepad()->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
-    C->DragOrder(Ground.Point + FVector(0, 300, 0));
-    TestEqual(TEXT("the other device does not turn it"), C->GetDragYaw().Get(-999.f), 0.f, 1.f);
-    C->EndOrder();
+    C->GetOrderInput()->DragOrder(Ground.Point + FVector(0, 300, 0));
+    TestEqual(TEXT("the other device does not turn it"), C->GetOrderInput()->GetDragYaw().Get(-999.f), 0.f, 1.f);
+    C->GetOrderInput()->EndOrder();
 
     // An open wheel can be closed with nobody left.
     C->GetGamepad()->ToggleWheel();

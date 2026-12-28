@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
@@ -45,16 +46,16 @@ inline bool SpawnSpread(FSkirmishTestWorld& Skirmish, const TCHAR* Text)
     SpawnCodes(Skirmish, Text);
     RemoveEnemies(Skirmish);
     ASkirmishController* C = Skirmish.Controller;
-    for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < C->GetSelection()->GetGroupCount(); ++Group)
     {
         MoveGroupTo(C->GetMatch()->GetCommands(), Group, FVector2D(-600.f, -1200.f + 600.f * Group));
         // Moved by hand: this is where it defends.
         FGroupOrder Hold;
-        Hold.Goal = C->GetGroupAnchor(Group)->GetActorLocation();
+        Hold.Goal = C->GetSelection()->GetGroupAnchor(Group)->GetActorLocation();
         C->GetMatch()->GetCommands()->Issue(Group, Hold);
     }
     Skirmish.Tick(30);
-    return C->GetGroupCount() == ExpectedGroups(Text);
+    return C->GetSelection()->GetGroupCount() == ExpectedGroups(Text);
 }
 
 // A one-figure enemy Group that stands there and holds its fire.
@@ -75,7 +76,7 @@ inline ASkirmishCharacter* SpawnEnemy(FSkirmishTestWorld& Skirmish, const FVecto
 // Whether any of the player's figures has struck or swung at it lately.
 inline bool WasAttacked(const FSkirmishTestWorld& Skirmish, const ASkirmishCharacter* Enemy)
 {
-    for (const ASkirmishCharacter* Character : Skirmish.Controller->GetSquad())
+    for (const ASkirmishCharacter* Character : Skirmish.Controller->GetSelection()->GetSquad())
     {
         if (IsValid(Character) && Enemy && Character->GetAttack()->GetAttackedEnemy() == Enemy) { return true; }
     }
@@ -92,7 +93,7 @@ inline AActor* SpawnWall(UWorld* World, const FVector& At, const FVector& Scale)
     return Wall;
 }
 
-inline FVector At(const ASkirmishController* C, int32 Group) { return C->GetGroupAnchor(Group)->GetActorLocation(); }
+inline FVector At(const ASkirmishController* C, int32 Group) { return C->GetSelection()->GetGroupAnchor(Group)->GetActorLocation(); }
 
 struct FStand
     {
@@ -122,7 +123,7 @@ inline bool Field(FSkirmishTestWorld& Skirmish, TConstArrayView<FStand> Ours, TC
         TArray<ASkirmishCharacter*> Player, Enemy;
         for (const FStand& Stand : Ours) { Player.Add(Spawn(Stand, 0)); }
         for (const FStand& Stand : Theirs) { Enemy.Add(Spawn(Stand, 1)); }
-        Skirmish.Controller->SetSquad(Player);
+        Skirmish.Controller->GetSelection()->SetSquad(Player);
         Skirmish.Controller->GetMatch()->SetEnemySquad(Enemy);
         return true;
     }

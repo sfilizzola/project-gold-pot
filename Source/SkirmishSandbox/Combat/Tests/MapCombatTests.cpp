@@ -1,3 +1,4 @@
+#include "Player/SkirmishSelectionComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -40,7 +41,7 @@ namespace
         RemoveEnemies(Skirmish);   // before anyone takes a swing at them
         Skirmish.Tick(30);
         TArray<ASkirmishCharacter*> Squad;
-        for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad())
+        for (ASkirmishCharacter* Character : Skirmish.Controller->GetSelection()->GetSquad())
         {
             Character->SetActorLocation(FVector(-1500.0, -600.0 + 300.0 * Squad.Num(), Character->GetActorLocation().Z));
             Squad.Add(Character);
@@ -275,7 +276,7 @@ bool FMapSightAttackTest::RunTest(const FString&)
 
     const FVector2D Across = FVector2D(0, 1).GetRotated(Wall->YawDegrees);
     ASkirmishCharacter* Enemy = EnemyAt(Skirmish, Map->GroundPoint(Wall->Position + Across * 300.0) + FVector(0, 0, 60));
-    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(1);
+    const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetSelection()->GetGroupMembers(1);
     const TArray<FVector2D> Offsets = SkirmishFormationOffsets(Members.Num(), 240.f);
     const FVector2D Behind = Wall->Position - Across * 350.0;
     Members[0]->SetActorRotation(FRotator(0, Wall->YawDegrees + 90.f, 0));

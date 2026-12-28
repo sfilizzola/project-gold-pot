@@ -1,3 +1,4 @@
+#include "Player/SkirmishSelectionComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -28,7 +29,7 @@ namespace
             if (!Skirmish.IsReady()) { return; }
             SpawnCodes(Skirmish, TEXT("C1"));
             Map = AGeneratedMap::Find(Skirmish.World);
-            Commander = Skirmish.Controller->GetGroupAnchor(0);
+            Commander = Skirmish.Controller->GetSelection()->GetGroupAnchor(0);
             if (!Map || !Commander) { return; }
             const FMapRules& Rules = UMapGenSettings::GetRules();
             Map->Build(PlanTestCourse(Rules), Rules);

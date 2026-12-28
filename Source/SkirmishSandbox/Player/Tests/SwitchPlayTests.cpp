@@ -1,3 +1,5 @@
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
 
@@ -32,25 +34,25 @@ bool FSkirmishSwitchTest::RunTest(const FString&)
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     Skirmish.Tick(5);
 
-    const auto& Squad = Skirmish.Controller->GetSquad();
+    const auto& Squad = Skirmish.Controller->GetSelection()->GetSquad();
     for (int32 Slot : {1, 3, 2, 0})
     {
-        Skirmish.Controller->SelectSlot(Slot);
-        TestEqual(FString::Printf(TEXT("active slot after SelectSlot(%d)"), Slot), Skirmish.Controller->GetActiveSlot(), Slot);
+        Skirmish.Controller->GetSelection()->SelectSlot(Slot);
+        TestEqual(FString::Printf(TEXT("active slot after SelectSlot(%d)"), Slot), Skirmish.Controller->GetSelection()->GetActiveSlot(), Slot);
         TestTrue(FString::Printf(TEXT("possessed pawn is slot %d"), Slot), Skirmish.Controller->GetPawn() == Squad[Slot]);
     }
     // Cycling from slot 0 visits 1, 2, 3 and wraps to 0.
     for (int32 Expected : {1, 2, 3, 0})
     {
-        Skirmish.Controller->SelectNext();
-        TestEqual(FString::Printf(TEXT("active slot after SelectNext toward %d"), Expected), Skirmish.Controller->GetActiveSlot(), Expected);
+        Skirmish.Controller->GetSelection()->SelectNext();
+        TestEqual(FString::Printf(TEXT("active slot after SelectNext toward %d"), Expected), Skirmish.Controller->GetSelection()->GetActiveSlot(), Expected);
         TestTrue(TEXT("possessed pawn follows the cycle"), Skirmish.Controller->GetPawn() == Squad[Expected]);
     }
     // Cycling backwards from slot 0 wraps to the last group, then walks down.
     for (int32 Expected : {3, 2, 1, 0})
     {
-        Skirmish.Controller->SelectPrevious();
-        TestEqual(FString::Printf(TEXT("active slot after SelectPrevious toward %d"), Expected), Skirmish.Controller->GetActiveSlot(), Expected);
+        Skirmish.Controller->GetSelection()->SelectPrevious();
+        TestEqual(FString::Printf(TEXT("active slot after SelectPrevious toward %d"), Expected), Skirmish.Controller->GetSelection()->GetActiveSlot(), Expected);
         TestTrue(TEXT("possessed pawn follows the backwards cycle"), Skirmish.Controller->GetPawn() == Squad[Expected]);
     }
     return true;
@@ -68,20 +70,20 @@ bool FSkirmishGroupControlTest::RunTest(const FString&)
     Skirmish.bFight = false;
     SpawnCodes(Skirmish, TEXT("C1,S1,M1"), ESkirmishArmy::Elves);   // the plain four-member stand-in formation
     Skirmish.Tick(60);
-    if (!TestEqual(TEXT("eight characters"), Controller->GetSquad().Num(), 8)) { return false; }
-    TestEqual(TEXT("three groups"), Controller->GetGroupCount(), 3);
-    TestEqual(TEXT("group sizes"), Controller->GetGroupMembers(0).Num() * 100 + Controller->GetGroupMembers(1).Num() * 10 + Controller->GetGroupMembers(2).Num(), 143);
+    if (!TestEqual(TEXT("eight characters"), Controller->GetSelection()->GetSquad().Num(), 8)) { return false; }
+    TestEqual(TEXT("three groups"), Controller->GetSelection()->GetGroupCount(), 3);
+    TestEqual(TEXT("group sizes"), Controller->GetSelection()->GetGroupMembers(0).Num() * 100 + Controller->GetSelection()->GetGroupMembers(1).Num() * 10 + Controller->GetSelection()->GetGroupMembers(2).Num(), 143);
 
     // The player controls the first group through its anchor only.
-    TestEqual(TEXT("first group is active"), Controller->GetActiveGroup(), 0);
-    Controller->SelectGroup(1);
-    TestEqual(TEXT("small group active"), Controller->GetActiveGroup(), 1);
-    ASkirmishCharacter* Anchor = Controller->GetGroupAnchor(1);
+    TestEqual(TEXT("first group is active"), Controller->GetSelection()->GetActiveGroup(), 0);
+    Controller->GetSelection()->SelectGroup(1);
+    TestEqual(TEXT("small group active"), Controller->GetSelection()->GetActiveGroup(), 1);
+    ASkirmishCharacter* Anchor = Controller->GetSelection()->GetGroupAnchor(1);
     TestTrue(TEXT("the anchor is the possessed pawn"), Controller->GetPawn() == Anchor);
     // Selecting a member by squad index controls the group, never the member.
-    const TArray<ASkirmishCharacter*> Members = Controller->GetGroupMembers(1);
+    const TArray<ASkirmishCharacter*> Members = Controller->GetSelection()->GetGroupMembers(1);
     TestEqual(TEXT("four members"), Members.Num(), 4);
-    Controller->SelectSlot(Controller->GetSquad().Find(Members[3]));
+    Controller->GetSelection()->SelectSlot(Controller->GetSelection()->GetSquad().Find(Members[3]));
     TestTrue(TEXT("still the anchor possessed"), Controller->GetPawn() == Anchor);
     for (int32 i = 1; i < Members.Num(); ++i) { TestTrue(TEXT("members follow the anchor"), Members[i]->GetMover()->IsFollowing()); }
 
@@ -117,51 +119,51 @@ bool FSkirmishGroupControlTest::RunTest(const FString&)
     }
 
     // The camera sits close behind a lone Commander and further back for a group, centred on the group.
-    Controller->SelectGroup(0);
-    TestEqual(TEXT("group 0 active"), Controller->GetActiveGroup(), 0);
+    Controller->GetSelection()->SelectGroup(0);
+    TestEqual(TEXT("group 0 active"), Controller->GetSelection()->GetActiveGroup(), 0);
     Skirmish.Tick(300);
-    ASkirmishCharacter* CommanderAnchor = Controller->GetGroupAnchor(0);
+    ASkirmishCharacter* CommanderAnchor = Controller->GetSelection()->GetGroupAnchor(0);
     const float CommanderArm = CommanderAnchor->GetCameraRig()->GetCameraArmLength();
-    Controller->SelectGroup(2);
-    TestEqual(TEXT("group 2 active"), Controller->GetActiveGroup(), 2);
+    Controller->GetSelection()->SelectGroup(2);
+    TestEqual(TEXT("group 2 active"), Controller->GetSelection()->GetActiveGroup(), 2);
     Skirmish.Tick(300);
-    const float GroupArm = Controller->GetGroupAnchor(2)->GetCameraRig()->GetCameraArmLength();
+    const float GroupArm = Controller->GetSelection()->GetGroupAnchor(2)->GetCameraRig()->GetCameraArmLength();
     TestTrue(FString::Printf(TEXT("a group camera (%.0f) sits further back than a Commander's (%.0f)"), GroupArm, CommanderArm), GroupArm > CommanderArm * 1.3f);
 
     // Tab cycles groups, not characters.
-    Controller->SelectGroup(1);
-    Controller->SelectNext();
-    TestEqual(TEXT("next group"), Controller->GetActiveGroup(), 2);
-    Controller->SelectNext();
-    TestEqual(TEXT("wraps to the first group"), Controller->GetActiveGroup(), 0);
+    Controller->GetSelection()->SelectGroup(1);
+    Controller->GetSelection()->SelectNext();
+    TestEqual(TEXT("next group"), Controller->GetSelection()->GetActiveGroup(), 2);
+    Controller->GetSelection()->SelectNext();
+    TestEqual(TEXT("wraps to the first group"), Controller->GetSelection()->GetActiveGroup(), 0);
 
     // Orders reach whole groups: an order drives every member of every selected group except the controlled one.
-    Controller->SelectAllForCommand();
-    TestEqual(TEXT("two groups sent"), Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove), 2);
-    for (const ASkirmishCharacter* Character : Controller->GetSquad())
+    Controller->GetSelection()->SelectAllForCommand();
+    TestEqual(TEXT("two groups sent"), Controller->GetOrderInput()->OrderMoveTo(FVector(800.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove), 2);
+    for (const ASkirmishCharacter* Character : Controller->GetSelection()->GetSquad())
     {
-        const EFireRule Wanted = Controller->GroupIndexOf(Character) == 0 ? EFireRule::None : EFireRule::Seek;   // group 0 is the Commander, in the player's hands
+        const EFireRule Wanted = Controller->GetSelection()->GroupIndexOf(Character) == 0 ? EFireRule::None : EFireRule::Seek;   // group 0 is the Commander, in the player's hands
         TestTrue(TEXT("the attack reached the other groups only"), Character->GetAttack()->GetFireRule() == Wanted);
     }
-    Controller->StopSelected();
-    for (const ASkirmishCharacter* Character : Controller->GetSquad())
+    Controller->GetOrderInput()->StopSelected();
+    for (const ASkirmishCharacter* Character : Controller->GetSelection()->GetSquad())
     {
-        TestTrue(TEXT("defend reached every member"), Character->GetAttack()->GetFireRule() == (Controller->GroupIndexOf(Character) == 0 ? EFireRule::None : EFireRule::FromSpot));
+        TestTrue(TEXT("defend reached every member"), Character->GetAttack()->GetFireRule() == (Controller->GetSelection()->GroupIndexOf(Character) == 0 ? EFireRule::None : EFireRule::FromSpot));
     }
-    Controller->SelectAllForCommand();
+    Controller->GetSelection()->SelectAllForCommand();
 
     // A move order sends the other groups' anchors; members follow.
-    TestEqual(TEXT("two groups got the order"), Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f)), 2);
+    TestEqual(TEXT("two groups got the order"), Controller->GetOrderInput()->OrderMoveTo(FVector(800.f, 0.f, 0.f)), 2);
     int32 WithOrder = 0;
-    for (const ASkirmishCharacter* Character : Controller->GetSquad()) { WithOrder += Character->GetMover()->HasMoveOrder(); }
+    for (const ASkirmishCharacter* Character : Controller->GetSelection()->GetSquad()) { WithOrder += Character->GetMover()->HasMoveOrder(); }
     TestEqual(TEXT("only the two anchors hold the order"), WithOrder, 2);
 
     // Losing a member keeps the group and closes the formation to the survivors.
     ASkirmishCharacter* Lost = Members[2];
     Lost->Destroy();
-    Controller->SelectGroup(1);
-    TestEqual(TEXT("three survivors"), Controller->GetGroupMembers(1).Num(), 3);
-    TestEqual(TEXT("still three groups"), Controller->GetGroupCount(), 3);
+    Controller->GetSelection()->SelectGroup(1);
+    TestEqual(TEXT("three survivors"), Controller->GetSelection()->GetGroupMembers(1).Num(), 3);
+    TestEqual(TEXT("still three groups"), Controller->GetSelection()->GetGroupCount(), 3);
     return true;
 }
 

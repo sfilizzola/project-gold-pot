@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -12,7 +14,7 @@ namespace
     inline FSkirmishAim AimAt(const ASkirmishController* C, const FVector& Target)
     {
         const FVector Eye = Target + FVector(-300.f, 0.f, 900.f);
-        return C->ResolveAim(Eye, (Target - Eye).GetSafeNormal());
+        return C->GetOrderInput()->ResolveAim(Eye, (Target - Eye).GetSafeNormal());
     }
 
     inline FSkirmishAim Aim(ESkirmishAim Kind, const FVector& Point = FVector::ZeroVector, int32 Group = INDEX_NONE, ASkirmishCharacter* Enemy = nullptr)
@@ -26,8 +28,8 @@ namespace
 
     inline void Choose(ASkirmishController* C, std::initializer_list<int32> Groups)
     {
-        C->ClickRecipient(INDEX_NONE, false);
-        for (const int32 Group : Groups) { C->ToggleCommandGroup(Group); }
+        C->GetSelection()->ClickRecipient(INDEX_NONE, false);
+        for (const int32 Group : Groups) { C->GetSelection()->ToggleCommandGroup(Group); }
     }
 }
 
