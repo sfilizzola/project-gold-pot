@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 
-from check_boundaries import judge, oversized, violations  # noqa: E402
+from check_boundaries import judge, oversized, unmapped, violations  # noqa: E402
 
 
 class BoundaryTests(unittest.TestCase):
@@ -59,6 +59,12 @@ class BoundaryTests(unittest.TestCase):
         long, limit = "x\n" * 601, "x\n" * 600
         files = {"Army/Long.cpp": long, "Army/Ok.cpp": limit, "Army/Tests/T.cpp": long, "TestSupport/H.h": long}
         self.assertEqual(oversized(files), [("Army/Long.cpp", 601)])
+
+    def test_the_code_map_names_every_source_file(self):
+        files = {"Army/A.h": "", "Army/A.cpp": "", "Army/B.cpp": "", "Army/Tests/T.cpp": "", "TestSupport/H.h": "",
+                 "SkirmishSandbox.cpp": ""}
+        self.assertEqual(unmapped(files, "| `A` | does a |\n| `Gone` | left |\n"),
+                         ["Army/B is not in docs/code-map.md", "Gone is in docs/code-map.md but no file has that name"])
 
 
 if __name__ == "__main__":

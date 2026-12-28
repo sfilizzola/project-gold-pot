@@ -1,0 +1,174 @@
+# Code map
+
+Where each thing lives, so you can open the right files without reading the module. All paths are under `Source/SkirmishSandbox/`; a name is its `.h` and `.cpp`. `scripts/ue test` fails if this page and the files disagree: add, rename or remove the row with the file. How the parts work together is in [architecture](architecture.md).
+
+Areas are listed lowest first. An area may include its own and the ones above it, never one below. Tests are in `<Area>/Tests/`, shared test helpers in `TestSupport/`. The editor-only asset generator is the separate module `Source/SkirmishSandboxUIGen`.
+
+## Where do I change…
+
+| Change | Start in |
+| --- | --- |
+| How a unit walks, follows, avoids | `Movement/SkirmishMoveComponent` |
+| How a unit picks and reaches an enemy | `Characters/SkirmishAttackComponent` |
+| Damage and who strikes whom | `Combat/` |
+| What can be seen | `Sight/` |
+| What an order does | `Orders/GroupCommandComponent` |
+| How a click or key becomes an order | `Player/SkirmishOrderInputComponent` (controller: `SkirmishGamepadComponent`) |
+| A new key binding | bind in `Game/SkirmishController`, act in the component it belongs to |
+| Unit stats, costs, a new Unit type | `Army/`, then `Characters/SkirmishArmyBodies` for its model |
+| Map generation | `Map/` |
+| Something on the match HUD | add it to `UI/SkirmishHudState`, draw it in `UI/SkirmishHudWidgets` |
+| A menu screen | `UI/SkirmishMenuWidgets`, shown by `UI/SkirmishScreenComponent`, steps in `Player/SkirmishFlowComponent` |
+
+## Army
+
+The rules as data: Armies, Unit types, points, Teams. No world.
+
+| File | Holds |
+| --- | --- |
+| `ArmyRules` | Unit types, stats, Army names, derived numbers (health, speed, shooting). |
+| `ArmyRulesSettings` | The rules in Project Settings > Army Rules. |
+| `ArmyTeam` | One player's Team: buying within the points, random enemy Team. |
+
+## Map
+
+The generated battlefield and paths over it.
+
+| File | Holds |
+| --- | --- |
+| `MapPlan` | A map as plain data, `PlanMap`, footprints, cell flags. |
+| `MapLayers` | The planner's layers, in order (private). |
+| `MapTerrain` | Layers: start zones, route, hills, road, water. |
+| `MapScatter` | Layers: blockers, slow patches, decoration. |
+| `MapPath` | `FMapPathfinder`: A*, clearance, open ground (`IsOpen`, `NearestOpen`). |
+| `MapShapes` | Turns a plan into triangles. |
+| `MapMeshComponent` | Procedural mesh with its own collision. |
+| `GeneratedMap` | The plan built in the world; owns the pathfinders. |
+| `MapBlocker` | Interface of a body the map routes others round. |
+| `MapGenSettings` | Map numbers in Project Settings. |
+| `SkirmishArena` | The flat 40 m arena. |
+| `SkirmishSky` | Light and fog shared by both. |
+
+## Movement
+
+How bodies get about and where Groups stand.
+
+| File | Holds |
+| --- | --- |
+| `SkirmishMoveComponent` | One character: move orders, following, steering, stepping past friends. |
+| `SkirmishFormation` | Figure spots in a Group; lining followers up. |
+| `SkirmishPlacement` | Where ordered Groups will stand (preview and order). |
+| `SkirmishDeploy` | Where Groups may stand while arranging. |
+
+## Characters
+
+One body on the field and what it does by itself.
+
+| File | Holds |
+| --- | --- |
+| `SkirmishCharacter` | The figure: size, posture, health events, owns its components. |
+| `SkirmishArmyBodies` | One subclass per model. |
+| `SkirmishAttackComponent` | Picks an enemy, approaches, finds a vantage, line of sight. |
+| `SkirmishThrowComponent` | The shot or thrown weapon leaving the hand. |
+| `SkirmishCameraRigComponent` | The follow camera arm. |
+| `SkirmishRosterComponent` | Who is in each Group of a side, and shared health. |
+| `SkirmishProjectile` | A cosmetic arrow or axe in flight. |
+| `SkirmishAnimInstance` | Feeds the animation blueprints. |
+| `AnimNotify_SkirmishStrike` | The frame a melee blow lands. |
+
+## Combat
+
+Group against Group.
+
+| File | Holds |
+| --- | --- |
+| `SkirmishBattleComponent` | Who strikes whom, once a second. |
+| `SkirmishCombat` | Damage, sides of a blow, blows landing together. |
+| `SkirmishEngage` | Choosing a target Group. |
+| `SkirmishFieldQueries` | Gap between bodies, height, trees. |
+
+## Sight
+
+What each Team sees.
+
+| File | Holds |
+| --- | --- |
+| `SkirmishSightComponent` | Marks figures seen or hidden, last-seen markers. |
+| `SkirmishSight` | Spotting and shooting distances. |
+| `ScoutedGround` | Ground seen so far (gray on the minimap). |
+| `SkirmishQuietClock` | Time since a blow; a long quiet reveals. |
+
+## Orders
+
+The order each Group holds. Knows nothing of players.
+
+| File | Holds |
+| --- | --- |
+| `GroupCommandComponent` | Issues and carries out orders. |
+| `GroupOrders` | The order kinds and their names. |
+
+## Match
+
+One match and what is put on the field.
+
+| File | Holds |
+| --- | --- |
+| `SkirmishMatchComponent` | The match loop over both sides (`Advance`), outcome. |
+| `SkirmishFieldComponent` | The map, seeds, spawning Teams and Groups. On the game mode. |
+| `SkirmishMatch` | The outcome rule. |
+
+## Player
+
+What the human does, each a component on the controller.
+
+| File | Holds |
+| --- | --- |
+| `SkirmishSelectionComponent` | Controlled Group, numbers, recipients, possession. |
+| `SkirmishOrderInputComponent` | Aim, selection box, press-drag-release, order preview. |
+| `SkirmishViewComponent` | Camera, tactical view, cursor, zoom. |
+| `SkirmishCamera` | Camera settings and framing maths. |
+| `SkirmishGamepadComponent` | Controller keys, selection wheel, hint text. |
+| `SkirmishArrangeComponent` | Arranging Groups before a match. |
+| `SkirmishTeamBuilderComponent` | Buying the Team. |
+| `SkirmishFlowComponent` | Which step or screen; match menu, result, rematch. |
+| `SkirmishNoticeComponent` | The short message line. |
+| `SkirmishMenu` | The steps (`ESkirmishStep`). |
+| `SkirmishDebug` | The `Sandbox.Dump` state dump. |
+
+## Sandbox
+
+The unit sandbox only.
+
+| File | Holds |
+| --- | --- |
+| `SandboxTestComponent` | Starting, restarting and releasing a sandbox fight. |
+| `SandboxUnitTest` | The picks and the roll into one fight. |
+| `SandboxPostsComponent` | Enemy behaviour from a post: rooted, patrol, advance. |
+| `SandboxCombatLog` | The line per blow. |
+| `TestCourse` | The fixed 50 m course. |
+
+## UI
+
+What is drawn. Reads state, decides nothing about the game.
+
+| File | Holds |
+| --- | --- |
+| `SkirmishHUD` | Canvas drawing: routes, previews, crosshair. |
+| `SkirmishHudState` | One frame of the game as plain data for the widgets. |
+| `SkirmishHudWidgets` | Match HUD widgets, minimap. |
+| `SkirmishMenuWidgets` | Menu screens, buttons, popup. |
+| `SkirmishMenuStyle` | Shared colours and sizes. |
+| `SkirmishBuilderWidget` | The team builder screen. |
+| `SkirmishScreenComponent` | Shows the screen of each step. |
+| `SandboxSetupWidget` | The sandbox picks screen. |
+| `SandboxLogWidget` | The combat log widget. |
+
+## Game
+
+Puts the game together. No game logic.
+
+| File | Holds |
+| --- | --- |
+| `SkirmishController` | Binds input, creates the components, connects their events. |
+| `SkirmishGameMode` | Chooses controller and HUD, starts the menu or a flagged match. |
+| `SkirmishLaunchOptions` | The `-Sandbox*` launch flags. |

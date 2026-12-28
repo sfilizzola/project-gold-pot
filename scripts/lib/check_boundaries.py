@@ -3,6 +3,7 @@
 
 An area may include its own layer and the earlier ones. Known violations are listed in boundary_baseline.txt:
 a new one fails, and so does a listed one that is gone, so the list only gets shorter.
+Also fails when docs/code-map.md and the source files disagree, so the map can be trusted.
 """
 import os
 import re
@@ -15,6 +16,9 @@ LAYERS = (("Army",), ("Map",), ("Movement",), ("Characters",), ("Combat",), ("Si
 LAYER = {area: number for number, areas in enumerate(LAYERS) for area in areas}
 EXEMPT = ("TestSupport",)  # and every <Area>/Tests folder
 BASELINE = "scripts/lib/boundary_baseline.txt"
+
+CODE_MAP = "docs/code-map.md"
+MAPPED = re.compile(r'^\| `(\w+)` \|', re.M)
 
 COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
 INCLUDE = re.compile(r'^\s*#\s*include\s+["<]([^">]+)[">]', re.M)
@@ -58,6 +62,16 @@ def oversized(files):
                   and path.split("/")[0] not in EXEMPT and "/Tests/" not in path)
 
 
+def unmapped(files, code_map):
+    """Where the code map and the files (tests aside) disagree. A .h and its .cpp are one row."""
+    stems = {os.path.splitext(path)[0] for path in files
+             if "/" in path and path.split("/")[0] not in EXEMPT and "/Tests/" not in path}
+    listed = set(MAPPED.findall(code_map))
+    names = {stem.rsplit("/", 1)[-1] for stem in stems}
+    return ([f"{stem} is not in {CODE_MAP}" for stem in sorted(stems) if stem.rsplit("/", 1)[-1] not in listed]
+            + [f"{name} is in {CODE_MAP} but no file has that name" for name in sorted(listed - names)])
+
+
 def judge(found, baseline):
     """(passed, the lines to show)."""
     new = [f"NEW    {line}" for line in found if line not in baseline]
@@ -85,6 +99,10 @@ def main(argv):
     passed, lines = judge(found, baseline)
     for path, count in oversized(files):
         print(f"WARNING {path} has {count} lines (over {LONGEST}): it probably needs a refactor")
+    code_map = os.path.join(argv[1], CODE_MAP)
+    if os.path.exists(code_map):
+        stale = unmapped(files, read(code_map))
+        passed, lines = passed and not stale, lines + stale
     for line in lines:
         print(line)
     print(f"BOUNDARIES PASS: {len(found)} known violations" if passed else f"BOUNDARIES FAIL: {len(lines)} changes")

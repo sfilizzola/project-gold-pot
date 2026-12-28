@@ -6,7 +6,8 @@ Start here when joining the project. This wiki is the shared source of project c
 
 1. [Current state](current-state.md) — what exists, what has been verified and what remains.
 2. [Game design](game-design.md) — intended experience and open design questions.
-3. [Architecture](architecture.md) — runtime classes, configuration and editor preview.
+3. [Code map](code-map.md) — which file does what and where to make a change. Read it instead of reading the module.
+   [Architecture](architecture.md) — how the parts work together, configuration and editor preview.
 4. [Development workflow](development-workflow.md) — build, open, play and inspect on macOS.
 5. [Roadmap](roadmap.md) — milestone order and next work.
 6. [Decisions](decisions.md) — choices made so far and their rationale.

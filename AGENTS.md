@@ -1,6 +1,6 @@
 # Project instructions
 
-Start with [the project wiki](docs/index.md) and [current state](docs/current-state.md). Read [game design](docs/game-design.md), [architecture](docs/architecture.md) and [development workflow](docs/development-workflow.md) before changing gameplay. Consult [the roadmap](docs/roadmap.md) and [decisions](docs/decisions.md) for scope.
+Start with [the project wiki](docs/index.md) and [current state](docs/current-state.md). To find code, read [the code map](docs/code-map.md) first and open only what it points to; do not read the whole module. Read [game design](docs/game-design.md), [architecture](docs/architecture.md) and [development workflow](docs/development-workflow.md) before changing gameplay. Consult [the roadmap](docs/roadmap.md) and [decisions](docs/decisions.md) for scope.
 
 ## Scope
 
@@ -11,14 +11,20 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 - Keep generated Unreal folders out of source control. Use Unreal Editor for binary assets and Git LFS for tracked Unreal assets.
 - Explain editor actions in small steps suitable for an experienced software developer learning Unreal.
 - Verify changes with an editor build and the manual play check in docs/development-workflow.md when possible. Report checks that could not run.
-- After each step run `scripts/ue build && scripts/ue test --changed`. Run the full `scripts/ue test` once, as the last step of each feature (a small fix included), before reporting it finished.
-- Put a new file in its area's folder under `Source/SkirmishSandbox/` and its tests in `<Area>/Tests/`, named `SkirmishSandbox.<Area>.…`. Include project headers as `"Area/File.h"`.
-- An area may include only its own layer and earlier ones (see docs/architecture.md#where-code-lives). `scripts/lib/boundary_baseline.txt` is empty: fix an include that breaks the order, never list it there.
-- Try to keep each source file under 600 lines (tests aside). When a file you touched is over, tell the owner in your report that it probably needs a refactor. It is a warning, not a failure: do not split a file only to get under.
-- `Source/SkirmishSandbox/Game` assembles the game (controller, game mode, launch flags). It holds setup and input binding, never game logic.
-- `Skirmish` names the game, `Sandbox` only the unit sandbox, and `Army` only an Army.
 - A normal build compiles uncommitted files on their own, so a name clash can show up only after committing. Before saying a change builds, run the engine's Build.sh with `-DisableAdaptiveUnity` (the command is in docs/development-workflow.md).
 - Do not claim a build or play test passed without observing it. Use `scripts/ue` to observe (see docs/development-workflow.md#agent-verification-tools).
+
+## New features and other new code
+
+- While working, run `scripts/ue build && scripts/ue test --changed` after each step. Run the full `scripts/ue test` once, as the last step of each feature (a small fix included), before reporting it finished.
+- Try to keep each source file under 600 lines (tests aside). When a file you touched is over, tell the owner in your report that it probably needs a refactor. It is a warning, not a failure: do not split a file only to get under.
+- Follow the area layout. Put code in the area [the code map](docs/code-map.md) gives its job, its tests in `<Area>/Tests/` named `SkirmishSandbox.<Area>.…`, and include project headers as `"Area/File.h"`.
+- One class, one job. A new job gets its own component or class; do not add it to the controller, the character or another class because it is handy.
+- An area may include only its own layer and earlier ones (see [architecture](docs/architecture.md#where-code-lives)). `scripts/lib/boundary_baseline.txt` is empty: fix an include that breaks the order, never list it there.
+- `Source/SkirmishSandbox/Game` assembles the game (controller, game mode, launch flags). It holds setup and input binding, never game logic.
+- `Skirmish` names the game, `Sandbox` only the unit sandbox, and `Army` only an Army.
+- Look in the code map and the area for something that already does the job before writing it again.
+- When you add, rename or remove a source file, update its row in the code map; `scripts/ue test` fails until you do.
 
 ## Running the game
 
