@@ -51,7 +51,7 @@ Four square portraits, 512x512, head and shoulders, three-quarter view facing ri
 
 ## Battle Captain and Army Builder art (requested 2026-12-28)
 
-For [the merged plan](superpowers/plans/2026-12-28-hud-and-builder.md). The owner draws these; all go straight into `SourceArt/UI/` with exactly these names. PNG, sRGB, straight alpha, no text.
+All 22 arrived and were imported on 2026-12-28; the icons stay distinct at 24 px on dark, blue and red. For [the merged plan](superpowers/plans/2026-12-28-hud-and-builder.md). The owner draws these; all go straight into `SourceArt/UI/` with exactly these names. PNG, sRGB, straight alpha, no text.
 
 ### Role icons (required, 6)
 

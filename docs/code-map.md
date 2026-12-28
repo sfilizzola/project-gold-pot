@@ -158,6 +158,7 @@ What is drawn. Reads state, decides nothing about the game.
 | `SkirmishHudWidgets` | Match HUD widgets, minimap. |
 | `SkirmishMenuWidgets` | Menu screens, buttons, popup. |
 | `SkirmishMenuStyle` | Shared colours and sizes. |
+| `SkirmishUnitArt` | Role icons and Unit portrait names, shared by the HUD and the builder. |
 | `SkirmishBuilderWidget` | The team builder screen. |
 | `SkirmishScreenComponent` | Shows the screen of each step. |
 | `SandboxSetupWidget` | The sandbox picks screen. |
