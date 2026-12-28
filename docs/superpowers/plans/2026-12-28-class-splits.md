@@ -19,6 +19,8 @@
 - Code moves with its comments, guards and error handling.
 - Layers, low to high: Army, Map, Movement, Characters, Combat, Sight, Orders, Match, Player, Sandbox, UI, Game. `Tests/` and `TestSupport/` may include anything.
 - Work on `dev`. Never `main`, never a worktree.
+- Restore points, local tags never pushed: `before-splits` before Task 1, `before-controller` after the Task 5 play check.
+- Every report lists the files the size warning names.
 - Every task ends with: unity build as committed code is built (`-DisableAdaptiveUnity`, see `docs/development-workflow.md`), full `scripts/ue test` with at least the previous test count, `scripts/ue run` PASS, baseline and `EXTRA` rows updated, commit.
 - A new `UCLASS` needs no redirect. A moved one keeps its name. A renamed or removed property that assets may hold is checked with `scripts/ue py scripts/verify_renames.py` (`RENAMES OK`).
 
@@ -49,8 +51,9 @@ Found while reading the code; each is recorded in the spec by Task 1.
 - [ ] **Step 1:** Record the five differences above in the spec ("Added after approval") and `docs/decisions.md`.
 - [ ] **Step 2:** Move `ESkirmishArmy` into `ArmyRules.h`; `FSkirmishSpot`, `ESkirmishSpotResult` and `SkirmishCheckSpot` into `Movement/SkirmishDeploy.h`; `FSkirmishQuietClock` into `Sight/SkirmishQuietClock.h`; `SkirmishSpotCm` and `SkirmishPrefersShooting` (with what only they use) into `Army/ArmyRules.{h,cpp}`. Their tests move to the area that now holds the code.
 - [ ] **Step 3:** Replace `AGeneratedMap::UpdateBlocks(World)` with `static void SetSeenBlocks(const UWorld*, TArray<FMapFootprint>)`; the gathering of seen enemy bodies moves to the one caller's area (`grep -rn UpdateBlocks`).
-- [ ] **Step 4:** Remove the 6 cleared lines from the baseline. Expected: `boundary check: PASS, 13 known violations`.
-- [ ] **Step 5:** End-of-task checks and commit.
+- [ ] **Step 4:** Size warning (owner, 2026-12-28): failing test first in `scripts/tests/test_check_boundaries.py` (a 601-line source file is named in a `WARNING` line and the check still passes; 600 lines and test files are not named), then add it to `check_boundaries.py`, saying the file probably needs a refactor.
+- [ ] **Step 5:** Remove the 6 cleared lines from the baseline. Expected: `boundary check: PASS, 13 known violations`.
+- [ ] **Step 6:** End-of-task checks and commit.
 
 ### Task 2 (3.1): The match loop leaves the controller
 
@@ -202,7 +205,7 @@ One commit per line; each replaces every copy:
 | Army display names (builder, new game, menu, sandbox setup) | `const TCHAR* ArmyDisplayName(ESkirmishArmy)`, `Army/ArmyRules` |
 | Portrait by role (builder, HUD state) | `ESkirmishPortrait PortraitOf(EArmyRole)`, `UI/SkirmishHudState` |
 | Nearest seen foe (`FindSeenFoe`, `FindSeenEnemy`) | the attack component, taking the point to measure from |
-| Open ground (placement, approach, arranging) | read the three first; merge those with the same rule, record any that differ |
+| Open ground (placement, approach, arranging, spawning) | `bool FMapPathfinder::IsOpen(const FVector2D&, float ClearanceCm, const FVector2D* Beside, double ToleranceCm)`; each caller keeps its own clearance and tolerance (0.1 or 1 cm today) |
 | Group footprint (formation box, arranging radius) | they measure different things; merge only if the reading shows otherwise, else record why not |
 
 - [ ] **Step 1:** For each row add one test on the shared function where none covers it, then replace the copies. Commit per row.

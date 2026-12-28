@@ -1,5 +1,9 @@
 # Project decisions
 
+## 2026-12-28: a 600-line warning, not a failure
+
+The owner wants to be told when a source file passes 600 lines, as a sign it probably needs a refactor, and wants new code written to stay under it. The boundary check will print the warning (phase 3, Task 1); nothing fails.
+
 ## 2026-12-28: a Game area assembles everything
 
 The owner chose a new top area, `Game`, for the controller and the game mode, so that every other area follows the include order with no exceptions. It holds setup and input binding only, never game logic.
