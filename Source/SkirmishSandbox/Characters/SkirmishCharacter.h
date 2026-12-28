@@ -148,6 +148,8 @@ private:
     int32 ViewerSide = 0;
     UPROPERTY() TObjectPtr<UMaterialInterface> GhostMaterial;
     void ApplyVisibility();
+    // Takes it off every machine that may no longer have it.
+    void StopSendingToFoes();
     float BodyScale = 1.f;
 
 

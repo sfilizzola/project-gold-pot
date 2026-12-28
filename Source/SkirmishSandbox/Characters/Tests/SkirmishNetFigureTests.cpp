@@ -4,6 +4,9 @@
 
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Characters/SkirmishRosterComponent.h"
+#include "Engine/ActorChannel.h"
+#include "Engine/NetConnection.h"
+#include "Engine/NetDriver.h"
 
 #define NET_FIGURE_TEST(Class, Name) ORDER_TEST(Class, "Characters." Name)
 
@@ -68,6 +71,68 @@ bool FFigureNetDataTest::RunTest(const FString&)
     TestTrue(TEXT("speed cap replicates"), Cap && Cap->HasAnyPropertyFlags(CPF_Net) && Roster->GetAnchor(0)->GetMover()->GetIsReplicated());
     const UFunction* Strikes = ASkirmishCharacter::StaticClass()->FindFunctionByName(TEXT("MulticastStrikes"));
     TestTrue(TEXT("strikes are sent, and may be lost"), Strikes && Strikes->HasAnyFunctionFlags(FUNC_NetMulticast) && !Strikes->HasAnyFunctionFlags(FUNC_NetReliable));
+    return true;
+}
+
+// The engine keeps sending an actor on an open channel for a while without asking whether it is still relevant.
+NET_FIGURE_TEST(FLostFigureTest, "LostFigureStopsAtOnce")
+bool FLostFigureTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1"));
+    if (!TestTrue(TEXT("enemy"), EnemiesIn(Skirmish).Num() > 0)) { return false; }
+    ASkirmishCharacter* Enemy = EnemiesIn(Skirmish)[0];
+    UClass* DriverClass = LoadClass<UNetDriver>(nullptr, TEXT("/Script/OnlineSubsystemUtils.IpNetDriver"));
+    if (!TestNotNull(TEXT("driver class"), DriverClass)) { return false; }
+    UNetDriver* Driver = NewObject<UNetDriver>(GetTransientPackage(), DriverClass);
+    Driver->NetDriverName = NAME_GameNetDriver;
+    Driver->SetWorld(Skirmish.World);
+    FURL Url;
+    Url.Port = 0;   // any free one
+    FString Error;
+    if (!TestTrue(TEXT("listens"), Driver->InitListen(Skirmish.World, Url, false, Error))) { return false; }
+    Skirmish.World->SetNetDriver(Driver);
+    ASkirmishController* Side1 = Skirmish.World->SpawnActor<ASkirmishController>();
+    Side1->SetViewSide(1);
+    const auto Connect = [&](APlayerController* Player)
+    {
+        UNetConnection* Connection = NewObject<UNetConnection>(GetTransientPackage(), USimulatedClientNetConnection::StaticClass());
+        Connection->InitConnection(Driver, USOCK_Open, Url);
+        Connection->InitSendBuffer();
+        Driver->AddClientConnection(Connection);
+        Connection->PlayerController = Player;
+        UActorChannel* Channel = static_cast<UActorChannel*>(Connection->CreateChannelByName(NAME_Actor, EChannelCreateFlags::OpenedLocally));
+        Channel->SetChannelActor(Enemy, ESetChannelActorFlags::None);
+        return Connection;
+    };
+    UNetConnection* Foe = Connect(Skirmish.Controller);
+    UNetConnection* Own = Connect(Side1);
+    TestNotNull(TEXT("being sent to the other side"), Foe->FindActorChannelRef(Enemy));
+    Enemy->SetSeen(true);
+    TestNotNull(TEXT("still, while seen"), Foe->FindActorChannelRef(Enemy));
+    Enemy->SetSeen(false);
+    TestNull(TEXT("cut off the moment it is lost"), Foe->FindActorChannelRef(Enemy));
+    TestNotNull(TEXT("its own side keeps it"), Own->FindActorChannelRef(Enemy));
+    Skirmish.World->SetNetDriver(nullptr);
+    Driver->Shutdown();
+    Driver->SetWorld(nullptr);
+    return true;
+}
+
+NET_FIGURE_TEST(FClientStrikesTest, "ClientCopyPlaysStrikes")
+bool FClientStrikesTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    ASkirmishCharacter* Target = Skirmish.World->SpawnActor<ASkirmishCharacter>(FVector(150, 900, 98), FRotator::ZeroRotator);
+    ASkirmishCharacter* Copy = Skirmish.World->SpawnActor<ASkirmishCharacter>(FVector(0, 900, 98), FRotator::ZeroRotator);
+    Copy->SetRole(ROLE_SimulatedProxy);
+    Copy->MulticastStrikes(nullptr, true, 0.f);
+    TestEqual(TEXT("swings at one it does not have"), Copy->GetAnimName(), FString(TEXT("Melee")));
+    TestNull(TEXT("but attacks nobody"), Copy->GetAttack()->GetAttackedEnemy());
+    Copy->MulticastStrikes(Target, true, 0.f);
+    TestTrue(TEXT("notes whom it struck"), Copy->GetAttack()->GetAttackedEnemy() == Target);
     return true;
 }
 

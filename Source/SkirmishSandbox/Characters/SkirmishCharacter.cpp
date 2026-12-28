@@ -14,6 +14,9 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/ActorChannel.h"
+#include "Engine/NetConnection.h"
+#include "Engine/NetDriver.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -251,10 +254,25 @@ FCollisionQueryParams ASkirmishCharacter::GetSightParams() const
 
 void ASkirmishCharacter::SetSeen(bool bSeen)
 {
+    const bool bLost = bSeenByFoe && !bSeen;
     bSeenByFoe = bSeen;
     Mover->bSeen = bSeen;
     ApplyVisibility();
     if (bSeen) { LastSeenByFoe = GetActorLocation(); }
+    if (bLost && HasAuthority()) { StopSendingToFoes(); }
+}
+
+// The engine goes on sending down an open channel until RelevantTimeout has passed, without asking IsNetRelevantFor,
+// so close it here with the call the engine itself drops irrelevant actors with.
+void ASkirmishCharacter::StopSendingToFoes()
+{
+    const UNetDriver* Driver = GetWorld()->GetNetDriver();
+    if (!Driver) { return; }
+    for (UNetConnection* Connection : Driver->ClientConnections)
+    {
+        if (!Connection || IsNetRelevantFor(Connection->PlayerController, Connection->ViewTarget, FVector::ZeroVector)) { continue; }
+        if (UActorChannel* Channel = Connection->FindActorChannelRef(this)) { Channel->Close(EChannelCloseReason::Relevancy); }
+    }
 }
 
 void ASkirmishCharacter::SetGhost(bool bInGhost)
@@ -300,10 +318,8 @@ void ASkirmishCharacter::Strikes(ASkirmishCharacter& Target, bool bMelee, float 
 
 void ASkirmishCharacter::MulticastStrikes_Implementation(ASkirmishCharacter* Target, bool bMelee, float ShotCmPerSecond)
 {
-    // A guest may not have the one struck at.
-    if (!Target) { return; }
     // The others turn as they aim; the one the player leads has nobody to turn it.
-    if (IsHandDriven())
+    if (Target && IsHandDriven())
     {
         SetActorRotation(FRotator(0.f, (Target->GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0.f));
     }
@@ -311,8 +327,9 @@ void ASkirmishCharacter::MulticastStrikes_Implementation(ASkirmishCharacter* Tar
     // A long swing is hurried so that it ends before the next blow.
     const float Seconds = UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
     UAnimMontage* Montage = PlayAttackAnim(Blow, Blow ? FMath::Max(1.f, Blow->GetPlayLength() / Seconds) : 1.f);
-    Attack->NoteAttack(Target);
-    Throw->Begin(Target->GetActorLocation(), Montage, bMelee ? 0.f : ShotCmPerSecond, GetEyeLocation());
+    // A guest may not have the one struck at: the swing still plays, with nothing to note or to shoot at.
+    if (Target) { Attack->NoteAttack(Target); }
+    Throw->Begin(Target ? Target->GetActorLocation() : FVector::ZeroVector, Montage, Target && !bMelee ? ShotCmPerSecond : 0.f, GetEyeLocation());
 }
 
 // Plays an attack once over the upper body; the blueprint blends back to the gait underneath when it ends.

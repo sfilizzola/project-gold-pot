@@ -16,7 +16,7 @@ Observed: `scripts/ue test` passed 337 tests, and the editor build with `-Disabl
 
 ## Multiplayer stage 2: two players on a local network (in progress)
 
-Task 1, figures on the network (2026-12-29): figures replicate, and only to their own side and to a side that sees them (`IsNetRelevantFor`, asked of `ISkirmishViewer`). An unseen enemy is no longer a hidden actor, only its body is not drawn, so the flag never reaches a guest. A guest's copy rebuilds its Unit type from the replicated Army and Unit id and only draws; strikes arrive as an unreliable multicast. Checked by automation tests only: nothing has run over a connection yet, and a guest cannot join.
+Task 1, figures on the network (2026-12-29): figures replicate, and only to their own side and to a side that sees them (`IsNetRelevantFor`, asked of `ISkirmishViewer`). The moment a figure is lost its channel to the other side is closed (`SetSeen`), since the engine would otherwise keep sending it until `RelevantTimeout` passed. An unseen enemy is no longer a hidden actor, only its body is not drawn, so the flag never reaches a guest. A guest's copy rebuilds its Unit type from the replicated Army and Unit id and only draws; strikes arrive as an unreliable multicast. Checked by automation tests only: nothing has run over a connection yet, and a guest cannot join.
 
 ## Elven archer motion review (2026-12-28)
 
