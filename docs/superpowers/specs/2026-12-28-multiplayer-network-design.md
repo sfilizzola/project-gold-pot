@@ -114,7 +114,7 @@ Each stage gets its own plan and ends playable. Stage 2 is tested with two insta
 3. **Steam.** Lobby, invite, relay, packaged Windows build. Passes when two accounts on two different home networks finish a match.
 4. **Later, separate design:** rented servers, ranked, matchmaking.
 
-The roadmap has the computer opponent next. Do stage 1 before it, so it is written once against the new structure *(my call)*.
+Order (owner, 2026-12-28): stage 1, then the computer opponent, then stages 2 and 3.
 
 ## Left to the builder
 
