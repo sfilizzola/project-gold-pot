@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Four Blender additions (2026-12-28)
+
+The [army library](../SourceArt/Armies/README.md#blender-review) now has six masters per army. Gate Warden, Forge Golem, Tuskwall Orc and Goblin Wolf Rider are ready for art review. Each draft has a marked playback timeline, video and four review views. Owner approval of proportions and colors is pending. The Warden carries an axe. No Unreal imports or gameplay changes were made.
+
+Blender 5.3.1 checked four detail levels per model and LOD0 floor clearance across all seven actions per unit. Front, profile, rear and motion samples were inspected. A temporary export produced 44 FBX files. Both editor builds and 312 Unreal tests passed. In-game scale, transitions and weapon contacts remain unverified.
+
 ## Repeated code and the HUD (phase 3), tasks 11–12 (2026-12-28)
 
 The HUD widgets draw from `FSkirmishHudState`; repeated code has one home each (see [decisions](decisions.md)). `SkirmishOrderInputComponent.cpp` is still over 600 lines. Checked on `dev`: both builds, 312 tests, `scripts/verify_renames.py`, a game launch and one match screenshot looked at. An independent review of the whole phase found no changed behaviour; its four missing tests were added. **Owner play check (2026-12-28):** the owner reported that everything works. Phase 3 is complete and the feature freeze is lifted.

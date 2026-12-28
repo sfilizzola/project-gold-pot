@@ -46,6 +46,10 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 
 Update the relevant wiki page and docs/current-state.md when implementation or verification status changes. Record consequential decisions in docs/decisions.md. Keep tool-specific instructions short and point them here.
 
+## 3D characters
+
+Always follow the [army production guide](SourceArt/Armies/Army_Art_Standard.md) in order for every 3D character. Check [art direction](docs/art-direction.md) and the closest [existing master](SourceArt/Armies/README.md) first. Show front, profile, rear and formation views for owner approval of silhouette, proportions and colors before rigging. Keep unapproved work marked as draft. Follow the guide through mesh cleanup, rigging, motion and contact checks, distance versions and handoff. Include the marked Blender review timeline, preview reel and saved measurements. Report engine validation separately.
+
 ## HUD art
 
 Before creating a screen, menu, text field or popup, follow [the UI style guide](docs/menu-style.md) and compare with its interactive reference.

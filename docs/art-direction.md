@@ -12,7 +12,7 @@ Use the [UI style guide](menu-style.md) for menus, forms and popups.
 
 ## Army character library
 
-[Army masters, previews and Unreal workflow](../SourceArt/Armies/README.md) covers the four Dwarves and four Orcs and Goblins units. Open Content → Characters → Armies to review their meshes and animation clips. The Berserker examples below describe the earlier gameplay prototype.
+[Army masters, previews and Unreal workflow](../SourceArt/Armies/README.md) covers six Blender masters per army. Four from each army are in Unreal. Open Content → Characters → Armies to review their meshes and animation clips. The Berserker examples below describe the earlier gameplay prototype.
 
 ## What to carry into the game
 
@@ -61,7 +61,7 @@ Within a Group, keep the same weapon type, shield outline and faction colors. Va
 
 ### Dwarves
 
-Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. The Gate Wardens form a straight gold-edged shield wall. Use the individual Forge Golem PNG and roster for its iron fists, molten seams and furnace face. The single-figure sheet shows the earlier stone design.
+Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. Dwarves never carry spears. The [Gate Warden](../SourceArt/Armies/Dwarves/Gate_Warden/README.md) carries a double-headed axe and a tall gold-edged shield. The spear in the earlier drawings is obsolete. Use the individual Forge Golem PNG and roster for its iron fists, molten seams and furnace face. The single-figure sheet shows the earlier stone design.
 
 ![Dwarves — Commander, Warrior, Berserker, Gate Warden, Boar Rider, Forge Golem](images/rosters/dwarves-roster.png)
 

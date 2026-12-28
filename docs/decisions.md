@@ -1,5 +1,9 @@
 # Project decisions
 
+## Dwarf weapons (2026-12-28)
+
+The owner ruled out spears for Dwarves. Use an axe for the Gate Warden and keep its blue and gold shield. This overrides earlier concept art.
+
 ## 2026-12-28: the C++ reorganisation is done and the freeze is lifted
 
 All three phases are on `dev` and passed the owner's play checks, so features can start again.

@@ -1,0 +1,38 @@
+{
+  "triangles": [
+    5232,
+    2662,
+    1540,
+    808
+  ],
+  "clips": {
+    "Death": {
+      "last_frame": 43,
+      "minimum_z_cm": -0.0
+    },
+    "Guard": {
+      "last_frame": 61,
+      "minimum_z_cm": -0.0
+    },
+    "Hit": {
+      "last_frame": 19,
+      "minimum_z_cm": -0.0
+    },
+    "Idle": {
+      "last_frame": 61,
+      "minimum_z_cm": -0.0
+    },
+    "Run": {
+      "last_frame": 21,
+      "minimum_z_cm": -0.0
+    },
+    "Strike": {
+      "last_frame": 33,
+      "minimum_z_cm": -0.0
+    },
+    "Walk": {
+      "last_frame": 33,
+      "minimum_z_cm": -0.0
+    }
+  }
+}

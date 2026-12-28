@@ -1,6 +1,6 @@
 # Army models
 
-Open the master in `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Each unit folder contains a README with playback controls, a verification script and its saved measurements. Renders and clips live in `Previews/`. The army's `FBX/<Unit>/` folder contains Unreal exports.
+Open the master in `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Each folder contains review notes and measurements. The four additions share [one verifier](verify_additions.py). Renders and clips live in `Previews/`. The army's `FBX/<Unit>/` folder contains Unreal exports.
 
 For new models, start with the [individual references](../../docs/images/units) and [production guide](Army_Art_Standard.md). Only the units below have current masters. The [earlier Berserker studies](../Archive/Berserker) use a different workflow.
 
@@ -15,7 +15,22 @@ For new models, start with the [individual references](../../docs/images/units) 
 | Orcs and Goblins | [Troll](Orcs_and_Goblins/Troll/Troll.blend) | [Troll](Orcs_and_Goblins/Troll/README.md) | [PNG](../../docs/images/units/orcs-goblins/troll.png) |
 | Orcs and Goblins | [Worg Commander](Orcs_and_Goblins/Worg_Commander/Worg_Commander.blend) | [Worg Commander](Orcs_and_Goblins/Worg_Commander/README.md) | [PNG](../../docs/images/units/orcs-goblins/worg-commander.png) |
 
-[Full Orcs and Goblins lineup](Orcs_and_Goblins/Army_Scale.png)
+## Blender review
+
+The four additions below are Blender masters only. The Unreal library and comparison images still cover the original eight. The exporter discovers all twelve, so running the full rebuild will include the additions.
+
+| Army | Blender file | Review notes | Concept |
+|---|---|---|---|
+| Dwarves | [Gate Warden](Dwarves/Gate_Warden/Gate_Warden.blend) | [Review](Dwarves/Gate_Warden/README.md) | [PNG](../../docs/images/units/dwarves/gate-warden.png) |
+| Dwarves | [Forge Golem](Dwarves/Forge_Golem/Forge_Golem.blend) | [Review](Dwarves/Forge_Golem/README.md) | [PNG](../../docs/images/units/dwarves/forge-golem.png) |
+| Orcs and Goblins | [Tuskwall Orc](Orcs_and_Goblins/Tuskwall_Orc/Tuskwall_Orc.blend) | [Review](Orcs_and_Goblins/Tuskwall_Orc/README.md) | [PNG](../../docs/images/units/orcs-goblins/tuskwall-orc.png) |
+| Orcs and Goblins | [Goblin Wolf Rider](Orcs_and_Goblins/Goblin_Wolf_Rider/Goblin_Wolf_Rider.blend) | [Review](Orcs_and_Goblins/Goblin_Wolf_Rider/README.md) | [PNG](../../docs/images/units/orcs-goblins/goblin-wolf-rider.png) |
+
+Run this from the checkout root with the desired master. The verifier checks closed edges, face area, bone weights and decreasing triangle counts at four detail levels. It checks floor clearance at every frame of the seven LOD0 actions and writes the measurements alongside the master.
+
+    /Applications/Blender.app/Contents/MacOS/Blender -b SourceArt/Armies/Dwarves/Gate_Warden/Gate_Warden.blend --python-exit-code 1 -P SourceArt/Armies/verify_additions.py
+
+[Original Orcs and Goblins lineup](Orcs_and_Goblins/Army_Scale.png)
 
 [Compare Goblin, Battle Orc and Troll heights](Orcs_and_Goblins/Infantry_Scale.png)
 
