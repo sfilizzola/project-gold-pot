@@ -1,5 +1,7 @@
 # Battle Captain HUD Implementation Plan
 
+> **Superseded for execution** by [the merged HUD and Army Builder plan](2026-12-28-hud-and-builder.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace the match HUD with the Battle Captain layout: named Groups with live state, named seen enemies, alerts and a fight forecast, with less clutter.

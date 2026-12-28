@@ -1,5 +1,7 @@
 # Army Builder implementation plan
 
+> **Superseded for execution** by [the merged HUD and Army Builder plan](2026-12-28-hud-and-builder.md). Its player goal, measurements, wording and examples still apply.
+
 **Status — proposed, 28 December 2026.** The [browser prototypes](../../army-builder-prototype.html) use a snapshot of the Dwarf roster. The Unreal builder still uses the original rows. No view has been approved for production. This plan leaves the [roadmap](../../roadmap.md) order unchanged.
 
 **Player goal.** Before spending points, answer three questions. What does one Group bring? What do I give up by choosing it over another? How hard will it hit a particular enemy?
