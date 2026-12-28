@@ -19,7 +19,7 @@ A match can be lost by being outplayed. The Computer opponent comes to you and f
 
 **Setting off.** At once when the match begins. It walks through one point partway across the map, left, middle or right, picked by the map seed, then on to your Start area.
 
-**Fighting.** As soon as any of its Groups is fighting or being shot, every melee Group attack-moves to that spot, and shooting Groups move up until in range. When nothing is in sight any more, they form up behind the leader again.
+**Fighting.** As soon as any of its Groups is fighting or being shot, every melee Group attack-moves to that spot, and shooting Groups move up until in range. The Commander attacks only once it is within 30 m of the spot; until then it follows the leading Group there (owner, 2026-12-28). When nothing is in sight any more, they form up behind the leader again.
 
 **Losing you.** It walks to where it last saw you *(my call: it remembers the spot until it gets there, even after the Last-seen marker has gone)*. Finding nothing, it walks between a few fixed points across the map until it sees you again, so a hidden Group cannot stall a match for good.
 

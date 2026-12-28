@@ -59,7 +59,7 @@ Rules: melee means not `SkirmishPrefersShooting`; `Lead` is a living melee non-C
 - Produces: `void USkirmishOpponentComponent::Reset()`; `void Think(USkirmishMatchComponent& Match, int32 Side, float DeltaSeconds)` (decides twice a second of accumulated game time); `FVector GetGoal() const`. `Setup` of the match component takes it as a fifth argument. `SetOpponent` calls `Reset`. `Advance` calls `Think` before the orders tick, when a side is set, the match is ongoing, not `bHeld` and that side's commands are not held.
 
 Each decision, in this order:
-1. **Trouble:** a Group of its own has `bReached`, or was hurt or dealt a blow in the last 3 s. Goal = the seen enemy Group nearest that Group (its own position if none is seen). Every Group gets Attack-move there. Shooters stop in range by themselves.
+1. **Trouble:** a Group of its own has `bReached`, or was hurt or dealt a blow in the last 3 s. Goal = the seen enemy Group nearest that Group (its own position if none is seen). Every Group gets Attack-move there, except that a `Commander` farther than 30 m from the goal Follows the Lead instead (a following melee Group strikes only what touches it, so it must get the Attack-move once near). Shooters stop in range by themselves.
 2. **Enemy seen, no trouble:** goal = the seen enemy nearest the Lead. The Lead gets Attack-move there; the rest march as below.
 3. **Otherwise:** goal = the route (step 4 of this task); the Lead gets Attack-move, `Melee` and `Commander` Follow the Lead, `Shooters` Follow the Commander (the Lead if there is none). Give the Lead its order first, so `CanFollow` does not refuse the others.
 4. **Route:** first one point partway, `(0, Lane * 0.3 * SizeCm)` with `Lane = int32(uint32(Seed) % 3) - 1`, then the middle of the other side's Start area. On the flat arena only the latter. Both go through `FMapPathfinder::NearestOpen`.
@@ -69,7 +69,7 @@ An Order is issued only when its kind or leader differs from what the Group has,
 - [ ] **Step 1: Failing tests**, each on a generated map with `SetOpponent(1)` and different Teams from `SpawnTeams`:
   - `Match.OpponentMarches`: player's Team moved off the route and sight left on; after 10 s the Lead has an Attack-move order, the Commander follows the Lead, a shooting Group follows the Commander, and the Lead is at least 25 m nearer the other side.
   - `Match.OpponentTakesTheRouteOfItsSeed`: seeds 0, 1, 2 give a first goal with Y below, at and above zero.
-  - `Match.OpponentCommits`: damage one of its trailing Groups beside a player Group; within 1 s every living Group of its side has an Attack-move within 5 m of one common point.
+  - `Match.OpponentCommits`: damage one of its trailing Groups beside a player Group; within 1 s every living Group of its side but the Commander has an Attack-move within 5 m of one common point, and the Commander, placed 60 m from it, Follows the Lead; moved to 20 m from it, it gets the Attack-move too.
   - `Match.OpponentReplacesItsLeader`: kill the Lead; within 1 s another Group (the next melee, else the Commander) has the Attack-move and `CanFollow` holds for every Follow order.
   - `Match.OpponentOfShootersAdvances`: Team `M2` plus Commander still gets nearer.
 - [ ] **Step 2: Run Match.** Expected: compile failure.
