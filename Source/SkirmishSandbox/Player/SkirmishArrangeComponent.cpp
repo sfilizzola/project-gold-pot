@@ -10,7 +10,7 @@
 #include "Map/MapPath.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Match/SkirmishMatchComponent.h"
-#include "Movement/SkirmishFormation.h"
+#include "Match/SkirmishRequests.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Player/SkirmishCamera.h"
 #include "Player/SkirmishFlowComponent.h"
@@ -60,39 +60,17 @@ void USkirmishArrangeComponent::Track()
 
 FSkirmishFootprint USkirmishArrangeComponent::FootprintOf(int32 Group) const
 {
-    FSkirmishFootprint Out;
-    const TArray<ASkirmishCharacter*> Members = Selection().GetGroupMembers(Group);
-    if (Members.Num() == 0) { return Out; }
-    Out.Offsets = SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Members[0]->GetBodyScale());
-    Out.BodyRadiusCm = Members[0]->GetCapsuleComponent()->GetScaledCapsuleRadius();
-    return Out;
+    return SkirmishFootprintOf(*Match().GetCommands()->GetRoster(), Group);
 }
 
 TArray<FSkirmishSpot> USkirmishArrangeComponent::ArrangedSpots() const
 {
-    TArray<FSkirmishSpot> Spots;
-    for (int32 Group = 0; Group < Selection().GetGroupCount(); ++Group)
-    {
-        const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
-        if (Anchor) { Spots.Add({ FVector2D(Anchor->GetActorLocation()), FootprintOf(Group).RadiusCm() }); }
-    }
-    return Spots;
+    return SkirmishArrangedSpots(*Match().GetCommands()->GetRoster());
 }
 
 void USkirmishArrangeComponent::PlaceArranged(int32 Group, const FVector2D& Anchor, float Yaw)
 {
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const TArray<ASkirmishCharacter*> Members = Selection().GetGroupMembers(Group);
-    if (!Map || Members.Num() == 0) { return; }
-    const FVector From = Members[0]->GetActorLocation();
-    const FSkirmishFootprint Footprint = FootprintOf(Group);
-    for (int32 i = 0; i < Members.Num() && i < Footprint.Offsets.Num(); ++i)
-    {
-        const float Above = Members[i]->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.f;
-        Members[i]->SetActorLocationAndRotation(Map->GroundPoint(Anchor + Footprint.Offsets[i].GetRotated(Yaw)) + FVector(0.f, 0.f, Above),
-            FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
-        Members[i]->GetCharacterMovement()->StopMovementImmediately();
-    }
+    if (!SkirmishPlaceGroup(Match(), Match().GetLocalSide(), Group, Anchor, Yaw)) { return; }
     // The controlled figure faces as the view does.
     if (Group == Selection().GetActiveGroup())
     {
@@ -100,19 +78,13 @@ void USkirmishArrangeComponent::PlaceArranged(int32 Group, const FVector2D& Anch
         Rotation.Yaw = Yaw;
         PC().SetControlRotation(Rotation);
     }
-    Match().GetSideCommands(Match().GetLocalSide())->Relocated(Group, From);
 }
 
 ESkirmishDrop USkirmishArrangeComponent::CheckArranged(int32 Group, const FVector2D& To) const
 {
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
-    if (!Flow().IsArranging() || !Map || !Anchor) { return ESkirmishDrop::Outside; }
-    TArray<FSkirmishSpot> Spots = ArrangedSpots();
-    Spots[Group].Position = To;
-    const FMapPathfinder& Paths = Map->GetPathfinder(Match().GetLocalSide());
-    return SkirmishCheckDrop(Map->GetPlan().StartZones[Match().GetLocalSide()], Spots, Group, FootprintOf(Group), Anchor->GetActorRotation().Yaw,
-        [&Paths](const FVector2D& P, float Radius) { return Paths.IsOpen(P, Radius, nullptr, 1.0); });
+    if (!Flow().IsArranging() || !Anchor) { return ESkirmishDrop::Outside; }
+    return SkirmishCheckPlace(Match(), Match().GetLocalSide(), Group, To, Anchor->GetActorRotation().Yaw);
 }
 
 ESkirmishDrop USkirmishArrangeComponent::MoveArranged(int32 Group, const FVector2D& To)
@@ -132,18 +104,7 @@ ESkirmishDrop USkirmishArrangeComponent::MoveArranged(int32 Group, const FVector
 
 bool USkirmishArrangeComponent::CanFace(int32 Group, float Yaw) const
 {
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
-    if (!Flow().IsArranging() || !Map || !Anchor) { return false; }
-    const FVector2D At(Anchor->GetActorLocation());
-    const FMapPathfinder& Paths = Map->GetPathfinder(Match().GetLocalSide());
-    const FSkirmishFootprint Footprint = FootprintOf(Group);
-    for (const FVector2D& Offset : Footprint.Offsets)
-    {
-        const FVector2D P = At + Offset.GetRotated(Yaw);
-        if (!Paths.IsOpen(P, Footprint.BodyRadiusCm, nullptr, 1.0)) { return false; }
-    }
-    return true;
+    return Flow().IsArranging() && SkirmishCanFace(Match(), Match().GetLocalSide(), Group, Yaw);
 }
 
 bool USkirmishArrangeComponent::TurnArranged(int32 Group, float Yaw)

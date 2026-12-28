@@ -126,7 +126,14 @@ USkirmishBattleComponent::FGroupFight& USkirmishBattleComponent::FightOf(int32 S
 
 void USkirmishBattleComponent::Pick(int32 Side, int32 Group, int32 EnemyGroup)
 {
-    if (Group >= 0) { FightOf(Side, Group).Pick = EnemyGroup; }
+    if (Group < 0) { return; }
+    FightOf(Side, Group).Pick = EnemyGroup;
+    if (!Send) { return; }
+    FSkirmishRequest Request;
+    Request.Kind = static_cast<uint8>(ESkirmishRequest::Pick);
+    Request.Group = Group;
+    Request.EnemyGroup = EnemyGroup;
+    Send(Request);
 }
 
 int32 USkirmishBattleComponent::GetPick(int32 Side, int32 Group) const

@@ -162,7 +162,8 @@ bool UGroupCommandComponent::CanFollow(int32 Group, int32 Leader) const
 bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
 {
     const ASkirmishCharacter* Anchor = Roster->GetAnchor(Group);
-    if (!Anchor || Group == Controlled) { return false; }
+    // A guest may have its figures before the host's first view has sized the orders.
+    if (!Anchor || Group == Controlled || !Groups.IsValidIndex(Group)) { return false; }
     switch (Order.Kind)
     {
     case EGroupOrder::AttackTarget:
@@ -184,6 +185,20 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
     if (Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget) { Roster->At(Group).bHoldFire = false; }
     Groups[Group].Order = Order;
     Groups[Group].bDefault = false;
+    if (Send)
+    {
+        FSkirmishRequest Request;
+        Request.Kind = static_cast<uint8>(ESkirmishRequest::Order);
+        Request.Group = Group;
+        Request.Order = static_cast<uint8>(Order.Kind);
+        Request.Goal = Order.Goal;
+        Request.bHasYaw = Order.Yaw.IsSet();
+        Request.Yaw = Order.Yaw.Get(0.f);
+        Request.Leader = Order.Leader;
+        Request.Target = Order.Target.Get();
+        Send(Request);
+        return true;
+    }
     Apply(Group);
     UpdateFormations();
     return true;
@@ -285,6 +300,15 @@ void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
 {
     if (!Groups.IsValidIndex(Group) || Roster->At(Group).bHoldFire == bHold) { return; }
     Roster->At(Group).bHoldFire = bHold;
+    if (Send)
+    {
+        FSkirmishRequest Request;
+        Request.Kind = static_cast<uint8>(ESkirmishRequest::HoldFire);
+        Request.Group = Group;
+        Request.bOn = bHold;
+        Send(Request);
+        return;
+    }
     ApplyFire(Group);
     // A melee defender may be out of its post.
     if (Groups[Group].Order.Kind == EGroupOrder::Defend && Group != Controlled && !bHeld) { TakePost(Group); }

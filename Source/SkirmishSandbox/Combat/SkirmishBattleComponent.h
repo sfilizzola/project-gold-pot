@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Combat/SkirmishCombat.h"
 #include "Combat/SkirmishEngage.h"
+#include "Combat/SkirmishRequest.h"
 #include "Components/ActorComponent.h"
 #include "SkirmishBattleComponent.generated.h"
 
@@ -61,6 +62,8 @@ public:
     void Resolve();
     // Whom its player wants this Group to strike. INDEX_NONE clears.
     void Pick(int32 Side, int32 Group, int32 EnemyGroup);
+    // Set on a guest: Pick records here and sends it to the host.
+    TFunction<void(const FSkirmishRequest&)> Send;
     int32 GetPick(int32 Side, int32 Group) const;
     // Whom the Group struck last, INDEX_NONE for nobody. Sides are 0 and 1.
     int32 GetTarget(int32 Side, int32 Group) const;

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Army/ArmyRules.h"
 #include "Characters/SkirmishRosterComponent.h"
+#include "Combat/SkirmishRequest.h"
 #include "Components/ActorComponent.h"
 #include "Orders/GroupOrders.h"
 #include "GroupCommandComponent.generated.h"
@@ -36,6 +37,9 @@ public:
     // follow it; with no Commander every group defends.
     // With bFollowCommander false every group starts on Defend.
     void SetCharacters(const TArray<ASkirmishCharacter*>& InCharacters, bool bFollowCommander = true);
+    // Set on a guest: Issue and SetHoldFire then only record the change here and send it to the host, whose next
+    // view overwrites it.
+    TFunction<void(const FSkirmishRequest&)> Send;
     // Without authority: the host's orders by Group and controlled Group, stored and not carried out.
     void Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled);
     // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order

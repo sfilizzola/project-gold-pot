@@ -88,6 +88,7 @@ Group against Group.
 | `SkirmishForecast` | How a one-on-one fight ends, and damage against no Defense. |
 | `SkirmishEngage` | Choosing a target Group. |
 | `SkirmishFieldQueries` | Gap between bodies, height, trees. |
+| `SkirmishRequest` | `FSkirmishRequest`: a change a guest asks the host for. |
 
 ## Sight
 
@@ -117,6 +118,7 @@ One match and what is put on the field.
 | --- | --- |
 | `SkirmishMatchComponent` | The match loop over both sides (`Advance`), outcome. |
 | `SkirmishSideView` | What one side alone may know: exported from the host, mirrored into a guest's components. |
+| `SkirmishRequests` | The host's checks on what a player asks for, and where a Group may be arranged. |
 | `SkirmishFieldComponent` | The map, seeds, spawning Teams and Groups. On the game mode. |
 | `SkirmishMatch` | The outcome rule. |
 | `SkirmishMarch` | Who goes where when the computer opponent marches. |
