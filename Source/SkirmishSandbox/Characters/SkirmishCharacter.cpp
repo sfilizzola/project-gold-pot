@@ -1,6 +1,4 @@
 #include "Characters/SkirmishCharacter.h"
-#include "Sight/SkirmishSight.h"
-#include "Combat/SkirmishEngage.h"
 #include "EngineUtils.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
@@ -886,6 +884,15 @@ void ASkirmishCharacter::Destroyed()
 {
     Super::Destroyed();
     if (Side != 0) { AGeneratedMap::UpdateBlocks(GetWorld()); }
+}
+
+// Only the enemy the player's side can see is walked round.
+TOptional<FMapFootprint> ASkirmishCharacter::MapBlock() const
+{
+    if (Side == 0 || IsDead() || !IsSeen()) { return {}; }
+    const FVector At = GetActorLocation();
+    const double Half = GetCapsuleComponent()->GetScaledCapsuleRadius();
+    return FMapFootprint{ FVector2D(At.X, At.Y), FVector2D(Half, Half), 0.f };
 }
 
 float ASkirmishCharacter::DistanceToSurface2D(const FVector& From) const

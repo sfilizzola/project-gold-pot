@@ -1,9 +1,19 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Match/SkirmishMatch.h"
 
 // Where a Group may stand while the Team is being arranged, with no world or actors.
+
+// A Group's footprint while arranging.
+struct FSkirmishSpot
+{
+    FVector2D Position = FVector2D::ZeroVector;
+    double RadiusCm = 0.0;
+};
+
+enum class ESkirmishSpotResult : uint8 { Ok, Outside, Overlaps };
+// Whether the Group at Index fits the start area among the others. Outside is reported before Overlaps.
+SKIRMISHSANDBOX_API ESkirmishSpotResult SkirmishCheckSpot(const FBox2D& Area, TConstArrayView<FSkirmishSpot> Spots, int32 Index);
 
 // The ground a Group takes: its figures' spots around its anchor when facing +X.
 struct SKIRMISHSANDBOX_API FSkirmishFootprint

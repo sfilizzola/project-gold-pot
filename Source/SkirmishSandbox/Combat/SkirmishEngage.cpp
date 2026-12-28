@@ -34,8 +34,3 @@ int32 SkirmishChooseTarget(FSkirmishEngagement& Engagement, TConstArrayView<FSki
     if (!bFirstCounts) { Engagement.First = Choice; }
     return Choice;
 }
-
-bool SkirmishPrefersShooting(const FArmyStats& Stats)
-{
-    return Stats.Range > 0 && Stats.Ranged >= Stats.Melee;
-}

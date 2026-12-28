@@ -2,7 +2,8 @@
 #include "Map/MapMeshComponent.h"
 #include "Map/MapPath.h"
 #include "Map/MapShapes.h"
-#include "Characters/SkirmishCharacter.h"
+#include "Map/MapBlocker.h"
+#include "GameFramework/Character.h"
 #include "Map/SkirmishSky.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -160,12 +161,10 @@ void AGeneratedMap::UpdateBlocks(const UWorld* World)
     const AGeneratedMap* Map = Find(World);
     if (!Map || !Map->Pathfinder) { return; }
     TArray<FMapFootprint> Blocks;
-    for (TActorIterator<ASkirmishCharacter> It(World); It; ++It)
+    for (TActorIterator<ACharacter> It(World); It; ++It)
     {
-        if (It->GetSide() == 0 || It->IsDead() || !It->IsSeen()) { continue; }
-        const FVector At = It->GetActorLocation();
-        const double Half = It->GetCapsuleComponent()->GetScaledCapsuleRadius();
-        Blocks.Add({ FVector2D(At.X, At.Y), FVector2D(Half, Half), 0.f });
+        const IMapBlocker* Body = Cast<IMapBlocker>(*It);
+        if (const TOptional<FMapFootprint> Block = Body ? Body->MapBlock() : TOptional<FMapFootprint>()) { Blocks.Add(Block.GetValue()); }
     }
     Map->Pathfinder->SetBlocks(MoveTemp(Blocks));
 }

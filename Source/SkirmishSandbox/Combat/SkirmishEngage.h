@@ -22,5 +22,3 @@ struct FSkirmishEngagement
 
 // Whom to strike now, INDEX_NONE for nobody. A candidate counts if bContact or bCanShoot.
 SKIRMISHSANDBOX_API int32 SkirmishChooseTarget(FSkirmishEngagement& Engagement, TConstArrayView<FSkirmishCandidate> Candidates);
-// Stops at Range on an attack order: it has a Range, and Ranged at least Melee.
-SKIRMISHSANDBOX_API bool SkirmishPrefersShooting(const FArmyStats& Stats);

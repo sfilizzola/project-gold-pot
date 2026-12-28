@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 
-from check_boundaries import judge, violations  # noqa: E402
+from check_boundaries import judge, oversized, violations  # noqa: E402
 
 
 class BoundaryTests(unittest.TestCase):
@@ -49,6 +49,11 @@ class BoundaryTests(unittest.TestCase):
         self.assertTrue(judge(["a -> b"], ["a -> b"])[0])
         self.assertFalse(judge(["a -> b", "c -> d"], ["a -> b"])[0])   # new
         self.assertFalse(judge([], ["a -> b"])[0])                     # fixed, so the line must go
+
+    def test_a_long_source_file_is_named(self):
+        long, limit = "x\n" * 601, "x\n" * 600
+        files = {"Army/Long.cpp": long, "Army/Ok.cpp": limit, "Army/Tests/T.cpp": long, "TestSupport/H.h": long}
+        self.assertEqual(oversized(files), [("Army/Long.cpp", 601)])
 
 
 if __name__ == "__main__":

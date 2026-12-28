@@ -195,3 +195,16 @@ const TCHAR* LexToString(ESkirmishArmy Army)
     default: return TEXT("Dwarves");
     }
 }
+
+bool SkirmishPrefersShooting(const FArmyStats& Stats)
+{
+    return Stats.Range > 0 && Stats.Ranged >= Stats.Melee;
+}
+
+double SkirmishSpotCm(const FArmyStats& Observer, bool bTrees, bool bObserverHigher, const FArmySightRules& Rules)
+{
+    const int32 Conceal = bTrees ? Rules.TreeConcealPercent : 0;
+    const int32 Higher = bObserverHigher ? Rules.HigherGroundPercent : 0;
+    const int64 Num = int64(Observer.Sight) * Rules.SightMetresPerPoint * 100 * (100 - Conceal) * (100 + Higher);
+    return static_cast<double>(Num) / 10000.0;
+}

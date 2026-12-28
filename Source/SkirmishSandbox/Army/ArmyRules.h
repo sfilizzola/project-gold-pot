@@ -1,10 +1,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Player/SkirmishMenu.h"
 #include "ArmyRules.generated.h"
 
 // The army rules (docs/game-rules.md) as data, edited in Project Settings.
+
+UENUM()
+enum class ESkirmishArmy : uint8 { Dwarves, OrcsAndGoblins, Elves };
 
 // The job a Unit type does.
 UENUM()
@@ -145,5 +147,11 @@ struct SKIRMISHSANDBOX_API FArmyRules
 // How many figures a Group of this Role shows; looks only.
 SKIRMISHSANDBOX_API int32 ArmyFigures(EArmyRole Role);
 SKIRMISHSANDBOX_API int32 ArmySpeedCm(const FArmyStats& Stats, const FArmyFieldRules& Field);
+
+// Stops at Range on an attack order: it has a Range, and Ranged at least Melee.
+SKIRMISHSANDBOX_API bool SkirmishPrefersShooting(const FArmyStats& Stats);
+// How far the observer spots such a target.
+SKIRMISHSANDBOX_API double SkirmishSpotCm(const FArmyStats& Observer, bool bTrees, bool bObserverHigher,
+    const FArmySightRules& Rules);
 
 SKIRMISHSANDBOX_API const TCHAR* LexToString(ESkirmishArmy Army);

@@ -7,6 +7,23 @@ double FSkirmishFootprint::RadiusCm() const
     return Reach + BodyRadiusCm;
 }
 
+ESkirmishSpotResult SkirmishCheckSpot(const FBox2D& Area, TConstArrayView<FSkirmishSpot> Spots, int32 Index)
+{
+    if (!Spots.IsValidIndex(Index)) { return ESkirmishSpotResult::Outside; }
+    const FSkirmishSpot& Spot = Spots[Index];
+    const FVector2D& P = Spot.Position;
+    const double R = Spot.RadiusCm;
+    if (P.X - R < Area.Min.X || P.Y - R < Area.Min.Y || P.X + R > Area.Max.X || P.Y + R > Area.Max.Y)
+    {
+        return ESkirmishSpotResult::Outside;
+    }
+    for (int32 i = 0; i < Spots.Num(); ++i)
+    {
+        if (i != Index && FVector2D::Distance(P, Spots[i].Position) < R + Spots[i].RadiusCm) { return ESkirmishSpotResult::Overlaps; }
+    }
+    return ESkirmishSpotResult::Ok;
+}
+
 ESkirmishDrop SkirmishCheckDrop(const FBox2D& Area, TConstArrayView<FSkirmishSpot> Spots, int32 Index, const FSkirmishFootprint& Group, float Yaw,
     TFunctionRef<bool(const FVector2D&, float)> Open)
 {

@@ -18,10 +18,6 @@ struct FSkirmishSightContext
 // How far the weapon reaches.
 SKIRMISHSANDBOX_API double SkirmishRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules);
 
-// How far the observer spots such a target.
-SKIRMISHSANDBOX_API double SkirmishSpotCm(const FArmyStats& Observer, bool bTrees, bool bObserverHigher,
-    const FArmySightRules& Rules);
-
 // A Team sees an enemy if any of its Groups spots it.
 SKIRMISHSANDBOX_API bool SkirmishSpots(const FArmyStats& Observer, const FSkirmishSightContext& Context,
     const FArmySightRules& Rules);

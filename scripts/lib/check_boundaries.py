@@ -49,6 +49,15 @@ def violations(files):
     return sorted(found)
 
 
+LONGEST = 600
+
+
+def oversized(files):
+    """(path, lines) of each source file over LONGEST, tests aside. A warning to the owner, never a failure."""
+    return sorted((path, text.count("\n")) for path, text in files.items() if text.count("\n") > LONGEST
+                  and path.split("/")[0] not in EXEMPT and "/Tests/" not in path)
+
+
 def judge(found, baseline):
     """(passed, the lines to show)."""
     new = [f"NEW    {line}" for line in found if line not in baseline]
@@ -74,6 +83,8 @@ def main(argv):
     baseline = [line for line in read(listed).splitlines() if line] if os.path.exists(listed) else []
     found = violations(files)
     passed, lines = judge(found, baseline)
+    for path, count in oversized(files):
+        print(f"WARNING {path} has {count} lines (over {LONGEST}): it probably needs a refactor")
     for line in lines:
         print(line)
     print(f"BOUNDARIES PASS: {len(found)} known violations" if passed else f"BOUNDARIES FAIL: {len(lines)} changes")

@@ -5,6 +5,7 @@
 #include "Orders/GroupOrders.h"
 #include "Characters/SkirmishAnimInstance.h"
 #include "Army/ArmyRules.h"
+#include "Map/MapBlocker.h"
 #include "SkirmishCharacter.generated.h"
 
 class UAnimSequence;
@@ -33,7 +34,7 @@ struct FSkirmishReach
 };
 
 UCLASS()
-class SKIRMISHSANDBOX_API ASkirmishCharacter : public ACharacter
+class SKIRMISHSANDBOX_API ASkirmishCharacter : public ACharacter, public IMapBlocker
 {
     GENERATED_BODY()
 
@@ -63,6 +64,7 @@ public:
     // Takes the figure off the field.
     void Fall();
     virtual void Destroyed() override;
+    virtual TOptional<FMapFootprint> MapBlock() const override;
     // Horizontal distance (cm) from a point to this body's surface (0 when inside it).
     float DistanceToSurface2D(const FVector& From) const;
     // The team's Commander, which the HUD gives its own portrait.

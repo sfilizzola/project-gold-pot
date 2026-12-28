@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Match/SkirmishMatch.h"
+#include "Sight/SkirmishQuietClock.h"
 #include "Sight/SkirmishSight.h"
 #include "Sight/ScoutedGround.h"
 #include "Components/ActorComponent.h"
