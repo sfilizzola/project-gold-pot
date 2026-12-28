@@ -19,12 +19,12 @@ struct SKIRMISHSANDBOX_API FArmyTeam
 {
     GENERATED_BODY()
 
-    UPROPERTY() ESandboxArmy Army = ESandboxArmy::Dwarves;
+    UPROPERTY() ESkirmishArmy Army = ESkirmishArmy::Dwarves;
     // Bought Unit type ids in the order bought.
     UPROPERTY() TArray<FName> Units;
 
     // A Team belongs to one Army, so changing Army empties it.
-    void SetArmy(ESandboxArmy InArmy);
+    void SetArmy(ESkirmishArmy InArmy);
 
     // Groups on the field, the Commander included.
     int32 NumGroups() const { return Units.Num() + 1; }

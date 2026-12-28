@@ -2,21 +2,21 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "Player/SandboxDebug.h"
-#include "Player/SandboxMenu.h"
+#include "Player/SkirmishDebug.h"
+#include "Player/SkirmishMenu.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDumpStepNamesTest, "SkirmishSandbox.Player.DumpStepNames",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FDumpStepNamesTest::RunTest(const FString&)
 {
-    const TPair<ESandboxStep, const TCHAR*> Names[] = {
-        { ESandboxStep::MainMenu, TEXT("mainMenu") }, { ESandboxStep::NewGame, TEXT("newGame") },
-        { ESandboxStep::Builder, TEXT("builder") }, { ESandboxStep::Arrange, TEXT("arrange") },
-        { ESandboxStep::Match, TEXT("match") }, { ESandboxStep::Result, TEXT("result") },
-        { ESandboxStep::SandboxSetup, TEXT("sandboxSetup") } };
-    for (const TPair<ESandboxStep, const TCHAR*>& Name : Names)
+    const TPair<ESkirmishStep, const TCHAR*> Names[] = {
+        { ESkirmishStep::MainMenu, TEXT("mainMenu") }, { ESkirmishStep::NewGame, TEXT("newGame") },
+        { ESkirmishStep::Builder, TEXT("builder") }, { ESkirmishStep::Arrange, TEXT("arrange") },
+        { ESkirmishStep::Match, TEXT("match") }, { ESkirmishStep::Result, TEXT("result") },
+        { ESkirmishStep::SandboxSetup, TEXT("sandboxSetup") } };
+    for (const TPair<ESkirmishStep, const TCHAR*>& Name : Names)
     {
-        TestEqual(Name.Value, FString(SandboxDebug::StepName(Name.Key)), FString(Name.Value));
+        TestEqual(Name.Value, FString(SkirmishDebug::StepName(Name.Key)), FString(Name.Value));
     }
     return true;
 }

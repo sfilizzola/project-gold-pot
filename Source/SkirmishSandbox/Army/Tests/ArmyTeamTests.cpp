@@ -52,9 +52,9 @@ bool FArmyRefusalsTest::RunTest(const FString&)
     TestTrue(TEXT("unknown"), Team.CheckAdd(Rules, "Dragons") == EArmyAddResult::UnknownUnit);
 
     TestTrue(TEXT("add"), Team.TryAdd(Rules, "Guards"));
-    Team.SetArmy(ESandboxArmy::Dwarves);
+    Team.SetArmy(ESkirmishArmy::Dwarves);
     TestEqual(TEXT("same army keeps them"), Team.Units.Num(), 1);
-    Team.SetArmy(ESandboxArmy::Elves);
+    Team.SetArmy(ESkirmishArmy::Elves);
     TestEqual(TEXT("new army starts empty"), Team.Units.Num(), 0);
 
     FArmyTeam Stale;
@@ -71,7 +71,7 @@ bool FArmyTextTest::RunTest(const FString&)
     const FArmyRules Rules;
     FArmyTeam Team;
     TestTrue(TEXT("parse"), FArmyTeam::Parse(TEXT("elves:Marksmen, Guards"), Rules, Team));
-    TestTrue(TEXT("army"), Team.Army == ESandboxArmy::Elves);
+    TestTrue(TEXT("army"), Team.Army == ESkirmishArmy::Elves);
     TestEqual(TEXT("round trip"), Team.ToString(), FString(TEXT("Elves:Marksmen,Guards")));
     TestTrue(TEXT("berserkers"), FArmyTeam::Parse(TEXT("Dwarves:Berserkers"), Rules, Team));
     TestTrue(TEXT("commander only"), FArmyTeam::Parse(TEXT("Orcs:"), Rules, Team));
@@ -79,7 +79,7 @@ bool FArmyTextTest::RunTest(const FString&)
     for (const TCHAR* Bad : { TEXT(""), TEXT("Guards"), TEXT("Humans:Guards"), TEXT("Elves:Dragons"),
         TEXT("Elves:Commander"), TEXT("Dwarves:EliteBrute,EliteBrute,EliteBrute,Guards") })
     {
-        Team.Army = ESandboxArmy::Elves;
+        Team.Army = ESkirmishArmy::Elves;
         Team.Units.Add("Guards");
         TestFalse(Bad, FArmyTeam::Parse(Bad, Rules, Team));
         TestEqual(Bad, Team.Units.Num(), 0);
@@ -92,15 +92,15 @@ bool FArmyOfferedTest::RunTest(const FString&)
 {
     // First version: no Elite types, and nothing that has no model of its own. Elves have no models at all.
     const FArmyRules Rules;
-    const auto Offered = [&Rules](ESandboxArmy Army)
+    const auto Offered = [&Rules](ESkirmishArmy Army)
     {
         TArray<FString> Ids;
         for (const FArmyUnitType* Unit : Rules.FindList(Army)->Offered()) { Ids.Add(Unit->Id.ToString()); }
         return FString::Join(Ids, TEXT(","));
     };
-    TestEqual(TEXT("dwarves"), Offered(ESandboxArmy::Dwarves), FString(TEXT("Warriors,Berserkers,Marksmen,Pathfinders,Riders")));
-    TestEqual(TEXT("orcs"), Offered(ESandboxArmy::OrcsAndGoblins), FString(TEXT("Warriors,Archers,Marksmen,Pathfinders,Brute")));
-    TestEqual(TEXT("elves"), Offered(ESandboxArmy::Elves), FString());
+    TestEqual(TEXT("dwarves"), Offered(ESkirmishArmy::Dwarves), FString(TEXT("Warriors,Berserkers,Marksmen,Pathfinders,Riders")));
+    TestEqual(TEXT("orcs"), Offered(ESkirmishArmy::OrcsAndGoblins), FString(TEXT("Warriors,Archers,Marksmen,Pathfinders,Brute")));
+    TestEqual(TEXT("elves"), Offered(ESkirmishArmy::Elves), FString());
     return true;
 }
 
@@ -108,7 +108,7 @@ ARMY_TEST(FArmyRandomTeamTest, "RandomTeam")
 bool FArmyRandomTeamTest::RunTest(const FString&)
 {
     const FArmyRules Rules;
-    TSet<ESandboxArmy> Seen;
+    TSet<ESkirmishArmy> Seen;
     for (int32 Seed = 0; Seed < 200; ++Seed)
     {
         FRandomStream Stream(Seed);

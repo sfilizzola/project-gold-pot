@@ -1,0 +1,56 @@
+#include "Combat/SkirmishFieldQueries.h"
+#include "Map/GeneratedMap.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+
+namespace
+{
+    // A tree placed by hand hides this much ground round it.
+    constexpr double PlacedPineCm = 50.0;
+}
+
+double SkirmishBodyRadiusCm(const ASkirmishCharacter& Character) { return Character.GetCapsuleComponent()->GetScaledCapsuleRadius(); }
+double SkirmishFeetZ(const ASkirmishCharacter& Character) { return Character.GetActorLocation().Z - Character.GetCapsuleComponent()->GetScaledCapsuleHalfHeight(); }
+
+TArray<FSkirmishPine> SkirmishGatherPines(UWorld* World)
+{
+    TArray<FSkirmishPine> Pines;
+    if (const AGeneratedMap* Map = AGeneratedMap::Find(World))
+    {
+        for (const FMapObject& Object : Map->GetPlan().Objects)
+        {
+            if (Object.Kind == EMapObjectKind::Pine) { Pines.Add({ Object.Position, 0.5 * FMath::Min(Object.Size.X, Object.Size.Y) }); }
+        }
+    }
+    for (TActorIterator<AActor> It(World); It; ++It)
+    {
+        if (It->ActorHasTag(TEXT("SkirmishPine"))) { Pines.Add({ FVector2D(It->GetActorLocation()), PlacedPineCm }); }
+    }
+    return Pines;
+}
+
+bool SkirmishInTrees(TConstArrayView<FSkirmishPine> Pines, const FVector& From, const FVector& Target, double NearCm)
+{
+    const FVector A(From.X, From.Y, 0.0), B(Target.X, Target.Y, 0.0);
+    for (const FSkirmishPine& Pine : Pines)
+    {
+        const FVector At(Pine.At.X, Pine.At.Y, 0.0);
+        if (FMath::PointDistToSegment(At, A, B) <= Pine.RadiusCm || FVector::Dist(At, B) <= NearCm + Pine.RadiusCm) { return true; }
+    }
+    return false;
+}
+
+bool SkirmishEyeBlocked(UWorld* World, const ASkirmishCharacter& From, const FVector& Point, FHitResult& Hit)
+{
+    const FVector Eye = From.GetActorLocation() + FVector(0, 0, 0.5 * From.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    return World->LineTraceSingleByChannel(Hit, Eye, Point, ECC_Visibility,
+        FCollisionQueryParams(SCENE_QUERY_STAT(SkirmishShot), false, &From));
+}
+
+bool SkirmishShotBlocked(UWorld* World, const ASkirmishCharacter& From, const ASkirmishCharacter& Target)
+{
+    FHitResult Hit;
+    return SkirmishEyeBlocked(World, From, Target.GetActorLocation(), Hit);
+}

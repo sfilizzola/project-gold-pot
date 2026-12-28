@@ -12,7 +12,7 @@ namespace
         return Lists;
     }
 
-    bool ParseArmy(const FString& Name, const FArmyRules& Rules, ESandboxArmy& Out)
+    bool ParseArmy(const FString& Name, const FArmyRules& Rules, ESkirmishArmy& Out)
     {
         for (const FArmyList* List : FieldableArmies(Rules))
         {
@@ -35,7 +35,7 @@ namespace
     }
 }
 
-const FArmyUnitType* SandboxFindUnit(const FArmyRules& Rules, ESandboxArmy Army, FName Id)
+const FArmyUnitType* SandboxFindUnit(const FArmyRules& Rules, ESkirmishArmy Army, FName Id)
 {
     const FArmyList* List = Rules.FindList(Army);
     if (!List || List->Offered().Num() == 0) { return nullptr; }
@@ -81,7 +81,7 @@ bool ParseSandboxTest(const TCHAR* CommandLine, const FArmyRules& Rules, FSandbo
 
     if (!ReadFlag(CommandLine, TEXT("SandboxUnit="), Text)) { return false; }
     FString ArmyName, UnitName;
-    ESandboxArmy Army = ESandboxArmy::Dwarves;
+    ESkirmishArmy Army = ESkirmishArmy::Dwarves;
     if (!Text.Split(TEXT(":"), &ArmyName, &UnitName) || !ParseArmy(ArmyName, Rules, Army) || !SandboxFindUnit(Rules, Army, FName(*UnitName)))
     {
         Warn(TEXT("-SandboxUnit="), Text, TEXT("not an Army and a Unit type in the game, such as Dwarves:Berserkers"));
@@ -130,9 +130,9 @@ void CycleSandboxSetup(FSandboxTestSetup& Setup, ESandboxField Field, int32 Step
 {
     const auto Wrap = [Step](int32 Value, int32 Count) { return Count > 0 ? ((Value + Step) % Count + Count) % Count : 0; };
     const TArray<const FArmyList*> Armies = FieldableArmies(Rules);
-    const auto IndexOfArmy = [&Armies](ESandboxArmy Army) { return Armies.IndexOfByPredicate([Army](const FArmyList* List) { return List->Army == Army; }); };
+    const auto IndexOfArmy = [&Armies](ESkirmishArmy Army) { return Armies.IndexOfByPredicate([Army](const FArmyList* List) { return List->Army == Army; }); };
     // The Commander, then what the army offers.
-    const auto Units = [&Rules](ESandboxArmy Army)
+    const auto Units = [&Rules](ESkirmishArmy Army)
     {
         TArray<FName> Ids{ CommanderId };
         if (const FArmyList* List = Rules.FindList(Army))

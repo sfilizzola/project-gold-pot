@@ -2,7 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "TestSupport/SandboxTestWorld.h"
+#include "TestSupport/SkirmishTestWorld.h"
 #include "Map/GeneratedMap.h"
 #include "Sight/ScoutedGround.h"
 #include "Sandbox/TestCourse.h"
@@ -18,23 +18,23 @@ namespace
     // The Commander alone on the sandbox course, seeing as far as the map goes unless told otherwise.
     struct FScoutCourse
     {
-        FSandboxTestWorld Sandbox;
+        FSkirmishTestWorld Skirmish;
         AGeneratedMap* Map = nullptr;
-        UArmySightComponent* Sight = nullptr;
-        ASandboxDummy* Commander = nullptr;
+        USkirmishSightComponent* Sight = nullptr;
+        ASkirmishCharacter* Commander = nullptr;
 
-        explicit FScoutCourse(int32 MetresPerPoint = 100) : Sandbox(true)
+        explicit FScoutCourse(int32 MetresPerPoint = 100) : Skirmish(true)
         {
-            if (!Sandbox.IsReady()) { return; }
-            SpawnCodes(Sandbox, TEXT("C1"));
-            Map = AGeneratedMap::Find(Sandbox.World);
-            Commander = Sandbox.Controller->GetGroupAnchor(0);
+            if (!Skirmish.IsReady()) { return; }
+            SpawnCodes(Skirmish, TEXT("C1"));
+            Map = AGeneratedMap::Find(Skirmish.World);
+            Commander = Skirmish.Controller->GetGroupAnchor(0);
             if (!Map || !Commander) { return; }
             const FMapRules& Rules = UMapGenSettings::GetRules();
             Map->Build(PlanTestCourse(Rules), Rules);
             GetMutableDefault<UArmyRulesSettings>()->Rules.Sight.SightMetresPerPoint = MetresPerPoint;
             Stand(TestCourseStart());
-            Sight = Sandbox.Controller->GetSight();
+            Sight = Skirmish.Controller->GetSight();
             Sight->bRevealAll = false;
             NewMatch();
         }
@@ -43,7 +43,7 @@ namespace
         {
             Commander->SetActorLocation(Map->GroundPoint(At) + FVector(0, 0, Commander->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
         }
-        void NewMatch() const { Sight->SetSides(Sandbox.Controller->GetCommands(), Sandbox.Controller->GetEnemyCommands()); }
+        void NewMatch() const { Sight->SetSides(Skirmish.Controller->GetCommands(), Skirmish.Controller->GetEnemyCommands()); }
         // One full look round.
         int32 Look() const { return Sight->ScoutGround(MAX_int32); }
         bool IsSeen(const FVector2D& At) const { return Sight->GetScouted().IsSeen(At); }
@@ -153,7 +153,7 @@ bool FScoutWipedOutTest::RunTest(const FString&)
 {
     SCOUT_SETUP();
     Course.Look();
-    for (TActorIterator<ASandboxDummy> It(Course.Sandbox.World); It; ++It)
+    for (TActorIterator<ASkirmishCharacter> It(Course.Skirmish.World); It; ++It)
     {
         if (It->GetSide() == 0) { It->Destroy(); }
     }
@@ -176,10 +176,10 @@ bool FScoutCornerTest::RunTest(const FString&)
 SCOUT_TEST(FScoutNoMapTest, "NoMap")
 bool FScoutNoMapTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    UArmySightComponent* Sight = Sandbox.Controller->GetSight();
-    Sight->SetSides(Sandbox.Controller->GetCommands(), Sandbox.Controller->GetEnemyCommands());
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    USkirmishSightComponent* Sight = Skirmish.Controller->GetSight();
+    Sight->SetSides(Skirmish.Controller->GetCommands(), Skirmish.Controller->GetEnemyCommands());
     TestEqual(TEXT("no cells"), Sight->GetScouted().Num(), 0);
     TestEqual(TEXT("no traces"), Sight->ScoutGround(MAX_int32), 0);
     return true;

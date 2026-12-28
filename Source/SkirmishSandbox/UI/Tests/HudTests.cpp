@@ -2,12 +2,12 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "TestSupport/SandboxOrderTestHelpers.h"
-#include "Sight/ArmySightComponent.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
+#include "Sight/SkirmishSightComponent.h"
 #include "Map/MapPlan.h"
 #include "Sight/ScoutedGround.h"
-#include "UI/SandboxHudState.h"
-#include "UI/SandboxHudWidgets.h"
+#include "UI/SkirmishHudState.h"
+#include "UI/SkirmishHudWidgets.h"
 #include "Components/Border.h"
 #include "Components/Image.h"
 #include "Components/ProgressBar.h"
@@ -15,9 +15,9 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudMinimapTest, "SkirmishSandbox.UI.Hud.MinimapMath",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishHudMinimapTest, "SkirmishSandbox.UI.Hud.MinimapMath",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxHudMinimapTest::RunTest(const FString&)
+bool FSkirmishHudMinimapTest::RunTest(const FString&)
 {
     TestEqual(TEXT("centre"), WorldToMinimap(FVector2D::ZeroVector, 2000.f), FVector2D(0.5, 0.5));
     TestEqual(TEXT("+X is up"), WorldToMinimap(FVector2D(1000, 0), 2000.f), FVector2D(0.5, 0.0));
@@ -28,21 +28,21 @@ bool FSandboxHudMinimapTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudStateTest, "SkirmishSandbox.UI.Hud.StateFollowsTheSquad",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishHudStateTest, "SkirmishSandbox.UI.Hud.StateFollowsTheSquad",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxHudStateTest::RunTest(const FString&)
+bool FSkirmishHudStateTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    SpawnCodes(Sandbox, TEXT("C1,S1,L1"));
-    Sandbox.Tick(5);
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,S1,L1"));
+    Skirmish.Tick(5);
 
-    FSandboxHudState State = BuildHudState(*Sandbox.Controller);
+    FSkirmishHudState State = BuildHudState(*Skirmish.Controller);
     if (!TestEqual(TEXT("a card per group"), State.Groups.Num(), 3)) { return false; }
     int32 Commanders = 0;
-    for (const FSandboxGroupView& Group : State.Groups)
+    for (const FSkirmishGroupView& Group : State.Groups)
     {
-        Commanders += Group.Portrait == ESandboxPortrait::Commander ? 1 : 0;
+        Commanders += Group.Portrait == ESkirmishPortrait::Commander ? 1 : 0;
         TestEqual(TEXT("unhurt"), Group.HealthFraction, 1.f);
         TestTrue(TEXT("defense bar in range"), Group.DefenseFraction > 0.f && Group.DefenseFraction <= 1.f);
     }
@@ -50,41 +50,41 @@ bool FSandboxHudStateTest::RunTest(const FString&)
     TestTrue(TEXT("first group is active"), State.Groups[0].bActive);
     // The controlled group stands on Defend, but it goes where the player walks it: no order to light.
     for (int32 i = 0; i < Order_HoldFire; ++i) { TestFalse(TEXT("nothing selected: no order is current"), State.Orders[i].bCurrent); }
-    Sandbox.Controller->ToggleHoldFire();
-    State = BuildHudState(*Sandbox.Controller);
+    Skirmish.Controller->ToggleHoldFire();
+    State = BuildHudState(*Skirmish.Controller);
     TestTrue(TEXT("but its hold fire is"), State.Orders[Order_HoldFire].bCurrent && !State.Orders[Order_Defend].bCurrent);
-    Sandbox.Controller->ToggleHoldFire();
+    Skirmish.Controller->ToggleHoldFire();
     TestFalse(TEXT("follow needs another group"), State.Orders[Order_Follow].bAvailable);
 
-    Sandbox.Controller->ToggleCommandGroup(1);
-    TestEqual(TEXT("sent to attack"), Sandbox.Controller->OrderMoveTo(FVector(0.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove), 1);
-    State = BuildHudState(*Sandbox.Controller);
+    Skirmish.Controller->ToggleCommandGroup(1);
+    TestEqual(TEXT("sent to attack"), Skirmish.Controller->OrderMoveTo(FVector(0.f, 0.f, 0.f), 0.f, EGroupOrder::AttackMove), 1);
+    State = BuildHudState(*Skirmish.Controller);
     TestTrue(TEXT("group 2 is commanded"), State.Groups[1].bCommanded);
     TestTrue(TEXT("follow is available"), State.Orders[Order_Follow].bAvailable);
     TestTrue(TEXT("attack is current"), State.Orders[Order_AttackMove].bCurrent);
-    Sandbox.Controller->StopSelected();
-    Sandbox.Controller->ToggleCommandGroup(1);
-    TestTrue(TEXT("a selected group's defend is"), BuildHudState(*Sandbox.Controller).Orders[Order_Defend].bCurrent);
+    Skirmish.Controller->StopSelected();
+    Skirmish.Controller->ToggleCommandGroup(1);
+    TestTrue(TEXT("a selected group's defend is"), BuildHudState(*Skirmish.Controller).Orders[Order_Defend].bCurrent);
     return true;
 }
 
 // The assets exist, compile against their C++ bases, and fill in with a full roster of eight groups.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudWidgetTest, "SkirmishSandbox.UI.Hud.WidgetAssetsFill",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishHudWidgetTest, "SkirmishSandbox.UI.Hud.WidgetAssetsFill",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxHudWidgetTest::RunTest(const FString&)
+bool FSkirmishHudWidgetTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    SpawnCodes(Sandbox, TEXT("C1,S7"));
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,S7"));
 
-    UClass* Class = LoadClass<USandboxHudWidget>(nullptr, TEXT("/Game/UI/WBP_Hud.WBP_Hud_C"));
+    UClass* Class = LoadClass<USkirmishHudWidget>(nullptr, TEXT("/Game/UI/WBP_Hud.WBP_Hud_C"));
     if (!TestNotNull(TEXT("WBP_Hud"), Class)) { return false; }
-    USandboxHudWidget* Hud = CreateWidget<USandboxHudWidget>(Sandbox.World, Class);
+    USkirmishHudWidget* Hud = CreateWidget<USkirmishHudWidget>(Skirmish.World, Class);
     if (!TestNotNull(TEXT("widget"), Hud)) { return false; }
     if (!TestTrue(TEXT("bindings"), Hud->Roster && Hud->ActiveCard && Hud->DefendOrder && Hud->AttackOrder
         && Hud->ScoutOrder && Hud->FollowOrder && Hud->MoveOrder && Hud->StopOrder && Hud->HoldFireOrder && Hud->MarkerClass && Hud->Minimap && Hud->OverheadLayer && Hud->CardClass && Hud->OverheadClass)) { return false; }
 
-    Hud->Refresh(BuildHudState(*Sandbox.Controller), *Sandbox.Controller);
+    Hud->Refresh(BuildHudState(*Skirmish.Controller), *Skirmish.Controller);
     // The order buttons name the keys that work.
     TestEqual(TEXT("Defend key"), Hud->DefendOrder->KeyText->GetText().ToString(), FString(TEXT("C")));
     TestEqual(TEXT("Scout key"), Hud->ScoutOrder->KeyText->GetText().ToString(), FString(TEXT("V")));
@@ -107,26 +107,26 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     const UImage* MapFrame = Cast<UImage>(Hud->Minimap->WidgetTree->FindWidget(TEXT("FrameImage")));
     TestEqual(TEXT("minimap frame"), NameOf(MapFrame ? MapFrame->GetBrush().GetResourceObject() : nullptr), FString(TEXT("T_Frame_Minimap")));
     TestEqual(TEXT("font"), NameOf(Hud->ActiveCard->NumberText->GetFont().FontObject), FString(TEXT("F_AlegreyaSC")));
-    USandboxOverheadWidget* Overhead = CreateWidget<USandboxOverheadWidget>(Sandbox.World, Hud->OverheadClass);
+    USkirmishOverheadWidget* Overhead = CreateWidget<USkirmishOverheadWidget>(Skirmish.World, Hud->OverheadClass);
     if (!TestTrue(TEXT("overhead has an emblem"), Overhead && Overhead->Emblem)) { return false; }
-    Overhead->ShowSide(false, ESandboxArmy::Dwarves);
+    Overhead->ShowSide(false, ESkirmishArmy::Dwarves);
     TestEqual(TEXT("friendly emblem"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Dwarves")));
-    Overhead->ShowSide(true, ESandboxArmy::Dwarves);
+    Overhead->ShowSide(true, ESkirmishArmy::Dwarves);
     TestEqual(TEXT("enemy emblem"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Orcs")));
     // Another army on a widget that is kept: the art follows.
-    Overhead->ShowSide(true, ESandboxArmy::OrcsAndGoblins);
+    Overhead->ShowSide(true, ESkirmishArmy::OrcsAndGoblins);
     TestEqual(TEXT("enemy of the orcs"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Dwarves_Red")));
-    Overhead->ShowSide(false, ESandboxArmy::OrcsAndGoblins);
+    Overhead->ShowSide(false, ESkirmishArmy::OrcsAndGoblins);
     TestEqual(TEXT("your orcs"), NameOf(Overhead->Emblem->GetBrush().GetResourceObject()), FString(TEXT("T_Emblem_Orcs_Blue")));
-    FSandboxGroupView View = BuildHudState(*Sandbox.Controller).Groups[0];
+    FSkirmishGroupView View = BuildHudState(*Skirmish.Controller).Groups[0];
     // Danger and hold fire are words, so that they read without colour, and both can show at once.
     const auto Shown = [](const UWidget* Widget) { return Widget->GetVisibility() == ESlateVisibility::HitTestInvisible; };
-    Hud->ActiveCard->Show(View, ESandboxArmy::Dwarves);
+    Hud->ActiveCard->Show(View, ESkirmishArmy::Dwarves);
     TestFalse(TEXT("no alerts"), Shown(Hud->ActiveCard->HoldFireChip) || Shown(Hud->ActiveCard->UnderFireChip));
     View.bHoldFire = View.bUnderFire = true;
     View.bActive = false;
     View.DistanceM = 34.4f;
-    Hud->ActiveCard->Show(View, ESandboxArmy::Dwarves);
+    Hud->ActiveCard->Show(View, ESkirmishArmy::Dwarves);
     TestTrue(TEXT("both alerts"), Shown(Hud->ActiveCard->HoldFireChip) && Shown(Hud->ActiveCard->UnderFireChip));
     TestEqual(TEXT("distance"), Hud->ActiveCard->DistanceText->GetText().ToString(), FString(TEXT("34 m")));
     Overhead->ShowAlerts(true, true, false);
@@ -136,7 +136,7 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     TestFalse(TEXT("far off: the tag alone"), Shown(Overhead->Bars) || Shown(Overhead->Emblem));
     Overhead->ShowBrief(false);
     TestTrue(TEXT("near: all of it"), Shown(Overhead->Bars) && Shown(Overhead->Emblem));
-    USandboxMarkerWidget* Marker = CreateWidget<USandboxMarkerWidget>(Sandbox.World, Hud->MarkerClass);
+    USkirmishMarkerWidget* Marker = CreateWidget<USkirmishMarkerWidget>(Skirmish.World, Hud->MarkerClass);
     if (!TestNotNull(TEXT("marker"), Marker)) { return false; }
     View.Number = 3;
     View.Order = EGroupOrder::Scout;
@@ -146,16 +146,16 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
     TestFalse(TEXT("and no arrow"), Shown(Marker->Arrow));
     Marker->ShowGroup(View, 90.f);
     TestTrue(TEXT("off the screen: an arrow, and the alarm"), Shown(Marker->Arrow) && Marker->LabelText->GetText().ToString() == TEXT("3 !"));
-    FSandboxSightingView Sighting;
+    FSkirmishSightingView Sighting;
     Marker->ShowSighting(Sighting);
     TestEqual(TEXT("an enemy seen"), Marker->LabelText->GetText().ToString(), FString(TEXT("! Enemy")));
     Sighting.bEnemySeen = false;
     Marker->ShowSighting(Sighting);
     TestEqual(TEXT("one not seen"), Marker->LabelText->GetText().ToString(), FString(TEXT("?")));
     TestFalse(TEXT("and gone again"), Shown(Overhead->HoldFireChip) || Shown(Overhead->UnderFireChip));
-    Hud->ActiveCard->Show(View, ESandboxArmy::Dwarves);
+    Hud->ActiveCard->Show(View, ESkirmishArmy::Dwarves);
     const FString DwarfFace = NameOf(Hud->ActiveCard->Portrait->GetBrush().GetResourceObject());
-    Hud->ActiveCard->Show(View, ESandboxArmy::OrcsAndGoblins);
+    Hud->ActiveCard->Show(View, ESkirmishArmy::OrcsAndGoblins);
     const FString OrcFace = NameOf(Hud->ActiveCard->Portrait->GetBrush().GetResourceObject());
     TestTrue(TEXT("dwarf face first"), !DwarfFace.StartsWith(TEXT("T_Portrait_Orc_")));
     TestTrue(TEXT("then an orc face"), OrcFace.StartsWith(TEXT("T_Portrait_Orc_")));
@@ -165,15 +165,15 @@ bool FSandboxHudWidgetTest::RunTest(const FString&)
 ORDER_TEST(FHudGroupStateTest, "UI.Hud.GroupState")
 bool FHudGroupStateTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,S1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,S1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     UGroupCommandComponent* Commands = C->GetCommands();
-    FSandboxHudState State = BuildHudState(*C);
+    FSkirmishHudState State = BuildHudState(*C);
     if (!TestEqual(TEXT("four groups"), State.Groups.Num(), 4)) { return false; }
     for (int32 Group = 0; Group < 4; ++Group)
     {
-        const FSandboxGroupView& View = State.Groups[Group];
+        const FSkirmishGroupView& View = State.Groups[Group];
         TestEqual(TEXT("number"), View.Number, Group);
         TestTrue(TEXT("defends, all quiet"), View.Order == EGroupOrder::Defend && !View.bHoldFire && !View.bUnderFire);
         TestFalse(TEXT("goes nowhere"), View.Destination.IsSet() || View.Route.Num() > 0);
@@ -191,18 +191,18 @@ bool FHudGroupStateTest::RunTest(const FString&)
         Order.Kind = Kind;
         Order.Goal = Goal;
         Commands->Issue(1, Order);
-        Sandbox.Tick(1);
-        const FSandboxGroupView View = BuildHudState(*C).Groups[1];
+        Skirmish.Tick(1);
+        const FSkirmishGroupView View = BuildHudState(*C).Groups[1];
         const FString What = GroupOrderName(Kind);
         TestTrue(What, View.Order == Kind);
         TestTrue(What + TEXT(": bound for its goal"), View.Destination.IsSet() && View.Destination->Equals(Goal, 1.0));
         TestTrue(What + TEXT(": the route joins them"), View.Route.Num() >= 2 && FVector::Dist2D(View.Route[0], At(C, 1)) < 1.0 && FVector::Dist2D(View.Route.Last(), Goal) < 1.0);
     }
-    for (int32 i = 0; i < 1200 && C->GetGroupAnchor(1)->HasMoveOrder(); ++i) { Sandbox.Tick(1); }
+    for (int32 i = 0; i < 1200 && C->GetGroupAnchor(1)->HasMoveOrder(); ++i) { Skirmish.Tick(1); }
     TestFalse(TEXT("there: nothing left to mark"), BuildHudState(*C).Groups[1].Destination.IsSet());
 
     // An attack is bound for the enemy.
-    ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(1500.f, 1500.f));
+    ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(1500.f, 1500.f));
     FGroupOrder Attack;
     Attack.Kind = EGroupOrder::AttackTarget;
     Attack.Target = Enemy;
@@ -213,34 +213,34 @@ bool FHudGroupStateTest::RunTest(const FString&)
     // Holding fire it stands where it is: the enemy stays marked as its target, with no way drawn there.
     Commands->SetHoldFire(3, true);
     const FVector Stood = At(C, 3);
-    Sandbox.Tick(60);
+    Skirmish.Tick(60);
     State = BuildHudState(*C);
     TestTrue(TEXT("stands"), FVector::Dist2D(At(C, 3), Stood) < 10.0 && State.Groups[3].Order == EGroupOrder::AttackTarget);
     TestTrue(TEXT("no route, but the target is marked"), State.Groups[3].Route.Num() == 0 && State.Groups[3].Destination.IsSet());
     Commands->SetHoldFire(3, false);
     TestTrue(TEXT("the route is back"), BuildHudState(*C).Groups[3].Route.Num() >= 2);
     Enemy->Destroy();
-    Sandbox.Tick(1);
+    Skirmish.Tick(1);
 
     // One group hit: that group alone, for 3 s.
     C->GetCommands()->DamageGroup(1, 1);
-    Sandbox.Tick(1);
+    Skirmish.Tick(1);
     State = BuildHudState(*C);
     TestTrue(TEXT("under fire"), State.Groups[1].bUnderFire);
     TestFalse(TEXT("the others are not"), State.Groups[0].bUnderFire || State.Groups[2].bUnderFire || State.Groups[3].bUnderFire);
-    Sandbox.Tick(168);
+    Skirmish.Tick(168);
     TestTrue(TEXT("2.8 s later still"), BuildHudState(*C).Groups[1].bUnderFire);
-    Sandbox.Tick(20);
+    Skirmish.Tick(20);
     TestFalse(TEXT("3.1 s later no more"), BuildHudState(*C).Groups[1].bUnderFire);
     // A hit that kills leaves only survivors nobody hit.
     C->GetCommands()->DamageGroup(2, C->GetCommands()->GetMaxHealth(2) / 4);
-    Sandbox.Tick(1);
+    Skirmish.Tick(1);
     State = BuildHudState(*C);
     TestEqual(TEXT("one of the four Guards down"), State.Groups[2].Members, 3);
     TestTrue(TEXT("a loss is fire too"), State.Groups[2].bUnderFire);
     // So is a hit on the group the player controls.
     C->GetCommands()->DamageGroup(0, 1);
-    Sandbox.Tick(1);
+    Skirmish.Tick(1);
     TestTrue(TEXT("yours too"), BuildHudState(*C).Groups[0].bUnderFire);
 
     // Hold fire, on the card and on its button: for the selection, or your own group without one.
@@ -261,17 +261,17 @@ bool FHudGroupStateTest::RunTest(const FString&)
 ORDER_TEST(FHudBodyguardTest, "UI.Hud.BodyguardTarget")
 bool FHudBodyguardTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->ToggleCommandGroup(1);
     C->FollowCommander();
-    ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 0)) + FVector2D(600.f, 0.f));
-    Sandbox.Tick(5);
+    ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(At(C, 0)) + FVector2D(600.f, 0.f));
+    Skirmish.Tick(5);
     TestFalse(TEXT("nothing yet"), BuildHudState(*C).Groups[1].Helping.IsSet());
     C->GetGroupAnchor(0)->NoteAttack(Enemy);
-    Sandbox.Tick(2);
-    const FSandboxHudState State = BuildHudState(*C);
+    Skirmish.Tick(2);
+    const FSkirmishHudState State = BuildHudState(*C);
     TestTrue(TEXT("follows, and helps with this one"), State.Groups[1].Order == EGroupOrder::Follow
         && State.Groups[1].Helping.IsSet() && State.Groups[1].Helping->Equals(Enemy->GetActorLocation(), 1.0));
     TestFalse(TEXT("nobody else does"), State.Groups[0].Helping.IsSet() || State.Groups[2].Helping.IsSet());
@@ -281,9 +281,9 @@ bool FHudBodyguardTest::RunTest(const FString&)
 ORDER_TEST(FHudSightingsTest, "UI.Hud.Sightings")
 bool FHudSightingsTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const auto Scout = [C](int32 Group)
     {
         FGroupOrder Order;
@@ -293,27 +293,27 @@ bool FHudSightingsTest::RunTest(const FString&)
     };
     C->GetSight()->bRevealAll = false;
     Scout(1);
-    ASandboxDummy* First = SpawnEnemy(Sandbox, FVector2D(At(C, 1)) + FVector2D(1500.f, 0.f));
-    Sandbox.Tick(10);
-    FSandboxHudState State = BuildHudState(*C);
+    ASkirmishCharacter* First = SpawnEnemy(Skirmish, FVector2D(At(C, 1)) + FVector2D(1500.f, 0.f));
+    Skirmish.Tick(10);
+    FSkirmishHudState State = BuildHudState(*C);
     if (!TestEqual(TEXT("one mark"), State.Sightings.Num(), 1)) { return false; }
     TestTrue(TEXT("on the enemy"), State.Sightings[0].bEnemySeen && FVector::Dist2D(State.Sightings[0].At, First->GetActorLocation()) <= 1.0);
     TestTrue(TEXT("new"), State.Sightings[0].Fade > 0.95f);
     TestEqual(TEXT("and the player is told"), C->GetNotice(), FString(TEXT("Group 1: enemy sighted")));
     First->Destroy();
 
-    Sandbox.Tick(150);
+    Skirmish.Tick(150);
     Scout(2);
-    ASandboxDummy* Enemy = SpawnEnemy(Sandbox, FVector2D(At(C, 2)) + FVector2D(1500.f, 0.f));
-    Sandbox.Tick(10);
+    ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(At(C, 2)) + FVector2D(1500.f, 0.f));
+    Skirmish.Tick(10);
     State = BuildHudState(*C);
     if (!TestEqual(TEXT("two marks"), State.Sightings.Num(), 2)) { return false; }
     TestTrue(TEXT("this one is the enemy"), State.Sightings[1].bEnemySeen && FVector::Dist2D(State.Sightings[1].At, Enemy->GetActorLocation()) <= 1.0);
     TestTrue(TEXT("the old one is fading"), State.Sightings[0].Fade < 0.6f && State.Sightings[0].Fade > 0.3f);
-    Sandbox.Tick(155);
+    Skirmish.Tick(155);
     State = BuildHudState(*C);
     TestTrue(TEXT("past 5 s the old one is gone"), State.Sightings.Num() == 1 && State.Sightings[0].bEnemySeen);
-    Sandbox.Tick(150);
+    Skirmish.Tick(150);
     TestEqual(TEXT("then the other"), BuildHudState(*C).Sightings.Num(), 0);
     return true;
 }
@@ -357,9 +357,9 @@ bool FHudPlaceClearTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudGrayUnseenTest, "SkirmishSandbox.UI.Hud.GrayUnseen",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishHudGrayUnseenTest, "SkirmishSandbox.UI.Hud.GrayUnseen",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxHudGrayUnseenTest::RunTest(const FString&)
+bool FSkirmishHudGrayUnseenTest::RunTest(const FString&)
 {
     FScoutedGround Ground;
     Ground.Reset(20000.f);
@@ -382,24 +382,24 @@ bool FSandboxHudGrayUnseenTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudWhenGrayTest, "SkirmishSandbox.UI.Hud.WhenGray",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishHudWhenGrayTest, "SkirmishSandbox.UI.Hud.WhenGray",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxHudWhenGrayTest::RunTest(const FString&)
+bool FSkirmishHudWhenGrayTest::RunTest(const FString&)
 {
     {
-        FSandboxTestWorld Sandbox(true);
-        if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-        ASandboxController* C = Sandbox.Controller;
+        FSkirmishTestWorld Skirmish(true);
+        if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+        ASkirmishController* C = Skirmish.Controller;
         C->GetSight()->bRevealAll = false;
-        SpawnCodes(Sandbox, TEXT("C1"));
+        SpawnCodes(Skirmish, TEXT("C1"));
         TestNotNull(TEXT("in a match"), BuildHudState(*C).Scouted);
         C->GetSight()->bRevealAll = true;
         TestNull(TEXT("everything revealed"), BuildHudState(*C).Scouted);
         C->GetSight()->bRevealAll = false;
-        if (!TestTrue(TEXT("arranging opens"), OpenArranging(Sandbox, TEXT("M1")))) { return false; }
+        if (!TestTrue(TEXT("arranging opens"), OpenArranging(Skirmish, TEXT("M1")))) { return false; }
         TestNull(TEXT("arranging"), BuildHudState(*C).Scouted);
     }
-    FSandboxTestWorld Flat;
+    FSkirmishTestWorld Flat;
     if (!TestTrue(TEXT("flat world is ready"), Flat.IsReady())) { return false; }
     Flat.Controller->GetSight()->bRevealAll = false;
     SpawnCodes(Flat, TEXT("C1"));
@@ -407,16 +407,16 @@ bool FSandboxHudWhenGrayTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxHudMinimapGrayTest, "SkirmishSandbox.UI.Hud.MinimapGray",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishHudMinimapGrayTest, "SkirmishSandbox.UI.Hud.MinimapGray",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxHudMinimapGrayTest::RunTest(const FString&)
+bool FSkirmishHudMinimapGrayTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->GetSight()->bRevealAll = false;
-    SpawnCodes(Sandbox, TEXT("C1"));
-    USandboxMinimapWidget* Map = MakeMenuWidget<USandboxMinimapWidget>(Sandbox.World, TEXT("WBP_Minimap"));
+    SpawnCodes(Skirmish, TEXT("C1"));
+    USkirmishMinimapWidget* Map = MakeMenuWidget<USkirmishMinimapWidget>(Skirmish.World, TEXT("WBP_Minimap"));
     if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Map)) { return false; }
     Map->ShowMapOnly();
     const TArray<FColor> Plain = Map->GetPicture();
@@ -426,18 +426,18 @@ bool FSandboxHudMinimapGrayTest::RunTest(const FString&)
     TestTrue(TEXT("gray at the start"), AtStart != Plain);
 
     // An enemy shown over gray ground keeps its dot.
-    const TArray<ASandboxDummy*> Enemies = EnemiesIn(Sandbox);
+    const TArray<ASkirmishCharacter*> Enemies = EnemiesIn(Skirmish);
     if (!TestTrue(TEXT("an enemy"), Enemies.Num() > 0)) { return false; }
     Enemies[0]->SetSeen(true);
     TestFalse(TEXT("on gray ground"), C->GetSight()->GetScouted().IsSeen(FVector2D(Enemies[0]->GetActorLocation())));
     Map->Refresh(BuildHudState(*C));
     TestTrue(TEXT("its dot is still drawn"), Map->GetMarkers().ContainsByPredicate(
-        [](const FSandboxMinimapMarker& M) { return M.Color == FLinearColor(0.9f, 0.05f, 0.03f); }));
+        [](const FSkirmishMinimapMarker& M) { return M.Color == FLinearColor(0.9f, 0.05f, 0.03f); }));
 
     C->GetSight()->ScoutGround(MAX_int32);
     Map->Refresh(BuildHudState(*C));
     TestTrue(TEXT("not remade every frame"), Map->GetPicture() == AtStart);
-    Sandbox.Tick(30);
+    Skirmish.Tick(30);
     Map->Refresh(BuildHudState(*C));
     const TArray<FColor> Scouted = Map->GetPicture();
     TestTrue(TEXT("clears where they looked"), Scouted != AtStart);

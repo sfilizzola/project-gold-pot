@@ -7,7 +7,7 @@
 #include "Sandbox/SandboxUnitTest.h"
 #include "GroupCommandComponent.generated.h"
 
-class ASandboxDummy;
+class ASkirmishCharacter;
 
 // Where a scout ran into the enemy.
 struct FScoutSighting
@@ -32,7 +32,7 @@ public:
     // A new army, grouped by GroupId in first-seen order. The Commander's group defends where it stands and the others
     // follow it; with no Commander every group defends.
     // With bFollowCommander false every group starts on Defend.
-    void SetCharacters(const TArray<ASandboxDummy*>& InCharacters, bool bFollowCommander = true);
+    void SetCharacters(const TArray<ASkirmishCharacter*>& InCharacters, bool bFollowCommander = true);
     // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order
     // cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
     // A Scout that runs into the enemy goes back to the order held before it, and to Defend if that one no longer can
@@ -71,7 +71,7 @@ public:
     // An enemy is in contact with the Group, or none is. A Group following or on an attack-move stops while one is.
     void SetReached(int32 Group, bool bReached);
     // The enemy figure the Group is ordered onto, by its own order or with the Commander; nullptr for none.
-    const ASandboxDummy* GetSoughtTarget(int32 Group) const;
+    const ASkirmishCharacter* GetSoughtTarget(int32 Group) const;
     TConstArrayView<FScoutSighting> GetSightings() const { return Sightings; }
     FOnScoutSighting OnSighting;
     // The sight rules: this Group is first to see an enemy there.
@@ -89,10 +89,10 @@ public:
     static constexpr float StepOutCm = 800.f;
 
     int32 GetGroupCount() const { return Groups.Num(); }
-    int32 GroupIndexOf(const ASandboxDummy* Dummy) const;
+    int32 GroupIndexOf(const ASkirmishCharacter* Character) const;
     // The living ones; the first is the group's anchor, which carries the order while the rest keep formation on it.
-    TArray<ASandboxDummy*> GetMembers(int32 Group) const;
-    ASandboxDummy* GetAnchor(int32 Group) const;
+    TArray<ASkirmishCharacter*> GetMembers(int32 Group) const;
+    ASkirmishCharacter* GetAnchor(int32 Group) const;
 
     // Groups following the Commander join its attack on an enemy this near it (cm, to the enemy's surface).
     static constexpr float BodyguardCm = 800.f;
@@ -103,7 +103,7 @@ private:
         int32 Id = 0;
         FGroupOrder Order;
         bool bHoldFire = false;
-        TWeakObjectPtr<ASandboxDummy> Anchor;   // who carries the order
+        TWeakObjectPtr<ASkirmishCharacter> Anchor;   // who carries the order
         bool bEngaged = false;                  // AttackMove: stopped to fight
         bool bReached = false;                  // an enemy is in contact
         double TurnedAsideCm = 0.0;             // AttackMove: how far from the goal it last stopped to fight
@@ -111,8 +111,8 @@ private:
         // gets past one it cannot reach.
         double FightWithinCm = TNumericLimits<double>::Max();
         FGroupOrder Before;                     // Scout: the order to go back to
-        TWeakObjectPtr<ASandboxDummy> Joined;        // Follow: the Commander's enemy it is attacking
-        TWeakObjectPtr<ASandboxDummy> Unreachable;   // Follow: one it found no way to attack, left alone for a while
+        TWeakObjectPtr<ASkirmishCharacter> Joined;        // Follow: the Commander's enemy it is attacking
+        TWeakObjectPtr<ASkirmishCharacter> Unreachable;   // Follow: one it found no way to attack, left alone for a while
         double UnreachableUntil = 0.0;
         FArmyUnitType Unit;
         int32 Health = 0;                       // one pool for the whole Group
@@ -130,7 +130,7 @@ private:
     };
 
     UPROPERTY()
-    TArray<TObjectPtr<ASandboxDummy>> Characters;
+    TArray<TObjectPtr<ASkirmishCharacter>> Characters;
     TArray<FGroupState> Groups;
     TArray<FScoutSighting> Sightings;
     int32 Controlled = INDEX_NONE;
@@ -149,19 +149,19 @@ private:
     void TakePost(int32 Group);
     // The order is over: hold this place, facing as ordered if it got there.
     void DefendHere(int32 Group);
-    void TickAttackMove(int32 Group, ASandboxDummy& Anchor);
-    bool HasFight(int32 Group, const ASandboxDummy& Anchor) const;
+    void TickAttackMove(int32 Group, ASkirmishCharacter& Anchor);
+    bool HasFight(int32 Group, const ASkirmishCharacter& Anchor) const;
     // The nearest living figure of the same side and Group as Fallen, or nullptr.
-    static ASandboxDummy* NextOfGroup(const ASandboxDummy& Fallen);
+    static ASkirmishCharacter* NextOfGroup(const ASkirmishCharacter& Fallen);
     // What the groups following the Commander should attack with it, or nullptr.
-    ASandboxDummy* FindBodyguardTarget();
-    void TickBodyguard(int32 Group, const ASandboxDummy& Anchor, ASandboxDummy* Target);
+    ASkirmishCharacter* FindBodyguardTarget();
+    void TickBodyguard(int32 Group, const ASkirmishCharacter& Anchor, ASkirmishCharacter* Target);
     // On contact: records a sighting and restores the order held before.
-    void TickScout(int32 Group, const ASandboxDummy& Anchor);
-    void TickPatrol(int32 Group, ASandboxDummy& Anchor);
-    void TickAdvance(int32 Group, ASandboxDummy& Anchor);
+    void TickScout(int32 Group, const ASkirmishCharacter& Anchor);
+    void TickPatrol(int32 Group, ASkirmishCharacter& Anchor);
+    void TickAdvance(int32 Group, ASkirmishCharacter& Anchor);
     // The enemy this side sees nearest From, or nullptr.
-    const ASandboxDummy* FindSeenFoe(const ASandboxDummy& Anchor, const FVector& From) const;
+    const ASkirmishCharacter* FindSeenFoe(const ASkirmishCharacter& Anchor, const FVector& From) const;
     // Every member holds formation around its anchor at the group's pace, and following groups line up behind their leader.
     void UpdateFormations();
 };

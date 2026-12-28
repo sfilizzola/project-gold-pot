@@ -22,9 +22,9 @@ run_filter "$FX/noise_only.log" --allowlist "$FX/allow.txt"
 check "filter ignores allowlisted noise" 0 $rc "ERRORS: 0" "$out"
 
 run_check() { out=$(python3 "$LIB/check_run.py" "$@" 2>&1); rc=$?; }
-run_check "$FX/run_ok.log";           check "run passes with 4-dummy dump" 0 $rc "RUN PASS" "$out"
+run_check "$FX/run_ok.log";           check "run passes with 4-character dump" 0 $rc "RUN PASS" "$out"
 run_check "$FX/run_no_dump.log";      check "run fails without dump markers" 1 $rc "RUN FAIL" "$out"
-run_check "$FX/run_two_dummies.log";  check "run fails with wrong dummy count" 1 $rc "expected 4 dummies" "$out"
+run_check "$FX/run_two_characters.log";  check "run fails with wrong character count" 1 $rc "expected 4 characters" "$out"
 run_check "$FX/editor_crash.log";     check "run fails on crash" 1 $rc "RUN FAIL" "$out"
 
 run_report() { out=$(python3 "$LIB/parse_test_report.py" "$@" 2>&1); rc=$?; }
@@ -96,7 +96,7 @@ for a in "$@"; do
 done
 if [ -n "$list" ]; then
   mkdir -p "$(dirname "$log")"
-  for n in Move.OnlyPossessedMoves Spawn.FourDummiesInsideArena Switch.SelectByIndexAndCycle ${STUB_EXTRA:-}; do
+  for n in Move.OnlyPossessedMoves Spawn.FourCharactersInsideArena Switch.SelectByIndexAndCycle ${STUB_EXTRA:-}; do
     printf "LogAutomationCommandLine: Display: \t'SkirmishSandbox.%s'\n" "$n"
   done > "$log"
 fi
@@ -127,16 +127,16 @@ mkdir -p "$REPO/docs"; echo x > "$REPO/docs/x.md"
 ue_test test_report_pass.json --changed
 check "test: only documents changed runs nothing" 0 $rc "nothing to run" "$out"
 [ ! -s "$STUBS/calls" ]; check "test: nothing to run starts no editor" 0 $?
-mkdir -p "$REPO/Source/SkirmishSandbox/Sight" "$REPO/Source/SkirmishSandbox/Map"; echo x > "$REPO/Source/SkirmishSandbox/Sight/ArmySight.cpp"
+mkdir -p "$REPO/Source/SkirmishSandbox/Sight" "$REPO/Source/SkirmishSandbox/Map"; echo x > "$REPO/Source/SkirmishSandbox/Sight/SkirmishSight.cpp"
 before="$(record)"
 ue_test test_report_fail.json --changed
 check "test: a changed area runs its filter" 1 $rc "RunTests ^SkirmishSandbox.Sight.;" "$(cat "$STUBS/calls")"
 same "test: a failing run drops the record" none "$(record)"
-rm "$REPO/Source/SkirmishSandbox/Sight/ArmySight.cpp"
+rm "$REPO/Source/SkirmishSandbox/Sight/SkirmishSight.cpp"
 ue_test test_report_pass.json --changed
 check "test: after a failure --changed runs everything, so it is not forgotten" 0 $rc "Automation List;" "$(cat "$STUBS/calls")"
 check "test: a full run builds first" 0 $rc "^build" "$(head -1 "$STUBS/calls")"
-before="$(record)"; echo z > "$REPO/Source/SkirmishSandbox/Sight/ArmySight.cpp"
+before="$(record)"; echo z > "$REPO/Source/SkirmishSandbox/Sight/SkirmishSight.cpp"
 STUB_BUILD_RC=1 ue_test test_report_pass.json --changed
 check "test: a failed build runs no tests" 1 $rc "^build$" "$(cat "$STUBS/calls")"
 same "test: a failed build starts no editor" 1 "$(wc -l < "$STUBS/calls" | tr -d ' ')"

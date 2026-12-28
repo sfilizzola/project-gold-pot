@@ -6,8 +6,8 @@
 
 // Two body radii of a Medium figure.
 
-#include "TestSupport/SandboxTestWorld.h"
-#include "TestSupport/SandboxOrderTestHelpers.h"
+#include "TestSupport/SkirmishTestWorld.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
 #include "Map/MapShapes.h"
@@ -15,8 +15,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Movement/SkirmishFormation.h"
 #include "Sandbox/TestCourse.h"
-#include "Map/SandboxArena.h"
-#include "Characters/SandboxProjectile.h"
+#include "Map/SkirmishArena.h"
+#include "Characters/SkirmishProjectile.h"
 #include "Components/BoxComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -35,16 +35,16 @@
 namespace
 {
     // The sandbox test world without its flat arena and actors, plus one empty generated map.
-    inline AGeneratedMap* SpawnBareMap(FSandboxTestWorld& Sandbox)
+    inline AGeneratedMap* SpawnBareMap(FSkirmishTestWorld& Skirmish)
     {
-        if (!Sandbox.World) { return nullptr; }
+        if (!Skirmish.World) { return nullptr; }
         TArray<AActor*> Remove;
-        for (TActorIterator<AActor> It(Sandbox.World); It; ++It)
+        for (TActorIterator<AActor> It(Skirmish.World); It; ++It)
         {
-            if (It->IsA<ASandboxArena>() || It->IsA<ASandboxDummy>() || It->IsA<ASandboxDummy>()) { Remove.Add(*It); }
+            if (It->IsA<ASkirmishArena>() || It->IsA<ASkirmishCharacter>() || It->IsA<ASkirmishCharacter>()) { Remove.Add(*It); }
         }
         for (AActor* Actor : Remove) { Actor->Destroy(); }
-        return Sandbox.World->SpawnActor<AGeneratedMap>();
+        return Skirmish.World->SpawnActor<AGeneratedMap>();
     }
 
     template <class T>
@@ -180,7 +180,7 @@ namespace
         return Sum;
     }
 
-    inline int32 OverlappingPairs(const TArray<ASandboxDummy*>& Squad)
+    inline int32 OverlappingPairs(const TArray<ASkirmishCharacter*>& Squad)
     {
         int32 Pairs = 0;
         for (int32 i = 0; i < Squad.Num(); ++i)
@@ -230,34 +230,34 @@ namespace
     }
 
     // A commander the player controls and two groups to order about, on the map of Seed.
-    inline TArray<ASandboxDummy*> StartTeam(FSandboxTestWorld& Sandbox, const TCHAR* Text, int32 Seed)
+    inline TArray<ASkirmishCharacter*> StartTeam(FSkirmishTestWorld& Skirmish, const TCHAR* Text, int32 Seed)
     {
-        Sandbox.Controller->EnterTeamBuilder();
-        Sandbox.GameMode->SetNextSeed(Seed);
-        Sandbox.GameMode->SpawnTeams(Sandbox.Controller, TeamOf(Text), TeamOf(Text));
-        Sandbox.Tick(30);
-        TArray<ASandboxDummy*> Squad;
-        for (ASandboxDummy* Dummy : Sandbox.Controller->GetSquad()) { Squad.Add(Dummy); }
+        Skirmish.Controller->EnterTeamBuilder();
+        Skirmish.GameMode->SetNextSeed(Seed);
+        Skirmish.GameMode->SpawnTeams(Skirmish.Controller, TeamOf(Text), TeamOf(Text));
+        Skirmish.Tick(30);
+        TArray<ASkirmishCharacter*> Squad;
+        for (ASkirmishCharacter* Character : Skirmish.Controller->GetSquad()) { Squad.Add(Character); }
         return Squad;
     }
 
-    inline void Place(const AGeneratedMap* Map, ASandboxDummy* Dummy, FVector2D P)
+    inline void Place(const AGeneratedMap* Map, ASkirmishCharacter* Character, FVector2D P)
     {
-        Dummy->SetActorLocation(Map->GroundPoint(P) + FVector(0, 0, Dummy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
+        Character->SetActorLocation(Map->GroundPoint(P) + FVector(0, 0, Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
     }
 }
 namespace
 {
-    inline ASandboxDummy* EnemyAt(const FSandboxTestWorld& Sandbox, const FVector& Location)
+    inline ASkirmishCharacter* EnemyAt(const FSkirmishTestWorld& Skirmish, const FVector& Location)
     {
         // A figure of the other side, standing where a 84 cm block would stand if Location were its middle.
         FActorSpawnParameters Params;
         Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-        ASandboxDummy* Enemy = Sandbox.World->SpawnActor<ASandboxDummy>(Location + FVector(0, 0, 46), FRotator(0, 180, 0), Params);
+        ASkirmishCharacter* Enemy = Skirmish.World->SpawnActor<ASkirmishCharacter>(Location + FVector(0, 0, 46), FRotator(0, 180, 0), Params);
         static int32 NextGroup = 200;
         Enemy->SetSide(1);
         Enemy->SetGroupId(NextGroup++);
-        Enlist(Sandbox);
+        Enlist(Skirmish);
         return Enemy;
     }
 }

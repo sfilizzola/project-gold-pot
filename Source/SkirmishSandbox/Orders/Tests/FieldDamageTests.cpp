@@ -1,18 +1,18 @@
-#include "Characters/SandboxArmyBodies.h"
-#include "TestSupport/SandboxOrderTestHelpers.h"
+#include "Characters/SkirmishArmyBodies.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-ORDER_TEST(FSandboxFieldDamageTest, "Orders.Field.FiguresFallWithHealth")
-bool FSandboxFieldDamageTest::RunTest(const FString&)
+ORDER_TEST(FSkirmishFieldDamageTest, "Orders.Field.FiguresFallWithHealth")
+bool FSkirmishFieldDamageTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("ready"), SpawnSpread(Sandbox, TEXT("C1,S1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("ready"), SpawnSpread(Skirmish, TEXT("C1,S1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     UGroupCommandComponent* Commands = C->GetCommands();
     // Guards: 4 figures share the pool.
     const int32 Full = Commands->GetMaxHealth(1);
-    ASandboxDummy* Anchor = C->GetGroupAnchor(1);
+    ASkirmishCharacter* Anchor = C->GetGroupAnchor(1);
     Commands->DamageGroup(1, Full / 4 - 1);
     TestEqual(TEXT("just short of a quarter: all stand"), C->GetGroupMembers(1).Num(), 4);
     Commands->DamageGroup(1, 1);
@@ -30,7 +30,7 @@ bool FSandboxFieldDamageTest::RunTest(const FString&)
     TestTrue(TEXT("the one being led"), C->GetPawn() == Led && C->GetGroupAnchor(2) == Led);
     Commands->DamageGroup(2, 1);
     TestEqual(TEXT("then the Group is gone"), C->GetGroupMembers(2).Num(), 0);
-    Sandbox.Tick(2);
+    Skirmish.Tick(2);
     TestTrue(TEXT("and control passes on"), C->GetPawn() && C->GetPawn() != Led);
     return true;
 }

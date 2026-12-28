@@ -1,0 +1,245 @@
+#include "UI/SkirmishHudState.h"
+#include "Combat/SkirmishFieldQueries.h"
+#include "Army/ArmyRulesSettings.h"
+#include "Sight/SkirmishSightComponent.h"
+#include "Map/MapPlan.h"
+#include "Player/SkirmishController.h"
+#include "Sight/ScoutedGround.h"
+#include "Components/CapsuleComponent.h"
+
+FString EmblemTextureName(ESkirmishArmy PlayerArmy, bool bEnemy)
+{
+    // Until there is a second player the enemy is the army you did not take: orcs, or dwarves against orcs.
+    if (bEnemy) { return PlayerArmy == ESkirmishArmy::OrcsAndGoblins ? TEXT("T_Emblem_Dwarves_Red") : TEXT("T_Emblem_Orcs"); }
+    static const TCHAR* Yours[] = { TEXT("T_Emblem_Dwarves"), TEXT("T_Emblem_Orcs_Blue"), TEXT("T_Emblem_Elves") };
+    return Yours[static_cast<int32>(PlayerArmy)];
+}
+
+FString PortraitTextureName(ESkirmishArmy PlayerArmy, ESkirmishPortrait Portrait)
+{
+    static const TCHAR* Armies[] = { TEXT(""), TEXT("Orc_"), TEXT("Elf_") };
+    static const TCHAR* Names[] = { TEXT("Small"), TEXT("Medium"), TEXT("Large"), TEXT("Commander") };
+    return FString::Printf(TEXT("T_Portrait_%s%s"), Armies[static_cast<int32>(PlayerArmy)], Names[static_cast<int32>(Portrait)]);
+}
+
+const TCHAR* OrderIconName(EGroupOrder Order)
+{
+    switch (Order)
+    {
+    case EGroupOrder::Move: return TEXT("T_Order_Move");
+    case EGroupOrder::AttackMove:
+    case EGroupOrder::AttackTarget: return TEXT("T_Order_Attack");
+    case EGroupOrder::Scout: return TEXT("T_Order_Scout");
+    case EGroupOrder::Follow: return TEXT("T_Order_Follow");
+    default: return TEXT("T_Order_Defend");
+    }
+}
+
+namespace
+{
+    // Where the order takes the group; unset for one that stays, or that trails another.
+    TOptional<FVector> DestinationOf(const FGroupOrder& Order, const ASkirmishCharacter& Anchor, bool bArranging)
+    {
+        switch (Order.Kind)
+        {
+        case EGroupOrder::Follow: return {};
+        case EGroupOrder::AttackTarget: return Order.Target.IsValid() ? Order.Target->GetActorLocation() : TOptional<FVector>();
+        // While arranging nobody is walking yet, so a post elsewhere is known by its distance.
+        case EGroupOrder::Defend: return Anchor.HasMoveOrder() || (bArranging && FVector::Dist2D(Anchor.GetActorLocation(), Order.Goal) > 100.0)
+            ? Order.Goal : TOptional<FVector>();
+        default: return Order.Goal;
+        }
+    }
+}
+
+FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
+{
+    FSkirmishHudState State;
+    State.Army = Controller.GetArmy();
+    const UGroupCommandComponent& Commands = *Controller.GetCommands();
+    const ASkirmishCharacter* Controlled = Controller.GetGroupAnchor(Controller.GetActiveGroup());
+    bool bAnyTarget = false, bAllSame = true, bAllHoldFire = true;
+    EGroupOrder Shared = EGroupOrder::Defend;
+    const TArray<FSkirmishPine> Pines = SkirmishGatherPines(Controller.GetWorld());
+    for (int32 Group = 0; Group < Controller.GetGroupCount(); ++Group)
+    {
+        const TArray<ASkirmishCharacter*> Members = Controller.GetGroupMembers(Group);
+        if (Members.Num() == 0) { continue; }
+        const ASkirmishCharacter* Anchor = Members[0];
+        FSkirmishGroupView& View = State.Groups.AddDefaulted_GetRef();
+        View.Number = Controller.NumberForGroup(Group);
+        const EArmyRole Role = Anchor->GetUnit().Role;
+        View.Portrait = Role == EArmyRole::Commander ? ESkirmishPortrait::Commander
+            : Role == EArmyRole::Guards ? ESkirmishPortrait::Small
+            : Role == EArmyRole::Brute ? ESkirmishPortrait::Large : ESkirmishPortrait::Medium;
+        View.Members = Members.Num();
+        for (const ASkirmishCharacter* Member : Members)
+        {
+            View.Centre += Member->GetActorLocation();
+            View.HeadZ = FMath::Max(View.HeadZ,
+                Member->GetActorLocation().Z + Member->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        }
+        View.Centre /= Members.Num();
+        View.HitPoints = Commands.GetHealth(Group);
+        View.MaxHitPoints = Commands.GetMaxHealth(Group);
+        View.HealthFraction = View.MaxHitPoints > 0 ? FMath::Clamp(float(View.HitPoints) / View.MaxHitPoints, 0.f, 1.f) : 0.f;
+        View.Defense = Anchor->GetUnit().Stats.Defense;
+        View.DefenseFraction = FMath::Clamp(float(View.Defense) / ArmyMaxStat, 0.f, 1.f);
+        View.Order = Commands.GetOrder(Group).Kind;
+        View.bHoldFire = Commands.IsHoldingFire(Group);
+        View.bUnderFire = Commands.GetSecondsSinceHurt(Group) < FSkirmishHudState::UnderFireSeconds;
+        {
+            const float NearCm = UArmyRulesSettings::GetRules().Field.TreeNearCm;
+            View.bConcealed = true;
+            for (const ASkirmishCharacter* Member : Members)
+            {
+                const FVector At = Member->GetActorLocation();
+                View.bConcealed &= SkirmishInTrees(Pines, At, At, NearCm);
+            }
+        }
+        View.DistanceM = Controlled ? static_cast<float>(FVector::Dist2D(Controlled->GetActorLocation(), Anchor->GetActorLocation()) / 100.0) : 0.f;
+        View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor, Controller.IsArranging());
+        // Holding fire, a group sent at an enemy stands: its target is marked, but there is no way to show.
+        const bool bWaits = View.bHoldFire && View.Order == EGroupOrder::AttackTarget;
+        if (View.Destination.IsSet() && !bWaits)
+        {
+            View.Route.Add(Anchor->GetActorLocation());
+            for (const FVector2D& Corner : Anchor->GetRouteCorners()) { View.Route.Emplace(Corner, View.Destination->Z); }
+            View.Route.Add(*View.Destination);
+        }
+        const ASkirmishCharacter* Joined = View.Order == EGroupOrder::Follow ? Anchor->GetPriorityTarget() : nullptr;
+        if (Joined) { View.Helping = Joined->GetActorLocation(); }
+        // Released in the sandbox, the unit is nobody you move: its card shows its order like any other.
+        View.bActive = Group == Controller.GetActiveGroup() && !Controller.IsControlReleased();
+        View.bCommanded = !View.bActive && Controller.IsInCommandGroup(Group);
+        const int32 Leader = Controller.GetFollowLeader(Group);
+        View.FollowNumber = Leader == INDEX_NONE ? 0 : Controller.NumberForGroup(Leader);
+        View.Color = ASkirmishCharacter::SlotColor(Anchor->GetSlot());
+
+        if (!Controller.IsCommandTarget(Group)) { continue; }
+        bAllHoldFire &= View.bHoldFire;
+        bAllSame &= !bAnyTarget || Shared == View.Order;
+        Shared = View.Order;
+        bAnyTarget = true;
+    }
+
+    // Orders need a group other than the controlled one; hold fire falls back on that one.
+    const bool bRecipients = Controller.GetRecipients().Num() > 0;
+    for (FSkirmishOrderView& Order : State.Orders) { Order.bAvailable = bRecipients; }
+    State.Orders[Order_HoldFire] = { bAnyTarget, bAnyTarget && bAllHoldFire };
+    if (bRecipients && bAllSame)
+    {
+        const ESkirmishOrder Current = Shared == EGroupOrder::Defend ? Order_Defend
+            : Shared == EGroupOrder::Move ? Order_Move
+            : Shared == EGroupOrder::Scout ? Order_Scout
+            : Shared == EGroupOrder::Follow ? Order_Follow : Order_AttackMove;
+        State.Orders[Current].bCurrent = true;
+    }
+    const double Now = Controller.GetWorld()->GetTimeSeconds();
+    for (const FScoutSighting& Sighting : Commands.GetSightings())
+    {
+        const double Age = Now - Sighting.Time;
+        if (Age < FSkirmishHudState::SightingSeconds)
+        {
+            State.Sightings.Add({ Sighting.At, Sighting.bEnemySeen, static_cast<float>(1.0 - Age / FSkirmishHudState::SightingSeconds) });
+        }
+    }
+    // Where enemies were lost from view.
+    for (const FSkirmishMarker& Marker : Controller.GetSight()->GetMarkers(0))
+    {
+        State.Sightings.Add({ Marker.At, false, Marker.Fade });
+    }
+    const USkirmishSightComponent& Sight = *Controller.GetSight();
+    if (!Controller.IsArranging() && !Controller.IsSandboxHeld() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
+    State.bGamepad = Controller.IsUsingGamepad();
+    return State;
+}
+
+FVector2D WorldToMinimap(const FVector2D& World, float SizeCm)
+{
+    if (SizeCm <= 0.f) { return FVector2D(0.5, 0.5); }
+    return FVector2D(FMath::Clamp(0.5 + World.Y / SizeCm, 0.0, 1.0), FMath::Clamp(0.5 - World.X / SizeCm, 0.0, 1.0));
+}
+
+bool EdgePoint(const FVector2D& Screen, bool bBehind, const FVector2D& Size, float Margin, FVector2D& Out)
+{
+    if (!bBehind && Screen.X >= 0.0 && Screen.Y >= 0.0 && Screen.X <= Size.X && Screen.Y <= Size.Y) { return false; }
+    const FVector2D Middle = Size * 0.5;
+    const FVector2D Half = FVector2D::Max(Middle - FVector2D(Margin, Margin), FVector2D::ZeroVector);
+    FVector2D Way = bBehind ? Middle - Screen : Screen - Middle;
+    // Straight behind is no way at all: down, where you would turn to look.
+    if (Way.IsNearlyZero()) { Way = FVector2D(0.0, 1.0); }
+    const double AcrossX = FMath::Abs(Way.X) > UE_DOUBLE_SMALL_NUMBER ? Half.X / FMath::Abs(Way.X) : TNumericLimits<double>::Max();
+    const double AcrossY = FMath::Abs(Way.Y) > UE_DOUBLE_SMALL_NUMBER ? Half.Y / FMath::Abs(Way.Y) : TNumericLimits<double>::Max();
+    Out = Middle + Way * FMath::Min(AcrossX, AcrossY);
+    return true;
+}
+
+FVector2D PlaceClear(TConstArrayView<FBox2D> Taken, const FVector2D& Wanted, const FVector2D& Size, const FVector2D& Step, const FBox2D* Within)
+{
+    constexpr int32 MaxSteps = 40;
+    const auto IsFree = [&](const FVector2D& At)
+    {
+        const FBox2D Box(At - Size * 0.5, At + Size * 0.5);
+        if (Within && !(Within->IsInsideOrOn(Box.Min) && Within->IsInsideOrOn(Box.Max))) { return false; }
+        return !Taken.ContainsByPredicate([&Box](const FBox2D& Other) { return Box.Intersect(Other); });
+    };
+    for (int32 i = 0; i <= MaxSteps; ++i)
+    {
+        if (IsFree(Wanted + Step * i)) { return Wanted + Step * i; }
+        if (Within && IsFree(Wanted - Step * i)) { return Wanted - Step * i; }
+    }
+    return Wanted;
+}
+
+namespace
+{
+    // The inverse of WorldToMinimap, at the middle of the pixel.
+    FVector2D PixelToWorld(int32 Row, int32 Column, int32 Side, float SizeCm)
+    {
+        return FVector2D((0.5 - (Row + 0.5) / Side) * SizeCm, ((Column + 0.5) / Side - 0.5) * SizeCm);
+    }
+}
+
+TArray<FColor> GrayUnseen(const TArray<FColor>& Pixels, int32 Side, const FScoutedGround& Ground)
+{
+    // Light enough to read roads and water through.
+    constexpr float Strength = 0.45f;
+    const FColor Gray(128, 130, 132);
+    TArray<FColor> Shaded = Pixels;
+    for (int32 Row = 0; Row < Side; ++Row)
+    {
+        for (int32 Column = 0; Column < Side; ++Column)
+        {
+            const float Part = Strength * Ground.Shade(PixelToWorld(Row, Column, Side, Ground.GetSizeCm()));
+            if (Part <= 0.f) { continue; }
+            FColor& Pixel = Shaded[Row * Side + Column];
+            const auto Mix = [Part](uint8 From, uint8 To) { return static_cast<uint8>(FMath::RoundToInt32(FMath::Lerp(float(From), float(To), Part))); };
+            Pixel = FColor(Mix(Pixel.R, Gray.R), Mix(Pixel.G, Gray.G), Mix(Pixel.B, Gray.B), Pixel.A);
+        }
+    }
+    return Shaded;
+}
+
+TArray<FColor> MinimapPixels(const FMapPlan& Plan, int32 Side)
+{
+    TArray<FColor> Pixels;
+    Pixels.Init(FColor(78, 96, 52), Side * Side);
+    for (int32 Row = 0; Row < Side; ++Row)
+    {
+        for (int32 Column = 0; Column < Side; ++Column)
+        {
+            const FVector2D At = PixelToWorld(Row, Column, Side, Plan.SizeCm);
+            const uint8 Flags = Plan.FlagsAt(At);
+            FColor& Pixel = Pixels[Row * Side + Column];
+            if (Flags & Cell_Blocked) { Pixel = FColor(52, 54, 50); }
+            else if (Flags & Cell_Water) { Pixel = FColor(58, 112, 140); }
+            else if (Flags & Cell_Road) { Pixel = FColor(150, 122, 82); }
+            else if (Flags & Cell_Slow) { Pixel = FColor(96, 84, 56); }
+            // Higher ground is lighter.
+            const float Light = FMath::Clamp(1.f + Plan.HeightAt(At) / 2000.f, 0.75f, 1.35f);
+            Pixel = FColor(FMath::Min(255.f, Pixel.R * Light), FMath::Min(255.f, Pixel.G * Light), FMath::Min(255.f, Pixel.B * Light));
+        }
+    }
+    return Pixels;
+}

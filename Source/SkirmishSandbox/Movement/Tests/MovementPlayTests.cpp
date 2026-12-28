@@ -1,17 +1,17 @@
-#include "Characters/SandboxArmyBodies.h"
+#include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 // Two body radii of a Medium figure.
 
-#include "TestSupport/SandboxTestWorld.h"
-#include "Player/SandboxController.h"
-#include "Characters/SandboxDummy.h"
-#include "Map/SandboxArena.h"
-#include "Characters/SandboxProjectile.h"
+#include "TestSupport/SkirmishTestWorld.h"
+#include "Player/SkirmishController.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Map/SkirmishArena.h"
+#include "Characters/SkirmishProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
-#include "Match/SandboxGameMode.h"
+#include "Match/SkirmishGameMode.h"
 #include "Movement/SkirmishFormation.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -30,58 +30,58 @@ namespace
     FVector2D XY(const FVector& V) { return FVector2D(V.X, V.Y); }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxMoveTest, "SkirmishSandbox.Movement.Move.OnlyPossessedMoves",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishMoveTest, "SkirmishSandbox.Movement.Move.OnlyPossessedMoves",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxMoveTest::RunTest(const FString&)
+bool FSkirmishMoveTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Tick(30);
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.Tick(30);
 
-    const auto& Squad = Sandbox.Controller->GetSquad();
+    const auto& Squad = Skirmish.Controller->GetSquad();
     TArray<FVector2D> Start;
-    for (const ASandboxDummy* Dummy : Squad) { Start.Add(XY(Dummy->GetActorLocation())); }
+    for (const ASkirmishCharacter* Character : Squad) { Start.Add(XY(Character->GetActorLocation())); }
 
-    APawn* Possessed = Sandbox.Controller->GetPawn();
+    APawn* Possessed = Skirmish.Controller->GetPawn();
     for (int32 Frame = 0; Frame < 60; ++Frame)
     {
         Possessed->AddMovementInput(FVector::ForwardVector, 1.f);
-        Sandbox.Tick(1);
+        Skirmish.Tick(1);
     }
 
     for (int32 Slot = 0; Slot < Squad.Num(); ++Slot)
     {
         const float Moved = FVector2D::Distance(Start[Slot], XY(Squad[Slot]->GetActorLocation()));
-        if (Squad[Slot] == Possessed) { TestTrue(TEXT("possessed dummy moved more than 10 cm"), Moved > 10.f); }
+        if (Squad[Slot] == Possessed) { TestTrue(TEXT("possessed character moved more than 10 cm"), Moved > 10.f); }
         else { TestTrue(FString::Printf(TEXT("slot %d stayed put"), Slot), Moved < 0.1f); }
     }
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxFollowTest, "SkirmishSandbox.Movement.Follow.FollowersTrackTheActiveDummy",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishFollowTest, "SkirmishSandbox.Movement.Follow.FollowersTrackTheActiveCharacter",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxFollowTest::RunTest(const FString&)
+bool FSkirmishFollowTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Tick(30);
-    const auto& Squad = Sandbox.Controller->GetSquad();
-    APawn* Leader = Sandbox.Controller->GetPawn();
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.Tick(30);
+    const auto& Squad = Skirmish.Controller->GetSquad();
+    APawn* Leader = Skirmish.Controller->GetPawn();
 
     // Followers need the leader to be moving away from them, so walk it along -X for two seconds.
-    Become(Sandbox.Controller->GetSquad()[0], TEXT("Commander"));   // F follows the Commander, which this squad lacks
-    Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->FollowCommander();
-    TestTrue(TEXT("follow is on"), Sandbox.Controller->IsFollowing());
+    Become(Skirmish.Controller->GetSquad()[0], TEXT("Commander"));   // F follows the Commander, which this squad lacks
+    Skirmish.Controller->SelectAllForCommand();
+    Skirmish.Controller->FollowCommander();
+    TestTrue(TEXT("follow is on"), Skirmish.Controller->IsFollowing());
     TArray<float> StartDistance;
-    for (const ASandboxDummy* Dummy : Squad) { StartDistance.Add(FVector2D::Distance(XY(Dummy->GetActorLocation()), XY(Leader->GetActorLocation()))); }
+    for (const ASkirmishCharacter* Character : Squad) { StartDistance.Add(FVector2D::Distance(XY(Character->GetActorLocation()), XY(Leader->GetActorLocation()))); }
     for (int32 Frame = 0; Frame < 120; ++Frame)
     {
         Leader->AddMovementInput(-FVector::ForwardVector, 1.f);
-        Sandbox.Tick(1);
+        Skirmish.Tick(1);
     }
     // Let the followers catch up once the leader stops.
-    Sandbox.Tick(240);
+    Skirmish.Tick(240);
     for (int32 Slot = 0; Slot < Squad.Num(); ++Slot)
     {
         if (Squad[Slot] == Leader) { continue; }
@@ -91,83 +91,83 @@ bool FSandboxFollowTest::RunTest(const FString&)
     }
 
     // F never stops a follower; X does.
-    Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->StopSelected();
-    for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("nobody follows after stopping"), Dummy->IsFollowing()); }
+    Skirmish.Controller->SelectAllForCommand();
+    Skirmish.Controller->StopSelected();
+    for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("nobody follows after stopping"), Character->IsFollowing()); }
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxJumpCrouchTest, "SkirmishSandbox.Movement.Move.JumpAndCrouch",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishJumpCrouchTest, "SkirmishSandbox.Movement.Move.JumpAndCrouch",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxJumpCrouchTest::RunTest(const FString&)
+bool FSkirmishJumpCrouchTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Tick(60);   // settle onto the floor
-    ACharacter* Body = Cast<ACharacter>(Sandbox.Controller->GetPawn());
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.Tick(60);   // settle onto the floor
+    ACharacter* Body = Cast<ACharacter>(Skirmish.Controller->GetPawn());
     if (!TestNotNull(TEXT("possessed character"), Body)) { return false; }
 
     const float StandingHalfHeight = Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
     const float RestZ = Body->GetActorLocation().Z;
-    Sandbox.Controller->StartJump();
+    Skirmish.Controller->StartJump();
     float PeakZ = RestZ;
     for (int32 Frame = 0; Frame < 60; ++Frame)
     {
-        Sandbox.Tick(1);
+        Skirmish.Tick(1);
         PeakZ = FMath::Max(PeakZ, Body->GetActorLocation().Z);
-        Sandbox.Controller->StopJump();
+        Skirmish.Controller->StopJump();
     }
     TestTrue(FString::Printf(TEXT("jump rose more than 50 cm (peak %.0f above rest)"), PeakZ - RestZ), PeakZ - RestZ > 50.f);
-    Sandbox.Tick(90);
+    Skirmish.Tick(90);
     TestTrue(TEXT("landed again"), FMath::Abs(Body->GetActorLocation().Z - RestZ) < 5.f);
 
-    Sandbox.Controller->StartCrouch();
-    Sandbox.Tick(10);
+    Skirmish.Controller->StartCrouch();
+    Skirmish.Tick(10);
     TestTrue(TEXT("is crouched"), Body->bIsCrouched);
     TestTrue(TEXT("capsule shrank"), Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() < StandingHalfHeight - 20.f);
-    Sandbox.Controller->StopCrouch();
-    Sandbox.Tick(10);
+    Skirmish.Controller->StopCrouch();
+    Skirmish.Tick(10);
     TestFalse(TEXT("stood up again"), Body->bIsCrouched);
     TestTrue(TEXT("capsule restored"), FMath::IsNearlyEqual(Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(), StandingHalfHeight, 1.f));
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxMoveOrderTest, "SkirmishSandbox.Movement.Orders.MoveToPoint",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishMoveOrderTest, "SkirmishSandbox.Movement.Orders.MoveToPoint",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxMoveOrderTest::RunTest(const FString&)
+bool FSkirmishMoveOrderTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Tick(30);
-    const auto& Squad = Sandbox.Controller->GetSquad();
-    const ASandboxDummy* Active = Cast<ASandboxDummy>(Sandbox.Controller->GetPawn());
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.Tick(30);
+    const auto& Squad = Skirmish.Controller->GetSquad();
+    const ASkirmishCharacter* Active = Cast<ASkirmishCharacter>(Skirmish.Controller->GetPawn());
     const FVector ActiveStart = Active->GetActorLocation();
 
-    TestEqual(TEXT("with nothing selected a move order reaches nobody"), Sandbox.Controller->OrderMoveTo(FVector(-800.f, 0.f, 0.f)), 0);
-    Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->StopSelected();   // defenders crouch; a move order must stand them up
-    Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Tick(10);
+    TestEqual(TEXT("with nothing selected a move order reaches nobody"), Skirmish.Controller->OrderMoveTo(FVector(-800.f, 0.f, 0.f)), 0);
+    Skirmish.Controller->SelectAllForCommand();
+    Skirmish.Controller->StopSelected();   // defenders crouch; a move order must stand them up
+    Skirmish.Controller->SelectAllForCommand();
+    Skirmish.Tick(10);
     const FVector Goal(-800.f, 0.f, 0.f);
-    TestEqual(TEXT("three dummies got the order"), Sandbox.Controller->OrderMoveTo(Goal), 3);
-    for (const ASandboxDummy* Dummy : Squad) { TestEqual(TEXT("only the three AI dummies have orders"), Dummy->HasMoveOrder(), Dummy != Active); }
-    Sandbox.Tick(480);   // 8 s at 450 cm/s covers any spawn point in the arena
-    for (const ASandboxDummy* Dummy : Squad)
+    TestEqual(TEXT("three characters got the order"), Skirmish.Controller->OrderMoveTo(Goal), 3);
+    for (const ASkirmishCharacter* Character : Squad) { TestEqual(TEXT("only the three AI characters have orders"), Character->HasMoveOrder(), Character != Active); }
+    Skirmish.Tick(480);   // 8 s at 450 cm/s covers any spawn point in the arena
+    for (const ASkirmishCharacter* Character : Squad)
     {
-        if (Dummy == Active) { continue; }
-        const float Left = FVector2D::Distance(XY(Dummy->GetActorLocation()), XY(Goal));
-        TestFalse(FString::Printf(TEXT("slot %d finished its order"), Dummy->GetSlot()), Dummy->HasMoveOrder());
+        if (Character == Active) { continue; }
+        const float Left = FVector2D::Distance(XY(Character->GetActorLocation()), XY(Goal));
+        TestFalse(FString::Printf(TEXT("slot %d finished its order"), Character->GetSlot()), Character->HasMoveOrder());
         // Three lone bodies stand abreast, about 185 cm apart.
-        TestTrue(FString::Printf(TEXT("slot %d is within 260 cm of the goal (%.0f)"), Dummy->GetSlot(), Left), Left < 260.f);
-        TestTrue(FString::Printf(TEXT("slot %d crouches again after arriving (Defend)"), Dummy->GetSlot()), Dummy->bIsCrouched);
+        TestTrue(FString::Printf(TEXT("slot %d is within 260 cm of the goal (%.0f)"), Character->GetSlot(), Left), Left < 260.f);
+        TestTrue(FString::Printf(TEXT("slot %d crouches again after arriving (Defend)"), Character->GetSlot()), Character->bIsCrouched);
     }
-    TestTrue(TEXT("the controlled dummy did not move"), FVector::Dist2D(ActiveStart, Active->GetActorLocation()) < 1.f);
+    TestTrue(TEXT("the controlled character did not move"), FVector::Dist2D(ActiveStart, Active->GetActorLocation()) < 1.f);
 
     // A Defend order cancels a walk in progress.
-    Sandbox.Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f));
-    Sandbox.Controller->StopSelected();
-    TestEqual(TEXT("X cleared the selection"), Sandbox.Controller->GetRecipients().Num(), 0);
-    for (const ASandboxDummy* Dummy : Squad) { TestFalse(TEXT("defend order cleared the move order"), Dummy->HasMoveOrder()); }
+    Skirmish.Controller->OrderMoveTo(FVector(800.f, 0.f, 0.f));
+    Skirmish.Controller->StopSelected();
+    TestEqual(TEXT("X cleared the selection"), Skirmish.Controller->GetRecipients().Num(), 0);
+    for (const ASkirmishCharacter* Character : Squad) { TestFalse(TEXT("defend order cleared the move order"), Character->HasMoveOrder()); }
     return true;
 }
 

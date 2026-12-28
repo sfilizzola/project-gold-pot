@@ -20,33 +20,33 @@ class SelectTests(unittest.TestCase):
     def test_folder_decides(self):
         self.assertEqual(areas([M + "Movement/Anything.cpp"]), {"Movement"})
         self.assertEqual(areas([M + "Map/MapPlan.cpp"]), {"Map", "Movement"})
-        self.assertEqual(areas([M + "Characters/SandboxProjectile.h"]), {"Characters", "Movement", "Combat"})
+        self.assertEqual(areas([M + "Characters/SkirmishProjectile.h"]), {"Characters", "Movement", "Combat"})
 
     def test_mixed_files_add_their_extras(self):
-        self.assertEqual(areas([M + "Characters/SandboxDummy.cpp"]), {"Characters", "Movement", "Combat", "Sight", "Player"})
+        self.assertEqual(areas([M + "Characters/SkirmishCharacter.cpp"]), {"Characters", "Movement", "Combat", "Sight", "Player"})
         self.assertEqual(areas([M + "UI/SandboxSetupWidget.cpp"]), {"UI", "Sandbox"})
-        self.assertEqual(areas([M + "UI/SandboxHudState.cpp"]), {"UI", "Sight", "Player", "Orders", "Sandbox"})
+        self.assertEqual(areas([M + "UI/SkirmishHudState.cpp"]), {"UI", "Sight", "Player", "Orders", "Sandbox"})
         self.assertEqual(areas([M + "Sight/ScoutedGround.cpp"]), {"Sight", "UI"})
 
     def test_ui_generator_runs_ui(self):
-        self.assertEqual(areas(["Source/SkirmishSandboxUIGen/SandboxUIGenLibrary.cpp"]), {"UI"})
+        self.assertEqual(areas(["Source/SkirmishSandboxUIGen/SkirmishUIGenLibrary.cpp"]), {"UI"})
 
     def test_a_test_in_an_unknown_area_runs_all(self):
         text = 'T(FA, "SkirmishSandbox.Map.X") T(FB, "SkirmishSandbox.Loot.Y")'
         self.assertIsNone(areas([M + "Map/Tests/A.cpp"], lambda p: text))
 
     def test_areas_add_up(self):
-        self.assertEqual(areas([M + "Sight/ArmySight.cpp", M + "Movement/ArmyDeploy.cpp"]), {"Sight", "Movement"})
+        self.assertEqual(areas([M + "Sight/SkirmishSight.cpp", M + "Movement/SkirmishDeploy.cpp"]), {"Sight", "Movement"})
 
     def test_shared_and_unknown_run_all(self):
-        for p in ("Army/ArmyTeam.cpp", "TestSupport/SandboxTestWorld.h", "Loot/Loot.cpp",
+        for p in ("Army/ArmyTeam.cpp", "TestSupport/SkirmishTestWorld.h", "Loot/Loot.cpp",
                   "Loose.cpp", "SkirmishSandbox.Build.cs"):
             self.assertIsNone(areas([M + p]), p)
-        for p in ("Config/DefaultGame.ini", "Content/Maps/SandboxArena.umap"):
+        for p in ("Config/DefaultGame.ini", "Content/Maps/SkirmishArena.umap"):
             self.assertIsNone(areas([p]), p)
 
     def test_one_all_wins(self):
-        self.assertIsNone(areas([M + "Sight/ArmySight.cpp", "Config/DefaultGame.ini"]))
+        self.assertIsNone(areas([M + "Sight/SkirmishSight.cpp", "Config/DefaultGame.ini"]))
 
     def test_documents_run_nothing(self):
         self.assertEqual(areas(["docs/roadmap.md", "scripts/ue", "SourceArt/UI/a.png"]), set())

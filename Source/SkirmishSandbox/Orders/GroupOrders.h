@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-class ASandboxDummy;
+class ASkirmishCharacter;
 
 // The one standing order of a group.
 enum class EGroupOrder : uint8
@@ -20,7 +20,7 @@ struct FGroupOrder
     EGroupOrder Kind = EGroupOrder::Defend;
     FVector Goal = FVector::ZeroVector;     // where the anchor goes: Defend, Move, AttackMove, Scout
     TOptional<float> Yaw;                   // the way to face there
-    TWeakObjectPtr<ASandboxDummy> Target;   // AttackTarget
+    TWeakObjectPtr<ASkirmishCharacter> Target;   // AttackTarget
     int32 Leader = INDEX_NONE;              // Follow: the group trailed
 };
 

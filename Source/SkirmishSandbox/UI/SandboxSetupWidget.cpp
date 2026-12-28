@@ -1,22 +1,22 @@
 #include "UI/SandboxSetupWidget.h"
 #include "Army/ArmyRulesSettings.h"
-#include "Player/SandboxController.h"
+#include "Player/SkirmishController.h"
 #include "Sandbox/SandboxUnitTest.h"
 #include "Components/TextBlock.h"
 
 namespace
 {
-    const TCHAR* ArmyName(ESandboxArmy Army)
+    const TCHAR* ArmyName(ESkirmishArmy Army)
     {
-        return Army == ESandboxArmy::Elves ? TEXT("Elves") : Army == ESandboxArmy::OrcsAndGoblins ? TEXT("Orcs & Goblins") : TEXT("Dwarves");
+        return Army == ESkirmishArmy::Elves ? TEXT("Elves") : Army == ESkirmishArmy::OrcsAndGoblins ? TEXT("Orcs & Goblins") : TEXT("Dwarves");
     }
 }
 
 bool USandboxSetupWidget::IsComplete() const
 {
-    const USandboxButtonWidget* Buttons[] = { ArmyButton, UnitButton, FoeArmyButton, FoeUnitButton, FoesButton, MovesButton,
+    const USkirmishButtonWidget* Buttons[] = { ArmyButton, UnitButton, FoeArmyButton, FoeUnitButton, FoesButton, MovesButton,
         AttacksButton, ControlButton, BackButton, StartButton };
-    for (const USandboxButtonWidget* Button : Buttons) { if (!Button || !Button->IsComplete()) { return false; } }
+    for (const USkirmishButtonWidget* Button : Buttons) { if (!Button || !Button->IsComplete()) { return false; } }
     return HeadingText != nullptr;
 }
 
@@ -25,18 +25,18 @@ bool USandboxSetupWidget::Initialize()
     const bool bFirst = Super::Initialize();
     if (!bFirst || !IsComplete()) { return bFirst; }
     HeadingText->SetText(FText::FromString(TEXT("Sandbox")));
-    const TPair<USandboxButtonWidget*, ESandboxField> Fields[] = {
+    const TPair<USkirmishButtonWidget*, ESandboxField> Fields[] = {
         { ArmyButton, ESandboxField::Army }, { UnitButton, ESandboxField::Unit },
         { FoeArmyButton, ESandboxField::FoeArmy }, { FoeUnitButton, ESandboxField::FoeUnit },
         { FoesButton, ESandboxField::Foes }, { MovesButton, ESandboxField::Moves },
         { AttacksButton, ESandboxField::Attacks }, { ControlButton, ESandboxField::Control } };
-    for (const TPair<USandboxButtonWidget*, ESandboxField>& Field : Fields)
+    for (const TPair<USkirmishButtonWidget*, ESandboxField>& Field : Fields)
     {
-        Field.Key->Setup(FText::GetEmpty(), ESandboxButtonKind::Normal);
+        Field.Key->Setup(FText::GetEmpty(), ESkirmishButtonKind::Normal);
         Field.Key->OnPressed.BindUObject(this, &USandboxSetupWidget::Cycle, Field.Value);
     }
-    BackButton->Setup(FText::FromString(TEXT("Back")), ESandboxButtonKind::Normal);
-    StartButton->Setup(FText::FromString(TEXT("Start")), ESandboxButtonKind::Primary);
+    BackButton->Setup(FText::FromString(TEXT("Back")), ESkirmishButtonKind::Normal);
+    StartButton->Setup(FText::FromString(TEXT("Start")), ESkirmishButtonKind::Primary);
     BackButton->OnPressed.BindUObject(this, &USandboxSetupWidget::HandleBack);
     StartButton->OnPressed.BindWeakLambda(this, [this]()
     {
@@ -46,7 +46,7 @@ bool USandboxSetupWidget::Initialize()
     return bFirst;
 }
 
-void USandboxSetupWidget::SetController(ASandboxController* InController)
+void USandboxSetupWidget::SetController(ASkirmishController* InController)
 {
     Controller = InController;
     Refresh();
@@ -66,8 +66,8 @@ void USandboxSetupWidget::Refresh()
     if (!Controller.IsValid() || !IsComplete()) { return; }
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     const FSandboxTestSetup& Picks = Controller->GetSandboxSetup();
-    const auto Show = [](USandboxButtonWidget& Button, const FString& Value) { Button.Label->SetText(FText::FromString(Value)); };
-    const auto Unit = [&Rules](ESandboxArmy Army, FName Id)
+    const auto Show = [](USkirmishButtonWidget& Button, const FString& Value) { Button.Label->SetText(FText::FromString(Value)); };
+    const auto Unit = [&Rules](ESkirmishArmy Army, FName Id)
     {
         const FArmyUnitType* Found = SandboxFindUnit(Rules, Army, Id);
         return Found ? Found->Name : Id.ToString();
@@ -89,7 +89,7 @@ void USandboxSetupWidget::HandleBack()
     if (Controller.IsValid()) { Controller->MenuBack(); }
 }
 
-USandboxButtonWidget* USandboxSetupWidget::DefaultFocus() const
+USkirmishButtonWidget* USandboxSetupWidget::DefaultFocus() const
 {
     return StartButton;
 }

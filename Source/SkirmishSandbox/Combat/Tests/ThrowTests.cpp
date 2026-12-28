@@ -1,27 +1,27 @@
-#include "TestSupport/SandboxOrderTestHelpers.h"
-#include "Characters/SandboxProjectile.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
+#include "Characters/SkirmishProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-ORDER_TEST(FSandboxThrowTest, "Combat.Field.EachFigureThrows")
-bool FSandboxThrowTest::RunTest(const FString&)
+ORDER_TEST(FSkirmishThrowTest, "Combat.Field.EachFigureThrows")
+bool FSkirmishThrowTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.bFight = false;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.bFight = false;
     FArmyTeam Dwarves, Orcs;
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     if (!FArmyTeam::Parse(TEXT("Dwarves:Berserkers"), Rules, Dwarves)
         || !FArmyTeam::Parse(TEXT("Orcs:Archers"), Rules, Orcs)) { return false; }
-    Sandbox.GameMode->SpawnTeams(Sandbox.Controller, Dwarves, Orcs);
-    Sandbox.Tick(5);
-    UGroupCommandComponent* Teams[] = {Sandbox.Controller->GetCommands(), Sandbox.Controller->GetEnemyCommands()};
+    Skirmish.GameMode->SpawnTeams(Skirmish.Controller, Dwarves, Orcs);
+    Skirmish.Tick(5);
+    UGroupCommandComponent* Teams[] = {Skirmish.Controller->GetCommands(), Skirmish.Controller->GetEnemyCommands()};
     // Let the real battle pick targets and issue a simultaneous volley.
     for (int32 Side = 0; Side < 2; ++Side)
     {
         int32 Index = 0;
-        for (ASandboxDummy* Member : Teams[Side]->GetMembers(1))
+        for (ASkirmishCharacter* Member : Teams[Side]->GetMembers(1))
         {
             Member->SetActorLocation(FVector(Side ? 300 : -300, 150 * (Index++ - 1), Member->GetActorLocation().Z));
             Member->SetActorRotation(FRotator(0, Side ? 180 : 0, 0));
@@ -29,17 +29,17 @@ bool FSandboxThrowTest::RunTest(const FString&)
             Member->SetSeen(true);
         }
     }
-    Sandbox.Controller->GetBattle()->Resolve();
+    Skirmish.Controller->GetBattle()->Resolve();
     const int32 Health[] = {Teams[0]->GetHealth(1), Teams[1]->GetHealth(1)};
-    Sandbox.Tick(34);
+    Skirmish.Tick(34);
     TSet<AActor*> Volley;
-    for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It)
+    for (TActorIterator<ASkirmishProjectile> It(Skirmish.World); It; ++It)
     {
         Volley.Add(It->GetOwner());
         It->Destroy();
     }
     TestEqual(TEXT("both squads throw once per member"), Volley.Num(), 6);
-    Sandbox.Tick(31);
+    Skirmish.Tick(31);
     for (int32 Side = 0; Side < 2; ++Side)
     {
         TestTrue(TEXT("battle dealt damage"), Health[Side] < Teams[Side]->GetMaxHealth(1));
@@ -47,23 +47,23 @@ bool FSandboxThrowTest::RunTest(const FString&)
         const bool bAxe = Side == 0;
         const FName Bone = bAxe ? TEXT("axe_r") : TEXT("spear_r");
         const FString Name = bAxe ? TEXT("SM_ThrowingAxe") : TEXT("SM_ThrowingSpear");
-        ASandboxDummy* Target = Teams[1-Side]->GetAnchor(0);
+        ASkirmishCharacter* Target = Teams[1-Side]->GetAnchor(0);
         for (int32 Count = 3; Count >= 1; --Count)
         {
             const auto Members = Teams[Side]->GetMembers(1);
             if (!TestEqual(Name + TEXT(" standing"), Members.Num(), Count)) { return false; }
-            for (ASandboxDummy* Member : Members) { Member->Strikes(*Target, false, 2500.f); }
-            Sandbox.Tick(26);
-            TestFalse(Name + TEXT(" no early release"), bool(TActorIterator<ASandboxProjectile>(Sandbox.World)));
+            for (ASkirmishCharacter* Member : Members) { Member->Strikes(*Target, false, 2500.f); }
+            Skirmish.Tick(26);
+            TestFalse(Name + TEXT(" no early release"), bool(TActorIterator<ASkirmishProjectile>(Skirmish.World)));
             for (int32 Frame = 27; Frame <= 32; ++Frame)
             {
-                Sandbox.Tick(1);
-                if (TActorIterator<ASandboxProjectile> Shot{Sandbox.World}; Shot) { break; }
+                Skirmish.Tick(1);
+                if (TActorIterator<ASkirmishProjectile> Shot{Skirmish.World}; Shot) { break; }
             }
             TSet<AActor*> Owners;
-            for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It)
+            for (TActorIterator<ASkirmishProjectile> It(Skirmish.World); It; ++It)
             {
-                ASandboxDummy* Owner = Cast<ASandboxDummy>(It->GetOwner());
+                ASkirmishCharacter* Owner = Cast<ASkirmishCharacter>(It->GetOwner());
                 if (!TestTrue(TEXT("shot belongs to a standing thrower"), Members.Contains(Owner))) { return false; }
                 TestFalse(TEXT("only one shot per figure"), Owners.Contains(Owner));
                 Owners.Add(Owner);
@@ -80,12 +80,12 @@ bool FSandboxThrowTest::RunTest(const FString&)
                 TestEqual(TEXT("only axes turn"), !Velocity.GetSafeNormal().Equals(It->GetActorForwardVector(), .001), bAxe);
             }
             TestEqual(Name + TEXT(" shots"), Owners.Num(), Count);
-            Sandbox.Tick(35);
-            for (ASandboxDummy* Member : Members)
+            Skirmish.Tick(35);
+            for (ASkirmishCharacter* Member : Members)
             {
                 TestFalse(TEXT("rearmed"), Member->GetMesh()->IsBoneHiddenByName(Bone));
             }
-            for (TActorIterator<ASandboxProjectile> It(Sandbox.World); It; ++It) { It->Destroy(); }
+            for (TActorIterator<ASkirmishProjectile> It(Skirmish.World); It; ++It) { It->Destroy(); }
             if (Count > 1) { Teams[Side]->DamageGroup(1, FMath::DivideAndRoundUp(Teams[Side]->GetHealth(1), Count)); }
         }
     }

@@ -1,17 +1,17 @@
-#include "Characters/SandboxArmyBodies.h"
+#include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 // Two body radii of a Medium figure.
 
-#include "TestSupport/SandboxTestWorld.h"
-#include "Player/SandboxController.h"
-#include "Characters/SandboxDummy.h"
-#include "Map/SandboxArena.h"
-#include "Characters/SandboxProjectile.h"
+#include "TestSupport/SkirmishTestWorld.h"
+#include "Player/SkirmishController.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Map/SkirmishArena.h"
+#include "Characters/SkirmishProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
-#include "Match/SandboxGameMode.h"
+#include "Match/SkirmishGameMode.h"
 #include "Movement/SkirmishFormation.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -25,27 +25,27 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxBerserkerTest, "SkirmishSandbox.Characters.Team.DwarfSmallGroup",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishBerserkerTest, "SkirmishSandbox.Characters.Team.DwarfSmallGroup",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxBerserkerTest::RunTest(const FString&)
+bool FSkirmishBerserkerTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    C->SetArmy(ESandboxArmy::Dwarves);
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->SetArmy(ESkirmishArmy::Dwarves);
     C->EnterTeamBuilder();
     for (int32 i = 0; i < 2; ++i) { TestTrue(TEXT("add Berserkers"), C->BuilderAdd(TEXT("Berserkers"))); }
-    Sandbox.GameMode->SetNextSeed(5);
+    Skirmish.GameMode->SetNextSeed(5);
     if (!TestTrue(TEXT("start"), C->BuilderStart())) { return false; }
     C->BeginMatch();
-    Sandbox.Tick(30);
+    Skirmish.Tick(30);
     TestEqual(TEXT("one command slot per selection"), C->GetGroupCount(), 3);
-    TestFalse(TEXT("commander unchanged"), C->GetGroupAnchor(0)->IsA<ASandboxBerserker>());
+    TestFalse(TEXT("commander unchanged"), C->GetGroupAnchor(0)->IsA<ASkirmishBerserker>());
     for (int32 Group : {1, 2})
     {
         const auto Members = C->GetGroupMembers(Group);
         if (!TestEqual(TEXT("three members"), Members.Num(), 3)) { return false; }
-        for (const ASandboxDummy* Unit : Members)
+        for (const ASkirmishCharacter* Unit : Members)
         {
             const USkeletalMeshComponent* Body = Unit->GetMesh();
             TestTrue(TEXT("berserker mesh"), Body->GetSkeletalMeshAsset() && Body->GetSkeletalMeshAsset()->GetName() == TEXT("SK_Berserker"));
@@ -56,12 +56,12 @@ bool FSandboxBerserkerTest::RunTest(const FString&)
         }
     }
     C->ReturnToTeamBuilder();
-    C->SetArmy(ESandboxArmy::OrcsAndGoblins);
+    C->SetArmy(ESkirmishArmy::OrcsAndGoblins);
     TestTrue(TEXT("orc Archers"), C->BuilderAdd(TEXT("Archers")));
     if (!TestTrue(TEXT("switch armies and restart"), C->BuilderStart())) { return false; }
     C->BeginMatch();
     TestEqual(TEXT("three figures"), C->GetGroupMembers(1).Num(), 3);
-    TestFalse(TEXT("not Berserkers"), C->GetGroupAnchor(1)->IsA<ASandboxBerserker>());
+    TestFalse(TEXT("not Berserkers"), C->GetGroupAnchor(1)->IsA<ASkirmishBerserker>());
     return true;
 }
 

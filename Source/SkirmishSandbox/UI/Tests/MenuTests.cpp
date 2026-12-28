@@ -2,16 +2,16 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "TestSupport/SandboxTestWorld.h"
-#include "TestSupport/SandboxOrderTestHelpers.h"
+#include "TestSupport/SkirmishTestWorld.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Army/ArmyRulesSettings.h"
-#include "Player/SandboxMenu.h"
+#include "Player/SkirmishMenu.h"
 #include "Map/GeneratedMap.h"
-#include "Characters/SandboxProjectile.h"
-#include "UI/SandboxHudState.h"
-#include "UI/SandboxHudWidgets.h"
-#include "UI/SandboxBuilderWidget.h"
-#include "UI/SandboxMenuWidgets.h"
+#include "Characters/SkirmishProjectile.h"
+#include "UI/SkirmishHudState.h"
+#include "UI/SkirmishHudWidgets.h"
+#include "UI/SkirmishBuilderWidget.h"
+#include "UI/SkirmishMenuWidgets.h"
 #include "Components/ProgressBar.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
@@ -27,61 +27,61 @@
 
 MENU_TEST(FMenuStepsTest, "StepsForwardAndBack")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
 
     C->EnterMainMenu();
-    TestTrue(TEXT("main menu"), C->GetStep() == ESandboxStep::MainMenu);
+    TestTrue(TEXT("main menu"), C->GetStep() == ESkirmishStep::MainMenu);
     TestEqual(TEXT("no squad"), C->GetSquad().Num(), 0);
     TestTrue(TEXT("nobody possessed"), C->GetPawn() == nullptr);
     TestTrue(TEXT("cursor shown"), C->bShowMouseCursor);
     C->ContinueToBuilder();
-    TestTrue(TEXT("continue does nothing on the main menu"), C->GetStep() == ESandboxStep::MainMenu);
+    TestTrue(TEXT("continue does nothing on the main menu"), C->GetStep() == ESkirmishStep::MainMenu);
 
-    C->SetArmy(ESandboxArmy::OrcsAndGoblins);
+    C->SetArmy(ESkirmishArmy::OrcsAndGoblins);
     C->EnterNewGame();
-    TestTrue(TEXT("new game"), C->GetStep() == ESandboxStep::NewGame);
+    TestTrue(TEXT("new game"), C->GetStep() == ESkirmishStep::NewGame);
     C->ContinueToBuilder();
-    TestTrue(TEXT("builder"), C->GetStep() == ESandboxStep::Builder && C->IsInTeamBuilder());
+    TestTrue(TEXT("builder"), C->GetStep() == ESkirmishStep::Builder && C->IsInTeamBuilder());
     TestEqual(TEXT("only the Commander"), C->GetTeam().NumGroups(), 1);
     const FString Team = C->GetTeam().ToString();
 
     C->MenuBack();
-    TestTrue(TEXT("back to new game"), C->GetStep() == ESandboxStep::NewGame);
+    TestTrue(TEXT("back to new game"), C->GetStep() == ESkirmishStep::NewGame);
     C->MenuBack();
-    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESandboxStep::MainMenu);
+    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESkirmishStep::MainMenu);
     C->MenuBack();
-    TestTrue(TEXT("no further back"), C->GetStep() == ESandboxStep::MainMenu);
-    TestTrue(TEXT("the army is remembered"), C->GetArmy() == ESandboxArmy::OrcsAndGoblins);
+    TestTrue(TEXT("no further back"), C->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("the army is remembered"), C->GetArmy() == ESkirmishArmy::OrcsAndGoblins);
     TestEqual(TEXT("the team is unchanged"), C->GetTeam().ToString(), Team);
 
     C->EnterNewGame();
     C->ContinueToBuilder();
     C->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true);
-    TestTrue(TEXT("controller B leaves the builder"), C->GetStep() == ESandboxStep::NewGame);
+    TestTrue(TEXT("controller B leaves the builder"), C->GetStep() == ESkirmishStep::NewGame);
     C->ContinueToBuilder();
     C->CancelPressed();
-    TestTrue(TEXT("Esc leaves the builder"), C->GetStep() == ESandboxStep::NewGame);
+    TestTrue(TEXT("Esc leaves the builder"), C->GetStep() == ESkirmishStep::NewGame);
 
     C->ContinueToBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
     C->BeginMatch();
-    TestTrue(TEXT("match"), C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("match"), C->GetStep() == ESkirmishStep::Match);
     C->MenuBack();
-    TestTrue(TEXT("no menu back in a match"), C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("no menu back in a match"), C->GetStep() == ESkirmishStep::Match);
     return true;
 }
 
 MENU_TEST(FMenuInputTest, "MatchInputIgnored")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->EnterMainMenu();
-    for (const ESandboxStep Step : { ESandboxStep::MainMenu, ESandboxStep::NewGame })
+    for (const ESkirmishStep Step : { ESkirmishStep::MainMenu, ESkirmishStep::NewGame })
     {
-        if (Step == ESandboxStep::NewGame) { C->EnterNewGame(); }
+        if (Step == ESkirmishStep::NewGame) { C->EnterNewGame(); }
         const FString Team = C->GetTeam().ToString();
         C->ReturnToTeamBuilder();
         C->GamepadMenuPressed();
@@ -113,31 +113,31 @@ namespace
 
 MENU_TEST(FMenuSeedTest, "PreviewSeedIsPlayed")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->EnterMainMenu();
     C->EnterNewGame();
     const int32 Seed = C->GetPreviewSeed();
     TestNotEqual(TEXT("a preview"), Seed, 0);
-    TestEqual(TEXT("the preview is the map in the world"), MapSeed(Sandbox.World), Seed);
+    TestEqual(TEXT("the preview is the map in the world"), MapSeed(Skirmish.World), Seed);
     C->ContinueToBuilder();
     C->ContinueToBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
     C->BeginMatch();
-    TestEqual(TEXT("the match plays the shown seed"), MapSeed(Sandbox.World), Seed);
+    TestEqual(TEXT("the match plays the shown seed"), MapSeed(Skirmish.World), Seed);
     C->ReturnToTeamBuilder();
     TestTrue(TEXT("rematch"), C->BuilderStart());
     C->BeginMatch();
-    TestNotEqual(TEXT("a rematch gets a new map"), MapSeed(Sandbox.World), Seed);
+    TestNotEqual(TEXT("a rematch gets a new map"), MapSeed(Skirmish.World), Seed);
     return true;
 }
 
 MENU_TEST(FMenuRegenerateTest, "Regenerate")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->EnterMainMenu();
     C->EnterNewGame();
     TestTrue(TEXT("can regenerate"), C->CanRegenerate());
@@ -147,10 +147,10 @@ MENU_TEST(FMenuRegenerateTest, "Regenerate")
         C->RegenerateMap();
         TestNotEqual(TEXT("a new seed"), C->GetPreviewSeed(), Last);
         Last = C->GetPreviewSeed();
-        TestEqual(TEXT("one map, of that seed"), MapSeed(Sandbox.World), Last);
+        TestEqual(TEXT("one map, of that seed"), MapSeed(Skirmish.World), Last);
     }
-    TestEqual(TEXT("no enemies"), MenuActors<ASandboxDummy>(Sandbox.World).Num(), 0);
-    TestEqual(TEXT("no shots"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
+    TestEqual(TEXT("no enemies"), MenuActors<ASkirmishCharacter>(Skirmish.World).Num(), 0);
+    TestEqual(TEXT("no shots"), MenuActors<ASkirmishProjectile>(Skirmish.World).Num(), 0);
     C->ContinueToBuilder();
     C->RegenerateMap();
     TestEqual(TEXT("not from the builder"), C->GetPreviewSeed(), Last);
@@ -161,9 +161,9 @@ MENU_TEST(FMenuRegenerateTest, "Regenerate")
 
 MENU_TEST(FMenuFixedSeedTest, "FixedSeed")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const FString Launch = FCommandLine::Get();
     FCommandLine::Set(*(Launch + TEXT(" -SandboxSeed=31")));
     C->EnterMainMenu();
@@ -175,38 +175,38 @@ MENU_TEST(FMenuFixedSeedTest, "FixedSeed")
     C->ContinueToBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
     C->BeginMatch();
-    TestEqual(TEXT("and played"), MapSeed(Sandbox.World), 31);
+    TestEqual(TEXT("and played"), MapSeed(Skirmish.World), 31);
     FCommandLine::Set(*Launch);
     return true;
 }
 
 MENU_TEST(FMenuAfterMatchTest, "NewGameAfterMatch")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->EnterTeamBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
     C->BeginMatch();
-    const int32 Played = MapSeed(Sandbox.World);
-    TestTrue(TEXT("enemies in the match"), MenuActors<ASandboxDummy>(Sandbox.World).Num() > 0);
-    Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
+    const int32 Played = MapSeed(Skirmish.World);
+    TestTrue(TEXT("enemies in the match"), MenuActors<ASkirmishCharacter>(Skirmish.World).Num() > 0);
+    Skirmish.World->SpawnActor<ASkirmishProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
     C->ReturnToTeamBuilder();
     C->MenuBack();
     TestEqual(TEXT("New game shows the map just played"), C->GetPreviewSeed(), Played);
     C->MenuBack();
     C->EnterNewGame();
     TestNotEqual(TEXT("a new map"), C->GetPreviewSeed(), Played);
-    TestEqual(TEXT("no enemies"), MenuActors<ASandboxDummy>(Sandbox.World).Num(), 0);
-    TestEqual(TEXT("no shots"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
+    TestEqual(TEXT("no enemies"), MenuActors<ASkirmishCharacter>(Skirmish.World).Num(), 0);
+    TestEqual(TEXT("no shots"), MenuActors<ASkirmishProjectile>(Skirmish.World).Num(), 0);
     return true;
 }
 
 MENU_TEST(FMenuFlatArenaTest, "FlatArena")
 {
-    FSandboxTestWorld Sandbox(false);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(false);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->EnterMainMenu();
     C->EnterNewGame();
     TestEqual(TEXT("no map to preview"), C->GetPreviewSeed(), 0);
@@ -219,22 +219,22 @@ MENU_TEST(FMenuFlatArenaTest, "FlatArena")
 
 MENU_TEST(FMenuArmyArtTest, "ArmyArt")
 {
-    TestEqual(TEXT("dwarves, yours"), EmblemTextureName(ESandboxArmy::Dwarves, false), FString(TEXT("T_Emblem_Dwarves")));
-    TestEqual(TEXT("dwarves, theirs"), EmblemTextureName(ESandboxArmy::Dwarves, true), FString(TEXT("T_Emblem_Orcs")));
-    TestEqual(TEXT("orcs, yours"), EmblemTextureName(ESandboxArmy::OrcsAndGoblins, false), FString(TEXT("T_Emblem_Orcs_Blue")));
-    TestEqual(TEXT("orcs, theirs"), EmblemTextureName(ESandboxArmy::OrcsAndGoblins, true), FString(TEXT("T_Emblem_Dwarves_Red")));
-    TestEqual(TEXT("dwarf portrait"), PortraitTextureName(ESandboxArmy::Dwarves, ESandboxPortrait::Small), FString(TEXT("T_Portrait_Small")));
-    TestEqual(TEXT("orc portrait"), PortraitTextureName(ESandboxArmy::OrcsAndGoblins, ESandboxPortrait::Commander),
+    TestEqual(TEXT("dwarves, yours"), EmblemTextureName(ESkirmishArmy::Dwarves, false), FString(TEXT("T_Emblem_Dwarves")));
+    TestEqual(TEXT("dwarves, theirs"), EmblemTextureName(ESkirmishArmy::Dwarves, true), FString(TEXT("T_Emblem_Orcs")));
+    TestEqual(TEXT("orcs, yours"), EmblemTextureName(ESkirmishArmy::OrcsAndGoblins, false), FString(TEXT("T_Emblem_Orcs_Blue")));
+    TestEqual(TEXT("orcs, theirs"), EmblemTextureName(ESkirmishArmy::OrcsAndGoblins, true), FString(TEXT("T_Emblem_Dwarves_Red")));
+    TestEqual(TEXT("dwarf portrait"), PortraitTextureName(ESkirmishArmy::Dwarves, ESkirmishPortrait::Small), FString(TEXT("T_Portrait_Small")));
+    TestEqual(TEXT("orc portrait"), PortraitTextureName(ESkirmishArmy::OrcsAndGoblins, ESkirmishPortrait::Commander),
         FString(TEXT("T_Portrait_Orc_Commander")));
 
-    TestEqual(TEXT("elves, yours"), EmblemTextureName(ESandboxArmy::Elves, false), FString(TEXT("T_Emblem_Elves")));
-    TestEqual(TEXT("elves, theirs"), EmblemTextureName(ESandboxArmy::Elves, true), FString(TEXT("T_Emblem_Orcs")));
-    TestEqual(TEXT("elf portrait"), PortraitTextureName(ESandboxArmy::Elves, ESandboxPortrait::Large), FString(TEXT("T_Portrait_Elf_Large")));
+    TestEqual(TEXT("elves, yours"), EmblemTextureName(ESkirmishArmy::Elves, false), FString(TEXT("T_Emblem_Elves")));
+    TestEqual(TEXT("elves, theirs"), EmblemTextureName(ESkirmishArmy::Elves, true), FString(TEXT("T_Emblem_Orcs")));
+    TestEqual(TEXT("elf portrait"), PortraitTextureName(ESkirmishArmy::Elves, ESkirmishPortrait::Large), FString(TEXT("T_Portrait_Elf_Large")));
 
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Controller->SetArmy(ESandboxArmy::OrcsAndGoblins);
-    TestTrue(TEXT("the HUD gets the army"), BuildHudState(*Sandbox.Controller).Army == ESandboxArmy::OrcsAndGoblins);
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.Controller->SetArmy(ESkirmishArmy::OrcsAndGoblins);
+    TestTrue(TEXT("the HUD gets the army"), BuildHudState(*Skirmish.Controller).Army == ESkirmishArmy::OrcsAndGoblins);
     return true;
 }
 
@@ -249,24 +249,24 @@ namespace
 
 MENU_TEST(FMenuOutcomeTest, "MatchEndsInAResult")
 {
-    const struct { bool bOurs, bTheirs; EArmyOutcome Outcome; const TCHAR* Name; } Cases[] = {
-        { false, true, EArmyOutcome::FirstWins, TEXT("victory") },
-        { true, false, EArmyOutcome::SecondWins, TEXT("defeat") },
-        { true, true, EArmyOutcome::Draw, TEXT("draw") } };
+    const struct { bool bOurs, bTheirs; ESkirmishOutcome Outcome; const TCHAR* Name; } Cases[] = {
+        { false, true, ESkirmishOutcome::FirstWins, TEXT("victory") },
+        { true, false, ESkirmishOutcome::SecondWins, TEXT("defeat") },
+        { true, true, ESkirmishOutcome::Draw, TEXT("draw") } };
     for (const auto& Case : Cases)
     {
-        FSandboxTestWorld Sandbox;
-        if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-        ASandboxController* C = Sandbox.Controller;
-        SpawnCodes(Sandbox, TEXT("C1,M1"));
-        Sandbox.Tick(2);
-        TestTrue(TEXT("running"), C->GetOutcome() == EArmyOutcome::Ongoing && C->GetStep() == ESandboxStep::Match);
+        FSkirmishTestWorld Skirmish;
+        if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+        ASkirmishController* C = Skirmish.Controller;
+        SpawnCodes(Skirmish, TEXT("C1,M1"));
+        Skirmish.Tick(2);
+        TestTrue(TEXT("running"), C->GetOutcome() == ESkirmishOutcome::Ongoing && C->GetStep() == ESkirmishStep::Match);
         if (Case.bOurs) { Wipe(C->GetCommands()); }
         if (Case.bTheirs) { Wipe(C->GetEnemyCommands()); }
-        Sandbox.Tick(1);
+        Skirmish.Tick(1);
         TestTrue(Case.Name, C->GetOutcome() == Case.Outcome);
-        TestTrue(TEXT("the result is shown"), C->GetStep() == ESandboxStep::Result);
-        TestFalse(TEXT("match input stops"), C->OrderContext(FSandboxAim()));
+        TestTrue(TEXT("the result is shown"), C->GetStep() == ESkirmishStep::Result);
+        TestFalse(TEXT("match input stops"), C->OrderContext(FSkirmishAim()));
         C->OpenMatchMenu();
         TestFalse(TEXT("no match menu"), C->IsMatchMenuOpen());
     }
@@ -275,35 +275,35 @@ MENU_TEST(FMenuOutcomeTest, "MatchEndsInAResult")
 
 MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->EnterNewGame();
     C->ContinueToBuilder();
     C->GiveUp();
-    TestTrue(TEXT("nothing to give up in the builder"), C->GetStep() == ESandboxStep::Builder && C->GetOutcome() == EArmyOutcome::Ongoing);
+    TestTrue(TEXT("nothing to give up in the builder"), C->GetStep() == ESkirmishStep::Builder && C->GetOutcome() == ESkirmishOutcome::Ongoing);
     C->Rematch();
-    TestTrue(TEXT("nothing to repeat either"), C->GetStep() == ESandboxStep::Builder);
+    TestTrue(TEXT("nothing to repeat either"), C->GetStep() == ESkirmishStep::Builder);
     TestTrue(TEXT("bought"), C->BuilderAdd(TEXT("Guards")));
     TestTrue(TEXT("start"), C->BuilderStart());
     C->BeginMatch();
-    Sandbox.Tick(2);
+    Skirmish.Tick(2);
     const FString Team = C->GetTeam().ToString();
     C->GetCommands()->DamageGroup(1, 100);
     C->OpenMatchMenu();
     C->GiveUp();
-    TestTrue(TEXT("a defeat"), C->GetOutcome() == EArmyOutcome::SecondWins && C->GetStep() == ESandboxStep::Result);
+    TestTrue(TEXT("a defeat"), C->GetOutcome() == ESkirmishOutcome::SecondWins && C->GetStep() == ESkirmishStep::Result);
     TestFalse(TEXT("the menu closed"), C->IsMatchMenuOpen());
 
     C->Rematch();
     TestTrue(TEXT("a rematch is arranged first"), C->IsArranging());
     C->BeginMatch();
-    Sandbox.Tick(2);
-    TestTrue(TEXT("a new match"), C->GetStep() == ESandboxStep::Match && C->GetOutcome() == EArmyOutcome::Ongoing);
+    Skirmish.Tick(2);
+    TestTrue(TEXT("a new match"), C->GetStep() == ESkirmishStep::Match && C->GetOutcome() == ESkirmishOutcome::Ongoing);
     TestEqual(TEXT("the same Team"), C->GetTeam().ToString(), Team);
     TestEqual(TEXT("at full strength"), C->GetCommands()->GetHealth(1), C->GetCommands()->GetMaxHealth(1));
     TestTrue(TEXT("against an enemy"), C->GetEnemyCommands()->GetGroupCount() > 0);
-    TestEqual(TEXT("and no figures left over"), EnemiesIn(Sandbox).Num() > 0, true);
+    TestEqual(TEXT("and no figures left over"), EnemiesIn(Skirmish).Num() > 0, true);
     for (int32 Group = 0; Group < C->GetEnemyCommands()->GetGroupCount(); ++Group)
     {
         TestEqual(TEXT("enemy at full strength"), C->GetEnemyCommands()->GetHealth(Group), C->GetEnemyCommands()->GetMaxHealth(Group));
@@ -311,16 +311,16 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
 
     C->GiveUp();
     C->EnterMainMenu();
-    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESandboxStep::MainMenu && C->GetOutcome() == EArmyOutcome::Ongoing);
+    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESkirmishStep::MainMenu && C->GetOutcome() == ESkirmishOutcome::Ongoing);
     return true;
 }
 
 MENU_TEST(FMenuResultScreenTest, "ResultAssets")
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    USandboxResultWidget* Screen = MakeMenuWidget<USandboxResultWidget>(Sandbox.World, TEXT("WBP_Result"));
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    USkirmishResultWidget* Screen = MakeMenuWidget<USkirmishResultWidget>(Skirmish.World, TEXT("WBP_Result"));
     if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Screen)) { return false; }
     if (!TestTrue(TEXT("complete"), Screen->IsComplete())) { return false; }
     C->GiveUp();
@@ -329,15 +329,15 @@ MENU_TEST(FMenuResultScreenTest, "ResultAssets")
     TestEqual(TEXT("first"), Screen->RematchButton->Label->GetText().ToString(), FString(TEXT("Rematch")));
     TestEqual(TEXT("second"), Screen->MainMenuButton->Label->GetText().ToString(), FString(TEXT("Main menu")));
     Screen->MainMenuButton->Button->OnClicked.Broadcast();
-    TestTrue(TEXT("main menu"), C->GetStep() == ESandboxStep::MainMenu);
+    TestTrue(TEXT("main menu"), C->GetStep() == ESkirmishStep::MainMenu);
     return true;
 }
 
 MENU_TEST(FMenuMainScreenTest, "MainMenuAssets")
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    USandboxMainMenuWidget* Menu = MakeMenuWidget<USandboxMainMenuWidget>(Sandbox.World, TEXT("WBP_MainMenu"));
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    USkirmishMainMenuWidget* Menu = MakeMenuWidget<USkirmishMainMenuWidget>(Skirmish.World, TEXT("WBP_MainMenu"));
     if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Menu)) { return false; }
     TestEqual(TEXT("title"), Menu->TitleText->GetText().ToString(), FString(TEXT("Fantasy Battles")));
     TestEqual(TEXT("first"), Menu->NewGameButton->Label->GetText().ToString(), FString(TEXT("New game")));
@@ -367,17 +367,17 @@ MENU_TEST(FMenuMainScreenTest, "MainMenuAssets")
 // A nested asset that fails to load leaves its slot in the screen empty.
 MENU_TEST(FMenuIncompleteTest, "IncompleteScreen")
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    USandboxMainMenuWidget* Main = MakeMenuWidget<USandboxMainMenuWidget>(Sandbox.World, TEXT("WBP_MainMenu"));
-    USandboxNewGameWidget* NewGame = MakeMenuWidget<USandboxNewGameWidget>(Sandbox.World, TEXT("WBP_NewGame"));
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    USkirmishMainMenuWidget* Main = MakeMenuWidget<USkirmishMainMenuWidget>(Skirmish.World, TEXT("WBP_MainMenu"));
+    USkirmishNewGameWidget* NewGame = MakeMenuWidget<USkirmishNewGameWidget>(Skirmish.World, TEXT("WBP_NewGame"));
     if (!TestNotNull(TEXT("main menu"), Main) || !TestNotNull(TEXT("new game"), NewGame)) { return false; }
     TestTrue(TEXT("main menu complete"), Main->IsComplete());
     TestTrue(TEXT("new game complete"), NewGame->IsComplete());
-    USandboxBuilderWidget* Builder = MakeMenuWidget<USandboxBuilderWidget>(Sandbox.World, TEXT("WBP_Builder"));
+    USkirmishBuilderWidget* Builder = MakeMenuWidget<USkirmishBuilderWidget>(Skirmish.World, TEXT("WBP_Builder"));
     if (!TestNotNull(TEXT("builder"), Builder)) { return false; }
 
-    const auto Without = [this](const USandboxScreenWidget* Screen, auto& Slot, const TCHAR* What)
+    const auto Without = [this](const USkirmishScreenWidget* Screen, auto& Slot, const TCHAR* What)
     {
         const auto Kept = Slot;
         Slot = nullptr;
@@ -400,11 +400,11 @@ MENU_TEST(FMenuIncompleteTest, "IncompleteScreen")
 // Esc peels off one thing at a time, then opens the menu. The match goes on behind it, without the player's hands.
 MENU_TEST(FMenuMatchTest, "MatchMenu")
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    FSandboxAim Ground;
-    Ground.Kind = ESandboxAim::Ground;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    FSkirmishAim Ground;
+    Ground.Kind = ESkirmishAim::Ground;
     Ground.Point = FVector(600.f, 0.f, 0.f);
 
     C->ClickRecipient(1, false);
@@ -421,13 +421,13 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     C->ClickRecipient(INDEX_NONE, false);
     C->CancelPressed();
     TestTrue(TEXT("then the menu"), C->IsMatchMenuOpen());
-    TestTrue(TEXT("still in the match"), C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("still in the match"), C->GetStep() == ESkirmishStep::Match);
     TestTrue(TEXT("with a cursor"), C->bShowMouseCursor);
 
     // The match goes on; nothing reaches it from the player.
     const FVector Walker = At(C, 1), Own = At(C, 0);
     const FRotator Look = C->GetControlRotation();
-    const double Before = Sandbox.World->GetTimeSeconds();
+    const double Before = Skirmish.World->GetTimeSeconds();
     for (int32 i = 0; i < 60; ++i)
     {
         C->MoveForward(1.f);
@@ -436,16 +436,16 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
         C->LookPitch(1.f);
         C->LookYawRate(1.f);
         C->LookPitchRate(1.f);
-        Sandbox.Tick(1);
+        Skirmish.Tick(1);
     }
-    TestFalse(TEXT("not paused"), Sandbox.World->IsPaused());
-    TestEqual(TEXT("time runs as before"), Sandbox.World->GetTimeSeconds() - Before, 1.0, 0.02);
+    TestFalse(TEXT("not paused"), Skirmish.World->IsPaused());
+    TestEqual(TEXT("time runs as before"), Skirmish.World->GetTimeSeconds() - Before, 1.0, 0.02);
     TestTrue(TEXT("an ordered group walks on"), FVector::Dist2D(Walker, At(C, 1)) > 100.0);
     TestTrue(TEXT("you do not"), FVector::Dist2D(Own, At(C, 0)) < 5.0);
     TestTrue(TEXT("nor turn"), C->GetControlRotation().Equals(Look, 0.5));
     C->SelectPressed();
-    Sandbox.Tick(5);
-    TestEqual(TEXT("no attack"), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
+    Skirmish.Tick(5);
+    TestEqual(TEXT("no attack"), MenuActors<ASkirmishProjectile>(Skirmish.World).Num(), 0);
     C->SelectReleased();
     C->TapNumber(1, false, 0.0);
     TestEqual(TEXT("no selection"), C->GetRecipients().Num(), 0);
@@ -461,7 +461,7 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     C->CloseMatchMenu();
     TestFalse(TEXT("closed"), C->IsMatchMenuOpen());
     TestFalse(TEXT("the cursor goes"), C->bShowMouseCursor);
-    for (int32 i = 0; i < 30; ++i) { C->MoveForward(1.f); Sandbox.Tick(1); }
+    for (int32 i = 0; i < 30; ++i) { C->MoveForward(1.f); Skirmish.Tick(1); }
     TestTrue(TEXT("you walk again"), FVector::Dist2D(Own, At(C, 0)) > 50.0);
 
     // Whatever was being done is dropped.
@@ -491,7 +491,7 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
 
     // A controller's Menu button opens and closes it.
     C->GamepadMenuPressed();
-    TestTrue(TEXT("Menu opens"), C->IsMatchMenuOpen() && C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("Menu opens"), C->IsMatchMenuOpen() && C->GetStep() == ESkirmishStep::Match);
     C->GamepadMenuPressed();
     TestFalse(TEXT("and closes"), C->IsMatchMenuOpen());
 
@@ -499,8 +499,8 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     C->TacticalPressed(0.0);
     C->TacticalReleased(0.1);
     C->OpenMatchMenu();
-    for (ASandboxDummy* Dummy : TArray<TObjectPtr<ASandboxDummy>>(C->GetSquad())) { if (IsValid(Dummy)) { Dummy->Destroy(); } }
-    Sandbox.Tick(5);
+    for (ASkirmishCharacter* Character : TArray<TObjectPtr<ASkirmishCharacter>>(C->GetSquad())) { if (IsValid(Character)) { Character->Destroy(); } }
+    Skirmish.Tick(5);
     TestTrue(TEXT("still open, with its cursor"), C->IsMatchMenuOpen() && C->bShowMouseCursor);
     C->CloseMatchMenu();
     TestFalse(TEXT("then none"), C->bShowMouseCursor);
@@ -520,9 +520,9 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
 // A key still down from closing the menu repeats into the match, where the engine takes the first repeat for a press.
 MENU_TEST(FMenuMatchHeldKeyTest, "HeldKeyDoesNotReopenMatchMenu")
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     if (!TestNotNull(TEXT("player input"), C->PlayerInput.Get())) { return false; }
     const auto Send = [C](const FKey& Key, EInputEvent Event)
     {
@@ -544,15 +544,15 @@ MENU_TEST(FMenuMatchHeldKeyTest, "HeldKeyDoesNotReopenMatchMenu")
 
 MENU_TEST(FMenuMatchScreenTest, "MatchMenuAssets")
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    USandboxMatchMenuWidget* Menu = MakeMenuWidget<USandboxMatchMenuWidget>(Sandbox.World, TEXT("WBP_MatchMenu"));
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    USkirmishMatchMenuWidget* Menu = MakeMenuWidget<USkirmishMatchMenuWidget>(Skirmish.World, TEXT("WBP_MatchMenu"));
     if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Menu)) { return false; }
     if (!TestTrue(TEXT("complete"), Menu->IsComplete())) { return false; }
     Menu->SetController(C);
-    const auto Label = [](const USandboxButtonWidget* Button) { return Button->Label->GetText().ToString(); };
-    const auto Click = [](const USandboxButtonWidget* Button) { Button->Button->OnClicked.Broadcast(); };
+    const auto Label = [](const USkirmishButtonWidget* Button) { return Button->Label->GetText().ToString(); };
+    const auto Click = [](const USkirmishButtonWidget* Button) { Button->Button->OnClicked.Broadcast(); };
     const auto Shown = [](const UWidget* Widget) { return Widget->GetVisibility() != ESlateVisibility::Collapsed; };
     TestEqual(TEXT("first"), Label(Menu->ResumeButton), FString(TEXT("Resume")));
     TestEqual(TEXT("second"), Label(Menu->ControlsButton), FString(TEXT("Controls")));
@@ -603,7 +603,7 @@ MENU_TEST(FMenuMatchScreenTest, "MatchMenuAssets")
     TestTrue(TEXT("cancelled"), !Menu->Popup->IsOpen() && Menu->MenuPanel->GetIsEnabled() && C->IsMatchMenuOpen());
 
     Click(Menu->BuilderButton);
-    TestTrue(TEXT("leaving asks"), Menu->Popup->IsOpen() && C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("leaving asks"), Menu->Popup->IsOpen() && C->GetStep() == ESkirmishStep::Match);
     TestEqual(TEXT("naming it"), Label(Menu->Popup->ConfirmButton), FString(TEXT("Leave match")));
     Menu->HandleBack();
     TestTrue(TEXT("Esc cancels the question only"), !Menu->Popup->IsOpen() && C->IsMatchMenuOpen());
@@ -616,23 +616,23 @@ MENU_TEST(FMenuMatchScreenTest, "MatchMenuAssets")
 
 MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    C->SetArmy(ESandboxArmy::OrcsAndGoblins);
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->SetArmy(ESkirmishArmy::OrcsAndGoblins);
     C->EnterMainMenu();
     C->EnterNewGame();
     C->ContinueToBuilder();
-    USandboxBuilderWidget* Screen = MakeMenuWidget<USandboxBuilderWidget>(Sandbox.World, TEXT("WBP_Builder"));
+    USkirmishBuilderWidget* Screen = MakeMenuWidget<USkirmishBuilderWidget>(Skirmish.World, TEXT("WBP_Builder"));
     if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Screen)) { return false; }
     TestTrue(TEXT("complete"), Screen->IsComplete());
     Screen->SetController(C);
     const auto Words = [](const UTextBlock* Block) { return Block->GetText().ToString(); };
-    const auto Click = [](const USandboxButtonWidget* Button) { Button->Button->OnClicked.Broadcast(); };
+    const auto Click = [](const USkirmishButtonWidget* Button) { Button->Button->OnClicked.Broadcast(); };
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
-    if (!TestEqual(TEXT("a row per Unit type"), Screen->UnitRows.Num(), Rules.FindList(ESandboxArmy::OrcsAndGoblins)->Offered().Num())) { return false; }
-    USandboxBuilderRowWidget* First = Screen->UnitRows[0];
-    USandboxBuilderRowWidget* Last = Screen->UnitRows.Last();
+    if (!TestEqual(TEXT("a row per Unit type"), Screen->UnitRows.Num(), Rules.FindList(ESkirmishArmy::OrcsAndGoblins)->Offered().Num())) { return false; }
+    USkirmishBuilderRowWidget* First = Screen->UnitRows[0];
+    USkirmishBuilderRowWidget* Last = Screen->UnitRows.Last();
 
     TestEqual(TEXT("heading"), Words(Screen->HeadingText), FString(TEXT("Build your team")));
     TestEqual(TEXT("army"), Words(Screen->ArmyText), FString(TEXT("Orcs & Goblins")));
@@ -676,18 +676,18 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     TestTrue(TEXT("from a full + to its -"), Screen->FocusAfter(First->AddButton) == First->RemoveButton);
     TestTrue(TEXT("from a row with nothing on it to another row"), Screen->FocusAfter(Last->AddButton) == First->RemoveButton);
 
-    C->SetArmy(ESandboxArmy::Dwarves);
+    C->SetArmy(ESkirmishArmy::Dwarves);
     Screen->Refresh();
     TestEqual(TEXT("the other army's points"), Words(Screen->PointsText), FString(TEXT("Points left 900 of 900")));
     TestEqual(TEXT("its Archers are Berserkers"), Words(Screen->UnitRows[1]->NameText), FString(TEXT("Berserkers (2)")));
 
     Click(Screen->BackButton);
-    TestTrue(TEXT("back"), C->GetStep() == ESandboxStep::NewGame);
+    TestTrue(TEXT("back"), C->GetStep() == ESkirmishStep::NewGame);
     C->ContinueToBuilder();
     Screen->HandleKey(EKeys::Gamepad_Special_Right, false);
     TestTrue(TEXT("controller Menu opens arranging"), C->IsArranging());
     C->GamepadMenuPressed();
-    TestTrue(TEXT("and again starts the match"), C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("and again starts the match"), C->GetStep() == ESkirmishStep::Match);
     C->ReturnToTeamBuilder();
     Screen->Refresh();
     Click(Screen->StartButton);
@@ -700,9 +700,9 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
 {
     for (const bool bGenerated : { false, true })
     {
-        FSandboxTestWorld Sandbox(bGenerated);
-        if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-        ASandboxController* C = Sandbox.Controller;
+        FSkirmishTestWorld Skirmish(bGenerated);
+        if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+        ASkirmishController* C = Skirmish.Controller;
         const FString Where = bGenerated ? TEXT("generated map") : TEXT("flat arena");
         C->EnterTeamBuilder();
         TestTrue(TEXT("start"), C->BuilderStart());
@@ -710,13 +710,13 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
         const int32 Figures = C->GetSquad().Num();
         C->GetCommands()->DamageGroup(0, 10);
         C->GetEnemyCommands()->DamageGroup(0, 10);
-        Sandbox.World->SpawnActor<ASandboxProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
+        Skirmish.World->SpawnActor<ASkirmishProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
 
         C->ReturnToTeamBuilder();
         TestTrue(TEXT("rematch"), C->BuilderStart());
         C->BeginMatch();
         TestEqual(*(Where + TEXT(": ours all there again")), C->GetSquad().Num(), Figures);
-        TestEqual(*(Where + TEXT(": no old shots")), MenuActors<ASandboxProjectile>(Sandbox.World).Num(), 0);
+        TestEqual(*(Where + TEXT(": no old shots")), MenuActors<ASkirmishProjectile>(Skirmish.World).Num(), 0);
         for (const UGroupCommandComponent* Commands : { C->GetCommands(), C->GetEnemyCommands() })
         {
             for (int32 Group = 0; Group < Commands->GetGroupCount(); ++Group)
@@ -730,11 +730,11 @@ MENU_TEST(FMenuEnemyResetTest, "RematchResetsEnemies")
 
 MENU_TEST(FMenuMapOnlyTest, "MapOnlyMinimap")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    USandboxMinimapWidget* Map = MakeMenuWidget<USandboxMinimapWidget>(Sandbox.World, TEXT("WBP_Minimap"));
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    USkirmishMinimapWidget* Map = MakeMenuWidget<USkirmishMinimapWidget>(Skirmish.World, TEXT("WBP_Minimap"));
     if (!TestNotNull(TEXT("minimap"), Map)) { return false; }
-    TestTrue(TEXT("enemies in the world"), MenuActors<ASandboxDummy>(Sandbox.World).Num() > 0);
+    TestTrue(TEXT("enemies in the world"), MenuActors<ASkirmishCharacter>(Skirmish.World).Num() > 0);
     Map->ShowMapOnly();
     TestEqual(TEXT("no dots"), Map->GetMarkers().Num(), 0);
     TestTrue(TEXT("a picture of the plan"), Map->MapImage->GetBrush().GetResourceObject() != nullptr);
@@ -743,12 +743,12 @@ MENU_TEST(FMenuMapOnlyTest, "MapOnlyMinimap")
 
 MENU_TEST(FMenuNewGameScreenTest, "NewGameAssets")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->EnterMainMenu();
     C->EnterNewGame();
-    USandboxNewGameWidget* Screen = MakeMenuWidget<USandboxNewGameWidget>(Sandbox.World, TEXT("WBP_NewGame"));
+    USkirmishNewGameWidget* Screen = MakeMenuWidget<USkirmishNewGameWidget>(Skirmish.World, TEXT("WBP_NewGame"));
     if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Screen)) { return false; }
     Screen->SetController(C);
     const auto Seed = [&]() { return Screen->SeedText->GetText().ToString(); };
@@ -760,11 +760,11 @@ MENU_TEST(FMenuNewGameScreenTest, "NewGameAssets")
     TestTrue(TEXT("regenerate has an icon"), Screen->RegenerateButton->Icon->GetBrush().GetResourceObject() != nullptr);
 
     Screen->OrcButton->Button->OnClicked.Broadcast();
-    TestTrue(TEXT("orcs chosen"), C->GetArmy() == ESandboxArmy::OrcsAndGoblins);
+    TestTrue(TEXT("orcs chosen"), C->GetArmy() == ESkirmishArmy::OrcsAndGoblins);
     TestTrue(TEXT("orcs marked"), Screen->OrcButton->Mark->GetVisibility() != ESlateVisibility::Collapsed);
     TestTrue(TEXT("Elves have nothing to field, so no button"), Screen->ElfButton->GetVisibility() == ESlateVisibility::Collapsed);
     Screen->ElfButton->Button->OnClicked.Broadcast();
-    TestTrue(TEXT("elves chosen"), C->GetArmy() == ESandboxArmy::Elves);
+    TestTrue(TEXT("elves chosen"), C->GetArmy() == ESkirmishArmy::Elves);
     TestTrue(TEXT("only elves marked"), Screen->ElfButton->Mark->GetVisibility() != ESlateVisibility::Collapsed
         && Screen->OrcButton->Mark->GetVisibility() == ESlateVisibility::Collapsed);
     const FString Before = Seed();
@@ -772,7 +772,7 @@ MENU_TEST(FMenuNewGameScreenTest, "NewGameAssets")
     TestNotEqual(TEXT("a new seed shown"), Seed(), Before);
     TestEqual(TEXT("and it is the map's"), Seed(), FString::Printf(TEXT("Map seed %d"), C->GetPreviewSeed()));
     Screen->ContinueButton->Button->OnClicked.Broadcast();
-    TestTrue(TEXT("builder"), C->GetStep() == ESandboxStep::Builder);
+    TestTrue(TEXT("builder"), C->GetStep() == ESkirmishStep::Builder);
 
     const FString Launch = FCommandLine::Get();
     FCommandLine::Set(*(Launch + TEXT(" -SandboxSeed=31")));
@@ -782,25 +782,25 @@ MENU_TEST(FMenuNewGameScreenTest, "NewGameAssets")
     TestEqual(TEXT("and says why"), Screen->ReasonText->GetText().ToString(), FString(TEXT("Seed fixed by launch option")));
     FCommandLine::Set(*Launch);
     Screen->HandleBack();
-    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESandboxStep::MainMenu);
+    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESkirmishStep::MainMenu);
     return true;
 }
 
 MENU_TEST(FMenuLaunchTest, "LaunchOpensMainMenu")
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const FString Launch = FCommandLine::Get();
-    Sandbox.GameMode->SetTeamBuilderEnabled(true);
+    Skirmish.GameMode->SetTeamBuilderEnabled(true);
     FCommandLine::Set(*(Launch + TEXT(" -SandboxTeam=Elves:")));
     C->UnPossess();
-    Sandbox.GameMode->RestartPlayer(C);
-    TestTrue(TEXT("a launch team skips the menu"), C->GetStep() == ESandboxStep::Match);
+    Skirmish.GameMode->RestartPlayer(C);
+    TestTrue(TEXT("a launch team skips the menu"), C->GetStep() == ESkirmishStep::Match);
     FCommandLine::Set(*Launch);
     C->UnPossess();
-    Sandbox.GameMode->RestartPlayer(C);
-    TestTrue(TEXT("a plain launch opens the main menu"), C->GetStep() == ESandboxStep::MainMenu);
+    Skirmish.GameMode->RestartPlayer(C);
+    TestTrue(TEXT("a plain launch opens the main menu"), C->GetStep() == ESkirmishStep::MainMenu);
     return true;
 }
 

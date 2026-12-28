@@ -2,12 +2,12 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "TestSupport/SandboxOrderTestHelpers.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPlan.h"
 #include "Engine/TargetPoint.h"
-#include "UI/SandboxHudState.h"
-#include "UI/SandboxMenuWidgets.h"
+#include "UI/SkirmishHudState.h"
+#include "UI/SkirmishMenuWidgets.h"
 #include "Camera/CameraActor.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
@@ -16,13 +16,13 @@
 
 namespace
 {
-    FVector2D SpotOf(const ASandboxController* C, int32 Group) { return FVector2D(C->GetGroupAnchor(Group)->GetActorLocation()); }
-    float YawOf(const ASandboxController* C, int32 Group) { return C->GetGroupAnchor(Group)->GetActorRotation().Yaw; }
+    FVector2D SpotOf(const ASkirmishController* C, int32 Group) { return FVector2D(C->GetGroupAnchor(Group)->GetActorLocation()); }
+    float YawOf(const ASkirmishController* C, int32 Group) { return C->GetGroupAnchor(Group)->GetActorRotation().Yaw; }
 
-    TArray<FVector> Everyone(const ASandboxController* C)
+    TArray<FVector> Everyone(const ASkirmishController* C)
     {
         TArray<FVector> Out;
-        for (const ASandboxDummy* Dummy : C->GetSquad()) { Out.Add(Dummy->GetActorLocation()); }
+        for (const ASkirmishCharacter* Character : C->GetSquad()) { Out.Add(Character->GetActorLocation()); }
         return Out;
     }
 
@@ -34,7 +34,7 @@ namespace
     }
 
     // Moves a Group to the first spot, well away from where it is, that is accepted.
-    bool Shift(ASandboxController* C, int32 Group)
+    bool Shift(ASkirmishController* C, int32 Group)
     {
         const FBox2D Zone = AGeneratedMap::Find(C->GetWorld())->GetPlan().StartZones[0];
         const FVector2D From = SpotOf(C, Group);
@@ -43,36 +43,36 @@ namespace
             for (double Y = Zone.Min.Y + 200.0; Y < Zone.Max.Y; Y += 100.0)
             {
                 if (FVector2D::Distance(FVector2D(X, Y), From) < 500.0) { continue; }
-                if (C->MoveArranged(Group, FVector2D(X, Y)) == EArmyDrop::Ok) { return true; }
+                if (C->MoveArranged(Group, FVector2D(X, Y)) == ESkirmishDrop::Ok) { return true; }
             }
         }
         return false;
     }
 
-    FVector FigureAt(const ASandboxController* C, int32 Group) { return C->GetGroupAnchor(Group)->GetActorLocation(); }
-    bool Chosen(const ASandboxController* C, int32 Group) { return C->GetRecipients().Contains(Group); }
+    FVector FigureAt(const ASkirmishController* C, int32 Group) { return C->GetGroupAnchor(Group)->GetActorLocation(); }
+    bool Chosen(const ASkirmishController* C, int32 Group) { return C->GetRecipients().Contains(Group); }
 
     // A spot MoveArranged accepts for the Group, which is left where it was.
-    bool LegalSpot(ASandboxController* C, int32 Group, FVector2D& Out)
+    bool LegalSpot(ASkirmishController* C, int32 Group, FVector2D& Out)
     {
         const FVector2D Was = SpotOf(C, Group);
         if (!Shift(C, Group)) { return false; }
         Out = SpotOf(C, Group);
-        return C->MoveArranged(Group, Was) == EArmyDrop::Ok;
+        return C->MoveArranged(Group, Was) == ESkirmishDrop::Ok;
     }
 
     // Opens arranging on a map with something solid well inside the start area, clear of the Commander.
-    bool OpenByObstacle(FSandboxTestWorld& Sandbox, const TCHAR* Codes, FVector2D& Out)
+    bool OpenByObstacle(FSkirmishTestWorld& Skirmish, const TCHAR* Codes, FVector2D& Out)
     {
         for (int32 Seed = 1; Seed < 200; ++Seed)
         {
-            if (!OpenArranging(Sandbox, Codes, Seed)) { return false; }
-            const FMapPlan& Plan = AGeneratedMap::Find(Sandbox.World)->GetPlan();
+            if (!OpenArranging(Skirmish, Codes, Seed)) { return false; }
+            const FMapPlan& Plan = AGeneratedMap::Find(Skirmish.World)->GetPlan();
             const FBox2D Well = Plan.StartZones[0].ExpandBy(-500.0);
             for (const FMapObject& Object : Plan.Objects)
             {
                 if (!IsBlockingKind(Object.Kind) || !Well.IsInside(Object.Position)) { continue; }
-                if (FVector2D::Distance(Object.Position, SpotOf(Sandbox.Controller, 0)) < 900.0) { continue; }
+                if (FVector2D::Distance(Object.Position, SpotOf(Skirmish.Controller, 0)) < 900.0) { continue; }
                 Out = Object.Position;
                 return true;
             }
@@ -84,32 +84,32 @@ namespace
 ARRANGE_TEST(FArrangeOpenTest, "StartOpensArranging")
 bool FArrangeOpenTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!Sandbox.IsReady()) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!Skirmish.IsReady()) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->GetSight()->bRevealAll = false;
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M3")))) { return false; }
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M3")))) { return false; }
     TestTrue(TEXT("both Teams on the field"), C->GetGroupCount() == 4 && C->GetEnemyCommands()->GetGroupCount() > 0);
     for (int32 Group = 0; Group < C->GetEnemyCommands()->GetGroupCount(); ++Group)
     {
         TestFalse(TEXT("no enemy seen"), C->GetEnemyCommands()->GetAnchor(Group)->IsSeen());
     }
     const TArray<FVector> Before = Everyone(C);
-    Sandbox.Tick(180);
+    Skirmish.Tick(180);
     TestTrue(TEXT("nobody moved"), Furthest(Before, Everyone(C)) < 5.0);
     TestEqual(TEXT("no quiet time counted"), C->GetSight()->GetQuiet().QuietSeconds, 0.f);
     C->GamepadMenuPressed();   // as Enter does
-    TestTrue(TEXT("the second START begins the match"), C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("the second START begins the match"), C->GetStep() == ESkirmishStep::Match);
     return true;
 }
 
 ARRANGE_TEST(FArrangeMoveTest, "MoveAndTurn")
 bool FArrangeMoveTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    const TArray<ASandboxDummy*> Members = C->GetGroupMembers(1);
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    const TArray<ASkirmishCharacter*> Members = C->GetGroupMembers(1);
     const FVector2D Behind = FVector2D(Members[1]->GetActorLocation()) - SpotOf(C, 1);
     if (!TestTrue(TEXT("a legal move"), Shift(C, 1))) { return false; }
     TestTrue(TEXT("formation kept"), FVector2D::Distance(FVector2D(Members[1]->GetActorLocation()) - SpotOf(C, 1), Behind) < 5.0);
@@ -117,15 +117,15 @@ bool FArrangeMoveTest::RunTest(const FString&)
     TestEqual(TEXT("the anchor faces it"), YawOf(C, 1), 90.f, 1.f);
     TestTrue(TEXT("the formation turned with it"),
         FVector2D::Distance(FVector2D(Members[1]->GetActorLocation()) - SpotOf(C, 1), Behind.GetRotated(90.0)) < 5.0);
-    Sandbox.Tick(60);
+    Skirmish.Tick(60);
     TestEqual(TEXT("and it stays turned"), YawOf(C, 1), 90.f, 1.f);
     TestTrue(TEXT("the Commander turns too"), C->TurnArranged(0, -90.f));
-    Sandbox.Tick(60);
+    Skirmish.Tick(60);
     TestEqual(TEXT("and stays so"), YawOf(C, 0), -90.f, 1.f);
 
     const FVector2D Was = SpotOf(C, 1);
-    TestTrue(TEXT("outside"), C->MoveArranged(1, FVector2D(0, 0)) == EArmyDrop::Outside);
-    TestTrue(TEXT("onto another Group"), C->MoveArranged(1, SpotOf(C, 2)) == EArmyDrop::Overlaps);
+    TestTrue(TEXT("outside"), C->MoveArranged(1, FVector2D(0, 0)) == ESkirmishDrop::Outside);
+    TestTrue(TEXT("onto another Group"), C->MoveArranged(1, SpotOf(C, 2)) == ESkirmishDrop::Overlaps);
     TestTrue(TEXT("refused moves change nothing"), FVector2D::Distance(SpotOf(C, 1), Was) < 1.0);
     TestFalse(TEXT("and are explained"), C->GetNotice().IsEmpty());
     return true;
@@ -134,21 +134,21 @@ bool FArrangeMoveTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeBlockedTest, "SolidObjectRefused")
 bool FArrangeBlockedTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!Sandbox.IsReady()) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!Skirmish.IsReady()) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     bool bTried = false;
     for (int32 Seed = 1; Seed < 200 && !bTried; ++Seed)
     {
-        if (!OpenArranging(Sandbox, TEXT("M1"), Seed)) { return false; }
-        const FMapPlan& Plan = AGeneratedMap::Find(Sandbox.World)->GetPlan();
+        if (!OpenArranging(Skirmish, TEXT("M1"), Seed)) { return false; }
+        const FMapPlan& Plan = AGeneratedMap::Find(Skirmish.World)->GetPlan();
         const FBox2D Well = Plan.StartZones[0].ExpandBy(-500.0);
         for (const FMapObject& Object : Plan.Objects)
         {
             if (!IsBlockingKind(Object.Kind) || !Well.IsInside(Object.Position)) { continue; }
             if (FVector2D::Distance(Object.Position, SpotOf(C, 0)) < 900.0) { continue; }
             const FVector2D Was = SpotOf(C, 1);
-            TestTrue(TEXT("on a solid object"), C->MoveArranged(1, Object.Position) == EArmyDrop::Blocked);
+            TestTrue(TEXT("on a solid object"), C->MoveArranged(1, Object.Position) == ESkirmishDrop::Blocked);
             TestTrue(TEXT("nothing moved"), FVector2D::Distance(SpotOf(C, 1), Was) < 1.0);
             bTried = true;
             break;
@@ -161,19 +161,19 @@ bool FArrangeBlockedTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeConcealedTest, "ConcealedWhileArranging")
 bool FArrangeConcealedTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const auto Concealed = [C]()
     {
-        for (const FSandboxGroupView& View : BuildHudState(*C).Groups) { if (View.Number == C->NumberForGroup(1)) { return View.bConcealed; } }
+        for (const FSkirmishGroupView& View : BuildHudState(*C).Groups) { if (View.Number == C->NumberForGroup(1)) { return View.bConcealed; } }
         return false;
     };
     TestFalse(TEXT("in the open"), Concealed());
-    for (const ASandboxDummy* Member : C->GetGroupMembers(1))
+    for (const ASkirmishCharacter* Member : C->GetGroupMembers(1))
     {
-        AActor* Tree = Sandbox.World->SpawnActor<ATargetPoint>(Member->GetActorLocation(), FRotator::ZeroRotator);
-        Tree->Tags.Add(TEXT("SandboxPine"));
+        AActor* Tree = Skirmish.World->SpawnActor<ATargetPoint>(Member->GetActorLocation(), FRotator::ZeroRotator);
+        Tree->Tags.Add(TEXT("SkirmishPine"));
     }
     TestTrue(TEXT("among pines at once"), Concealed());
     TestTrue(TEXT("moved away"), Shift(C, 1));
@@ -184,26 +184,26 @@ bool FArrangeConcealedTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeOrdersTest, "OrdersHeld")
 bool FArrangeOrdersTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M4")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M4")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const EGroupOrder Kinds[] = { EGroupOrder::Move, EGroupOrder::Scout, EGroupOrder::Defend, EGroupOrder::AttackMove };
     for (int32 i = 0; i < 4; ++i)
     {
         const int32 Group = i + 1;
         C->ToggleCommandGroup(Group);
-        const FVector Goal = AGeneratedMap::Find(Sandbox.World)->GroundPoint(SpotOf(C, Group) + FVector2D(2500.0, 0.0));
+        const FVector Goal = AGeneratedMap::Find(Skirmish.World)->GroundPoint(SpotOf(C, Group) + FVector2D(2500.0, 0.0));
         TestEqual(TEXT("ordered"), C->OrderMoveTo(Goal, TOptional<float>(), Kinds[i]), 1);
         C->ToggleCommandGroup(Group);
     }
     const TArray<FVector> Before = Everyone(C);
-    Sandbox.Tick(180);
+    Skirmish.Tick(180);
     TestTrue(TEXT("nobody moved"), Furthest(Before, Everyone(C)) < 5.0);
     for (int32 i = 0; i < 4; ++i) { TestTrue(TEXT("the order is kept"), C->GetCommands()->GetOrder(i + 1).Kind == Kinds[i]); }
     TArray<FVector2D> Start;
     for (int32 Group = 0; Group < 5; ++Group) { Start.Add(SpotOf(C, Group)); }
     C->BeginMatch();
-    Sandbox.Tick(180);
+    Skirmish.Tick(180);
     for (int32 Group = 1; Group < 5; ++Group)
     {
         TestTrue(FString::Printf(TEXT("group %d is under way"), Group), FVector2D::Distance(SpotOf(C, Group), Start[Group]) > 300.0);
@@ -216,18 +216,18 @@ bool FArrangeFollowersTest::RunTest(const FString&)
 {
     for (const bool bStruck : { false, true })
     {
-        FSandboxTestWorld Sandbox(true);
-        if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M3")))) { return false; }
-        ASandboxController* C = Sandbox.Controller;
+        FSkirmishTestWorld Skirmish(true);
+        if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M3")))) { return false; }
+        ASkirmishController* C = Skirmish.Controller;
         TestTrue(TEXT("turned"), C->TurnArranged(1, 90.f));
         C->ToggleCommandGroup(3);
-        FSandboxAim Friend;
-        Friend.Kind = ESandboxAim::Friendly;
+        FSkirmishAim Friend;
+        Friend.Kind = ESkirmishAim::Friendly;
         Friend.Group = 2;
         TestTrue(TEXT("a follow chosen by name"), C->OrderContext(Friend));
         const FVector2D Second = SpotOf(C, 1), Third = SpotOf(C, 3);
         C->BeginMatch();
-        Sandbox.Tick(180);
+        Skirmish.Tick(180);
         TestTrue(TEXT("a default follower stands"), FVector2D::Distance(SpotOf(C, 1), Second) < 5.0);
         TestEqual(TEXT("facing as arranged"), YawOf(C, 1), 90.f, 1.f);
         TestTrue(TEXT("one told to follow another Group goes at once"), FVector2D::Distance(SpotOf(C, 3), Third) > 50.0);
@@ -239,10 +239,10 @@ bool FArrangeFollowersTest::RunTest(const FString&)
             for (int32 Frame = 0; Frame < 300 && FVector2D::Distance(SpotOf(C, 0), From) < 250.0; ++Frame)
             {
                 C->GetGroupAnchor(0)->AddMovementInput(FVector::XAxisVector, 1.f);
-                Sandbox.Tick(1);
+                Skirmish.Tick(1);
             }
         }
-        Sandbox.Tick(240);
+        Skirmish.Tick(240);
         TestTrue(bStruck ? TEXT("struck: they follow") : TEXT("the Commander walked: they follow"), FVector2D::Distance(SpotOf(C, 1), Second) > 100.0);
     }
     return true;
@@ -251,9 +251,9 @@ bool FArrangeFollowersTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeBackTest, "BackKeepsTheMatch")
 bool FArrangeBackTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const auto Enemy = [C]()
     {
         FString Out;
@@ -266,12 +266,12 @@ bool FArrangeBackTest::RunTest(const FString&)
     if (!TestTrue(TEXT("moved"), Shift(C, 1)) || !TestTrue(TEXT("turned"), C->TurnArranged(1, 90.f))) { return false; }
     const FVector2D Laid = SpotOf(C, 1);
     const FString Theirs = Enemy();
-    const int32 Seed = AGeneratedMap::Find(Sandbox.World)->GetPlan().Seed;
+    const int32 Seed = AGeneratedMap::Find(Skirmish.World)->GetPlan().Seed;
 
     C->CancelPressed();
-    TestTrue(TEXT("Esc goes back to the builder"), C->GetStep() == ESandboxStep::Builder);
+    TestTrue(TEXT("Esc goes back to the builder"), C->GetStep() == ESkirmishStep::Builder);
     TestTrue(TEXT("start again"), C->BuilderStart());
-    TestEqual(TEXT("same map"), AGeneratedMap::Find(Sandbox.World)->GetPlan().Seed, Seed);
+    TestEqual(TEXT("same map"), AGeneratedMap::Find(Skirmish.World)->GetPlan().Seed, Seed);
     TestEqual(TEXT("same enemy"), Enemy(), Theirs);
     TestTrue(TEXT("same layout"), FVector2D::Distance(SpotOf(C, 1), Laid) < 5.0);
     TestEqual(TEXT("same facing"), YawOf(C, 1), 90.f, 1.f);
@@ -286,9 +286,9 @@ bool FArrangeBackTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeRematchTest, "RematchKeepsLayout")
 bool FArrangeRematchTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     if (!TestTrue(TEXT("moved"), Shift(C, 1)) || !TestTrue(TEXT("turned"), C->TurnArranged(1, 90.f))) { return false; }
     const FVector2D Laid = SpotOf(C, 1);
     C->ToggleCommandGroup(1);
@@ -296,7 +296,7 @@ bool FArrangeRematchTest::RunTest(const FString&)
     C->BeginMatch();
     C->GiveUp();
     // The same map again, so that the same spot is surely open.
-    Sandbox.GameMode->SetNextSeed(5);
+    Skirmish.GameMode->SetNextSeed(5);
     C->Rematch();
     TestTrue(TEXT("arranging again"), C->IsArranging());
     TestTrue(TEXT("same layout"), FVector2D::Distance(SpotOf(C, 1), Laid) < 5.0);
@@ -308,9 +308,9 @@ bool FArrangeRematchTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeKeysTest, "MatchKeysAreSafe")
 bool FArrangeKeysTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const TArray<FVector> Before = Everyone(C);
     C->SelectAllForCommand();
     C->StopSelected();
@@ -324,7 +324,7 @@ bool FArrangeKeysTest::RunTest(const FString&)
     C->TapNumber(1, false, 10.1);
     C->SelectNext();
     C->MoveForward(1.f);
-    Sandbox.Tick(120);
+    Skirmish.Tick(120);
     TestTrue(TEXT("nobody moved"), Furthest(Before, Everyone(C)) < 5.0);
     TestEqual(TEXT("still the Commander"), C->GetActiveGroup(), C->GetCommanderGroup());
     C->BeginMatch();
@@ -337,12 +337,12 @@ bool FArrangeKeysTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeFlagTest, "FlagSkipsArranging")
 bool FArrangeFlagTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!Sandbox.IsReady()) { return false; }
-    // As -SandboxTeam= does.
+    FSkirmishTestWorld Skirmish(true);
+    if (!Skirmish.IsReady()) { return false; }
+    // As -SkirmishTeam= does.
     const FArmyTeam Team = TeamFrom(TEXT("M1"));
-    Sandbox.GameMode->SpawnTeams(Sandbox.Controller, Team, Team);
-    TestFalse(TEXT("straight into the match"), Sandbox.Controller->IsArranging());
+    Skirmish.GameMode->SpawnTeams(Skirmish.Controller, Team, Team);
+    TestFalse(TEXT("straight into the match"), Skirmish.Controller->IsArranging());
     return true;
 }
 
@@ -350,10 +350,10 @@ bool FArrangeFlagTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeDragTest, "LeftDragMoves")
 bool FArrangeDragTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
+    FSkirmishTestWorld Skirmish(true);
     FVector2D Rock;
-    if (!Sandbox.IsReady() || !TestTrue(TEXT("a map with an obstacle"), OpenByObstacle(Sandbox, TEXT("M2"), Rock))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    if (!Skirmish.IsReady() || !TestTrue(TEXT("a map with an obstacle"), OpenByObstacle(Skirmish, TEXT("M2"), Rock))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const FVector2D Was = SpotOf(C, 1);
     FVector2D Open;
     if (!TestTrue(TEXT("an open spot"), LegalSpot(C, 1, Open))) { return false; }
@@ -382,9 +382,9 @@ bool FArrangeDragTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeRightDragTest, "RightDragTurns")
 bool FArrangeRightDragTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->ToggleCommandGroup(2);
     const FVector2D Was = SpotOf(C, 1);
     const FVector Press = FigureAt(C, 1);
@@ -401,15 +401,15 @@ bool FArrangeRightDragTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeRightClickTest, "RightClick")
 bool FArrangeRightClickTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M3")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M3")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->ToggleCommandGroup(2);
-    const FVector Goal = AGeneratedMap::Find(Sandbox.World)->GroundPoint(SpotOf(C, 2) + FVector2D(2500.0, 0.0));
+    const FVector Goal = AGeneratedMap::Find(Skirmish.World)->GroundPoint(SpotOf(C, 2) + FVector2D(2500.0, 0.0));
     const FVector2D Was = SpotOf(C, 2);
     C->ArrangePress(true, Goal);
     C->ArrangeRelease();
-    Sandbox.Tick(60);
+    Skirmish.Tick(60);
     TestTrue(TEXT("a Move is held"), C->GetCommands()->GetOrder(2).Kind == EGroupOrder::Move);
     TestTrue(TEXT("nobody moved"), FVector2D::Distance(SpotOf(C, 2), Was) < 5.0);
 
@@ -423,11 +423,11 @@ bool FArrangeRightClickTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeScreenTest, "Screen")
 bool FArrangeScreenTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    UClass* Class = LoadClass<USandboxArrangeWidget>(nullptr, TEXT("/Game/UI/WBP_Arrange.WBP_Arrange_C"));
-    USandboxArrangeWidget* Screen = Class ? CreateWidget<USandboxArrangeWidget>(Sandbox.World, Class) : nullptr;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    UClass* Class = LoadClass<USkirmishArrangeWidget>(nullptr, TEXT("/Game/UI/WBP_Arrange.WBP_Arrange_C"));
+    USkirmishArrangeWidget* Screen = Class ? CreateWidget<USkirmishArrangeWidget>(Skirmish.World, Class) : nullptr;
     if (!TestNotNull(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Screen)) { return false; }
     if (!TestTrue(TEXT("complete"), Screen->IsComplete())) { return false; }
     Screen->SetController(C);
@@ -436,17 +436,17 @@ bool FArrangeScreenTest::RunTest(const FString&)
         Enemy == TEXT("Enemy: Dwarves") || Enemy == TEXT("Enemy: Orcs & Goblins") || Enemy == TEXT("Enemy: Elves"));
     TestEqual(TEXT("the cards are built"), BuildHudState(*C).Groups.Num(), C->GetGroupCount());
     Screen->StartButton->Button->OnClicked.Broadcast();
-    TestTrue(TEXT("START begins the match"), C->GetStep() == ESandboxStep::Match);
+    TestTrue(TEXT("START begins the match"), C->GetStep() == ESkirmishStep::Match);
     return true;
 }
 
 ARRANGE_TEST(FArrangeCameraTest, "Camera")
 bool FArrangeCameraTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    const FMapPlan& Plan = AGeneratedMap::Find(Sandbox.World)->GetPlan();
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    const FMapPlan& Plan = AGeneratedMap::Find(Skirmish.World)->GetPlan();
     ACameraActor* Camera = Cast<ACameraActor>(C->GetViewTarget());
     if (!TestNotNull(TEXT("an arranging camera"), Camera)) { return false; }
     TestEqual(TEXT("straight down"), static_cast<float>(Camera->GetActorRotation().Pitch), -90.f, 0.1f);
@@ -460,12 +460,12 @@ bool FArrangeCameraTest::RunTest(const FString&)
     const FBox2D Zone = Plan.StartZones[0];
     for (const FVector2D& Corner : { Zone.Min, Zone.Max, FVector2D(Zone.Min.X, Zone.Max.Y), FVector2D(Zone.Max.X, Zone.Min.Y) })
     {
-        TestTrue(TEXT("corner on screen"), Seen(AGeneratedMap::Find(Sandbox.World)->GroundPoint(Corner)));
+        TestTrue(TEXT("corner on screen"), Seen(AGeneratedMap::Find(Skirmish.World)->GroundPoint(Corner)));
     }
     const float Facing = static_cast<float>(C->GetControlRotation().Yaw);
     C->LookYaw(5.f);
     TestEqual(TEXT("the mouse does not turn the Commander"), static_cast<float>(C->GetControlRotation().Yaw), Facing, 0.1f);
-    Sandbox.Tick(1);
+    Skirmish.Tick(1);
     const FVector Start = Camera->GetActorLocation();
     C->MoveForward(1.f);
     TestTrue(TEXT("forward pans up the screen"), Camera->GetActorLocation().X > Start.X);
@@ -483,15 +483,15 @@ bool FArrangeCameraTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeFacingTest, "CommanderIsFreeAfterStart")
 bool FArrangeFacingTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     if (!TestTrue(TEXT("turned"), C->TurnArranged(0, 90.f))) { return false; }
     C->BeginMatch();
     // As after walking: the player faces another way and stops.
     C->SetControlRotation(FRotator::ZeroRotator);
     C->GetGroupAnchor(0)->SetActorRotation(FRotator::ZeroRotator);
-    Sandbox.Tick(60);
+    Skirmish.Tick(60);
     TestEqual(TEXT("the Commander is not turned back"), YawOf(C, 0), 0.f, 1.f);
     return true;
 }
@@ -499,9 +499,9 @@ bool FArrangeFacingTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangePointerTest, "DragPointsAtTheGround")
 bool FArrangePointerTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const FVector Figure = FigureAt(C, 1);
     const FVector From = Figure + FVector(-1500.0, 0.0, 2000.0);
     const FVector Way = (Figure - From).GetSafeNormal();
@@ -510,7 +510,7 @@ bool FArrangePointerTest::RunTest(const FString&)
     TestTrue(TEXT("a press finds the figure"), FVector::Dist(Point, Figure) < 1.0);
     C->ArrangePress(false, Point);
     if (!TestTrue(TEXT("mid drag"), C->ArrangeRayPoint(From, Way, Point))) { return false; }
-    const double Ground = AGeneratedMap::Find(Sandbox.World)->GroundPoint(FVector2D(Point)).Z;
+    const double Ground = AGeneratedMap::Find(Skirmish.World)->GroundPoint(FVector2D(Point)).Z;
     TestEqual(TEXT("a drag sees past the figure to the ground"), static_cast<float>(Point.Z), static_cast<float>(Ground), 15.f);
     return true;
 }
@@ -518,14 +518,14 @@ bool FArrangePointerTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeDefendShownTest, "HeldDefendIsDrawn")
 bool FArrangeDefendShownTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->ToggleCommandGroup(1);
-    const FVector Goal = AGeneratedMap::Find(Sandbox.World)->GroundPoint(SpotOf(C, 1) + FVector2D(2500.0, 0.0));
+    const FVector Goal = AGeneratedMap::Find(Skirmish.World)->GroundPoint(SpotOf(C, 1) + FVector2D(2500.0, 0.0));
     if (!TestEqual(TEXT("ordered"), C->OrderMoveTo(Goal, TOptional<float>(), EGroupOrder::Defend), 1)) { return false; }
     bool bSeen = false;
-    for (const FSandboxGroupView& View : BuildHudState(*C).Groups)
+    for (const FSkirmishGroupView& View : BuildHudState(*C).Groups)
     {
         if (View.Number != C->NumberForGroup(1)) { continue; }
         bSeen = true;
@@ -538,10 +538,10 @@ bool FArrangeDefendShownTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeHeldRoomTest, "HeldAttackMoveTakesRoom")
 bool FArrangeHeldRoomTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("arranging"), OpenArranging(Sandbox, TEXT("M2")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
-    const FVector Goal = AGeneratedMap::Find(Sandbox.World)->GroundPoint(SpotOf(C, 1) + FVector2D(2500.0, 0.0));
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    const FVector Goal = AGeneratedMap::Find(Skirmish.World)->GroundPoint(SpotOf(C, 1) + FVector2D(2500.0, 0.0));
     C->ToggleCommandGroup(1);
     if (!TestEqual(TEXT("first"), C->OrderMoveTo(Goal, TOptional<float>(), EGroupOrder::AttackMove), 1)) { return false; }
     C->ToggleCommandGroup(1);
@@ -556,16 +556,16 @@ bool FArrangeHeldRoomTest::RunTest(const FString&)
 ARRANGE_TEST(FArrangeBuilderCameraTest, "BuilderCameraClearsTheHills")
 bool FArrangeBuilderCameraTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!Sandbox.IsReady()) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish(true);
+    if (!Skirmish.IsReady()) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     for (int32 Seed = 1; Seed < 100; ++Seed)
     {
         C->EnterMainMenu();
-        Sandbox.GameMode->SetNextSeed(Seed);
+        Skirmish.GameMode->SetNextSeed(Seed);
         C->EnterNewGame();
         const AActor* Camera = C->GetViewTarget();
-        const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+        const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
         if (!Camera || !Map) { return false; }
         const double Ground = Map->GroundPoint(FVector2D(Camera->GetActorLocation())).Z;
         if (Ground < 150.0) { continue; }

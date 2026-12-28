@@ -1,14 +1,14 @@
-#include "Characters/SandboxArmyBodies.h"
-#include "TestSupport/SandboxOrderTestHelpers.h"
+#include "Characters/SkirmishArmyBodies.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-ORDER_TEST(FSandboxFieldBuilderTest, "Player.Field.BuilderBuysFromTheArmyList")
-bool FSandboxFieldBuilderTest::RunTest(const FString&)
+ORDER_TEST(FSkirmishFieldBuilderTest, "Player.Field.BuilderBuysFromTheArmyList")
+bool FSkirmishFieldBuilderTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     C->EnterTeamBuilder();
     TestEqual(TEXT("opens with nothing bought"), C->GetTeam().Units.Num(), 0);
@@ -18,7 +18,7 @@ bool FSandboxFieldBuilderTest::RunTest(const FString&)
     TestFalse(TEXT("an unknown one is refused"), C->BuilderAdd(TEXT("Dragons")));
     TestTrue(TEXT("removing frees the points"), C->BuilderRemove(TEXT("Brute")));
     TestEqual(TEXT("300 left"), C->GetTeam().Remaining(Rules), 300);
-    C->SetArmy(ESandboxArmy::Elves);
+    C->SetArmy(ESkirmishArmy::Elves);
     TestEqual(TEXT("another army empties the team"), C->GetTeam().Units.Num(), 0);
     TestEqual(TEXT("Elves have 1,000"), C->GetTeam().Remaining(Rules), 1000);
     TestTrue(TEXT("the Commander alone may start"), C->BuilderStart());

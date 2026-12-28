@@ -4,8 +4,8 @@
 
 // Two body radii of a Medium figure.
 
-#include "TestSupport/SandboxTestWorld.h"
-#include "TestSupport/SandboxOrderTestHelpers.h"
+#include "TestSupport/SkirmishTestWorld.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
 #include "Map/MapShapes.h"
@@ -13,8 +13,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Movement/SkirmishFormation.h"
 #include "Sandbox/TestCourse.h"
-#include "Map/SandboxArena.h"
-#include "Characters/SandboxProjectile.h"
+#include "Map/SkirmishArena.h"
+#include "Characters/SkirmishProjectile.h"
 #include "Components/BoxComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -29,15 +29,15 @@
 MAP_PLAY_TEST(FMapGroundTest, "Map.GroundMatchesPlan")
 bool FMapGroundTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    AGeneratedMap* Map = SpawnBareMap(Sandbox);
+    FSkirmishTestWorld Skirmish;
+    AGeneratedMap* Map = SpawnBareMap(Skirmish);
     if (!TestNotNull(TEXT("map actor"), Map)) { return false; }
     // Built over an earlier map, so stale or borrowed collision would show.
     Map->Generate(6);
     Map->Generate(5);
     const FMapPlan& Plan = Map->GetPlan();
     TestEqual(TEXT("plan seed"), Plan.Seed, 5);
-    TestTrue(TEXT("Find returns the map"), AGeneratedMap::Find(Sandbox.World) == Map);
+    TestTrue(TEXT("Find returns the map"), AGeneratedMap::Find(Skirmish.World) == Map);
 
     FRandomStream Stream(1);
     int32 Checked = 0;
@@ -49,7 +49,7 @@ bool FMapGroundTest::RunTest(const FString&)
         if (NearBlocker(Plan, P, 100.0)) { continue; }
         ++Checked;
         FHitResult Hit;
-        const bool bHit = Sandbox.World->LineTraceSingleByChannel(Hit, FVector(X, Y, 5000), FVector(X, Y, -1000), ECC_Visibility);
+        const bool bHit = Skirmish.World->LineTraceSingleByChannel(Hit, FVector(X, Y, 5000), FVector(X, Y, -1000), ECC_Visibility);
         TestTrue(FString::Printf(TEXT("ground at %.0f %.0f: hit %d at %.1f, plan %.1f"), X, Y, bHit, Hit.ImpactPoint.Z, Plan.HeightAt(P)),
             bHit && FMath::Abs(Hit.ImpactPoint.Z - Plan.HeightAt(P)) <= 5.f);
         TestEqual(TEXT("ground point height"), static_cast<float>(Map->GroundPoint(P).Z), Plan.HeightAt(P));
@@ -59,8 +59,8 @@ bool FMapGroundTest::RunTest(const FString&)
     // The edge walls stop units but not sight.
     FHitResult Hit;
     const FVector Inside(9900, 0, 1500), Outside(10300, 0, 1500);
-    TestTrue(TEXT("edge wall blocks a unit"), Sandbox.World->SweepSingleByChannel(Hit, Inside, Outside, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(42.f, 96.f)));
-    TestFalse(TEXT("edge wall does not block sight"), Sandbox.World->LineTraceSingleByChannel(Hit, Inside, Outside, ECC_Visibility));
+    TestTrue(TEXT("edge wall blocks a unit"), Skirmish.World->SweepSingleByChannel(Hit, Inside, Outside, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(42.f, 96.f)));
+    TestFalse(TEXT("edge wall does not block sight"), Skirmish.World->LineTraceSingleByChannel(Hit, Inside, Outside, ECC_Visibility));
     return true;
 }
 
@@ -68,8 +68,8 @@ bool FMapGroundTest::RunTest(const FString&)
 MAP_PLAY_TEST(FMapSurfaceMaterialsTest, "Map.SurfaceMaterials")
 bool FMapSurfaceMaterialsTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    AGeneratedMap* Map = SpawnBareMap(Sandbox);
+    FSkirmishTestWorld Skirmish;
+    AGeneratedMap* Map = SpawnBareMap(Skirmish);
     if (!TestNotNull(TEXT("map actor"), Map)) { return false; }
     const TPair<EMapColour, const TCHAR*> Surfaces[] = { { EMapColour::Meadow, TEXT("Meadow") }, { EMapColour::DryGrass, TEXT("DryGrass") },
         { EMapColour::Dirt, TEXT("Dirt") }, { EMapColour::Needles, TEXT("Needles") }, { EMapColour::Tips, TEXT("Tips") },
@@ -330,8 +330,8 @@ bool FMapFractalTreesTest::RunTest(const FString&)
     TestEqual(TEXT("trees that differ on a second build"), Changed, 0);
 
     // Building another map and coming back leaves nothing over.
-    FSandboxTestWorld Sandbox;
-    AGeneratedMap* Map = SpawnBareMap(Sandbox);
+    FSkirmishTestWorld Skirmish;
+    AGeneratedMap* Map = SpawnBareMap(Skirmish);
     if (!TestNotNull(TEXT("map actor"), Map)) { return false; }
     const auto Counts = [Map]()
     {
@@ -349,8 +349,8 @@ bool FMapFractalTreesTest::RunTest(const FString&)
 MAP_PLAY_TEST(FMapBlockersTest, "Map.BlockersCollide")
 bool FMapBlockersTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    AGeneratedMap* Map = SpawnBareMap(Sandbox);
+    FSkirmishTestWorld Skirmish;
+    AGeneratedMap* Map = SpawnBareMap(Skirmish);
     if (!TestNotNull(TEXT("map actor"), Map)) { return false; }
     Map->Generate(5);
     const FMapPlan& Plan = Map->GetPlan();
@@ -468,9 +468,9 @@ bool FMapBlockersTest::RunTest(const FString&)
                 Low = FMath::Min<double>(Low, Ground);
                 High = FMath::Max<double>(High, Ground);
                 const FVector2D From = P - Across, To = P + Across;
-                TestTrue(TEXT("wall has no gap under it"), Sandbox.World->LineTraceSingleByChannel(Hit, FVector(From.X, From.Y, Ground + 5),
+                TestTrue(TEXT("wall has no gap under it"), Skirmish.World->LineTraceSingleByChannel(Hit, FVector(From.X, From.Y, Ground + 5),
                     FVector(To.X, To.Y, Ground + 5), ECC_Visibility, Params));
-                TestTrue(TEXT("wall is not buried"), Sandbox.World->LineTraceSingleByChannel(Hit, FVector(P.X, P.Y, 3000),
+                TestTrue(TEXT("wall is not buried"), Skirmish.World->LineTraceSingleByChannel(Hit, FVector(P.X, P.Y, 3000),
                     FVector(P.X, P.Y, Ground), ECC_Visibility, Params) && Hit.ImpactPoint.Z >= Ground + Object.Size.Z - 1.0);
             }
             Steepest = FMath::Max(Steepest, High - Low);
@@ -483,8 +483,8 @@ bool FMapBlockersTest::RunTest(const FString&)
 MAP_PLAY_TEST(FMapRegenerateTest, "Map.RegenerateReplaces")
 bool FMapRegenerateTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    AGeneratedMap* Map = SpawnBareMap(Sandbox);
+    FSkirmishTestWorld Skirmish;
+    AGeneratedMap* Map = SpawnBareMap(Skirmish);
     if (!TestNotNull(TEXT("map actor"), Map)) { return false; }
 
     // A real model for boulders, so that replacing instanced components is covered too.
@@ -493,7 +493,7 @@ bool FMapRegenerateTest::RunTest(const FString&)
     Settings->MeshOverrides.Reset();
     Settings->MeshOverrides.Add(EMapObjectKind::Boulder, TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube"))));
 
-    AGeneratedMap* Once = Sandbox.World->SpawnActor<AGeneratedMap>();
+    AGeneratedMap* Once = Skirmish.World->SpawnActor<AGeneratedMap>();
     Once->Generate(8);
     Map->Generate(7);
     Map->Generate(8);
@@ -527,7 +527,7 @@ bool FMapRegenerateTest::RunTest(const FString&)
 MAP_PLAY_TEST(FMapHazeTest, "Map.Haze")
 bool FMapHazeTest::RunTest(const FString&)
 {
-    for (const UClass* Class : { AGeneratedMap::StaticClass(), ASandboxArena::StaticClass() })
+    for (const UClass* Class : { AGeneratedMap::StaticClass(), ASkirmishArena::StaticClass() })
     {
         const UExponentialHeightFogComponent* Haze = Class->GetDefaultObject<AActor>()->FindComponentByClass<UExponentialHeightFogComponent>();
         if (!TestNotNull(*Class->GetName(), Haze)) { return false; }
@@ -562,8 +562,8 @@ bool FMapMistMeshTest::RunTest(const FString&)
 MAP_PLAY_TEST(FMapMistTest, "Map.Mist")
 bool FMapMistTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    FSkirmishTestWorld Skirmish(true);
+    AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
     if (!TestNotNull(TEXT("map"), Map)) { return false; }
     const FMapRules& Rules = UMapGenSettings::GetRules();
     Map->Build(PlanTestCourse(Rules), Rules);

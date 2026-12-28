@@ -1,17 +1,17 @@
-#include "Characters/SandboxArmyBodies.h"
+#include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 // Two body radii of a Medium figure.
 
-#include "TestSupport/SandboxTestWorld.h"
-#include "Player/SandboxController.h"
-#include "Characters/SandboxDummy.h"
-#include "Map/SandboxArena.h"
-#include "Characters/SandboxProjectile.h"
+#include "TestSupport/SkirmishTestWorld.h"
+#include "Player/SkirmishController.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Map/SkirmishArena.h"
+#include "Characters/SkirmishProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
-#include "Match/SandboxGameMode.h"
+#include "Match/SkirmishGameMode.h"
 #include "Movement/SkirmishFormation.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -25,38 +25,38 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxStanceTest, "SkirmishSandbox.Orders.Stance.GroupOrdersAndPosture",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishStanceTest, "SkirmishSandbox.Orders.Stance.GroupOrdersAndPosture",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxStanceTest::RunTest(const FString&)
+bool FSkirmishStanceTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Tick(30);
-    const auto& Squad = Sandbox.Controller->GetSquad();
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.Tick(30);
+    const auto& Squad = Skirmish.Controller->GetSquad();
 
-    const auto Kind = [&Sandbox](int32 Slot) { return Sandbox.Controller->GetCommands()->GetOrder(Slot).Kind; };
+    const auto Kind = [&Skirmish](int32 Slot) { return Skirmish.Controller->GetCommands()->GetOrder(Slot).Kind; };
     const FVector Far(1500.f, 0.f, 0.f);
     Become(Squad[0], TEXT("Commander"));   // F follows the Commander, which this squad lacks
 
     // With nothing selected an order reaches nobody, and says so; the controlled group takes none either way.
-    TestEqual(TEXT("nobody is sent"), Sandbox.Controller->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 0);
-    TestFalse(TEXT("and it says why"), Sandbox.Controller->GetNotice().IsEmpty());
+    TestEqual(TEXT("nobody is sent"), Skirmish.Controller->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 0);
+    TestFalse(TEXT("and it says why"), Skirmish.Controller->GetNotice().IsEmpty());
     for (int32 Slot = 0; Slot < Squad.Num(); ++Slot) { TestTrue(TEXT("still defending"), Kind(Slot) == EGroupOrder::Defend); }
-    Sandbox.Controller->SelectSlot(1);
-    Sandbox.Tick(10);
+    Skirmish.Controller->SelectSlot(1);
+    Skirmish.Tick(10);
     TestTrue(TEXT("unit 1 defends once let go"), Kind(0) == EGroupOrder::Defend);
     TestTrue(TEXT("a released defender crouches"), Squad[0]->bIsCrouched);
-    Sandbox.Controller->SelectSlot(0);
-    Sandbox.Tick(10);
+    Skirmish.Controller->SelectSlot(0);
+    Skirmish.Tick(10);
 
-    Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->StopSelected();
-    Sandbox.Tick(10);
+    Skirmish.Controller->SelectAllForCommand();
+    Skirmish.Controller->StopSelected();
+    Skirmish.Tick(10);
     for (int32 Slot = 0; Slot < Squad.Num(); ++Slot)
     {
-        if (Squad[Slot] == Sandbox.Controller->GetPawn())
+        if (Squad[Slot] == Skirmish.Controller->GetPawn())
         {
-            TestFalse(TEXT("the controlled dummy is not crouched"), Squad[Slot]->bIsCrouched);
+            TestFalse(TEXT("the controlled character is not crouched"), Squad[Slot]->bIsCrouched);
         }
         else
         {
@@ -66,36 +66,36 @@ bool FSandboxStanceTest::RunTest(const FString&)
     }
 
     // Take slot 1 out of the selection: an attack order must not reach it.
-    Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->ToggleCommandGroup(1);
-    TestEqual(TEXT("two are sent"), Sandbox.Controller->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 2);
-    TestTrue(TEXT("the controlled dummy keeps its own order"), Kind(0) == EGroupOrder::Defend);
+    Skirmish.Controller->SelectAllForCommand();
+    Skirmish.Controller->ToggleCommandGroup(1);
+    TestEqual(TEXT("two are sent"), Skirmish.Controller->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 2);
+    TestTrue(TEXT("the controlled character keeps its own order"), Kind(0) == EGroupOrder::Defend);
     TestTrue(TEXT("slot 1 kept Defend"), Kind(1) == EGroupOrder::Defend);
     TestTrue(TEXT("slot 2 now attacks"), Kind(2) == EGroupOrder::AttackMove);
-    Sandbox.Tick(10);
-    TestFalse(TEXT("an attacking dummy stands up"), Squad[2]->bIsCrouched);
+    Skirmish.Tick(10);
+    TestFalse(TEXT("an attacking character stands up"), Squad[2]->bIsCrouched);
 
     // Select only slot 2 (Shift+3 style): a later order reaches it and nobody else.
-    Sandbox.Controller->SelectSlot(0);
-    TestTrue(TEXT("pressing your own group keeps the selection"), Sandbox.Controller->IsInCommandGroup(2));
-    Sandbox.Controller->SelectSlot(1);
-    Sandbox.Controller->SelectSlot(0);
-    TestFalse(TEXT("switching group clears the selection"), Sandbox.Controller->IsInCommandGroup(2));
-    Sandbox.Controller->ToggleCommandGroup(2);
-    Sandbox.Controller->StopSelected();
+    Skirmish.Controller->SelectSlot(0);
+    TestTrue(TEXT("pressing your own group keeps the selection"), Skirmish.Controller->IsInCommandGroup(2));
+    Skirmish.Controller->SelectSlot(1);
+    Skirmish.Controller->SelectSlot(0);
+    TestFalse(TEXT("switching group clears the selection"), Skirmish.Controller->IsInCommandGroup(2));
+    Skirmish.Controller->ToggleCommandGroup(2);
+    Skirmish.Controller->StopSelected();
     TestTrue(TEXT("the selected unit obeys"), Kind(2) == EGroupOrder::Defend);
     TestTrue(TEXT("an unselected unit keeps its order"), Kind(3) == EGroupOrder::AttackMove);
 
-    // Switching to a defending dummy stands it up; the previously controlled one defends.
-    Sandbox.Controller->SelectSlot(1);
-    Sandbox.Tick(10);
-    TestFalse(TEXT("the newly controlled dummy stands"), Squad[1]->bIsCrouched);
-    Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->FollowCommander();
-    TestTrue(TEXT("follow turns on for the group"), Sandbox.Controller->IsFollowing());
-    Sandbox.Controller->SelectAllForCommand();
-    Sandbox.Controller->StopSelected();
-    TestFalse(TEXT("follow turns off again"), Sandbox.Controller->IsFollowing());
+    // Switching to a defending character stands it up; the previously controlled one defends.
+    Skirmish.Controller->SelectSlot(1);
+    Skirmish.Tick(10);
+    TestFalse(TEXT("the newly controlled character stands"), Squad[1]->bIsCrouched);
+    Skirmish.Controller->SelectAllForCommand();
+    Skirmish.Controller->FollowCommander();
+    TestTrue(TEXT("follow turns on for the group"), Skirmish.Controller->IsFollowing());
+    Skirmish.Controller->SelectAllForCommand();
+    Skirmish.Controller->StopSelected();
+    TestFalse(TEXT("follow turns off again"), Skirmish.Controller->IsFollowing());
     return true;
 }
 

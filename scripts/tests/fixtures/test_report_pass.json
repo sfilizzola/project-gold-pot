@@ -40,7 +40,7 @@
 					"event":
 					{
 						"type": "Warning",
-						"message": "LogWorld: UWorld::CleanupWorld called on a world that has begun play, missing call to EndPlay (SandboxTestWorld)",
+						"message": "LogWorld: UWorld::CleanupWorld called on a world that has begun play, missing call to EndPlay (SkirmishTestWorld)",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -54,8 +54,8 @@
 			"artifacts": []
 		},
 		{
-			"testDisplayName": "FourDummiesInsideArena",
-			"fullTestPath": "SkirmishSandbox.Spawn.FourDummiesInsideArena",
+			"testDisplayName": "FourCharactersInsideArena",
+			"fullTestPath": "SkirmishSandbox.Spawn.FourCharactersInsideArena",
 			"tags": [],
 			"state": "Success",
 			"deviceInstance": [
@@ -68,7 +68,7 @@
 					"event":
 					{
 						"type": "Warning",
-						"message": "LogWorld: UWorld::CleanupWorld called on a world that has begun play, missing call to EndPlay (SandboxTestWorld)",
+						"message": "LogWorld: UWorld::CleanupWorld called on a world that has begun play, missing call to EndPlay (SkirmishTestWorld)",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -96,7 +96,7 @@
 					"event":
 					{
 						"type": "Warning",
-						"message": "LogWorld: UWorld::CleanupWorld called on a world that has begun play, missing call to EndPlay (SandboxTestWorld)",
+						"message": "LogWorld: UWorld::CleanupWorld called on a world that has begun play, missing call to EndPlay (SkirmishTestWorld)",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},

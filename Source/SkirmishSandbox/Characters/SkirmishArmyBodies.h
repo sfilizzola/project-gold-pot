@@ -1,0 +1,80 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Characters/SkirmishCharacter.h"
+#include "SkirmishArmyBodies.generated.h"
+
+// The defaults of the body a squad takes the field with: its Army's model for the role, else the placeholder.
+const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role);
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishDwarfCommander : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishDwarfCommander();
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishDwarfWarrior : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishDwarfWarrior();
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishBerserker : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishBerserker();
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishBoarRider : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishBoarRider();
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishWorgCommander : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishWorgCommander();
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishBattleOrc : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishBattleOrc();
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishGoblinSpearman : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishGoblinSpearman();
+};
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishTroll : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishTroll();
+};

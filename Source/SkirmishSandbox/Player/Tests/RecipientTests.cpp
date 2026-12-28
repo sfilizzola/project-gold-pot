@@ -2,17 +2,17 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "TestSupport/SandboxOrderTestHelpers.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "TestSupport/RecipientTestHelpers.h"
-#include "Sight/ArmySightComponent.h"
-#include "UI/SandboxHudState.h"
+#include "Sight/SkirmishSightComponent.h"
+#include "UI/SkirmishHudState.h"
 
 ORDER_TEST(FRecipientSelectTest, "Player.Recipients.ClickBoxCancelAndOwnKey")
 bool FRecipientSelectTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnSpread(Sandbox, TEXT("C1,M1,L1,S1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,L1,S1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->ClickRecipient(1, false);
     TestTrue(TEXT("click selects"), C->GetRecipients() == TArray<int32>({ 1 }));
     C->ClickRecipient(2, false);

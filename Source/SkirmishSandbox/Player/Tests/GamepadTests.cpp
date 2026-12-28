@@ -2,29 +2,29 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "TestSupport/SandboxTestWorld.h"
+#include "TestSupport/SkirmishTestWorld.h"
 
 #define PAD_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Player.Gamepad." Name, EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 namespace
 {
-    bool SpawnFour(FSandboxTestWorld& Sandbox)
+    bool SpawnFour(FSkirmishTestWorld& Skirmish)
     {
-        if (!Sandbox.IsReady()) { return false; }
-        SpawnCodes(Sandbox, TEXT("C1,M1,M1,M1"));
-        Sandbox.Tick(30);
-        return Sandbox.Controller->GetGroupCount() == 4;
+        if (!Skirmish.IsReady()) { return false; }
+        SpawnCodes(Skirmish, TEXT("C1,M1,M1,M1"));
+        Skirmish.Tick(30);
+        return Skirmish.Controller->GetGroupCount() == 4;
     }
 
     // Unit stick towards wheel entry Index.
-    void Point(ASandboxController* C, int32 Index)
+    void Point(ASkirmishController* C, int32 Index)
     {
-        const float Angle = 2.f * PI * Index / ASandboxController::WheelEntries;
+        const float Angle = 2.f * PI * Index / ASkirmishController::WheelEntries;
         C->AimWheel(FMath::Sin(Angle), FMath::Cos(Angle));
     }
 
-    void Press(ASandboxController* C, FKey Key)
+    void Press(ASkirmishController* C, FKey Key)
     {
         C->HandleGamepadKey(Key, true);
         C->HandleGamepadKey(Key, false);
@@ -34,9 +34,9 @@ namespace
 PAD_TEST(FGamepadWheelTest, "WheelSelectsRecipientsAndOwnsInput")
 bool FGamepadWheelTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnFour(Sandbox))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnFour(Skirmish))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     Press(C, EKeys::Gamepad_LeftThumbstick);
     TestTrue(TEXT("open"), C->IsWheelOpen());
     Point(C, 1);
@@ -62,11 +62,11 @@ bool FGamepadWheelTest::RunTest(const FString&)
 
     const FVector Own = C->GetPawn()->GetActorLocation();
     const float Yaw = C->GetControlRotation().Yaw;
-    for (int32 i = 0; i < 30; ++i) { C->MoveForward(1.f); C->LookYawRate(1.f); Sandbox.Tick(1); }
+    for (int32 i = 0; i < 30; ++i) { C->MoveForward(1.f); C->LookYawRate(1.f); Skirmish.Tick(1); }
     TestTrue(TEXT("no walking under the wheel"), FVector::Dist2D(Own, C->GetPawn()->GetActorLocation()) < 5.0);
     TestEqual(TEXT("no turning under the wheel"), C->GetControlRotation().Yaw, static_cast<double>(Yaw), 0.1);
 
-    Point(C, ASandboxController::WheelAll);
+    Point(C, ASkirmishController::WheelAll);
     Press(C, EKeys::Gamepad_FaceButton_Bottom);
     TestEqual(TEXT("All"), C->GetRecipients().Num(), 3);
     Press(C, EKeys::Gamepad_FaceButton_Right);
@@ -83,12 +83,12 @@ bool FGamepadWheelTest::RunTest(const FString&)
 PAD_TEST(FGamepadCancelTest, "BCancelsPlacementFirstAndDevicesHandOver")
 bool FGamepadCancelTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnFour(Sandbox))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnFour(Skirmish))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->SelectAllForCommand();
-    FSandboxAim Ground;
-    Ground.Kind = ESandboxAim::Ground;
+    FSkirmishAim Ground;
+    Ground.Kind = ESkirmishAim::Ground;
     C->BeginOrder(Ground);
     TestTrue(TEXT("B is used up by the gesture"), C->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true));
     TestFalse(TEXT("placement dropped"), C->IsPlacing());
@@ -101,26 +101,26 @@ bool FGamepadCancelTest::RunTest(const FString&)
     C->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
     TestTrue(TEXT("controller"), C->IsUsingGamepad());
     TestTrue(TEXT("its hint"), C->SelectHint().Contains(TEXT("L3")));
-    TestTrue(TEXT("its hints"), ASandboxController::ControlHints(true).Contains(TEXT("LT")));
+    TestTrue(TEXT("its hints"), ASkirmishController::ControlHints(true).Contains(TEXT("LT")));
     C->ToggleWheel();
     C->NoteInput(EKeys::R, IE_Pressed, 1.f);
     TestFalse(TEXT("keyboard takes over"), C->IsUsingGamepad());
     TestFalse(TEXT("and closes the wheel"), C->IsWheelOpen());
     TestTrue(TEXT("keyboard hint"), C->SelectHint().Contains(TEXT("Shift")));
-    TestTrue(TEXT("keyboard hints"), ASandboxController::ControlHints(false).Contains(TEXT("Q tactical view")));
+    TestTrue(TEXT("keyboard hints"), ASkirmishController::ControlHints(false).Contains(TEXT("Q tactical view")));
 
     // In tactical view the right stick's up and down moves the aim, since the screen centre is always the own group.
     C->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
     C->TacticalPressed(0.0);
-    Sandbox.Tick(30);
+    Skirmish.Tick(30);
     const float Start = C->GetPadAimHeight();
     TestTrue(TEXT("starts above the group"), Start < 0.45f);
     const float Pitch = FRotator::NormalizeAxis(C->GetControlRotation().Pitch);
-    for (int32 i = 0; i < 10; ++i) { C->LookPitchRate(1.f); Sandbox.Tick(1); }   // stick up
+    for (int32 i = 0; i < 10; ++i) { C->LookPitchRate(1.f); Skirmish.Tick(1); }   // stick up
     TestTrue(TEXT("stick up moves the aim up"), C->GetPadAimHeight() < Start);
-    for (int32 i = 0; i < 300; ++i) { C->LookPitchRate(-1.f); Sandbox.Tick(1); }
+    for (int32 i = 0; i < 300; ++i) { C->LookPitchRate(-1.f); Skirmish.Tick(1); }
     TestEqual(TEXT("it stays on screen"), C->GetPadAimHeight(), 0.9f, 0.001f);
-    for (int32 i = 0; i < 300; ++i) { C->LookPitchRate(1.f); Sandbox.Tick(1); }
+    for (int32 i = 0; i < 300; ++i) { C->LookPitchRate(1.f); Skirmish.Tick(1); }
     TestEqual(TEXT("at both ends"), C->GetPadAimHeight(), 0.1f, 0.001f);
     TestEqual(TEXT("without tilting the view"), static_cast<float>(FRotator::NormalizeAxis(C->GetControlRotation().Pitch)), Pitch, 0.1f);
     C->TacticalReleased(1.0);
@@ -132,9 +132,9 @@ bool FGamepadCancelTest::RunTest(const FString&)
 PAD_TEST(FPadHandOverTest, "MouseCursorWheelAndHeldOrders")
 bool FPadHandOverTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    SpawnCodes(Sandbox, TEXT("C1,M1"));
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    SpawnCodes(Skirmish, TEXT("C1,M1"));
+    ASkirmishController* C = Skirmish.Controller;
 
     // In the tactical view and the builder the mouse is not captured, so only its cursor shows that it moved.
     C->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
@@ -146,8 +146,8 @@ bool FPadHandOverTest::RunTest(const FString&)
 
     // A held order keeps the facing from the device that pressed it.
     C->ClickRecipient(1, false);
-    FSandboxAim Ground;
-    Ground.Kind = ESandboxAim::Ground;
+    FSkirmishAim Ground;
+    Ground.Kind = ESkirmishAim::Ground;
     Ground.Point = FVector(0, 500, 0);
     C->BeginOrder(Ground);
     C->DragOrder(Ground.Point + FVector(300, 0, 0));

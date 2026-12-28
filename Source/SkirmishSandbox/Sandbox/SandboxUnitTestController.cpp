@@ -1,12 +1,12 @@
-#include "Combat/ArmyBattleComponent.h"
-#include "Player/SandboxController.h"
+#include "Combat/SkirmishBattleComponent.h"
+#include "Player/SkirmishController.h"
 #include "Army/ArmyRulesSettings.h"
-#include "Sight/ArmySightComponent.h"
-#include "Match/SandboxGameMode.h"
+#include "Sight/SkirmishSightComponent.h"
+#include "Match/SkirmishGameMode.h"
 
-// The rest of ASandboxController: the unit sandbox.
+// The rest of ASkirmishController: the unit sandbox.
 
-void ASandboxController::StartSandboxTest(const FSandboxTestSetup& Setup)
+void ASkirmishController::StartSandboxTest(const FSandboxTestSetup& Setup)
 {
     SandboxSetup = Setup;
     FRandomStream Stream(static_cast<int32>(FPlatformTime::Cycles()));
@@ -17,15 +17,15 @@ void ASandboxController::StartSandboxTest(const FSandboxTestSetup& Setup)
     FieldSandboxTest();
 }
 
-void ASandboxController::EnterSandboxSetup()
+void ASkirmishController::EnterSandboxSetup()
 {
-    CurrentStep = ESandboxStep::SandboxSetup;
+    CurrentStep = ESkirmishStep::SandboxSetup;
     LeaveMatch();
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
 }
 
-void ASandboxController::RestartSandboxTest()
+void ASkirmishController::RestartSandboxTest()
 {
     // R is also a key outside the sandbox and behind its menu.
     if (!IsSandboxTest() || !IsPlaying()) { return; }
@@ -33,19 +33,19 @@ void ASandboxController::RestartSandboxTest()
     FieldSandboxTest();
 }
 
-void ASandboxController::KeepSandboxPlaces()
+void ASkirmishController::KeepSandboxPlaces()
 {
     SandboxPlaces.Reset();
-    for (const ASandboxDummy* Member : Commands->GetMembers(0)) { SandboxPlaces.Add(Member->GetActorTransform()); }
-    if (const ASandboxDummy* Anchor = Commands->GetAnchor(0)) { SandboxSpot = FVector2D(Anchor->GetActorLocation()); }
+    for (const ASkirmishCharacter* Member : Commands->GetMembers(0)) { SandboxPlaces.Add(Member->GetActorTransform()); }
+    if (const ASkirmishCharacter* Anchor = Commands->GetAnchor(0)) { SandboxSpot = FVector2D(Anchor->GetActorLocation()); }
 }
 
-void ASandboxController::FieldSandboxTest()
+void ASkirmishController::FieldSandboxTest()
 {
-    ASandboxGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASandboxGameMode>() : nullptr;
+    ASkirmishGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASkirmishGameMode>() : nullptr;
     if (!Mode || !SandboxFight.IsSet()) { return; }
-    CurrentStep = ESandboxStep::Match;
-    Outcome = EArmyOutcome::Ongoing;
+    CurrentStep = ESkirmishStep::Match;
+    Outcome = ESkirmishOutcome::Ongoing;
     bMatchMenu = false;
     ShowScreen();
     ResetIgnoreLookInput();
@@ -55,14 +55,14 @@ void ASandboxController::FieldSandboxTest()
     Mode->SpawnSandboxTest(this, SandboxFight.GetValue(), SandboxSpot);
     bCourseShown = true;
     // Spawned in formation around the spot; a wall there would take a figure into it, so each goes back to its own.
-    const TArray<ASandboxDummy*> Figures = Commands->GetMembers(0);
+    const TArray<ASkirmishCharacter*> Figures = Commands->GetMembers(0);
     for (int32 i = 0; i < Figures.Num() && i < SandboxPlaces.Num(); ++i)
     {
         Figures[i]->SetActorLocationAndRotation(SandboxPlaces[i].GetLocation(), SandboxPlaces[i].GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
     }
     ResetCombatLog();
     Battle->OnBlow.RemoveAll(this);
-    Battle->OnBlow.AddUObject(this, &ASandboxController::NoteBlow);
+    Battle->OnBlow.AddUObject(this, &ASkirmishController::NoteBlow);
     bSandboxHeld = true;
     Commands->Hold();
     EnemyCommands->Hold();
@@ -73,16 +73,16 @@ void ASandboxController::FieldSandboxTest()
     Notify(TEXT("Place your unit, then Enter to start"));
 }
 
-void ASandboxController::BeginSandboxFight()
+void ASkirmishController::BeginSandboxFight()
 {
     if (!bSandboxHeld || !IsPlaying()) { return; }
     bSandboxHeld = false;
     KeepSandboxPlaces();
     // An advancing Group walks to where you start from, the same on every run of this fight.
-    const ASandboxDummy* Me = Commands->GetAnchor(0);
+    const ASkirmishCharacter* Me = Commands->GetAnchor(0);
     for (int32 Group = 0; Me && SandboxFight.IsSet() && Group < SandboxFight->Foes.Num(); ++Group)
     {
-        const ASandboxDummy* Foe = EnemyCommands->GetAnchor(Group);
+        const ASkirmishCharacter* Foe = EnemyCommands->GetAnchor(Group);
         if (Foe && SandboxFight->Foes[Group].Move == ESandboxMove::Advance)
         {
             EnemyCommands->SetPost(Group, Foe->GetActorLocation(), ESandboxMove::Advance, Me->GetActorLocation());
@@ -95,9 +95,9 @@ void ASandboxController::BeginSandboxFight()
     Notify(TEXT("Fight"));
 }
 
-void ASandboxController::ToggleSandboxControl()
+void ASkirmishController::ToggleSandboxControl()
 {
-    ASandboxDummy* Anchor = Cast<ASandboxDummy>(GetPawn());
+    ASkirmishCharacter* Anchor = Cast<ASkirmishCharacter>(GetPawn());
     if (!IsSandboxTest() || !IsPlaying() || !Anchor) { return; }
     bSandboxReleased = !bSandboxReleased;
     Anchor->SetReleased(bSandboxReleased);
@@ -120,23 +120,23 @@ void ASandboxController::ToggleSandboxControl()
     }
 }
 
-void ASandboxController::ToggleShowHidden()
+void ASkirmishController::ToggleShowHidden()
 {
     if (!IsSandboxTest() || !IsPlaying()) { return; }
     SetShowHidden(!bShowHidden);
     Notify(bShowHidden ? TEXT("Hidden enemies shown") : TEXT("Hidden enemies not shown"));
 }
 
-void ASandboxController::SetShowHidden(bool bShow)
+void ASkirmishController::SetShowHidden(bool bShow)
 {
     bShowHidden = bShow;
     for (int32 Group = 0; EnemyCommands && Group < EnemyCommands->GetGroupCount(); ++Group)
     {
-        for (ASandboxDummy* Member : EnemyCommands->GetMembers(Group)) { Member->SetGhost(bShow); }
+        for (ASkirmishCharacter* Member : EnemyCommands->GetMembers(Group)) { Member->SetGhost(bShow); }
     }
 }
 
-void ASandboxController::EndSandboxTest()
+void ASkirmishController::EndSandboxTest()
 {
     bShowHidden = false;
     ResetCombatLog();

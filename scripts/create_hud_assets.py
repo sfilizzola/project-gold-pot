@@ -57,7 +57,7 @@ if not unreal.EditorAssetLibrary.does_asset_exist(face):
         raise RuntimeError("import failed: Alegreya-Variable.ttf")
     print("imported Alegreya-Variable")
 
-report = unreal.SandboxUIGenLibrary.build_hud_widgets()
+report = unreal.SkirmishUIGenLibrary.build_hud_widgets()
 print(report)
 if "FAILED" in report:
     raise RuntimeError("widget generation failed")

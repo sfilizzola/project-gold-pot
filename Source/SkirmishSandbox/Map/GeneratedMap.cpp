@@ -2,8 +2,8 @@
 #include "Map/MapMeshComponent.h"
 #include "Map/MapPath.h"
 #include "Map/MapShapes.h"
-#include "Characters/SandboxDummy.h"
-#include "Map/SandboxSky.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Map/SkirmishSky.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -83,8 +83,8 @@ AGeneratedMap::AGeneratedMap()
         EdgeWalls.Add(Wall);
     }
 
-    // The same light as ASandboxArena.
-    CreateSandboxSky(this, Root);
+    // The same light as ASkirmishArena.
+    CreateSkirmishSky(this, Root);
 }
 
 void AGeneratedMap::Generate(int32 Seed)
@@ -160,7 +160,7 @@ void AGeneratedMap::UpdateBlocks(const UWorld* World)
     const AGeneratedMap* Map = Find(World);
     if (!Map || !Map->Pathfinder) { return; }
     TArray<FMapFootprint> Blocks;
-    for (TActorIterator<ASandboxDummy> It(World); It; ++It)
+    for (TActorIterator<ASkirmishCharacter> It(World); It; ++It)
     {
         if (It->GetSide() == 0 || It->IsDead() || !It->IsSeen()) { continue; }
         const FVector At = It->GetActorLocation();

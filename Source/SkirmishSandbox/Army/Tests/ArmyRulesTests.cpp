@@ -17,7 +17,7 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestTrue(TEXT("valid"), Rules.Validate());
     TestEqual(TEXT("total"), Rules.TotalPoints, 1200);
     TestEqual(TEXT("groups"), Rules.MaxGroups, 8);
-    for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
+    for (const ESkirmishArmy Army : { ESkirmishArmy::Dwarves, ESkirmishArmy::OrcsAndGoblins, ESkirmishArmy::Elves })
     {
         TestEqual(TEXT("unit types"), Rules.FindList(Army)->Units.Num(), 11);
         TestEqual(TEXT("marksmen cost"), Rules.FindUnit(Army, "Marksmen")->Cost, 200);
@@ -26,9 +26,9 @@ bool FArmyDefaultsTest::RunTest(const FString&)
         TestEqual(TEXT("elite brute"), Rules.FindUnit(Army, "EliteBrute")->Cost, 300);
         TestNull(TEXT("commander is not bought"), Rules.FindUnit(Army, "Commander"));
     }
-    TestEqual(TEXT("dwarf commander"), Rules.FindCommander(ESandboxArmy::Dwarves)->Cost, 300);
-    TestEqual(TEXT("orc commander"), Rules.FindCommander(ESandboxArmy::OrcsAndGoblins)->Cost, 200);
-    TestEqual(TEXT("elf commander sight"), Rules.FindCommander(ESandboxArmy::Elves)->Stats.Sight, 4);
+    TestEqual(TEXT("dwarf commander"), Rules.FindCommander(ESkirmishArmy::Dwarves)->Cost, 300);
+    TestEqual(TEXT("orc commander"), Rules.FindCommander(ESkirmishArmy::OrcsAndGoblins)->Cost, 200);
+    TestEqual(TEXT("elf commander sight"), Rules.FindCommander(ESkirmishArmy::Elves)->Stats.Sight, 4);
     TestEqual(TEXT("health per point"), Rules.Combat.HealthPerPoint, 280);
     TestEqual(TEXT("damage per point"), Rules.Combat.DamagePerPoint, 15);
     TestEqual(TEXT("defense"), Rules.Combat.DefensePercentPerPoint, 10);
@@ -57,15 +57,15 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     Speeds.Speed = 2; TestEqual(TEXT("speed 2"), ArmySpeedCm(Speeds, Rules.Field), 300);
     Speeds.Speed = 3; TestEqual(TEXT("speed 3"), ArmySpeedCm(Speeds, Rules.Field), 450);
     Speeds.Speed = 5; TestEqual(TEXT("speed 5"), ArmySpeedCm(Speeds, Rules.Field), 750);
-    const FArmyUnitType* Berserkers = Rules.FindUnit(ESandboxArmy::Dwarves, "Berserkers");
+    const FArmyUnitType* Berserkers = Rules.FindUnit(ESkirmishArmy::Dwarves, "Berserkers");
     if (TestNotNull(TEXT("berserkers"), Berserkers))
     {
         const FArmyStats& S = Berserkers->Stats;
         TestTrue(TEXT("berserkers are archers"), Berserkers->Role == R::Archers && Berserkers->Cost == 100);
         TestTrue(TEXT("berserker stats"), S.Health == 3 && S.Melee == 3 && S.Ranged == 3 && S.Range == 2 && S.Defense == 1 && S.Speed == 3 && S.Sight == 4);
     }
-    TestNull(TEXT("no plain dwarf archers"), Rules.FindUnit(ESandboxArmy::Dwarves, "Archers"));
-    TestNotNull(TEXT("elves keep archers"), Rules.FindUnit(ESandboxArmy::Elves, "Archers"));
+    TestNull(TEXT("no plain dwarf archers"), Rules.FindUnit(ESkirmishArmy::Dwarves, "Archers"));
+    TestNotNull(TEXT("elves keep archers"), Rules.FindUnit(ESkirmishArmy::Elves, "Archers"));
     return true;
 }
 

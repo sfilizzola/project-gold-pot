@@ -1,6 +1,6 @@
 #include "Army/ArmyTeam.h"
 
-void FArmyTeam::SetArmy(ESandboxArmy InArmy)
+void FArmyTeam::SetArmy(ESkirmishArmy InArmy)
 {
     if (Army == InArmy) { return; }
     Army = InArmy;
@@ -98,7 +98,7 @@ bool FArmyTeam::Parse(const FString& Text, const FArmyRules& Rules, FArmyTeam& O
 
     FArmyTeam Result;
     bool bKnown = false;
-    for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
+    for (const ESkirmishArmy Army : { ESkirmishArmy::Dwarves, ESkirmishArmy::OrcsAndGoblins, ESkirmishArmy::Elves })
     {
         if (ArmyName.Equals(LexToString(Army), ESearchCase::IgnoreCase))
         {

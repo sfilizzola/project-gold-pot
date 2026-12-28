@@ -2,7 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "TestSupport/SandboxOrderTestHelpers.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
 
@@ -12,37 +12,37 @@
 namespace
 {
     // The team on the flat arena with no enemies: the controlled group out of the way, the rest in a row along Y.
-    bool SpawnRow(FSandboxTestWorld& Sandbox, const TCHAR* Text)
+    bool SpawnRow(FSkirmishTestWorld& Skirmish, const TCHAR* Text)
     {
-        if (!Sandbox.IsReady()) { return false; }
-        for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { It->Destroy(); }
-        SpawnCodes(Sandbox, Text);
-        RemoveEnemies(Sandbox);
-        ASandboxController* C = Sandbox.Controller;
+        if (!Skirmish.IsReady()) { return false; }
+        for (TActorIterator<ASkirmishCharacter> It(Skirmish.World); It; ++It) { It->Destroy(); }
+        SpawnCodes(Skirmish, Text);
+        RemoveEnemies(Skirmish);
+        ASkirmishController* C = Skirmish.Controller;
         for (int32 Group = 0; Group < C->GetGroupCount(); ++Group)
         {
             const FVector To = Group == 0 ? FVector(-1600.f, -1600.f, 0.f) : FVector(-1000.f, -900.f + 600.f * (Group - 1), 0.f);
             MoveGroupTo(C->GetCommands(), Group, FVector2D(To));
         }
-        Sandbox.Tick(30);
+        Skirmish.Tick(30);
         return C->GetGroupCount() == TeamFrom(Text).NumGroups();
     }
 
-    FSandboxAim Ground(float X, float Y)
+    FSkirmishAim Ground(float X, float Y)
     {
-        FSandboxAim Aim;
-        Aim.Kind = ESandboxAim::Ground;
+        FSkirmishAim Aim;
+        Aim.Kind = ESkirmishAim::Ground;
         Aim.Point = FVector(X, Y, 0.f);
         return Aim;
     }
 
     // The farthest any member of Group is from its nearest previewed spot.
-    double WorstMiss(const ASandboxController* C, const FPlacement& Planned, int32 Group)
+    double WorstMiss(const ASkirmishController* C, const FPlacement& Planned, int32 Group)
     {
         const FPlacedGroup* Placed = Planned.Groups.FindByPredicate([Group](const FPlacedGroup& G) { return G.Group == Group; });
         if (!Placed) { return 1.e9; }
         double Worst = 0.0;
-        for (const ASandboxDummy* Member : C->GetGroupMembers(Group))
+        for (const ASkirmishCharacter* Member : C->GetGroupMembers(Group))
         {
             double Best = 1.e9;
             for (const FVector2D& P : Placed->Members) { Best = FMath::Min(Best, FVector2D::Distance(P, FVector2D(Member->GetActorLocation()))); }
@@ -51,9 +51,9 @@ namespace
         return Worst;
     }
 
-    bool AnyOrder(const ASandboxController* C)
+    bool AnyOrder(const ASkirmishController* C)
     {
-        for (const ASandboxDummy* Dummy : C->GetSquad()) { if (IsValid(Dummy) && Dummy->HasMoveOrder()) { return true; } }
+        for (const ASkirmishCharacter* Character : C->GetSquad()) { if (IsValid(Character) && Character->HasMoveOrder()) { return true; } }
         return false;
     }
 }
@@ -61,9 +61,9 @@ namespace
 MOVE_TEST(FMoveArrivalTest, "ArrivalMatchesPreviewAndFacing")
 bool FMoveArrivalTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnRow(Sandbox, TEXT("C1,S1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnRow(Skirmish, TEXT("C1,S1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->SelectAllForCommand();
     C->BeginOrder(Ground(600.f, 0.f));
     TestTrue(TEXT("placing"), C->IsPlacing());
@@ -74,7 +74,7 @@ bool FMoveArrivalTest::RunTest(const FString&)
     TestTrue(TEXT("preview is valid"), Planned.bValid && Planned.Groups.Num() == 2);
     TestFalse(TEXT("nothing moves before release"), AnyOrder(C));
     TestTrue(TEXT("release orders"), C->EndOrder());
-    Sandbox.Tick(900);
+    Skirmish.Tick(900);
     TestFalse(TEXT("arrived"), AnyOrder(C));
     for (const int32 Group : { 1, 2 })
     {
@@ -89,9 +89,9 @@ bool FMoveArrivalTest::RunTest(const FString&)
 MOVE_TEST(FMoveRejectTest, "InvalidAndCancelledDragsMoveNobody")
 bool FMoveRejectTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnRow(Sandbox, TEXT("C1,M1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnRow(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->SelectAllForCommand();
     TestEqual(TEXT("an order"), C->OrderMoveTo(FVector(0.f, 0.f, 0.f)), 2);
     const FVector Goal = C->GetGroupAnchor(1)->GetMoveGoal();
@@ -122,9 +122,9 @@ bool FMoveRejectTest::RunTest(const FString&)
 MOVE_TEST(FMoveCasualtyTest, "CasualtyDuringDragAndPreviewReuse")
 bool FMoveCasualtyTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnRow(Sandbox, TEXT("C1,M1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnRow(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->SelectAllForCommand();
     C->BeginOrder(Ground(500.f, 0.f));
     C->UpdateOrderPreview();
@@ -139,7 +139,7 @@ bool FMoveCasualtyTest::RunTest(const FString&)
     TestTrue(TEXT("two spots"), Hurt && Hurt->Members.Num() == 2);
     TestTrue(TEXT("still ordered"), C->EndOrder() && C->GetGroupAnchor(1)->HasMoveOrder());
     // A new order drops the arrival facing.
-    Sandbox.Tick(500);
+    Skirmish.Tick(500);
     TestTrue(TEXT("facing held"), C->GetGroupAnchor(1)->GetFacingYaw().IsSet());
     C->SelectAllForCommand();
     C->StopSelected();
@@ -150,27 +150,27 @@ bool FMoveCasualtyTest::RunTest(const FString&)
 MOVE_TEST(FMoveFacingReleaseTest, "AttackingAndFollowingDropTheArrivalFacing")
 bool FMoveFacingReleaseTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("team"), SpawnRow(Sandbox, TEXT("C1,M1,M1")))) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnRow(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     C->ClickRecipient(1, false);
     // An enemy to the side of the spot, so that the unit turns to shoot.
-    ASandboxDummy* Enemy = Sandbox.World->SpawnActor<ASandboxDummy>(FVector(-200.f, -1600.f, 98.f), FRotator::ZeroRotator);
+    ASkirmishCharacter* Enemy = Skirmish.World->SpawnActor<ASkirmishCharacter>(FVector(-200.f, -1600.f, 98.f), FRotator::ZeroRotator);
     Enemy->SetSide(1);
     C->OrderMoveTo(FVector(-200.f, -900.f, 0.f), 0.f);
-    Sandbox.Tick(400);
-    const ASandboxDummy* Anchor = C->GetGroupAnchor(1);
+    Skirmish.Tick(400);
+    const ASkirmishCharacter* Anchor = C->GetGroupAnchor(1);
     TestTrue(TEXT("aims at the enemy"), FMath::Abs(FMath::FindDeltaAngleDegrees(Anchor->GetActorRotation().Yaw,
         (Enemy->GetActorLocation() - Anchor->GetActorLocation()).Rotation().Yaw)) < 10.0);
     Enemy->Destroy();
 
     C->ClickRecipient(2, false);
     C->OrderMoveTo(FVector(0.f, 900.f, 0.f), 90.f);
-    Sandbox.Tick(600);
+    Skirmish.Tick(600);
     TestTrue(TEXT("arrived: facing held"), C->GetGroupAnchor(2)->GetFacingYaw().IsSet());
     const FVector Arrived = C->GetGroupAnchor(2)->GetActorLocation();
     C->FollowCommander();
-    Sandbox.Tick(240);
+    Skirmish.Tick(240);
     TestTrue(TEXT("walked off after the leader"), FVector::Dist2D(C->GetGroupAnchor(2)->GetActorLocation(), Arrived) > 500.0);
     TestFalse(TEXT("back to following: no held facing"), C->GetGroupAnchor(2)->GetFacingYaw().IsSet());
     return true;
@@ -180,18 +180,18 @@ bool FMoveFacingReleaseTest::RunTest(const FString&)
 MOVE_TEST(FMoveOnMapTest, "GeneratedMapArrivalAndCost")
 bool FMoveOnMapTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.bFight = false;
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.bFight = false;
     // A fixed map: followers do not path round objects, so on some maps one stops short of its place behind something.
-    Sandbox.GameMode->SetNextSeed(5);
-    for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It) { It->Destroy(); }
+    Skirmish.GameMode->SetNextSeed(5);
+    for (TActorIterator<ASkirmishCharacter> It(Skirmish.World); It; ++It) { It->Destroy(); }
     // Three-figure Groups: a four-figure one can leave a follower caught behind its neighbour.
-    SpawnCodes(Sandbox, TEXT("C1,M7"));
-    DefendAll(Sandbox.Controller);
-    Sandbox.Tick(30);
-    ASandboxController* C = Sandbox.Controller;
-    const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    SpawnCodes(Skirmish, TEXT("C1,M7"));
+    DefendAll(Skirmish.Controller);
+    Skirmish.Tick(30);
+    ASkirmishController* C = Skirmish.Controller;
+    const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
     if (!TestNotNull(TEXT("map"), Map)) { return false; }
     // Name the map, so that a failure can be played again.
     const FString Seed = FString::Printf(TEXT("seed %d: "), Map->GetPlan().Seed);
@@ -218,7 +218,7 @@ bool FMoveOnMapTest::RunTest(const FString&)
     AddInfo(FString::Printf(TEXT("dearest of %d blocked spots planned in %.2f ms"), Tried, Worst));
     TestTrue(Seed + FString::Printf(TEXT("no long stall (%.2f ms)"), Worst), Worst < 100.0);
     TestEqual(Seed + TEXT("seven groups ordered"), C->OrderMoveTo(Map->GroundPoint(FVector2D(Here) + FVector2D(2270.0, 0)), 0.f), 7);
-    Sandbox.Tick(1500);
+    Skirmish.Tick(1500);
     for (int32 Group = 1; Group < 8; ++Group)
     {
         const double Miss = WorstMiss(C, Planned, Group);
@@ -231,13 +231,13 @@ bool FMoveOnMapTest::RunTest(const FString&)
 namespace
 {
     // A fixed map with no enemies, the team in its start zone.
-    bool SpawnOnMap(FSandboxTestWorld& Sandbox, const TCHAR* Text, int32 Seed)
+    bool SpawnOnMap(FSkirmishTestWorld& Skirmish, const TCHAR* Text, int32 Seed)
     {
-        if (!Sandbox.IsReady()) { return false; }
-        Sandbox.GameMode->SetNextSeed(Seed);
-        SpawnCodes(Sandbox, Text);
-        RemoveEnemies(Sandbox);
-        return AGeneratedMap::Find(Sandbox.World) != nullptr;
+        if (!Skirmish.IsReady()) { return false; }
+        Skirmish.GameMode->SetNextSeed(Seed);
+        SpawnCodes(Skirmish, Text);
+        RemoveEnemies(Skirmish);
+        return AGeneratedMap::Find(Skirmish.World) != nullptr;
     }
 }
 
@@ -248,17 +248,17 @@ bool FMoveFromFollowTest::RunTest(const FString&)
 {
     for (const int32 Seed : { 1, 7, 18, 25 })
     {
-        FSandboxTestWorld Sandbox(true);
-        if (!TestTrue(TEXT("ready"), SpawnOnMap(Sandbox, TEXT("C1,S7"), Seed))) { return false; }
-        Sandbox.Tick(30);
-        ASandboxController* C = Sandbox.Controller;
+        FSkirmishTestWorld Skirmish(true);
+        if (!TestTrue(TEXT("ready"), SpawnOnMap(Skirmish, TEXT("C1,S7"), Seed))) { return false; }
+        Skirmish.Tick(30);
+        ASkirmishController* C = Skirmish.Controller;
         TestTrue(TEXT("following"), C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Follow);
         C->SelectAllForCommand();
         const FVector2D Goal = FVector2D(C->GetGroupAnchor(0)->GetActorLocation()) + FVector2D(2270.0, 0.0);
-        if (!TestEqual(TEXT("seven groups ordered"), C->OrderMoveTo(AGeneratedMap::Find(Sandbox.World)->GroundPoint(Goal), 0.f), 7)) { return false; }
+        if (!TestEqual(TEXT("seven groups ordered"), C->OrderMoveTo(AGeneratedMap::Find(Skirmish.World)->GroundPoint(Goal), 0.f), 7)) { return false; }
         TArray<FVector> Goals;
         for (int32 Group = 0; Group < 8; ++Group) { Goals.Add(C->GetCommands()->GetOrder(Group).Goal); }
-        Sandbox.Tick(1500);
+        Skirmish.Tick(1500);
         for (int32 Group = 1; Group < 8; ++Group)
         {
             const double Short = FVector::Dist2D(C->GetGroupAnchor(Group)->GetActorLocation(), Goals[Group]);
@@ -276,26 +276,26 @@ bool FMovePastFriendTest::RunTest(const FString&)
     {
         for (const bool bOnGoal : { false, true })
         {
-            FSandboxTestWorld Sandbox(true);
+            FSkirmishTestWorld Skirmish(true);
             // The first map with a clear, dry line ahead of the group.
-            const auto Clear = [&Sandbox]()
+            const auto Clear = [&Skirmish]()
             {
-                const FVector2D From(Sandbox.Controller->GetGroupAnchor(1)->GetActorLocation());
-                return AGeneratedMap::Find(Sandbox.World)->GetPathfinder().IsLineClear(From, From + FVector2D(1200.0, 0.0), 200.f);
+                const FVector2D From(Skirmish.Controller->GetGroupAnchor(1)->GetActorLocation());
+                return AGeneratedMap::Find(Skirmish.World)->GetPathfinder().IsLineClear(From, From + FVector2D(1200.0, 0.0), 200.f);
             };
             int32 Seed = 1;
-            if (!TestTrue(TEXT("ready"), SpawnOnMap(Sandbox, Team, Seed))) { return false; }
-            while (Seed < 40 && !Clear()) { SpawnOnMap(Sandbox, Team, ++Seed); }
+            if (!TestTrue(TEXT("ready"), SpawnOnMap(Skirmish, Team, Seed))) { return false; }
+            while (Seed < 40 && !Clear()) { SpawnOnMap(Skirmish, Team, ++Seed); }
             if (!TestTrue(TEXT("open ground"), Clear())) { return false; }
-            DefendAll(Sandbox.Controller);
-            Sandbox.Tick(30);
-            ASandboxController* C = Sandbox.Controller;
-            const AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+            DefendAll(Skirmish.Controller);
+            Skirmish.Tick(30);
+            ASkirmishController* C = Skirmish.Controller;
+            const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
             const FVector2D Start(C->GetGroupAnchor(1)->GetActorLocation());
             const FVector2D Goal = Start + FVector2D(1200.0, 0.0);
             const FVector2D Stand = bOnGoal ? Goal : Start + FVector2D(600.0, 0.0);
             const FVector2D Shift = Stand - FVector2D(C->GetGroupAnchor(2)->GetActorLocation());
-            for (ASandboxDummy* Member : C->GetGroupMembers(2))
+            for (ASkirmishCharacter* Member : C->GetGroupMembers(2))
             {
                 const FVector2D To = FVector2D(Member->GetActorLocation()) + Shift;
                 Member->SetActorLocation(Map->GroundPoint(To) + FVector(0.0, 0.0, Member->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.0));
@@ -303,13 +303,13 @@ bool FMovePastFriendTest::RunTest(const FString&)
             FGroupOrder Hold;
             Hold.Goal = C->GetGroupAnchor(2)->GetActorLocation();
             C->GetCommands()->Issue(2, Hold);
-            Sandbox.Tick(30);
+            Skirmish.Tick(30);
             FGroupOrder Go;
             Go.Kind = EGroupOrder::Move;
             Go.Goal = Map->GroundPoint(Goal);
             C->GetCommands()->Issue(1, Go);
             int32 Frames = 0;
-            while (Frames < 45 * 60 && C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Move) { Sandbox.Tick(1); ++Frames; }
+            while (Frames < 45 * 60 && C->GetCommands()->GetOrder(1).Kind == EGroupOrder::Move) { Skirmish.Tick(1); ++Frames; }
             const double Short = FVector2D::Distance(FVector2D(C->GetGroupAnchor(1)->GetActorLocation()), Goal);
             const FString What = FString::Printf(TEXT("%s seed %d friend on the %s (%.1f s, %.0f cm short)"), Team, Seed, bOnGoal ? TEXT("goal") : TEXT("way"), Frames / 60.0, Short);
             AddInfo(What);

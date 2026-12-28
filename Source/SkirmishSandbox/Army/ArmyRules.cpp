@@ -15,7 +15,7 @@ namespace
     }
 
     // Every Army starts with the same list; only the Commander differs.
-    FArmyList MakeList(ESandboxArmy Army, const FArmyUnitType& Commander)
+    FArmyList MakeList(ESkirmishArmy Army, const FArmyUnitType& Commander)
     {
         using R = EArmyRole;
         FArmyList List;
@@ -34,7 +34,7 @@ namespace
             Make(TEXT("EliteBrute"), TEXT("Elite Brute"), R::Brute, 300, 5, 5, 0, 0, 4, 3, 1),
         };
         // The Dwarves' Archers throw axes: shorter reach, tougher when reached.
-        if (Army == ESandboxArmy::Dwarves)
+        if (Army == ESkirmishArmy::Dwarves)
         {
             for (FArmyUnitType& Unit : List.Units)
             {
@@ -45,9 +45,9 @@ namespace
         for (FArmyUnitType& Unit : List.Units)
         {
             const bool bElite = Unit.Id.ToString().StartsWith(TEXT("Elite"));
-            const bool bNoModel = Army == ESandboxArmy::Elves
-                || (Army == ESandboxArmy::Dwarves && (Unit.Role == R::Guards || Unit.Role == R::Brute))
-                || (Army == ESandboxArmy::OrcsAndGoblins && (Unit.Role == R::Guards || Unit.Role == R::Riders));
+            const bool bNoModel = Army == ESkirmishArmy::Elves
+                || (Army == ESkirmishArmy::Dwarves && (Unit.Role == R::Guards || Unit.Role == R::Brute))
+                || (Army == ESkirmishArmy::OrcsAndGoblins && (Unit.Role == R::Guards || Unit.Role == R::Riders));
             Unit.bInGame = !bElite && !bNoModel;
         }
         List.Commanders = { Commander };
@@ -79,24 +79,24 @@ FArmyRules::FArmyRules()
 {
     const EArmyRole C = EArmyRole::Commander;
     Armies = {
-        MakeList(ESandboxArmy::Dwarves, Make(TEXT("Commander"), TEXT("Dwarf Commander"), C, 300, 5, 4, 2, 2, 5, 2, 3)),
-        MakeList(ESandboxArmy::OrcsAndGoblins, Make(TEXT("Commander"), TEXT("Orc Commander"), C, 200, 4, 5, 0, 0, 3, 3, 2)),
-        MakeList(ESandboxArmy::Elves, Make(TEXT("Commander"), TEXT("Elf Commander"), C, 200, 3, 3, 4, 4, 2, 4, 4)),
+        MakeList(ESkirmishArmy::Dwarves, Make(TEXT("Commander"), TEXT("Dwarf Commander"), C, 300, 5, 4, 2, 2, 5, 2, 3)),
+        MakeList(ESkirmishArmy::OrcsAndGoblins, Make(TEXT("Commander"), TEXT("Orc Commander"), C, 200, 4, 5, 0, 0, 3, 3, 2)),
+        MakeList(ESkirmishArmy::Elves, Make(TEXT("Commander"), TEXT("Elf Commander"), C, 200, 3, 3, 4, 4, 2, 4, 4)),
     };
 }
 
-const FArmyList* FArmyRules::FindList(ESandboxArmy Army) const
+const FArmyList* FArmyRules::FindList(ESkirmishArmy Army) const
 {
     return Armies.FindByPredicate([Army](const FArmyList& List) { return List.Army == Army; });
 }
 
-const FArmyUnitType* FArmyRules::FindUnit(ESandboxArmy Army, FName Id) const
+const FArmyUnitType* FArmyRules::FindUnit(ESkirmishArmy Army, FName Id) const
 {
     const FArmyList* List = FindList(Army);
     return List ? List->Units.FindByPredicate([Id](const FArmyUnitType& Unit) { return Unit.Id == Id; }) : nullptr;
 }
 
-const FArmyUnitType* FArmyRules::FindCommander(ESandboxArmy Army) const
+const FArmyUnitType* FArmyRules::FindCommander(ESkirmishArmy Army) const
 {
     const FArmyList* List = FindList(Army);
     return List && List->Commanders.Num() > 0 ? &List->Commanders[0] : nullptr;
@@ -134,7 +134,7 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
     Within(TEXT("Tree near cm"), Field.TreeNearCm, 1, 10000);
     Within(TEXT("Projectile cm per second"), Field.ProjectileCmPerSecond, 1, 100000);
 
-    for (const ESandboxArmy Army : { ESandboxArmy::Dwarves, ESandboxArmy::OrcsAndGoblins, ESandboxArmy::Elves })
+    for (const ESkirmishArmy Army : { ESkirmishArmy::Dwarves, ESkirmishArmy::OrcsAndGoblins, ESkirmishArmy::Elves })
     {
         const TCHAR* Name = LexToString(Army);
         int32 Lists = 0;
@@ -186,12 +186,12 @@ int32 ArmySpeedCm(const FArmyStats& Stats, const FArmyFieldRules& Field)
     return Stats.Speed * Field.SpeedCmPerPoint;
 }
 
-const TCHAR* LexToString(ESandboxArmy Army)
+const TCHAR* LexToString(ESkirmishArmy Army)
 {
     switch (Army)
     {
-    case ESandboxArmy::OrcsAndGoblins: return TEXT("Orcs");
-    case ESandboxArmy::Elves: return TEXT("Elves");
+    case ESkirmishArmy::OrcsAndGoblins: return TEXT("Orcs");
+    case ESkirmishArmy::Elves: return TEXT("Elves");
     default: return TEXT("Dwarves");
     }
 }

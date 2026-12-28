@@ -56,7 +56,7 @@ def build(army, unit, spine):
         factory = unreal.AnimBlueprintFactory()
         mesh = unreal.load_asset("%s/SK_%s" % (folder, unit))
         factory.set_editor_property("target_skeleton", mesh.get_editor_property("skeleton"))
-        factory.set_editor_property("parent_class", unreal.SandboxAnimInstance)
+        factory.set_editor_property("parent_class", unreal.SkirmishAnimInstance)
         unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, unreal.AnimBlueprint, factory)
     graph = GRAPH.format(idle=clip("Idle"), walk=clip("Walk"), run=clip("Run"), guard=clip("Guard"),
                          blend=BLEND, spine=spine)

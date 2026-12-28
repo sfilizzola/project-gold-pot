@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Judge a game run from its log: no errors/crash, and a state dump with the expected dummies.
+"""Judge a game run from its log: no errors/crash, and a state dump with the expected characters.
 
-Usage: check_run.py <logfile> [--dummies N|any]
-Prints RUN PASS or RUN FAIL: <reason>, plus the dummy positions. Exit 0 only on pass.
+Usage: check_run.py <logfile> [--characters N|any]
+Prints RUN PASS or RUN FAIL: <reason>, plus the character positions. Exit 0 only on pass.
 """
 import json
 import os
@@ -33,12 +33,12 @@ def extract_dump(lines):
 def main(argv):
     args = argv[1:]
     expected = 4
-    if "--dummies" in args:
-        i = args.index("--dummies")
+    if "--characters" in args:
+        i = args.index("--characters")
         expected = None if args[i + 1] == "any" else int(args[i + 1])
         del args[i:i + 2]
     if len(args) != 1:
-        print("usage: check_run.py <logfile> [--dummies N]", file=sys.stderr)
+        print("usage: check_run.py <logfile> [--characters N]", file=sys.stderr)
         return 2
     log = args[0]
 
@@ -58,13 +58,13 @@ def main(argv):
     except json.JSONDecodeError as e:
         return fail(f"state dump is not valid JSON: {e}")
 
-    dummies = state.get("dummies", [])
-    if (expected is None and not dummies) or (expected is not None and len(dummies) != expected):
-        return fail(f"expected {expected or 'some'} dummies, dump has {len(dummies)}")
-    for d in dummies:
+    characters = state.get("characters", [])
+    if (expected is None and not characters) or (expected is not None and len(characters) != expected):
+        return fail(f"expected {expected or 'some'} characters, dump has {len(characters)}")
+    for d in characters:
         x, y, z = d["location"]
         print(f"  slot {d['slot']}: ({x:.0f}, {y:.0f}, {z:.0f}){' [possessed]' if d.get('possessed') else ''}")
-    print(f"RUN PASS: {len(dummies)} dummies, active slot {state.get('activeSlot')}")
+    print(f"RUN PASS: {len(characters)} characters, active slot {state.get('activeSlot')}")
     return 0
 
 

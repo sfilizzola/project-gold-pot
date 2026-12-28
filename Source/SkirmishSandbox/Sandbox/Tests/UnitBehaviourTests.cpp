@@ -2,7 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "TestSupport/SandboxTestWorld.h"
+#include "TestSupport/SkirmishTestWorld.h"
 
 #define UNIT_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Sandbox.Unit." Name, \
@@ -13,33 +13,33 @@ namespace UnitBehaviour
     // One Group of a code on each side and no Commander, on the flat arena.
     struct FDuel
     {
-        FSandboxTestWorld Sandbox;
+        FSkirmishTestWorld Skirmish;
         UGroupCommandComponent* Mine = nullptr;
         UGroupCommandComponent* Theirs = nullptr;
 
         FDuel(const TCHAR* MyCode, const TCHAR* TheirCode)
         {
-            Sandbox.GameMode->SpawnTeams(Sandbox.Controller, TeamFrom(MyCode), TeamFrom(TheirCode));
-            TArray<ASandboxDummy*> Squad, Enemies;
-            for (TActorIterator<ASandboxDummy> It(Sandbox.World); It; ++It)
+            Skirmish.GameMode->SpawnTeams(Skirmish.Controller, TeamFrom(MyCode), TeamFrom(TheirCode));
+            TArray<ASkirmishCharacter*> Squad, Enemies;
+            for (TActorIterator<ASkirmishCharacter> It(Skirmish.World); It; ++It)
             {
                 if (!IsValid(*It)) { continue; }
                 if (It->IsCommander()) { It->Destroy(); }
                 else { (It->GetSide() == 0 ? Squad : Enemies).Add(*It); }
             }
-            Sandbox.Controller->SetEnemySquad(Enemies);
-            Sandbox.Controller->SetSquad(Squad);
-            Mine = Sandbox.Controller->GetCommands();
-            Theirs = Sandbox.Controller->GetEnemyCommands();
+            Skirmish.Controller->SetEnemySquad(Enemies);
+            Skirmish.Controller->SetSquad(Squad);
+            Mine = Skirmish.Controller->GetCommands();
+            Theirs = Skirmish.Controller->GetEnemyCommands();
         }
 
         // Puts the Group's anchor at To, the others keeping their places around it.
         static void Put(UGroupCommandComponent& Side, const FVector2D& To)
         {
-            const TArray<ASandboxDummy*> Members = Side.GetMembers(0);
+            const TArray<ASkirmishCharacter*> Members = Side.GetMembers(0);
             const FVector Anchor = Members[0]->GetActorLocation();
             const FVector Delta(To.X - Anchor.X, To.Y - Anchor.Y, 0.0);
-            for (ASandboxDummy* Member : Members) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
+            for (ASkirmishCharacter* Member : Members) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
             FGroupOrder Hold;
             Hold.Goal = Members[0]->GetActorLocation();
             Side.Issue(0, Hold);   // refused for the controlled Group, which needs none
@@ -51,7 +51,7 @@ namespace UnitBehaviour
             const FVector Spot = Theirs->GetAnchor(0)->GetActorLocation();
             Theirs->SetPost(0, Spot, Move, FVector(Goal.X, Goal.Y, Spot.Z));
         }
-        void Seconds(float Time) { Sandbox.Tick(FMath::RoundToInt32(Time * 60.f)); }
+        void Seconds(float Time) { Skirmish.Tick(FMath::RoundToInt32(Time * 60.f)); }
     };
 }
 
@@ -144,7 +144,7 @@ bool FUnitAdvanceTest::RunTest(const FString&)
 {
     {
         FDuel Duel(TEXT("S1"), TEXT("S1"));
-        Duel.Sandbox.Controller->GetSight()->bRevealAll = false;
+        Duel.Skirmish.Controller->GetSight()->bRevealAll = false;
         Duel.Put(*Duel.Theirs, FVector2D(1500, 0));
         Duel.Put(*Duel.Mine, FVector2D(-1800, 1500));   // beyond its 20 m sight, goal included
         const FVector2D Goal(1000, -1000);

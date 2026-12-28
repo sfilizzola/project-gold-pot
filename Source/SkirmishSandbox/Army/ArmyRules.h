@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Player/SandboxMenu.h"
+#include "Player/SkirmishMenu.h"
 #include "ArmyRules.generated.h"
 
 // The army rules (docs/game-rules.md) as data, edited in Project Settings.
@@ -50,7 +50,7 @@ struct FArmyList
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, Category = "Army") ESandboxArmy Army = ESandboxArmy::Dwarves;
+    UPROPERTY(EditAnywhere, Category = "Army") ESkirmishArmy Army = ESkirmishArmy::Dwarves;
     // What can be bought; never Role Commander.
     UPROPERTY(EditAnywhere, Category = "Army") TArray<FArmyUnitType> Units;
     // The first is the Army's Commander. More are for later.
@@ -134,10 +134,10 @@ struct SKIRMISHSANDBOX_API FArmyRules
 
     FArmyRules();
 
-    const FArmyList* FindList(ESandboxArmy Army) const;
+    const FArmyList* FindList(ESkirmishArmy Army) const;
     // Bought Unit types only; null for the Commander.
-    const FArmyUnitType* FindUnit(ESandboxArmy Army, FName Id) const;
-    const FArmyUnitType* FindCommander(ESandboxArmy Army) const;
+    const FArmyUnitType* FindUnit(ESkirmishArmy Army, FName Id) const;
+    const FArmyUnitType* FindCommander(ESkirmishArmy Army) const;
 
     bool Validate(TArray<FString>* OutProblems = nullptr) const;
 };
@@ -146,4 +146,4 @@ struct SKIRMISHSANDBOX_API FArmyRules
 SKIRMISHSANDBOX_API int32 ArmyFigures(EArmyRole Role);
 SKIRMISHSANDBOX_API int32 ArmySpeedCm(const FArmyStats& Stats, const FArmyFieldRules& Field);
 
-SKIRMISHSANDBOX_API const TCHAR* LexToString(ESandboxArmy Army);
+SKIRMISHSANDBOX_API const TCHAR* LexToString(ESkirmishArmy Army);

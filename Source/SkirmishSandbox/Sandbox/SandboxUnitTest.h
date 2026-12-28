@@ -11,9 +11,9 @@ enum class ESandboxMove : uint8 { Random, No, Patrol, Advance };
 // What the player picked. Whatever is left unpicked is rolled for each fight.
 struct FSandboxTestSetup
 {
-    ESandboxArmy Army = ESandboxArmy::Dwarves;
+    ESkirmishArmy Army = ESkirmishArmy::Dwarves;
     FName Unit = TEXT("Berserkers");      // or "Commander"
-    TOptional<ESandboxArmy> FoeArmy;      // unset: random
+    TOptional<ESkirmishArmy> FoeArmy;      // unset: random
     FName FoeUnit;                        // NAME_None: any
     int32 Foes = 0;                       // 0: random
     ESandboxMove Moves = ESandboxMove::Random;
@@ -30,9 +30,9 @@ struct FSandboxFoe
 
 struct FSandboxTestFight
 {
-    ESandboxArmy Army = ESandboxArmy::Dwarves;
+    ESkirmishArmy Army = ESkirmishArmy::Dwarves;
     FArmyUnitType Unit;
-    ESandboxArmy FoeArmy = ESandboxArmy::OrcsAndGoblins;
+    ESkirmishArmy FoeArmy = ESkirmishArmy::OrcsAndGoblins;
     TArray<FSandboxFoe> Foes;
     bool bReleased = false;
 };
@@ -42,7 +42,7 @@ enum class ESandboxField : uint8 { Army, Unit, FoeArmy, FoeUnit, Foes, Moves, At
 // Steps one field to its next (+1) or previous (-1) value, wrapping.
 SKIRMISHSANDBOX_API void CycleSandboxSetup(FSandboxTestSetup& Setup, ESandboxField Field, int32 Step, const FArmyRules& Rules);
 // The Unit type or Commander that can be fielded in the sandbox, else nullptr.
-SKIRMISHSANDBOX_API const FArmyUnitType* SandboxFindUnit(const FArmyRules& Rules, ESandboxArmy Army, FName Id);
+SKIRMISHSANDBOX_API const FArmyUnitType* SandboxFindUnit(const FArmyRules& Rules, ESkirmishArmy Army, FName Id);
 SKIRMISHSANDBOX_API FSandboxTestFight RollSandboxTest(const FSandboxTestSetup& Setup, const FArmyRules& Rules, FRandomStream& Stream);
 // False without a usable -SandboxUnit=. A bad value adds a warning naming its flag and keeps what an absent flag gives.
 SKIRMISHSANDBOX_API bool ParseSandboxTest(const TCHAR* CommandLine, const FArmyRules& Rules, FSandboxTestSetup& Out, TArray<FString>& OutWarnings);

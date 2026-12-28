@@ -5,9 +5,9 @@
 #include "Army/ArmyRulesSettings.h"
 #include "Sandbox/SandboxUnitTest.h"
 #include "Map/GeneratedMap.h"
-#include "TestSupport/SandboxTestWorld.h"
+#include "TestSupport/SkirmishTestWorld.h"
 #include "Sandbox/TestCourse.h"
-#include "Player/SandboxMenu.h"
+#include "Player/SkirmishMenu.h"
 
 #define UNIT_TEST(Class, Name) \
     IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, "SkirmishSandbox.Sandbox.Unit." Name, \
@@ -22,7 +22,7 @@ bool FUnitParseTest::RunTest(const FString&)
     TestTrue(TEXT("full line"), ParseSandboxTest(TEXT("-SandboxUnit=Dwarves:Berserkers -SandboxFoe=Orcs:Warriors -SandboxFoeMoves=no -SandboxFoeAttacks=no"), Rules, Setup, Warnings));
     TestEqual(TEXT("no warnings"), Warnings.Num(), 0);
     TestEqual(TEXT("unit"), Setup.Unit, FName(TEXT("Berserkers")));
-    TestTrue(TEXT("foe army"), Setup.FoeArmy.IsSet() && Setup.FoeArmy.GetValue() == ESandboxArmy::OrcsAndGoblins);
+    TestTrue(TEXT("foe army"), Setup.FoeArmy.IsSet() && Setup.FoeArmy.GetValue() == ESkirmishArmy::OrcsAndGoblins);
     TestEqual(TEXT("foe unit"), Setup.FoeUnit, FName(TEXT("Warriors")));
     TestTrue(TEXT("moves"), Setup.Moves == ESandboxMove::No);
     TestTrue(TEXT("attacks"), Setup.Attacks == ESandboxChoice::No);
@@ -66,7 +66,7 @@ bool FUnitRollTest::RunTest(const FString&)
         const FSandboxTestFight Fight = RollSandboxTest(FSandboxTestSetup(), Rules, Stream);
         TestEqual(TEXT("my unit"), Fight.Unit.Id, FName(TEXT("Berserkers")));
         Counts.Add(Fight.Foes.Num());
-        TestTrue(TEXT("never elves"), Fight.FoeArmy != ESandboxArmy::Elves);
+        TestTrue(TEXT("never elves"), Fight.FoeArmy != ESkirmishArmy::Elves);
         for (const FSandboxFoe& Foe : Fight.Foes)
         {
             TestTrue(TEXT("in game"), Foe.Unit.bInGame);
@@ -82,7 +82,7 @@ bool FUnitRollTest::RunTest(const FString&)
 
     FSandboxTestSetup Fixed;
     Fixed.Foes = 2;
-    Fixed.FoeArmy = ESandboxArmy::OrcsAndGoblins;
+    Fixed.FoeArmy = ESkirmishArmy::OrcsAndGoblins;
     Fixed.FoeUnit = TEXT("Commander");
     Fixed.Moves = ESandboxMove::No;
     Fixed.Attacks = ESandboxChoice::Yes;
@@ -120,17 +120,17 @@ bool FUnitCourseTest::RunTest(const FString&)
 UNIT_TEST(FUnitCourseSightTest, "CourseSight")
 bool FUnitCourseSightTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox(true);
-    if (!TestTrue(TEXT("ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.GameMode->ClearDummies();
-    AGeneratedMap* Map = AGeneratedMap::Find(Sandbox.World);
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.GameMode->ClearCharacters();
+    AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
     if (!TestNotNull(TEXT("map"), Map)) { return false; }
     Map->Build(PlanTestCourse(UMapGenSettings::GetRules()), UMapGenSettings::GetRules());
-    Sandbox.Tick(2);
+    Skirmish.Tick(2);
     const auto Blocked = [&](const FVector2D& From, const FVector2D& To)
     {
         FHitResult Hit;
-        return Sandbox.World->LineTraceSingleByChannel(Hit, Map->GroundPoint(From) + FVector(0, 0, 150), Map->GroundPoint(To) + FVector(0, 0, 150), ECC_Visibility);
+        return Skirmish.World->LineTraceSingleByChannel(Hit, Map->GroundPoint(From) + FVector(0, 0, 150), Map->GroundPoint(To) + FVector(0, 0, 150), ECC_Visibility);
     };
     TestTrue(TEXT("the wall hides the middle"), Blocked(TestCourseStart(), TestCourseFoeSpot(0, 1)));
     TestFalse(TEXT("west spot seen"), Blocked(TestCourseStart(), TestCourseFoeSpot(0, 2)));
@@ -146,10 +146,10 @@ bool FUnitCycleTest::RunTest(const FString&)
     const auto Next = [&](ESandboxField Field, int32 Step = 1) { CycleSandboxSetup(S, Field, Step, Rules); };
 
     Next(ESandboxField::Army);
-    TestTrue(TEXT("Orcs"), S.Army == ESandboxArmy::OrcsAndGoblins);
+    TestTrue(TEXT("Orcs"), S.Army == ESkirmishArmy::OrcsAndGoblins);
     TestTrue(TEXT("its first unit"), S.Unit == Rules.FindList(S.Army)->Offered()[0]->Id);
     Next(ESandboxField::Army);
-    TestTrue(TEXT("only the two fieldable armies"), S.Army == ESandboxArmy::Dwarves);
+    TestTrue(TEXT("only the two fieldable armies"), S.Army == ESkirmishArmy::Dwarves);
 
     // Every unit and the Commander, then round again.
     const FName First = S.Unit;
@@ -171,11 +171,11 @@ bool FUnitCycleTest::RunTest(const FString&)
     Next(ESandboxField::FoeUnit);
     TestTrue(TEXT("no unit for a random army"), S.FoeUnit.IsNone());
     Next(ESandboxField::FoeArmy);
-    TestTrue(TEXT("Dwarf foes"), S.FoeArmy == ESandboxArmy::Dwarves && S.FoeUnit.IsNone());
+    TestTrue(TEXT("Dwarf foes"), S.FoeArmy == ESkirmishArmy::Dwarves && S.FoeUnit.IsNone());
     Next(ESandboxField::FoeUnit);
     TestFalse(TEXT("a unit"), S.FoeUnit.IsNone());
     Next(ESandboxField::FoeArmy);
-    TestTrue(TEXT("Orc foes, any"), S.FoeArmy == ESandboxArmy::OrcsAndGoblins && S.FoeUnit.IsNone());
+    TestTrue(TEXT("Orc foes, any"), S.FoeArmy == ESkirmishArmy::OrcsAndGoblins && S.FoeUnit.IsNone());
     Next(ESandboxField::FoeArmy);
     TestTrue(TEXT("random again"), !S.FoeArmy.IsSet() && S.FoeUnit.IsNone());
 

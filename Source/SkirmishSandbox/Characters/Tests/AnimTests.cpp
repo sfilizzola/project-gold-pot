@@ -4,10 +4,10 @@
 
 // Two body radii of a Medium figure.
 
-#include "TestSupport/SandboxOrderTestHelpers.h"
-#include "TestSupport/SandboxTestWorld.h"
-#include "Characters/SandboxDummy.h"
-#include "Characters/SandboxAnimInstance.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
+#include "TestSupport/SkirmishTestWorld.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Characters/SkirmishAnimInstance.h"
 #include "EngineUtils.h"
 #include "Animation/AnimSequence.h"
 
@@ -16,62 +16,62 @@ namespace
     // A Large (melee) unit standing against one block, with its swing just started.
     struct FSwing
     {
-        FSandboxTestWorld Sandbox;
-        ASandboxDummy* Brute = nullptr;
-        ASandboxDummy* Target = nullptr;
+        FSkirmishTestWorld Skirmish;
+        ASkirmishCharacter* Brute = nullptr;
+        ASkirmishCharacter* Target = nullptr;
 
         bool Start()
         {
-            if (!Sandbox.IsReady()) { return false; }
-            Sandbox.Tick(30);
-            Target = SpawnEnemy(Sandbox, FVector2D(400.f, 0.f));
+            if (!Skirmish.IsReady()) { return false; }
+            Skirmish.Tick(30);
+            Target = SpawnEnemy(Skirmish, FVector2D(400.f, 0.f));
             if (!Target) { return false; }
-            Brute = Sandbox.Controller->GetSquad()[2];
+            Brute = Skirmish.Controller->GetSquad()[2];
             Become(Brute, TEXT("Brute"));
             Brute->SetActorLocation(Target->GetActorLocation() + FVector(-(EnemySizeCm * 0.5f + 70.f), 0.f, 0.f));
             Brute->TickAttack(0.1f, true);
-            Sandbox.Controller->GetBattle()->Resolve();
+            Skirmish.Controller->GetBattle()->Resolve();
             return true;
         }
     };
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGaitBySizeTest, "SkirmishSandbox.Characters.Anim.GaitBySize",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishGaitBySizeTest, "SkirmishSandbox.Characters.Anim.GaitBySize",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxGaitBySizeTest::RunTest(const FString&)
+bool FSkirmishGaitBySizeTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Tick(30);
-    ASandboxDummy* Dummy = Sandbox.Controller->GetSquad()[1];
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.Tick(30);
+    ASkirmishCharacter* Character = Skirmish.Controller->GetSquad()[1];
 
     for (const TCHAR* Unit : { TEXT("Guards"), TEXT("Archers"), TEXT("Brute"), TEXT("Commander") })
     {
         // The Unit type is applied after spawning, as the team builder does.
-        Become(Dummy, Unit);
+        Become(Character, Unit);
 
-        Dummy->SetMoveOrder(Dummy->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
-        Sandbox.Tick(20);
-        const USandboxAnimInstance* Anim = Cast<USandboxAnimInstance>(Dummy->GetMesh()->GetAnimInstance());
+        Character->SetMoveOrder(Character->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
+        Skirmish.Tick(20);
+        const USkirmishAnimInstance* Anim = Cast<USkirmishAnimInstance>(Character->GetMesh()->GetAnimInstance());
         if (!TestNotNull(TEXT("the blueprint drives the mesh"), Anim)) { return false; }
-        TestEqual(TEXT("moving gait"), Anim->GaitIndex, static_cast<int32>(ESandboxGait::Jog));
-        TestEqual(TEXT("both clips report Walk"), Dummy->GetAnimName(), FString(TEXT("Walk")));
+        TestEqual(TEXT("moving gait"), Anim->GaitIndex, static_cast<int32>(ESkirmishGait::Jog));
+        TestEqual(TEXT("both clips report Walk"), Character->GetAnimName(), FString(TEXT("Walk")));
         // The legs follow the speed the unit really has.
-        const float Expected = Dummy->GaitRate(Dummy->GetVelocity().Size2D());
+        const float Expected = Character->GaitRate(Character->GetVelocity().Size2D());
         TestTrue(TEXT("play rate follows velocity"),
             FMath::IsNearlyEqual(Anim->PlayRate, Expected, 0.05f));
-        Dummy->ClearMoveOrder();
-        Sandbox.Tick(60);
+        Character->ClearMoveOrder();
+        Skirmish.Tick(60);
     }
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxPlayRateTest, "SkirmishSandbox.Characters.Anim.PlayRate",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishPlayRateTest, "SkirmishSandbox.Characters.Anim.PlayRate",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxPlayRateTest::RunTest(const FString&)
+bool FSkirmishPlayRateTest::RunTest(const FString&)
 {
     // The stand-in is the Dwarf Warrior (run clip at 150 cm/s) stretched from a 75 to a 96 cm half height.
-    const ASandboxDummy* StandIn = GetDefault<ASandboxDummy>();
+    const ASkirmishCharacter* StandIn = GetDefault<ASkirmishCharacter>();
     const float Run = 192.f;
     TestEqual(TEXT("at its clip speed"), StandIn->GaitRate(Run), 1.f);
     TestEqual(TEXT("half the speed, half the rate"), StandIn->GaitRate(Run * 0.5f), 0.5f);
@@ -80,42 +80,42 @@ bool FSandboxPlayRateTest::RunTest(const FString&)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxGaitPriorityTest, "SkirmishSandbox.Characters.Anim.GaitPriority",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishGaitPriorityTest, "SkirmishSandbox.Characters.Anim.GaitPriority",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxGaitPriorityTest::RunTest(const FString&)
+bool FSkirmishGaitPriorityTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("test world is ready"), Sandbox.IsReady())) { return false; }
-    Sandbox.Tick(30);
-    ASandboxDummy* Dummy = Sandbox.Controller->GetSquad()[1];
-    Dummy->SetOrderPosture(EGroupOrder::Move);
-    TestTrue(TEXT("still: idle"), Dummy->GetGait() == ESandboxGait::Idle);
-    Dummy->SetOrderPosture(EGroupOrder::Defend);
-    Sandbox.Tick(20);
-    TestTrue(TEXT("defending: guard"), Dummy->GetGait() == ESandboxGait::Guard);
-    Dummy->SetMoveOrder(Dummy->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
-    Sandbox.Tick(20);
-    TestTrue(TEXT("moving beats the guard"), Dummy->GetGait() == ESandboxGait::Jog);
-    Dummy->ClearMoveOrder();
-    Sandbox.Controller->SelectSlot(Dummy->GetSlot());
-    Sandbox.Tick(60);
-    TestTrue(TEXT("player controlled and still: idle"), Dummy->GetGait() == ESandboxGait::Idle);
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    Skirmish.Tick(30);
+    ASkirmishCharacter* Character = Skirmish.Controller->GetSquad()[1];
+    Character->SetOrderPosture(EGroupOrder::Move);
+    TestTrue(TEXT("still: idle"), Character->GetGait() == ESkirmishGait::Idle);
+    Character->SetOrderPosture(EGroupOrder::Defend);
+    Skirmish.Tick(20);
+    TestTrue(TEXT("defending: guard"), Character->GetGait() == ESkirmishGait::Guard);
+    Character->SetMoveOrder(Character->GetActorLocation() + FVector(-600.f, 0.f, 0.f));
+    Skirmish.Tick(20);
+    TestTrue(TEXT("moving beats the guard"), Character->GetGait() == ESkirmishGait::Jog);
+    Character->ClearMoveOrder();
+    Skirmish.Controller->SelectSlot(Character->GetSlot());
+    Skirmish.Tick(60);
+    TestTrue(TEXT("player controlled and still: idle"), Character->GetGait() == ESkirmishGait::Idle);
     return true;
 }
 
 // The graph moves the legs, and an attack plays on the upper body while they keep going.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSandboxUpperBodyTest, "SkirmishSandbox.Characters.Anim.AttackOverMovingLegs",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishUpperBodyTest, "SkirmishSandbox.Characters.Anim.AttackOverMovingLegs",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FSandboxUpperBodyTest::RunTest(const FString&)
+bool FSkirmishUpperBodyTest::RunTest(const FString&)
 {
     FSwing Swing;
     if (!TestTrue(TEXT("swing started"), Swing.Start())) { return false; }
-    ASandboxDummy* Brute = Swing.Brute;
+    ASkirmishCharacter* Brute = Swing.Brute;
     Brute->SetMoveOrder(Brute->GetActorLocation() + FVector(0.f, 600.f, 0.f));
     float HandAboveHead = -1000.f, LegLowest = 1000.f, LegHighest = -1000.f;
     for (int32 Frame = 0; Frame < 30; ++Frame)
     {
-        Swing.Sandbox.Tick(1);
+        Swing.Skirmish.Tick(1);
         const USkeletalMeshComponent* Body = Brute->GetMesh();
         const float Hand = Body->GetSocketTransform(TEXT("hand_r"), RTS_Component).GetLocation().Z;
         const float Head = Body->GetSocketTransform(TEXT("head"), RTS_Component).GetLocation().Z;

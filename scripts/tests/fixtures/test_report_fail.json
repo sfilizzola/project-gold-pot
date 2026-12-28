@@ -54,8 +54,8 @@
 			"artifacts": []
 		},
 		{
-			"testDisplayName": "FourDummiesInsideArena",
-			"fullTestPath": "SkirmishSandbox.Spawn.FourDummiesInsideArena",
+			"testDisplayName": "FourCharactersInsideArena",
+			"fullTestPath": "SkirmishSandbox.Spawn.FourCharactersInsideArena",
 			"tags": [],
 			"state": "Fail",
 			"deviceInstance": [

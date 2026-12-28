@@ -1,4 +1,4 @@
-#include "TestSupport/SandboxOrderTestHelpers.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Animation/AnimInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -6,18 +6,18 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-ORDER_TEST(FSandboxArmyBodiesTest, "Characters.Field.ArmiesUseTheirModels")
-bool FSandboxArmyBodiesTest::RunTest(const FString&)
+ORDER_TEST(FSkirmishArmyBodiesTest, "Characters.Field.ArmiesUseTheirModels")
+bool FSkirmishArmyBodiesTest::RunTest(const FString&)
 {
-    FSandboxTestWorld Sandbox;
-    if (!TestTrue(TEXT("ready"), Sandbox.IsReady())) { return false; }
-    ASandboxController* C = Sandbox.Controller;
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     FArmyTeam Dwarves, Orcs;
     if (!TestTrue(TEXT("dwarves parse"), FArmyTeam::Parse(TEXT("Dwarves:Warriors,Berserkers,Riders,Guards"), Rules, Dwarves))) { return false; }
     if (!TestTrue(TEXT("orcs parse"), FArmyTeam::Parse(TEXT("Orcs:Warriors,Archers,Brute,Riders"), Rules, Orcs))) { return false; }
-    Sandbox.GameMode->SpawnTeams(C, Dwarves, Orcs);
-    Sandbox.Tick(5);
+    Skirmish.GameMode->SpawnTeams(C, Dwarves, Orcs);
+    Skirmish.Tick(5);
 
     // Empty for a squad that still has no model of its own.
     const TCHAR* Ours[] = { TEXT("Commander"), TEXT("Warrior"), TEXT("Berserker"), TEXT("Boar_Rider"), TEXT("") };
@@ -29,7 +29,7 @@ bool FSandboxArmyBodiesTest::RunTest(const FString&)
         for (int32 Group = 0; Group < 5; ++Group)
         {
             const FString Model = Side == 0 ? Ours[Group] : Theirs[Group];
-            const ASandboxDummy* Figure = Commands->GetAnchor(Group);
+            const ASkirmishCharacter* Figure = Commands->GetAnchor(Group);
             const USkeletalMeshComponent* Body = Figure->GetMesh();
             const FString Mesh = Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetName() : FString();
             if (Model.IsEmpty())
