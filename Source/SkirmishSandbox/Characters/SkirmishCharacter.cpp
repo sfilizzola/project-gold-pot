@@ -287,7 +287,7 @@ void ASkirmishCharacter::SetSide(int32 InSide)
 void ASkirmishCharacter::Destroyed()
 {
     Super::Destroyed();
-    AGeneratedMap::UpdateBlocks(GetWorld());
+    if (Side != ViewerSide) { AGeneratedMap::UpdateBlocks(GetWorld()); }
 }
 
 // Only an enemy that ForSide can see is walked round.

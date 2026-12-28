@@ -147,7 +147,7 @@ void USkirmishSightComponent::Refresh(float DeltaSeconds)
             }
             for (ASkirmishCharacter* Member : Members)
             {
-                bEnemiesChanged |= Member->IsSeen() != Watch.Knowledge.bVisible;
+                bEnemiesChanged |= Side != ViewSide && Member->IsSeen() != Watch.Knowledge.bVisible;
                 Member->SetSeen(Watch.Knowledge.bVisible);
             }
         }

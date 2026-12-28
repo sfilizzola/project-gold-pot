@@ -239,4 +239,28 @@ bool FSidesMinimapTest::RunTest(const FString&)
     return true;
 }
 
+// The viewer's paths hold enemies where they were last redone; nothing about the viewer's own figures redoes them.
+SIDES_TEST(FSidesBlocksTest, "OwnFiguresDoNotRedoTheBlocks")
+bool FSidesBlocksTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,M1"));
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
+    if (!TestTrue(TEXT("map"), Map != nullptr)) { return false; }
+    ASkirmishCharacter* Foe = Match->GetEnemyCommands()->GetRoster()->GetAnchor(0);
+    const FVector Start = Foe->GetActorLocation();
+    // Gone from there without anyone being told.
+    Foe->SetActorLocation(Start + FVector(0.0, 1500.0, 0.0));
+    const auto StillHeld = [&]() { return !Map->GetPathfinder(0).IsOpen(FVector2D(Start), 40.0, nullptr, 1.0); };
+    if (!TestTrue(TEXT("held where it was"), StillHeld())) { return false; }
+    for (ASkirmishCharacter* Mine : Match->GetCommands()->GetRoster()->GetMembers(1)) { Mine->SetSeen(false); }
+    Match->GetSight()->Refresh(0.f);
+    TestTrue(TEXT("sighting my figures redoes nothing"), StillHeld());
+    Match->GetCommands()->GetRoster()->GetAnchor(1)->Destroy();
+    TestTrue(TEXT("losing my figure redoes nothing"), StillHeld());
+    return true;
+}
+
 #endif
