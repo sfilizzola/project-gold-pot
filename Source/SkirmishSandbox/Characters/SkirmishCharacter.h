@@ -39,6 +39,17 @@ class SKIRMISHSANDBOX_API ASkirmishCharacter : public ACharacter, public IMapBlo
 public:
     ASkirmishCharacter();
     virtual void BeginPlay() override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    // Its own side always gets it, the other only while it sees it; distance does not count.
+    virtual bool IsNetRelevantFor(const AActor* RealViewer, const AActor* ViewTarget, const FVector& SrcLocation) const override;
+    // What a guest's copy rebuilds itself from: the Unit type is looked up in this Army; SpawnIndex orders a Group.
+    void SetNetIdentity(ESkirmishArmy InArmy, int32 InSpawnIndex) { NetArmy = InArmy; SpawnIndex = InSpawnIndex; }
+    int32 GetSpawnIndex() const { return SpawnIndex; }
+    // Drawn on this machine. Not the actor's hidden flag, which would replicate.
+    bool IsDrawn() const;
+    // Its Group's pool, written by the roster.
+    UPROPERTY(Replicated) int32 GroupHealth = 0;
+    UPROPERTY(Replicated) int32 GroupMaxHealth = 0;
     virtual void Tick(float DeltaSeconds) override;
     virtual void OnConstruction(const FTransform& Transform) override;
     virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
@@ -97,6 +108,9 @@ public:
     FVector GetLastSeen() const { return LastSeenByFoe; }
     // Start this figure’s attack when its Group strikes.
     void Strikes(ASkirmishCharacter& Target, bool bMelee, float ShotCmPerSecond);
+    // Strikes, on every machine that has this figure. Lost ones are not resent: it is only the look.
+    UFUNCTION(NetMulticast, Unreliable)
+    void MulticastStrikes(ASkirmishCharacter* Target, bool bMelee, float ShotCmPerSecond);
     // Name of the animation playing now for the state dump.
     FString GetAnimName() const;
     // What the legs do: moving (jog or walk), else guarding (defending, not player controlled), else idle.
@@ -117,10 +131,13 @@ private:
     bool bSeenByFoe = true;
     FVector LastSeenByFoe = FVector::ZeroVector;
     // Which squad slot (0-based) this character fills. Set it on characters placed in a level; it also picks the minimap and HUD color.
-    UPROPERTY(EditAnywhere, meta = (ClampMin = 0))
+    UPROPERTY(Replicated, EditAnywhere, meta = (ClampMin = 0))
     int32 Slot = 0;
 
-    int32 GroupId = -1;
+    UPROPERTY(Replicated) int32 GroupId = -1;
+    UPROPERTY(Replicated) ESkirmishArmy NetArmy = ESkirmishArmy::OrcsAndGoblins;
+    UPROPERTY(Replicated) FName UnitId;
+    UPROPERTY(Replicated) int32 SpawnIndex = 0;
 
     UPROPERTY()
     FArmyUnitType Unit;
@@ -164,7 +181,7 @@ private:
     UAnimMontage* PlayAttackAnim(UAnimSequence* Anim, float Rate = 1.f);
     TObjectPtr<UAnimSequence> CurrentAttack;
     float AttackAnimRemaining = 0.f;
-    int32 Side = 0;
+    UPROPERTY(Replicated) int32 Side = 0;
 
     bool bWalking = false;
     ESkirmishPosture Posture = ESkirmishPosture::Guard;

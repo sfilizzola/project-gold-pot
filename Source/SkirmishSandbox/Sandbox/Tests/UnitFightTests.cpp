@@ -386,23 +386,23 @@ bool FUnitShowHiddenTest::RunTest(const FString&)
     Skirmish.Tick(240);   // the wall hides the middle spot; past any reveal left over
     const TArray<ASkirmishCharacter*> Foes = C->GetMatch()->GetEnemyCommands()->GetRoster()->GetMembers(0);
     TestTrue(TEXT("there are foes"), Foes.Num() > 0);
-    for (const ASkirmishCharacter* Foe : Foes) { TestTrue(TEXT("hidden and not drawn"), !Foe->IsSeen() && Foe->IsHidden()); }
+    for (const ASkirmishCharacter* Foe : Foes) { TestTrue(TEXT("hidden and not drawn"), !Foe->IsSeen() && !Foe->IsDrawn()); }
 
     C->GetSandbox()->ToggleShowHidden();
     TestTrue(TEXT("showing"), C->GetSandbox()->IsShowingHidden());
-    for (const ASkirmishCharacter* Foe : Foes) { TestTrue(TEXT("drawn faded, still Hidden"), !Foe->IsHidden() && !Foe->IsSeen() && Faded(*Foe)); }
+    for (const ASkirmishCharacter* Foe : Foes) { TestTrue(TEXT("drawn faded, still Hidden"), Foe->IsDrawn() && !Foe->IsSeen() && Faded(*Foe)); }
     TestFalse(TEXT("cannot be picked"), C->GetOrderInput()->PickEnemy(Foes[0]));
     const int32 Health = C->GetMatch()->GetEnemyCommands()->GetRoster()->GetHealth(0);
     Skirmish.Tick(180);
     TestEqual(TEXT("cannot be hurt"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetHealth(0), Health);
 
     C->GetSandbox()->ToggleShowHidden();
-    for (const ASkirmishCharacter* Foe : Foes) { TestTrue(TEXT("not drawn again"), Foe->IsHidden()); }
+    for (const ASkirmishCharacter* Foe : Foes) { TestFalse(TEXT("not drawn again"), Foe->IsDrawn()); }
 
     C->GetSandbox()->ToggleShowHidden();
     MoveGroupTo(C->GetMatch()->GetEnemyCommands(), 0, Anchor(C->GetMatch()->GetCommands(), 0) + FVector2D(0, 700));
     Skirmish.Tick(30);
-    TestTrue(TEXT("once seen it looks itself"), Foes[0]->IsSeen() && !Foes[0]->IsHidden() && !Faded(*Foes[0]));
+    TestTrue(TEXT("once seen it looks itself"), Foes[0]->IsSeen() && Foes[0]->IsDrawn() && !Faded(*Foes[0]));
 
     C->GetSandbox()->RestartSandboxTest();
     Skirmish.Tick(30);

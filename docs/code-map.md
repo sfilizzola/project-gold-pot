@@ -72,6 +72,7 @@ One body on the field and what it does by itself.
 | `SkirmishThrowComponent` | The shot or thrown weapon leaving the hand. |
 | `SkirmishCameraRigComponent` | The follow camera arm. |
 | `SkirmishRosterComponent` | Who is in each Group of a side, and shared health. |
+| `SkirmishViewer` | `ISkirmishViewer`: which side a watcher plays, asked before a figure is sent to it. |
 | `SkirmishProjectile` | A cosmetic arrow or axe in flight. |
 | `SkirmishAnimInstance` | Feeds the animation blueprints. |
 | `AnimNotify_SkirmishStrike` | The frame a melee blow lands. |

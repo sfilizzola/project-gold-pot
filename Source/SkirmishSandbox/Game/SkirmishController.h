@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Characters/SkirmishCharacter.h"
+#include "Characters/SkirmishViewer.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishMenu.h"
@@ -23,12 +24,15 @@ class USkirmishAlertComponent;
 class USkirmishSelectionComponent;
 
 UCLASS()
-class SKIRMISHSANDBOX_API ASkirmishController : public APlayerController
+class SKIRMISHSANDBOX_API ASkirmishController : public APlayerController, public ISkirmishViewer
 {
     GENERATED_BODY()
 
 public:
     ASkirmishController();
+    // The side this player watches from, which decides what its machine is sent.
+    virtual int32 GetViewSide() const override { return ViewSide; }
+    void SetViewSide(int32 Side) { ViewSide = Side; }
     USkirmishFlowComponent* GetFlow() const { return Flow; }
     USkirmishViewComponent* GetView() const { return View; }
     USkirmishGamepadComponent* GetGamepad() const { return Gamepad; }
@@ -68,6 +72,7 @@ protected:
     virtual bool InputKey(const FInputKeyEventArgs& Params) override;
 
 private:
+    int32 ViewSide = 0;
     UPROPERTY()
     TObjectPtr<USkirmishMatchComponent> Match;
     UPROPERTY()

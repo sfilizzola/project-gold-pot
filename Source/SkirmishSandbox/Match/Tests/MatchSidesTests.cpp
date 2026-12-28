@@ -94,14 +94,14 @@ bool FSidesSightTest::RunTest(const FString&)
     Match->ResetSight();
     const ASkirmishCharacter* Mine = Match->GetCommands()->GetRoster()->GetAnchor(0);
     const ASkirmishCharacter* Theirs = Match->GetEnemyCommands()->GetRoster()->GetAnchor(0);
-    TestFalse(TEXT("mine drawn though unseen"), Mine->IsHidden());
-    TestTrue(TEXT("theirs not drawn at 38 m"), Theirs->IsHidden());
+    TestTrue(TEXT("mine drawn though unseen"), Mine->IsDrawn());
+    TestFalse(TEXT("theirs not drawn at 38 m"), Theirs->IsDrawn());
 
     // Back on side 0 the same figures swap.
     Match->SetLocalSide(0);
     Match->ResetSight();
-    TestFalse(TEXT("side 0 drawn"), Theirs->IsHidden());
-    TestTrue(TEXT("side 1 not drawn"), Mine->IsHidden());
+    TestTrue(TEXT("side 0 drawn"), Theirs->IsDrawn());
+    TestFalse(TEXT("side 1 not drawn"), Mine->IsDrawn());
     return true;
 }
 

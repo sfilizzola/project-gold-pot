@@ -21,6 +21,7 @@ void USkirmishRosterComponent::SetCharacters(const TArray<ASkirmishCharacter*>& 
         Groups[Group].Figures = Members.Num();
         Groups[Group].MaxHealth = SkirmishMaxHealth(Groups[Group].Unit.Stats, Rules.Combat);
         Groups[Group].Health = Groups[Group].MaxHealth;
+        for (ASkirmishCharacter* Member : Members) { Member->GroupHealth = Member->GroupMaxHealth = Groups[Group].MaxHealth; }
     }
 }
 
@@ -49,6 +50,7 @@ void USkirmishRosterComponent::DamageGroup(int32 Group, int32 Damage)
     if (State.Health == 0) { OnWiped.Broadcast(Group); }
     TArray<ASkirmishCharacter*> Members = GetMembers(Group);
     if (Members.Num() == 0) { return; }
+    for (ASkirmishCharacter* Member : Members) { Member->GroupHealth = State.Health; }
     const int32 Standing = State.Health > 0 ? FMath::DivideAndRoundUp(State.Health * State.Figures, State.MaxHealth) : 0;
     // The one the player leads, else the anchor, outlasts the others.
     ASkirmishCharacter* const* Led = Members.FindByPredicate([](const ASkirmishCharacter* Member) { return Member->IsPlayerControlled(); });

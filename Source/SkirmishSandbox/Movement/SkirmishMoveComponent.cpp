@@ -5,6 +5,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
+#include "Net/UnrealNetwork.h"
 
 namespace
 {
@@ -26,6 +27,17 @@ namespace
     constexpr double ShortHopCm = 200.0;
     // A step aside is over this near its spot.
     constexpr double AsideReachedCm = 20.0;
+}
+
+USkirmishMoveComponent::USkirmishMoveComponent()
+{
+    SetIsReplicatedByDefault(true);
+}
+
+void USkirmishMoveComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(USkirmishMoveComponent, GroupSpeedCap);
 }
 
 ACharacter* USkirmishMoveComponent::Body() const { return CastChecked<ACharacter>(GetOwner()); }

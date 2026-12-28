@@ -392,6 +392,7 @@ TArray<ASkirmishCharacter*> USkirmishFieldComponent::SpawnGroup(const FArmyUnitT
         Character->SetSlot(Group);   // colour and number follow the group
         Character->SetGroupId(Group);
         Character->ApplyUnit(Unit, Rules);
+        Character->SetNetIdentity(Army, Figures.Num());
         Figures.Add(Character);
     }
     return Figures;

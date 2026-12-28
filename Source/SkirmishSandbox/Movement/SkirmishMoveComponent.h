@@ -14,6 +14,8 @@ class SKIRMISHSANDBOX_API USkirmishMoveComponent : public UActorComponent
     GENERATED_BODY()
 
 public:
+    USkirmishMoveComponent();
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     // Told to it by whoever owns the body, as it changes.
     int32 Side = 0;
     int32 GroupId = 0;
@@ -91,7 +93,9 @@ private:
     bool StepAside(const FVector& Direction, double LeftCm);
 
     float Speed = 450.f;
-    float GroupSpeedCap = 0.f;
+    // Replicated: the guest's lead figure must be capped as the host caps it.
+    UPROPERTY(ReplicatedUsing = OnRep_GroupSpeedCap) float GroupSpeedCap = 0.f;
+    UFUNCTION() void OnRep_GroupSpeedCap() { ApplyWalkSpeed(); }
     float SpeedBoost = 1.f;
     float TerrainFactor = 1.f;
 

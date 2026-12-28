@@ -271,11 +271,11 @@ SIGHT_PLAY_TEST(FSightNotDrawnTest, "HiddenNotDrawn")
 bool FSightNotDrawnTest::RunTest(const FString&)
 {
     SIGHT_PLAY_SETUP({ { TEXT("Warriors"), { -1500, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
-    TestTrue(TEXT("hidden enemy"), Them->GetRoster()->GetAnchor(0)->IsHidden());
-    TestFalse(TEXT("ours, though they cannot see it"), Us->GetRoster()->GetAnchor(0)->IsHidden());
+    TestFalse(TEXT("hidden enemy"), Them->GetRoster()->GetAnchor(0)->IsDrawn());
+    TestTrue(TEXT("ours, though they cannot see it"), Us->GetRoster()->GetAnchor(0)->IsDrawn());
     MoveTo(Them->GetRoster()->GetAnchor(0), { -500, 0 });
     Sight->Refresh(0.1f);
-    TestFalse(TEXT("drawn once seen"), Them->GetRoster()->GetAnchor(0)->IsHidden());
+    TestTrue(TEXT("drawn once seen"), Them->GetRoster()->GetAnchor(0)->IsDrawn());
     return true;
 }
 

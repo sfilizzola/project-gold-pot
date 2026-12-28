@@ -1,4 +1,6 @@
 #include "Characters/SkirmishCharacter.h"
+#include "Characters/SkirmishViewer.h"
+#include "Net/UnrealNetwork.h"
 #include "EngineUtils.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
@@ -42,6 +44,9 @@ namespace
 ASkirmishCharacter::ASkirmishCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
+    bReplicates = true;
+    SetReplicateMovement(true);
+    SetNetUpdateFrequency(20.f);
     GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
     // Characters never push a camera in: a follower behind the controlled body would yank the view.
     GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
@@ -135,16 +140,45 @@ void ASkirmishCharacter::BeginPlay()
 {
     Super::BeginPlay();
     bWalking = false;
+    // A guest's copy arrives with a Unit id, not a Unit type.
+    if (!HasAuthority())
+    {
+        const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+        const FArmyUnitType* Found = Rules.FindUnit(NetArmy, UnitId);
+        if (!Found) { Found = Rules.FindCommander(NetArmy); }
+        if (Found && Found->Id == UnitId) { ApplyUnit(*Found, Rules); }
+    }
     Mover->GroupId = GetGroupId();
     Mover->Side = Side;
     Mover->SetSpeed(Reach.SpeedCmPerSecond);
     if (AnimClass) { GetMesh()->SetAnimInstanceClass(AnimClass); }
+    if (!HasAuthority()) { AGeneratedMap::UpdateBlocks(GetWorld()); }
+}
+
+void ASkirmishCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ASkirmishCharacter, Side);
+    DOREPLIFETIME(ASkirmishCharacter, Slot);
+    DOREPLIFETIME(ASkirmishCharacter, GroupId);
+    DOREPLIFETIME(ASkirmishCharacter, NetArmy);
+    DOREPLIFETIME(ASkirmishCharacter, UnitId);
+    DOREPLIFETIME(ASkirmishCharacter, SpawnIndex);
+    DOREPLIFETIME(ASkirmishCharacter, GroupHealth);
+    DOREPLIFETIME(ASkirmishCharacter, GroupMaxHealth);
+}
+
+bool ASkirmishCharacter::IsNetRelevantFor(const AActor* RealViewer, const AActor* ViewTarget, const FVector& SrcLocation) const
+{
+    const ISkirmishViewer* Viewer = Cast<ISkirmishViewer>(RealViewer);
+    return bSeenByFoe || (Viewer && Viewer->GetViewSide() == Side);
 }
 
 ESkirmishGait ASkirmishCharacter::GetGait() const
 {
     if (bWalking) { return ESkirmishGait::Jog; }
-    return IsGuarding() && !IsHandDriven() ? ESkirmishGait::Guard : ESkirmishGait::Idle;
+    // Posture is not replicated to a guest's copy; the crouch it causes is.
+    return (HasAuthority() ? IsGuarding() && !IsHandDriven() : IsCrouched()) ? ESkirmishGait::Guard : ESkirmishGait::Idle;
 }
 
 FString ASkirmishCharacter::GetAnimName() const
@@ -161,14 +195,16 @@ void ASkirmishCharacter::Tick(float DeltaSeconds)
     const bool bShouldWalk = Speed > 10.f;
     USkeletalMeshComponent* Body = GetMesh();
     bWalking = bShouldWalk;
+    if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    Mover->SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
+    // A guest's copy is moved by the host or by its player's own input.
+    if (!HasAuthority()) { return; }
     // Walking on without a target: the body points the way it goes again.
     if (bWalking && !Attack->bAiming) { Mover->AimedYaw.Reset(); }
     Attack->bAiming = false;
-    if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
     if (Attack->HasPriority() && !Attack->GetPriorityTarget()) { Attack->SetPriorityTarget(nullptr); }
     RefreshPosture();
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    Mover->SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
     const USkirmishMoveComponent* Leader = Mover->GetFollowTarget();
     if (!Leader) { Mover->EndCatchUp(); }
     const bool bHasPriority = Attack->HasPriority();
@@ -237,7 +273,8 @@ void ASkirmishCharacter::ApplyVisibility()
 {
     // Only the other side from the viewer's is ever out of sight.
     const bool bOut = GetSide() != ViewerSide && !bSeenByFoe;
-    SetActorHiddenInGame(bOut && !bGhost);
+    // Not the capsule: a shape drawn in game shows its outline.
+    GetMesh()->SetHiddenInGame(bOut && !bGhost, true);
     const bool bFade = bOut && bGhost;
     if (bFade == bFaded || !GhostMaterial) { return; }
     bFaded = bFade;
@@ -251,19 +288,31 @@ void ASkirmishCharacter::ApplyVisibility()
         }
 }
 
+bool ASkirmishCharacter::IsDrawn() const
+{
+    return !GetMesh()->bHiddenInGame;
+}
+
 void ASkirmishCharacter::Strikes(ASkirmishCharacter& Target, bool bMelee, float ShotCmPerSecond)
 {
+    MulticastStrikes(&Target, bMelee, ShotCmPerSecond);
+}
+
+void ASkirmishCharacter::MulticastStrikes_Implementation(ASkirmishCharacter* Target, bool bMelee, float ShotCmPerSecond)
+{
+    // A guest may not have the one struck at.
+    if (!Target) { return; }
     // The others turn as they aim; the one the player leads has nobody to turn it.
     if (IsHandDriven())
     {
-        SetActorRotation(FRotator(0.f, (Target.GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0.f));
+        SetActorRotation(FRotator(0.f, (Target->GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0.f));
     }
     UAnimSequence* Blow = bMelee ? MeleeAnim : ShootAnim;
     // A long swing is hurried so that it ends before the next blow.
     const float Seconds = UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
     UAnimMontage* Montage = PlayAttackAnim(Blow, Blow ? FMath::Max(1.f, Blow->GetPlayLength() / Seconds) : 1.f);
-    Attack->NoteAttack(&Target);
-    Throw->Begin(Target.GetActorLocation(), Montage, bMelee ? 0.f : ShotCmPerSecond, GetEyeLocation());
+    Attack->NoteAttack(Target);
+    Throw->Begin(Target->GetActorLocation(), Montage, bMelee ? 0.f : ShotCmPerSecond, GetEyeLocation());
 }
 
 // Plays an attack once over the upper body; the blueprint blends back to the gait underneath when it ends.
@@ -287,7 +336,8 @@ void ASkirmishCharacter::SetSide(int32 InSide)
 void ASkirmishCharacter::Destroyed()
 {
     Super::Destroyed();
-    if (Side != ViewerSide) { AGeneratedMap::UpdateBlocks(GetWorld()); }
+    // A guest loses a figure from sight this way too, whatever its side.
+    if (Side != ViewerSide || !HasAuthority()) { AGeneratedMap::UpdateBlocks(GetWorld()); }
 }
 
 // Only an enemy that ForSide can see is walked round.
@@ -338,6 +388,7 @@ void ASkirmishCharacter::Fall()
 void ASkirmishCharacter::ApplyUnit(const FArmyUnitType& InUnit, const FArmyRules& Rules)
 {
     Unit = InUnit;
+    UnitId = Unit.Id;
     Reach = ReachOf(Unit, Rules);
     BodyScale = StandingScale(Unit.Role);
     SetActorScale3D(FVector(ScaleForRole(Unit.Role)));

@@ -14,6 +14,10 @@ The match moved from the player's controller to `ASkirmishGameState`, and can be
 
 Observed: `scripts/ue test` passed 337 tests, and the editor build with `-DisableAdaptiveUnity` succeeded. `scripts/ue shot` with seed 1 showed side 1 arranging in the far start area, and a side 1 match with its minimap turned and no enemy drawn; a side 0 match looked as before. The owner played a `-SandboxSide=1` launch on 2026-12-28 and reported that all seemed good, though nothing on screen told them which side they were on; its log holds one match and no rematch. The minimap frame's "N" badge still points up on side 1, where the map is turned.
 
+## Multiplayer stage 2: two players on a local network (in progress)
+
+Task 1, figures on the network (2026-12-29): figures replicate, and only to their own side and to a side that sees them (`IsNetRelevantFor`, asked of `ISkirmishViewer`). An unseen enemy is no longer a hidden actor, only its body is not drawn, so the flag never reaches a guest. A guest's copy rebuilds its Unit type from the replicated Army and Unit id and only draws; strikes arrive as an unreliable multicast. Checked by automation tests only: nothing has run over a connection yet, and a guest cannot join.
+
 ## Elven archer motion review (2026-12-28)
 
 [Ranger 02](../SourceArt/Armies/Elves/Ranger_02/README.md) and the [High Archer](../SourceArt/Armies/Elves/High_Archer/README.md) now have separate rigged and static scenes. The [archery review](../SourceArt/Armies/Elves/Archery.md) covers the seven-action timeline and the separate Draw, Aim and Release actions. The right hand retrieves an arrow from the quiver. The left carries the bow. Release occurs at frame 58 of Shoot, or 8 of Release.
