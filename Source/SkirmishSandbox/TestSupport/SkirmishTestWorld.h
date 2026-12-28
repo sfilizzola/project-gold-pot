@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishViewComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -106,8 +108,8 @@ struct FSkirmishTestWorld
             World->Tick(LEVELTICK_All, DeltaSeconds);
             // PlayerTick does not run here either, so do what it does each frame.
             Controller->HandleLosses();
-            if (!Controller->IsArranging()) { Controller->GetMatch()->Advance(DeltaSeconds, bFight); }
-            Controller->UpdateGroupCamera(DeltaSeconds);
+            if (!Controller->GetFlow()->IsArranging()) { Controller->GetMatch()->Advance(DeltaSeconds, bFight); }
+            Controller->GetView()->UpdateGroupCamera(DeltaSeconds);
             // In this bare test world the engine scheduler never ticks the actors' components
             // (measured: pending input is never consumed), so tick the movement explicitly.
             // Both sides.

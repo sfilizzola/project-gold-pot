@@ -1,4 +1,5 @@
 #include "UI/SkirmishMenuWidgets.h"
+#include "Player/SkirmishGamepadComponent.h"
 #include "UI/SkirmishMenuStyle.h"
 #include "Player/SkirmishController.h"
 #include "Army/ArmyRulesSettings.h"
@@ -401,7 +402,7 @@ void USkirmishMatchMenuWidget::ShowControls(bool bShow)
 {
     if (bShow)
     {
-        const bool bGamepad = Controller.IsValid() && Controller->IsUsingGamepad();
+        const bool bGamepad = Controller.IsValid() && Controller->GetGamepad()->IsUsingGamepad();
         const auto Fill = [](TConstArrayView<FControlLine> Lines, UTextBlock& Keys, UTextBlock& Actions)
         {
             FString Left, Right;

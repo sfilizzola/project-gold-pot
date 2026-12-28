@@ -1,4 +1,7 @@
 // Who orders reach, and what a click on the world means. The rest of the controller is in SkirmishController.cpp.
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishController.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Map/GeneratedMap.h"
@@ -104,20 +107,20 @@ void ASkirmishController::CancelPressed()
         bOrdering = false;
         return;
     }
-    if (CurrentStep != ESkirmishStep::Match && !IsArranging())
+    if (Flow->Step != ESkirmishStep::Match && !Flow->IsArranging())
     {
         MenuBack();
         return;
     }
-    if (bSelecting || bMiddleDown || bOrdering)
+    if (bSelecting || View->IsMiddleDown() || bOrdering)
     {
         bSelecting = false;
         bOrdering = false;
-        bMiddleDown = false;
+        View->DropMiddle();
         return;
     }
     if (CommandMask != 0) { CommandMask = 0; }
-    else if (IsArranging()) { LeaveArranging(); }
+    else if (Flow->IsArranging()) { LeaveArranging(); }
     else { OpenMatchMenu(); }
 }
 
@@ -187,10 +190,10 @@ FSkirmishAim ASkirmishController::ResolveAim(const FVector& Start, const FVector
 
 bool ASkirmishController::GetAimRay(FVector& Start, FVector& Direction) const
 {
-    if ((bTactical || IsArranging()) && !bUsingGamepad) { return DeprojectMousePositionToWorld(Start, Direction); }
+    if ((View->IsTacticalView() || Flow->IsArranging()) && !Gamepad->IsUsingGamepad()) { return DeprojectMousePositionToWorld(Start, Direction); }
     int32 Width = 0, Height = 0;
-    if (bTactical) { GetViewportSize(Width, Height); }
-    if (Width > 0 && Height > 0) { return DeprojectScreenPositionToWorld(0.5f * Width, PadAimHeight * Height, Start, Direction); }
+    if (View->IsTacticalView()) { GetViewportSize(Width, Height); }
+    if (Width > 0 && Height > 0) { return DeprojectScreenPositionToWorld(0.5f * Width, Gamepad->GetPadAimHeight() * Height, Start, Direction); }
     FRotator Look;
     GetPlayerViewPoint(Start, Look);
     Direction = Look.Vector();
@@ -226,7 +229,7 @@ bool ASkirmishController::OrderFollow(int32 Leader)
 
 void ASkirmishController::StopSelected()
 {
-    if (!IsOrdering()) { return; }
+    if (!Flow->IsOrdering()) { return; }
     const TArray<int32> Recipients = GetRecipients();
     if (Recipients.Num() == 0)
     {
@@ -244,7 +247,7 @@ void ASkirmishController::StopSelected()
 
 void ASkirmishController::FollowCommander()
 {
-    if (!IsOrdering()) { return; }
+    if (!Flow->IsOrdering()) { return; }
     const TArray<int32> Recipients = GetRecipients();
     if (Recipients.Num() == 0)
     {
@@ -268,7 +271,7 @@ void ASkirmishController::FollowCommander()
 
 void ASkirmishController::ToggleHoldFire()
 {
-    if (!IsOrdering()) { return; }
+    if (!Flow->IsOrdering()) { return; }
     TArray<int32> Groups = GetRecipients();
     if (Groups.Num() == 0 && GetGroupAnchor(GetActiveGroup())) { Groups.Add(GetActiveGroup()); }
     if (Groups.Num() == 0) { return; }
@@ -309,7 +312,7 @@ bool ASkirmishController::PickEnemy(const ASkirmishCharacter* Enemy)
 
 bool ASkirmishController::OrderContext(const FSkirmishAim& Aim)
 {
-    if ((CurrentStep != ESkirmishStep::Match && !IsArranging()) || Aim.Kind == ESkirmishAim::None) { return false; }
+    if ((Flow->Step != ESkirmishStep::Match && !Flow->IsArranging()) || Aim.Kind == ESkirmishAim::None) { return false; }
     if (GetRecipients().Num() == 0)
     {
         // With nobody selected an enemy is for the group being controlled.
@@ -329,7 +332,7 @@ FString ASkirmishController::DescribeOrder(const FSkirmishAim& Aim, bool& bValid
 {
     bValid = false;
     const TArray<int32> Recipients = GetRecipients();
-    if (Recipients.Num() == 0) { return SelectHint(); }
+    if (Recipients.Num() == 0) { return Gamepad->SelectHint(); }
     switch (IsPlace(Aim.Kind, Verb) ? ESkirmishAim::Ground : Aim.Kind)
     {
     case ESkirmishAim::Ground:
@@ -388,7 +391,7 @@ void ASkirmishController::SetSelection(uint32 Mask)
 
 void ASkirmishController::NotifySelectFirst()
 {
-    Notify(*SelectHint());
+    Notify(*Gamepad->SelectHint());
     bNoticeAsksToSelect = true;
 }
 
@@ -425,15 +428,15 @@ bool ASkirmishController::BoxTo(const FVector2D& End, FBox2D& OutBox) const
 
 void ASkirmishController::SelectPressed()
 {
-    if (IsArranging())
+    if (Flow->IsArranging())
     {
         FVector Point;
         if (ArrangePoint(LeftPressedAt, Point)) { ArrangePress(false, Point); }
         return;
     }
-    if (!IsPlaying()) { return; }
+    if (!Flow->IsPlaying()) { return; }
     // In the action view the click is on whatever the crosshair is on.
-    if (!bTactical)
+    if (!View->IsTacticalView())
     {
         FVector Start, Direction;
         if (!GetAimRay(Start, Direction)) { return; }
@@ -447,7 +450,7 @@ void ASkirmishController::SelectPressed()
 
 void ASkirmishController::SelectReleased()
 {
-    if (IsArranging() && Gesture.IsSet())
+    if (Flow->IsArranging() && Gesture.IsSet())
     {
         if (!Gesture->bRight) { ArrangeReleaseAt(LeftReleasedAt); }
         return;
@@ -516,11 +519,11 @@ void ASkirmishController::GatherPlacement(TArray<FPlacementGroup>& OutGroups, FP
         }
         // Groups that stay where they are take room; the controlled group and groups on the move do not.
         else if (Group != HandGroup() && !Anchor->GetMover()->HasMoveOrder()
-            && (IsArranging() || Commands->GetOrder(Group).Kind != EGroupOrder::AttackMove))
+            && (Flow->IsArranging() || Commands->GetOrder(Group).Kind != EGroupOrder::AttackMove))
         {
             // While arranging, a Group with an order elsewhere takes its room there, not where it stands.
             const FGroupOrder& Held = Commands->GetOrder(Group);
-            const FVector Away = IsArranging() && Held.Kind != EGroupOrder::Follow && Held.Kind != EGroupOrder::AttackTarget
+            const FVector Away = Flow->IsArranging() && Held.Kind != EGroupOrder::Follow && Held.Kind != EGroupOrder::AttackTarget
                 ? Held.Goal - Anchor->GetActorLocation() : FVector::ZeroVector;
             for (const ASkirmishCharacter* Member : Members)
             {
@@ -602,9 +605,9 @@ int32 ASkirmishController::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw
 
 void ASkirmishController::BeginOrder(const FSkirmishAim& Aim, EOrderVerb Verb)
 {
-    if (!IsOrdering() || Aim.Kind == ESkirmishAim::None || bOrdering) { return; }
+    if (!Flow->IsOrdering() || Aim.Kind == ESkirmishAim::None || bOrdering) { return; }
     bOrdering = true;
-    bPressedOnPad = bUsingGamepad;
+    bPressedOnPad = Gamepad->IsUsingGamepad();
     PressAim = Aim;
     PressVerb = Verb;
     DragYaw.Reset();
@@ -630,7 +633,7 @@ void ASkirmishController::BeginOrder(const FSkirmishAim& Aim, EOrderVerb Verb)
 void ASkirmishController::DragOrder(const FVector& Pointer)
 {
     // Another device's pointer is somewhere else altogether.
-    if (!IsPlacing() || bUsingGamepad != bPressedOnPad) { return; }
+    if (!IsPlacing() || Gamepad->IsUsingGamepad() != bPressedOnPad) { return; }
     if (!DragFrom.IsSet())
     {
         DragFrom = Pointer;
@@ -640,7 +643,7 @@ void ASkirmishController::DragOrder(const FVector& Pointer)
     // Short of this it was a click, which leaves the facing to the direction of travel. In the action view a far spot
     // moves a long way for a small turn of the mouse, so it takes more there.
     double Click = FacingDragCm;
-    if (!bTactical && !IsArranging() && GetLocalPlayer() && PlayerCameraManager)
+    if (!View->IsTacticalView() && !Flow->IsArranging() && GetLocalPlayer() && PlayerCameraManager)
     {
         Click = FMath::Max(Click, 0.05 * FVector::Dist(PlayerCameraManager->GetCameraLocation(), PressAim.Point));
     }
@@ -662,7 +665,7 @@ bool ASkirmishController::EndOrder()
 void ASkirmishController::UpdateOrderPreview()
 {
     // A button held on an enemy or a group previews no destination.
-    if (!IsOrdering() || GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
+    if (!Flow->IsOrdering() || GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
     {
         bHasPreview = false;
         return;
@@ -689,15 +692,15 @@ void ASkirmishController::UpdateOrderPreview()
 void ASkirmishController::PressOrder(FKey Key, EOrderVerb Verb)
 {
     FVector Start, Direction;
-    if (IsArranging() && Key == EKeys::RightMouseButton)
+    if (Flow->IsArranging() && Key == EKeys::RightMouseButton)
     {
         FVector Point;
         if (ArrangePoint(RightPressedAt, Point)) { ArrangePress(true, Point); }
         return;
     }
-    if (!IsOrdering() || bOrdering || Gesture.IsSet()) { return; }
+    if (!Flow->IsOrdering() || bOrdering || Gesture.IsSet()) { return; }
     // A click in tactical view aims where the button went down; the cursor may have moved since.
-    const bool bClick = Key == EKeys::RightMouseButton && bTactical && !bUsingGamepad;
+    const bool bClick = Key == EKeys::RightMouseButton && View->IsTacticalView() && !Gamepad->IsUsingGamepad();
     const bool bRay = bClick ? DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
     if (bRay) { BeginOrder(ResolveAim(Start, Direction), Verb); }
     if (bOrdering) { HeldOrderKey = Key; }
@@ -705,7 +708,7 @@ void ASkirmishController::PressOrder(FKey Key, EOrderVerb Verb)
 
 void ASkirmishController::ReleaseOrder(FKey Key)
 {
-    if (IsArranging() && Key == EKeys::RightMouseButton && Gesture.IsSet())
+    if (Flow->IsArranging() && Key == EKeys::RightMouseButton && Gesture.IsSet())
     {
         FVector2D Mouse = RightPressedAt;
         GetMousePosition(Mouse.X, Mouse.Y);

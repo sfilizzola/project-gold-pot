@@ -1,3 +1,5 @@
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishViewComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -100,7 +102,7 @@ bool FArrangeOpenTest::RunTest(const FString&)
     TestTrue(TEXT("nobody moved"), Furthest(Before, Everyone(C)) < 5.0);
     TestEqual(TEXT("no quiet time counted"), C->GetMatch()->GetSight()->GetQuiet().QuietSeconds, 0.f);
     C->GamepadMenuPressed();   // as Enter does
-    TestTrue(TEXT("the second START begins the match"), C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("the second START begins the match"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
     return true;
 }
 
@@ -270,7 +272,7 @@ bool FArrangeBackTest::RunTest(const FString&)
     const int32 Seed = AGeneratedMap::Find(Skirmish.World)->GetPlan().Seed;
 
     C->CancelPressed();
-    TestTrue(TEXT("Esc goes back to the builder"), C->GetStep() == ESkirmishStep::Builder);
+    TestTrue(TEXT("Esc goes back to the builder"), C->GetFlow()->GetStep() == ESkirmishStep::Builder);
     TestTrue(TEXT("start again"), C->BuilderStart());
     TestEqual(TEXT("same map"), AGeneratedMap::Find(Skirmish.World)->GetPlan().Seed, Seed);
     TestEqual(TEXT("same enemy"), Enemy(), Theirs);
@@ -299,7 +301,7 @@ bool FArrangeRematchTest::RunTest(const FString&)
     // The same map again, so that the same spot is surely open.
     USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(5);
     C->Rematch();
-    TestTrue(TEXT("arranging again"), C->IsArranging());
+    TestTrue(TEXT("arranging again"), C->GetFlow()->IsArranging());
     TestTrue(TEXT("same layout"), FVector2D::Distance(SpotOf(C, 1), Laid) < 5.0);
     TestEqual(TEXT("same facing"), YawOf(C, 1), 90.f, 1.f);
     TestTrue(TEXT("orders back to Follow"), C->GetMatch()->GetCommands()->GetOrder(1).Kind == EGroupOrder::Follow);
@@ -319,7 +321,7 @@ bool FArrangeKeysTest::RunTest(const FString&)
     C->FollowCommander();
     C->ToggleHoldFire();
     C->TakeCommander();
-    C->TacticalPressed(10.0);
+    C->GetView()->TacticalPressed(10.0);
     C->StartJump();
     C->TapNumber(1, false, 10.0);
     C->TapNumber(1, false, 10.1);
@@ -343,7 +345,7 @@ bool FArrangeFlagTest::RunTest(const FString&)
     // As -SandboxTeam= does.
     const FArmyTeam Team = TeamFrom(TEXT("M1"));
     USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Team, Team);
-    TestFalse(TEXT("straight into the match"), Skirmish.Controller->IsArranging());
+    TestFalse(TEXT("straight into the match"), Skirmish.Controller->GetFlow()->IsArranging());
     return true;
 }
 
@@ -437,7 +439,7 @@ bool FArrangeScreenTest::RunTest(const FString&)
         Enemy == TEXT("Enemy: Dwarves") || Enemy == TEXT("Enemy: Orcs & Goblins") || Enemy == TEXT("Enemy: Elves"));
     TestEqual(TEXT("the cards are built"), BuildHudState(*C).Groups.Num(), C->GetGroupCount());
     Screen->StartButton->Button->OnClicked.Broadcast();
-    TestTrue(TEXT("START begins the match"), C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("START begins the match"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
     return true;
 }
 
@@ -464,7 +466,7 @@ bool FArrangeCameraTest::RunTest(const FString&)
         TestTrue(TEXT("corner on screen"), Seen(AGeneratedMap::Find(Skirmish.World)->GroundPoint(Corner)));
     }
     const float Facing = static_cast<float>(C->GetControlRotation().Yaw);
-    C->LookYaw(5.f);
+    C->GetView()->LookYaw(5.f);
     TestEqual(TEXT("the mouse does not turn the Commander"), static_cast<float>(C->GetControlRotation().Yaw), Facing, 0.1f);
     Skirmish.Tick(1);
     const FVector Start = Camera->GetActorLocation();

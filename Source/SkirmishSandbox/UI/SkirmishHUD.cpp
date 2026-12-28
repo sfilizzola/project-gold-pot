@@ -1,4 +1,7 @@
 #include "UI/SkirmishHUD.h"
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishViewComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishController.h"
 #include "Characters/SkirmishCharacter.h"
 #include "UI/SkirmishHudWidgets.h"
@@ -17,7 +20,7 @@ void ASkirmishHUD::DrawHUD()
     if (!Controller || !GEngine || !Canvas) { return; }
     ShowHudWidget(*Controller);
     ShowLogWidget(*Controller);
-    if (Controller->IsInTeamBuilder())
+    if (Controller->GetFlow()->IsInTeamBuilder())
     {
         if (!Controller->HasMenuScreen())
         {
@@ -25,8 +28,8 @@ void ASkirmishHUD::DrawHUD()
         }
         return;
     }
-    const bool bArranging = Controller->IsArranging();
-    if (Controller->GetStep() != ESkirmishStep::Match && !bArranging) { return; }   // the menus are widgets
+    const bool bArranging = Controller->GetFlow()->IsArranging();
+    if (Controller->GetFlow()->GetStep() != ESkirmishStep::Match && !bArranging) { return; }   // the menus are widgets
     if (bArranging) { DrawStartArea(); }
     DrawOrderMarks(*Controller);
     DrawPlacement(*Controller);
@@ -58,7 +61,7 @@ void ASkirmishHUD::DrawMapSeed()
 void ASkirmishHUD::ShowLogWidget(const ASkirmishController& Controller)
 {
     APlayerController* Player = GetOwningPlayerController();
-    const bool bShow = Controller.IsSandboxTest() && Controller.GetStep() == ESkirmishStep::Match;
+    const bool bShow = Controller.IsSandboxTest() && Controller.GetFlow()->GetStep() == ESkirmishStep::Match;
     if (bShow && !LogWidget && !bTriedLogWidget && Player && Player->GetLocalPlayer())
     {
         bTriedLogWidget = true;
@@ -88,7 +91,7 @@ void ASkirmishHUD::ShowHudWidget(const ASkirmishController& Controller)
         if (HudWidget) { HudWidget->AddToViewport(); }
         else { UE_LOG(LogTemp, Warning, TEXT("SANDBOX_HUD /Game/UI/WBP_Hud is missing: run scripts/ue py scripts/create_hud_assets.py")); }
     }
-    const bool bShow = Controller.GetStep() == ESkirmishStep::Match || Controller.IsArranging();
+    const bool bShow = Controller.GetFlow()->GetStep() == ESkirmishStep::Match || Controller.GetFlow()->IsArranging();
     if (bShow) { State = BuildHudState(Controller); }
     if (!HudWidget) { return; }
     HudWidget->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
@@ -190,7 +193,7 @@ void ASkirmishHUD::DrawOrderMarks(const ASkirmishController& Controller)
 // Slots clockwise from the top, then All. Brackets mark recipients, so that it reads without colour.
 void ASkirmishHUD::DrawWheel(const ASkirmishController& Controller)
 {
-    if (!Controller.IsWheelOpen()) { return; }
+    if (!Controller.GetGamepad()->IsWheelOpen()) { return; }
     const FVector2D Centre(Canvas->SizeX * 0.5f, Canvas->SizeY * 0.5f);
     const TArray<int32> Recipients = Controller.GetRecipients();
     const auto Text = [this](const FString& Label, const FVector2D& At, const FLinearColor& Color)
@@ -200,12 +203,12 @@ void ASkirmishHUD::DrawWheel(const ASkirmishController& Controller)
         DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.75f), At.X - W * 0.5f - 8.f, At.Y - H * 0.5f - 4.f, W + 16.f, H + 8.f);
         DrawText(Label, Color, At.X - W * 0.5f, At.Y - H * 0.5f, GEngine->GetMediumFont(), 1.2f);
     };
-    for (int32 i = 0; i < ASkirmishController::WheelEntries; ++i)
+    for (int32 i = 0; i < USkirmishGamepadComponent::WheelEntries; ++i)
     {
-        const float Angle = 2.f * PI * i / ASkirmishController::WheelEntries;
+        const float Angle = 2.f * PI * i / USkirmishGamepadComponent::WheelEntries;
         const FVector2D At = Centre + FVector2D(FMath::Sin(Angle), -FMath::Cos(Angle)) * 170.f;
         FString Label = TEXT("All");
-        if (i != ASkirmishController::WheelAll)
+        if (i != USkirmishGamepadComponent::WheelAll)
         {
             // Entries past the last group show their place.
             const FString Name = i < Controller.GetGroupCount() ? Controller.GroupLabel(i) : FString::FromInt(i + 1);
@@ -213,7 +216,7 @@ void ASkirmishHUD::DrawWheel(const ASkirmishController& Controller)
                 : i == Controller.GetActiveGroup() ? Name + TEXT("  you")
                 : Recipients.Contains(i) ? FString::Printf(TEXT("> %s <"), *Name) : Name;
         }
-        const bool bLit = i == Controller.GetWheelHighlight();
+        const bool bLit = i == Controller.GetGamepad()->GetWheelHighlight();
         if (bLit) { DrawLine(Centre.X, Centre.Y, FMath::Lerp(Centre.X, At.X, 0.7), FMath::Lerp(Centre.Y, At.Y, 0.7), FLinearColor(1.f, 0.85f, 0.2f), 3.f); }
         Text(bLit ? FString::Printf(TEXT("[ %s ]"), *Label) : Label, At, bLit ? FLinearColor(1.f, 0.85f, 0.2f) : FLinearColor::White);
     }
@@ -291,9 +294,9 @@ void ASkirmishHUD::DrawOrderPrompt(const ASkirmishController& Controller)
         return;
     }
     FVector2D At(Canvas->SizeX * 0.5f, Canvas->SizeY * 0.5f);
-    if (Controller.IsTacticalView())
+    if (Controller.GetView()->IsTacticalView())
     {
-        if (Controller.IsUsingGamepad()) { At.Y = Canvas->SizeY * Controller.GetPadAimHeight(); }
+        if (Controller.GetGamepad()->IsUsingGamepad()) { At.Y = Canvas->SizeY * Controller.GetGamepad()->GetPadAimHeight(); }
         else if (!Controller.GetMousePosition(At.X, At.Y)) { return; }
     }
     const auto Line = [this, &At](const FString& Text, const FLinearColor& Color)
@@ -316,8 +319,8 @@ void ASkirmishHUD::DrawOrderPrompt(const ASkirmishController& Controller)
 void ASkirmishHUD::DrawCrosshair()
 {
     const ASkirmishController* Controller = Cast<ASkirmishController>(GetOwningPlayerController());
-    const bool bPadAim = Controller && Controller->IsTacticalView() && Controller->IsUsingGamepad();
-    const float X = Canvas->SizeX * 0.5f, Y = Canvas->SizeY * (bPadAim ? Controller->GetPadAimHeight() : 0.5f);
+    const bool bPadAim = Controller && Controller->GetView()->IsTacticalView() && Controller->GetGamepad()->IsUsingGamepad();
+    const float X = Canvas->SizeX * 0.5f, Y = Canvas->SizeY * (bPadAim ? Controller->GetGamepad()->GetPadAimHeight() : 0.5f);
     const FLinearColor Color(1.f, 1.f, 1.f, 0.7f);
     DrawLine(X - 8.f, Y, X + 8.f, Y, Color, 1.f);
     DrawLine(X, Y - 8.f, X, Y + 8.f, Color, 1.f);
@@ -326,7 +329,7 @@ void ASkirmishHUD::DrawCrosshair()
 void ASkirmishHUD::DrawHints()
 {
     const ASkirmishController* Controller = Cast<ASkirmishController>(GetOwningPlayerController());
-    const FString Hint = ASkirmishController::ControlHints(Controller && Controller->IsUsingGamepad(), Controller && Controller->IsSandboxTest());
+    const FString Hint = USkirmishGamepadComponent::ControlHints(Controller && Controller->GetGamepad()->IsUsingGamepad(), Controller && Controller->IsSandboxTest());
     float W = 0.f, H = 0.f;
     GetTextSize(Hint, W, H, GEngine->GetSmallFont());
     const float X = (Canvas->SizeX - W) * 0.5f;

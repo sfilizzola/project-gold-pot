@@ -1,4 +1,6 @@
 #include "Player/SkirmishDebug.h"
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishMenu.h"
 
 const TCHAR* SkirmishDebug::StepName(ESkirmishStep Step)
@@ -74,10 +76,10 @@ void SkirmishDebug::DumpState(UWorld* World)
     Root->SetNumberField(TEXT("activeGroup"), Controller ? Controller->GetActiveGroup() : -1);
 
     Root->SetBoolField(TEXT("following"), Controller && Controller->IsFollowing());
-    Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->IsInTeamBuilder());
+    Root->SetBoolField(TEXT("inTeamBuilder"), Controller && Controller->GetFlow()->IsInTeamBuilder());
     if (Controller)
     {
-        Root->SetStringField(TEXT("step"), SkirmishDebug::StepName(Controller->GetStep()));
+        Root->SetStringField(TEXT("step"), SkirmishDebug::StepName(Controller->GetFlow()->GetStep()));
         static const TCHAR* Armies[] = { TEXT("dwarves"), TEXT("orcsAndGoblins"), TEXT("elves") };
         Root->SetStringField(TEXT("army"), Armies[static_cast<int32>(Controller->GetArmy())]);
     }
@@ -89,7 +91,7 @@ void SkirmishDebug::DumpState(UWorld* World)
         Camera->SetNumberField(TEXT("pitch"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch));
         const ASkirmishCharacter* Pawn = Cast<ASkirmishCharacter>(Controller->GetPawn());
         Camera->SetNumberField(TEXT("distance"), Pawn ? Pawn->GetCameraRig()->GetCameraArmLength() : 0.f);
-        Camera->SetBoolField(TEXT("tactical"), Controller->IsTacticalView());
+        Camera->SetBoolField(TEXT("tactical"), Controller->GetView()->IsTacticalView());
         Camera->SetBoolField(TEXT("cursor"), Controller->bShowMouseCursor);
         Root->SetObjectField(TEXT("camera"), Camera);
     }

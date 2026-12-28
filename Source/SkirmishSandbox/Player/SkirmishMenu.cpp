@@ -1,4 +1,7 @@
 #include "Player/SkirmishMenu.h"
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishController.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Map/GeneratedMap.h"
@@ -12,7 +15,7 @@
 void ASkirmishController::LeaveMatch()
 {
     CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
-    ForgetCursor();
+    Gamepad->ForgetCursor();
     Match->SetOutcome(ESkirmishOutcome::Ongoing);
     EndSandboxTest();
     if (USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld()))
@@ -24,18 +27,18 @@ void ASkirmishController::LeaveMatch()
     Squad.Reset();
     Commands->SetCharacters({});
     EnemyCommands->SetCharacters({});
-    bWheel = false;
+    Gamepad->CloseWheel();
     bOrdering = false;
     bSelecting = false;
     bHasPreview = false;
-    bMatchMenu = false;
+    Flow->bMatchMenu = false;
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
     SpawnCommander = INDEX_NONE;
     LastTap = INDEX_NONE;
     CommandMask = 0;
-    bRecentering = false;
-    ResetViewMode();
+    View->StopRecentering();
+    View->ResetViewMode();
     UnPossess();
     // The engine counts these calls; screens follow one another, so start from none.
     ResetIgnoreLookInput();
@@ -50,13 +53,13 @@ void ASkirmishController::ShowScreen()
         MenuScreen->RemoveFromParent();
         MenuScreen = nullptr;
     }
-    const TCHAR* Asset = CurrentStep == ESkirmishStep::MainMenu ? TEXT("WBP_MainMenu")
-        : CurrentStep == ESkirmishStep::NewGame ? TEXT("WBP_NewGame")
-        : CurrentStep == ESkirmishStep::Builder ? TEXT("WBP_Builder")
-        : CurrentStep == ESkirmishStep::Arrange ? TEXT("WBP_Arrange")
-        : CurrentStep == ESkirmishStep::Result ? TEXT("WBP_Result")
-        : CurrentStep == ESkirmishStep::SandboxSetup ? TEXT("WBP_Sandbox")
-        : bMatchMenu ? TEXT("WBP_MatchMenu") : nullptr;
+    const TCHAR* Asset = Flow->Step == ESkirmishStep::MainMenu ? TEXT("WBP_MainMenu")
+        : Flow->Step == ESkirmishStep::NewGame ? TEXT("WBP_NewGame")
+        : Flow->Step == ESkirmishStep::Builder ? TEXT("WBP_Builder")
+        : Flow->Step == ESkirmishStep::Arrange ? TEXT("WBP_Arrange")
+        : Flow->Step == ESkirmishStep::Result ? TEXT("WBP_Result")
+        : Flow->Step == ESkirmishStep::SandboxSetup ? TEXT("WBP_Sandbox")
+        : Flow->bMatchMenu ? TEXT("WBP_MatchMenu") : nullptr;
     if (!Asset || !GetLocalPlayer()) { return; }
     UClass* Class = LoadClass<USkirmishScreenWidget>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
     if (Class) { MenuScreen = CreateWidget<USkirmishScreenWidget>(this, Class); }
@@ -65,9 +68,9 @@ void ASkirmishController::ShowScreen()
         MenuScreen = nullptr;
         // Without its screen a menu step would leave the player with nothing to press.
         UE_LOG(LogTemp, Warning, TEXT("SANDBOX_MENU missing %s: run scripts/ue py scripts/create_hud_assets.py"), Asset);
-        if (bMatchMenu) { CloseMatchMenu(); }
+        if (Flow->bMatchMenu) { CloseMatchMenu(); }
         // Arranging can still be done without its screen: Enter starts and Esc goes back.
-        else if (CurrentStep != ESkirmishStep::Builder && CurrentStep != ESkirmishStep::Arrange) { EnterTeamBuilder(); }
+        else if (Flow->Step != ESkirmishStep::Builder && Flow->Step != ESkirmishStep::Arrange) { EnterTeamBuilder(); }
         return;
     }
     if (USkirmishBuilderWidget* Builder = Cast<USkirmishBuilderWidget>(MenuScreen)) { Builder->SetController(this); }
@@ -83,7 +86,7 @@ void ASkirmishController::ShowScreen()
 void ASkirmishController::EnterMainMenu()
 {
     KeptEnemy.Reset();
-    CurrentStep = ESkirmishStep::MainMenu;
+    Flow->Step = ESkirmishStep::MainMenu;
     LeaveMatch();
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (bCourseShown && Field)
@@ -128,8 +131,8 @@ void ASkirmishController::OpenMenuForShot(const FString& Name)
 void ASkirmishController::EnterNewGame()
 {
     // From the main menu the map is new; coming back from the builder keeps the one shown.
-    const bool bFresh = CurrentStep == ESkirmishStep::MainMenu;
-    CurrentStep = ESkirmishStep::NewGame;
+    const bool bFresh = Flow->Step == ESkirmishStep::MainMenu;
+    Flow->Step = ESkirmishStep::NewGame;
     LeaveMatch();
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (bFresh && Field) { Field->NewPreviewMap(); }
@@ -139,7 +142,7 @@ void ASkirmishController::EnterNewGame()
 
 void ASkirmishController::ContinueToBuilder()
 {
-    if (CurrentStep != ESkirmishStep::NewGame) { return; }
+    if (Flow->Step != ESkirmishStep::NewGame) { return; }
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (Field && GetPreviewSeed() != 0) { Field->SetNextSeed(GetPreviewSeed()); }
     EnterTeamBuilder();
@@ -147,7 +150,7 @@ void ASkirmishController::ContinueToBuilder()
 
 void ASkirmishController::RegenerateMap()
 {
-    if (CurrentStep != ESkirmishStep::NewGame || !CanRegenerate()) { return; }
+    if (Flow->Step != ESkirmishStep::NewGame || !CanRegenerate()) { return; }
     USkirmishFieldComponent::Find(GetWorld())->NewPreviewMap();
 }
 
@@ -165,24 +168,24 @@ int32 ASkirmishController::GetPreviewSeed() const
 
 void ASkirmishController::MenuBack()
 {
-    if (CurrentStep == ESkirmishStep::NewGame) { EnterMainMenu(); }
-    else if (CurrentStep == ESkirmishStep::Builder) { EnterNewGame(); }
-    else if (CurrentStep == ESkirmishStep::SandboxSetup) { EnterMainMenu(); }
+    if (Flow->Step == ESkirmishStep::NewGame) { EnterMainMenu(); }
+    else if (Flow->Step == ESkirmishStep::Builder) { EnterNewGame(); }
+    else if (Flow->Step == ESkirmishStep::SandboxSetup) { EnterMainMenu(); }
 }
 
 void ASkirmishController::OpenMatchMenu()
 {
-    if (!IsPlaying()) { return; }
+    if (!Flow->IsPlaying()) { return; }
     // The releases of keys held now go to the menu, so nothing may wait for one.
-    if (TacticalPressedAt.IsSet()) { ExitTacticalView(); }
+    View->EndPeek();
     bSelecting = false;
     bOrdering = false;
-    bMiddleDown = false;
-    bWheel = false;
+    View->DropMiddle();
+    Gamepad->CloseWheel();
     LastTap = INDEX_NONE;
-    bMatchMenu = true;
+    Flow->bMatchMenu = true;
     CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
-    ForgetCursor();
+    Gamepad->ForgetCursor();
     bShowMouseCursor = true;
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
@@ -190,8 +193,8 @@ void ASkirmishController::OpenMatchMenu()
 
 void ASkirmishController::CloseMatchMenu()
 {
-    if (!bMatchMenu) { return; }
-    bMatchMenu = false;
+    if (!Flow->bMatchMenu) { return; }
+    Flow->bMatchMenu = false;
     ShowScreen();
-    SetCursorMode(bTactical);
+    View->SetCursorMode(View->IsTacticalView());
 }

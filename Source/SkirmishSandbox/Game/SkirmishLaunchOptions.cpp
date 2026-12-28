@@ -1,4 +1,5 @@
 #include "Game/SkirmishLaunchOptions.h"
+#include "Player/SkirmishViewComponent.h"
 #include "Camera/CameraActor.h"
 #include "Containers/Ticker.h"
 #include "Engine/World.h"
@@ -114,8 +115,8 @@ void FSkirmishLaunchOptions::Apply(ASkirmishGameMode& Mode)
             {
                 // A tap: pressed and released at once.
                 const double Now = Mode.GetWorld()->GetTimeSeconds();
-                Player->TacticalPressed(Now);
-                Player->TacticalReleased(Now);
+                Player->GetView()->TacticalPressed(Now);
+                Player->GetView()->TacticalReleased(Now);
             }
         }), 1.5f, false);
     }

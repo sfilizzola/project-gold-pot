@@ -1,4 +1,6 @@
 #include "UI/SkirmishHudState.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishFlowComponent.h"
 #include "Combat/SkirmishFieldQueries.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Sight/SkirmishSightComponent.h"
@@ -98,7 +100,7 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
             }
         }
         View.DistanceM = Controlled ? static_cast<float>(FVector::Dist2D(Controlled->GetActorLocation(), Anchor->GetActorLocation()) / 100.0) : 0.f;
-        View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor, Controller.IsArranging());
+        View.Destination = DestinationOf(Commands.GetOrder(Group), *Anchor, Controller.GetFlow()->IsArranging());
         // Holding fire, a group sent at an enemy stands: its target is marked, but there is no way to show.
         const bool bWaits = View.bHoldFire && View.Order == EGroupOrder::AttackTarget;
         if (View.Destination.IsSet() && !bWaits)
@@ -150,8 +152,8 @@ FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
         State.Sightings.Add({ Marker.At, false, Marker.Fade });
     }
     const USkirmishSightComponent& Sight = *Controller.GetMatch()->GetSight();
-    if (!Controller.IsArranging() && !Controller.IsSandboxHeld() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
-    State.bGamepad = Controller.IsUsingGamepad();
+    if (!Controller.GetFlow()->IsArranging() && !Controller.IsSandboxHeld() && !Sight.bRevealAll && Sight.GetScouted().Num() > 0) { State.Scouted = &Sight.GetScouted(); }
+    State.bGamepad = Controller.GetGamepad()->IsUsingGamepad();
     return State;
 }
 

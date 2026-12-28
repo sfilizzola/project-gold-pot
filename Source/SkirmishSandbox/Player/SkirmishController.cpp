@@ -1,4 +1,7 @@
 #include "Player/SkirmishController.h"
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishViewComponent.h"
 #include "Sandbox/SandboxPostsComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Sight/SkirmishSightComponent.h"
@@ -39,6 +42,9 @@ ASkirmishController::ASkirmishController()
     Battle = CreateDefaultSubobject<USkirmishBattleComponent>(TEXT("Battle"));
     Sight = CreateDefaultSubobject<USkirmishSightComponent>(TEXT("Sight"));
     Match = CreateDefaultSubobject<USkirmishMatchComponent>(TEXT("Match"));
+    Flow = CreateDefaultSubobject<USkirmishFlowComponent>(TEXT("Flow"));
+    View = CreateDefaultSubobject<USkirmishViewComponent>(TEXT("View"));
+    Gamepad = CreateDefaultSubobject<USkirmishGamepadComponent>(TEXT("Gamepad"));
 }
 
 void ASkirmishController::PostInitializeComponents()
@@ -52,6 +58,9 @@ void ASkirmishController::PostInitializeComponents()
     Match->OnTeamsSpawning.AddUObject(this, &ASkirmishController::EndSandboxTest);
     Match->OnSidesChanged.AddUObject(this, &ASkirmishController::TakeSides);
     Sight->OnNewEnemy.AddUObject(this, &ASkirmishController::NoteEnemySighted);
+    View->OnTacticalChanged.AddUObject(this, &ASkirmishController::DropGestures);
+    Gamepad->OnWheelOpened.AddUObject(this, &ASkirmishController::DropGestures);
+    View->OnOverviewZoom.AddUObject(this, &ASkirmishController::ZoomArrange);
 }
 
 void ASkirmishController::BeginPlay()
@@ -77,22 +86,22 @@ void ASkirmishController::SetupInputComponent()
     Super::SetupInputComponent();
     InputComponent->BindAxis(TEXT("MoveForward"), this, &ASkirmishController::MoveForward);
     InputComponent->BindAxis(TEXT("MoveRight"), this, &ASkirmishController::MoveRight);
-    InputComponent->BindAxis(TEXT("LookYaw"), this, &ASkirmishController::LookYaw);
-    InputComponent->BindAxis(TEXT("LookPitch"), this, &ASkirmishController::LookPitch);
-    InputComponent->BindAxis(TEXT("LookYawRate"), this, &ASkirmishController::LookYawRate);
-    InputComponent->BindAxis(TEXT("LookPitchRate"), this, &ASkirmishController::LookPitchRate);
+    InputComponent->BindAxis(TEXT("LookYaw"), View.Get(), &USkirmishViewComponent::LookYaw);
+    InputComponent->BindAxis(TEXT("LookPitch"), View.Get(), &USkirmishViewComponent::LookPitch);
+    InputComponent->BindAxis(TEXT("LookYawRate"), View.Get(), &USkirmishViewComponent::LookYawRate);
+    InputComponent->BindAxis(TEXT("LookPitchRate"), View.Get(), &USkirmishViewComponent::LookPitchRate);
     InputComponent->BindAction(TEXT("SelectNext"), IE_Pressed, this, &ASkirmishController::SelectNext);
     InputComponent->BindAction(TEXT("SelectPrevious"), IE_Pressed, this, &ASkirmishController::SelectPrevious);
     InputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ASkirmishController::StartJump);
     InputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ASkirmishController::StopJump);
     InputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &ASkirmishController::StartCrouch);
     InputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &ASkirmishController::StopCrouch);
-    InputComponent->BindAction(TEXT("ZoomIn"), IE_Pressed, this, &ASkirmishController::ZoomIn);
-    InputComponent->BindAction(TEXT("ZoomOut"), IE_Pressed, this, &ASkirmishController::ZoomOut);
-    InputComponent->BindAction(TEXT("Recenter"), IE_Pressed, this, &ASkirmishController::MiddlePressed);
-    InputComponent->BindAction(TEXT("Recenter"), IE_Released, this, &ASkirmishController::MiddleReleased);
-    InputComponent->BindAction(TEXT("TacticalView"), IE_Pressed, this, &ASkirmishController::TacticalKeyDown);
-    InputComponent->BindAction(TEXT("TacticalView"), IE_Released, this, &ASkirmishController::TacticalKeyUp);
+    InputComponent->BindAction(TEXT("ZoomIn"), IE_Pressed, View.Get(), &USkirmishViewComponent::ZoomIn);
+    InputComponent->BindAction(TEXT("ZoomOut"), IE_Pressed, View.Get(), &USkirmishViewComponent::ZoomOut);
+    InputComponent->BindAction(TEXT("Recenter"), IE_Pressed, View.Get(), &USkirmishViewComponent::MiddlePressed);
+    InputComponent->BindAction(TEXT("Recenter"), IE_Released, View.Get(), &USkirmishViewComponent::MiddleReleased);
+    InputComponent->BindAction(TEXT("TacticalView"), IE_Pressed, View.Get(), &USkirmishViewComponent::TacticalKeyDown);
+    InputComponent->BindAction(TEXT("TacticalView"), IE_Released, View.Get(), &USkirmishViewComponent::TacticalKeyUp);
     // Keys rather than mapped actions: a number key means the same group with Shift held, which is read when it lands.
     const FKey Numbers[] = { EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven };
     for (int32 Number = 0; Number < UE_ARRAY_COUNT(Numbers); ++Number)
@@ -163,14 +172,14 @@ bool ASkirmishController::InputKey(const FInputKeyEventArgs& Params)
     if (Params.Key == EKeys::LeftMouseButton) { GetMousePosition(Params.Event == IE_Released ? LeftReleasedAt.X : LeftPressedAt.X, Params.Event == IE_Released ? LeftReleasedAt.Y : LeftPressedAt.Y); }
     if (Params.Key == EKeys::RightMouseButton && Params.Event == IE_Pressed) { GetMousePosition(RightPressedAt.X, RightPressedAt.Y); }
     // Read by the viewport right after this call, when it captures the mouse for the press.
-    if (bTactical && Params.Key.IsMouseButton() && Params.Event == IE_Pressed)
+    if (View->IsTacticalView() && Params.Key.IsMouseButton() && Params.Event == IE_Pressed)
     {
         const ULocalPlayer* Local = GetLocalPlayer();
         if (Local && Local->ViewportClient) { Local->ViewportClient->SetHideCursorDuringCapture(Params.Key == EKeys::MiddleMouseButton); }
     }
-    NoteInput(Params.Key, Params.Event, Params.AmountDepressed);
+    Gamepad->NoteInput(Params.Key, Params.Event, Params.AmountDepressed);
     if (Params.Key.IsGamepadKey() && (Params.Event == IE_Pressed || Params.Event == IE_Released)
-        && HandleGamepadKey(Params.Key, Params.Event == IE_Pressed)) { return true; }
+        && Gamepad->HandleGamepadKey(Params.Key, Params.Event == IE_Pressed)) { return true; }
     return Super::InputKey(Params);
 }
 
@@ -192,7 +201,7 @@ void ASkirmishController::SetSquad(const TArray<ASkirmishCharacter*>& InSquad)
     bSelecting = false;
     bOrdering = false;
     bHasPreview = false;
-    bWheel = false;
+    Gamepad->CloseWheel();
     SpawnCommander = GetCommanderGroup();
     bCommanderLost = false;
     Commands->OnSighting.RemoveAll(this);
@@ -200,22 +209,11 @@ void ASkirmishController::SetSquad(const TArray<ASkirmishCharacter*>& InSquad)
     LastTap = INDEX_NONE;
     // Every match starts in a fresh action view.
     ActiveGroupNumber = INDEX_NONE;
-    CameraZoom = 0.f;
-    bHasCamera = false;
-    bRecentering = false;
-    bBlending = false;
-    bSnapCamera = true;
-    ResetViewMode();
-    SettleMouse();
+    View->Reset();
     // The player starts as the Commander. Only the test squad and a -SandboxTeam= without C have none.
     if (SpawnCommander != INDEX_NONE) { SelectGroup(SpawnCommander); }
     else { SelectSlot(0); }
-    if (const ASkirmishCharacter* Anchor = Cast<ASkirmishCharacter>(GetPawn()))
-    {
-        const FSkirmishCameraFraming Framing = SkirmishCameraFraming(USkirmishCameraSettings::GetRules(),
-            GetGroupMembers(GetActiveGroup()).Num(), Anchor->GetBodyScale(), CameraZoom);
-        SetControlRotation(FRotator(-Framing.PitchDeg, GetControlRotation().Yaw, 0.f));
-    }
+    View->FaceAction();
 }
 
 int32 ASkirmishController::GetActiveGroup() const
@@ -240,7 +238,7 @@ void ASkirmishController::SelectGroup(int32 Group)
     const int32 Slot = Anchor ? Squad.Find(Anchor) : INDEX_NONE;
     if (Slot == INDEX_NONE || Slot == ActiveSlot) { return; }
     // A match starts with the Commander controlled.
-    if (IsArranging() && ActiveSlot != INDEX_NONE) { return; }
+    if (Flow->IsArranging() && ActiveSlot != INDEX_NONE) { return; }
     CommandMask = 0;   // only switching control starts a fresh selection
     bSelecting = false;
     bOrdering = false;
@@ -257,8 +255,8 @@ void ASkirmishController::PossessSlot(int32 Slot)
     Possess(Squad[Slot]);
     ActiveSlot = Slot;
     ActiveGroupNumber = GetActiveGroup();
-    bRecentering = false;
-    if (const ASkirmishCharacter* Anchor = Squad[Slot]) { StartSwitchCamera(*Anchor); }
+    View->StopRecentering();
+    if (const ASkirmishCharacter* Anchor = Squad[Slot]) { View->StartSwitchCamera(*Anchor); }
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_SELECT now controlling slot %d (group %d)"), Slot, GetActiveGroup());
     SetControlRotation(ViewRotation);
     // A released unit that loses its front figure stays released, and keeps its order.
@@ -293,283 +291,35 @@ void ASkirmishController::PlayerTick(float DeltaTime)
     const ULocalPlayer* Local = GetLocalPlayer();
     const FViewport* Viewport = Local && Local->ViewportClient ? Local->ViewportClient->Viewport : nullptr;
     // With a cursor every click captures and releases; only the capture that follows it brings a jump.
-    TickMouseSettle(DeltaTime, !bTactical && (!Viewport || Viewport->HasMouseCapture()));
+    View->TickMouseSettle(DeltaTime, !View->IsTacticalView() && (!Viewport || Viewport->HasMouseCapture()));
     Super::PlayerTick(DeltaTime);
     HandleLosses();
-    if (CurrentStep == ESkirmishStep::Match)
+    if (Flow->Step == ESkirmishStep::Match)
     {
         Match->Advance(DeltaTime);
     }
-    UpdateGroupCamera(DeltaTime);
+    View->UpdateGroupCamera(DeltaTime);
     FVector Pointed;
     FVector2D Mouse;
     if (Gesture.IsSet() && GetMousePosition(Mouse.X, Mouse.Y) && ArrangePoint(Mouse, Pointed)) { ArrangeDrag(Pointed); }
     UpdateOrderPreview();
-    CursorQuietSeconds = FMath::Max(0.f, CursorQuietSeconds - DeltaTime);
+    Gamepad->TickCursorQuiet(DeltaTime);
     FVector2D Cursor;
-    if ((bTactical || !IsPlaying()) && CursorQuietSeconds <= 0.f && GetMousePosition(Cursor.X, Cursor.Y)) { NoteCursor(Cursor); }
+    if ((View->IsTacticalView() || !Flow->IsPlaying()) && !Gamepad->IsCursorQuiet() && GetMousePosition(Cursor.X, Cursor.Y)) { Gamepad->NoteCursor(Cursor); }
     // No cursor during a drag, however the mouse came to be captured.
     // None for a controller either: it aims with the screen centre.
-    if (IsOrdering()) { CurrentMouseCursor = bUsingGamepad || (bMiddleDown && bMiddleDragged) ? EMouseCursor::None : EMouseCursor::Default; }
+    if (Flow->IsOrdering()) { CurrentMouseCursor = Gamepad->IsUsingGamepad() || (View->IsOrbiting()) ? EMouseCursor::None : EMouseCursor::Default; }
 }
 
-void ASkirmishController::SettleMouse()
+void ASkirmishController::DropGestures()
 {
-    MouseSettleSeconds = USkirmishCameraSettings::GetRules().MouseSettleSeconds;
-    MouseSettleFrames = 2;   // a long first frame must not use up the whole wait
-}
-
-void ASkirmishController::TickMouseSettle(float DeltaTime, bool bCaptured)
-{
-    if (bCaptured && !bMouseCaptured) { SettleMouse(); }
-    else
-    {
-        MouseSettleSeconds = FMath::Max(0.f, MouseSettleSeconds - DeltaTime);
-        MouseSettleFrames = FMath::Max(0, MouseSettleFrames - 1);
-    }
-    bMouseCaptured = bCaptured;
-}
-
-void ASkirmishController::UpdateGroupCamera(float DeltaTime)
-{
-    if (CurrentStep != ESkirmishStep::Match) { return; }
-    ASkirmishCharacter* Anchor = Cast<ASkirmishCharacter>(GetPawn());
-    UWorld* World = GetWorld();
-    if (!Anchor || !World) { return; }
-    const FSkirmishCameraRules& Rules = USkirmishCameraSettings::GetRules();
-    const TArray<ASkirmishCharacter*> Members = GetGroupMembers(GetActiveGroup());
-    TArray<FVector> Locations;
-    for (const ASkirmishCharacter* Member : Members) { Locations.Add(Member->GetActorLocation()); }
-    const FSkirmishCameraFraming Framing = SkirmishCameraFraming(Rules, Members.Num(), Anchor->GetBodyScale(), CameraZoom);
-    const FVector Focus = SkirmishCameraFocus(Rules, Locations, Anchor->GetBodyScale());
-
-    if (bRecentering)
-    {
-        RecenterElapsed += DeltaTime;
-        const float Alpha = FMath::Clamp(RecenterElapsed / FMath::Max(Rules.RecenterSeconds, KINDA_SMALL_NUMBER), 0.f, 1.f);
-        const float Eased = FMath::SmoothStep(0.f, 1.f, Alpha);
-        const FRotator Behind(bTactical ? -Rules.Tactical.PitchDeg : -Framing.PitchDeg, RecenterYaw, 0.f);
-        SetControlRotation(FMath::Lerp(RecenterFrom, Behind, Eased));
-        // Its own value, not the camera's: half way up the camera is between the two views.
-        if (bTactical) { TacticalPitch = FMath::Lerp(RecenterFromTactical, -Rules.Tactical.PitchDeg, Eased); }
-        else if (bViewOwnsPitch) { ActionPitch = FMath::Lerp(RecenterFromAction, -Framing.PitchDeg, Eased); }
-        bRecentering = Alpha < 1.f;
-    }
-
-    const float Step = DeltaTime / FMath::Max(Rules.TacticalSeconds, KINDA_SMALL_NUMBER);
-    ViewBlend = FMath::Clamp(ViewBlend + (bTactical ? Step : -Step), 0.f, 1.f);
-    const float Raised = FMath::SmoothStep(0.f, 1.f, ViewBlend);
-    if (bViewOwnsPitch)
-    {
-        FRotator View = GetControlRotation();
-        View.Pitch = FMath::Lerp(ActionPitch, TacticalPitch, Raised);
-        SetControlRotation(View);
-        bViewOwnsPitch = bTactical || ViewBlend > 0.f || bRecentering;   // handed back once down and still
-    }
-    const float TacticalTarget = SkirmishTacticalDistance(Rules, TacticalZoom);
-    ShownTactical = bSnapCamera ? TacticalTarget : FMath::FInterpTo(ShownTactical, TacticalTarget, DeltaTime, Rules.FramingSpeed);
-
-    const bool bSnap = bSnapCamera;
-    bSnapCamera = false;
-    if (bSnap)
-    {
-        ShownDistance = Framing.Distance;
-        ShownSocket = Framing.SocketOffset;
-        ShownFocus = Focus;
-        ShownReach = 1.f;
-    }
-    else
-    {
-        ShownDistance = FMath::FInterpTo(ShownDistance, Framing.Distance, DeltaTime, Rules.FramingSpeed);
-        ShownSocket = FMath::VInterpTo(ShownSocket, Framing.SocketOffset, DeltaTime, Rules.FramingSpeed);
-        ShownFocus = FMath::VInterpTo(ShownFocus, Focus, DeltaTime, Rules.FramingSpeed);
-    }
-
-    float Blend = 1.f;
-    if (bBlending)
-    {
-        BlendElapsed += DeltaTime;
-        const float Alpha = FMath::Clamp(BlendElapsed / FMath::Max(Rules.SwitchBlendSeconds, KINDA_SMALL_NUMBER), 0.f, 1.f);
-        Blend = FMath::SmoothStep(0.f, 1.f, Alpha);
-        bBlending = Alpha < 1.f;
-    }
-    const FVector Pivot = Anchor->GetCameraRig()->GetCameraPivot();
-    // Tactical view is centred and higher; the focus is the same in both.
-    const float Distance = FMath::Lerp(FromDistance, FMath::Lerp(ShownDistance, ShownTactical, Raised), Blend);
-    const FVector Socket = FMath::Lerp(FromSocket, FMath::Lerp(ShownSocket, FVector::ZeroVector, Raised), Blend);
-    FVector Offset = FMath::Lerp(FromPivot - Pivot, ShownFocus, Blend);
-
-    // Walls, trees and terrain come before the preferred framing. Characters do not block the camera channel.
-    const FCollisionQueryParams Params(SCENE_QUERY_STAT(SkirmishCamera), false, Anchor);
-    const FCollisionShape Probe = FCollisionShape::MakeSphere(12.f);
-    FHitResult Hit;
-    // The focus itself stays on this side of anything between it and the anchor.
-    if (World->SweepSingleByChannel(Hit, Pivot, Pivot + Offset, FQuat::Identity, ECC_Camera, Probe, Params))
-    {
-        // Short of the contact: a camera sweep that starts touching would pull the camera all the way in.
-        Offset = Offset.GetSafeNormal() * FMath::Max(0.f, Hit.Distance - 2.f);
-    }
-    const FRotator View = GetControlRotation();
-    const FVector Origin = Pivot + Offset;
-    const FVector Eye = Origin - View.Vector() * Distance + FRotationMatrix(View).TransformVector(Socket);
-    const float Allowed = World->SweepSingleByChannel(Hit, Origin, Eye, FQuat::Identity, ECC_Camera, Probe, Params) ? Hit.Time : 1.f;
-    // In at once, out smoothly.
-    ShownReach = Allowed < ShownReach ? Allowed : FMath::FInterpTo(ShownReach, Allowed, DeltaTime, Rules.RestoreSpeed);
-
-    // The arm's own lag would fight the switch transition, and would drag a cut across the map.
-    Anchor->GetCameraRig()->SetCameraFraming(Distance * ShownReach, Offset, Socket * ShownReach, !bSnap && !bBlending, Rules.FieldOfViewDeg);
-    bHasCamera = true;
-    LastPivot = Origin;
-    LastDistance = Distance;
-    LastSocket = Socket;
-}
-
-// Near and unobstructed, the camera travels to the new group; otherwise it cuts, so that no terrain flies past.
-void ASkirmishController::StartSwitchCamera(const ASkirmishCharacter& Anchor)
-{
-    bSnapCamera = true;
-    bBlending = false;
-    if (!bHasCamera || !GetWorld()) { return; }
-    const FSkirmishCameraRules& Rules = USkirmishCameraSettings::GetRules();
-    const FVector To = Anchor.GetCameraRig()->GetCameraPivot();
-    FHitResult Hit;
-    const bool bNear = FVector::Dist(LastPivot, To) <= Rules.NearSwitchCm
-        && !GetWorld()->LineTraceSingleByChannel(Hit, LastPivot, To, ECC_Camera, FCollisionQueryParams(SCENE_QUERY_STAT(SkirmishSwitch), false));
-    if (bNear)
-    {
-        bBlending = true;
-        BlendElapsed = 0.f;
-        FromPivot = LastPivot;
-        FromDistance = LastDistance;
-        FromSocket = LastSocket;
-        return;
-    }
-    ++CameraCuts;
-    if (PlayerCameraManager) { PlayerCameraManager->StartCameraFade(0.7f, 0.f, Rules.CutFadeSeconds, FLinearColor::Black); }
-}
-
-bool ASkirmishController::IsCameraBlending() const { return bBlending; }
-
-void ASkirmishController::ZoomCamera(int32 Steps)
-{
-    float& Zoom = IsArranging() ? ArrangeZoom : bTactical ? TacticalZoom : CameraZoom;
-    Zoom = FMath::Clamp(Zoom + Steps * USkirmishCameraSettings::GetRules().ZoomStep, -1.f, 1.f);
-    if (IsArranging()) { PlaceArrangeCamera(); }
-}
-
-void ASkirmishController::TacticalKeyDown() { TacticalPressed(GetWorld()->GetTimeSeconds()); }
-void ASkirmishController::TacticalKeyUp() { TacticalReleased(GetWorld()->GetTimeSeconds()); }
-
-void ASkirmishController::TacticalPressed(double Now)
-{
-    if (bTactical) { ExitTacticalView(); }
-    else
-    {
-        EnterTacticalView();
-        if (bTactical) { TacticalPressedAt = Now; }
-    }
-}
-
-void ASkirmishController::TacticalReleased(double Now)
-{
-    // Only the press that raised the view can turn out to be a peek.
-    const bool bPeek = TacticalPressedAt.IsSet() && Now - TacticalPressedAt.GetValue() >= TacticalTapSeconds;
-    TacticalPressedAt.Reset();
-    if (bPeek) { ExitTacticalView(); }
-}
-
-void ASkirmishController::EnterTacticalView()
-{
-    if (bTactical || !IsPlaying() || !Cast<ASkirmishCharacter>(GetPawn())) { return; }
-    // Turning back half way down keeps the pitch from before the first entry.
-    if (!bViewOwnsPitch) { ActionPitch = FRotator::NormalizeAxis(GetControlRotation().Pitch); }
-    bTactical = true;
-    bViewOwnsPitch = true;
-    bRecentering = false;
-    bMiddleDown = false;
     bSelecting = false;
     bOrdering = false;
-    PadAimHeight = PadAimStart;
-    SetCursorMode(true);
-}
-
-void ASkirmishController::ExitTacticalView()
-{
-    TacticalPressedAt.Reset();
-    if (!bTactical) { return; }
-    bTactical = false;
-    bRecentering = false;
-    bMiddleDown = false;   // a drag in progress is discarded
-    bSelecting = false;
-    bOrdering = false;
-    SetCursorMode(false);
-}
-
-void ASkirmishController::ResetViewMode()
-{
-    ExitTacticalView();
-    ViewBlend = 0.f;
-    bViewOwnsPitch = false;
-    bMiddleDown = false;
-    TacticalZoom = 0.f;
-    TacticalPitch = -USkirmishCameraSettings::GetRules().Tactical.PitchDeg;
-}
-
-void ASkirmishController::SetCursorMode(bool bCursor)
-{
-    if (bMatchMenu) { return; }   // the menu has the cursor and the input; closing it sets what the view needs
-    bShowMouseCursor = bCursor;
-    if (!bCursor)
-    {
-        SetInputMode(FInputModeGameOnly());
-        return;
-    }
-    // Game input stays live (WASD and the order keys); the cursor hides only while a button drags.
-    // The cursor stays visible while the left button drags a box; InputKey hides it for a middle drag.
-    FInputModeGameAndUI Mode;
-    Mode.SetHideCursorDuringCapture(false);
-    // Unlike GameOnly this mode leaves the focus alone, which a menu just closed took with it.
-    const ULocalPlayer* Local = GetLocalPlayer();
-    if (Local && Local->ViewportClient) { Mode.SetWidgetToFocus(Local->ViewportClient->GetGameViewportWidget()); }
-    SetInputMode(Mode);
-    ForgetCursor();
-    int32 Width = 0, Height = 0;
-    GetViewportSize(Width, Height);
-    if (Width > 0 && Height > 0 && !bUsingGamepad) { SetMouseLocation(Width / 2, Height / 2); }
-}
-
-void ASkirmishController::MiddlePressed()
-{
-    if (IsArranging()) { return; }
-    if (!bTactical)
-    {
-        RecenterCamera();
-        return;
-    }
-    bMiddleDown = true;
-    bMiddleDragged = false;
-    MiddleTravel = 0.f;
-    MouseSettleFrames = FMath::Max(MouseSettleFrames, 1);   // the capture's first delta is not a drag
-    // A second press within the double-click time arrives without the viewport capturing, and uncaptured movement
-    // gives no deltas. Only while the button is still down, or nothing would release the capture.
-    ULocalPlayer* Local = GetLocalPlayer();
-    const TSharedPtr<SViewport> Widget = Local && Local->ViewportClient ? Local->ViewportClient->GetGameViewportWidget() : nullptr;
-    if (Widget && !Widget->HasMouseCapture() && IsInputKeyDown(EKeys::MiddleMouseButton))
-    {
-        Local->GetSlateOperations().CaptureMouse(Widget.ToSharedRef());
-    }
-}
-
-void ASkirmishController::MiddleReleased()
-{
-    if (!bMiddleDown) { return; }
-    bMiddleDown = false;
-    if (!bMiddleDragged) { RecenterCamera(); }
 }
 
 void ASkirmishController::FlushPressedKeys()
 {
-    bMiddleDown = false;   // before the simulated releases arrive
+    View->DropMiddle();   // before the simulated releases arrive
     bSelecting = false;
     bOrdering = false;
     Gesture.Reset();
@@ -577,25 +327,6 @@ void ASkirmishController::FlushPressedKeys()
     StopCrouch();
     StopJump();
     Super::FlushPressedKeys();
-}
-
-bool ASkirmishController::OrbitTravel(float Value)
-{
-    if (!bMiddleDown) { return false; }   // the mouse is moving the cursor
-    MiddleTravel += FMath::Abs(Value);
-    bMiddleDragged |= MiddleTravel > USkirmishCameraSettings::GetRules().OrbitDragThreshold;
-    return bMiddleDragged;
-}
-
-void ASkirmishController::RecenterCamera()
-{
-    if (!IsPlaying() || !Cast<ASkirmishCharacter>(GetPawn())) { return; }
-    bRecentering = true;
-    RecenterElapsed = 0.f;
-    RecenterFrom = GetControlRotation();
-    RecenterFromTactical = TacticalPitch;
-    RecenterFromAction = ActionPitch;
-    RecenterYaw = GetPawn()->GetActorRotation().Yaw;   // once: moving turns the body with the view
 }
 
 void ASkirmishController::OnScoutSighting(int32 Group)
@@ -612,7 +343,7 @@ void ASkirmishController::NoteEnemySighted(int32 Spotter)
 
 void ASkirmishController::HandleLosses()
 {
-    if (CurrentStep != ESkirmishStep::Match || ActiveGroupNumber == INDEX_NONE) { return; }
+    if (Flow->Step != ESkirmishStep::Match || ActiveGroupNumber == INDEX_NONE) { return; }
     if (SpawnCommander != INDEX_NONE && !bCommanderLost && GetCommanderGroup() == INDEX_NONE)
     {
         bCommanderLost = true;
@@ -640,31 +371,15 @@ void ASkirmishController::HandleLosses()
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
     Commands->SetControlled(INDEX_NONE);
-    ResetViewMode();
+    View->ResetViewMode();
     UnPossess();
-    HoldView();
-}
-
-void ASkirmishController::HoldView()
-{
-    UWorld* World = GetWorld();
-    if (!World || !PlayerCameraManager) { return; }
-    if (!HoldCamera)
-    {
-        FActorSpawnParameters Params;
-        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-        HoldCamera = World->SpawnActor<ACameraActor>(Params);
-        if (HoldCamera) { HoldCamera->GetCameraComponent()->SetConstraintAspectRatio(false); }
-    }
-    if (!HoldCamera) { return; }
-    HoldCamera->SetActorLocationAndRotation(PlayerCameraManager->GetCameraLocation(), PlayerCameraManager->GetCameraRotation());
-    SetViewTarget(HoldCamera);
+    View->HoldView();
 }
 
 void ASkirmishController::MoveForward(float Value)
 {
-    if (IsArranging() && !bMatchMenu) { PanArrange(FVector2D(Value, 0.0)); }
-    APawn* Pawn = bWheel || bMatchMenu || IsArranging() || IsControlReleased() ? nullptr : GetPawn();
+    if (Flow->IsArranging() && !Flow->bMatchMenu) { PanArrange(FVector2D(Value, 0.0)); }
+    APawn* Pawn = Gamepad->IsWheelOpen() || Flow->bMatchMenu || Flow->IsArranging() || IsControlReleased() ? nullptr : GetPawn();
     if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
@@ -674,8 +389,8 @@ void ASkirmishController::MoveForward(float Value)
 
 void ASkirmishController::MoveRight(float Value)
 {
-    if (IsArranging() && !bMatchMenu) { PanArrange(FVector2D(0.0, Value)); }
-    APawn* Pawn = bWheel || bMatchMenu || IsArranging() || IsControlReleased() ? nullptr : GetPawn();
+    if (Flow->IsArranging() && !Flow->bMatchMenu) { PanArrange(FVector2D(0.0, Value)); }
+    APawn* Pawn = Gamepad->IsWheelOpen() || Flow->bMatchMenu || Flow->IsArranging() || IsControlReleased() ? nullptr : GetPawn();
     if (Pawn)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
@@ -683,63 +398,11 @@ void ASkirmishController::MoveRight(float Value)
     }
 }
 
-void ASkirmishController::LookYaw(float Value)
-{
-    if (Value == 0.f || bMatchMenu || IsArranging() || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
-    bRecentering = false;
-    AddYawInput(Value);
-}
-void ASkirmishController::LookPitch(float Value)
-{
-    if (Value == 0.f || bMatchMenu || IsArranging() || IsMouseSettling() || (bTactical && !OrbitTravel(Value))) { return; }
-    bRecentering = false;
-    if (bTactical)
-    {
-        // The same degrees per mouse unit as looking, held between the tactical limits.
-        const FSkirmishCameraRules& Rules = USkirmishCameraSettings::GetRules();
-        TacticalPitch = FMath::Clamp(TacticalPitch - Value * 2.5f, -Rules.TacticalMaxPitchDeg, -Rules.TacticalMinPitchDeg);
-        return;
-    }
-    AddPitchInput(Value);
-}
-
-// AddYawInput/AddPitchInput multiply by the legacy input scale (2.5), so divide it out to get a clean degrees-per-second rate.
-namespace { constexpr float LegacyInputScale = 2.5f; }
-
-void ASkirmishController::LookYawRate(float Value)
-{
-    // Under the wheel the right stick points at its entries.
-    if (bWheel)
-    {
-        WheelStick.X = Value;   // aimed once the pitch axis, bound after this one, has its value too
-        return;
-    }
-    if (Value == 0.f || bMatchMenu || IsArranging() || !GetWorld()) { return; }
-    bRecentering = false;
-    AddYawInput(Value * USkirmishCameraSettings::GetRules().GamepadYawDegreesPerSecond * GetWorld()->GetDeltaSeconds() / LegacyInputScale);
-}
-
-void ASkirmishController::LookPitchRate(float Value)
-{
-    if (bWheel)
-    {
-        WheelStick.Y = Value;   // up is positive here: the viewport negates the right stick's Y, the mapping negates it back
-        AimWheel(WheelStick.X, WheelStick.Y);
-        return;
-    }
-    if (Value == 0.f || bMatchMenu || IsArranging() || !GetWorld()) { return; }
-    bRecentering = false;
-    const FSkirmishCameraRules& Rules = USkirmishCameraSettings::GetRules();
-    const float Degrees = Value * Rules.GamepadPitchDegreesPerSecond * GetWorld()->GetDeltaSeconds();
-    // In tactical view the stick moves the aim instead: the screen centre is always the own group.
-    if (bTactical) { PadAimHeight = FMath::Clamp(PadAimHeight - Value * Rules.GamepadAimScreensPerSecond * GetWorld()->GetDeltaSeconds(), 0.1f, 0.9f); }
-    else { AddPitchInput(Degrees / LegacyInputScale); }
-}
 // In a match the number keys select groups. In the team builder keys 1-9 buy from the Army's list (Shift removes).
 void ASkirmishController::NumberKey(int32 Number)
 {
     const bool bShift = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
-    if (CurrentStep == ESkirmishStep::Builder)
+    if (Flow->Step == ESkirmishStep::Builder)
     {
         const FArmyList* List = UArmyRulesSettings::GetRules().FindList(Team.Army);
         const TArray<const FArmyUnitType*> Offered = List ? List->Offered() : TArray<const FArmyUnitType*>();
@@ -787,7 +450,7 @@ FString ASkirmishController::GroupLabel(int32 Group) const
 
 void ASkirmishController::TapNumber(int32 Number, bool bShift, double Now)
 {
-    if (!IsOrdering()) { return; }
+    if (!Flow->IsOrdering()) { return; }
     const bool bTwice = !bShift && Number == LastTap && Now - LastTapAt <= DoubleTapSeconds;
     LastTap = bShift ? INDEX_NONE : Number;
     LastTapAt = Now;
@@ -809,7 +472,7 @@ void ASkirmishController::TapNumber(int32 Number, bool bShift, double Now)
 
 void ASkirmishController::TakeCommander()
 {
-    if (!IsPlaying()) { return; }
+    if (!Flow->IsPlaying()) { return; }
     LastTap = INDEX_NONE;
     // In the sandbox there is one unit: Tab lets it go and takes it back.
     if (IsSandboxTest())
@@ -871,14 +534,14 @@ bool ASkirmishController::IsFollowing() const
     return false;
 }
 
-void ASkirmishController::StartJump() { if (ACharacter* Body = IsArranging() || IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Jump(); } }
+void ASkirmishController::StartJump() { if (ACharacter* Body = Flow->IsArranging() || IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Jump(); } }
 void ASkirmishController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->StopJumping(); } }
-void ASkirmishController::StartCrouch() { if (ACharacter* Body = IsArranging() || IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
+void ASkirmishController::StartCrouch() { if (ACharacter* Body = Flow->IsArranging() || IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASkirmishController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
 
 void ASkirmishController::EnterTeamBuilder()
 {
-    CurrentStep = ESkirmishStep::Builder;
+    Flow->Step = ESkirmishStep::Builder;
     if (Team.Army != CurrentArmy) { Team.SetArmy(CurrentArmy); }
     LeaveMatch();
     SetInputMode(FInputModeUIOnly());
@@ -894,17 +557,17 @@ void ASkirmishController::EnterTeamBuilder()
 
 bool ASkirmishController::BuilderAdd(FName Unit)
 {
-    return CurrentStep == ESkirmishStep::Builder && Team.TryAdd(UArmyRulesSettings::GetRules(), Unit);
+    return Flow->Step == ESkirmishStep::Builder && Team.TryAdd(UArmyRulesSettings::GetRules(), Unit);
 }
 
 bool ASkirmishController::BuilderRemove(FName Unit)
 {
-    return CurrentStep == ESkirmishStep::Builder && Team.Remove(Unit);
+    return Flow->Step == ESkirmishStep::Builder && Team.Remove(Unit);
 }
 
 void ASkirmishController::BuilderRemoveLast()
 {
-    if (CurrentStep == ESkirmishStep::Builder && Team.Units.Num() > 0) { Team.Units.Pop(); }
+    if (Flow->Step == ESkirmishStep::Builder && Team.Units.Num() > 0) { Team.Units.Pop(); }
 }
 
 void ASkirmishController::SetTeam(const FArmyTeam& InTeam)
@@ -916,7 +579,7 @@ void ASkirmishController::SetTeam(const FArmyTeam& InTeam)
 bool ASkirmishController::BuilderStart()
 {
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
-    if (CurrentStep != ESkirmishStep::Builder || !Rules.Validate() || !Team.Validate(Rules)) { return false; }
+    if (Flow->Step != ESkirmishStep::Builder || !Rules.Validate() || !Team.Validate(Rules)) { return false; }
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (!Field) { return false; }
     return StartMatch();
@@ -926,7 +589,7 @@ bool ASkirmishController::StartMatch()
 {
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (!Field) { return false; }
-    CurrentStep = ESkirmishStep::Arrange;
+    Flow->Step = ESkirmishStep::Arrange;
     Match->SetOutcome(ESkirmishOutcome::Ongoing);
     ShowScreen();
     ResetIgnoreLookInput();
@@ -943,13 +606,13 @@ bool ASkirmishController::StartMatch()
     ApplyLayout();
     Gesture.Reset();
     ShowArrangeView();
-    SetCursorMode(true);
+    View->SetCursorMode(true);
     return true;
 }
 
 void ASkirmishController::OnMatchOver(ESkirmishOutcome Result)
 {
-    if (CurrentStep != ESkirmishStep::Match) { return; }
+    if (Flow->Step != ESkirmishStep::Match) { return; }
     // A sandbox fight has no result screen: it says how to go again, once.
     if (IsSandboxTest())
     {
@@ -968,28 +631,28 @@ void ASkirmishController::OnMatchOver(ESkirmishOutcome Result)
 
 void ASkirmishController::GiveUp()
 {
-    if (CurrentStep == ESkirmishStep::Match) { EndMatch(ESkirmishOutcome::SecondWins); }
+    if (Flow->Step == ESkirmishStep::Match) { EndMatch(ESkirmishOutcome::SecondWins); }
 }
 
 void ASkirmishController::Rematch()
 {
-    if (CurrentStep == ESkirmishStep::Result) { StartMatch(); }
+    if (Flow->Step == ESkirmishStep::Result) { StartMatch(); }
 }
 
 void ASkirmishController::EndMatch(ESkirmishOutcome Result)
 {
     Match->SetOutcome(Result);
-    if (TacticalPressedAt.IsSet()) { ExitTacticalView(); }
+    View->EndPeek();
     bSelecting = false;
     bOrdering = false;
-    bMiddleDown = false;
-    bWheel = false;
+    View->DropMiddle();
+    Gamepad->CloseWheel();
     bHasPreview = false;
-    bMatchMenu = false;
+    Flow->bMatchMenu = false;
     CommandMask = 0;
-    CurrentStep = ESkirmishStep::Result;
+    Flow->Step = ESkirmishStep::Result;
     CurrentMouseCursor = EMouseCursor::Default;
-    ForgetCursor();
+    Gamepad->ForgetCursor();
     bShowMouseCursor = true;
     SetIgnoreLookInput(true);
     SetInputMode(FInputModeUIOnly());
@@ -1000,13 +663,13 @@ void ASkirmishController::EndMatch(ESkirmishOutcome Result)
 
 void ASkirmishController::ReturnToTeamBuilder()
 {
-    if (CurrentStep == ESkirmishStep::Match) { EnterTeamBuilder(); }
+    if (Flow->Step == ESkirmishStep::Match) { EnterTeamBuilder(); }
 }
 
 void ASkirmishController::GamepadMenuPressed()
 {
-    if (CurrentStep == ESkirmishStep::Builder || IsArranging()) { BuilderStartPressed(); }
-    else if (bMatchMenu) { CloseMatchMenu(); }
+    if (Flow->Step == ESkirmishStep::Builder || Flow->IsArranging()) { BuilderStartPressed(); }
+    else if (Flow->bMatchMenu) { CloseMatchMenu(); }
     else if (IsSandboxHeld()) { BeginSandboxFight(); }
     else { OpenMatchMenu(); }
 }

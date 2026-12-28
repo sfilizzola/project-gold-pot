@@ -1,3 +1,4 @@
+#include "Player/SkirmishViewComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -113,8 +114,8 @@ bool FMoveRejectTest::RunTest(const FString&)
     };
     Cancelled(TEXT("Esc"), [C]() { C->CancelPressed(); });
     TestEqual(TEXT("Esc drops the drag before the recipients"), C->GetRecipients().Num(), 2);
-    Cancelled(TEXT("entering tactical"), [C]() { C->TacticalPressed(0.0); });
-    Cancelled(TEXT("leaving tactical"), [C]() { C->TacticalReleased(1.0); });
+    Cancelled(TEXT("entering tactical"), [C]() { C->GetView()->TacticalPressed(0.0); });
+    Cancelled(TEXT("leaving tactical"), [C]() { C->GetView()->TacticalReleased(1.0); });
     Cancelled(TEXT("losing focus"), [C]() { C->FlushPressedKeys(); });
     Cancelled(TEXT("switching"), [C]() { C->SelectGroup(2); });
     return true;

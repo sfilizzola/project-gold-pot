@@ -1,3 +1,5 @@
+#include "Player/SkirmishViewComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -1025,7 +1027,7 @@ bool FGestureTest::RunTest(const FString&)
     }
     Refused(TEXT("X with nobody"), [C]() { C->StopSelected(); });
     Refused(TEXT("F with nobody"), [C]() { C->FollowCommander(); });
-    TestTrue(TEXT("says to select a group"), C->SelectHint().StartsWith(TEXT("Select a group first")));
+    TestTrue(TEXT("says to select a group"), C->GetGamepad()->SelectHint().StartsWith(TEXT("Select a group first")));
 
     // X and F.
     Select(C, { 1, 2 });
@@ -1082,8 +1084,8 @@ bool FGestureTest::RunTest(const FString&)
     };
     Dropped(TEXT("lost focus"), [C]() { C->FlushPressedKeys(); });
     Dropped(TEXT("Esc"), [C]() { C->CancelPressed(); });
-    Dropped(TEXT("to tactical"), [C]() { C->TacticalPressed(0.0); });
-    Dropped(TEXT("from tactical"), [C]() { C->TacticalReleased(1.0); });
+    Dropped(TEXT("to tactical"), [C]() { C->GetView()->TacticalPressed(0.0); });
+    Dropped(TEXT("from tactical"), [C]() { C->GetView()->TacticalReleased(1.0); });
     C->BeginOrder(OnGround(400.f, -300.f), EOrderVerb::Defend);
     C->BeginOrder(OnGround(-1000.f, 1000.f), EOrderVerb::Scout);
     TestTrue(TEXT("the first key's order"), C->EndOrder() && Is(C, 1, EGroupOrder::Defend));
@@ -1116,7 +1118,7 @@ bool FPromptBesideNoticeTest::RunTest(const FString&)
     {
         Select(C, {});
         C->StopSelected();
-        TestTrue(FString(Way.Key) + TEXT(": the hint first"), C->GetNotice() == C->SelectHint());
+        TestTrue(FString(Way.Key) + TEXT(": the hint first"), C->GetNotice() == C->GetGamepad()->SelectHint());
         Way.Value();
         TestTrue(FString(Way.Key) + TEXT(" ends the hint"), C->GetRecipients().Num() > 0 && C->GetNotice().IsEmpty());
         C->StopSelected();
@@ -1297,12 +1299,12 @@ bool FOrderKeysTest::RunTest(const FString&)
     Fire(EKeys::E, IE_Released);
     TestTrue(TEXT("E attack-moves"), Is(C, 1, EGroupOrder::AttackMove));
 
-    const FString Keys = ASkirmishController::ControlHints(false);
+    const FString Keys = USkirmishGamepadComponent::ControlHints(false);
     for (const TCHAR* Part : { TEXT("Left click an enemy to target it"), TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire"), TEXT("Q tactical view"), TEXT("menu") })
     {
         TestTrue(FString::Printf(TEXT("keyboard hints name %s"), Part), Keys.Contains(Part));
     }
-    const FString Pad = ASkirmishController::ControlHints(true);
+    const FString Pad = USkirmishGamepadComponent::ControlHints(true);
     for (const TCHAR* Part : { TEXT("RT / X"), TEXT("D-pad up attack-move"), TEXT("D-pad left stop"), TEXT("Y follow") })
     {
         TestTrue(FString::Printf(TEXT("pad hints name %s"), Part), Pad.Contains(Part));

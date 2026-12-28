@@ -1,3 +1,7 @@
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishViewComponent.h"
+#include "Player/SkirmishCamera.h"
 #include "Player/SkirmishController.h"
 #include "Sight/SkirmishSightComponent.h"
 #include "Map/GeneratedMap.h"
@@ -59,9 +63,9 @@ void ASkirmishController::PlaceArranged(int32 Group, const FVector2D& Anchor, fl
     // The controlled figure faces as the view does.
     if (Group == GetActiveGroup())
     {
-        FRotator View = GetControlRotation();
-        View.Yaw = Yaw;
-        SetControlRotation(View);
+        FRotator Rotation = GetControlRotation();
+        Rotation.Yaw = Yaw;
+        SetControlRotation(Rotation);
     }
     Commands->Relocated(Group, From);
 }
@@ -70,7 +74,7 @@ ESkirmishDrop ASkirmishController::CheckArranged(int32 Group, const FVector2D& T
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     const ASkirmishCharacter* Anchor = GetGroupAnchor(Group);
-    if (!IsArranging() || !Map || !Anchor) { return ESkirmishDrop::Outside; }
+    if (!Flow->IsArranging() || !Map || !Anchor) { return ESkirmishDrop::Outside; }
     TArray<FSkirmishSpot> Spots = ArrangedSpots();
     Spots[Group].Position = To;
     const FMapPathfinder& Paths = Map->GetPathfinder();
@@ -97,7 +101,7 @@ bool ASkirmishController::CanFace(int32 Group, float Yaw) const
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     const ASkirmishCharacter* Anchor = GetGroupAnchor(Group);
-    if (!IsArranging() || !Map || !Anchor) { return false; }
+    if (!Flow->IsArranging() || !Map || !Anchor) { return false; }
     const FVector2D At(Anchor->GetActorLocation());
     const FMapPathfinder& Paths = Map->GetPathfinder();
     const FSkirmishFootprint Footprint = FootprintOf(Group);
@@ -141,7 +145,7 @@ int32 ASkirmishController::ArrangedUnder(const FVector& Ground) const
 void ASkirmishController::ArrangePress(bool bRight, const FVector& Ground)
 {
     // One gesture at a time, an order key held among them.
-    if (!IsArranging() || Gesture.IsSet() || bOrdering || bSelecting) { return; }
+    if (!Flow->IsArranging() || Gesture.IsSet() || bOrdering || bSelecting) { return; }
     FArrangeGesture Press;
     Press.bRight = bRight;
     Press.From = Ground;
@@ -155,7 +159,7 @@ void ASkirmishController::ArrangePress(bool bRight, const FVector& Ground)
     if (Press.Group != INDEX_NONE) { return; }
     if (bRight)
     {
-        bPressedOnPad = bUsingGamepad;
+        bPressedOnPad = Gamepad->IsUsingGamepad();
         BeginOrder(ResolveAim(Ground + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
     }
     else
@@ -340,27 +344,27 @@ void ASkirmishController::ApplyLayout()
 
 void ASkirmishController::BeginMatch()
 {
-    if (!IsArranging()) { return; }
+    if (!Flow->IsArranging()) { return; }
     DropArrangeGesture(true);
     KeepLayout();
     bOrdering = false;
     bSelecting = false;
     bHasPreview = false;
     CommandMask = 0;
-    CurrentStep = ESkirmishStep::Match;
+    Flow->Step = ESkirmishStep::Match;
     ShowScreen();
     Commands->Release();
     EnemyCommands->Release();
     // Sight starts now, from nothing.
     Sight->SetSides(Commands->GetRoster(), EnemyCommands->GetRoster());
     // The match is seen from the controlled figure, facing its way.
-    SetCursorMode(false);
+    View->SetCursorMode(false);
     if (APawn* Mine = GetPawn()) { SetViewTarget(Mine); }
 }
 
 void ASkirmishController::LeaveArranging()
 {
-    if (!IsArranging()) { return; }
+    if (!Flow->IsArranging()) { return; }
     DropArrangeGesture(true);
     KeepLayout();
     KeptEnemy = CurrentEnemy;
@@ -368,4 +372,10 @@ void ASkirmishController::LeaveArranging()
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (Map && Field) { Field->SetNextSeed(Map->GetPlan().Seed); }
     EnterTeamBuilder();
+}
+
+void ASkirmishController::ZoomArrange(int32 Steps)
+{
+    ArrangeZoom = FMath::Clamp(ArrangeZoom + Steps * USkirmishCameraSettings::GetRules().ZoomStep, -1.f, 1.f);
+    PlaceArrangeCamera();
 }

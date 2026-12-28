@@ -1,3 +1,4 @@
+#include "Player/SkirmishViewComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -69,7 +70,7 @@ bool FSkirmishCameraStragglerTest::RunTest(const FString&)
     const float Before = ArmOf(Skirmish.Controller);
     const TArray<ASkirmishCharacter*> Members = Skirmish.Controller->GetGroupMembers(0);
     Members[2]->SetActorLocation(Members[0]->GetActorLocation() + FVector(0.f, 8000.f, 0.f));
-    Skirmish.Controller->UpdateGroupCamera(10.f);
+    Skirmish.Controller->GetView()->UpdateGroupCamera(10.f);
     const FVector Offset = Members[0]->GetCameraRig()->GetCameraFocusOffset();
     TestTrue(FString::Printf(TEXT("focus stays by the anchor (%.0f cm)"), Offset.Size2D()), Offset.Size2D() < 350.0);
     TestEqual(TEXT("distance unchanged"), ArmOf(Skirmish.Controller), Before, 1.f);
@@ -82,13 +83,13 @@ bool FSkirmishCameraZoomTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("M1")))) { return false; }
     const float Default = ArmOf(Skirmish.Controller);
-    for (int32 i = 0; i < 20; ++i) { Skirmish.Controller->ZoomCamera(1); }
+    for (int32 i = 0; i < 20; ++i) { Skirmish.Controller->GetView()->ZoomCamera(1); }
     Skirmish.Tick(240);
     TestEqual(TEXT("farthest formation distance"), ArmOf(Skirmish.Controller), 900.f, 2.f);
-    Skirmish.Controller->ZoomCamera(-1);
+    Skirmish.Controller->GetView()->ZoomCamera(-1);
     Skirmish.Tick(240);
     TestTrue(TEXT("one notch back in has an effect at once"), ArmOf(Skirmish.Controller) < 890.f);
-    for (int32 i = 0; i < 20; ++i) { Skirmish.Controller->ZoomCamera(-1); }
+    for (int32 i = 0; i < 20; ++i) { Skirmish.Controller->GetView()->ZoomCamera(-1); }
     Skirmish.Tick(240);
     TestEqual(TEXT("closest formation distance"), ArmOf(Skirmish.Controller), 600.f, 2.f);
     TestTrue(TEXT("the default lies between"), Default > 600.f && Default < 900.f);
@@ -104,7 +105,7 @@ bool FSkirmishCameraPitchTest::RunTest(const FString&)
     TestEqual(TEXT("formation pitch at match start"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch), -24.0, 0.1);
 
     Controller->SetControlRotation(FRotator(-60.f, 130.f, 0.f));
-    Controller->RecenterCamera();
+    Controller->GetView()->RecenterCamera();
     Skirmish.Tick(60);
     TestEqual(TEXT("recentred pitch"), FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch), -24.0, 0.5);
     TestEqual(TEXT("recentred behind the group"), FMath::FindDeltaAngleDegrees(Controller->GetControlRotation().Yaw, Controller->GetPawn()->GetActorRotation().Yaw), 0.0, 0.5);
@@ -120,20 +121,20 @@ bool FSkirmishCameraMouseTest::RunTest(const FString&)
     const auto Look = [Controller]()
     {
         Controller->RotationInput = FRotator::ZeroRotator;
-        Controller->LookPitch(13.f);
-        Controller->LookYaw(54.f);
+        Controller->GetView()->LookPitch(13.f);
+        Controller->GetView()->LookYaw(54.f);
         return !Controller->RotationInput.IsNearlyZero();
     };
-    Controller->TickMouseSettle(0.016f, true);
+    Controller->GetView()->TickMouseSettle(0.016f, true);
     TestFalse(TEXT("the first delta after capture is dropped"), Look());
-    for (int32 i = 0; i < 30; ++i) { Controller->TickMouseSettle(0.016f, true); }
+    for (int32 i = 0; i < 30; ++i) { Controller->GetView()->TickMouseSettle(0.016f, true); }
     TestTrue(TEXT("the mouse looks once settled"), Look());
-    Controller->TickMouseSettle(0.016f, false);
-    Controller->TickMouseSettle(0.016f, true);
+    Controller->GetView()->TickMouseSettle(0.016f, false);
+    Controller->GetView()->TickMouseSettle(0.016f, true);
     TestFalse(TEXT("capturing again settles again"), Look());
     // A long first frame must not use up the whole wait.
-    Controller->TickMouseSettle(0.016f, false);
-    Controller->TickMouseSettle(5.f, true);
+    Controller->GetView()->TickMouseSettle(0.016f, false);
+    Controller->GetView()->TickMouseSettle(5.f, true);
     TestFalse(TEXT("still settling on the frame after a hitch"), Look());
     return true;
 }
@@ -153,11 +154,11 @@ bool FSkirmishCameraWallTest::RunTest(const FString&)
     Wall->SetActorLocation(FVector(-175.f, 0.f, 500.f));
     MoveGroupTo(Skirmish.Controller->GetMatch()->GetCommands(), 0, FVector2D(0.f, 0.f));
     Skirmish.Controller->SetControlRotation(FRotator(-15.f, 0.f, 0.f));
-    Skirmish.Controller->UpdateGroupCamera(0.016f);
+    Skirmish.Controller->GetView()->UpdateGroupCamera(0.016f);
     const float Pushed = ArmOf(Skirmish.Controller);
     TestTrue(FString::Printf(TEXT("pushed in (%.0f from %.0f)"), Pushed, Open), Pushed < 200.f);
     MoveGroupTo(Skirmish.Controller->GetMatch()->GetCommands(), 0, FVector2D(1000.f, 0.f));
-    Skirmish.Controller->UpdateGroupCamera(0.016f);
+    Skirmish.Controller->GetView()->UpdateGroupCamera(0.016f);
     TestTrue(TEXT("eases back out rather than jumping"), ArmOf(Skirmish.Controller) < Open - 50.f);
     Skirmish.Tick(240);
     TestEqual(TEXT("restored when clear"), ArmOf(Skirmish.Controller), Open, 2.f);
@@ -209,7 +210,7 @@ bool FSkirmishCameraClampedTest::RunTest(const FString&)
     Wall->SetActorScale3D(FVector(0.2f, 6.f, 10.f));
     Wall->SetActorLocation(FVector(-90.f, 0.f, 500.f));
     Skirmish.Controller->SetControlRotation(FRotator(-24.f, 180.f, 0.f));
-    for (int32 i = 0; i < 5; ++i) { Skirmish.Controller->UpdateGroupCamera(0.5f); }
+    for (int32 i = 0; i < 5; ++i) { Skirmish.Controller->GetView()->UpdateGroupCamera(0.5f); }
     TestTrue(TEXT("the focus is stopped short"), Skirmish.Controller->GetGroupAnchor(0)->GetCameraRig()->GetCameraFocusOffset().X > -80.0);
     TestTrue(FString::Printf(TEXT("the camera keeps its distance (%.0f)"), ArmOf(Skirmish.Controller)), ArmOf(Skirmish.Controller) > 600.f);
     return true;
@@ -224,11 +225,11 @@ bool FSkirmishCameraRecenterMovingTest::RunTest(const FString&)
     APawn* Body = Controller->GetPawn();
     Body->SetActorRotation(FRotator(0.f, 90.f, 0.f));
     Controller->SetControlRotation(FRotator(-15.f, 0.f, 0.f));
-    Controller->RecenterCamera();
-    Controller->UpdateGroupCamera(0.1f);
+    Controller->GetView()->RecenterCamera();
+    Controller->GetView()->UpdateGroupCamera(0.1f);
     // Strafing turns the body with the view; chasing it would swing the camera round.
     Body->SetActorRotation(FRotator(0.f, 180.f, 0.f));
-    Controller->UpdateGroupCamera(1.f);
+    Controller->GetView()->UpdateGroupCamera(1.f);
     TestEqual(TEXT("behind where the group faced when asked"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 90.0, 0.5);
     return true;
 }
@@ -241,8 +242,8 @@ namespace
     bool Turns(ASkirmishController* Controller, float Yaw, float Pitch)
     {
         Controller->RotationInput = FRotator::ZeroRotator;
-        Controller->LookYaw(Yaw);
-        Controller->LookPitch(Pitch);
+        Controller->GetView()->LookYaw(Yaw);
+        Controller->GetView()->LookPitch(Pitch);
         return !Controller->RotationInput.IsNearlyZero();
     }
 }
@@ -253,7 +254,7 @@ bool FSkirmishTacticalEnterExitTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("M1,L1")))) { return false; }
     ASkirmishController* Controller = Skirmish.Controller;
-    Controller->ZoomCamera(-1);
+    Controller->GetView()->ZoomCamera(-1);
     Controller->SetControlRotation(FRotator(-18.f, 0.f, 0.f));
     Skirmish.Tick(120);
     const float ActionArm = ArmOf(Controller);
@@ -266,8 +267,8 @@ bool FSkirmishTacticalEnterExitTest::RunTest(const FString&)
 
     for (int32 Round = 0; Round < 3; ++Round)
     {
-        Controller->TacticalPressed(0.0);
-        TestTrue(TEXT("tactical"), Controller->IsTacticalView());
+        Controller->GetView()->TacticalPressed(0.0);
+        TestTrue(TEXT("tactical"), Controller->GetView()->IsTacticalView());
         TestTrue(TEXT("with a cursor"), Controller->bShowMouseCursor);
         Skirmish.Tick(8);
         TestTrue(TEXT("on the way up, not jumped"), ArmOf(Controller) > ActionArm + 50.f && ArmOf(Controller) < 1400.f);
@@ -278,8 +279,8 @@ bool FSkirmishTacticalEnterExitTest::RunTest(const FString&)
         TestTrue(TEXT("same pawn"), Controller->GetPawn() == Pawn);
         TestEqual(TEXT("time runs as before"), Skirmish.World->GetWorldSettings()->GetEffectiveTimeDilation(), 1.f, 0.001f);
 
-        Controller->TacticalReleased(1.0);
-        TestFalse(TEXT("back in action view"), Controller->IsTacticalView());
+        Controller->GetView()->TacticalReleased(1.0);
+        TestFalse(TEXT("back in action view"), Controller->GetView()->IsTacticalView());
         TestFalse(TEXT("cursor gone"), Controller->bShowMouseCursor);
         Skirmish.Tick(120);
         TestEqual(TEXT("action distance restored"), ArmOf(Controller), ActionArm, 2.f);
@@ -296,14 +297,14 @@ bool FSkirmishTacticalReversalTest::RunTest(const FString&)
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("C1")))) { return false; }
     ASkirmishController* Controller = Skirmish.Controller;
     Controller->SetControlRotation(FRotator(-14.f, 0.f, 0.f));
-    Controller->TacticalPressed(0.0);
+    Controller->GetView()->TacticalPressed(0.0);
     Skirmish.Tick(8);
-    Controller->TacticalReleased(1.0);
+    Controller->GetView()->TacticalReleased(1.0);
     Skirmish.Tick(4);
-    Controller->TacticalPressed(0.0);   // back again while half way down
+    Controller->GetView()->TacticalPressed(0.0);   // back again while half way down
     Controller->SetControlRotation(FRotator(Controller->GetControlRotation().Pitch, 70.f, 0.f));   // a deliberate turn
     Skirmish.Tick(8);
-    Controller->TacticalReleased(1.0);
+    Controller->GetView()->TacticalReleased(1.0);
     Skirmish.Tick(60);
     TestEqual(TEXT("the pitch from before the first entry"), PitchOf(Controller), -14.0, 0.1);
     TestEqual(TEXT("the heading is kept"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 70.0, 0.1);
@@ -319,33 +320,33 @@ bool FSkirmishTacticalTapTest::RunTest(const FString&)
     for (int32 Round = 0; Round < 2; ++Round)
     {
         const double At = 10.0 * Round;
-        Controller->TacticalPressed(At);
-        TestTrue(TEXT("up at once"), Controller->IsTacticalView());
-        Controller->TacticalReleased(At + 0.1);
-        TestTrue(TEXT("a tap stays up"), Controller->IsTacticalView());
-        Controller->TacticalPressed(At + 3.0);
-        Controller->TacticalReleased(At + 3.1);
-        TestFalse(TEXT("the next tap leaves"), Controller->IsTacticalView());
+        Controller->GetView()->TacticalPressed(At);
+        TestTrue(TEXT("up at once"), Controller->GetView()->IsTacticalView());
+        Controller->GetView()->TacticalReleased(At + 0.1);
+        TestTrue(TEXT("a tap stays up"), Controller->GetView()->IsTacticalView());
+        Controller->GetView()->TacticalPressed(At + 3.0);
+        Controller->GetView()->TacticalReleased(At + 3.1);
+        TestFalse(TEXT("the next tap leaves"), Controller->GetView()->IsTacticalView());
         TestFalse(TEXT("without a cursor"), Controller->bShowMouseCursor);
 
-        Controller->TacticalPressed(At + 5.0);
-        TestTrue(TEXT("up while held"), Controller->IsTacticalView());
-        Controller->TacticalReleased(At + 5.5);
-        TestFalse(TEXT("a hold leaves on release"), Controller->IsTacticalView());
+        Controller->GetView()->TacticalPressed(At + 5.0);
+        TestTrue(TEXT("up while held"), Controller->GetView()->IsTacticalView());
+        Controller->GetView()->TacticalReleased(At + 5.5);
+        TestFalse(TEXT("a hold leaves on release"), Controller->GetView()->IsTacticalView());
     }
 
     // Long presses on a view that is up already leave it too, and do not bring it back.
-    Controller->TacticalPressed(30.0);
-    Controller->TacticalReleased(30.1);
-    Controller->TacticalPressed(31.0);
-    Controller->TacticalReleased(32.0);
-    TestFalse(TEXT("a long second press leaves"), Controller->IsTacticalView());
-    Controller->TacticalReleased(33.0);
-    TestFalse(TEXT("a stray release does nothing"), Controller->IsTacticalView());
-    Controller->TacticalPressed(40.0);
-    Controller->TacticalReleased(40.1);
-    Controller->TacticalReleased(41.0);
-    TestTrue(TEXT("nor to a view that stays"), Controller->IsTacticalView());
+    Controller->GetView()->TacticalPressed(30.0);
+    Controller->GetView()->TacticalReleased(30.1);
+    Controller->GetView()->TacticalPressed(31.0);
+    Controller->GetView()->TacticalReleased(32.0);
+    TestFalse(TEXT("a long second press leaves"), Controller->GetView()->IsTacticalView());
+    Controller->GetView()->TacticalReleased(33.0);
+    TestFalse(TEXT("a stray release does nothing"), Controller->GetView()->IsTacticalView());
+    Controller->GetView()->TacticalPressed(40.0);
+    Controller->GetView()->TacticalReleased(40.1);
+    Controller->GetView()->TacticalReleased(41.0);
+    TestTrue(TEXT("nor to a view that stays"), Controller->GetView()->IsTacticalView());
     return true;
 }
 
@@ -355,15 +356,15 @@ bool FSkirmishTacticalMouseTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("C1")))) { return false; }
     ASkirmishController* Controller = Skirmish.Controller;
-    const auto Settle = [Controller]() { for (int32 i = 0; i < 30; ++i) { Controller->TickMouseSettle(0.016f, false); } };
+    const auto Settle = [Controller]() { for (int32 i = 0; i < 30; ++i) { Controller->GetView()->TickMouseSettle(0.016f, false); } };
     Settle();
-    Controller->TacticalPressed(0.0);
+    Controller->GetView()->TacticalPressed(0.0);
     Skirmish.Tick(60);
     TestFalse(TEXT("plain movement does not look"), Turns(Controller, 5.f, 5.f));
     Skirmish.Tick(2);
     TestEqual(TEXT("nor tilt"), PitchOf(Controller), -52.0, 0.1);
 
-    Controller->MiddlePressed();
+    Controller->GetView()->MiddlePressed();
     Settle();
     TestTrue(TEXT("a drag orbits"), Turns(Controller, 3.f, 0.f));
     Turns(Controller, 0.f, 100.f);
@@ -373,32 +374,32 @@ bool FSkirmishTacticalMouseTest::RunTest(const FString&)
     Skirmish.Tick(2);
     TestEqual(TEXT("flattest"), PitchOf(Controller), -45.0, 0.1);
     Controller->SetControlRotation(FRotator(-45.f, 90.f, 0.f));
-    Controller->MiddleReleased();
+    Controller->GetView()->MiddleReleased();
     Skirmish.Tick(60);
     TestEqual(TEXT("releasing a drag does not recentre"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 90.0, 0.1);
 
     // A click, with the little jitter a hand has, recentres.
     const double Behind = Controller->GetPawn()->GetActorRotation().Yaw;
-    Controller->MiddlePressed();
+    Controller->GetView()->MiddlePressed();
     Settle();
     TestFalse(TEXT("jitter does not orbit"), Turns(Controller, 0.07f, 0.07f));
-    Controller->MiddleReleased();
+    Controller->GetView()->MiddleReleased();
     Skirmish.Tick(60);
     TestEqual(TEXT("recentred behind the group"), FMath::FindDeltaAngleDegrees(Controller->GetControlRotation().Yaw, Behind), 0.0, 0.5);
     TestEqual(TEXT("at the tactical pitch"), PitchOf(Controller), -52.0, 0.5);
 
     // Losing the window mid-press is not a click.
     Controller->SetControlRotation(FRotator(-52.f, 90.f, 0.f));
-    Controller->MiddlePressed();
+    Controller->GetView()->MiddlePressed();
     Controller->FlushPressedKeys();
-    Controller->MiddleReleased();
+    Controller->GetView()->MiddleReleased();
     Skirmish.Tick(60);
     TestEqual(TEXT("discarded"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 90.0, 0.1);
 
     // Neither is leaving the view mid-press.
-    Controller->MiddlePressed();
-    Controller->TacticalReleased(1.0);
-    Controller->MiddleReleased();
+    Controller->GetView()->MiddlePressed();
+    Controller->GetView()->TacticalReleased(1.0);
+    Controller->GetView()->MiddleReleased();
     Skirmish.Tick(60);
     TestEqual(TEXT("discarded on exit"), FRotator::NormalizeAxis(Controller->GetControlRotation().Yaw), 90.0, 0.1);
     return true;
@@ -411,17 +412,17 @@ bool FSkirmishTacticalZoomTest::RunTest(const FString&)
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("M1")))) { return false; }
     ASkirmishController* Controller = Skirmish.Controller;
     const float Action = ArmOf(Controller);
-    Controller->TacticalPressed(0.0);
-    for (int32 i = 0; i < 20; ++i) { Controller->ZoomCamera(1); }
+    Controller->GetView()->TacticalPressed(0.0);
+    for (int32 i = 0; i < 20; ++i) { Controller->GetView()->ZoomCamera(1); }
     Skirmish.Tick(240);
     TestEqual(TEXT("farthest tactical"), ArmOf(Controller), 1800.f, 3.f);
-    for (int32 i = 0; i < 20; ++i) { Controller->ZoomCamera(-1); }
+    for (int32 i = 0; i < 20; ++i) { Controller->GetView()->ZoomCamera(-1); }
     Skirmish.Tick(240);
     TestEqual(TEXT("closest tactical"), ArmOf(Controller), 1200.f, 3.f);
-    Controller->TacticalReleased(1.0);
+    Controller->GetView()->TacticalReleased(1.0);
     Skirmish.Tick(240);
     TestEqual(TEXT("action zoom untouched"), ArmOf(Controller), Action, 2.f);
-    Controller->TacticalPressed(0.0);
+    Controller->GetView()->TacticalPressed(0.0);
     Skirmish.Tick(240);
     TestEqual(TEXT("tactical zoom remembered"), ArmOf(Controller), 1200.f, 3.f);
     return true;
@@ -435,21 +436,21 @@ bool FSkirmishTacticalRecenterTest::RunTest(const FString&)
     ASkirmishController* Controller = Skirmish.Controller;
 
     // Recentre while still rising, then let go before it ends: the next entry is still at a tactical pitch.
-    Controller->TacticalPressed(0.0);
+    Controller->GetView()->TacticalPressed(0.0);
     Skirmish.Tick(4);
-    Controller->MiddlePressed();
-    Controller->MiddleReleased();
+    Controller->GetView()->MiddlePressed();
+    Controller->GetView()->MiddleReleased();
     Skirmish.Tick(3);
-    Controller->TacticalReleased(1.0);
+    Controller->GetView()->TacticalReleased(1.0);
     Skirmish.Tick(60);
-    Controller->TacticalPressed(0.0);
+    Controller->GetView()->TacticalPressed(0.0);
     Skirmish.Tick(60);
     TestEqual(TEXT("tactical pitch kept"), PitchOf(Controller), -52.0, 0.1);
 
     // Recentre just after letting go: the pitch comes down without a jump.
-    Controller->TacticalReleased(1.0);
+    Controller->GetView()->TacticalReleased(1.0);
     Skirmish.Tick(6);
-    Controller->MiddlePressed();
+    Controller->GetView()->MiddlePressed();
     double Last = PitchOf(Controller), Worst = 0.0;
     for (int32 Frame = 0; Frame < 60; ++Frame)
     {
@@ -468,37 +469,37 @@ bool FSkirmishTacticalModesTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team spawned"), SpawnTeamInto(Skirmish, TEXT("C1,M1")))) { return false; }
     ASkirmishController* Controller = Skirmish.Controller;
-    Controller->TacticalPressed(0.0);
+    Controller->GetView()->TacticalPressed(0.0);
     Skirmish.Tick(60);
     Controller->SelectGroup(1);
     Skirmish.Tick(60);
-    TestTrue(TEXT("still tactical after a switch"), Controller->IsTacticalView());
+    TestTrue(TEXT("still tactical after a switch"), Controller->GetView()->IsTacticalView());
     TestEqual(TEXT("over the new group"), ArmOf(Controller), 1500.f, 5.f);
     TestEqual(TEXT("same pitch"), PitchOf(Controller), -52.0, 0.1);
 
     for (ASkirmishCharacter* Member : Controller->GetGroupMembers(1)) { Member->Destroy(); }
     Skirmish.Tick(60);
-    TestTrue(TEXT("still tactical after losing a group"), Controller->IsTacticalView());
+    TestTrue(TEXT("still tactical after losing a group"), Controller->GetView()->IsTacticalView());
 
     Controller->ReturnToTeamBuilder();
-    TestFalse(TEXT("the builder is not tactical"), Controller->IsTacticalView());
+    TestFalse(TEXT("the builder is not tactical"), Controller->GetView()->IsTacticalView());
     TestTrue(TEXT("builder cursor"), Controller->bShowMouseCursor);
-    Controller->TacticalReleased(1.0);
+    Controller->GetView()->TacticalReleased(1.0);
     TestTrue(TEXT("releasing Q keeps the builder cursor"), Controller->bShowMouseCursor);
-    Controller->TacticalPressed(0.0);
-    TestFalse(TEXT("no tactical view in the builder"), Controller->IsTacticalView());
-    Controller->TacticalReleased(1.0);
+    Controller->GetView()->TacticalPressed(0.0);
+    TestFalse(TEXT("no tactical view in the builder"), Controller->GetView()->IsTacticalView());
+    Controller->GetView()->TacticalReleased(1.0);
     TestTrue(TEXT("the builder still takes input"), Controller->BuilderStart());
     Controller->BeginMatch();
     Skirmish.Tick(60);
-    TestFalse(TEXT("a match starts in action view"), Controller->IsTacticalView());
+    TestFalse(TEXT("a match starts in action view"), Controller->GetView()->IsTacticalView());
     TestFalse(TEXT("without a cursor"), Controller->bShowMouseCursor);
     TestEqual(TEXT("at the action pitch"), PitchOf(Controller), -15.0, 0.1);
 
-    Controller->TacticalPressed(0.0);
+    Controller->GetView()->TacticalPressed(0.0);
     for (ASkirmishCharacter* Character : TArray<TObjectPtr<ASkirmishCharacter>>(Controller->GetSquad())) { if (IsValid(Character)) { Character->Destroy(); } }
     Skirmish.Tick(5);
-    TestFalse(TEXT("nobody left: no tactical view"), Controller->IsTacticalView());
+    TestFalse(TEXT("nobody left: no tactical view"), Controller->GetView()->IsTacticalView());
     TestFalse(TEXT("nor cursor"), Controller->bShowMouseCursor);
     return true;
 }
@@ -514,28 +515,28 @@ bool FSkirmishSwitchCameraTest::RunTest(const FString&)
     DefendAll(Controller);
     Skirmish.Tick(60);
     Controller->SetControlRotation(FRotator(-15.f, 40.f, 0.f));
-    const int32 Cuts = Controller->GetCameraCutCount();
+    const int32 Cuts = Controller->GetView()->GetCameraCutCount();
 
     Controller->ToggleCommandGroup(1);
     Controller->SelectGroup(1);
-    Controller->UpdateGroupCamera(0.016f);
-    TestTrue(TEXT("a near switch travels"), Controller->IsCameraBlending());
-    TestEqual(TEXT("without a cut"), Controller->GetCameraCutCount(), Cuts);
+    Controller->GetView()->UpdateGroupCamera(0.016f);
+    TestTrue(TEXT("a near switch travels"), Controller->GetView()->IsCameraBlending());
+    TestEqual(TEXT("without a cut"), Controller->GetView()->GetCameraCutCount(), Cuts);
     ASkirmishCharacter* Now = Controller->GetGroupAnchor(1);
     TestTrue(TEXT("and starts near the old focus"), Now->GetCameraRig()->GetCameraFocusOffset().Y < -400.0);
     TestEqual(TEXT("view yaw kept"), Controller->GetControlRotation().Yaw, 40.0, 0.01);
     TestEqual(TEXT("recipients cleared"), Controller->IsInCommandGroup(1), false);
     Skirmish.Tick(30);
-    TestFalse(TEXT("the blend ends within half a second"), Controller->IsCameraBlending());
+    TestFalse(TEXT("the blend ends within half a second"), Controller->GetView()->IsCameraBlending());
     TestEqual(TEXT("on the new group"), Now->GetCameraRig()->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
 
     MoveGroupTo(Controller->GetMatch()->GetCommands(), 0, FVector2D(0.f, 1900.f));
     MoveGroupTo(Controller->GetMatch()->GetCommands(), 1, FVector2D(0.f, -1900.f));
     Skirmish.Tick(30);
     Controller->SelectGroup(0);
-    Controller->UpdateGroupCamera(0.016f);
-    TestFalse(TEXT("a distant switch does not travel"), Controller->IsCameraBlending());
-    TestEqual(TEXT("it cuts"), Controller->GetCameraCutCount(), Cuts + 1);
+    Controller->GetView()->UpdateGroupCamera(0.016f);
+    TestFalse(TEXT("a distant switch does not travel"), Controller->GetView()->IsCameraBlending());
+    TestEqual(TEXT("it cuts"), Controller->GetView()->GetCameraCutCount(), Cuts + 1);
     TestEqual(TEXT("straight to the new group"), Controller->GetGroupAnchor(0)->GetCameraRig()->GetCameraFocusOffset().Size2D(), 0.0, 1.0);
     return true;
 }
@@ -618,7 +619,7 @@ bool FSkirmishSwitchLossTest::RunTest(const FString&)
     Controller->SelectPrevious();
     Controller->StopSelected();
     Controller->OrderMoveTo(FVector::ZeroVector);
-    Controller->RecenterCamera();
+    Controller->GetView()->RecenterCamera();
     Skirmish.Tick(5);
     return true;
 }

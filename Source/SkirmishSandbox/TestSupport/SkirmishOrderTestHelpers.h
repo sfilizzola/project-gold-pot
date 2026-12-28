@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Player/SkirmishFlowComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -136,7 +137,7 @@ inline bool OpenArranging(FSkirmishTestWorld& Skirmish, const TCHAR* Codes, int3
     C->EnterTeamBuilder();
     C->SetTeam(TeamFrom(Codes));
     USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
-    return C->BuilderStart() && C->IsArranging();
+    return C->BuilderStart() && C->GetFlow()->IsArranging();
 }
 
 template <class T>

@@ -1,6 +1,10 @@
 // What only a controller needs: its own keys, the multi-select wheel, and knowing which device the player is using.
-#include "Player/SkirmishController.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Player/SkirmishCamera.h"
+#include "Player/SkirmishController.h"
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishViewComponent.h"
 
 namespace
 {
@@ -10,7 +14,10 @@ namespace
     constexpr double CursorMoved = 4.0;
 }
 
-void ASkirmishController::NoteInput(const FKey& Key, EInputEvent Event, float Amount)
+USkirmishFlowComponent& USkirmishGamepadComponent::Flow() const { return *GetOwner()->FindComponentByClass<USkirmishFlowComponent>(); }
+USkirmishViewComponent& USkirmishGamepadComponent::View() const { return *GetOwner()->FindComponentByClass<USkirmishViewComponent>(); }
+
+void USkirmishGamepadComponent::NoteInput(const FKey& Key, EInputEvent Event, float Amount)
 {
     const bool bPress = Event == IE_Pressed || Event == IE_DoubleClick;
     if (Key.IsGamepadKey())
@@ -19,14 +26,14 @@ void ASkirmishController::NoteInput(const FKey& Key, EInputEvent Event, float Am
         return;
     }
     // The window moving or capturing the cursor also reports mouse movement.
-    if (bPress || (Event == IE_Axis && FMath::Abs(Amount) > 1.f && !IsMouseSettling()))
+    if (bPress || (Event == IE_Axis && FMath::Abs(Amount) > 1.f && !View().IsMouseSettling()))
     {
         bUsingGamepad = false;
         bWheel = false;
     }
 }
 
-void ASkirmishController::NoteCursor(const FVector2D& Position)
+void USkirmishGamepadComponent::NoteCursor(const FVector2D& Position)
 {
     if (!bUsingGamepad || !RestingCursor.IsSet())
     {
@@ -40,24 +47,25 @@ void ASkirmishController::NoteCursor(const FVector2D& Position)
     }
 }
 
-void ASkirmishController::ForgetCursor()
+void USkirmishGamepadComponent::ForgetCursor()
 {
     RestingCursor.Reset();
     CursorQuietSeconds = USkirmishCameraSettings::GetRules().MouseSettleSeconds;
 }
 
-bool ASkirmishController::HandleGamepadKey(const FKey& Key, bool bPressed)
+bool USkirmishGamepadComponent::HandleGamepadKey(const FKey& Key, bool bPressed)
 {
-    if (CurrentStep == ESkirmishStep::Builder && bPressed && Key == EKeys::Gamepad_FaceButton_Right)
+    ASkirmishController& Controller = *CastChecked<ASkirmishController>(GetOwner());
+    if (Flow().GetStep() == ESkirmishStep::Builder && bPressed && Key == EKeys::Gamepad_FaceButton_Right)
     {
-        MenuBack();
+        Controller.MenuBack();
         return true;
     }
-    if (CurrentStep != ESkirmishStep::Match) { return false; }
+    if (Flow().GetStep() != ESkirmishStep::Match) { return false; }
     if (!bPressed)
     {
         // Releases always get through, so that nothing stays held.
-        if (Key == EKeys::Gamepad_RightTrigger) { ReleaseOrder(Key); }
+        if (Key == EKeys::Gamepad_RightTrigger) { Controller.ReleaseOrder(Key); }
         return false;
     }
     if (Key == EKeys::Gamepad_LeftThumbstick)
@@ -72,30 +80,29 @@ bool ASkirmishController::HandleGamepadKey(const FKey& Key, bool bPressed)
         else if (Key == EKeys::Gamepad_FaceButton_Right) { bWheel = false; }
         return true;
     }
-    if (Key == EKeys::Gamepad_RightTrigger) { PressOrder(Key, EOrderVerb::Smart); }
-    else if (Key == EKeys::Gamepad_RightThumbstick) { RecenterCamera(); }
-    else if (Key == EKeys::Gamepad_DPad_Right) { SelectAllForCommand(); }
-    else if (Key == EKeys::Gamepad_FaceButton_Right && (bOrdering || bSelecting)) { CancelPressed(); }
+    if (Key == EKeys::Gamepad_RightTrigger) { Controller.PressOrder(Key, EOrderVerb::Smart); }
+    else if (Key == EKeys::Gamepad_RightThumbstick) { View().RecenterCamera(); }
+    else if (Key == EKeys::Gamepad_DPad_Right) { Controller.SelectAllForCommand(); }
+    else if (Key == EKeys::Gamepad_FaceButton_Right && Controller.IsGesturing()) { Controller.CancelPressed(); }
     else { return false; }
     return true;
 }
 
-void ASkirmishController::ToggleWheel()
+void USkirmishGamepadComponent::ToggleWheel()
 {
     if (bWheel)
     {
         bWheel = false;
         return;
     }
-    if (!IsPlaying() || !GetPawn()) { return; }
+    if (!Flow().IsPlaying() || !CastChecked<APlayerController>(GetOwner())->GetPawn()) { return; }
     bWheel = true;
     WheelHighlight = INDEX_NONE;
     WheelStick = FVector2D::ZeroVector;
-    bOrdering = false;
-    bSelecting = false;
+    OnWheelOpened.Broadcast();
 }
 
-void ASkirmishController::AimWheel(float X, float Y)
+void USkirmishGamepadComponent::AimWheel(float X, float Y)
 {
     // Letting go of the stick keeps what was pointed at.
     if (!bWheel || FVector2D(X, Y).Size() < USkirmishCameraSettings::GetRules().WheelStickThreshold) { return; }
@@ -103,14 +110,15 @@ void ASkirmishController::AimWheel(float X, float Y)
     WheelHighlight = FMath::RoundToInt32(Clockwise / (2.f * PI / WheelEntries)) % WheelEntries;
 }
 
-void ASkirmishController::ConfirmWheel()
+void USkirmishGamepadComponent::ConfirmWheel()
 {
     if (!bWheel || WheelHighlight == INDEX_NONE) { return; }
-    if (WheelHighlight == WheelAll) { SelectAllForCommand(); }
-    else { ToggleCommandGroup(WheelHighlight); }
+    ASkirmishController& Controller = *CastChecked<ASkirmishController>(GetOwner());
+    if (WheelHighlight == WheelAll) { Controller.SelectAllForCommand(); }
+    else { Controller.ToggleCommandGroup(WheelHighlight); }
 }
 
-FString ASkirmishController::ControlHints(bool bGamepad, bool bSandbox)
+FString USkirmishGamepadComponent::ControlHints(bool bGamepad, bool bSandbox)
 {
     if (bSandbox)
     {
@@ -132,7 +140,7 @@ FString ASkirmishController::ControlHints(bool bGamepad, bool bSandbox)
         TEXT("Q tactical view (hold to peek; click or drag to select)   Wheel zoom   Middle click recentre");
 }
 
-FString ASkirmishController::SelectHint() const
+FString USkirmishGamepadComponent::SelectHint() const
 {
     return bUsingGamepad ? TEXT("Select a group first: L3 wheel or D-pad right") : TEXT("Select a group first: 1-7, Shift+1-7 or 0");
 }

@@ -1,4 +1,5 @@
 #include "Game/SkirmishGameMode.h"
+#include "Player/SkirmishFlowComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -43,7 +44,7 @@ void ASkirmishGameMode::BeginPlay()
 void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
 {
     ASkirmishController* Controller = Cast<ASkirmishController>(NewPlayer);
-    if (!Controller || Controller->GetPawn() || Controller->GetStep() != ESkirmishStep::Match) { return; }
+    if (!Controller || Controller->GetPawn() || Controller->GetFlow()->GetStep() != ESkirmishStep::Match) { return; }
 
 #if !UE_BUILD_SHIPPING
     FString Menu;

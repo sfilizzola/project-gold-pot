@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Characters/SkirmishCharacter.h"
+#include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishMenu.h"
 #include "Movement/SkirmishPlacement.h"
 #include "Match/SkirmishMatchComponent.h"
@@ -19,6 +20,8 @@ enum class ESkirmishAim : uint8 { None, Ground, Friendly, Enemy };
 enum class EOrderVerb : uint8 { Smart, AttackMove, Defend, Scout };
 
 class USkirmishBattleComponent;
+class USkirmishGamepadComponent;
+class USkirmishViewComponent;
 class USkirmishSightComponent;
 struct FSkirmishAim
 {
@@ -35,6 +38,11 @@ class SKIRMISHSANDBOX_API ASkirmishController : public APlayerController
 
 public:
     ASkirmishController();
+    USkirmishFlowComponent* GetFlow() const { return Flow; }
+    USkirmishViewComponent* GetView() const { return View; }
+    USkirmishGamepadComponent* GetGamepad() const { return Gamepad; }
+    // A box or a placed order is being dragged.
+    bool IsGesturing() const { return bOrdering || bSelecting; }
     // The two sides, their fighting and how it ends. Every order goes through its commands.
     USkirmishMatchComponent* GetMatch() const { return Match; }
     class USandboxPostsComponent* GetPosts() const { return Posts; }
@@ -140,31 +148,7 @@ public:
     // What the held order button went down on, else nullptr.
     const FSkirmishAim* GetPressAim() const { return bOrdering ? &PressAim : nullptr; }
     EOrderVerb GetPressVerb() const { return PressVerb; }
-    // The keys only a controller has: wheel, context order, recentre, select all, and B dropping a gesture.
-    // True if the key is used up. While the wheel is open every other controller button is used up too.
-    bool HandleGamepadKey(const FKey& Key, bool bPressed);
-    // Which device spoke last; prompts and the tactical aim follow it.
-    void NoteInput(const FKey& Key, EInputEvent Event, float Amount);
-    bool IsUsingGamepad() const { return bUsingGamepad; }
-    // The cursor's position, where the mouse is not captured and so reports no movement of its own.
-    void NoteCursor(const FVector2D& Position);
     TOptional<float> GetDragYaw() const { return DragYaw; }
-    // Where a gamepad aims in tactical view, as a share of the screen's height on its centre line.
-    float GetPadAimHeight() const { return PadAimHeight; }
-    // The multi-select wheel: slots 1-8 clockwise from the top, then All.
-    bool IsWheelOpen() const { return bWheel; }
-    void ToggleWheel();
-    void AimWheel(float X, float Y);   // stick, Y up
-    void ConfirmWheel();
-    int32 GetWheelHighlight() const { return WheelHighlight; }
-    static constexpr int32 WheelEntries = 9;
-    static constexpr int32 WheelAll = 8;
-    // The key hints and the "select first" hint for the device in use.
-    static FString ControlHints(bool bGamepad, bool bSandbox = false);
-    FString SelectHint() const;
-    // Gamepad right stick: a deflection (-1..1) turned into a turn rate, so look speed is frame-rate independent.
-    void LookYawRate(float Value);
-    void LookPitchRate(float Value);
     void MoveForward(float Value);
     void MoveRight(float Value);
     // Where the recipients would stand, planned again only when something it depends on has changed.
@@ -177,9 +161,6 @@ public:
     // Team builder: before a match the player picks a team within the points budget, then starts the match.
     // The squad is empty and nobody is possessed while the builder is open.
     bool HasMenuScreen() const { return MenuScreen != nullptr; }
-    bool IsInTeamBuilder() const { return CurrentStep == ESkirmishStep::Builder; }
-    // Arranging (SkirmishArrange.cpp): both Teams are on the field and nothing runs until BeginMatch.
-    bool IsArranging() const { return CurrentStep == ESkirmishStep::Arrange; }
     // All that is known of the enemy before the match.
     ESkirmishArmy GetEnemyArmy() const { return CurrentEnemy.Army; }
     // The mouse while arranging, on the ground it points at. Left drags a Group; right drags its facing. A press
@@ -196,8 +177,6 @@ public:
     void BeginMatch();
     // Back to the builder. The same map and enemy come back with the next start.
     void LeaveArranging();
-    // Menus before the builder (SkirmishMenu.cpp). Match input is ignored outside a match.
-    ESkirmishStep GetStep() const { return CurrentStep; }
     // Builder and match spawning must expand a selection into the same number of characters.
     ESkirmishArmy GetArmy() const { return CurrentArmy; }
     // A Team belongs to one Army, so choosing another empties it.
@@ -262,40 +241,14 @@ public:
     // The menu over a match, which goes on behind it. It takes all input: whatever was held is let go.
     void OpenMatchMenu();
     void CloseMatchMenu();
-    bool IsMatchMenuOpen() const { return bMatchMenu; }
-    // Frames the controlled group by its expected formation (see SkirmishCamera.h): a lone body over the shoulder, a
-    // formation centred below the crosshair. Also runs the switch transition, recentring and wall avoidance.
-    void UpdateGroupCamera(float DeltaTime);
     void StartJump();
     void StopJump();
     void StartCrouch();
     void StopCrouch();
-    // One notch per step: positive is farther, negative closer. Stays within the framing's limits.
-    void ZoomCamera(int32 Steps);
-    void ZoomIn() { ZoomCamera(-1); }
-    void ZoomOut() { ZoomCamera(1); }
-    // Turns the view back behind the controlled group at the default pitch.
-    void RecenterCamera();
-    // Tactical view: a higher camera over the same group with a cursor, while play goes on. Q at Now (game seconds): a
-    // tap switches between the views, holding it for TacticalTapSeconds or longer only peeks.
-    void TacticalPressed(double Now);
-    void TacticalReleased(double Now);
-    static constexpr double TacticalTapSeconds = 0.25;
-    bool IsTacticalView() const { return bTactical; }
-    // Middle mouse: recentres. In tactical view a drag orbits instead, and only a click recentres.
-    void MiddlePressed();
-    void MiddleReleased();
     // Losing the window releases every key; a drag in progress is discarded, not taken as a click.
     virtual void FlushPressedKeys() override;
-    // Mouse look (the deltas of the mouse axes).
-    void LookYaw(float Value);
-    void LookPitch(float Value);
-    // Call once a frame before input: drops mouse look just after the window captures the mouse.
-    void TickMouseSettle(float DeltaTime, bool bCaptured);
     // Hands control on when members of the controlled group, or whole groups, are gone.
     void HandleLosses();
-    bool IsCameraBlending() const;
-    int32 GetCameraCutCount() const { return CameraCuts; }
 
 protected:
     virtual void PostInitializeComponents() override;
@@ -332,6 +285,8 @@ private:
     int32 ActiveSlot = INDEX_NONE;
     bool IsInActiveGroup(const ASkirmishCharacter* Who) const;
     void PossessSlot(int32 Slot);
+    void DropGestures();
+    void ZoomArrange(int32 Steps);
     uint32 CommandMask = 0;
     // Selects these groups, which ends a notice that asked for that.
     void SetSelection(uint32 Mask);
@@ -389,12 +344,6 @@ private:
     void FieldSandboxTest();
     void SpawnSandboxFight();
     FArmyTeam Team;
-    ESkirmishStep CurrentStep = ESkirmishStep::Match;
-    bool bMatchMenu = false;
-    // In a match with nothing over it: the player's keys act on the match.
-    bool IsPlaying() const { return CurrentStep == ESkirmishStep::Match && !bMatchMenu; }
-    // Orders are given while playing, and held while arranging.
-    bool IsOrdering() const { return IsPlaying() || IsArranging(); }
     // Each Group's place in the start area and the way it faces, by Group, and the Team that was laid out so.
     struct FArrangedSpot
     {
@@ -454,7 +403,7 @@ private:
     void BuilderStartPressed()
     {
         if (IsSandboxHeld()) { BeginSandboxFight(); }
-        else if (IsArranging()) { BeginMatch(); }
+        else if (Flow->IsArranging()) { BeginMatch(); }
         else { BuilderStart(); }
     }
     // The group being controlled, kept so control can pass on when its members are gone.
@@ -469,73 +418,14 @@ private:
     int32 LastTap = INDEX_NONE;
     double LastTapAt = 0.0;
 
-    // Action camera. "Shown" values ease toward the framing; "From" values are what a near switch starts at.
-    float CameraZoom = 0.f;
-    float ShownDistance = 0.f;
-    FVector ShownSocket = FVector::ZeroVector;
-    FVector ShownFocus = FVector::ZeroVector;
-    float ShownReach = 1.f;   // share of the distance a wall allows
-    bool bSnapCamera = true;
-    float BlendElapsed = 0.f;
-    bool bBlending = false;
-    FVector FromPivot = FVector::ZeroVector;
-    float FromDistance = 0.f;
-    FVector FromSocket = FVector::ZeroVector;
-    bool bHasCamera = false;   // the three "Last" values are on screen
-    FVector LastPivot = FVector::ZeroVector;
-    float LastDistance = 0.f;
-    FVector LastSocket = FVector::ZeroVector;
-    int32 CameraCuts = 0;
-    bool bRecentering = false;
-    float RecenterElapsed = 0.f;
-    float RecenterYaw = 0.f;
-    float RecenterFromTactical = 0.f;
-    float RecenterFromAction = 0.f;
-    FRotator RecenterFrom = FRotator::ZeroRotator;
-    void StartSwitchCamera(const ASkirmishCharacter& Anchor);
-    // Keeps the last view when there is nobody left to control.
-    void HoldView();
-    UPROPERTY()
-    TObjectPtr<class ACameraActor> HoldCamera;
-
-    // Tactical view. ViewBlend runs from 0 (action) to 1 (tactical). While it is above 0 the pitch belongs to the
-    // view: a blend of the action pitch kept from entry and the tactical pitch.
-    bool bTactical = false;
-    TOptional<double> TacticalPressedAt;   // when the press that raised the view began, until its release
-    void TacticalKeyDown();
-    void TacticalKeyUp();
-    float ViewBlend = 0.f;
-    bool bViewOwnsPitch = false;
-    float ActionPitch = 0.f;   // control pitch, negative is down
-    float TacticalPitch = 0.f;
-    float TacticalZoom = 0.f;
-    float ShownTactical = 0.f;   // tactical distance, easing toward its zoom
-    bool bMiddleDown = false;
-    bool bMiddleDragged = false;
-    float MiddleTravel = 0.f;
-    void EnterTacticalView();
-    void ExitTacticalView();
-    // Back to a plain action view, for a new match or no match.
-    void ResetViewMode();
-    void SetCursorMode(bool bCursor);
-    // Takes a mouse delta in tactical view. True if it should turn the camera.
-    bool OrbitTravel(float Value);
-
-    bool bMouseCaptured = false;
-    float MouseSettleSeconds = 0.f;
-    int32 MouseSettleFrames = 0;
-    void SettleMouse();
-    bool IsMouseSettling() const { return MouseSettleSeconds > 0.f || MouseSettleFrames > 0; }
     void NumberKey(int32 Number);
 
-    bool bUsingGamepad = false;
-    TOptional<FVector2D> RestingCursor;
-    float CursorQuietSeconds = 0.f;   // after the cursor mode changes, the position may jump
     bool bPressedOnPad = false;       // the device holding the order button
-    void ForgetCursor();
-    static constexpr float PadAimStart = 0.3f;   // ahead of the group, which sits at the centre
-    float PadAimHeight = PadAimStart;
-    bool bWheel = false;
-    int32 WheelHighlight = INDEX_NONE;
-    FVector2D WheelStick = FVector2D::ZeroVector;
+
+    UPROPERTY()
+    TObjectPtr<USkirmishFlowComponent> Flow;
+    UPROPERTY()
+    TObjectPtr<USkirmishViewComponent> View;
+    UPROPERTY()
+    TObjectPtr<USkirmishGamepadComponent> Gamepad;
 };

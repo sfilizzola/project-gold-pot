@@ -1,3 +1,6 @@
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishViewComponent.h"
 #include "EngineUtils.h"
 #include "Map/GeneratedMap.h"
 #include "Sandbox/TestCourse.h"
@@ -24,7 +27,7 @@ void ASkirmishController::StartSandboxTest(const FSandboxTestSetup& Setup)
 
 void ASkirmishController::EnterSandboxSetup()
 {
-    CurrentStep = ESkirmishStep::SandboxSetup;
+    Flow->Step = ESkirmishStep::SandboxSetup;
     LeaveMatch();
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
@@ -33,7 +36,7 @@ void ASkirmishController::EnterSandboxSetup()
 void ASkirmishController::RestartSandboxTest()
 {
     // R is also a key outside the sandbox and behind its menu.
-    if (!IsSandboxTest() || !IsPlaying()) { return; }
+    if (!IsSandboxTest() || !Flow->IsPlaying()) { return; }
     if (Match->bHeld) { KeepSandboxPlaces(); }
     FieldSandboxTest();
 }
@@ -83,12 +86,12 @@ void ASkirmishController::SpawnSandboxFight()
 void ASkirmishController::FieldSandboxTest()
 {
     if (!USkirmishFieldComponent::Find(GetWorld()) || !SandboxFight.IsSet()) { return; }
-    CurrentStep = ESkirmishStep::Match;
+    Flow->Step = ESkirmishStep::Match;
     Match->SetOutcome(ESkirmishOutcome::Ongoing);
-    bMatchMenu = false;
+    Flow->bMatchMenu = false;
     ShowScreen();
     ResetIgnoreLookInput();
-    ResetViewMode();
+    View->ResetViewMode();
     bSandboxOver = false;
     Sight->bNoQuietReveal = true;
     SpawnSandboxFight();
@@ -114,16 +117,16 @@ void ASkirmishController::FieldSandboxTest()
     Match->bHeld = true;
     Commands->Hold();
     EnemyCommands->Hold();
-    SetCursorMode(false);
+    View->SetCursorMode(false);
     if (APawn* Mine = GetPawn()) { SetViewTarget(Mine); }
-    if (IsControlReleased()) { EnterTacticalView(); }   // for the cursor
+    if (IsControlReleased()) { View->EnterTacticalView(); }   // for the cursor
     SetShowHidden(false);
     Notify(TEXT("Place your unit, then Enter to start"));
 }
 
 void ASkirmishController::BeginSandboxFight()
 {
-    if (!Match->bHeld || !IsPlaying()) { return; }
+    if (!Match->bHeld || !Flow->IsPlaying()) { return; }
     Match->bHeld = false;
     KeepSandboxPlaces();
     // An advancing Group walks to where you start from, the same on every run of this fight.
@@ -146,7 +149,7 @@ void ASkirmishController::BeginSandboxFight()
 void ASkirmishController::ToggleSandboxControl()
 {
     ASkirmishCharacter* Anchor = Cast<ASkirmishCharacter>(GetPawn());
-    if (!IsSandboxTest() || !IsPlaying() || !Anchor) { return; }
+    if (!IsSandboxTest() || !Flow->IsPlaying() || !Anchor) { return; }
     bSandboxReleased = !bSandboxReleased;
     Anchor->SetReleased(bSandboxReleased);
     CommandMask = 0;
@@ -158,19 +161,19 @@ void ASkirmishController::ToggleSandboxControl()
     Commands->SetControlled(HandGroup());
     if (bSandboxReleased)
     {
-        EnterTacticalView();   // for the cursor
+        View->EnterTacticalView();   // for the cursor
         Notify(TEXT("Your unit is on its own \u2014 Tab to take it back"));
     }
     else
     {
-        ExitTacticalView();
+        View->ExitTacticalView();
         Notify(TEXT("You control the unit"));
     }
 }
 
 void ASkirmishController::ToggleShowHidden()
 {
-    if (!IsSandboxTest() || !IsPlaying()) { return; }
+    if (!IsSandboxTest() || !Flow->IsPlaying()) { return; }
     SetShowHidden(!bShowHidden);
     Notify(bShowHidden ? TEXT("Hidden enemies shown") : TEXT("Hidden enemies not shown"));
 }

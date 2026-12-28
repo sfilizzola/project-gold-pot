@@ -1,3 +1,6 @@
+#include "Player/SkirmishViewComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishFlowComponent.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -32,44 +35,44 @@ MENU_TEST(FMenuStepsTest, "StepsForwardAndBack")
     ASkirmishController* C = Skirmish.Controller;
 
     C->EnterMainMenu();
-    TestTrue(TEXT("main menu"), C->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
     TestEqual(TEXT("no squad"), C->GetSquad().Num(), 0);
     TestTrue(TEXT("nobody possessed"), C->GetPawn() == nullptr);
     TestTrue(TEXT("cursor shown"), C->bShowMouseCursor);
     C->ContinueToBuilder();
-    TestTrue(TEXT("continue does nothing on the main menu"), C->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("continue does nothing on the main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
 
     C->SetArmy(ESkirmishArmy::OrcsAndGoblins);
     C->EnterNewGame();
-    TestTrue(TEXT("new game"), C->GetStep() == ESkirmishStep::NewGame);
+    TestTrue(TEXT("new game"), C->GetFlow()->GetStep() == ESkirmishStep::NewGame);
     C->ContinueToBuilder();
-    TestTrue(TEXT("builder"), C->GetStep() == ESkirmishStep::Builder && C->IsInTeamBuilder());
+    TestTrue(TEXT("builder"), C->GetFlow()->GetStep() == ESkirmishStep::Builder && C->GetFlow()->IsInTeamBuilder());
     TestEqual(TEXT("only the Commander"), C->GetTeam().NumGroups(), 1);
     const FString Team = C->GetTeam().ToString();
 
     C->MenuBack();
-    TestTrue(TEXT("back to new game"), C->GetStep() == ESkirmishStep::NewGame);
+    TestTrue(TEXT("back to new game"), C->GetFlow()->GetStep() == ESkirmishStep::NewGame);
     C->MenuBack();
-    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("back to the main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
     C->MenuBack();
-    TestTrue(TEXT("no further back"), C->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("no further back"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
     TestTrue(TEXT("the army is remembered"), C->GetArmy() == ESkirmishArmy::OrcsAndGoblins);
     TestEqual(TEXT("the team is unchanged"), C->GetTeam().ToString(), Team);
 
     C->EnterNewGame();
     C->ContinueToBuilder();
-    C->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true);
-    TestTrue(TEXT("controller B leaves the builder"), C->GetStep() == ESkirmishStep::NewGame);
+    C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true);
+    TestTrue(TEXT("controller B leaves the builder"), C->GetFlow()->GetStep() == ESkirmishStep::NewGame);
     C->ContinueToBuilder();
     C->CancelPressed();
-    TestTrue(TEXT("Esc leaves the builder"), C->GetStep() == ESkirmishStep::NewGame);
+    TestTrue(TEXT("Esc leaves the builder"), C->GetFlow()->GetStep() == ESkirmishStep::NewGame);
 
     C->ContinueToBuilder();
     TestTrue(TEXT("start"), C->BuilderStart());
     C->BeginMatch();
-    TestTrue(TEXT("match"), C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("match"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
     C->MenuBack();
-    TestTrue(TEXT("no menu back in a match"), C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("no menu back in a match"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
     return true;
 }
 
@@ -87,7 +90,7 @@ MENU_TEST(FMenuInputTest, "MatchInputIgnored")
         C->GamepadMenuPressed();
         TestFalse(TEXT("no start"), C->BuilderStart());
         TestFalse(TEXT("no add"), C->BuilderAdd(TEXT("Guards")));
-        TestTrue(TEXT("same screen"), C->GetStep() == Step);
+        TestTrue(TEXT("same screen"), C->GetFlow()->GetStep() == Step);
         TestEqual(TEXT("same team"), C->GetTeam().ToString(), Team);
     }
     return true;
@@ -260,15 +263,15 @@ MENU_TEST(FMenuOutcomeTest, "MatchEndsInAResult")
         ASkirmishController* C = Skirmish.Controller;
         SpawnCodes(Skirmish, TEXT("C1,M1"));
         Skirmish.Tick(2);
-        TestTrue(TEXT("running"), C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing && C->GetStep() == ESkirmishStep::Match);
+        TestTrue(TEXT("running"), C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing && C->GetFlow()->GetStep() == ESkirmishStep::Match);
         if (Case.bOurs) { Wipe(C->GetMatch()->GetCommands()); }
         if (Case.bTheirs) { Wipe(C->GetMatch()->GetEnemyCommands()); }
         Skirmish.Tick(1);
         TestTrue(Case.Name, C->GetMatch()->GetOutcome() == Case.Outcome);
-        TestTrue(TEXT("the result is shown"), C->GetStep() == ESkirmishStep::Result);
+        TestTrue(TEXT("the result is shown"), C->GetFlow()->GetStep() == ESkirmishStep::Result);
         TestFalse(TEXT("match input stops"), C->OrderContext(FSkirmishAim()));
         C->OpenMatchMenu();
-        TestFalse(TEXT("no match menu"), C->IsMatchMenuOpen());
+        TestFalse(TEXT("no match menu"), C->GetFlow()->IsMatchMenuOpen());
     }
     return true;
 }
@@ -281,9 +284,9 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
     C->EnterNewGame();
     C->ContinueToBuilder();
     C->GiveUp();
-    TestTrue(TEXT("nothing to give up in the builder"), C->GetStep() == ESkirmishStep::Builder && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
+    TestTrue(TEXT("nothing to give up in the builder"), C->GetFlow()->GetStep() == ESkirmishStep::Builder && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
     C->Rematch();
-    TestTrue(TEXT("nothing to repeat either"), C->GetStep() == ESkirmishStep::Builder);
+    TestTrue(TEXT("nothing to repeat either"), C->GetFlow()->GetStep() == ESkirmishStep::Builder);
     TestTrue(TEXT("bought"), C->BuilderAdd(TEXT("Guards")));
     TestTrue(TEXT("start"), C->BuilderStart());
     C->BeginMatch();
@@ -292,14 +295,14 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
     C->GetMatch()->GetCommands()->GetRoster()->DamageGroup(1, 100);
     C->OpenMatchMenu();
     C->GiveUp();
-    TestTrue(TEXT("a defeat"), C->GetMatch()->GetOutcome() == ESkirmishOutcome::SecondWins && C->GetStep() == ESkirmishStep::Result);
-    TestFalse(TEXT("the menu closed"), C->IsMatchMenuOpen());
+    TestTrue(TEXT("a defeat"), C->GetMatch()->GetOutcome() == ESkirmishOutcome::SecondWins && C->GetFlow()->GetStep() == ESkirmishStep::Result);
+    TestFalse(TEXT("the menu closed"), C->GetFlow()->IsMatchMenuOpen());
 
     C->Rematch();
-    TestTrue(TEXT("a rematch is arranged first"), C->IsArranging());
+    TestTrue(TEXT("a rematch is arranged first"), C->GetFlow()->IsArranging());
     C->BeginMatch();
     Skirmish.Tick(2);
-    TestTrue(TEXT("a new match"), C->GetStep() == ESkirmishStep::Match && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
+    TestTrue(TEXT("a new match"), C->GetFlow()->GetStep() == ESkirmishStep::Match && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
     TestEqual(TEXT("the same Team"), C->GetTeam().ToString(), Team);
     TestEqual(TEXT("at full strength"), C->GetMatch()->GetCommands()->GetRoster()->GetHealth(1), C->GetMatch()->GetCommands()->GetRoster()->GetMaxHealth(1));
     TestTrue(TEXT("against an enemy"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount() > 0);
@@ -311,7 +314,7 @@ MENU_TEST(FMenuGiveUpTest, "GiveUpThenRematch")
 
     C->GiveUp();
     C->EnterMainMenu();
-    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESkirmishStep::MainMenu && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
+    TestTrue(TEXT("back to the main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu && C->GetMatch()->GetOutcome() == ESkirmishOutcome::Ongoing);
     return true;
 }
 
@@ -329,7 +332,7 @@ MENU_TEST(FMenuResultScreenTest, "ResultAssets")
     TestEqual(TEXT("first"), Screen->RematchButton->Label->GetText().ToString(), FString(TEXT("Rematch")));
     TestEqual(TEXT("second"), Screen->MainMenuButton->Label->GetText().ToString(), FString(TEXT("Main menu")));
     Screen->MainMenuButton->Button->OnClicked.Broadcast();
-    TestTrue(TEXT("main menu"), C->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
     return true;
 }
 
@@ -412,16 +415,16 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     C->CancelPressed();
     TestFalse(TEXT("first the gesture"), C->IsPlacing());
     TestEqual(TEXT("not the selection"), C->GetRecipients().Num(), 1);
-    TestFalse(TEXT("no menu yet"), C->IsMatchMenuOpen());
+    TestFalse(TEXT("no menu yet"), C->GetFlow()->IsMatchMenuOpen());
     C->CancelPressed();
     TestEqual(TEXT("then the selection"), C->GetRecipients().Num(), 0);
-    TestFalse(TEXT("still no menu"), C->IsMatchMenuOpen());
+    TestFalse(TEXT("still no menu"), C->GetFlow()->IsMatchMenuOpen());
     C->ClickRecipient(1, false);
     C->OrderMoveTo(FVector(1200.f, -600.f, 0.f));
     C->ClickRecipient(INDEX_NONE, false);
     C->CancelPressed();
-    TestTrue(TEXT("then the menu"), C->IsMatchMenuOpen());
-    TestTrue(TEXT("still in the match"), C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("then the menu"), C->GetFlow()->IsMatchMenuOpen());
+    TestTrue(TEXT("still in the match"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
     TestTrue(TEXT("with a cursor"), C->bShowMouseCursor);
 
     // The match goes on; nothing reaches it from the player.
@@ -432,10 +435,10 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     {
         C->MoveForward(1.f);
         C->MoveRight(1.f);
-        C->LookYaw(1.f);
-        C->LookPitch(1.f);
-        C->LookYawRate(1.f);
-        C->LookPitchRate(1.f);
+        C->GetView()->LookYaw(1.f);
+        C->GetView()->LookPitch(1.f);
+        C->GetView()->LookYawRate(1.f);
+        C->GetView()->LookPitchRate(1.f);
         Skirmish.Tick(1);
     }
     TestFalse(TEXT("not paused"), Skirmish.World->IsPaused());
@@ -449,17 +452,17 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     C->SelectReleased();
     C->TapNumber(1, false, 0.0);
     TestEqual(TEXT("no selection"), C->GetRecipients().Num(), 0);
-    C->TacticalPressed(0.0);
-    TestFalse(TEXT("no tactical view"), C->IsTacticalView());
+    C->GetView()->TacticalPressed(0.0);
+    TestFalse(TEXT("no tactical view"), C->GetView()->IsTacticalView());
     C->SelectAllForCommand();
     C->BeginOrder(Ground);
     TestFalse(TEXT("no order"), C->IsPlacing());
     C->ClickRecipient(INDEX_NONE, false);
-    C->ToggleWheel();
-    TestFalse(TEXT("no wheel"), C->IsWheelOpen());
+    C->GetGamepad()->ToggleWheel();
+    TestFalse(TEXT("no wheel"), C->GetGamepad()->IsWheelOpen());
 
     C->CloseMatchMenu();
-    TestFalse(TEXT("closed"), C->IsMatchMenuOpen());
+    TestFalse(TEXT("closed"), C->GetFlow()->IsMatchMenuOpen());
     TestFalse(TEXT("the cursor goes"), C->bShowMouseCursor);
     for (int32 i = 0; i < 30; ++i) { C->MoveForward(1.f); Skirmish.Tick(1); }
     TestTrue(TEXT("you walk again"), FVector::Dist2D(Own, At(C, 0)) > 50.0);
@@ -471,49 +474,49 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
     TestFalse(TEXT("a gesture is dropped"), C->IsPlacing() || C->EndOrder());
     C->CloseMatchMenu();
     C->ClickRecipient(INDEX_NONE, false);
-    C->ToggleWheel();
+    C->GetGamepad()->ToggleWheel();
     C->OpenMatchMenu();
-    TestFalse(TEXT("the wheel closes"), C->IsWheelOpen());
+    TestFalse(TEXT("the wheel closes"), C->GetGamepad()->IsWheelOpen());
     C->CloseMatchMenu();
 
     // A view that stays up is there again afterwards; one held up by Q is not, since its release never arrives.
-    C->TacticalPressed(0.0);
-    C->TacticalReleased(0.1);
+    C->GetView()->TacticalPressed(0.0);
+    C->GetView()->TacticalReleased(0.1);
     C->OpenMatchMenu();
     C->CloseMatchMenu();
-    TestTrue(TEXT("tactical view kept"), C->IsTacticalView() && C->bShowMouseCursor);
-    C->TacticalPressed(1.0);
-    C->TacticalReleased(1.1);
-    C->TacticalPressed(2.0);
+    TestTrue(TEXT("tactical view kept"), C->GetView()->IsTacticalView() && C->bShowMouseCursor);
+    C->GetView()->TacticalPressed(1.0);
+    C->GetView()->TacticalReleased(1.1);
+    C->GetView()->TacticalPressed(2.0);
     C->OpenMatchMenu();
     C->CloseMatchMenu();
-    TestFalse(TEXT("a peek ends"), C->IsTacticalView() || C->bShowMouseCursor);
+    TestFalse(TEXT("a peek ends"), C->GetView()->IsTacticalView() || C->bShowMouseCursor);
 
     // A controller's Menu button opens and closes it.
     C->GamepadMenuPressed();
-    TestTrue(TEXT("Menu opens"), C->IsMatchMenuOpen() && C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("Menu opens"), C->GetFlow()->IsMatchMenuOpen() && C->GetFlow()->GetStep() == ESkirmishStep::Match);
     C->GamepadMenuPressed();
-    TestFalse(TEXT("and closes"), C->IsMatchMenuOpen());
+    TestFalse(TEXT("and closes"), C->GetFlow()->IsMatchMenuOpen());
 
     // Everyone lost behind it: the menu keeps its cursor.
-    C->TacticalPressed(0.0);
-    C->TacticalReleased(0.1);
+    C->GetView()->TacticalPressed(0.0);
+    C->GetView()->TacticalReleased(0.1);
     C->OpenMatchMenu();
     for (ASkirmishCharacter* Character : TArray<TObjectPtr<ASkirmishCharacter>>(C->GetSquad())) { if (IsValid(Character)) { Character->Destroy(); } }
     Skirmish.Tick(5);
-    TestTrue(TEXT("still open, with its cursor"), C->IsMatchMenuOpen() && C->bShowMouseCursor);
+    TestTrue(TEXT("still open, with its cursor"), C->GetFlow()->IsMatchMenuOpen() && C->bShowMouseCursor);
     C->CloseMatchMenu();
     TestFalse(TEXT("then none"), C->bShowMouseCursor);
     C->CancelPressed();
-    TestTrue(TEXT("Esc still opens it with nobody left"), C->IsMatchMenuOpen());
+    TestTrue(TEXT("Esc still opens it with nobody left"), C->GetFlow()->IsMatchMenuOpen());
 
     C->ReturnToTeamBuilder();
-    TestFalse(TEXT("gone in the builder"), C->IsMatchMenuOpen());
+    TestFalse(TEXT("gone in the builder"), C->GetFlow()->IsMatchMenuOpen());
     C->OpenMatchMenu();
-    TestFalse(TEXT("and only for a match"), C->IsMatchMenuOpen());
+    TestFalse(TEXT("and only for a match"), C->GetFlow()->IsMatchMenuOpen());
     TestTrue(TEXT("rematch"), C->BuilderStart());
     C->BeginMatch();
-    TestFalse(TEXT("which starts without it"), C->IsMatchMenuOpen() || C->bShowMouseCursor);
+    TestFalse(TEXT("which starts without it"), C->GetFlow()->IsMatchMenuOpen() || C->bShowMouseCursor);
     return true;
 }
 
@@ -532,10 +535,10 @@ MENU_TEST(FMenuMatchHeldKeyTest, "HeldKeyDoesNotReopenMatchMenu")
     for (const FKey& Key : { EKeys::Escape, EKeys::Gamepad_Special_Right })
     {
         Send(Key, IE_Repeat);
-        TestFalse(Key.ToString() + TEXT(" repeating does not open it"), C->IsMatchMenuOpen());
+        TestFalse(Key.ToString() + TEXT(" repeating does not open it"), C->GetFlow()->IsMatchMenuOpen());
         Send(Key, IE_Released);
         Send(Key, IE_Pressed);
-        TestTrue(Key.ToString() + TEXT(" pressed does"), C->IsMatchMenuOpen());
+        TestTrue(Key.ToString() + TEXT(" pressed does"), C->GetFlow()->IsMatchMenuOpen());
         Send(Key, IE_Released);
         C->CloseMatchMenu();
     }
@@ -561,7 +564,7 @@ MENU_TEST(FMenuMatchScreenTest, "MatchMenuAssets")
 
     C->OpenMatchMenu();
     Click(Menu->ResumeButton);
-    TestFalse(TEXT("Resume closes"), C->IsMatchMenuOpen());
+    TestFalse(TEXT("Resume closes"), C->GetFlow()->IsMatchMenuOpen());
 
     C->OpenMatchMenu();
     TestTrue(TEXT("the buttons, not the controls"), Shown(Menu->MenuPanel) && !Shown(Menu->ControlsPanel));
@@ -583,15 +586,15 @@ MENU_TEST(FMenuMatchScreenTest, "MatchMenuAssets")
     TestEqual(TEXT("each key has its line"), Count(Menu->LeftKeysText), Count(Menu->LeftActionsText));
     TestEqual(TEXT("on both sides"), Count(Menu->RightKeysText), Count(Menu->RightActionsText));
     Menu->HandleBack();
-    TestTrue(TEXT("back from the controls"), C->IsMatchMenuOpen() && Shown(Menu->MenuPanel) && !Shown(Menu->ControlsPanel));
-    C->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
+    TestTrue(TEXT("back from the controls"), C->GetFlow()->IsMatchMenuOpen() && Shown(Menu->MenuPanel) && !Shown(Menu->ControlsPanel));
+    C->GetGamepad()->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
     Click(Menu->ControlsButton);
     TestTrue(TEXT("a controller's own buttons"), Menu->LeftKeysText->GetText().ToString().Contains(TEXT("LT")));
     TestEqual(TEXT("as many lines"), Count(Menu->LeftKeysText) + Count(Menu->RightKeysText), Count(Menu->LeftActionsText) + Count(Menu->RightActionsText));
     Click(Menu->ControlsBackButton);
 
     Menu->HandleBack();
-    TestFalse(TEXT("Esc on the menu closes it"), C->IsMatchMenuOpen());
+    TestFalse(TEXT("Esc on the menu closes it"), C->GetFlow()->IsMatchMenuOpen());
     C->OpenMatchMenu();
 
     // Exit asks, and cancelling changes nothing. (Saying yes would quit the test run.)
@@ -600,16 +603,16 @@ MENU_TEST(FMenuMatchScreenTest, "MatchMenuAssets")
     TestEqual(TEXT("naming it"), Label(Menu->Popup->ConfirmButton), FString(TEXT("Quit game")));
     TestFalse(TEXT("the menu behind is off"), Menu->MenuPanel->GetIsEnabled());
     Click(Menu->Popup->CancelButton);
-    TestTrue(TEXT("cancelled"), !Menu->Popup->IsOpen() && Menu->MenuPanel->GetIsEnabled() && C->IsMatchMenuOpen());
+    TestTrue(TEXT("cancelled"), !Menu->Popup->IsOpen() && Menu->MenuPanel->GetIsEnabled() && C->GetFlow()->IsMatchMenuOpen());
 
     Click(Menu->BuilderButton);
-    TestTrue(TEXT("leaving asks"), Menu->Popup->IsOpen() && C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("leaving asks"), Menu->Popup->IsOpen() && C->GetFlow()->GetStep() == ESkirmishStep::Match);
     TestEqual(TEXT("naming it"), Label(Menu->Popup->ConfirmButton), FString(TEXT("Leave match")));
     Menu->HandleBack();
-    TestTrue(TEXT("Esc cancels the question only"), !Menu->Popup->IsOpen() && C->IsMatchMenuOpen());
+    TestTrue(TEXT("Esc cancels the question only"), !Menu->Popup->IsOpen() && C->GetFlow()->IsMatchMenuOpen());
     Click(Menu->BuilderButton);
     Click(Menu->Popup->ConfirmButton);
-    TestTrue(TEXT("yes goes to the builder"), C->IsInTeamBuilder() && !C->IsMatchMenuOpen());
+    TestTrue(TEXT("yes goes to the builder"), C->GetFlow()->IsInTeamBuilder() && !C->GetFlow()->IsMatchMenuOpen());
 
     return true;
 }
@@ -682,16 +685,16 @@ MENU_TEST(FMenuBuilderScreenTest, "BuilderAssets")
     TestEqual(TEXT("its Archers are Berserkers"), Words(Screen->UnitRows[1]->NameText), FString(TEXT("Berserkers (2)")));
 
     Click(Screen->BackButton);
-    TestTrue(TEXT("back"), C->GetStep() == ESkirmishStep::NewGame);
+    TestTrue(TEXT("back"), C->GetFlow()->GetStep() == ESkirmishStep::NewGame);
     C->ContinueToBuilder();
     Screen->HandleKey(EKeys::Gamepad_Special_Right, false);
-    TestTrue(TEXT("controller Menu opens arranging"), C->IsArranging());
+    TestTrue(TEXT("controller Menu opens arranging"), C->GetFlow()->IsArranging());
     C->GamepadMenuPressed();
-    TestTrue(TEXT("and again starts the match"), C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("and again starts the match"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
     C->ReturnToTeamBuilder();
     Screen->Refresh();
     Click(Screen->StartButton);
-    TestTrue(TEXT("the button opens arranging"), C->IsArranging());
+    TestTrue(TEXT("the button opens arranging"), C->GetFlow()->IsArranging());
     return true;
 }
 
@@ -772,7 +775,7 @@ MENU_TEST(FMenuNewGameScreenTest, "NewGameAssets")
     TestNotEqual(TEXT("a new seed shown"), Seed(), Before);
     TestEqual(TEXT("and it is the map's"), Seed(), FString::Printf(TEXT("Map seed %d"), C->GetPreviewSeed()));
     Screen->ContinueButton->Button->OnClicked.Broadcast();
-    TestTrue(TEXT("builder"), C->GetStep() == ESkirmishStep::Builder);
+    TestTrue(TEXT("builder"), C->GetFlow()->GetStep() == ESkirmishStep::Builder);
 
     const FString Launch = FCommandLine::Get();
     FCommandLine::Set(*(Launch + TEXT(" -SandboxSeed=31")));
@@ -782,7 +785,7 @@ MENU_TEST(FMenuNewGameScreenTest, "NewGameAssets")
     TestEqual(TEXT("and says why"), Screen->ReasonText->GetText().ToString(), FString(TEXT("Seed fixed by launch option")));
     FCommandLine::Set(*Launch);
     Screen->HandleBack();
-    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("back to the main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
     return true;
 }
 
@@ -796,11 +799,11 @@ MENU_TEST(FMenuLaunchTest, "LaunchOpensMainMenu")
     FCommandLine::Set(*(Launch + TEXT(" -SandboxTeam=Elves:")));
     C->UnPossess();
     Skirmish.GameMode->RestartPlayer(C);
-    TestTrue(TEXT("a launch team skips the menu"), C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("a launch team skips the menu"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
     FCommandLine::Set(*Launch);
     C->UnPossess();
     Skirmish.GameMode->RestartPlayer(C);
-    TestTrue(TEXT("a plain launch opens the main menu"), C->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("a plain launch opens the main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
     return true;
 }
 

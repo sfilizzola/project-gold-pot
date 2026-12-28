@@ -1,3 +1,5 @@
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "UI/SkirmishHudState.h"
 #include "UI/SandboxSetupWidget.h"
@@ -192,7 +194,7 @@ bool FUnitNoResultTest::RunTest(const FString&)
     for (int32 Group = 0; Group < 2; ++Group) { C->GetMatch()->GetEnemyCommands()->GetRoster()->DamageGroup(Group, 100000); }
     Skirmish.Tick(2);
     C->GetMatch()->UpdateOutcome();
-    TestTrue(TEXT("still in the match"), C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("still in the match"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
     TestTrue(TEXT("told how to go again"), C->GetNotice().Contains(TEXT("R to restart")));
     return true;
 }
@@ -466,9 +468,9 @@ bool FUnitSetupScreenTest::RunTest(const FString&)
     USkirmishMainMenuWidget* Main = MainClass ? CreateWidget<USkirmishMainMenuWidget>(Skirmish.World, MainClass) : nullptr;
     if (!TestTrue(TEXT("main menu with the Sandbox entry"), Main && Main->IsComplete())) { return false; }
     C->EnterSandboxSetup();
-    TestTrue(TEXT("setup step"), C->GetStep() == ESkirmishStep::SandboxSetup);
+    TestTrue(TEXT("setup step"), C->GetFlow()->GetStep() == ESkirmishStep::SandboxSetup);
     C->MenuBack();
-    TestTrue(TEXT("back to the main menu"), C->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("back to the main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
     C->EnterSandboxSetup();
 
     UClass* Class = Screen(TEXT("WBP_Sandbox"));
@@ -486,7 +488,7 @@ bool FUnitSetupScreenTest::RunTest(const FString&)
 
     Setup->StartButton->OnPressed.Execute();
     Skirmish.Tick(2);
-    TestTrue(TEXT("sandbox fight"), C->IsSandboxTest() && C->IsSandboxHeld() && C->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("sandbox fight"), C->IsSandboxTest() && C->IsSandboxHeld() && C->GetFlow()->GetStep() == ESkirmishStep::Match);
     TestEqual(TEXT("one foe Group"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount(), 1);
     TestTrue(TEXT("released"), C->IsControlReleased());
 
@@ -499,13 +501,13 @@ bool FUnitSetupScreenTest::RunTest(const FString&)
     TestEqual(TEXT("setup, not builder"), Menu->BuilderButton->Label->GetText().ToString(), FString(TEXT("Back to sandbox setup")));
     Menu->GiveUpButton->OnPressed.Execute();
     Skirmish.Tick(2);
-    TestTrue(TEXT("restarted without asking"), C->IsSandboxHeld() && !C->IsMatchMenuOpen());
+    TestTrue(TEXT("restarted without asking"), C->IsSandboxHeld() && !C->GetFlow()->IsMatchMenuOpen());
 
     C->OpenMatchMenu();
     Menu->BuilderButton->OnPressed.Execute();
     TestTrue(TEXT("asks first"), Menu->Popup->IsOpen() && C->IsSandboxTest());
     Menu->Popup->ConfirmButton->OnPressed.Execute();
-    TestTrue(TEXT("back at setup"), C->GetStep() == ESkirmishStep::SandboxSetup && !C->IsSandboxTest());
+    TestTrue(TEXT("back at setup"), C->GetFlow()->GetStep() == ESkirmishStep::SandboxSetup && !C->IsSandboxTest());
     TestTrue(TEXT("picks kept"), C->GetSandboxSetup().Foes == 1 && C->GetSandboxSetup().FoeArmy == ESkirmishArmy::OrcsAndGoblins);
 
     const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
@@ -574,10 +576,10 @@ bool FUnitPadStartsTest::RunTest(const FString&)
     C->StartSandboxTest(Setup(1, ESandboxMove::No, ESandboxChoice::No));
     Skirmish.Tick(2);
     C->GamepadMenuPressed();
-    TestTrue(TEXT("Menu starts a held fight"), !C->IsSandboxHeld() && !C->IsMatchMenuOpen());
+    TestTrue(TEXT("Menu starts a held fight"), !C->IsSandboxHeld() && !C->GetFlow()->IsMatchMenuOpen());
     C->GamepadMenuPressed();
-    TestTrue(TEXT("then opens the menu"), C->IsMatchMenuOpen());
-    TestTrue(TEXT("the pad hint says so"), ASkirmishController::ControlHints(true, true).Contains(TEXT("Menu button start")));
+    TestTrue(TEXT("then opens the menu"), C->GetFlow()->IsMatchMenuOpen());
+    TestTrue(TEXT("the pad hint says so"), USkirmishGamepadComponent::ControlHints(true, true).Contains(TEXT("Menu button start")));
     return true;
 }
 
