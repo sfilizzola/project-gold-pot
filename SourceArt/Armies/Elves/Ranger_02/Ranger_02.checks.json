@@ -1,0 +1,96 @@
+{
+  "stage": "02 • Ranger_02 | Silhouette",
+  "blender": "5.3.1",
+  "cm_per_unit": 1.0,
+  "bounds_cm_xyz": [
+    [
+      -54.97,
+      58.197
+    ],
+    [
+      -47.153,
+      30.935
+    ],
+    [
+      0.0,
+      174.57
+    ]
+  ],
+  "landmarks_cm": {
+    "face_top_z": 169.28,
+    "eyes_z": 157.435,
+    "chin_z": 146.74,
+    "shoulder_span_under_mantle": 30.36,
+    "mantle_span": 57.96,
+    "belt_z": 109.135,
+    "knees_z": 59.34,
+    "bow_grip_xyz": [
+      49.91,
+      -40.563,
+      97.894
+    ],
+    "arrow_at_palm_xyz": [
+      -49.91,
+      -4.658,
+      97.06
+    ]
+  },
+  "meshes": 146,
+  "triangles_including_gear": 8882,
+  "triangles_by_collection": {
+    "01   Leather doublet": 498,
+    "02   Belt and tunic": 314,
+    "03   Legs and boots": 1384,
+    "04   Cloak": 356,
+    "05   Hood and mantle": 478,
+    "06   Face": 1184,
+    "07   Copper braid": 1210,
+    "08   Arms and hands": 1676,
+    "09   Quiver": 520,
+    "10   Bow": 1100,
+    "11   Loose arrow": 162
+  },
+  "materials": [
+    "Elves • pigment RGB / metal A"
+  ],
+  "mesh_issues": {},
+  "disconnected_objects": [],
+  "bowstring_contacts": [
+    "Recurve • yew"
+  ],
+  "bowstring_end_surface_distances_cm": [
+    1.291,
+    1.373
+  ],
+  "unexpected_held_gear_contacts": {},
+  "bow_hand": [
+    "Finger • curl.004",
+    "Finger • curl.005",
+    "Finger • curl.006",
+    "Finger • curl.007",
+    "Palm.001",
+    "Thumb.001"
+  ],
+  "arrow_hand": [
+    "Finger • curl",
+    "Finger • curl.001",
+    "Finger • curl.002",
+    "Finger • curl.003",
+    "Palm",
+    "Thumb"
+  ],
+  "packed_reference": true,
+  "cameras": {
+    "Portrait": 1,
+    "Front": 31,
+    "Profile": 61,
+    "Back": 91,
+    "Face_Front": 121,
+    "Face_Profile": 151,
+    "Braid": 181,
+    "Grip": 211,
+    "Arrow": 241,
+    "Follow": 271
+  },
+  "armatures": 0
+}

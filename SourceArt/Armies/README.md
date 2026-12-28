@@ -15,9 +15,9 @@ For new models, start with the [individual references](../../docs/images/units) 
 | Orcs and Goblins | [Troll](Orcs_and_Goblins/Troll/Troll.blend) | [Troll](Orcs_and_Goblins/Troll/README.md) | [PNG](../../docs/images/units/orcs-goblins/troll.png) |
 | Orcs and Goblins | [Worg Commander](Orcs_and_Goblins/Worg_Commander/Worg_Commander.blend) | [Worg Commander](Orcs_and_Goblins/Worg_Commander/README.md) | [PNG](../../docs/images/units/orcs-goblins/worg-commander.png) |
 
-## Modeling drafts
+## Elven motion drafts
 
-The Elven [High Archer](Elves/High_Archer/README.md) received initial visual approval for draft 03. Its static master is separate from the twelve playable models.
+[Ranger 02](Elves/Ranger_02/README.md) and the [High Archer](Elves/High_Archer/README.md) have rigged Blender masters and a [shared archery review](Elves/Archery.md). Each file also retains its static silhouette scene. These two units await motion approval and Unreal integration.
 
 ## Blender review
 

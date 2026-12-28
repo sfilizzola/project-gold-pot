@@ -14,11 +14,21 @@ The match moved from the player's controller to `ASkirmishGameState`, and can be
 
 Observed: `scripts/ue test` passed 337 tests, and the editor build with `-DisableAdaptiveUnity` succeeded. `scripts/ue shot` with seed 1 showed side 1 arranging in the far start area, and a side 1 match with its minimap turned and no enemy drawn; a side 0 match looked as before. Not yet done: the owner's play check of one match on each side (menu, builder, arrange, fight, result, rematch). The minimap frame's "N" badge still points up on side 1, where the map is turned.
 
+## Elven archer motion review (2026-12-28)
+
+[Ranger 02](../SourceArt/Armies/Elves/Ranger_02/README.md) and the [High Archer](../SourceArt/Armies/Elves/High_Archer/README.md) now have separate rigged and static scenes. The [archery review](../SourceArt/Armies/Elves/Archery.md) covers the seven-action timeline and the separate Draw, Aim and Release actions. The right hand retrieves an arrow from the quiver. The left carries the bow. Release occurs at frame 58 of Shoot, or 8 of Release.
+
+Blender 5.3.1 reopened both files and checked all 485 frames of each review. The Ranger has 9,114 triangles and the High Archer has 13,454 including gear. Motion approval, distance meshes and Unreal integration remain open. Preview flight must be removed before enabling a gameplay projectile. The editor build stopped at UnrealBuildTool log rotation and the test runner could not create its Git snapshot.
+
+## Ranger 02 modeling review (2026-12-28)
+
+[Ranger 02 draft 01](../SourceArt/Armies/Elves/Ranger_02/README.md) is the baseline used for rigging at the owner's request. The static master measures 174.57 cm to the hood at provisional scale and uses 8,882 triangles including equipment.
+
 ## High Archer modeling review (2026-12-28)
 
-The revised [triangle budgets](../SourceArt/Armies/Army_Art_Standard.md#5-build-distance-versions) allow up to 24,000 triangles for a Commander at LOD0. High Archer draft 03 has 13,098 including gear. Keep that count unless a visible detail warrants more geometry. The budget change affects authoring guidance only. Formation performance remains unmeasured.
+The revised [triangle budgets](../SourceArt/Armies/Army_Art_Standard.md#5-build-distance-versions) allow up to 24,000 triangles for a Commander at LOD0. High Archer draft 03 has 13,098 including gear. That count applies to the static study. The budget change affects authoring guidance only. Formation performance remains unmeasured.
 
-The owner gave [High Archer draft 03](../SourceArt/Armies/Elves/High_Archer/README.md) initial visual approval. Keep the front and profile face comparisons as a baseline during cleanup. Blender 5.3.1 reopened the static model and checked the mesh and weapon clearance against the cape. The 193 cm height includes the crown and remains provisional. Cleanup, rigging and engine validation remain open.
+The owner gave [High Archer draft 03](../SourceArt/Armies/Elves/High_Archer/README.md) initial visual approval. Keep the front and profile face comparisons as a baseline during cleanup. Blender 5.3.1 reopened the static model and checked the mesh and weapon clearance against the cape. The 193 cm height includes the crown and remains provisional. See the motion review above for rigging status.
 
 ## Undead reference drawings (2026-12-28)
 
