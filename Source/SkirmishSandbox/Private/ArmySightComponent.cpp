@@ -11,6 +11,27 @@ namespace
 {
     constexpr float RefreshSeconds = 0.1f;
 
+    // Scouting: lines traced a frame, and cells passed over for each line allowed, so a frame's work has a limit.
+    constexpr int32 ScoutTraces = 256;
+    constexpr int32 ScoutCellsPerTrace = 8;
+    // The cells are walked in steps of this prime, so the ground clears evenly and not in stripes.
+    constexpr int32 ScoutStride = 3701;
+    // The figure imagined on a cell.
+    constexpr double ScoutBodyCm = 90.0;
+    constexpr double ScoutRadiusCm = 40.0;
+    // A line that ends this near the middle of a blocked cell has hit what stands there.
+    constexpr double ScoutFaceCm = 400.0;
+
+    // One figure looks for its Group.
+    struct FScoutEye
+    {
+        const ASandboxDummy* Viewer;
+        FArmyStats Stats;
+        FVector At;
+        double FeetZ;
+        double RadiusCm;
+    };
+
     // Whether any living Group of Viewers spots any of these figures. With By, every Group that does is listed.
     bool AnySpots(UWorld* World, const UGroupCommandComponent& Viewers, const TArray<ASandboxDummy*>& Targets,
         const TArray<FArmyPine>& Pines, const FArmyRules& Rules, TArray<int32>* By = nullptr)
@@ -60,6 +81,9 @@ void UArmySightComponent::SetSides(UGroupCommandComponent* Player, UGroupCommand
     Quiet = FArmyQuietClock();
     bBlowLanded = false;
     SinceRefresh = 0.f;
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    Scouted.Reset(Map ? Map->GetPlan().SizeCm : 0.f);
+    ScoutCursor = 0;
     Refresh(0.f);
 }
 
@@ -76,6 +100,7 @@ void UArmySightComponent::NoteAttack(int32 Side, int32 Group)
 
 void UArmySightComponent::Advance(float DeltaSeconds)
 {
+    if (!bRevealAll) { ScoutGround(ScoutTraces); }
     SinceRefresh += DeltaSeconds;
     if (SinceRefresh < RefreshSeconds) { return; }
     Refresh(SinceRefresh);
@@ -133,6 +158,71 @@ void UArmySightComponent::Refresh(float DeltaSeconds)
     if (bNewEnemy && !bRevealAll && Controller) { Controller->NoteEnemySighted(NewSpotter); }
     // A hidden enemy takes no room on the player's paths, which would give it away.
     if (bEnemiesChanged) { AGeneratedMap::UpdateBlocks(World); }
+}
+
+int32 UArmySightComponent::ScoutGround(int32 MaxTraces)
+{
+    UWorld* World = GetWorld();
+    const AGeneratedMap* Map = AGeneratedMap::Find(World);
+    const float SizeCm = Map ? Map->GetPlan().SizeCm : 0.f;
+    if (SizeCm != Scouted.GetSizeCm())
+    {
+        Scouted.Reset(SizeCm);
+        ScoutCursor = 0;
+    }
+    if (Scouted.Num() == 0 || !Sides[0]) { return 0; }
+
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    TArray<FScoutEye> Eyes;
+    for (int32 Group = 0; Group < Sides[0]->GetGroupCount(); ++Group)
+    {
+        const FArmyUnitType* Unit = Sides[0]->GetUnit(Group);
+        const TArray<ASandboxDummy*> Members = Sides[0]->GetMembers(Group);
+        if (!Unit || Members.Num() == 0 || Sides[0]->GetHealth(Group) <= 0) { continue; }
+        const ASandboxDummy& Viewer = *Members[0];
+        Eyes.Add({ &Viewer, Unit->Stats, Viewer.GetActorLocation(), ArmyFeetZ(Viewer), ArmyBodyRadiusCm(Viewer) });
+    }
+    if (Eyes.Num() == 0) { return 0; }
+
+    int32 Traces = 0;
+    TOptional<TArray<FArmyPine>> Pines;
+    // The rules of AnySpots, for a figure standing on the cell. The line is traced last: it costs the most.
+    const auto Sees = [&](const FScoutEye& Eye, const FVector& Feet)
+    {
+        FArmySightContext Context;
+        Context.DistanceCm = FMath::Max(0.0, FVector::Dist2D(Eye.At, Feet) - Eye.RadiusCm - ScoutRadiusCm);
+        Context.bContact = Context.DistanceCm <= Rules.Field.ContactCm;
+        if (Context.bContact) { return true; }
+        Context.bObserverHigher = Eye.FeetZ - Feet.Z >= Rules.Field.HigherGroundCm;
+        if (!ArmySpots(Eye.Stats, Context, Rules.Sight)) { return false; }
+        // Near enough to be seen even among trees, there is no need to look for any.
+        Context.bTrees = true;
+        if (!ArmySpots(Eye.Stats, Context, Rules.Sight))
+        {
+            if (!Pines) { Pines = ArmyGatherPines(World); }
+            if (ArmyInTrees(*Pines, Eye.At, Feet, Rules.Field.TreeNearCm)) { return false; }
+        }
+        ++Traces;
+        FHitResult Hit;
+        if (!ArmyEyeBlocked(World, *Eye.Viewer, Feet + FVector(0, 0, ScoutBodyCm), Hit)) { return true; }
+        // The near face of a wall or boulder is all anyone will see of it.
+        return (Map->GetPlan().FlagsAt(FVector2D(Feet)) & Cell_Blocked) && FVector::Dist2D(Hit.ImpactPoint, Feet) <= ScoutFaceCm;
+    };
+    const int32 Cells = static_cast<int32>(FMath::Min<int64>(Scouted.Num(), int64(MaxTraces) * ScoutCellsPerTrace));
+    for (int32 i = 0; i < Cells && MaxTraces - Traces >= Eyes.Num(); ++i)
+    {
+        const int32 Cell = ScoutCursor;
+        ScoutCursor = (ScoutCursor + ScoutStride) % Scouted.Num();
+        if (Scouted.IsCellSeen(Cell)) { continue; }
+        const FVector Feet = Map->GroundPoint(Scouted.Centre(Cell));
+        for (const FScoutEye& Eye : Eyes)
+        {
+            if (!Sees(Eye, Feet)) { continue; }
+            Scouted.MarkSeen(Cell);
+            break;
+        }
+    }
+    return Traces;
 }
 
 TArray<FArmyMarker> UArmySightComponent::GetMarkers(int32 ViewerSide) const

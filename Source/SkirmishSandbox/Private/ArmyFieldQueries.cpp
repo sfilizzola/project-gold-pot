@@ -42,10 +42,15 @@ bool ArmyInTrees(TConstArrayView<FArmyPine> Pines, const FVector& From, const FV
     return false;
 }
 
-bool ArmyShotBlocked(UWorld* World, const ASandboxDummy& From, const ASandboxDummy& Target)
+bool ArmyEyeBlocked(UWorld* World, const ASandboxDummy& From, const FVector& Point, FHitResult& Hit)
 {
     const FVector Eye = From.GetActorLocation() + FVector(0, 0, 0.5 * From.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-    FHitResult Hit;
-    return World->LineTraceSingleByChannel(Hit, Eye, Target.GetActorLocation(), ECC_Visibility,
+    return World->LineTraceSingleByChannel(Hit, Eye, Point, ECC_Visibility,
         FCollisionQueryParams(SCENE_QUERY_STAT(ArmyShot), false, &From));
+}
+
+bool ArmyShotBlocked(UWorld* World, const ASandboxDummy& From, const ASandboxDummy& Target)
+{
+    FHitResult Hit;
+    return ArmyEyeBlocked(World, From, Target.GetActorLocation(), Hit);
 }

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "ArmyMatch.h"
 #include "ArmySight.h"
+#include "ScoutedGround.h"
 #include "Components/ActorComponent.h"
 #include "ArmySightComponent.generated.h"
 
@@ -36,6 +37,12 @@ public:
     // The markers of the other side's Groups that ViewerSide has lost.
     TArray<FArmyMarker> GetMarkers(int32 ViewerSide) const;
 
+    // The ground side 0 has seen since SetSides: where one of its Groups would have spotted a figure standing.
+    const FScoutedGround& GetScouted() const { return Scouted; }
+    // Looks at ground not seen yet, going on from where the last call stopped, with at most MaxTraces lines traced.
+    // Returns how many it traced.
+    int32 ScoutGround(int32 MaxTraces);
+
     // Everyone sees everyone (tests, and the -SandboxRevealAll flag).
     bool bRevealAll = false;
     // The unit sandbox: a long quiet spell reveals nobody.
@@ -57,6 +64,8 @@ private:
     FArmyQuietClock Quiet;
     bool bBlowLanded = false;
     float SinceRefresh = 0.f;
+    FScoutedGround Scouted;
+    int32 ScoutCursor = 0;
 
     FWatched& WatchedOf(int32 Side, int32 Group);
 };
