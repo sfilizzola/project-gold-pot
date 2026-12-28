@@ -23,6 +23,8 @@
 
 After Task 3 the HUD and builder phases touch different widgets and can be swapped. Do not run them at the same time: they share the checkout and the editor.
 
+**Owner review (2026-12-28):** there are no stops between tasks. The owner checks everything once, at the end, so keep screenshots of each screen before and after. Built by one agent, with an independent review after Task 9 and at the end. Tasks 12 and 13 are not built in this run.
+
 ## Where the two plans met
 
 | Topic | Decision |
