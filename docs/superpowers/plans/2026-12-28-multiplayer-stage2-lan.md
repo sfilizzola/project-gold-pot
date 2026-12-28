@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **On hold (owner, 2026-12-28):** the computer opponent comes first. Recheck this plan against the code before running it.
+> Rechecked against the code on 2026-12-28, after the [computer opponent](2026-12-28-computer-opponent.md) was built.
 
 **Goal:** Two machines on a local network play a whole match, and the guest never receives an enemy it cannot see.
 
@@ -14,6 +14,7 @@
 
 ## Global Constraints
 
+- The computer opponent plays solo matches only, a listen host with no guest included. A two-player match has none: `USkirmishMatchComponent::GetOpponentSide()` is unset.
 - "A guest's machine never receives an enemy it cannot see." Sending hidden information and merely not drawing it is an anti-goal.
 - "The same build still plays alone ... through the same code, as a host with no guest." Standalone behaviour does not change; all existing tests keep passing.
 - "Playable at 150 ms round trip with 1% packet loss."
@@ -23,14 +24,15 @@
 - No Steam, lobby, invite, packaging or rejoin: stage 3. Join is `?listen` and an IP address on the command line. A guest who drops ends the match with no result.
 - Area layering (`scripts/lib/check_boundaries.py`): Army, Map, Movement, Characters, Combat, Sight, Orders, Match, Player, Sandbox, UI, Game. An area includes only itself and earlier ones. Every new source file gets a row in `docs/code-map.md`.
 - Tests are named `SkirmishSandbox.<Area>.<Name>` and live in `<Area>/Tests/`.
-- Work on `dev`, commit per task, never push or merge `main`, no worktrees. Leave the owner's uncommitted `SourceArt/` files and their lines in `docs/current-state.md` alone.
-- `Player/SkirmishOrderInputComponent.cpp` is 630 lines and `UI/SkirmishMenuWidgets.cpp` 576: do not grow the first; warn the owner if the second passes 600.
+- Work on `dev`, commit per task, never push or merge `main`, no worktrees. Leave any uncommitted work of the owner's alone.
+- `Player/SkirmishOrderInputComponent.cpp` is 630 lines and `UI/SkirmishMenuWidgets.cpp` 576: do not grow the first; warn the owner if the second passes 600. `Match/Tests/MatchOpponentTests.cpp` is 568: new tests go in other files.
 
 "Run the area" below means `scripts/ue build && scripts/ue test SkirmishSandbox.<Area>` (a filtered run does not build). "Run everything" means `scripts/ue test`.
 
 ## Review Focus
 
 - A stale or dishonest request (dead Group, unseen or friendly target, goal off the map, arrange spot outside the start area): refused, nothing changes. Task 4.
+- A guest joining after the host has played the computer: the computer gives no orders to either side. Task 5.
 - A third player, or a guest joining while the host is already in a solo match: turned away, the running game unaffected. Task 5.
 - A player leaving while arranging or while a rematch vote waits: the other is not left hanging. Task 5.
 - An enemy Group that leaves the guest's machine and comes back: same Group index, right health, no stale order or selection. Task 3.
@@ -103,7 +105,7 @@ TestTrue(TEXT("side 0 once seen"), Enemy->IsNetRelevantFor(Side0, Side0, FVector
 - Produces: `FSkirmishSideView SkirmishExportSide(const USkirmishMatchComponent&, int32 Side)`; `void SkirmishApplySide(USkirmishMatchComponent&, int32 Side, const FSkirmishSideView&)`.
 - Produces: `void USkirmishRosterComponent::Mirror(const TArray<ASkirmishCharacter*>& Figures)` (members grouped by `GroupId` as index, ordered by spawn index, health read from the figures; 8 slots for the enemy, empty ones at health 0; `HurtAt` set when health drops); `void USkirmishMatchComponent::MirrorFigures()`.
 - Changes: `USkirmishSightComponent::OnNewEnemy` becomes `(int32 ViewerSide, int32 Spotter)` and first sightings are tracked for both sides; add `void AdvanceScouting()`. Subscribers filter on their own side.
-- Changes: `USkirmishMatchComponent::Advance` without authority does only `MirrorFigures()` and, with `bFight`, `Sight->AdvanceScouting()`: no orders, blows or outcome.
+- Changes: `USkirmishMatchComponent::Advance` without authority does only `MirrorFigures()` and, with `bFight`, `Sight->AdvanceScouting()`: no computer opponent, orders, blows or outcome.
 
 - [ ] **Step 1: Failing tests**
 
@@ -154,9 +156,9 @@ Also assert that `BuildHudState` for side 1 gives the same `Groups` (name, order
 - Produces on the component (replicated: `Phase`, `MapSeed`, `ArrangeEndsAt`, `Outcome`, the two Armies, which side each player has): `void Join(int32 Player)` / `void Leave(int32 Player)` (player 0 host, 1 guest); `bool SubmitTeam(int32 Player, const FString& Team)`; `void Ready(int32 Player)`; `void GiveUp(int32 Player)`; `void Tick(float Now)`; `bool CheckMap(int32 Player, uint32 Checksum)`; `int32 SideOf(int32 Player) const`; `OnPhaseChanged`.
 - Produces: `uint32 SkirmishPlanChecksum(const FMapPlan&)`; `static AGeneratedMap* USkirmishFieldComponent::EnsureMapIn(UWorld*)` (also removes `EditorLineup` actors, which a client loads with the level).
 
-Rules: both Teams legal (`FArmyTeam::Parse`) → spawn both, `Hold` both, all figures `SetSeen(false)`, `Arranging`. Both ready, or 90 s → `Release` both, `ResetSight`, `Fighting`. `OnOver` or give up → `Result`. Guest leaves → `Outcome` stays `Ongoing` ("no result"), figures cleared, `Waiting`. Host leaving needs nothing here: the engine returns the guest to its own main menu.
+Rules: both Teams legal (`FArmyTeam::Parse`) → spawn both, `Hold` both, all figures `SetSeen(false)`, `Arranging`. Both ready, or 90 s → `Release` both, `ResetSight`, `Fighting`. `OnOver` or give up → `Result`. The versus component calls `SetOpponent({})` before it spawns and never goes through `USkirmishFlowComponent::StartMatch`, which would turn the computer on. Guest leaves → `Outcome` stays `Ongoing` ("no result"), figures cleared, `Waiting`. Host leaving needs nothing here: the engine returns the guest to its own main menu.
 
-- [ ] **Step 1: Failing tests** `Match.VersusFlow` (phases in the order above; an over-budget Team is refused and the phase stays `Choosing`; one Ready stays `Arranging`, `Tick(start + 90.f)` begins), `Match.VersusLeaver` (leave while `Arranging` and while `Result` → `Waiting`, no figures), `Match.VersusThirdPlayer` (`PreLogin` returns an error when two have joined or a solo match is running), `Match.MapChecksum` (same seed equal, next seed differs; `CheckMap` with a wrong value returns false and goes to `Waiting`).
+- [ ] **Step 1: Failing tests** `Match.VersusFlow` (phases in the order above; an over-budget Team is refused and the phase stays `Choosing`; one Ready stays `Arranging`, `Tick(start + 90.f)` begins), `Match.VersusLeaver` (leave while `Arranging` and while `Result` → `Waiting`, no figures), `Match.VersusThirdPlayer` (`PreLogin` returns an error when two have joined or a solo match is running), `Match.VersusHasNoComputer` (with `SetOpponentEnabled(true)` and a stale `SetOpponent(1)`: two join and submit, `GetOpponentSide()` is unset; the guest leaves and the host starts a solo match, it is set again), `Match.MapChecksum` (same seed equal, next seed differs; `CheckMap` with a wrong value returns false and goes to `Waiting`).
 - [ ] **Step 2: Run the area (Match).** Expected: compile failure.
 - [ ] **Step 3: Implement.** Spawning reuses `Field->SpawnTeams`; call `Map->SetTwoViewers(true)` while two players are in.
 - [ ] **Step 4: Run everything.** Expected: PASS.
@@ -177,6 +179,7 @@ Behaviour:
 - The host writes `View` 10 times a second and forwards blows, wipes, sightings and first spottings for the guest's side.
 - Armies may mirror, and the HUD assumes the enemy is the other one (`UI/SkirmishHudState.h`): give `FSkirmishHudState` an `EnemyArmy` from the match and use it for the enemy's emblem and portraits in `UI/SkirmishHudState.cpp` and its readers, with `UI.MirrorArmyEmblem` (Dwarves against Dwarves shows the Dwarf symbol in the enemy's colour) failing first.
 - Esc while arranging opens the menu (no returning to the builder). `R`, `G` and the sandbox do nothing in a two-player game.
+- `AGameModeBase::RestartPlayer` today spawns a match against a standing enemy when `-SandboxTeam=` is given. On a listen server, or with `-SandboxNetAuto`, it must not: the Team is only submitted.
 - `-SandboxNetAuto` (non-shipping): submit `-SandboxTeam`, ready at once, attack-move every Group to the other start area. Every second log `SANDBOX_NET phase=<name> mine=<figures> enemy=<figures> map=<checksum>`, and on the host `SANDBOX_NET outBps=<bytes to the guest>` from the client connection's `OutBytesPerSecond`.
 - `scripts/ue net [seconds]` starts `SkirmishArena?listen` and `127.0.0.1`, both `-game -nullrhi -SandboxNetAuto -SandboxSeed=1 -SandboxTeam=Elves:Guards,Warriors,Brute`, separate logs, kills only the two processes it started, then runs `check_net.py`.
 
@@ -213,7 +216,7 @@ Rules: nothing happens until both have voted. `NewMap` only if both chose it, el
 
 **Files:** Modify `docs/architecture.md`, `docs/code-map.md`, `docs/development-workflow.md`, `docs/current-state.md`, `docs/decisions.md`.
 
-- [ ] **Step 1:** Record: what replicates to whom; the request path; `scripts/ue net`; how to host and join by hand:
+- [ ] **Step 1:** Record: what replicates to whom; that the computer opponent is off with two players; the request path; `scripts/ue net`; how to host and join by hand:
   `UnrealEditor.exe <project> SkirmishArena?listen -game -log` and `UnrealEditor.exe <project> <host ip> -game -log`.
 - [ ] **Step 2:** Run everything, the grouped `-DisableAdaptiveUnity` build from `docs/development-workflow.md`, and `scripts/ue net 240 --lag`.
 - [ ] **Step 3: Commit** `docs: two-player local network play`.
