@@ -16,6 +16,7 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 
 ## New features and other new code
 
+- Use the `/ponytail:ponytail` skill for every code change, new code and rewrites alike: the smallest change that fully does the job. A tool without the skill follows that same aim.
 - While working, run `scripts/ue build && scripts/ue test --changed` after each step. Run the full `scripts/ue test` once, as the last step of each feature (a small fix included), before reporting it finished.
 - Try to keep each source file under 600 lines (tests aside). When a file you touched is over, tell the owner in your report that it probably needs a refactor. It is a warning, not a failure: do not split a file only to get under.
 - Follow the area layout. Put code in the area [the code map](docs/code-map.md) gives its job, its tests in `<Area>/Tests/` named `SkirmishSandbox.<Area>.…`, and include project headers as `"Area/File.h"`.
