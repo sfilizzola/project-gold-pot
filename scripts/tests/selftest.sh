@@ -79,4 +79,54 @@ if pgrep -f "[U]nrealEditor.*SkirmishSandbox.uproject" >/dev/null; then echo "sk
   [ "$SECONDS" -le 15 ] || { echo "FAIL: live status took ${SECONDS}s (must not hang)"; FAILS=$((FAILS+1)); }
 fi
 
+# scripts/ue test: which tests run, and when the record of a passed run moves. A fake editor writes the report.
+REPO="$(mktemp -d)"
+( cd "$REPO" && git init -q && git config user.email t@example.com && git config user.name t &&
+  echo 'Saved/' > .gitignore && git add -A && git commit -qm first )
+STUBS="$(mktemp -d)"
+cat > "$STUBS/editor" <<'STUB'
+#!/usr/bin/env bash
+for a in "$@"; do
+  case "$a" in
+    -ReportExportPath=*) mkdir -p "${a#*=}" && cp "$REPORT_FIXTURE" "${a#*=}/index.json" ;;
+    -ExecCmds=*) echo "${a#*=}" >> "$STUB_CALLS" ;;
+  esac
+done
+[ -z "${STUB_WRITES:-}" ] || echo edited > "$STUB_WRITES"
+STUB
+chmod +x "$STUBS/editor"
+ue_test() { # fixture args...
+  local fixture="$1"; shift
+  : > "$STUBS/calls"
+  out=$(REPORT_FIXTURE="$FX/$fixture" STUB_CALLS="$STUBS/calls" bash -c '
+    LIB_DIR="$1"; PROJECT_DIR="$2"; LOG_DIR="$2/Saved/AgentLogs"; UPROJECT="$2/x.uproject"; EDITOR_CMD="$3"; mkdir -p "$LOG_DIR"
+    editor_running() { return 1; }; timeout() { shift; "$@"; }
+    shift 3; source "$LIB_DIR/cmd_test.sh"' _ "$LIB" "$REPO" "$STUBS/editor" "$@" 2>&1); rc=$?
+}
+record() { git -C "$REPO" rev-parse -q --verify refs/ue/last-passed || echo none; }
+same() { [ "$2" = "$3" ]; check "$1" 0 $?; }
+
+ue_test test_report_fail.json
+same "test: a failing run leaves no record" none "$(record)"
+ue_test test_report_pass.json Some.Filter
+check "test: a filter is passed through" 0 $rc "RunTests Some.Filter;" "$(cat "$STUBS/calls")"
+same "test: a filtered pass leaves no record" none "$(record)"
+ue_test test_report_pass.json --changed
+check "test: with no record, --changed runs everything" 0 $rc "RunTests SkirmishSandbox;" "$(cat "$STUBS/calls")"
+first="$(record)"; [ "$first" != none ]; check "test: a passing run records what it tested" 0 $?
+mkdir -p "$REPO/docs"; echo x > "$REPO/docs/x.md"
+ue_test test_report_pass.json --changed
+check "test: only documents changed runs nothing" 0 $rc "nothing to run" "$out"
+[ ! -s "$STUBS/calls" ]; check "test: nothing to run starts no editor" 0 $?
+mkdir -p "$REPO/Source/SkirmishSandbox/Private"; echo x > "$REPO/Source/SkirmishSandbox/Private/ArmySight.cpp"
+before="$(record)"
+ue_test test_report_fail.json --changed
+check "test: a changed area runs its filter" 1 $rc "RunTests ^SkirmishSandbox.Sight.;" "$(cat "$STUBS/calls")"
+same "test: a failing run does not move the record" "$before" "$(record)"
+STUB_WRITES="$REPO/Source/SkirmishSandbox/Private/MapPlan.cpp" ue_test test_report_pass.json
+check "test: with no argument everything runs" 0 $rc "RunTests SkirmishSandbox;" "$(cat "$STUBS/calls")"
+ue_test test_report_pass.json --changed
+check "test: a file edited during a run is picked up next time" 0 $rc "MapPlan.cpp: Map Movement" "$out"
+rm -rf "$REPO" "$STUBS"
+
 [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }
