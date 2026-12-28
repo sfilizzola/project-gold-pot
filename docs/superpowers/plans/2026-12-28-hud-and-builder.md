@@ -213,7 +213,7 @@ SKIRMISHSANDBOX_API TOptional<FSkirmishForecastView> BuildForecast(const APlayer
 - Produces:
 
 ```cpp
-enum class ESkirmishAlert : uint8 { Flanked, AttackedBehind, Lost, EnemyDestroyed, Sighted };
+enum class ESkirmishAlert : uint8 { UnderAttack, Flanked, AttackedBehind, Lost, EnemyDestroyed, Sighted };
 struct FSkirmishAlertEntry { ESkirmishAlert Kind; FString Text; FVector At; double Time; };
 class USkirmishAlertComponent : public UActorComponent
 {
@@ -227,9 +227,9 @@ class USkirmishAlertComponent : public UActorComponent
 // FSkirmishHudState adds: TArray<FSkirmishAlertEntry> Alerts;
 ```
 
-Texts: `"1 Warriors: flanked"`, `"1 Warriors: attacked from behind"`, `"4 Warriors wiped out"`, `"Brute destroyed"`, `"Brute sighted"` (the Unit's `Name`).
+Texts: `"2 Archers: under attack"`, `"1 Warriors: flanked"`, `"1 Warriors: attacked from behind"`, `"4 Warriors wiped out"`, `"Brute destroyed"`, `"Brute sighted"` (the Unit's `Name`).
 
-- [ ] **Step 1: Failing test `SkirmishSandbox.Player.Alerts`:** a side blow on your Group gives one `Flanked` with that text; a second within 8 s gives none; a front blow and your own blows on the enemy give none; wipe gives `Lost` with `At` on the Group, not the map centre; enemy wipe `EnemyDestroyed`; an unseen enemy gives no `Sighted`, one after it is seen, never a second; four events keep 3; after 8 s none; `Reset` empties and allows `Sighted` again; `LookAtLatest` faces the control yaw at `At` within 1 degree, and does nothing with no alert.
+- [ ] **Step 1: Failing test `SkirmishSandbox.Player.Alerts`:** a side blow on your Group gives one `Flanked` with that text; a second within 8 s gives none; your own blows on the enemy give none; a front blow on a Group you are not controlling gives one `UnderAttack`, another within 8 s of the last blow gives none, one after 8 s of quiet gives it again; a front blow on your controlled Group gives none; a first blow from the side or behind gives only the `Flanked` or `AttackedBehind` alert; wipe gives `Lost` with `At` on the Group, not the map centre; enemy wipe `EnemyDestroyed`; an unseen enemy gives no `Sighted`, one after it is seen, never a second; four events keep 3; after 8 s none; `Reset` empties and allows `Sighted` again; `LookAtLatest` faces the control yaw at `At` within 1 degree, and does nothing with no alert.
 - [ ] **Step 2:** Build fails.
 - [ ] **Step 3: Implement.** Controller creates it, wires the delegates in `PostInitializeComponents` (`OnWiped` for both rosters), resets on `OnSidesSet` and `OnLeavingMatch`, calls `Advance` from `PlayerTick`, binds Z. `FSkirmishTestWorld` may not tick the controller: the test calls `Advance` itself.
 - [ ] **Step 4:** Build and `test --changed` pass.
