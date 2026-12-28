@@ -34,6 +34,13 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(violations({"Combat/A.cpp": '// #include "Player/C.h"\n/*\n#include "Player/C.h"\n*/',
                                      "Player/C.h": ""}), [])
 
+    def test_every_way_of_writing_an_include_is_read(self):
+        files = {"Combat/A.cpp": '#include <Player/C.h>\n', "Combat/B.cpp": '#  include "Player/C.h"\n', "Player/C.h": ""}
+        self.assertEqual(violations(files), ["Combat/A.cpp -> Player/C.h", "Combat/B.cpp -> Player/C.h"])
+
+    def test_only_the_module_file_may_sit_at_the_root(self):
+        self.assertEqual(violations({"SkirmishSandbox.cpp": "", "Loose.cpp": ""}), ["Loose.cpp -> not in an area folder"])
+
     def test_test_named_for_another_folder(self):
         self.assertEqual(violations({"Map/Tests/T.cpp": 'X(A, "SkirmishSandbox.Sight.Y")'}),
                          ["Map/Tests/T.cpp -> test named for Sight"])

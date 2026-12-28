@@ -34,6 +34,13 @@ run_report "$FX/test_report_pass.json";   check "report: all success passes" 0 $
 run_report "$FX/test_report_empty.json";  check "report: zero tests ran is a failure" 1 $rc "no tests ran" "$out"
 run_report "$FX/does_not_exist.json";     check "report: missing report is a failure" 1 $rc "TESTS FAIL" "$out"
 
+# A menu shot opens the screen it is asked for, so no team is added to the launch.
+SHOTDIR="$(mktemp -d)"; printf '#!/bin/bash\necho "$*" > "$SHOT_ARGS"\n' > "$SHOTDIR/app"; chmod +x "$SHOTDIR/app"
+SHOT_ARGS="$SHOTDIR/args" bash -c 'LIB_DIR="$1"; LOG_DIR="$2"; PROJECT_DIR="$2"; EDITOR_APP="$2/app"; UPROJECT=x
+  editor_running() { return 1; }; shift 2; source "$LIB_DIR/cmd_shot.sh"' _ "$LIB" "$SHOTDIR" "$SHOTDIR/out.png" -SandboxMenu=Main >/dev/null 2>&1
+grep -q -- '-SandboxMenu=Main' "$SHOTDIR/args" && ! grep -q -- '-SandboxTeam=' "$SHOTDIR/args"; check "shot: a menu shot launches without a team" 0 $?
+rm -rf "$SHOTDIR"
+
 run_shot() { out=$(python3 "$LIB/check_shot.py" "$@" 2>&1); rc=$?; }
 : > "$FX/empty.png"
 run_shot "$FX/run_ok.log" "$FX/tiny.png";       check "shot: ready log + valid png passes" 0 $rc "SHOT PASS" "$out"

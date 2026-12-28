@@ -8,10 +8,10 @@ Opposing players build squads using the same points budget. Matches take place o
 
 ## First playable milestone
 
-- Spawn four simple dummies in a sandbox.
-- Move the selected dummy using keyboard and mouse.
-- Switch directly among the four dummies or cycle to the next one.
-- Leave unselected dummies in place.
+- Spawn four simple characters in a sandbox.
+- Move the selected character using keyboard and mouse.
+- Switch directly among the four characters or cycle to the next one.
+- Leave unselected characters in place.
 
 ## Controls (implemented)
 

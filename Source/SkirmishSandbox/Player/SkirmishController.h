@@ -243,7 +243,7 @@ public:
     void Rematch();
     void EnterMainMenu();
     void EnterNewGame();
-    // For -SkirmishMenu=Main|NewGame|Settings|Quit: opens that screen so it can be captured.
+    // For -SandboxMenu=Main|NewGame|Settings|Quit: opens that screen so it can be captured.
     void OpenMenuForShot(const FString& Name);
     // From New game to the team builder; the next match plays the map shown.
     void ContinueToBuilder();
@@ -308,7 +308,7 @@ protected:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void SetupInputComponent() override;
     virtual void PlayerTick(float DeltaTime) override;
-    // With the -SkirmishLogInput launch flag, logs every gamepad key and axis event that reaches the game (debugging aid).
+    // With the -SandboxLogInput launch flag, logs every gamepad key and axis event that reaches the game (debugging aid).
     virtual bool InputKey(const FInputKeyEventArgs& Params) override;
 
 private:

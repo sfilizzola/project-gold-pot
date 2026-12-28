@@ -193,7 +193,7 @@ AGeneratedMap* ASkirmishGameMode::StartGeneratedMatch()
 void ASkirmishGameMode::BeginPlay()
 {
     Super::BeginPlay();
-    // The models lined up in the level are for looking at in the editor (scripts/create_sandbox_map.py).
+    // The models lined up in the level are for looking at in the editor (scripts/create_skirmish_map.py).
     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
     {
         if (It->ActorHasTag(TEXT("EditorLineup"))) { It->Destroy(); }
@@ -202,7 +202,7 @@ void ASkirmishGameMode::BeginPlay()
     if (bGeneratedMapEnabled) { EnsureMap(); }
     else { CreateArena(); }
 #if !UE_BUILD_SHIPPING
-    // Agent tooling: -SkirmishDumpAfter=<seconds> logs the game state once the squad has spawned.
+    // Agent tooling: -SandboxDumpAfter=<seconds> logs the game state once the squad has spawned.
     float DumpAfterSeconds = 0.f;
     if (FParse::Value(FCommandLine::Get(), TEXT("SandboxDumpAfter="), DumpAfterSeconds) && DumpAfterSeconds > 0.f)
     {
@@ -211,7 +211,7 @@ void ASkirmishGameMode::BeginPlay()
             SkirmishDebug::DumpState(GetWorld());
         }), DumpAfterSeconds, false);
     }
-    // -SkirmishAutoWalk makes the possessed character walk along -X (clear of the other characters) with a side-on camera, so a screenshot shows the walk cycle.
+    // -SandboxAutoWalk makes the possessed character walk along -X (clear of the other characters) with a side-on camera, so a screenshot shows the walk cycle.
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxAutoWalk")))
     {
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float)
@@ -230,7 +230,7 @@ void ASkirmishGameMode::BeginPlay()
             return true;
         }));
     }
-    // -SkirmishAttack sends every AI group fighting to the enemy line after a second (combat checks without keyboard input).
+    // -SandboxAttack sends every AI group fighting to the enemy line after a second (combat checks without keyboard input).
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxAttack")))
     {
         FTimerHandle Unused;
@@ -244,7 +244,7 @@ void ASkirmishGameMode::BeginPlay()
             }
         }), 1.5f, false);
     }
-    // -SkirmishDefend has them defend where they stand (guard pose check).
+    // -SandboxDefend has them defend where they stand (guard pose check).
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxDefend")))
     {
         FTimerHandle Unused;
@@ -257,7 +257,7 @@ void ASkirmishGameMode::BeginPlay()
             }
         }), 1.5f, false);
     }
-    // -SkirmishOrders=<group><what>[x/y]+... sets groups to work, to see them all at once: C defend, E attack-move, V scout
+    // -SandboxOrders=<group><what>[x/y]+... sets groups to work, to see them all at once: C defend, E attack-move, V scout
     // and M move with metres ahead and to the right of you, X stop, H hold fire, ! one hit, S select (put these last). Group 0
     // is you, for H and !. For example 1E60/-20+2V40/30+3H.
     FString OrderList;
@@ -271,7 +271,7 @@ void ASkirmishGameMode::BeginPlay()
             if (ASkirmishController* Skirmish = Cast<ASkirmishController>(GetWorld()->GetFirstPlayerController())) { SkirmishDebug::GiveOrders(*Skirmish, OrderList); }
         }), After, false);
     }
-    // -SkirmishOverview views the squad from the fixed builder camera (screenshots of sizes side by side).
+    // -SandboxOverview views the squad from the fixed builder camera (screenshots of sizes side by side).
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxOverview")))
     {
         FTimerHandle Unused;
@@ -280,7 +280,7 @@ void ASkirmishGameMode::BeginPlay()
             FocusBuilderCamera(Cast<ASkirmishController>(GetWorld()->GetFirstPlayerController()));
         }), 1.5f, false);
     }
-    // -SkirmishMapShot views the whole generated map from straight above (the player's end at the bottom of the picture).
+    // -SandboxMapShot views the whole generated map from straight above (the player's end at the bottom of the picture).
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxMapShot")))
     {
         FTimerHandle Unused;
@@ -291,7 +291,7 @@ void ASkirmishGameMode::BeginPlay()
             if (Player && Above) { Player->SetViewTarget(Above); }
         }), 1.5f, false);
     }
-    // -SkirmishTactical raises the tactical view, for screenshots of it.
+    // -SandboxTactical raises the tactical view, for screenshots of it.
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxTactical")))
     {
         FTimerHandle Unused;
@@ -306,7 +306,7 @@ void ASkirmishGameMode::BeginPlay()
             }
         }), 1.5f, false);
     }
-    // -SkirmishShotAfter=<seconds> requests a screenshot (saved under Saved/Screenshots).
+    // -SandboxShotAfter=<seconds> requests a screenshot (saved under Saved/Screenshots).
     float ShotAfterSeconds = 0.f;
     if (FParse::Value(FCommandLine::Get(), TEXT("SandboxShotAfter="), ShotAfterSeconds) && ShotAfterSeconds > 0.f)
     {
@@ -369,13 +369,13 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
     if (FParse::Value(FCommandLine::Get(), TEXT("SandboxMenu="), Menu)) { Controller->OpenMenuForShot(Menu); return; }
 #endif
 #if !UE_BUILD_SHIPPING
-    FSandboxTestSetup Skirmish;
+    FSandboxTestSetup Setup;
     TArray<FString> Warnings;
-    const bool bSandbox = ParseSandboxTest(FCommandLine::Get(), UArmyRulesSettings::GetRules(), Skirmish, Warnings);
+    const bool bSandbox = ParseSandboxTest(FCommandLine::Get(), UArmyRulesSettings::GetRules(), Setup, Warnings);
     for (const FString& Warning : Warnings) { UE_LOG(LogTemp, Warning, TEXT("%s"), *Warning); }
     if (bSandbox)
     {
-        Controller->StartSandboxTest(Skirmish);
+        Controller->StartSandboxTest(Setup);
         // For screenshots: the fight already begun, or the G view from the first frame.
         if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFight"))) { Controller->BeginSandboxFight(); }
         if (FParse::Param(FCommandLine::Get(), TEXT("SandboxShowHidden"))) { Controller->ToggleShowHidden(); }

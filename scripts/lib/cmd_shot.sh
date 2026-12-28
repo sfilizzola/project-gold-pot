@@ -10,11 +10,11 @@ MARK="$LOG_DIR/.shot_start"
 rm -f "$LOG" "$OUT"          # never let a stale image pass
 mkdir -p "$(dirname "$OUT")"
 touch "$MARK"
-# A menu shot has no team: -SkirmishMenu=<screen> opens that screen instead.
+# A menu shot has no team: -SandboxMenu=<screen> opens that screen instead.
 MODE=""
 TEAM_ARGS=(-SandboxTeam=Elves:Guards,Warriors,Brute -SandboxDumpAfter=3)
 case " $* " in
-  *" -SkirmishMenu="*) MODE=menu; TEAM_ARGS=() ;;
+  *" -SandboxMenu="*) MODE=menu; TEAM_ARGS=() ;;
   *" -SandboxTeam="*) MODE=team; TEAM_ARGS=(-SandboxDumpAfter=3) ;;
   *" -SandboxUnit="*) MODE=team; TEAM_ARGS=(-SandboxDumpAfter=3) ;;
 esac

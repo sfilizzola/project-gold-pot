@@ -339,7 +339,7 @@ bool FArrangeFlagTest::RunTest(const FString&)
 {
     FSkirmishTestWorld Skirmish(true);
     if (!Skirmish.IsReady()) { return false; }
-    // As -SkirmishTeam= does.
+    // As -SandboxTeam= does.
     const FArmyTeam Team = TeamFrom(TEXT("M1"));
     Skirmish.GameMode->SpawnTeams(Skirmish.Controller, Team, Team);
     TestFalse(TEXT("straight into the match"), Skirmish.Controller->IsArranging());

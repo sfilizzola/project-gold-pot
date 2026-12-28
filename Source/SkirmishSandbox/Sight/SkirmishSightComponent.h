@@ -43,7 +43,7 @@ public:
     // Returns how many it traced.
     int32 ScoutGround(int32 MaxTraces);
 
-    // Everyone sees everyone (tests, and the -SkirmishRevealAll flag).
+    // Everyone sees everyone (tests, and the -SandboxRevealAll flag).
     bool bRevealAll = false;
     // The unit sandbox: a long quiet spell reveals nobody.
     bool bNoQuietReveal = false;

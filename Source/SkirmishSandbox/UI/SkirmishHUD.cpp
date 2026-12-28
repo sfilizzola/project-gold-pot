@@ -42,7 +42,7 @@ void ASkirmishHUD::DrawHUD()
     DrawMapSeed();
 }
 
-// Top right: the seed of the generated map, so a map can be asked for again with -SkirmishSeed=.
+// Top right: the seed of the generated map, so a map can be asked for again with -SandboxSeed=.
 void ASkirmishHUD::DrawMapSeed()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());

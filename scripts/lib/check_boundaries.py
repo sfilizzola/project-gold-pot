@@ -17,7 +17,7 @@ EXEMPT = ("TestSupport",)  # and every <Area>/Tests folder
 BASELINE = "scripts/lib/boundary_baseline.txt"
 
 COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
-INCLUDE = re.compile(r'^\s*#include\s+"([^"]+)"', re.M)
+INCLUDE = re.compile(r'^\s*#\s*include\s+["<]([^">]+)[">]', re.M)
 
 
 def violations(files):
@@ -26,7 +26,11 @@ def violations(files):
     found = set()
     for path, text in files.items():
         parts = path.split("/")
-        if len(parts) < 2 or parts[0] in EXEMPT:
+        if len(parts) < 2:
+            if path.split(".")[0] != "SkirmishSandbox":
+                found.add(f"{path} -> not in an area folder")
+            continue
+        if parts[0] in EXEMPT:
             continue
         area = parts[0]
         if parts[1] == "Tests":

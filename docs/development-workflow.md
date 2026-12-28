@@ -121,7 +121,7 @@ Initialize Git when ready and install Git LFS before adding binary assets. The a
 
 ## View the sandbox in the editor
 
-Open Content/Maps/SkirmishArena.umap (it is also the startup map). The arena, lights and a lineup of every army model are real actors, so they show in the viewport: Dwarves on the left, Orcs & Goblins on the right. The lineup is in the outliner's Lineup folder, tagged `EditorLineup`, and the game removes it when play starts. To place it again (after adding a model to `LINEUP` in the script, or in a fresh checkout), build the editor target and run `scripts/ue py scripts/create_sandbox_map.py`; with the editor open, use `scripts/ue live py` instead.
+Open Content/Maps/SkirmishArena.umap (it is also the startup map). The arena, lights and a lineup of every army model are real actors, so they show in the viewport: Dwarves on the left, Orcs & Goblins on the right. The lineup is in the outliner's Lineup folder, tagged `EditorLineup`, and the game removes it when play starts. To place it again (after adding a model to `LINEUP` in the script, or in a fresh checkout), build the editor target and run `scripts/ue py scripts/create_skirmish_map.py`; with the editor open, use `scripts/ue live py` instead.
 
 The placed arena is what `-SandboxFlatArena` shows; on a generated map it is removed when play starts.
 

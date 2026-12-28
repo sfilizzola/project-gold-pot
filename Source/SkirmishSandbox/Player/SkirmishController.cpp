@@ -191,7 +191,7 @@ void ASkirmishController::SetSquad(const TArray<ASkirmishCharacter*>& InSquad)
     bSnapCamera = true;
     ResetViewMode();
     SettleMouse();
-    // The player starts as the Commander. Only the test squad and a -SkirmishTeam= without C have none.
+    // The player starts as the Commander. Only the test squad and a -SandboxTeam= without C have none.
     if (SpawnCommander != INDEX_NONE) { SelectGroup(SpawnCommander); }
     else { SelectSlot(0); }
     if (const ASkirmishCharacter* Anchor = Cast<ASkirmishCharacter>(GetPawn()))
