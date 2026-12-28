@@ -8,6 +8,7 @@
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Combat/SkirmishFieldQueries.h"
+#include "Combat/SkirmishBattleComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Sight/SkirmishSightComponent.h"
 #include "Map/MapPlan.h"
@@ -73,6 +74,128 @@ namespace
     }
 }
 
+FString ActivityText(const FSkirmishGroupView& Group)
+{
+    FString Text;
+    switch (Group.Activity)
+    {
+    case ESkirmishActivity::Fighting: Text = TEXT("Fighting"); break;
+    case ESkirmishActivity::Shooting: Text = TEXT("Shooting"); break;
+    case ESkirmishActivity::UnderAttack: Text = TEXT("Under attack"); break;
+    case ESkirmishActivity::Moving: Text = TEXT("Moving"); break;
+    default:
+    {
+        static const TCHAR* Orders[] = { TEXT("Defend"), TEXT("Move"), TEXT("Attack-move"), TEXT("Attack"), TEXT("Scout"), TEXT("Follow") };
+        Text = Orders[static_cast<int32>(Group.Order)];
+    }
+    }
+    if ((Group.Activity == ESkirmishActivity::Fighting || Group.Activity == ESkirmishActivity::Shooting) && !Group.Against.IsEmpty())
+    {
+        Text += TEXT(" ") + Group.Against;
+    }
+    static const TCHAR* Edges[] = { TEXT(""), TEXT("Attacked from behind"), TEXT("Flanked"), TEXT("Attacking from behind"), TEXT("Flanking"), TEXT("High ground"), TEXT("In cover") };
+    if (Group.Edge != ESkirmishEdge::None) { Text += FString(TEXT(" \u00B7 ")) + Edges[static_cast<int32>(Group.Edge)]; }
+    return Text;
+}
+
+namespace
+{
+    bool IsGroupSeen(const TArray<ASkirmishCharacter*>& Members)
+    {
+        return Members.ContainsByPredicate([](const ASkirmishCharacter* Member) { return Member->IsSeen(); });
+    }
+
+    // What the Group's last blows say it is doing and what helps or hurts it.
+    void ReadFight(const APlayerController& Controller, int32 Group, const ASkirmishCharacter& Anchor, FSkirmishGroupView& View)
+    {
+        USkirmishMatchComponent& Match = *Controller.FindComponentByClass<USkirmishMatchComponent>();
+        const FSkirmishBattleRecord Record = Match.GetBattle()->GetRecord(0, Group);
+        const double Since = Controller.GetWorld()->GetTimeSeconds() - 1.5 * UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
+        const bool bDealt = Record.DealtAt >= Since, bTaken = Record.TakenAt >= Since;
+        View.Activity = bDealt ? (Record.Dealt.bContact ? ESkirmishActivity::Fighting : ESkirmishActivity::Shooting)
+            : bTaken ? ESkirmishActivity::UnderAttack
+            : Anchor.GetVelocity().Size2D() > 10.0 ? ESkirmishActivity::Moving : ESkirmishActivity::Order;
+        View.Edge = bTaken && Record.Taken.Side == ESkirmishSide::Behind ? ESkirmishEdge::AttackedBehind
+            : bTaken && Record.Taken.Side == ESkirmishSide::Side ? ESkirmishEdge::Flanked
+            : bDealt && Record.Dealt.Side == ESkirmishSide::Behind ? ESkirmishEdge::AttackingBehind
+            : bDealt && Record.Dealt.Side == ESkirmishSide::Side ? ESkirmishEdge::Flanking
+            : bDealt && Record.Dealt.bHigherGround ? ESkirmishEdge::HighGround
+            : bTaken && Record.Taken.bTargetInTrees && !Record.Taken.bContact ? ESkirmishEdge::InCover : ESkirmishEdge::None;
+        const UGroupCommandComponent* Enemy = Match.GetEnemyCommands();
+        if (!bDealt || !Enemy) { return; }
+        const TArray<ASkirmishCharacter*> Struck = Enemy->GetRoster()->GetMembers(Record.DealtTo);
+        if (IsGroupSeen(Struck)) { View.Against = Struck[0]->GetUnit().Name; }
+    }
+}
+
+TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controller, const ASkirmishCharacter* Enemy)
+{
+    if (!IsValid(Enemy) || Enemy->IsDead()) { return {}; }
+    USkirmishSelectionComponent& Selection = *Controller.FindComponentByClass<USkirmishSelectionComponent>();
+    USkirmishMatchComponent& Match = *Controller.FindComponentByClass<USkirmishMatchComponent>();
+    const UGroupCommandComponent* Foe = Match.GetEnemyCommands();
+    if (!Foe) { return {}; }
+    const int32 TheirGroup = Foe->GetRoster()->GroupIndexOf(Enemy);
+    const TArray<ASkirmishCharacter*> Theirs = Foe->GetRoster()->GetMembers(TheirGroup);
+    int32 MyGroup = Selection.GetActiveGroup();
+    for (int32 Group = 0; Group < Selection.GetGroupCount(); ++Group)
+    {
+        if (Selection.IsInCommandGroup(Group)) { MyGroup = Group; break; }
+    }
+    const TArray<ASkirmishCharacter*> Mine = Selection.GetGroupMembers(MyGroup);
+    if (Mine.Num() == 0 || !IsGroupSeen(Theirs)) { return {}; }
+
+    // The two nearest figures, from where both stand now.
+    const ASkirmishCharacter* A = Mine[0];
+    const ASkirmishCharacter* B = Theirs[0];
+    double Gap = TNumericLimits<double>::Max();
+    for (const ASkirmishCharacter* One : Mine)
+    {
+        for (const ASkirmishCharacter* Other : Theirs)
+        {
+            if (const double Between = SkirmishGapCm(*One, *Other); Between < Gap) { Gap = Between; A = One; B = Other; }
+        }
+    }
+
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    const FArmyStats& MyStats = A->GetUnit().Stats;
+    const FArmyStats& TheirStats = B->GetUnit().Stats;
+    const bool bNear = Gap <= Rules.Field.ContactCm;
+    const bool bIShoot = !bNear && SkirmishPrefersShooting(MyStats);
+    FSkirmishForecastView View;
+    View.MyBlow.bContact = !bIShoot;
+    View.MyBlow.bInRange = bIShoot;
+    // A shooter stops at its own reach; the other strikes back only if it reaches that far.
+    const double ShotCm = FMath::Min(Gap, SkirmishRangeCm(MyStats, Rules.Sight));
+    const bool bAnswers = !bIShoot || (TheirStats.Range > 0 && TheirStats.Ranged > 0 && SkirmishRangeCm(TheirStats, Rules.Sight) >= ShotCm);
+    const bool bTheyStrike = bAnswers && !Foe->GetRoster()->IsPassive(TheirGroup);
+    View.TheirBlow.bContact = bTheyStrike && !bIShoot;
+    View.TheirBlow.bInRange = bTheyStrike && bIShoot;
+
+    const TArray<FSkirmishPine> Pines = SkirmishGatherPines(Controller.GetWorld());
+    const auto Place = [&](FSkirmishBlowContext& Blow, const ASkirmishCharacter& From, const ASkirmishCharacter& At, bool bAtTurns)
+    {
+        // A defender that can strike back turns to face before the first blow; a moving one faces where it walks.
+        const bool bWalking = At.GetVelocity().Size2D() > 10.0;
+        const FVector2D Facing = bWalking ? FVector2D(At.GetVelocity()) : FVector2D(At.GetActorForwardVector());
+        Blow.Side = bAtTurns && !bWalking ? ESkirmishSide::Front
+            : SkirmishSideOf(Facing, FVector2D(From.GetActorLocation() - At.GetActorLocation()));
+        Blow.bHigherGround = SkirmishFeetZ(From) - SkirmishFeetZ(At) >= Rules.Field.HigherGroundCm;
+        Blow.bTargetInTrees = SkirmishInTrees(Pines, From.GetActorLocation(), At.GetActorLocation(), Rules.Field.TreeNearCm);
+    };
+    Place(View.MyBlow, *A, *B, bTheyStrike);
+    Place(View.TheirBlow, *B, *A, true);
+
+    const int32 Number = Selection.NumberForGroup(MyGroup);
+    View.Mine = Number > 0 ? FString::Printf(TEXT("%d %s"), Number, *A->GetUnit().Name) : A->GetUnit().Name;
+    View.Theirs = B->GetUnit().Name;
+    View.From = Mine[0]->GetActorLocation();
+    View.To = Theirs[0]->GetActorLocation();
+    View.Forecast = SkirmishForecastFight(MyStats, Match.GetCommands()->GetRoster()->GetHealth(MyGroup), View.MyBlow,
+        TheirStats, Foe->GetRoster()->GetHealth(TheirGroup), View.TheirBlow, Rules.Combat);
+    return View;
+}
+
 FSkirmishHudState BuildHudState(const APlayerController& Controller)
 {
     USkirmishSelectionComponent& Selection = *Controller.FindComponentByClass<USkirmishSelectionComponent>();
@@ -90,12 +213,22 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
     for (int32 Group = 0; Group < Selection.GetGroupCount(); ++Group)
     {
         const TArray<ASkirmishCharacter*> Members = Selection.GetGroupMembers(Group);
-        if (Members.Num() == 0) { continue; }
+        if (Members.Num() == 0)
+        {
+            if (const FArmyUnitType* Unit = Commands.GetRoster()->GetUnit(Group))
+            {
+                State.Fallen.Add({ Selection.NumberForGroup(Group), Unit->Name, Unit->Id, Unit->Role, PortraitOf(Unit->Role) });
+            }
+            continue;
+        }
         const ASkirmishCharacter* Anchor = Members[0];
         FSkirmishGroupView& View = State.Groups.AddDefaulted_GetRef();
         View.Number = Selection.NumberForGroup(Group);
         View.Portrait = PortraitOf(Anchor->GetUnit().Role);
         View.Members = Members.Num();
+        View.Name = Anchor->GetUnit().Name;
+        View.Unit = Anchor->GetUnit().Id;
+        View.Role = Anchor->GetUnit().Role;
         for (const ASkirmishCharacter* Member : Members)
         {
             View.Centre += Member->GetActorLocation();
@@ -109,6 +242,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         View.Defense = Anchor->GetUnit().Stats.Defense;
         View.DefenseFraction = FMath::Clamp(float(View.Defense) / ArmyMaxStat, 0.f, 1.f);
         View.Order = Commands.GetOrder(Group).Kind;
+        ReadFight(Controller, Group, *Anchor, View);
         View.bHoldFire = Commands.IsHoldingFire(Group);
         View.bUnderFire = Commands.GetRoster()->GetSecondsSinceHurt(Group) < FSkirmishHudState::UnderFireSeconds;
         {
@@ -149,6 +283,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
     // Orders need a group other than the controlled one; hold fire falls back on that one.
     const bool bRecipients = Selection.GetRecipients().Num() > 0;
     for (FSkirmishOrderView& Order : State.Orders) { Order.bAvailable = bRecipients; }
+    State.bOrdersShown = bRecipients;
     State.Orders[Order_HoldFire] = { bAnyTarget, bAnyTarget && bAllHoldFire };
     if (bRecipients && bAllSame)
     {
@@ -184,11 +319,22 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         const TArray<ASkirmishCharacter*> Members = Enemy->GetRoster()->GetMembers(Group);
         if (Members.Num() == 0 || (!Members[0]->IsSeen() && !Sandbox.IsShowingHidden())) { continue; }
         // Shown on request: marked hidden only when none of its figures is seen.
-        State.Enemies.Add({ Members[0]->GetActorLocation(), !Members.ContainsByPredicate([](const ASkirmishCharacter* Member) { return Member->IsSeen(); }),
+        const bool bHidden = !IsGroupSeen(Members);
+        FSkirmishEnemyView& View = State.Enemies.Add_GetRef({ Members[0]->GetActorLocation(), bHidden,
             Enemy->GetRoster()->GetHealth(Group), Enemy->GetRoster()->GetMaxHealth(Group) });
+        if (bHidden) { continue; }
+        View.Name = Members[0]->GetUnit().Name;
+        View.Unit = Members[0]->GetUnit().Id;
+        View.Role = Members[0]->GetUnit().Role;
     }
     if (const AGeneratedMap* Map = AGeneratedMap::Find(Controller.GetWorld())) { State.MapSizeCm = Map->GetPlan().SizeCm; }
     State.bGamepad = Controller.FindComponentByClass<USkirmishGamepadComponent>()->IsUsingGamepad();
+    // The enemy under a held order, else under the pointer.
+    FSkirmishAim Aim;
+    FVector Start, Direction;
+    if (const FSkirmishAim* Held = OrderInput.GetPressAim()) { Aim = *Held; }
+    else if (OrderInput.GetAimRay(Start, Direction)) { Aim = OrderInput.ResolveAim(Start, Direction); }
+    if (Aim.Kind == ESkirmishAim::Enemy) { State.Forecast = BuildForecast(Controller, Aim.Enemy.Get()); }
     return State;
 }
 

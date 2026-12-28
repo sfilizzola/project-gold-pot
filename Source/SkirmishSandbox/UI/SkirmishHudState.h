@@ -4,11 +4,12 @@
 #include "Orders/GroupOrders.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Player/SkirmishMenu.h"
+#include "Army/ArmyRules.h"
+#include "Combat/SkirmishForecast.h"
 
 class APlayerController;
 struct FMapPlan;
 struct FScoutedGround;
-enum class EArmyRole : uint8;
 
 // Everything the HUD widgets show, read from the game once a frame. No widgets here, so it can be tested.
 enum class ESkirmishPortrait : uint8 { Small, Medium, Large, Commander };
@@ -16,8 +17,19 @@ enum class ESkirmishPortrait : uint8 { Small, Medium, Large, Commander };
 // The buttons of the order bar, from left to right.
 enum ESkirmishOrder : uint8 { Order_Defend, Order_AttackMove, Order_Scout, Order_Follow, Order_Move, Order_Stop, Order_HoldFire, Order_Count };
 
+// What a Group is doing right now; the first that applies, from the bottom of the list up.
+enum class ESkirmishActivity : uint8 { Order, Moving, UnderAttack, Shooting, Fighting };
+// What helps or hurts it right now.
+enum class ESkirmishEdge : uint8 { None, AttackedBehind, Flanked, AttackingBehind, Flanking, HighGround, InCover };
+
 struct FSkirmishGroupView
 {
+    FString Name;
+    FName Unit;
+    EArmyRole Role = EArmyRole::Guards;
+    ESkirmishActivity Activity = ESkirmishActivity::Order;
+    ESkirmishEdge Edge = ESkirmishEdge::None;
+    FString Against;            // the enemy it strikes, while that one is seen
     int32 Number = 0;           // the key that selects it, 0 for the Commander
     ESkirmishPortrait Portrait = ESkirmishPortrait::Medium;
     int32 Members = 0;
@@ -66,6 +78,28 @@ struct FSkirmishEnemyView
     bool bHidden = false;               // none of its figures is seen
     int32 HitPoints = 0;
     int32 MaxHitPoints = 0;
+    FString Name;               // empty while hidden
+    FName Unit;
+    EArmyRole Role = EArmyRole::Guards;
+};
+
+// A Group of yours with nobody left.
+struct FSkirmishFallenView
+{
+    int32 Number = 0;
+    FString Name;
+    FName Unit;
+    EArmyRole Role = EArmyRole::Guards;
+    ESkirmishPortrait Portrait = ESkirmishPortrait::Medium;
+};
+
+// The fight that would follow if your Group went for the enemy under the pointer.
+struct FSkirmishForecastView
+{
+    FString Mine, Theirs;
+    FVector From = FVector::ZeroVector, To = FVector::ZeroVector;
+    FSkirmishBlowContext MyBlow, TheirBlow;
+    FSkirmishForecast Forecast;
 };
 
 struct SKIRMISHSANDBOX_API FSkirmishHudState
@@ -75,6 +109,9 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
 
     TArray<FSkirmishGroupView> Groups;
     FSkirmishOrderView Orders[Order_Count];
+    bool bOrdersShown = false;   // there are recipients
+    TArray<FSkirmishFallenView> Fallen;
+    TOptional<FSkirmishForecastView> Forecast;
     TArray<FSkirmishSightingView> Sightings;   // of the last SightingSeconds
     TArray<FVector> SeenEnemies;               // every enemy figure in view, for the minimap
     TArray<FSkirmishEnemyView> Enemies;
@@ -92,6 +129,10 @@ SKIRMISHSANDBOX_API FString PortraitTextureName(ESkirmishArmy PlayerArmy, ESkirm
 // The icon of an order in /Game/UI/Icons.
 SKIRMISHSANDBOX_API const TCHAR* OrderIconName(EGroupOrder Order);
 SKIRMISHSANDBOX_API FSkirmishHudState BuildHudState(const APlayerController& Controller);
+// "Fighting Warriors · Flanked", else the order.
+SKIRMISHSANDBOX_API FString ActivityText(const FSkirmishGroupView& Group);
+// Unset without a living enemy your side sees. Your side: the first selected Group, else the controlled one.
+SKIRMISHSANDBOX_API TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controller, const ASkirmishCharacter* Enemy);
 // 0..1 across the minimap, +X (the enemy end) up and +Y right, for a square map centred on the origin.
 SKIRMISHSANDBOX_API FVector2D WorldToMinimap(const FVector2D& World, float SizeCm);
 // Where to mark something the screen does not show: false if Screen is on it, else Out is on the rectangle Margin inside
