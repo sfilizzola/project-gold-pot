@@ -48,7 +48,6 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | UGroupCommandComponent | The one order each Group has (`FGroupOrder`): issues it, carries it out through the Group's anchor and fire rules, ends it in Defend, and keeps formations. Knows nothing of input or players. |
 | USkirmishBattleComponent | The fighting between the two sides: whom each Group strikes, contact, cover, and the blows that fall together once a second. |
 | SkirmishEngage, SkirmishFieldQueries | Pure functions: how a Group chooses its target, and the battlefield measures (contact, height, trees, side of a blow). |
-| SkirmishMenu.cpp | The rest of ASkirmishController outside a match, and its result: the step (`ESkirmishStep`: main menu, new game, builder, match), the chosen `ESkirmishArmy`, map preview and going back. |
 | SkirmishPlacement | Pure planning of where ordered groups stand: facing, line abreast, adjustment, routes. Used by both the preview and the order. |
 | SkirmishCamera | Camera tunables (USkirmishCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
 | ASkirmishCharacter, ASkirmishBerserker | The body: collision, skeletal mesh, posture and health events. The Berserker keeps its native scale and uses a 75 cm capsule half-height. |
