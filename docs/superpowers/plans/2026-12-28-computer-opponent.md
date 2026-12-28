@@ -21,7 +21,7 @@
 - Work on `dev`, one commit per task, never push or merge `main`, no worktrees. Leave the owner's uncommitted `SourceArt/` files and their lines in `docs/current-state.md` alone.
 - **Before Task 1, ask the owner whether they have played one match by hand** (the design asks for it first). If they say to go ahead without it, go.
 
-"Run Match" means `scripts/ue build && scripts/ue test SkirmishSandbox.Match` (a filtered run does not build). "Run everything" means `scripts/ue test`. Maps are 200 m across and most Groups walk about 4.5 m/s, so a march takes about 40 s of game time (2400 ticks).
+"Run Match" means `scripts/ue build && scripts/ue test SkirmishSandbox.Match` (a filtered run does not build). "Run everything" means `scripts/ue test`. Maps are 200 m across and most melee Groups walk 3 m/s, so reaching the other side takes about a minute of game time. Long tests may tick at 1/20 s. Guards and Warriors see 32 m, a Brute 16 m, a third of that among trees.
 
 ## Review Focus
 
@@ -67,7 +67,7 @@ Each decision, in this order:
 An Order is issued only when its kind or leader differs from what the Group has, or the goal moved more than 5 m: reissuing restarts paths every time.
 
 - [ ] **Step 1: Failing tests**, each on a generated map with `SetOpponent(1)` and different Teams from `SpawnTeams`:
-  - `Match.OpponentMarches`: player's Team moved off the route and sight left on; after 10 s the Lead has an Attack-move order, the Commander follows the Lead, a shooting Group follows the Commander, and the Lead is at least 30 m nearer the other side.
+  - `Match.OpponentMarches`: player's Team moved off the route and sight left on; after 10 s the Lead has an Attack-move order, the Commander follows the Lead, a shooting Group follows the Commander, and the Lead is at least 25 m nearer the other side.
   - `Match.OpponentTakesTheRouteOfItsSeed`: seeds 0, 1, 2 give a first goal with Y below, at and above zero.
   - `Match.OpponentCommits`: damage one of its trailing Groups beside a player Group; within 1 s every living Group of its side has an Attack-move within 5 m of one common point.
   - `Match.OpponentReplacesItsLeader`: kill the Lead; within 1 s another Group (the next melee, else the Commander) has the Attack-move and `CanFollow` holds for every Follow order.
@@ -84,12 +84,12 @@ An Order is issued only when its kind or leader differs from what the Group has,
 **Interfaces:**
 - Produces: `static TArray<FVector2D> USkirmishOpponentComponent::SearchPoints(float SizeCm)`.
 
-Rules: while an enemy is seen, remember the goal. When none is, the goal is that spot until the Lead is within 3 m of it or its Attack-move has ended (arrived or given up), then forget it and resume the route. A route point counts as passed the same way. After the last route point, walk the search points in turn, for ever. They are a 4 by 4 grid at -0.375, -0.125, 0.125 and 0.375 of `SizeCm`, row by row, alternating direction (50 m apart on a 200 m map, under sight range from anywhere); on the flat arena the same fractions of 40 m.
+Rules: while an enemy is seen, remember the goal. When none is, the goal is that spot until the Lead is within 3 m of it or its Attack-move has ended (arrived or given up), then forget it and resume the route. A route point counts as passed the same way. After the last route point, walk the search points in turn, for ever. They are a 5 by 5 grid at -0.4, -0.2, 0, 0.2 and 0.4 of `SizeCm`, row by row, alternating direction (40 m apart on a 200 m map, so no spot is farther than 29 m from one); on the flat arena the same fractions of 40 m.
 
 - [ ] **Step 1: Failing tests**
   - `Match.OpponentGoesWhereItLostYou`: show it a player Group, then move that Group 80 m aside behind its back; the goal stays within 3 m of where it was seen until the Lead gets there.
-  - `Match.OpponentSearchCoversTheMap`: pure; every point of the map is within 36 m of a search point.
-  - `Match.OpponentFindsACornerHider`: the player's Commander alone in a far corner, holding fire; within 240 s of game time some Group of the opponent has dealt a blow.
+  - `Match.OpponentSearchCoversTheMap`: pure; every point of a 200 m map is within 29 m of a search point.
+  - `Match.OpponentFindsACornerHider`: the player's Commander alone in a far corner, holding fire; on the open ground of a fixed seed, against a Team with Guards leading, within 420 s of game time some Group of the opponent has dealt a blow. A full sweep is about 1 km.
   - `Match.OpponentPassesWhatItCannotReach`: put the remembered spot inside water or a blocked cell; within 30 s the goal has moved on.
 - [ ] **Step 2: Run Match.** Expected: the new tests FAIL.
 - [ ] **Step 3: Implement.**
