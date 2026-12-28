@@ -15,6 +15,7 @@
 #include "SandboxArena.h"
 #include "SandboxProjectile.h"
 #include "Components/BoxComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/ProjectileMovementComponent.h"
@@ -1927,6 +1928,21 @@ bool FMapNarrowLineTest::RunTest(const FString&)
         const double Left = FVector2D::Distance(Flat(Unit->GetActorLocation()), Goal);
         TestTrue(FString::Printf(TEXT("way %.0f: arrived (%.0f left)"), Way, Left), Left <= 100.0);
         TestTrue(FString::Printf(TEXT("way %.0f: round the end of the line (%.0f)"), Way, Widest), Widest > 940.0);
+    }
+    return true;
+}
+
+MAP_PLAY_TEST(FMapHazeTest, "Haze")
+bool FMapHazeTest::RunTest(const FString&)
+{
+    for (const UClass* Class : { AGeneratedMap::StaticClass(), ASandboxArena::StaticClass() })
+    {
+        const UExponentialHeightFogComponent* Haze = Class->GetDefaultObject<AActor>()->FindComponentByClass<UExponentialHeightFogComponent>();
+        if (!TestNotNull(*Class->GetName(), Haze)) { return false; }
+        TestTrue(TEXT("fighting range is clear"), Haze->StartDistance >= 4000.f);
+        TestTrue(TEXT("never solid"), Haze->FogMaxOpacity <= 0.35f);
+        TestTrue(TEXT("there is some"), Haze->FogDensity > 0.f);
+        TestFalse(TEXT("not volumetric"), Haze->bEnableVolumetricFog);
     }
     return true;
 }

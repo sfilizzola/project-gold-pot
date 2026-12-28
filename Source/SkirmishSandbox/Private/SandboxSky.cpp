@@ -1,5 +1,6 @@
 #include "SandboxSky.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -25,6 +26,17 @@ void CreateSandboxSky(AActor* Owner, USceneComponent* Root)
     Sky->SetMobility(EComponentMobility::Movable);
     Sky->SetRealTimeCapture(true);
     Sky->SetIntensity(0.8f);
+
+    // Light haze that turns the far side of the map pale blue. None at fighting range, and never solid.
+    UExponentialHeightFogComponent* Haze = Owner->CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Haze"));
+    Haze->SetupAttachment(Root);
+    Haze->SetFogDensity(0.04f);
+    Haze->SetFogHeightFalloff(0.2f);
+    Haze->SetStartDistance(4000.f);
+    Haze->SetFogMaxOpacity(0.35f);
+    Haze->SetFogInscatteringColor(FLinearColor(0.42f, 0.57f, 0.78f));
+    // That colour alone sets the tint, not the sky's.
+    Haze->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor::Black);
 
     // Darker corners and creases, everywhere.
     UPostProcessComponent* Grade = Owner->CreateDefaultSubobject<UPostProcessComponent>(TEXT("Grade"));
