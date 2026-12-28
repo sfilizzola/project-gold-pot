@@ -86,7 +86,9 @@ Dependencies point from later to earlier in this order: Army, Map, Units with Mo
 
 The table lists only these dependents, on purpose (builder's-check call). Other direct dependencies exist: a change in Sight or Orders can break Combat, and most areas can break Match. Those show at the full run that ends the feature. A pair that breaks this way more than once gets added to the table.
 
-It prints the groups it chose and why before running them. `scripts/ue test` with no argument stays the full suite. The selection logic is a small Python file with its own tests in `scripts/tests/`.
+It prints the groups it chose and why before running them. `scripts/ue test` with no argument stays the full suite.
+
+The full suite runs split by area across several headless editors at once (owner's decision, 2026-12-28; the Mac has 12 cores and 48 GB). The run fails if any test the engine lists is missing from the merged reports, names the shard that failed, and never retries on its own, so a test that only fails under load stays visible. The selection logic is a small Python file with its own tests in `scripts/tests/`.
 
 ### When each runs
 

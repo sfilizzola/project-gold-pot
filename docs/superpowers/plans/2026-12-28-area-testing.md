@@ -15,7 +15,7 @@
 - Areas, exactly: `Army Map Units Movement Combat Sight Orders Match Player UI Sandbox`.
 - No source file moves in this phase. No change in game behaviour except the dump's step name.
 - No test is removed or has its assertions changed. 293 tests before, 294 after Task 2.
-- `scripts/ue test` with no argument stays the full suite.
+- `scripts/ue test` with no argument stays the full suite, split across several editors (Task 5).
 - A file the table does not know runs everything.
 - Work on `dev`, no worktrees, never `main`. Close the editor before building or testing.
 - Commit messages end with `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`.
@@ -199,7 +199,36 @@ The snapshot is taken before the editor starts, and that snapshot is what gets r
 - [ ] **Step 5: Check against the real editor.** `scripts/ue test` (294 pass, record created). Then add a blank line to `SkirmishFormation.cpp`, build, run `scripts/ue test --changed`. Expected: filter `^SkirmishSandbox.Movement.`, `TESTS PASS: 32 passed`. Note the wall time. Then `git checkout -- Source/SkirmishSandbox/Private/SkirmishFormation.cpp`, build and run `scripts/ue test --changed` again, so the record matches the restored file.
 - [ ] **Step 6: Commit** as `feat: run only the changed areas' tests`.
 
-### Task 5: Make it the rule
+### Task 5: Run the full suite in several editors
+
+**Files:**
+- Create: `scripts/lib/shard_tests.py`
+- Modify: `scripts/lib/cmd_test.sh`
+- Test: `scripts/tests/test_shard_tests.py`, `scripts/tests/selftest.sh`
+
+**Interfaces:**
+- Consumes: `filter_for` and the area names from Task 3; the record handling from Task 4.
+- Produces:
+  - `listed(log_text: str) -> list[str]`: the `SkirmishSandbox.` names printed by `Automation List` (a `Found %d Automation Tests` line, then one quoted name per line).
+  - `shards(names: list[str], n: int) -> list[list[str]]`: whole areas, largest first onto the emptiest shard; no empty shard.
+  - `merge(expected: list[str], reports: list[str]) -> tuple[bool, list[str]]`: verdict and lines to print, from each shard's `index.json` path, using `parse_test_report.py`'s rules.
+
+Full runs (no argument, or `--changed` choosing `ALL`) list the tests in one editor, then start one editor per shard, each with its own log and report folder under `Saved/AgentLogs/shard-<i>/`. `UE_TEST_SHARDS` sets the number, default 4. Narrower runs stay in one editor.
+
+- [ ] **Step 1: Write the failing tests** in `test_shard_tests.py`:
+  - `shards` of names with areas sized 5, 3, 2, 2 into 2 gives sizes 6 and 6; into 9 gives 4 shards; every name appears exactly once.
+  - A name whose area is not in the list of areas is still placed in a shard.
+  - `merge` fails, naming it, when an expected test is in no report.
+  - `merge` fails when a shard's report file is absent, naming the shard.
+  - `merge` fails on a failed test and passes when all expected tests succeeded, printing `TESTS PASS: <n> passed`.
+  - `merge` with no expected tests fails.
+- [ ] **Step 2: Run** `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`. Expected: FAIL, no module `shard_tests`.
+- [ ] **Step 3: Implement** the module and the full-run path. A shard filter is `filter_for` of its areas; a shard holding a name outside every area passes the names themselves.
+- [ ] **Step 4: Run** the unittest and `bash scripts/tests/selftest.sh`. Expected: only the known shot failure. Task 4's record checks still pass with the stubs run once per shard.
+- [ ] **Step 5: Measure.** `time scripts/ue test` with `UE_TEST_SHARDS` set to 1, 3 and 5. Expected: 294 pass each time. Set the default to the fastest that passed twice in a row. A test that fails only when sharded is reported to the owner, not retried or edited.
+- [ ] **Step 6: Commit** as `feat: run the full suite in several editors`.
+
+### Task 6: Make it the rule
 
 **Files:**
 - Modify: `AGENTS.md`, `docs/development-workflow.md`, `docs/current-state.md`, `docs/decisions.md`
