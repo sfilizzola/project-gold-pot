@@ -38,7 +38,7 @@ The owner is afraid that the code will get out of control as the game grows, and
 | Approach | Gain | Cost |
 | --- | --- | --- |
 | 1. Map files to test groups, no restructuring | Quick | A change in the large classes still runs almost everything |
-| **2. Domain folders, tests to match, one module** (chosen) | The folder decides the tests, and each split sharpens it | Boundaries rest on rules and review |
+| **2. Domain folders, tests to match, one module** (chosen) | The folder decides the tests, and each split sharpens it | Boundaries rest on rules, review and an include check |
 | 3. One module per domain | The build rejects a forbidden dependency | The controller and the components that call back into it must be untangled first |
 
 The owner chose 2.
@@ -72,7 +72,21 @@ One folder per area under `Source/SkirmishSandbox/`, holding headers and sources
 | Sandbox | Unit sandbox, test course, combat log, debug dump |
 | TestSupport | The test world and shared test helpers |
 
-Dependencies point from later to earlier in this order: Army, Map, Characters with Movement and Combat, Sight, Orders, Match, Player, UI. Sandbox may use anything. Gameplay areas do not include Player or UI headers. Where today's code breaks this and a step below does not fix it, it is recorded in `docs/architecture.md`.
+Dependencies point from later to earlier in this order:
+
+1. Army
+2. Map
+3. Characters, Movement, Combat
+4. Sight
+5. Orders
+6. Match
+7. Player, UI, Sandbox
+
+An area may use its own layer and the layers before it. Tests and TestSupport may use anything.
+
+### Boundary check
+
+Added in phase 2, once the folders exist (owner's decision, 2026-12-28). A script reads each file's `#include` lines and fails when one names a later layer. It runs with every `scripts/ue test`, without the editor. Today's violations are on an explicit list: a new one fails, and so does a listed one that no longer exists, so the list only gets shorter. Phase 3 is done when it is empty. The check sees includes only; whether a class has one job is still judged in review, against the table under Phases.
 
 ### Choosing tests
 
