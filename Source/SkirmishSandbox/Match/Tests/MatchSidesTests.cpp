@@ -85,6 +85,8 @@ bool FSidesSightTest::RunTest(const FString&)
         MoveGroupTo(Match->GetCommands(), Group, FVector2D(1900.0, -600.0 + 600.0 * Group));
         MoveGroupTo(Match->GetEnemyCommands(), Group, FVector2D(-1900.0, -600.0 + 600.0 * Group));
     }
+    // Short sighted, so that the arena is long enough to hide in; the test world puts the rules back.
+    GetMutableDefault<UArmyRulesSettings>()->Rules.Sight.SightMetresPerPoint = 5;
     Match->GetSight()->bRevealAll = false;
     Match->ResetSight();
     const ASkirmishCharacter* Mine = Match->GetCommands()->GetRoster()->GetAnchor(0);
