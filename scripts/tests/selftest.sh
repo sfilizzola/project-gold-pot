@@ -11,6 +11,8 @@ check() { # name expected_exit actual_exit [output pattern] [output]
     echo "FAIL: $name (exit want=$want got=$got pattern='$pat')"; echo "$out" | sed 's/^/    /'; FAILS=$((FAILS+1))
   else echo "ok:   $name"; fi
 }
+out=$(python3 -m unittest discover -s "$HERE" -p 'test_*.py' 2>&1); rc=$?; check "python unit tests" 0 $rc "OK" "$out"
+
 run_filter() { out=$(python3 "$LIB/filter_log.py" "$@" 2>&1); rc=$?; }
 
 run_filter "$FX/build_ok.log";    check "filter passes clean build" 0 $rc "ERRORS: 0" "$out"
