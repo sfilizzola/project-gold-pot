@@ -124,14 +124,14 @@ USkirmishBattleComponent::FGroupFight& USkirmishBattleComponent::FightOf(int32 S
     return Fights[Side][Group];
 }
 
-void USkirmishBattleComponent::Pick(int32 PlayerGroup, int32 EnemyGroup)
+void USkirmishBattleComponent::Pick(int32 Side, int32 Group, int32 EnemyGroup)
 {
-    if (PlayerGroup >= 0) { FightOf(0, PlayerGroup).Pick = EnemyGroup; }
+    if (Group >= 0) { FightOf(Side, Group).Pick = EnemyGroup; }
 }
 
-int32 USkirmishBattleComponent::GetPick(int32 PlayerGroup) const
+int32 USkirmishBattleComponent::GetPick(int32 Side, int32 Group) const
 {
-    return Fights[0].IsValidIndex(PlayerGroup) ? Fights[0][PlayerGroup].Pick : INDEX_NONE;
+    return Fights[Side].IsValidIndex(Group) ? Fights[Side][Group].Pick : INDEX_NONE;
 }
 
 FSkirmishBattleRecord USkirmishBattleComponent::GetRecord(int32 Side, int32 Group) const

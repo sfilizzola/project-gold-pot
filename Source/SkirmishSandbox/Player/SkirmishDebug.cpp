@@ -204,7 +204,7 @@ void SkirmishDebug::GiveOrders(APlayerController& Controller, const FString& Lis
         case TEXT('M'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->OrderMoveTo(Goal, 0.f, EGroupOrder::Move); break;
         case TEXT('X'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->StopSelected(); break;
         case TEXT('H'): Controller.FindComponentByClass<USkirmishOrderInputComponent>()->ToggleHoldFire(); break;
-        case TEXT('!'): USkirmishMatchComponent::Find(Controller.GetWorld())->GetCommands()->GetRoster()->DamageGroup(Group, 1); break;
+        case TEXT('!'): USkirmishMatchComponent::Find(Controller.GetWorld())->GetSideCommands(USkirmishMatchComponent::Find(Controller.GetWorld())->GetLocalSide())->GetRoster()->DamageGroup(Group, 1); break;
         default: UE_LOG(LogSkirmish, Warning, TEXT("-SandboxOrders: unknown order in %s"), *Item); break;
         }
         Controller.FindComponentByClass<USkirmishSelectionComponent>()->ClickRecipient(INDEX_NONE, false);

@@ -21,20 +21,27 @@ class SKIRMISHSANDBOX_API USkirmishMatchComponent : public UActorComponent
 public:
     // The match of the world's game state, or nullptr.
     static USkirmishMatchComponent* Find(const UWorld* World);
-    void Setup(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight);
-    UGroupCommandComponent* GetCommands() const { return Commands; }
-    // The enemy Team's orders, and its figures on the field.
-    UGroupCommandComponent* GetEnemyCommands() const { return EnemyCommands; }
+    void Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight);
+    // Which side this machine plays. Set before Teams are spawned.
+    void SetLocalSide(int32 Side) { LocalSide = Side; }
+    int32 GetLocalSide() const { return LocalSide; }
+    UGroupCommandComponent* GetSideCommands(int32 Side) const { return SideCommands[Side]; }
+    // Mine and theirs, for reading. Anything that changes the match names the side.
+    UGroupCommandComponent* GetCommands() const { return SideCommands[LocalSide]; }
+    UGroupCommandComponent* GetEnemyCommands() const { return SideCommands[1 - LocalSide]; }
     USkirmishBattleComponent* GetBattle() const { return Battle; }
     USkirmishSightComponent* GetSight() const { return Sight; }
     // Battle and sight take both sides afresh.
     void SetSides();
+    // Sight forgets everything and starts over.
+    void ResetSight();
     // New sides have taken the field, however they got there.
     FSimpleMulticastDelegate OnSidesSet;
     void SetEnemySquad(const TArray<ASkirmishCharacter*>& InSquad);
-    // New figures are on the ground: the enemy's join here, and whoever leads the player's takes its own from
-    // OnSidesChanged. Team is the player's, null when the figures are not one that was picked.
-    void Field(const TArray<ASkirmishCharacter*>& Squad, const TArray<ASkirmishCharacter*>& Enemy, const struct FArmyTeam* Team);
+    // New figures are on the ground, side 0's first: the other side's join here, and whoever leads the local side's
+    // takes its own from OnSidesChanged, with its Team (null when the figures are not one that was picked).
+    void Field(const TArray<ASkirmishCharacter*>& First, const TArray<ASkirmishCharacter*>& Second,
+        const struct FArmyTeam* FirstTeam, const struct FArmyTeam* SecondTeam);
     DECLARE_MULTICAST_DELEGATE_TwoParams(FOnSidesChanged, const TArray<ASkirmishCharacter*>&, const struct FArmyTeam*);
     FOnSidesChanged OnSidesChanged;
     // Broadcast before new Teams take the field, so that whatever was running ends.
@@ -56,9 +63,8 @@ private:
     void OnStruck(TConstArrayView<FSkirmishStrike> Strikes);
 
     UPROPERTY()
-    TObjectPtr<UGroupCommandComponent> Commands;
-    UPROPERTY()
-    TObjectPtr<UGroupCommandComponent> EnemyCommands;
+    TObjectPtr<UGroupCommandComponent> SideCommands[2];
+    int32 LocalSide = 0;
     UPROPERTY()
     TObjectPtr<USkirmishBattleComponent> Battle;
     UPROPERTY()

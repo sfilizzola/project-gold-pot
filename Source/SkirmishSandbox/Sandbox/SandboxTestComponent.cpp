@@ -107,6 +107,7 @@ void USandboxTestComponent::FieldSandboxTest()
     if (!USkirmishFieldComponent::Find(GetWorld()) || !SandboxFight.IsSet()) { return; }
     Flow().Step = ESkirmishStep::Match;
     Match().SetOutcome(ESkirmishOutcome::Ongoing);
+    Match().SetLocalSide(0);
     Flow().bMatchMenu = false;
     Flow().OnStepChanged.Broadcast();
     PC().ResetIgnoreLookInput();

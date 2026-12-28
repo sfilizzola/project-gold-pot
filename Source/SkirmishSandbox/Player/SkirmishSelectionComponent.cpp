@@ -49,7 +49,7 @@ void USkirmishSelectionComponent::SetSquad(const TArray<ASkirmishCharacter*>& In
     Squad.Reset();
     ActiveSlot = INDEX_NONE;   // a new squad is possessed afresh, whatever slot was controlled before
     for (ASkirmishCharacter* Who : InSquad) { Squad.Add(Who); }
-    Match().GetCommands()->SetCharacters(InSquad);
+    Match().GetSideCommands(Match().GetLocalSide())->SetCharacters(InSquad);
     Match().SetSides();
     CommandMask = 0;
     Sibling<USkirmishOrderInputComponent>(*this).DropGestures();
@@ -57,7 +57,7 @@ void USkirmishSelectionComponent::SetSquad(const TArray<ASkirmishCharacter*>& In
     Sibling<USkirmishGamepadComponent>(*this).CloseWheel();
     SpawnCommander = GetCommanderGroup();
     bCommanderLost = false;
-    Match().GetCommands()->OnSighting.RemoveAll(&Sibling<USkirmishNoticeComponent>(*this));
+    for (const int32 Side : { 0, 1 }) { Match().GetSideCommands(Side)->OnSighting.RemoveAll(&Sibling<USkirmishNoticeComponent>(*this)); }
     Match().GetCommands()->OnSighting.AddUObject(&Sibling<USkirmishNoticeComponent>(*this), &USkirmishNoticeComponent::OnScoutSighting);
     LastTap = INDEX_NONE;
     // Every match starts in a fresh action view.
@@ -115,9 +115,9 @@ void USkirmishSelectionComponent::PossessSlot(int32 Slot)
         return;
     }
     const int32 Left = Match().GetCommands()->GetControlled();
-    Match().GetCommands()->SetControlled(GetActiveGroup());
+    Match().GetSideCommands(Match().GetLocalSide())->SetControlled(GetActiveGroup());
     // A group the player leaves carries on attacking the enemy it was set on.
-    const int32 Pick = Match().GetBattle()->GetPick(Left);
+    const int32 Pick = Match().GetBattle()->GetPick(Match().GetLocalSide(), Left);
     if (Left != GetActiveGroup() && Pick != INDEX_NONE)
     {
         FGroupOrder Order;
@@ -127,8 +127,8 @@ void USkirmishSelectionComponent::PossessSlot(int32 Slot)
         // The pick is kept, to strike it when it is seen again.
         if (Order.Target.IsValid() && Order.Target->IsSeen())
         {
-            Match().GetCommands()->Issue(Left, Order);
-            Match().GetBattle()->Pick(Left, INDEX_NONE);
+            Match().GetSideCommands(Match().GetLocalSide())->Issue(Left, Order);
+            Match().GetBattle()->Pick(Match().GetLocalSide(), Left, INDEX_NONE);
         }
     }
     if (Squad[Slot]) { Squad[Slot]->UnCrouch(); }   // the player starts standing; Ctrl crouches again
@@ -163,7 +163,7 @@ void USkirmishSelectionComponent::HandleLosses()
     CommandMask = 0;
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
-    Match().GetCommands()->SetControlled(INDEX_NONE);
+    Match().GetSideCommands(Match().GetLocalSide())->SetControlled(INDEX_NONE);
     Sibling<USkirmishViewComponent>(*this).ResetViewMode();
     PC().UnPossess();
     Sibling<USkirmishViewComponent>(*this).HoldView();

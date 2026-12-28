@@ -224,21 +224,21 @@ bool FBattleClickTest::RunTest(const FString&)
         Face(Skirmish, Them->GetRoster()->GetAnchor(0)->GetActorLocation());
         C->GetOrderInput()->SelectPressed();
         C->GetOrderInput()->SelectReleased();
-        TestEqual(TEXT("left click in the action view"), Battle->GetPick(0), 0);
+        TestEqual(TEXT("left click in the action view"), Battle->GetPick(0, 0), 0);
     }
     {
         BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
         Face(Skirmish, Them->GetRoster()->GetAnchor(0)->GetActorLocation());
         C->GetOrderInput()->PressOrder(EKeys::RightMouseButton, EOrderVerb::Smart);
         C->GetOrderInput()->ReleaseOrder(EKeys::RightMouseButton);
-        TestEqual(TEXT("order button with nobody selected"), Battle->GetPick(0), 0);
+        TestEqual(TEXT("order button with nobody selected"), Battle->GetPick(0, 0), 0);
     }
     {
         BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
         Face(Skirmish, Them->GetRoster()->GetAnchor(0)->GetActorLocation());
         C->GetOrderInput()->PressOrder(EKeys::Gamepad_RightTrigger, EOrderVerb::Smart);
         C->GetOrderInput()->ReleaseOrder(EKeys::Gamepad_RightTrigger);
-        TestEqual(TEXT("trigger with nobody selected"), Battle->GetPick(0), 0);
+        TestEqual(TEXT("trigger with nobody selected"), Battle->GetPick(0, 0), 0);
     }
     return true;
 }

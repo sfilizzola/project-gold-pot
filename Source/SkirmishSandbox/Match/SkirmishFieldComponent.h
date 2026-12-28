@@ -43,7 +43,7 @@ public:
 
     // Spawns the team in formations at the -X end (on a generated map: a new map's first start zone), each character sized and
     // statted by its size, and puts them on the match's sides.
-    void SpawnTeams(USkirmishMatchComponent& Match, const FArmyTeam& Player, const FArmyTeam& Enemy);
+    void SpawnTeams(USkirmishMatchComponent& Match, const FArmyTeam& Mine, const FArmyTeam& Theirs);
     // The original sandbox squad, four independent Medium characters (each its own group of one), and no enemy.
     void SpawnBasicSquad(USkirmishMatchComponent& Match);
     // One Group's figures, each where Place puts its formation offset.

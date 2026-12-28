@@ -13,43 +13,49 @@ USkirmishMatchComponent* USkirmishMatchComponent::Find(const UWorld* World)
     return State ? State->FindComponentByClass<USkirmishMatchComponent>() : nullptr;
 }
 
-void USkirmishMatchComponent::Setup(UGroupCommandComponent* Player, UGroupCommandComponent* Enemy, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight)
+void USkirmishMatchComponent::Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight)
 {
-    Commands = Player;
-    EnemyCommands = Enemy;
+    SideCommands[0] = First;
+    SideCommands[1] = Second;
     Battle = InBattle;
     Sight = InSight;
     Battle->OnStruck.AddUObject(this, &USkirmishMatchComponent::OnStruck);
     Sight->OnSpotted.AddWeakLambda(this, [this](int32 Side, int32 Group, const FVector& At)
     {
-        (Side == 0 ? Commands : EnemyCommands)->NoteSpotted(Group, At);
+        SideCommands[Side]->NoteSpotted(Group, At);
     });
 }
 
 void USkirmishMatchComponent::SetSides()
 {
-    Battle->SetSides(Commands->GetRoster(), EnemyCommands->GetRoster());
-    Sight->SetSides(Commands->GetRoster(), EnemyCommands->GetRoster());
+    Battle->SetSides(SideCommands[0]->GetRoster(), SideCommands[1]->GetRoster());
+    ResetSight();
     OnSidesSet.Broadcast();
+}
+
+void USkirmishMatchComponent::ResetSight()
+{
+    Sight->SetSides(SideCommands[0]->GetRoster(), SideCommands[1]->GetRoster());
 }
 
 void USkirmishMatchComponent::SetEnemySquad(const TArray<ASkirmishCharacter*>& InSquad)
 {
     // The stand-in enemy stands its ground: nobody follows anybody.
-    EnemyCommands->SetCharacters(InSquad, false);
+    SideCommands[1 - LocalSide]->SetCharacters(InSquad, false);
     SetSides();
 }
 
-void USkirmishMatchComponent::Field(const TArray<ASkirmishCharacter*>& Squad, const TArray<ASkirmishCharacter*>& Enemy, const FArmyTeam* Team)
+void USkirmishMatchComponent::Field(const TArray<ASkirmishCharacter*>& First, const TArray<ASkirmishCharacter*>& Second,
+    const FArmyTeam* FirstTeam, const FArmyTeam* SecondTeam)
 {
-    SetEnemySquad(Enemy);
-    OnSidesChanged.Broadcast(Squad, Team);
+    SetEnemySquad(LocalSide == 0 ? Second : First);
+    OnSidesChanged.Broadcast(LocalSide == 0 ? First : Second, LocalSide == 0 ? FirstTeam : SecondTeam);
 }
 
 void USkirmishMatchComponent::Advance(float DeltaSeconds, bool bFight)
 {
-    Commands->TickOrders(DeltaSeconds);
-    EnemyCommands->TickOrders(DeltaSeconds);
+    SideCommands[0]->TickOrders(DeltaSeconds);
+    SideCommands[1]->TickOrders(DeltaSeconds);
     if (!bFight) { return; }
     Sight->bHoldScouting = bHeld;
     Sight->Advance(DeltaSeconds);
@@ -60,14 +66,14 @@ void USkirmishMatchComponent::Advance(float DeltaSeconds, bool bFight)
 void USkirmishMatchComponent::UpdateOutcome()
 {
     // A side that never took the field has not lost.
-    if (Commands->GetRoster()->GetGroupCount() == 0 || EnemyCommands->GetRoster()->GetGroupCount() == 0) { return; }
+    if (SideCommands[0]->GetRoster()->GetGroupCount() == 0 || SideCommands[1]->GetRoster()->GetGroupCount() == 0) { return; }
     const auto Left = [](const UGroupCommandComponent& Side)
     {
         int32 Count = 0;
         for (int32 Group = 0; Group < Side.GetRoster()->GetGroupCount(); ++Group) { Count += Side.GetRoster()->GetAnchor(Group) ? 1 : 0; }
         return Count;
     };
-    const ESkirmishOutcome Result = SkirmishOutcomeOf(Left(*Commands), Left(*EnemyCommands));
+    const ESkirmishOutcome Result = SkirmishOutcomeOf(Left(*SideCommands[0]), Left(*SideCommands[1]));
     if (Result != ESkirmishOutcome::Ongoing) { OnOver.Broadcast(Result); }
 }
 
@@ -82,10 +88,9 @@ void USkirmishMatchComponent::OnStruck(TConstArrayView<FSkirmishStrike> Strikes)
     }
     for (const FSkirmishStrike& Strike : Strikes)
     {
-        UGroupCommandComponent* Sides[] = { Commands, EnemyCommands };
-        if (const ASkirmishCharacter* From = Sides[Strike.Side]->GetRoster()->GetAnchor(Strike.Group))
+        if (const ASkirmishCharacter* From = SideCommands[Strike.Side]->GetRoster()->GetAnchor(Strike.Group))
         {
-            Sides[1 - Strike.Side]->NoteSpotted(Strike.TargetGroup, From->GetActorLocation());
+            SideCommands[1 - Strike.Side]->NoteSpotted(Strike.TargetGroup, From->GetActorLocation());
         }
     }
 }

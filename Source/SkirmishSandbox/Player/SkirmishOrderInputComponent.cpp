@@ -156,7 +156,7 @@ bool USkirmishOrderInputComponent::OrderFollow(int32 Leader)
     FGroupOrder Order;
     Order.Kind = EGroupOrder::Follow;
     Order.Leader = Leader;
-    for (const int32 Group : Followers) { Match().GetCommands()->Issue(Group, Order); }
+    for (const int32 Group : Followers) { Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
     return true;
 }
 
@@ -173,7 +173,7 @@ void USkirmishOrderInputComponent::StopSelected()
     {
         FGroupOrder Order;
         Order.Goal = Selection().GetGroupAnchor(Group)->GetActorLocation();
-        Match().GetCommands()->Issue(Group, Order);
+        Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order);
     }
     Selection().ClearRecipients();
 }
@@ -197,7 +197,7 @@ void USkirmishOrderInputComponent::FollowCommander()
     }
     bool bAny = false;
     // Refused for the Commander itself, which so keeps whatever it was doing.
-    for (const int32 Group : Recipients) { bAny |= Match().GetCommands()->Issue(Group, Order); }
+    for (const int32 Group : Recipients) { bAny |= Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
     if (bAny) { Selection().ClearRecipients(); }
     else { Notices().Notify(TEXT("The Commander cannot follow itself")); }
 }
@@ -209,7 +209,7 @@ void USkirmishOrderInputComponent::ToggleHoldFire()
     if (Groups.Num() == 0 && Selection().GetGroupAnchor(Selection().GetActiveGroup())) { Groups.Add(Selection().GetActiveGroup()); }
     if (Groups.Num() == 0) { return; }
     const bool bHold = Groups.ContainsByPredicate([this](int32 Group) { return !Match().GetCommands()->IsHoldingFire(Group); });
-    for (const int32 Group : Groups) { Match().GetCommands()->SetHoldFire(Group, bHold); }
+    for (const int32 Group : Groups) { Match().GetSideCommands(Match().GetLocalSide())->SetHoldFire(Group, bHold); }
     Notices().Notify(*(Selection().GroupLabels(Groups) + (bHold ? TEXT(": holding fire") : TEXT(": free to fire"))));
     Selection().ClearRecipients();
 }
@@ -227,7 +227,7 @@ bool USkirmishOrderInputComponent::OrderPriorityAttack(ASkirmishCharacter* Enemy
     Order.Target = Enemy;
     const TArray<int32> Recipients = Selection().GetRecipients();
     const TArray<int32> Held = Holding(*Match().GetCommands(), Recipients);
-    for (const int32 Group : Recipients) { bAny |= Match().GetCommands()->Issue(Group, Order); }
+    for (const int32 Group : Recipients) { bAny |= Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
     if (!bAny) { Notices().Notify(TEXT("These groups cannot attack")); }
     Notices().NotifyReleased(Held);
     return bAny;
@@ -238,7 +238,7 @@ bool USkirmishOrderInputComponent::PickEnemy(const ASkirmishCharacter* Enemy)
     const int32 Group = Selection().GetActiveGroup();
     const int32 Target = IsValid(Enemy) && !Enemy->IsDead() ? Match().GetEnemyCommands()->GetRoster()->GroupIndexOf(Enemy) : INDEX_NONE;
     if (!Selection().GetGroupAnchor(Group) || Target == INDEX_NONE || !HasSight(*Enemy)) { return false; }
-    Match().GetBattle()->Pick(Group, Target);
+    Match().GetBattle()->Pick(Match().GetLocalSide(), Group, Target);
     Notices().Notify(*(Selection().GroupLabels(TArray<int32>{ Group }) + TEXT(": attacking that enemy")));
     return true;
 }
@@ -505,7 +505,7 @@ int32 USkirmishOrderInputComponent::OrderMoveTo(const FVector& Goal, TOptional<f
         Order.Kind = Kind;
         Order.Goal = Map ? Map->GroundPoint(Group.Anchor) : FVector(Group.Anchor, Goal.Z);
         Order.Yaw = Group.Yaw;
-        Match().GetCommands()->Issue(Group.Group, Order);
+        Match().GetSideCommands(Match().GetLocalSide())->Issue(Group.Group, Order);
     }
     Notices().NotifyReleased(Held);
     return Planned.Groups.Num();

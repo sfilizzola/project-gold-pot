@@ -73,8 +73,8 @@ void ASkirmishController::PostInitializeComponents()
     Flow->OnStepChanged.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowScreen);
     Flow->OnLeavingMatch.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
     Match->GetBattle()->OnBlow.AddUObject(Alerts.Get(), &USkirmishAlertComponent::NoteBlow);
-    Match->GetCommands()->GetRoster()->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(0, Group); });
-    Match->GetEnemyCommands()->GetRoster()->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(1, Group); });
+    Match->GetSideCommands(0)->GetRoster()->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(0, Group); });
+    Match->GetSideCommands(1)->GetRoster()->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(1, Group); });
     Match->OnSidesSet.AddUObject(Alerts.Get(), &USkirmishAlertComponent::Reset);
     Flow->OnLeavingMatch.AddUObject(Alerts.Get(), &USkirmishAlertComponent::Reset);
 }
@@ -202,7 +202,8 @@ bool ASkirmishController::InputKey(const FInputKeyEventArgs& Params)
 void ASkirmishController::TakeSides(const TArray<ASkirmishCharacter*>& InSquad, const FArmyTeam* Picked)
 {
     if (Picked) { Builder->SetTeam(*Picked); }
-    SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
+    // Facing the other end; SetSquad sets the pitch.
+    SetControlRotation(FRotator(0.f, Match->GetLocalSide() == 0 ? 0.f : 180.f, 0.f));
     Selection->SetSquad(InSquad);
 }
 

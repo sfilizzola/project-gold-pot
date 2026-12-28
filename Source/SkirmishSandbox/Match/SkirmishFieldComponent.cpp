@@ -94,7 +94,7 @@ void USkirmishFieldComponent::SpawnBasicSquad(USkirmishMatchComponent& Match)
         Character->SetSlot(Index);
         Squad.Add(Character);
     }
-    Match.Field(Squad, {}, nullptr);
+    Match.Field(Squad, {}, nullptr, nullptr);
 }
 
 bool USkirmishFieldComponent::ParseSeed(const TCHAR* CommandLine, int32& Out)
@@ -143,9 +143,11 @@ int32 USkirmishFieldComponent::NewPreviewMap()
 void USkirmishFieldComponent::ClearMatchActors()
 {
     TArray<AActor*> Old;
+    const USkirmishMatchComponent* Match = USkirmishMatchComponent::Find(GetWorld());
+    const int32 Local = Match ? Match->GetLocalSide() : 0;
     for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It)
     {
-        if (It->GetSide() != 0) { Old.Add(*It); }
+        if (It->GetSide() != Local) { Old.Add(*It); }
     }
     for (TActorIterator<ASkirmishProjectile> It(GetWorld()); It; ++It) { Old.Add(*It); }
     for (AActor* Actor : Old) { Actor->Destroy(); }
@@ -257,7 +259,7 @@ FVector USkirmishFieldComponent::FormationSpot(int32 Index, int32 Count)
     return FVector(-1000.f - Row * 400.f, Y, 200.f);
 }
 
-void USkirmishFieldComponent::SpawnTeams(USkirmishMatchComponent& Match, const FArmyTeam& Player, const FArmyTeam& Enemy)
+void USkirmishFieldComponent::SpawnTeams(USkirmishMatchComponent& Match, const FArmyTeam& Mine, const FArmyTeam& Theirs)
 {
     if (!GetWorld()) { return; }
     Match.OnTeamsSpawning.Broadcast();
@@ -265,12 +267,14 @@ void USkirmishFieldComponent::SpawnTeams(USkirmishMatchComponent& Match, const F
     for (TActorIterator<ASkirmishProjectile> It(GetWorld()); It; ++It) { It->Destroy(); }
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     const AGeneratedMap* Map = bGeneratedMapEnabled ? StartGeneratedMatch() : nullptr;
+    const FArmyTeam* Teams[] = { &Mine, &Theirs };
+    if (Match.GetLocalSide() == 1) { Swap(Teams[0], Teams[1]); }
     const auto SpawnSide = [&](int32 Side)
     {
         // Each Group is one Unit type: its figures stand in the group's formation around the anchor (the first) and are
         // controlled together. The Commander is group 0.
-        const TArray<FArmyUnitType> Units = (Side == 0 ? Player : Enemy).BuildGroups(Rules);
-        const ESkirmishArmy Army = (Side == 0 ? Player : Enemy).Army;
+        const TArray<FArmyUnitType> Units = Teams[Side]->BuildGroups(Rules);
+        const ESkirmishArmy Army = Teams[Side]->Army;
         const auto BodyOf = [Army](const FArmyUnitType& Unit) { return SkirmishBodyFor(Army, Unit.Role); };
         const auto OffsetsOf = [&BodyOf](const FArmyUnitType& Unit)
         {
@@ -313,12 +317,12 @@ void USkirmishFieldComponent::SpawnTeams(USkirmishMatchComponent& Match, const F
         }
         return Squad;
     };
-    const TArray<ASkirmishCharacter*> Squad = SpawnSide(0);
+    const TArray<ASkirmishCharacter*> First = SpawnSide(0);
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxRevealAll"))) { Match.GetSight()->bRevealAll = true; }
 #endif
-    // The stand-in enemy takes the far end.
-    Match.Field(Squad, SpawnSide(1), &Player);
+    const TArray<ASkirmishCharacter*> Second = SpawnSide(1);
+    Match.Field(First, Second, Teams[0], Teams[1]);
 }
 
 void USkirmishFieldComponent::FocusBuilderCamera(APlayerController* Controller)

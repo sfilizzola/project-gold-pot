@@ -98,7 +98,7 @@ void USkirmishArrangeComponent::PlaceArranged(int32 Group, const FVector2D& Anch
         Rotation.Yaw = Yaw;
         PC().SetControlRotation(Rotation);
     }
-    Match().GetCommands()->Relocated(Group, From);
+    Match().GetSideCommands(Match().GetLocalSide())->Relocated(Group, From);
 }
 
 ESkirmishDrop USkirmishArrangeComponent::CheckArranged(int32 Group, const FVector2D& To) const
@@ -381,10 +381,10 @@ void USkirmishArrangeComponent::BeginMatch()
     Selection().ClearRecipients();
     Flow().Step = ESkirmishStep::Match;
     Flow().OnStepChanged.Broadcast();
-    Match().GetCommands()->Release();
-    Match().GetEnemyCommands()->Release();
+    Match().GetSideCommands(0)->Release();
+    Match().GetSideCommands(1)->Release();
     // Sight starts now, from nothing.
-    Match().GetSight()->SetSides(Match().GetCommands()->GetRoster(), Match().GetEnemyCommands()->GetRoster());
+    Match().ResetSight();
     // The match is seen from the controlled figure, facing its way.
     View().SetCursorMode(false);
     if (APawn* Mine = PC().GetPawn()) { PC().SetViewTarget(Mine); }

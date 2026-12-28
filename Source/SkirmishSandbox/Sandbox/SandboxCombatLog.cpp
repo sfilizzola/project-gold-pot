@@ -27,7 +27,7 @@ void USandboxTestComponent::NoteBlow(const FSkirmishBlowReport& Report)
     // Mine by its type; a foe with its army, and a number when there are several.
     const auto Name = [this](int32 Side, int32 Group) -> FString
     {
-        const USkirmishRosterComponent* Of = (Side == 0 ? Match().GetCommands() : Match().GetEnemyCommands())->GetRoster();
+        const USkirmishRosterComponent* Of = Match().GetSideCommands(Side)->GetRoster();
         const FArmyUnitType* Unit = Of->GetUnit(Group);
         FString Out = Unit ? Unit->Name : FString(TEXT("?"));
         if (Side == 0) { return Out; }

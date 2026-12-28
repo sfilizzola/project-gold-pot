@@ -59,10 +59,10 @@ public:
     void Advance(float DeltaSeconds);
     // One blow from every Group that can strike now.
     void Resolve();
-    // Whom the player wants this Group to strike. INDEX_NONE clears.
-    void Pick(int32 PlayerGroup, int32 EnemyGroup);
-    int32 GetPick(int32 PlayerGroup) const;
-    // Whom the Group struck last, INDEX_NONE for nobody. Side 0 is the player's.
+    // Whom its player wants this Group to strike. INDEX_NONE clears.
+    void Pick(int32 Side, int32 Group, int32 EnemyGroup);
+    int32 GetPick(int32 Side, int32 Group) const;
+    // Whom the Group struck last, INDEX_NONE for nobody. Sides are 0 and 1.
     int32 GetTarget(int32 Side, int32 Group) const;
     // Defaults for an unknown Group.
     FSkirmishBattleRecord GetRecord(int32 Side, int32 Group) const;
