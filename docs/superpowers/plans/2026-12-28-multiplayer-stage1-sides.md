@@ -14,6 +14,7 @@
 
 - No networking code: no replication, RPCs or Steam.
 - Passes when all existing tests pass and a solo match plays as before. Do not change existing test assertions.
+- Reading may say "mine" (`GetCommands()`, `GetEnemyCommands()`); anything that changes the match names the side: `GetSideCommands(GetLocalSide())` for orders, hold fire, the controlled Group, placement and `SetCharacters`, and the side argument of `Pick`. Task 2 changes those calls in order input, selection and arranging.
 - Side 0 is the default. Sides are absolute (0, 1) in rosters, battle, sight and figures; "mine/theirs" exists only through the match component's local side.
 - Layering (`docs/architecture.md`): `Player` must not include `Game`. `check_boundaries.py` runs in every test run and needs `docs/code-map.md` updated for new files.
 - Use `/ponytail:ponytail` for every code change (AGENTS.md).
@@ -30,7 +31,7 @@
 
 ## Not in this stage
 
-The minimap stays +X up, so from side 1 your start is at the top. The team builder, map choice and `-SandboxEnemyTeam` still serve one player. `Match->Advance` stays in the controller's tick. Stage 2 handles all three, plus a second played side.
+The team builder, map choice and `-SandboxEnemyTeam` still serve one player. `Match->Advance` stays in the controller's tick. Stage 2 handles all three, plus a second played side.
 
 ---
 
@@ -221,14 +222,15 @@ Add `SIDES_TEST(FSidesHudTest, "HudShowsSideZeroAsTheEnemy")`: after `PlayAsSeco
 - [ ] **Step 4:** Run `scripts/ue test`. Expected: `TESTS PASS`.
 - [ ] **Step 5:** Commit: `refactor: result, alerts, targeting and HUD follow the local side`.
 
-### Task 5: Arranging and cameras from side 1
+### Task 5: Arranging, cameras and minimap from side 1
 
 **Files:**
-- Modify: `Player/SkirmishArrangeComponent.cpp`, `Match/SkirmishFieldComponent.cpp` (`FocusBuilderCamera`), `Game/SkirmishLaunchOptions.cpp`, `docs/development-workflow.md`
+- Modify: `Player/SkirmishArrangeComponent.cpp`, `Match/SkirmishFieldComponent.cpp` (`FocusBuilderCamera`), `Game/SkirmishLaunchOptions.cpp`, `UI/SkirmishHudState.{h,cpp}`, `UI/SkirmishHudWidgets.cpp`, `docs/development-workflow.md`
 - Test: `Match/Tests/MatchSidesTests.cpp`
 
 **Interfaces:**
 - On side 1: `StartZones[1]` replaces `StartZones[0]` everywhere in arranging (drop check, camera, pan, kept layout); the top-down camera has yaw 180; `ViewLeadCm` and the pan input are negated. The builder camera is mirrored in X with yaw 180.
+- Minimap turned half a circle on side 1, so your start is at the bottom: `FSkirmishHudState` gains `bool bMapTurned`; `FVector2D WorldToMinimap(const FVector2D& World, float SizeCm, bool bTurned = false)` negates `World` when turned (every call in the minimap widget passes the state's flag); the widget reverses the picture's pixel array after `GrayUnseen`, and remakes it when the flag changes.
 - Produces: launch flag `-SandboxSide=1` (non-shipping), applied before the menus or Teams.
 
 - [ ] **Step 1: Write the failing test.** `OpenArranging` ends on the builder's start, so set the side first.
@@ -266,7 +268,19 @@ bool FSidesArrangeTest::RunTest(const FString&)
 
 (Match the test world's constructor argument for a generated map; see `TestSupport/SkirmishTestWorld.h:60-90`. Rematch builds a new map: take `Zone` again if the start zones differ between seeds.)
 
-- [ ] **Step 2:** Run `scripts/ue test SkirmishSandbox.Match.Sides`. Expected: the camera assertions FAIL.
+Also:
+
+```cpp
+SIDES_TEST(FSidesMinimapTest, "MinimapTurnsForSideOne")
+bool FSidesMinimapTest::RunTest(const FString&)
+{
+    const FVector2D At(1000.0, 500.0);
+    TestTrue(TEXT("turned is the opposite point"), WorldToMinimap(At, 4000.f, true).Equals(FVector2D(1.0, 1.0) - WorldToMinimap(At, 4000.f), 1e-6));
+    return true;
+}
+```
+
+- [ ] **Step 2:** Run `scripts/ue test SkirmishSandbox.Match.Sides`. Expected: `BUILD FAIL` (`WorldToMinimap` takes two arguments).
 - [ ] **Step 3: Implement** as in Interfaces; document the flag in `docs/development-workflow.md` next to the other sandbox flags.
 - [ ] **Step 4:** Run `scripts/ue test`. Expected: `TESTS PASS`.
 - [ ] **Step 5:** Commit: `feat: arrange and view from the second side`.
