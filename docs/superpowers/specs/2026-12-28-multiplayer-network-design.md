@@ -1,6 +1,6 @@
 # Design: 1v1 multiplayer and network infrastructure
 
-Date: 2026-12-28. Status: **draft, not approved**. Items marked *(my call)* were not discussed with the owner.
+Date: 2026-12-28. Status: **approved by the owner** (2026-12-28). Items marked *(my call)* were not discussed with the owner.
 
 ## Intent
 
