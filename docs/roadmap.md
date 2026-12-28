@@ -12,7 +12,7 @@
 6. **Presentation** — the army screen offers Dwarves, Orcs & Goblins and Elves. The Human and Undead rosters in [art direction](art-direction.md) still need an emblem, portraits and a button there. Then replace placeholders with authored assets following the [visual concept](art-direction.md).
 7. **Settings screen** — the main menu has a Settings panel with nothing in it yet. Build a screen to edit player settings: key and controller remapping with updated prompts, separate axis sensitivity and inversion, FOV, smoothing, reduced motion and hold/toggle. Persist them and offer reset to defaults. Opening it does not pause a match. **Pass when** remapped bindings and their prompts survive a restart.
 
-**Next:** [multiplayer stage 1](superpowers/plans/2026-12-28-multiplayer-stage1-sides.md), separating the two sides, then the [computer opponent](superpowers/specs/2026-12-27-computer-opponent-brief.md), an enemy that moves and fights. It is not designed yet.
+**Next:** [multiplayer stage 1](superpowers/plans/2026-12-28-multiplayer-stage1-sides.md), separating the two sides, then the [computer opponent](superpowers/specs/2026-12-28-computer-opponent-design.md), an enemy that moves and fights. It is not designed yet.
 
 Follow-up, not yet designed: a [duel arena](superpowers/specs/2026-12-27-duel-arena-brief.md), one Group against one in a very small arena, for testing.
 

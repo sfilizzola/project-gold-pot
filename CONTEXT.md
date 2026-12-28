@@ -12,6 +12,10 @@ _Avoid_: Faction, race; "army" for what is on the field (that is a **Team**)
 Everything one player brings to a match: up to eight **Groups**.
 _Avoid_: Squad, roster
 
+**Computer opponent**:
+The player the game itself controls. It plays a **Team** by the same rules as a person, acting only on what its own **Groups** have seen.
+_Avoid_: AI, bot; "the enemy" (that is whichever **Team** you fight, person or computer)
+
 **Role**:
 The job a **Unit type** does: Guards, Warriors, Archers, Riders, Brute or Commander. It sets the general strengths.
 _Avoid_: Class, category

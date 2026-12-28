@@ -1,6 +1,6 @@
 # Computer opponent: an enemy that moves and fights
 
-Status: **next step, not designed or built.** Saved on 2026-12-27 to be picked up later. It is step 6 of the rules rebuild and the last part of the first playable version.
+Status: **designed, not built:** see the [design](2026-12-28-computer-opponent-design.md). Saved on 2026-12-27 to be picked up later. It is step 6 of the rules rebuild and the last part of the first playable version.
 
 ## Goal
 
