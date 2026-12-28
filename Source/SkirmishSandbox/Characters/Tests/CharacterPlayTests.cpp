@@ -1,3 +1,5 @@
+#include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
@@ -33,12 +35,12 @@ bool FSkirmishBerserkerTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish(true);
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     ASkirmishController* C = Skirmish.Controller;
-    C->SetArmy(ESkirmishArmy::Dwarves);
-    C->EnterTeamBuilder();
-    for (int32 i = 0; i < 2; ++i) { TestTrue(TEXT("add Berserkers"), C->BuilderAdd(TEXT("Berserkers"))); }
+    C->GetBuilder()->SetArmy(ESkirmishArmy::Dwarves);
+    C->GetBuilder()->EnterTeamBuilder();
+    for (int32 i = 0; i < 2; ++i) { TestTrue(TEXT("add Berserkers"), C->GetBuilder()->BuilderAdd(TEXT("Berserkers"))); }
     USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(5);
-    if (!TestTrue(TEXT("start"), C->BuilderStart())) { return false; }
-    C->BeginMatch();
+    if (!TestTrue(TEXT("start"), C->GetBuilder()->BuilderStart())) { return false; }
+    C->GetArrange()->BeginMatch();
     Skirmish.Tick(30);
     TestEqual(TEXT("one command slot per selection"), C->GetSelection()->GetGroupCount(), 3);
     TestFalse(TEXT("commander unchanged"), C->GetSelection()->GetGroupAnchor(0)->IsA<ASkirmishBerserker>());
@@ -56,11 +58,11 @@ bool FSkirmishBerserkerTest::RunTest(const FString&)
             TestEqual(TEXT("feet at capsule bottom"), Body->GetRelativeLocation().Z, -double(Unit->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), 0.1);
         }
     }
-    C->ReturnToTeamBuilder();
-    C->SetArmy(ESkirmishArmy::OrcsAndGoblins);
-    TestTrue(TEXT("orc Archers"), C->BuilderAdd(TEXT("Archers")));
-    if (!TestTrue(TEXT("switch armies and restart"), C->BuilderStart())) { return false; }
-    C->BeginMatch();
+    C->GetBuilder()->ReturnToTeamBuilder();
+    C->GetBuilder()->SetArmy(ESkirmishArmy::OrcsAndGoblins);
+    TestTrue(TEXT("orc Archers"), C->GetBuilder()->BuilderAdd(TEXT("Archers")));
+    if (!TestTrue(TEXT("switch armies and restart"), C->GetBuilder()->BuilderStart())) { return false; }
+    C->GetArrange()->BeginMatch();
     TestEqual(TEXT("three figures"), C->GetSelection()->GetGroupMembers(1).Num(), 3);
     TestFalse(TEXT("not Berserkers"), C->GetSelection()->GetGroupAnchor(1)->IsA<ASkirmishBerserker>());
     return true;

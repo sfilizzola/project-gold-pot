@@ -1,3 +1,5 @@
+#include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishNoticeComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
@@ -32,7 +34,7 @@ void ASkirmishController::StartSandboxTest(const FSandboxTestSetup& Setup)
 void ASkirmishController::EnterSandboxSetup()
 {
     Flow->Step = ESkirmishStep::SandboxSetup;
-    LeaveMatch();
+    Flow->LeaveMatch();
     SetInputMode(FInputModeUIOnly());
     ShowScreen();
 }
@@ -108,7 +110,7 @@ void ASkirmishController::FieldSandboxTest()
         EnemyCommands->SetPassive(Group, !SandboxFight->Foes[Group].bAttacks);
         Posts->SetPost(Group, Anchor->GetActorLocation(), SandboxFight->Foes[Group].Move, Me->GetActorLocation());
     }
-    bCourseShown = true;
+    Flow->bCourseShown = true;
     // Spawned in formation around the spot; a wall there would take a figure into it, so each goes back to its own.
     const TArray<ASkirmishCharacter*> Figures = Commands->GetRoster()->GetMembers(0);
     for (int32 i = 0; i < Figures.Num() && i < SandboxPlaces.Num(); ++i)

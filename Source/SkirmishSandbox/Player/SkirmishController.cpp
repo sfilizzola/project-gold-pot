@@ -2,6 +2,8 @@
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishViewComponent.h"
+#include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishNoticeComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
@@ -49,6 +51,8 @@ ASkirmishController::ASkirmishController()
     Selection = CreateDefaultSubobject<USkirmishSelectionComponent>(TEXT("Selection"));
     Notices = CreateDefaultSubobject<USkirmishNoticeComponent>(TEXT("Notices"));
     OrderInput = CreateDefaultSubobject<USkirmishOrderInputComponent>(TEXT("OrderInput"));
+    Arranger = CreateDefaultSubobject<USkirmishArrangeComponent>(TEXT("Arrange"));
+    Builder = CreateDefaultSubobject<USkirmishTeamBuilderComponent>(TEXT("Builder"));
 }
 
 void ASkirmishController::PostInitializeComponents()
@@ -65,7 +69,9 @@ void ASkirmishController::PostInitializeComponents()
     Selection->OnOneUnitTab.BindUObject(this, &ASkirmishController::ToggleSandboxControl);
     View->OnTacticalChanged.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropGestures);
     Gamepad->OnWheelOpened.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropGestures);
-    View->OnOverviewZoom.AddUObject(this, &ASkirmishController::ZoomArrange);
+    View->OnOverviewZoom.AddUObject(Arranger.Get(), &USkirmishArrangeComponent::ZoomArrange);
+    Flow->OnStepChanged.AddUObject(this, &ASkirmishController::ShowScreen);
+    Flow->OnLeavingMatch.AddUObject(this, &ASkirmishController::EndSandboxTest);
 }
 
 void ASkirmishController::BeginPlay()
@@ -142,7 +148,7 @@ void ASkirmishController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASkirmishController::CancelPressed);
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASkirmishController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ASkirmishController::RestartSandboxTest);
-    InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, this, &ASkirmishController::BuilderRemoveLast);
+    InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, Builder.Get(), &USkirmishTeamBuilderComponent::BuilderRemoveLast);
     // Gamepad Menu (Start): starts the match from the builder, opens the menu in a match. One handler, so a single press never does both.
     InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ASkirmishController::GamepadMenuPressed);
 
@@ -188,7 +194,7 @@ bool ASkirmishController::InputKey(const FInputKeyEventArgs& Params)
 
 void ASkirmishController::TakeSides(const TArray<ASkirmishCharacter*>& InSquad, const FArmyTeam* Picked)
 {
-    if (Picked) { SetTeam(*Picked); }
+    if (Picked) { Builder->SetTeam(*Picked); }
     SetControlRotation(FRotator::ZeroRotator);   // SetSquad sets the pitch
     Selection->SetSquad(InSquad);
 }
@@ -207,9 +213,7 @@ void ASkirmishController::PlayerTick(float DeltaTime)
         Match->Advance(DeltaTime);
     }
     View->UpdateGroupCamera(DeltaTime);
-    FVector Pointed;
-    FVector2D Mouse;
-    if (Gesture.IsSet() && GetMousePosition(Mouse.X, Mouse.Y) && ArrangePoint(Mouse, Pointed)) { ArrangeDrag(Pointed); }
+    Arranger->Track();
     OrderInput->UpdateOrderPreview();
     Gamepad->TickCursorQuiet(DeltaTime);
     FVector2D Cursor;
@@ -223,7 +227,7 @@ void ASkirmishController::FlushPressedKeys()
 {
     View->DropMiddle();   // before the simulated releases arrive
     OrderInput->DropGestures();
-    Gesture.Reset();
+    Arranger->ForgetGesture();
     // The simulated releases do not reach the bindings of these.
     StopCrouch();
     StopJump();
@@ -232,7 +236,7 @@ void ASkirmishController::FlushPressedKeys()
 
 void ASkirmishController::MoveForward(float Value)
 {
-    if (Flow->IsArranging() && !Flow->bMatchMenu) { PanArrange(FVector2D(Value, 0.0)); }
+    if (Flow->IsArranging() && !Flow->bMatchMenu) { Arranger->PanArrange(FVector2D(Value, 0.0)); }
     APawn* Pawn = Gamepad->IsWheelOpen() || Flow->bMatchMenu || Flow->IsArranging() || Selection->IsControlReleased() ? nullptr : GetPawn();
     if (Pawn)
     {
@@ -243,7 +247,7 @@ void ASkirmishController::MoveForward(float Value)
 
 void ASkirmishController::MoveRight(float Value)
 {
-    if (Flow->IsArranging() && !Flow->bMatchMenu) { PanArrange(FVector2D(0.0, Value)); }
+    if (Flow->IsArranging() && !Flow->bMatchMenu) { Arranger->PanArrange(FVector2D(0.0, Value)); }
     APawn* Pawn = Gamepad->IsWheelOpen() || Flow->bMatchMenu || Flow->IsArranging() || Selection->IsControlReleased() ? nullptr : GetPawn();
     if (Pawn)
     {
@@ -258,13 +262,7 @@ void ASkirmishController::NumberKey(int32 Number)
     const bool bShift = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     if (Flow->Step == ESkirmishStep::Builder)
     {
-        const FArmyList* List = UArmyRulesSettings::GetRules().FindList(Team.Army);
-        const TArray<const FArmyUnitType*> Offered = List ? List->Offered() : TArray<const FArmyUnitType*>();
-        if (Offered.IsValidIndex(Number - 1))
-        {
-            if (bShift) { BuilderRemove(Offered[Number - 1]->Id); }
-            else { BuilderAdd(Offered[Number - 1]->Id); }
-        }
+        Builder->BuyByNumber(Number, bShift);
         return;
     }
     Selection->TapNumber(Number, bShift, GetWorld()->GetTimeSeconds());
@@ -274,77 +272,6 @@ void ASkirmishController::StartJump() { if (ACharacter* Body = Flow->IsArranging
 void ASkirmishController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->StopJumping(); } }
 void ASkirmishController::StartCrouch() { if (ACharacter* Body = Flow->IsArranging() || Selection->IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
 void ASkirmishController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
-
-void ASkirmishController::EnterTeamBuilder()
-{
-    Flow->Step = ESkirmishStep::Builder;
-    if (Team.Army != CurrentArmy) { Team.SetArmy(CurrentArmy); }
-    LeaveMatch();
-    SetInputMode(FInputModeUIOnly());
-    ShowScreen();
-    if (!MenuScreen)
-    {
-        // Without the screen the builder's keys still work through the game's own input.
-        FInputModeGameAndUI Mode;
-        Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-        SetInputMode(Mode);
-    }
-}
-
-bool ASkirmishController::BuilderAdd(FName Unit)
-{
-    return Flow->Step == ESkirmishStep::Builder && Team.TryAdd(UArmyRulesSettings::GetRules(), Unit);
-}
-
-bool ASkirmishController::BuilderRemove(FName Unit)
-{
-    return Flow->Step == ESkirmishStep::Builder && Team.Remove(Unit);
-}
-
-void ASkirmishController::BuilderRemoveLast()
-{
-    if (Flow->Step == ESkirmishStep::Builder && Team.Units.Num() > 0) { Team.Units.Pop(); }
-}
-
-void ASkirmishController::SetTeam(const FArmyTeam& InTeam)
-{
-    Team = InTeam;
-    CurrentArmy = InTeam.Army;
-}
-
-bool ASkirmishController::BuilderStart()
-{
-    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
-    if (Flow->Step != ESkirmishStep::Builder || !Rules.Validate() || !Team.Validate(Rules)) { return false; }
-    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
-    if (!Field) { return false; }
-    return StartMatch();
-}
-
-bool ASkirmishController::StartMatch()
-{
-    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
-    if (!Field) { return false; }
-    Flow->Step = ESkirmishStep::Arrange;
-    Match->SetOutcome(ESkirmishOutcome::Ongoing);
-    ShowScreen();
-    ResetIgnoreLookInput();
-    CurrentEnemy = KeptEnemy.IsSet() ? KeptEnemy.GetValue() : Field->MakeEnemyTeam();
-    KeptEnemy.Reset();
-    Field->SpawnTeams(*Match, Team, CurrentEnemy);
-    Commands->Hold();
-    EnemyCommands->Hold();
-    // Nothing is seen until the match starts.
-    for (int32 Group = 0; Group < EnemyCommands->GetRoster()->GetGroupCount(); ++Group)
-    {
-        for (ASkirmishCharacter* Member : EnemyCommands->GetRoster()->GetMembers(Group)) { Member->SetSeen(false); }
-    }
-    ApplyLayout();
-    Gesture.Reset();
-    ShowArrangeView();
-    View->SetCursorMode(true);
-    return true;
-}
 
 void ASkirmishController::OnMatchOver(ESkirmishOutcome Result)
 {
@@ -362,64 +289,28 @@ void ASkirmishController::OnMatchOver(ESkirmishOutcome Result)
         }
         return;
     }
-    EndMatch(Result);
-}
-
-void ASkirmishController::GiveUp()
-{
-    if (Flow->Step == ESkirmishStep::Match) { EndMatch(ESkirmishOutcome::SecondWins); }
-}
-
-void ASkirmishController::Rematch()
-{
-    if (Flow->Step == ESkirmishStep::Result) { StartMatch(); }
-}
-
-void ASkirmishController::EndMatch(ESkirmishOutcome Result)
-{
-    Match->SetOutcome(Result);
-    View->EndPeek();
-    OrderInput->DropGestures();
-    View->DropMiddle();
-    Gamepad->CloseWheel();
-    OrderInput->DropPreview();
-    Flow->bMatchMenu = false;
-    Selection->ClearRecipients();
-    Flow->Step = ESkirmishStep::Result;
-    CurrentMouseCursor = EMouseCursor::Default;
-    Gamepad->ForgetCursor();
-    bShowMouseCursor = true;
-    SetIgnoreLookInput(true);
-    SetInputMode(FInputModeUIOnly());
-    UE_LOG(LogTemp, Display, TEXT("SANDBOX_MATCH over: %s"), Result == ESkirmishOutcome::FirstWins ? TEXT("victory")
-        : Result == ESkirmishOutcome::SecondWins ? TEXT("defeat") : TEXT("draw"));
-    ShowScreen();
-}
-
-void ASkirmishController::ReturnToTeamBuilder()
-{
-    if (Flow->Step == ESkirmishStep::Match) { EnterTeamBuilder(); }
+    Flow->EndMatch(Result);
 }
 
 void ASkirmishController::GamepadMenuPressed()
 {
     if (Flow->Step == ESkirmishStep::Builder || Flow->IsArranging()) { BuilderStartPressed(); }
-    else if (Flow->bMatchMenu) { CloseMatchMenu(); }
+    else if (Flow->bMatchMenu) { Flow->CloseMatchMenu(); }
     else if (IsSandboxHeld()) { BeginSandboxFight(); }
-    else { OpenMatchMenu(); }
+    else { Flow->OpenMatchMenu(); }
 }
 
 void ASkirmishController::CancelPressed()
 {
-    if (Gesture.IsSet())
+    if (Arranger->HasGesture())
     {
-        DropArrangeGesture(true);
+        Arranger->DropArrangeGesture(true);
         OrderInput->DropGestures();
         return;
     }
     if (Flow->Step != ESkirmishStep::Match && !Flow->IsArranging())
     {
-        MenuBack();
+        Flow->MenuBack();
         return;
     }
     if (OrderInput->IsGesturing() || View->IsMiddleDown())
@@ -429,6 +320,13 @@ void ASkirmishController::CancelPressed()
         return;
     }
     if (Selection->HasSelection()) { Selection->ClearRecipients(); }
-    else if (Flow->IsArranging()) { LeaveArranging(); }
-    else { OpenMatchMenu(); }
+    else if (Flow->IsArranging()) { Arranger->LeaveArranging(); }
+    else { Flow->OpenMatchMenu(); }
+}
+
+void ASkirmishController::BuilderStartPressed()
+{
+    if (IsSandboxHeld()) { BeginSandboxFight(); }
+    else if (Flow->IsArranging()) { Arranger->BeginMatch(); }
+    else { Builder->BuilderStart(); }
 }

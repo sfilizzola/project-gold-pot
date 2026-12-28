@@ -1,3 +1,4 @@
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishViewComponent.h"
@@ -168,7 +169,7 @@ bool FPadHandOverTest::RunTest(const FString&)
     TestFalse(TEXT("closes without a pawn"), C->GetGamepad()->IsWheelOpen());
 
     C->CurrentMouseCursor = EMouseCursor::None;   // as a tick on the controller leaves it
-    C->EnterTeamBuilder();
+    C->GetBuilder()->EnterTeamBuilder();
     TestEqual(TEXT("the builder shows a cursor"), static_cast<int32>(C->CurrentMouseCursor.GetValue()), static_cast<int32>(EMouseCursor::Default));
     return true;
 }

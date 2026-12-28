@@ -1,4 +1,5 @@
 #include "Player/SkirmishDebug.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishFlowComponent.h"
@@ -83,9 +84,9 @@ void SkirmishDebug::DumpState(UWorld* World)
     {
         Root->SetStringField(TEXT("step"), SkirmishDebug::StepName(Controller->GetFlow()->GetStep()));
         static const TCHAR* Armies[] = { TEXT("dwarves"), TEXT("orcsAndGoblins"), TEXT("elves") };
-        Root->SetStringField(TEXT("army"), Armies[static_cast<int32>(Controller->GetArmy())]);
+        Root->SetStringField(TEXT("army"), Armies[static_cast<int32>(Controller->GetBuilder()->GetArmy())]);
     }
-    if (Controller) { Root->SetStringField(TEXT("team"), Controller->GetTeam().ToString()); }
+    if (Controller) { Root->SetStringField(TEXT("team"), Controller->GetBuilder()->GetTeam().ToString()); }
     if (Controller && Controller->PlayerCameraManager)
     {
         TSharedRef<FJsonObject> Camera = MakeShared<FJsonObject>();

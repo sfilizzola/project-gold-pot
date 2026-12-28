@@ -1,4 +1,5 @@
 #include "UI/SandboxSetupWidget.h"
+#include "Player/SkirmishFlowComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Player/SkirmishController.h"
 #include "Sandbox/SandboxUnitTest.h"
@@ -86,7 +87,7 @@ void USandboxSetupWidget::Refresh()
 
 void USandboxSetupWidget::HandleBack()
 {
-    if (Controller.IsValid()) { Controller->MenuBack(); }
+    if (Controller.IsValid()) { Controller->GetFlow()->MenuBack(); }
 }
 
 USkirmishButtonWidget* USandboxSetupWidget::DefaultFocus() const

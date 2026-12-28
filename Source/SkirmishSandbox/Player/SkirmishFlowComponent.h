@@ -1,11 +1,21 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Army/ArmyTeam.h"
 #include "Components/ActorComponent.h"
+#include "Match/SkirmishMatchComponent.h"
 #include "Player/SkirmishMenu.h"
 #include "SkirmishFlowComponent.generated.h"
 
-// Where the player is: which screen, or the match, and whether the menu is over it.
+class USkirmishArrangeComponent;
+class USkirmishGamepadComponent;
+class USkirmishOrderInputComponent;
+class USkirmishSelectionComponent;
+class USkirmishTeamBuilderComponent;
+class USkirmishViewComponent;
+
+// Where the player is: which screen, or the match, and whether the menu is over it. Moves between them.
+// It sits on a player controller.
 UCLASS()
 class SKIRMISHSANDBOX_API USkirmishFlowComponent : public UActorComponent
 {
@@ -14,6 +24,12 @@ class SKIRMISHSANDBOX_API USkirmishFlowComponent : public UActorComponent
 public:
     ESkirmishStep Step = ESkirmishStep::Match;
     bool bMatchMenu = false;
+    // The step or the match menu changed: whoever draws screens shows the right one.
+    FSimpleMulticastDelegate OnStepChanged;
+    // The match and its figures are being left for a menu or the builder.
+    FSimpleMulticastDelegate OnLeavingMatch;
+    // The test course is the map in the world; the main menu wants a full one.
+    bool bCourseShown = false;
 
     ESkirmishStep GetStep() const { return Step; }
     bool IsMatchMenuOpen() const { return bMatchMenu; }
@@ -24,4 +40,45 @@ public:
     bool IsPlaying() const { return Step == ESkirmishStep::Match && !bMatchMenu; }
     // Orders are given while playing, and held while arranging.
     bool IsOrdering() const { return IsPlaying() || IsArranging(); }
+
+    // All that is known of the enemy before the match.
+    ESkirmishArmy GetEnemyArmy() const { return CurrentEnemy.Army; }
+    // The same enemy comes back with the next start.
+    void KeepEnemy() { KeptEnemy = CurrentEnemy; }
+    // Takes the field with the builder's Team against a new enemy.
+    bool StartMatch();
+    void EndMatch(ESkirmishOutcome Result);
+    void GiveUp();
+    // From the result: the same Team again, a new enemy and a new map.
+    void Rematch();
+    void EnterMainMenu();
+    void EnterNewGame();
+    // From New game to the team builder; the next match plays the map shown.
+    void ContinueToBuilder();
+    // Another map behind the New game screen. Nothing elsewhere, or when the seed is fixed.
+    void RegenerateMap();
+    bool CanRegenerate() const;
+    // The seed of the generated map behind the screen, 0 when there is none.
+    int32 GetPreviewSeed() const;
+    // One screen back: New game to the main menu, the builder to New game. Elsewhere nothing.
+    void MenuBack();
+    // The menu over a match, which goes on behind it. It takes all input: whatever was held is let go.
+    void OpenMatchMenu();
+    void CloseMatchMenu();
+    // Clears the squad and view and looks at the map behind a menu or the builder.
+    void LeaveMatch();
+
+private:
+    APlayerController& PC() const;
+    USkirmishArrangeComponent& Arrange() const;
+    USkirmishTeamBuilderComponent& Builder() const;
+    USkirmishGamepadComponent& Gamepad() const;
+    USkirmishMatchComponent& Match() const;
+    USkirmishOrderInputComponent& OrderInput() const;
+    USkirmishSelectionComponent& Selection() const;
+    USkirmishViewComponent& View() const;
+
+    // Kept while the player is back in the builder.
+    TOptional<FArmyTeam> KeptEnemy;
+    FArmyTeam CurrentEnemy;
 };

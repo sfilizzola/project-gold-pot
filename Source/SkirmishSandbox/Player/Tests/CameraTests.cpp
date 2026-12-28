@@ -1,3 +1,5 @@
+#include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishViewComponent.h"
@@ -483,7 +485,7 @@ bool FSkirmishTacticalModesTest::RunTest(const FString&)
     Skirmish.Tick(60);
     TestTrue(TEXT("still tactical after losing a group"), Controller->GetView()->IsTacticalView());
 
-    Controller->ReturnToTeamBuilder();
+    Controller->GetBuilder()->ReturnToTeamBuilder();
     TestFalse(TEXT("the builder is not tactical"), Controller->GetView()->IsTacticalView());
     TestTrue(TEXT("builder cursor"), Controller->bShowMouseCursor);
     Controller->GetView()->TacticalReleased(1.0);
@@ -491,8 +493,8 @@ bool FSkirmishTacticalModesTest::RunTest(const FString&)
     Controller->GetView()->TacticalPressed(0.0);
     TestFalse(TEXT("no tactical view in the builder"), Controller->GetView()->IsTacticalView());
     Controller->GetView()->TacticalReleased(1.0);
-    TestTrue(TEXT("the builder still takes input"), Controller->BuilderStart());
-    Controller->BeginMatch();
+    TestTrue(TEXT("the builder still takes input"), Controller->GetBuilder()->BuilderStart());
+    Controller->GetArrange()->BeginMatch();
     Skirmish.Tick(60);
     TestFalse(TEXT("a match starts in action view"), Controller->GetView()->IsTacticalView());
     TestFalse(TEXT("without a cursor"), Controller->bShowMouseCursor);

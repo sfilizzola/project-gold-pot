@@ -1,21 +1,25 @@
-#include "Player/SkirmishNoticeComponent.h"
-#include "Player/SkirmishOrderInputComponent.h"
-#include "Player/SkirmishSelectionComponent.h"
-#include "Player/SkirmishFlowComponent.h"
-#include "Player/SkirmishGamepadComponent.h"
-#include "Player/SkirmishViewComponent.h"
-#include "Player/SkirmishCamera.h"
-#include "Player/SkirmishController.h"
-#include "Sight/SkirmishSightComponent.h"
+#include "Player/SkirmishArrangeComponent.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
 #include "Match/SkirmishFieldComponent.h"
+#include "Match/SkirmishMatchComponent.h"
 #include "Movement/SkirmishFormation.h"
-#include "Camera/CameraActor.h"
-#include "Camera/CameraComponent.h"
-#include "Engine/World.h"
-#include "Components/CapsuleComponent.h"
-#include "GameFramework/CharacterMovementComponent.h"
+#include "Orders/GroupCommandComponent.h"
+#include "Player/SkirmishCamera.h"
+#include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishNoticeComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
+#include "Player/SkirmishViewComponent.h"
+#include "Sight/SkirmishSightComponent.h"
 
 namespace
 {
@@ -28,31 +32,55 @@ namespace
     constexpr double PanCmPerSecond = 2000.0;
 }
 
-FSkirmishFootprint ASkirmishController::FootprintOf(int32 Group) const
+APlayerController& USkirmishArrangeComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
+USkirmishFlowComponent& USkirmishArrangeComponent::Flow() const { return *GetOwner()->FindComponentByClass<USkirmishFlowComponent>(); }
+USkirmishMatchComponent& USkirmishArrangeComponent::Match() const { return *GetOwner()->FindComponentByClass<USkirmishMatchComponent>(); }
+USkirmishNoticeComponent& USkirmishArrangeComponent::Notices() const { return *GetOwner()->FindComponentByClass<USkirmishNoticeComponent>(); }
+USkirmishOrderInputComponent& USkirmishArrangeComponent::OrderInput() const { return *GetOwner()->FindComponentByClass<USkirmishOrderInputComponent>(); }
+USkirmishSelectionComponent& USkirmishArrangeComponent::Selection() const { return *GetOwner()->FindComponentByClass<USkirmishSelectionComponent>(); }
+USkirmishTeamBuilderComponent& USkirmishArrangeComponent::Builder() const { return *GetOwner()->FindComponentByClass<USkirmishTeamBuilderComponent>(); }
+USkirmishViewComponent& USkirmishArrangeComponent::View() const { return *GetOwner()->FindComponentByClass<USkirmishViewComponent>(); }
+
+void USkirmishArrangeComponent::Open()
+{
+    ApplyLayout();
+    Gesture.Reset();
+    ShowArrangeView();
+    View().SetCursorMode(true);
+}
+
+void USkirmishArrangeComponent::Track()
+{
+    FVector Pointed;
+    FVector2D Mouse;
+    if (Gesture.IsSet() && PC().GetMousePosition(Mouse.X, Mouse.Y) && ArrangePoint(Mouse, Pointed)) { ArrangeDrag(Pointed); }
+}
+
+FSkirmishFootprint USkirmishArrangeComponent::FootprintOf(int32 Group) const
 {
     FSkirmishFootprint Out;
-    const TArray<ASkirmishCharacter*> Members = Selection->GetGroupMembers(Group);
+    const TArray<ASkirmishCharacter*> Members = Selection().GetGroupMembers(Group);
     if (Members.Num() == 0) { return Out; }
     Out.Offsets = SkirmishFormationOffsets(Members.Num(), SkirmishSpacingCm * Members[0]->GetBodyScale());
     Out.BodyRadiusCm = Members[0]->GetCapsuleComponent()->GetScaledCapsuleRadius();
     return Out;
 }
 
-TArray<FSkirmishSpot> ASkirmishController::ArrangedSpots() const
+TArray<FSkirmishSpot> USkirmishArrangeComponent::ArrangedSpots() const
 {
     TArray<FSkirmishSpot> Spots;
-    for (int32 Group = 0; Group < Selection->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < Selection().GetGroupCount(); ++Group)
     {
-        const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
+        const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
         if (Anchor) { Spots.Add({ FVector2D(Anchor->GetActorLocation()), FootprintOf(Group).RadiusCm() }); }
     }
     return Spots;
 }
 
-void ASkirmishController::PlaceArranged(int32 Group, const FVector2D& Anchor, float Yaw)
+void USkirmishArrangeComponent::PlaceArranged(int32 Group, const FVector2D& Anchor, float Yaw)
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const TArray<ASkirmishCharacter*> Members = Selection->GetGroupMembers(Group);
+    const TArray<ASkirmishCharacter*> Members = Selection().GetGroupMembers(Group);
     if (!Map || Members.Num() == 0) { return; }
     const FVector From = Members[0]->GetActorLocation();
     const FSkirmishFootprint Footprint = FootprintOf(Group);
@@ -64,20 +92,20 @@ void ASkirmishController::PlaceArranged(int32 Group, const FVector2D& Anchor, fl
         Members[i]->GetCharacterMovement()->StopMovementImmediately();
     }
     // The controlled figure faces as the view does.
-    if (Group == Selection->GetActiveGroup())
+    if (Group == Selection().GetActiveGroup())
     {
-        FRotator Rotation = GetControlRotation();
+        FRotator Rotation = PC().GetControlRotation();
         Rotation.Yaw = Yaw;
-        SetControlRotation(Rotation);
+        PC().SetControlRotation(Rotation);
     }
-    Commands->Relocated(Group, From);
+    Match().GetCommands()->Relocated(Group, From);
 }
 
-ESkirmishDrop ASkirmishController::CheckArranged(int32 Group, const FVector2D& To) const
+ESkirmishDrop USkirmishArrangeComponent::CheckArranged(int32 Group, const FVector2D& To) const
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
-    if (!Flow->IsArranging() || !Map || !Anchor) { return ESkirmishDrop::Outside; }
+    const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
+    if (!Flow().IsArranging() || !Map || !Anchor) { return ESkirmishDrop::Outside; }
     TArray<FSkirmishSpot> Spots = ArrangedSpots();
     Spots[Group].Position = To;
     const FMapPathfinder& Paths = Map->GetPathfinder();
@@ -85,26 +113,26 @@ ESkirmishDrop ASkirmishController::CheckArranged(int32 Group, const FVector2D& T
         [&Paths](const FVector2D& P, float Radius) { return Paths.NearestOpen(P, Radius).Equals(P, 1.0); });
 }
 
-ESkirmishDrop ASkirmishController::MoveArranged(int32 Group, const FVector2D& To)
+ESkirmishDrop USkirmishArrangeComponent::MoveArranged(int32 Group, const FVector2D& To)
 {
     const ESkirmishDrop Drop = CheckArranged(Group, To);
     switch (Drop)
     {
     case ESkirmishDrop::Ok:
-        if (const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group)) { PlaceArranged(Group, To, Anchor->GetActorRotation().Yaw); }
+        if (const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group)) { PlaceArranged(Group, To, Anchor->GetActorRotation().Yaw); }
         break;
-    case ESkirmishDrop::Outside: Notices->Notify(TEXT("Stay inside your start area")); break;
-    case ESkirmishDrop::Overlaps: Notices->Notify(TEXT("Too close to another group")); break;
-    case ESkirmishDrop::Blocked: Notices->Notify(TEXT("No room to stand there")); break;
+    case ESkirmishDrop::Outside: Notices().Notify(TEXT("Stay inside your start area")); break;
+    case ESkirmishDrop::Overlaps: Notices().Notify(TEXT("Too close to another group")); break;
+    case ESkirmishDrop::Blocked: Notices().Notify(TEXT("No room to stand there")); break;
     }
     return Drop;
 }
 
-bool ASkirmishController::CanFace(int32 Group, float Yaw) const
+bool USkirmishArrangeComponent::CanFace(int32 Group, float Yaw) const
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
-    if (!Flow->IsArranging() || !Map || !Anchor) { return false; }
+    const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
+    if (!Flow().IsArranging() || !Map || !Anchor) { return false; }
     const FVector2D At(Anchor->GetActorLocation());
     const FMapPathfinder& Paths = Map->GetPathfinder();
     const FSkirmishFootprint Footprint = FootprintOf(Group);
@@ -116,19 +144,19 @@ bool ASkirmishController::CanFace(int32 Group, float Yaw) const
     return true;
 }
 
-bool ASkirmishController::TurnArranged(int32 Group, float Yaw)
+bool USkirmishArrangeComponent::TurnArranged(int32 Group, float Yaw)
 {
-    const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
+    const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
     if (!CanFace(Group, Yaw))
     {
-        Notices->Notify(TEXT("No room to face that way"));
+        Notices().Notify(TEXT("No room to face that way"));
         return false;
     }
     PlaceArranged(Group, FVector2D(Anchor->GetActorLocation()), Yaw);
     return true;
 }
 
-int32 ASkirmishController::ArrangedUnder(const FVector& Ground) const
+int32 USkirmishArrangeComponent::ArrangedUnder(const FVector& Ground) const
 {
     const TArray<FSkirmishSpot> Spots = ArrangedSpots();
     int32 Found = INDEX_NONE;
@@ -145,15 +173,15 @@ int32 ASkirmishController::ArrangedUnder(const FVector& Ground) const
     return Found;
 }
 
-void ASkirmishController::ArrangePress(bool bRight, const FVector& Ground)
+void USkirmishArrangeComponent::ArrangePress(bool bRight, const FVector& Ground)
 {
     // One gesture at a time, an order key held among them.
-    if (!Flow->IsArranging() || Gesture.IsSet() || OrderInput->IsGesturing()) { return; }
+    if (!Flow().IsArranging() || Gesture.IsSet() || OrderInput().IsGesturing()) { return; }
     FArrangeGesture Press;
     Press.bRight = bRight;
     Press.From = Ground;
     Press.Group = ArrangedUnder(Ground);
-    if (const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Press.Group))
+    if (const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Press.Group))
     {
         Press.Spot = FVector2D(Anchor->GetActorLocation());
         Press.Yaw = static_cast<float>(Anchor->GetActorRotation().Yaw);
@@ -162,21 +190,21 @@ void ASkirmishController::ArrangePress(bool bRight, const FVector& Ground)
     if (Press.Group != INDEX_NONE) { return; }
     if (bRight)
     {
-        OrderInput->BeginOrder(OrderInput->ResolveAim(Ground + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
+        OrderInput().BeginOrder(OrderInput().ResolveAim(Ground + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
     }
     else
     {
-        OrderInput->StartBox();
+        OrderInput().StartBox();
     }
 }
 
-void ASkirmishController::ArrangeDrag(const FVector& Ground)
+void USkirmishArrangeComponent::ArrangeDrag(const FVector& Ground)
 {
     if (!Gesture.IsSet()) { return; }
     FArrangeGesture& Press = Gesture.GetValue();
     if (Press.Group == INDEX_NONE)
     {
-        if (Press.bRight) { OrderInput->DragOrder(Ground); }
+        if (Press.bRight) { OrderInput().DragOrder(Ground); }
         return;
     }
     const FVector2D Way = FVector2D(Ground - Press.From);
@@ -191,30 +219,30 @@ void ASkirmishController::ArrangeDrag(const FVector& Ground)
         return;
     }
     Press.ToSpot = Press.Spot + Way;
-    const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Press.Group);
+    const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Press.Group);
     Press.bRefused = CheckArranged(Press.Group, Press.ToSpot) != ESkirmishDrop::Ok;
     if (!Press.bRefused && Anchor) { PlaceArranged(Press.Group, Press.ToSpot, Press.Yaw); }
 }
 
-void ASkirmishController::ArrangeRelease()
+void USkirmishArrangeComponent::ArrangeRelease()
 {
     if (!Gesture.IsSet()) { return; }
     const FArrangeGesture Press = Gesture.GetValue();
     Gesture.Reset();
     if (Press.Group == INDEX_NONE)
     {
-        if (Press.bRight) { OrderInput->EndOrder(); }
-        else { OrderInput->FinishSelection(); }
+        if (Press.bRight) { OrderInput().EndOrder(); }
+        else { OrderInput().FinishSelection(); }
         return;
     }
     if (!Press.bDragged)
     {
         if (Press.bRight)
         {
-            OrderInput->BeginOrder(OrderInput->ResolveAim(Press.From + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
-            OrderInput->EndOrder();
+            OrderInput().BeginOrder(OrderInput().ResolveAim(Press.From + FVector(0.0, 0.0, 3000.0), -FVector::UpVector), EOrderVerb::Smart);
+            OrderInput().EndOrder();
         }
-        else { Selection->ClickRecipient(Press.Group, IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)); }
+        else { Selection().ClickRecipient(Press.Group, PC().IsInputKeyDown(EKeys::LeftShift) || PC().IsInputKeyDown(EKeys::RightShift)); }
         return;
     }
     if (!Press.bRefused) { return; }
@@ -224,7 +252,7 @@ void ASkirmishController::ArrangeRelease()
     else { MoveArranged(Press.Group, Press.ToSpot); }
 }
 
-void ASkirmishController::DropArrangeGesture(bool bRestore)
+void USkirmishArrangeComponent::DropArrangeGesture(bool bRestore)
 {
     if (!Gesture.IsSet()) { return; }
     const FArrangeGesture Press = Gesture.GetValue();
@@ -232,18 +260,18 @@ void ASkirmishController::DropArrangeGesture(bool bRestore)
     if (bRestore && Press.bDragged && Press.Group != INDEX_NONE) { PlaceArranged(Press.Group, Press.Spot, Press.Yaw); }
 }
 
-bool ASkirmishController::ArrangePoint(const FVector2D& Screen, FVector& Out) const
+bool USkirmishArrangeComponent::ArrangePoint(const FVector2D& Screen, FVector& Out) const
 {
     FVector Start, Direction;
-    return DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction) && ArrangeRayPoint(Start, Direction, Out);
+    return PC().DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction) && ArrangeRayPoint(Start, Direction, Out);
 }
 
-bool ASkirmishController::ArrangeRayPoint(const FVector& Start, const FVector& Direction, FVector& Out) const
+bool USkirmishArrangeComponent::ArrangeRayPoint(const FVector& Start, const FVector& Direction, FVector& Out) const
 {
     // The trace passes through friendly bodies.
     if (!Gesture.IsSet())
     {
-        const FSkirmishAim Aim = OrderInput->ResolveAim(Start, Direction);
+        const FSkirmishAim Aim = OrderInput().ResolveAim(Start, Direction);
         if (Aim.Kind == ESkirmishAim::Friendly)
         {
             Out = Aim.Point;
@@ -251,12 +279,12 @@ bool ASkirmishController::ArrangeRayPoint(const FVector& Start, const FVector& D
         }
     }
     FHitResult Hit;
-    if (!OrderInput->TraceAim(Start, Direction, Hit)) { return false; }
+    if (!OrderInput().TraceAim(Start, Direction, Hit)) { return false; }
     Out = Hit.ImpactPoint;
     return true;
 }
 
-void ASkirmishController::ArrangeReleaseAt(const FVector2D& Screen)
+void USkirmishArrangeComponent::ArrangeReleaseAt(const FVector2D& Screen)
 {
     FVector Point;
     // Where the button came up, which this frame's drag has not seen yet.
@@ -264,7 +292,7 @@ void ASkirmishController::ArrangeReleaseAt(const FVector2D& Screen)
     ArrangeRelease();
 }
 
-void ASkirmishController::ShowArrangeView()
+void USkirmishArrangeComponent::ShowArrangeView()
 {
     UWorld* World = GetWorld();
     if (!World) { return; }
@@ -279,10 +307,10 @@ void ASkirmishController::ShowArrangeView()
     ArrangePan = FVector2D::ZeroVector;
     ArrangeZoom = 0.f;
     PlaceArrangeCamera();
-    SetViewTarget(ArrangeCamera);
+    PC().SetViewTarget(ArrangeCamera);
 }
 
-void ASkirmishController::PlaceArrangeCamera()
+void USkirmishArrangeComponent::PlaceArrangeCamera()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map || !ArrangeCamera) { return; }
@@ -295,7 +323,7 @@ void ASkirmishController::PlaceArrangeCamera()
     ArrangeCamera->SetActorLocationAndRotation(At, FRotator(-90.f, 0.f, 0.f));
 }
 
-void ASkirmishController::PanArrange(const FVector2D& Way)
+void USkirmishArrangeComponent::PanArrange(const FVector2D& Way)
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map || Way.IsZero()) { return; }
@@ -306,25 +334,25 @@ void ASkirmishController::PanArrange(const FVector2D& Way)
     PlaceArrangeCamera();
 }
 
-void ASkirmishController::KeepLayout()
+void USkirmishArrangeComponent::KeepLayout()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map) { return; }
     const FVector2D Middle = Map->GetPlan().StartZones[0].GetCenter();
     Layout.Reset();
-    for (int32 Group = 0; Group < Selection->GetGroupCount(); ++Group)
+    for (int32 Group = 0; Group < Selection().GetGroupCount(); ++Group)
     {
-        const ASkirmishCharacter* Anchor = Selection->GetGroupAnchor(Group);
+        const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
         if (!Anchor) { return; }
         Layout.Add({ FVector2D(Anchor->GetActorLocation()) - Middle, static_cast<float>(Anchor->GetActorRotation().Yaw) });
     }
-    LayoutTeam = Team;
+    LayoutTeam = Builder().GetTeam();
 }
 
-void ASkirmishController::ApplyLayout()
+void USkirmishArrangeComponent::ApplyLayout()
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    if (!Map || Layout.Num() != Selection->GetGroupCount() || LayoutTeam.Army != Team.Army || LayoutTeam.Units != Team.Units) { return; }
+    if (!Map || Layout.Num() != Selection().GetGroupCount() || LayoutTeam.Army != Builder().GetTeam().Army || LayoutTeam.Units != Builder().GetTeam().Units) { return; }
     const FBox2D Zone = Map->GetPlan().StartZones[0];
     TArray<FSkirmishFootprint> Footprints;
     TArray<FVector2D> Wanted;
@@ -343,38 +371,38 @@ void ASkirmishController::ApplyLayout()
     for (int32 Group = 0; Group < Spots.Num(); ++Group) { PlaceArranged(Group, Spots[Group], Layout[Group].Yaw); }
 }
 
-void ASkirmishController::BeginMatch()
+void USkirmishArrangeComponent::BeginMatch()
 {
-    if (!Flow->IsArranging()) { return; }
+    if (!Flow().IsArranging()) { return; }
     DropArrangeGesture(true);
     KeepLayout();
-    OrderInput->DropGestures();
-    OrderInput->DropPreview();
-    Selection->ClearRecipients();
-    Flow->Step = ESkirmishStep::Match;
-    ShowScreen();
-    Commands->Release();
-    EnemyCommands->Release();
+    OrderInput().DropGestures();
+    OrderInput().DropPreview();
+    Selection().ClearRecipients();
+    Flow().Step = ESkirmishStep::Match;
+    Flow().OnStepChanged.Broadcast();
+    Match().GetCommands()->Release();
+    Match().GetEnemyCommands()->Release();
     // Sight starts now, from nothing.
-    Sight->SetSides(Commands->GetRoster(), EnemyCommands->GetRoster());
+    Match().GetSight()->SetSides(Match().GetCommands()->GetRoster(), Match().GetEnemyCommands()->GetRoster());
     // The match is seen from the controlled figure, facing its way.
-    View->SetCursorMode(false);
-    if (APawn* Mine = GetPawn()) { SetViewTarget(Mine); }
+    View().SetCursorMode(false);
+    if (APawn* Mine = PC().GetPawn()) { PC().SetViewTarget(Mine); }
 }
 
-void ASkirmishController::LeaveArranging()
+void USkirmishArrangeComponent::LeaveArranging()
 {
-    if (!Flow->IsArranging()) { return; }
+    if (!Flow().IsArranging()) { return; }
     DropArrangeGesture(true);
     KeepLayout();
-    KeptEnemy = CurrentEnemy;
+    Flow().KeepEnemy();
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (Map && Field) { Field->SetNextSeed(Map->GetPlan().Seed); }
-    EnterTeamBuilder();
+    Builder().EnterTeamBuilder();
 }
 
-void ASkirmishController::ZoomArrange(int32 Steps)
+void USkirmishArrangeComponent::ZoomArrange(int32 Steps)
 {
     ArrangeZoom = FMath::Clamp(ArrangeZoom + Steps * USkirmishCameraSettings::GetRules().ZoomStep, -1.f, 1.f);
     PlaceArrangeCamera();

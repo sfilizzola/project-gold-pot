@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Match/SkirmishFieldComponent.h"
@@ -135,10 +136,10 @@ inline bool OpenArranging(FSkirmishTestWorld& Skirmish, const TCHAR* Codes, int3
 {
     if (!Skirmish.IsReady()) { return false; }
     ASkirmishController* C = Skirmish.Controller;
-    C->EnterTeamBuilder();
-    C->SetTeam(TeamFrom(Codes));
+    C->GetBuilder()->EnterTeamBuilder();
+    C->GetBuilder()->SetTeam(TeamFrom(Codes));
     USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
-    return C->BuilderStart() && C->GetFlow()->IsArranging();
+    return C->GetBuilder()->BuilderStart() && C->GetFlow()->IsArranging();
 }
 
 template <class T>

@@ -1,0 +1,189 @@
+#include "Player/SkirmishFlowComponent.h"
+#include "Army/ArmyRulesSettings.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Map/GeneratedMap.h"
+#include "Match/SkirmishFieldComponent.h"
+#include "Orders/GroupCommandComponent.h"
+#include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
+#include "Player/SkirmishViewComponent.h"
+
+APlayerController& USkirmishFlowComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
+USkirmishArrangeComponent& USkirmishFlowComponent::Arrange() const { return *GetOwner()->FindComponentByClass<USkirmishArrangeComponent>(); }
+USkirmishTeamBuilderComponent& USkirmishFlowComponent::Builder() const { return *GetOwner()->FindComponentByClass<USkirmishTeamBuilderComponent>(); }
+USkirmishGamepadComponent& USkirmishFlowComponent::Gamepad() const { return *GetOwner()->FindComponentByClass<USkirmishGamepadComponent>(); }
+USkirmishMatchComponent& USkirmishFlowComponent::Match() const { return *GetOwner()->FindComponentByClass<USkirmishMatchComponent>(); }
+USkirmishOrderInputComponent& USkirmishFlowComponent::OrderInput() const { return *GetOwner()->FindComponentByClass<USkirmishOrderInputComponent>(); }
+USkirmishSelectionComponent& USkirmishFlowComponent::Selection() const { return *GetOwner()->FindComponentByClass<USkirmishSelectionComponent>(); }
+USkirmishViewComponent& USkirmishFlowComponent::View() const { return *GetOwner()->FindComponentByClass<USkirmishViewComponent>(); }
+
+bool USkirmishFlowComponent::StartMatch()
+{
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (!Field) { return false; }
+    Step = ESkirmishStep::Arrange;
+    Match().SetOutcome(ESkirmishOutcome::Ongoing);
+    OnStepChanged.Broadcast();
+    PC().ResetIgnoreLookInput();
+    CurrentEnemy = KeptEnemy.IsSet() ? KeptEnemy.GetValue() : Field->MakeEnemyTeam();
+    KeptEnemy.Reset();
+    Field->SpawnTeams(Match(), Builder().GetTeam(), CurrentEnemy);
+    Match().GetCommands()->Hold();
+    Match().GetEnemyCommands()->Hold();
+    // Nothing is seen until the match starts.
+    for (int32 Group = 0; Group < Match().GetEnemyCommands()->GetRoster()->GetGroupCount(); ++Group)
+    {
+        for (ASkirmishCharacter* Member : Match().GetEnemyCommands()->GetRoster()->GetMembers(Group)) { Member->SetSeen(false); }
+    }
+    Arrange().Open();
+    return true;
+}
+
+void USkirmishFlowComponent::EndMatch(ESkirmishOutcome Result)
+{
+    Match().SetOutcome(Result);
+    View().EndPeek();
+    OrderInput().DropGestures();
+    View().DropMiddle();
+    Gamepad().CloseWheel();
+    OrderInput().DropPreview();
+    bMatchMenu = false;
+    Selection().ClearRecipients();
+    Step = ESkirmishStep::Result;
+    PC().CurrentMouseCursor = EMouseCursor::Default;
+    Gamepad().ForgetCursor();
+    PC().bShowMouseCursor = true;
+    PC().SetIgnoreLookInput(true);
+    PC().SetInputMode(FInputModeUIOnly());
+    UE_LOG(LogTemp, Display, TEXT("SANDBOX_MATCH over: %s"), Result == ESkirmishOutcome::FirstWins ? TEXT("victory")
+        : Result == ESkirmishOutcome::SecondWins ? TEXT("defeat") : TEXT("draw"));
+    OnStepChanged.Broadcast();
+}
+
+void USkirmishFlowComponent::GiveUp()
+{
+    if (Step == ESkirmishStep::Match) { EndMatch(ESkirmishOutcome::SecondWins); }
+}
+
+void USkirmishFlowComponent::Rematch()
+{
+    if (Step == ESkirmishStep::Result) { StartMatch(); }
+}
+
+void USkirmishFlowComponent::EnterMainMenu()
+{
+    KeptEnemy.Reset();
+    Step = ESkirmishStep::MainMenu;
+    LeaveMatch();
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (bCourseShown && Field)
+    {
+        bCourseShown = false;
+        Field->NewPreviewMap();
+    }
+    PC().SetInputMode(FInputModeUIOnly());
+    OnStepChanged.Broadcast();
+}
+
+void USkirmishFlowComponent::EnterNewGame()
+{
+    // From the main menu the map is new; coming back from the builder keeps the one shown.
+    const bool bFresh = Step == ESkirmishStep::MainMenu;
+    Step = ESkirmishStep::NewGame;
+    LeaveMatch();
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (bFresh && Field) { Field->NewPreviewMap(); }
+    PC().SetInputMode(FInputModeUIOnly());
+    OnStepChanged.Broadcast();
+}
+
+void USkirmishFlowComponent::ContinueToBuilder()
+{
+    if (Step != ESkirmishStep::NewGame) { return; }
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (Field && GetPreviewSeed() != 0) { Field->SetNextSeed(GetPreviewSeed()); }
+    Builder().EnterTeamBuilder();
+}
+
+void USkirmishFlowComponent::RegenerateMap()
+{
+    if (Step != ESkirmishStep::NewGame || !CanRegenerate()) { return; }
+    USkirmishFieldComponent::Find(GetWorld())->NewPreviewMap();
+}
+
+bool USkirmishFlowComponent::CanRegenerate() const
+{
+    const USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    return Field && !Field->HasFixedSeed() && GetPreviewSeed() != 0;
+}
+
+int32 USkirmishFlowComponent::GetPreviewSeed() const
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    return Map && Map->GetPlan().SizeCm > 0.f ? Map->GetPlan().Seed : 0;
+}
+
+void USkirmishFlowComponent::MenuBack()
+{
+    if (Step == ESkirmishStep::NewGame) { EnterMainMenu(); }
+    else if (Step == ESkirmishStep::Builder) { EnterNewGame(); }
+    else if (Step == ESkirmishStep::SandboxSetup) { EnterMainMenu(); }
+}
+
+void USkirmishFlowComponent::OpenMatchMenu()
+{
+    if (!IsPlaying()) { return; }
+    // The releases of keys held now go to the menu, so nothing may wait for one.
+    View().EndPeek();
+    OrderInput().DropGestures();
+    View().DropMiddle();
+    Gamepad().CloseWheel();
+    Selection().ForgetTap();
+    bMatchMenu = true;
+    PC().CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
+    Gamepad().ForgetCursor();
+    PC().bShowMouseCursor = true;
+    PC().SetInputMode(FInputModeUIOnly());
+    OnStepChanged.Broadcast();
+}
+
+void USkirmishFlowComponent::CloseMatchMenu()
+{
+    if (!bMatchMenu) { return; }
+    bMatchMenu = false;
+    OnStepChanged.Broadcast();
+    View().SetCursorMode(View().IsTacticalView());
+}
+
+void USkirmishFlowComponent::LeaveMatch()
+{
+    PC().CurrentMouseCursor = EMouseCursor::Default;   // a tick on the controller may have hidden it
+    Gamepad().ForgetCursor();
+    Match().SetOutcome(ESkirmishOutcome::Ongoing);
+    OnLeavingMatch.Broadcast();
+    if (USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld()))
+    {
+        Field->ClearCharacters();
+        Field->EnsureBackdrop();
+        Field->FocusBuilderCamera(&PC());
+    }
+    Match().GetCommands()->SetCharacters({});
+    Match().GetEnemyCommands()->SetCharacters({});
+    Gamepad().CloseWheel();
+    OrderInput().DropGestures();
+    OrderInput().DropPreview();
+    bMatchMenu = false;
+    Selection().Clear();
+    View().StopRecentering();
+    View().ResetViewMode();
+    PC().UnPossess();
+    // The engine counts these calls; screens follow one another, so start from none.
+    PC().ResetIgnoreLookInput();
+    PC().SetIgnoreLookInput(true);
+    PC().bShowMouseCursor = true;
+}

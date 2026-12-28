@@ -466,13 +466,13 @@ bool FUnitSetupScreenTest::RunTest(const FString&)
     {
         return LoadClass<USkirmishScreenWidget>(nullptr, *FString::Printf(TEXT("/Game/UI/%s.%s_C"), Asset, Asset));
     };
-    C->EnterMainMenu();
+    C->GetFlow()->EnterMainMenu();
     UClass* MainClass = Screen(TEXT("WBP_MainMenu"));
     USkirmishMainMenuWidget* Main = MainClass ? CreateWidget<USkirmishMainMenuWidget>(Skirmish.World, MainClass) : nullptr;
     if (!TestTrue(TEXT("main menu with the Sandbox entry"), Main && Main->IsComplete())) { return false; }
     C->EnterSandboxSetup();
     TestTrue(TEXT("setup step"), C->GetFlow()->GetStep() == ESkirmishStep::SandboxSetup);
-    C->MenuBack();
+    C->GetFlow()->MenuBack();
     TestTrue(TEXT("back to the main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
     C->EnterSandboxSetup();
 
@@ -495,7 +495,7 @@ bool FUnitSetupScreenTest::RunTest(const FString&)
     TestEqual(TEXT("one foe Group"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetGroupCount(), 1);
     TestTrue(TEXT("released"), C->GetSelection()->IsControlReleased());
 
-    C->OpenMatchMenu();
+    C->GetFlow()->OpenMatchMenu();
     UClass* MenuClass = Screen(TEXT("WBP_MatchMenu"));
     USkirmishMatchMenuWidget* Menu = MenuClass ? CreateWidget<USkirmishMatchMenuWidget>(Skirmish.World, MenuClass) : nullptr;
     if (!TestNotNull(TEXT("match menu"), Menu)) { return false; }
@@ -506,7 +506,7 @@ bool FUnitSetupScreenTest::RunTest(const FString&)
     Skirmish.Tick(2);
     TestTrue(TEXT("restarted without asking"), C->IsSandboxHeld() && !C->GetFlow()->IsMatchMenuOpen());
 
-    C->OpenMatchMenu();
+    C->GetFlow()->OpenMatchMenu();
     Menu->BuilderButton->OnPressed.Execute();
     TestTrue(TEXT("asks first"), Menu->Popup->IsOpen() && C->IsSandboxTest());
     Menu->Popup->ConfirmButton->OnPressed.Execute();
@@ -514,7 +514,7 @@ bool FUnitSetupScreenTest::RunTest(const FString&)
     TestTrue(TEXT("picks kept"), C->GetSandboxSetup().Foes == 1 && C->GetSandboxSetup().FoeArmy == ESkirmishArmy::OrcsAndGoblins);
 
     const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
-    C->EnterMainMenu();
+    C->GetFlow()->EnterMainMenu();
     TestTrue(TEXT("a full map behind the main menu again"), Map && Map->GetPlan().SizeCm > 10000.f);
     return true;
 }

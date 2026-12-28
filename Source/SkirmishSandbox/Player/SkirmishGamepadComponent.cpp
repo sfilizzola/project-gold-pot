@@ -61,7 +61,7 @@ bool USkirmishGamepadComponent::HandleGamepadKey(const FKey& Key, bool bPressed)
     ASkirmishController& Controller = *CastChecked<ASkirmishController>(GetOwner());
     if (Flow().GetStep() == ESkirmishStep::Builder && bPressed && Key == EKeys::Gamepad_FaceButton_Right)
     {
-        Controller.MenuBack();
+        Controller.GetFlow()->MenuBack();
         return true;
     }
     if (Flow().GetStep() != ESkirmishStep::Match) { return false; }

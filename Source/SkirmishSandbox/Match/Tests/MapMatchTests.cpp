@@ -1,3 +1,5 @@
+#include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
@@ -39,7 +41,7 @@ bool FMapTeamSpawnTest::RunTest(const FString&)
     for (const TCHAR* Text : { TEXT("C1,S7"), TEXT("C1,L7"), TEXT("C1,M7") })
     {
         const FArmyTeam Team = TeamOf(Text);
-        Skirmish.Controller->EnterTeamBuilder();
+        Skirmish.Controller->GetBuilder()->EnterTeamBuilder();
         USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(++Seed);
         USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Team, Team);
         AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
@@ -105,12 +107,12 @@ bool FMapRestartTest::RunTest(const FString&)
         if (Old.Num() > 0) { Old[0]->Fall(); }
         Skirmish.World->SpawnActor<ASkirmishProjectile>(FVector(0, 0, 2000), FRotator::ZeroRotator);
 
-        Controller->EnterTeamBuilder();
-        while (Controller->GetTeam().Units.Num() > 0) { Controller->BuilderRemoveLast(); }
-        TestTrue(TEXT("add"), Controller->BuilderAdd(TEXT("Berserkers")));
+        Controller->GetBuilder()->EnterTeamBuilder();
+        while (Controller->GetBuilder()->GetTeam().Units.Num() > 0) { Controller->GetBuilder()->BuilderRemoveLast(); }
+        TestTrue(TEXT("add"), Controller->GetBuilder()->BuilderAdd(TEXT("Berserkers")));
         USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(20 + Round);
-        TestTrue(TEXT("start"), Controller->BuilderStart());
-        Controller->BeginMatch();
+        TestTrue(TEXT("start"), Controller->GetBuilder()->BuilderStart());
+        Controller->GetArrange()->BeginMatch();
         Skirmish.Tick(5);
 
         const TArray<AGeneratedMap*> Maps = All<AGeneratedMap>(Skirmish.World);
@@ -125,9 +127,9 @@ bool FMapRestartTest::RunTest(const FString&)
         }
     }
     // Without a next seed the one used last is not kept.
-    Controller->EnterTeamBuilder();
-    Controller->BuilderStart();
-    Controller->BeginMatch();
+    Controller->GetBuilder()->EnterTeamBuilder();
+    Controller->GetBuilder()->BuilderStart();
+    Controller->GetArrange()->BeginMatch();
     TestNotEqual(TEXT("a new seed for a new match"), All<AGeneratedMap>(Skirmish.World)[0]->GetPlan().Seed, 22);
     return true;
 }
@@ -159,7 +161,7 @@ bool FMapBackdropTest::RunTest(const FString&)
     {
         for (AGeneratedMap* Map : All<AGeneratedMap>(Skirmish.World)) { Map->Destroy(); }
         RemoveEnemies(Skirmish);
-        Controller->EnterTeamBuilder();
+        Controller->GetBuilder()->EnterTeamBuilder();
     };
     const auto TheMap = [&]() -> const AGeneratedMap*
     {
@@ -174,15 +176,15 @@ bool FMapBackdropTest::RunTest(const FString&)
     if (!TestNotNull(TEXT("backdrop"), Map)) { return false; }
     TestTrue(TEXT("the backdrop is a real map"), Map->GetPlan().Objects.Num() > 0);
     TestNotEqual(TEXT("the backdrop does not take the next seed"), Map->GetPlan().Seed, 77);
-    TestTrue(TEXT("add"), Controller->BuilderAdd(TEXT("Berserkers")));
-    TestTrue(TEXT("start"), Controller->BuilderStart());
-    Controller->BeginMatch();
+    TestTrue(TEXT("add"), Controller->GetBuilder()->BuilderAdd(TEXT("Berserkers")));
+    TestTrue(TEXT("start"), Controller->GetBuilder()->BuilderStart());
+    Controller->GetArrange()->BeginMatch();
     Map = TheMap();
     if (!Map) { return false; }
     TestEqual(TEXT("the match gets the next seed"), Map->GetPlan().Seed, 77);
 
     // Back in the builder the last match's map stays.
-    Controller->EnterTeamBuilder();
+    Controller->GetBuilder()->EnterTeamBuilder();
     Map = TheMap();
     TestTrue(TEXT("the last map stays behind the builder"), Map && Map->GetPlan().Seed == 77);
 
@@ -192,8 +194,8 @@ bool FMapBackdropTest::RunTest(const FString&)
     OpenAtLaunch();
     Map = TheMap();
     TestTrue(TEXT("a backdrop with the flag"), Map && Map->GetPlan().Objects.Num() > 0);
-    TestTrue(TEXT("start with the flag"), Controller->BuilderStart());
-    Controller->BeginMatch();
+    TestTrue(TEXT("start with the flag"), Controller->GetBuilder()->BuilderStart());
+    Controller->GetArrange()->BeginMatch();
     Map = TheMap();
     TestTrue(TEXT("the flag seeds the match"), Map && Map->GetPlan().Seed == 31);
     FCommandLine::Set(*Launch);

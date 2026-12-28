@@ -8,8 +8,9 @@
 #include "Map/MapPath.h"
 #include "Match/SkirmishMatchComponent.h"
 #include "Orders/GroupCommandComponent.h"
-#include "Player/SkirmishController.h"
+#include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishFlowComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishNoticeComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
@@ -48,7 +49,7 @@ namespace
 }
 
 APlayerController& USkirmishOrderInputComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
-ASkirmishController& USkirmishOrderInputComponent::Controller() const { return *CastChecked<ASkirmishController>(GetOwner()); }
+USkirmishArrangeComponent& USkirmishOrderInputComponent::Arranger() const { return *GetOwner()->FindComponentByClass<USkirmishArrangeComponent>(); }
 USkirmishFlowComponent& USkirmishOrderInputComponent::Flow() const { return *GetOwner()->FindComponentByClass<USkirmishFlowComponent>(); }
 USkirmishGamepadComponent& USkirmishOrderInputComponent::Gamepad() const { return *GetOwner()->FindComponentByClass<USkirmishGamepadComponent>(); }
 USkirmishMatchComponent& USkirmishOrderInputComponent::Match() const { return *GetOwner()->FindComponentByClass<USkirmishMatchComponent>(); }
@@ -339,7 +340,7 @@ void USkirmishOrderInputComponent::SelectPressed()
     if (Flow().IsArranging())
     {
         FVector Point;
-        if (Controller().ArrangePoint(LeftPressedAt, Point)) { Controller().ArrangePress(false, Point); }
+        if (Arranger().ArrangePoint(LeftPressedAt, Point)) { Arranger().ArrangePress(false, Point); }
         return;
     }
     if (!Flow().IsPlaying()) { return; }
@@ -358,9 +359,9 @@ void USkirmishOrderInputComponent::SelectPressed()
 
 void USkirmishOrderInputComponent::SelectReleased()
 {
-    if (Flow().IsArranging() && Controller().Gesture.IsSet())
+    if (Flow().IsArranging() && Arranger().HasGesture())
     {
-        if (!Controller().Gesture->bRight) { Controller().ArrangeReleaseAt(LeftReleasedAt); }
+        if (!Arranger().IsRightGesture()) { Arranger().ArrangeReleaseAt(LeftReleasedAt); }
         return;
     }
     FinishSelection();
@@ -602,10 +603,10 @@ void USkirmishOrderInputComponent::PressOrder(FKey Key, EOrderVerb Verb)
     if (Flow().IsArranging() && Key == EKeys::RightMouseButton)
     {
         FVector Point;
-        if (Controller().ArrangePoint(RightPressedAt, Point)) { Controller().ArrangePress(true, Point); }
+        if (Arranger().ArrangePoint(RightPressedAt, Point)) { Arranger().ArrangePress(true, Point); }
         return;
     }
-    if (!Flow().IsOrdering() || bOrdering || Controller().Gesture.IsSet()) { return; }
+    if (!Flow().IsOrdering() || bOrdering || Arranger().HasGesture()) { return; }
     // A click in tactical view aims where the button went down; the cursor may have moved since.
     const bool bClick = Key == EKeys::RightMouseButton && View().IsTacticalView() && !Gamepad().IsUsingGamepad();
     const bool bRay = bClick ? PC().DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
@@ -615,11 +616,11 @@ void USkirmishOrderInputComponent::PressOrder(FKey Key, EOrderVerb Verb)
 
 void USkirmishOrderInputComponent::ReleaseOrder(FKey Key)
 {
-    if (Flow().IsArranging() && Key == EKeys::RightMouseButton && Controller().Gesture.IsSet())
+    if (Flow().IsArranging() && Key == EKeys::RightMouseButton && Arranger().HasGesture())
     {
         FVector2D Mouse = RightPressedAt;
         PC().GetMousePosition(Mouse.X, Mouse.Y);
-        if (Controller().Gesture->bRight) { Controller().ArrangeReleaseAt(Mouse); }
+        if (Arranger().IsRightGesture()) { Arranger().ArrangeReleaseAt(Mouse); }
         return;
     }
     if (Key != HeldOrderKey) { return; }

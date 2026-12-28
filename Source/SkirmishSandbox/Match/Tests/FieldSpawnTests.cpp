@@ -1,3 +1,4 @@
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
@@ -31,7 +32,7 @@ bool FSkirmishFieldSpawnTest::RunTest(const FString&)
     TestFalse(TEXT("Guards do not"), C->GetSelection()->GetGroupAnchor(1)->IsA<ASkirmishBerserker>());
     TestEqual(TEXT("the Brute is bigger"), float(C->GetSelection()->GetGroupAnchor(3)->GetActorScale3D().X), 1.5f);
     TestEqual(TEXT("Guards are not"), float(C->GetSelection()->GetGroupAnchor(1)->GetActorScale3D().X), 1.f);
-    TestTrue(TEXT("the team is kept"), C->GetTeam().Units == Player.Units && C->GetArmy() == ESkirmishArmy::Dwarves);
+    TestTrue(TEXT("the team is kept"), C->GetBuilder()->GetTeam().Units == Player.Units && C->GetBuilder()->GetArmy() == ESkirmishArmy::Dwarves);
     return true;
 }
 

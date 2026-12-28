@@ -70,7 +70,7 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
         Field->SpawnTeams(*Controller->GetMatch(), Team, Field->MakeEnemyTeam());
         return;
     }
-    if (bTeamBuilderEnabled) { Controller->EnterMainMenu(); return; }
+    if (bTeamBuilderEnabled) { Controller->GetFlow()->EnterMainMenu(); return; }
     // No builder.
     Field->SpawnBasicSquad(*Controller->GetMatch());
 }

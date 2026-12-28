@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
@@ -234,7 +235,7 @@ namespace
     // A commander the player controls and two groups to order about, on the map of Seed.
     inline TArray<ASkirmishCharacter*> StartTeam(FSkirmishTestWorld& Skirmish, const TCHAR* Text, int32 Seed)
     {
-        Skirmish.Controller->EnterTeamBuilder();
+        Skirmish.Controller->GetBuilder()->EnterTeamBuilder();
         USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(Seed);
         USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), TeamOf(Text), TeamOf(Text));
         Skirmish.Tick(30);

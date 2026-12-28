@@ -1,3 +1,4 @@
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Match/SkirmishFieldComponent.h"
@@ -227,7 +228,7 @@ bool FMapSpotKeptTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish(true);
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     // Stickman squads, whose formation spacing is the 240 cm below.
-    Skirmish.Controller->EnterTeamBuilder();
+    Skirmish.Controller->GetBuilder()->EnterTeamBuilder();
     USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(5);
     const FArmyTeam Elves = TeamFrom(TEXT("C1,M2"), ESkirmishArmy::Elves);
     USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*Skirmish.Controller->GetMatch(), Elves, Elves);

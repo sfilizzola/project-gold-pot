@@ -1,3 +1,4 @@
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "Misc/AutomationTest.h"
@@ -76,7 +77,7 @@ bool FSkirmishFormationTest::RunTest(const FString&)
     // The biggest team (a Commander and seven Small Groups, 29 characters) really spawns, and every one is selectable and in the command group.
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
-    Skirmish.Controller->SetArmy(ESkirmishArmy::Elves); // The four-member stand-in formation.
+    Skirmish.Controller->GetBuilder()->SetArmy(ESkirmishArmy::Elves); // The four-member stand-in formation.
     SpawnCodes(Skirmish, TEXT("C1,S7"));
     Skirmish.Tick(30);
     TestEqual(TEXT("29 characters"), Skirmish.Controller->GetSelection()->GetSquad().Num(), 29);

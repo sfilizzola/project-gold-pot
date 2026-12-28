@@ -1,4 +1,7 @@
 #include "UI/SkirmishMenuWidgets.h"
+#include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
+#include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "UI/SkirmishMenuStyle.h"
 #include "Player/SkirmishController.h"
@@ -223,7 +226,7 @@ bool USkirmishMainMenuWidget::Initialize()
         ExitButton->Setup(Words(TEXT("Exit")), ESkirmishButtonKind::Normal);
         NewGameButton->OnPressed.BindWeakLambda(this, [this]()
         {
-            if (ASkirmishController* Controller = Cast<ASkirmishController>(GetOwningPlayer())) { Controller->EnterNewGame(); }
+            if (ASkirmishController* Controller = Cast<ASkirmishController>(GetOwningPlayer())) { Controller->GetFlow()->EnterNewGame(); }
         });
         SettingsButton->OnPressed.BindUObject(this, &USkirmishMainMenuWidget::OpenSettings);
         ExitButton->OnPressed.BindUObject(this, &USkirmishMainMenuWidget::AskToQuit);
@@ -291,12 +294,12 @@ bool USkirmishNewGameWidget::Initialize()
     ElfButton->OnPressed.BindUObject(this, &USkirmishNewGameWidget::Choose, ESkirmishArmy::Elves);
     RegenerateButton->OnPressed.BindWeakLambda(this, [this]()
     {
-        if (Controller.IsValid()) { Controller->RegenerateMap(); Refresh(); }
+        if (Controller.IsValid()) { Controller->GetFlow()->RegenerateMap(); Refresh(); }
     });
     BackButton->OnPressed.BindUObject(this, &USkirmishNewGameWidget::HandleBack);
     ContinueButton->OnPressed.BindWeakLambda(this, [this]()
     {
-        if (Controller.IsValid()) { Controller->ContinueToBuilder(); }
+        if (Controller.IsValid()) { Controller->GetFlow()->ContinueToBuilder(); }
     });
     return bFirst;
 }
@@ -310,19 +313,19 @@ void USkirmishNewGameWidget::SetController(ASkirmishController* InController)
 void USkirmishNewGameWidget::Refresh()
 {
     if (!Controller.IsValid()) { return; }
-    const ESkirmishArmy Army = Controller->GetArmy();
+    const ESkirmishArmy Army = Controller->GetBuilder()->GetArmy();
     DwarfButton->SetSelected(Army == ESkirmishArmy::Dwarves);
     OrcButton->SetSelected(Army == ESkirmishArmy::OrcsAndGoblins);
     ElfButton->SetSelected(Army == ESkirmishArmy::Elves);
 
-    const int32 Seed = Controller->GetPreviewSeed();
+    const int32 Seed = Controller->GetFlow()->GetPreviewSeed();
     const ESlateVisibility MapShown = Seed != 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
     Minimap->SetVisibility(MapShown);
     SeedText->SetVisibility(MapShown);
     SeedText->SetText(Words(*FString::Printf(TEXT("Map seed %d"), Seed)));
     if (Seed != 0) { Minimap->ShowMapOnly(); }
 
-    const bool bCan = Controller->CanRegenerate();
+    const bool bCan = Controller->GetFlow()->CanRegenerate();
     RegenerateButton->Button->SetIsEnabled(bCan);
     ReasonText->SetVisibility(bCan ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
     ReasonText->SetText(Words(Seed != 0 ? TEXT("Seed fixed by launch option") : TEXT("No map in the flat arena")));
@@ -331,13 +334,13 @@ void USkirmishNewGameWidget::Refresh()
 void USkirmishNewGameWidget::Choose(ESkirmishArmy Army)
 {
     if (!Controller.IsValid()) { return; }
-    Controller->SetArmy(Army);
+    Controller->GetBuilder()->SetArmy(Army);
     Refresh();
 }
 
 void USkirmishNewGameWidget::HandleBack()
 {
-    if (Controller.IsValid()) { Controller->MenuBack(); }
+    if (Controller.IsValid()) { Controller->GetFlow()->MenuBack(); }
 }
 
 USkirmishButtonWidget* USkirmishNewGameWidget::DefaultFocus() const
@@ -368,7 +371,7 @@ bool USkirmishMatchMenuWidget::Initialize()
     ControlsPanel->SetVisibility(ESlateVisibility::Collapsed);
     ResumeButton->OnPressed.BindWeakLambda(this, [this]()
     {
-        if (Controller.IsValid()) { Controller->CloseMatchMenu(); }
+        if (Controller.IsValid()) { Controller->GetFlow()->CloseMatchMenu(); }
     });
     ControlsButton->OnPressed.BindUObject(this, &USkirmishMatchMenuWidget::ShowControls, true);
     ControlsBackButton->OnPressed.BindUObject(this, &USkirmishMatchMenuWidget::ShowControls, false);
@@ -447,7 +450,7 @@ void USkirmishMatchMenuWidget::AskToGiveUp()
     // Restarting a test loses nothing, so it does not ask.
     if (IsSandbox())
     {
-        Controller->CloseMatchMenu();
+        Controller->GetFlow()->CloseMatchMenu();
         Controller->RestartSandboxTest();
         return;
     }
@@ -469,16 +472,16 @@ void USkirmishMatchMenuWidget::Confirmed()
 {
     if (Asked == EAsk::Exit) { UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); }
     else if (!Controller.IsValid()) { return; }
-    else if (Asked == EAsk::GiveUp) { Controller->GiveUp(); }
+    else if (Asked == EAsk::GiveUp) { Controller->GetFlow()->GiveUp(); }
     else if (IsSandbox()) { Controller->EnterSandboxSetup(); }
-    else { Controller->ReturnToTeamBuilder(); }
+    else { Controller->GetBuilder()->ReturnToTeamBuilder(); }
 }
 
 void USkirmishMatchMenuWidget::HandleBack()
 {
     if (Popup->IsOpen()) { Popup->Close(); }
     else if (ControlsPanel->GetVisibility() != ESlateVisibility::Collapsed) { ShowControls(false); }
-    else if (Controller.IsValid()) { Controller->CloseMatchMenu(); }
+    else if (Controller.IsValid()) { Controller->GetFlow()->CloseMatchMenu(); }
 }
 
 FReply USkirmishMatchMenuWidget::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
@@ -486,7 +489,7 @@ FReply USkirmishMatchMenuWidget::NativeOnKeyDown(const FGeometry& Geometry, cons
     // The controller button that opened the menu closes it, from anywhere in it.
     if (Event.GetKey() == EKeys::Gamepad_Special_Right)
     {
-        if (!Event.IsRepeat() && Controller.IsValid()) { Controller->CloseMatchMenu(); }
+        if (!Event.IsRepeat() && Controller.IsValid()) { Controller->GetFlow()->CloseMatchMenu(); }
         return FReply::Handled();
     }
     return Super::NativeOnKeyDown(Geometry, Event);
@@ -511,7 +514,7 @@ bool USkirmishArrangeWidget::Initialize()
     BackButton->Setup(Words(TEXT("Back")), ESkirmishButtonKind::Normal);
     StartButton->OnPressed.BindWeakLambda(this, [this]()
     {
-        if (Controller.IsValid()) { Controller->BeginMatch(); }
+        if (Controller.IsValid()) { Controller->GetArrange()->BeginMatch(); }
     });
     BackButton->OnPressed.BindWeakLambda(this, [this]() { HandleBack(); });
     return bFirst;
@@ -519,14 +522,14 @@ bool USkirmishArrangeWidget::Initialize()
 
 void USkirmishArrangeWidget::HandleBack()
 {
-    if (Controller.IsValid()) { Controller->LeaveArranging(); }
+    if (Controller.IsValid()) { Controller->GetArrange()->LeaveArranging(); }
 }
 
 void USkirmishArrangeWidget::SetController(ASkirmishController* InController)
 {
     Controller = InController;
     if (!Controller.IsValid() || !EnemyText) { return; }
-    const ESkirmishArmy Army = Controller->GetEnemyArmy();
+    const ESkirmishArmy Army = Controller->GetFlow()->GetEnemyArmy();
     const TCHAR* Name = Army == ESkirmishArmy::Elves ? TEXT("Elves")
         : Army == ESkirmishArmy::OrcsAndGoblins ? TEXT("Orcs & Goblins") : TEXT("Dwarves");
     EnemyText->SetText(FText::FromString(FString::Printf(TEXT("Enemy: %s"), Name)));
@@ -545,11 +548,11 @@ bool USkirmishResultWidget::Initialize()
     MainMenuButton->Setup(Words(TEXT("Main menu")), ESkirmishButtonKind::Normal);
     RematchButton->OnPressed.BindWeakLambda(this, [this]()
     {
-        if (Controller.IsValid()) { Controller->Rematch(); }
+        if (Controller.IsValid()) { Controller->GetFlow()->Rematch(); }
     });
     MainMenuButton->OnPressed.BindWeakLambda(this, [this]()
     {
-        if (Controller.IsValid()) { Controller->EnterMainMenu(); }
+        if (Controller.IsValid()) { Controller->GetFlow()->EnterMainMenu(); }
     });
     return bFirst;
 }

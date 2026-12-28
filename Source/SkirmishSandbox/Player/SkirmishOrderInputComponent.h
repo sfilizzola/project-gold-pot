@@ -113,7 +113,7 @@ public:
 
 private:
     APlayerController& PC() const;
-    class ASkirmishController& Controller() const;
+    class USkirmishArrangeComponent& Arranger() const;
     USkirmishFlowComponent& Flow() const;
     USkirmishGamepadComponent& Gamepad() const;
     USkirmishMatchComponent& Match() const;

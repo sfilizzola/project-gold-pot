@@ -1,4 +1,5 @@
 #include "UI/SkirmishHudState.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
@@ -59,7 +60,7 @@ namespace
 FSkirmishHudState BuildHudState(const ASkirmishController& Controller)
 {
     FSkirmishHudState State;
-    State.Army = Controller.GetArmy();
+    State.Army = Controller.GetBuilder()->GetArmy();
     const UGroupCommandComponent& Commands = *Controller.GetMatch()->GetCommands();
     const ASkirmishCharacter* Controlled = Controller.GetSelection()->GetGroupAnchor(Controller.GetSelection()->GetActiveGroup());
     bool bAnyTarget = false, bAllSame = true, bAllHoldFire = true;
