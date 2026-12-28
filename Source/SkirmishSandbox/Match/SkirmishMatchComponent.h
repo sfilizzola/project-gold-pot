@@ -25,6 +25,9 @@ public:
     // Which side this machine plays. Set before Teams are spawned.
     void SetLocalSide(int32 Side) { LocalSide = Side; }
     int32 GetLocalSide() const { return LocalSide; }
+    // The side the computer plays, unset for none. Set before Teams are spawned.
+    void SetOpponent(TOptional<int32> Side) { Opponent = Side; }
+    TOptional<int32> GetOpponentSide() const { return Opponent; }
     UGroupCommandComponent* GetSideCommands(int32 Side) const { return SideCommands[Side]; }
     // Mine and theirs, for reading. Anything that changes the match names the side.
     UGroupCommandComponent* GetCommands() const { return SideCommands[LocalSide]; }
@@ -65,6 +68,7 @@ private:
     UPROPERTY()
     TObjectPtr<UGroupCommandComponent> SideCommands[2];
     int32 LocalSide = 0;
+    TOptional<int32> Opponent;
     UPROPERTY()
     TObjectPtr<USkirmishBattleComponent> Battle;
     UPROPERTY()

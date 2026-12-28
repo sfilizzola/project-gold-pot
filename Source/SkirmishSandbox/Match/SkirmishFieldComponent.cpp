@@ -1,5 +1,6 @@
 #include "Match/SkirmishFieldComponent.h"
 #include "Army/ArmyRulesSettings.h"
+#include "Match/SkirmishMarch.h"
 #include "Camera/CameraActor.h"
 #include "Characters/SkirmishArmyBodies.h"
 #include "Characters/SkirmishCharacter.h"
@@ -23,8 +24,9 @@
 namespace
 {
     // Where each group's anchor stands so that no two groups touch: side by side along Y, facing +X, from the front of
-    // the zone, wrapping into further rows behind. Bounds is the ground each group covers around its anchor.
-    TArray<FVector2D> PackGroups(const FBox2D& Zone, const TArray<FBox2D>& Bounds)
+    // the zone, wrapping into further rows behind. Bounds is the ground each group covers around its anchor. With
+    // bFirstAlone the first group has the front row to itself.
+    TArray<FVector2D> PackGroups(const FBox2D& Zone, const TArray<FBox2D>& Bounds, bool bFirstAlone = false)
     {
         constexpr double Margin = 200.0, Gap = 100.0;
         const double MaxWidth = Zone.GetSize().Y - 2.0 * Margin;
@@ -36,7 +38,7 @@ namespace
             double Width = Bounds[First].GetSize().Y;
             double Depth = Bounds[First].GetSize().X;
             int32 End = First + 1;
-            for (; End < Bounds.Num() && Width + Gap + Bounds[End].GetSize().Y <= MaxWidth; ++End)
+            for (; End < Bounds.Num() && !(bFirstAlone && First == 0) && Width + Gap + Bounds[End].GetSize().Y <= MaxWidth; ++End)
             {
                 Width += Gap + Bounds[End].GetSize().Y;
                 Depth = FMath::Max(Depth, Bounds[End].GetSize().X);
@@ -300,8 +302,21 @@ void USkirmishFieldComponent::SpawnTeams(USkirmishMatchComponent& Match, const F
             }
             // Packed for a Team facing +X, then moved off whatever the map put there.
             const FBox2D Zone = Map->GetPlan().StartZones[Side];
-            TArray<FVector2D> Packed = PackGroups(Side == 0 ? Zone : FBox2D(-Zone.Max, -Zone.Min), Bounds);
-            for (FVector2D& Spot : Packed) { Spot *= Turn; }
+            // The computer opponent is packed in its order of march, its leading Group out in front.
+            TArray<int32> Order;
+            for (int32 Group = 0; Group < Units.Num(); ++Group) { Order.Add(Group); }
+            if (Match.GetOpponentSide() == Side)
+            {
+                TArray<bool> Alive;
+                Alive.Init(true, Units.Num());
+                Order = SkirmishOrderOfMarch(Units, Alive).Ordered();
+            }
+            TArray<FBox2D> InOrder;
+            for (const int32 Group : Order) { InOrder.Add(Bounds[Group]); }
+            const TArray<FVector2D> Spots = PackGroups(Side == 0 ? Zone : FBox2D(-Zone.Max, -Zone.Min), InOrder, Match.GetOpponentSide() == Side);
+            TArray<FVector2D> Packed;
+            Packed.SetNum(Units.Num());
+            for (int32 Index = 0; Index < Order.Num(); ++Index) { Packed[Order[Index]] = Spots[Index] * Turn; }
             const FMapPathfinder& Paths = Map->GetPathfinder();
             Anchors = SkirmishStartLayout(Zone, Footprints, Packed,
                 [&Paths](const FVector2D& P, float Radius) { return Paths.IsOpen(P, Radius, nullptr, 1.0); },

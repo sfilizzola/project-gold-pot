@@ -117,6 +117,7 @@ One match and what is put on the field.
 | `SkirmishMatchComponent` | The match loop over both sides (`Advance`), outcome. |
 | `SkirmishFieldComponent` | The map, seeds, spawning Teams and Groups. On the game mode. |
 | `SkirmishMatch` | The outcome rule. |
+| `SkirmishMarch` | Who goes where when the computer opponent marches. |
 
 ## Player
 
