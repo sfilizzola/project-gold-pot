@@ -1,5 +1,9 @@
 # Project decisions
 
+## 2026-12-28: the C++ reorganisation is done and the freeze is lifted
+
+All three phases are on `dev` and passed the owner's play checks, so features can start again.
+
 ## 2026-12-28: what was merged when the classes were split
 
 - One function each now does the gap between two bodies (`SkirmishGapCm`), an Army's display name, the portrait of a role, the nearest foe in view and whether ground is open (`FMapPathfinder::IsOpen`). Each caller of the last keeps its own clearance and tolerance.

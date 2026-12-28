@@ -4,7 +4,7 @@ Last reviewed 2026-12-28. Each verification entry below says what was observed o
 
 ## Repeated code and the HUD (phase 3), tasks 11–12 (2026-12-28)
 
-The HUD widgets draw from `FSkirmishHudState`; repeated code has one home each (see [decisions](decisions.md)). `SkirmishOrderInputComponent.cpp` is still over 600 lines. Checked on `dev`: both builds, 312 tests, `scripts/verify_renames.py`, a game launch and one match screenshot looked at. An independent review of the whole phase found no changed behaviour; its four missing tests were added. **Waiting for the owner's play check** of a whole match and the unit sandbox; the feature freeze holds until then.
+The HUD widgets draw from `FSkirmishHudState`; repeated code has one home each (see [decisions](decisions.md)). `SkirmishOrderInputComponent.cpp` is still over 600 lines. Checked on `dev`: both builds, 312 tests, `scripts/verify_renames.py`, a game launch and one match screenshot looked at. An independent review of the whole phase found no changed behaviour; its four missing tests were added. **Owner play check (2026-12-28):** the owner reported that everything works. Phase 3 is complete and the feature freeze is lifted.
 
 ## Class splits (phase 3), tasks 6–10 (2026-12-28)
 
