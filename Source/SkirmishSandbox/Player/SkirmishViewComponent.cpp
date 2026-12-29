@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/RotationMatrix.h"
+#include "Map/GeneratedMap.h"
 #include "Match/SkirmishMatchComponent.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Player/SkirmishCamera.h"
@@ -39,6 +40,7 @@ void USkirmishViewComponent::Reset()
     bSnapCamera = true;
     ResetViewMode();
     SettleMouse();
+    if (AGeneratedMap* Map = AGeneratedMap::Find(GetWorld())) { Map->SetForestRevealSpots({}); }
 }
 
 void USkirmishViewComponent::FaceAction()
@@ -70,7 +72,11 @@ void USkirmishViewComponent::TickMouseSettle(float DeltaTime, bool bCaptured)
 
 void USkirmishViewComponent::UpdateGroupCamera(float DeltaTime)
 {
-    if (Flow().GetStep() != ESkirmishStep::Match) { return; }
+    if (Flow().GetStep() != ESkirmishStep::Match)
+    {
+        if (AGeneratedMap* Map = AGeneratedMap::Find(GetWorld())) { Map->SetForestRevealSpots({}); }
+        return;
+    }
     ASkirmishCharacter* Anchor = Led();
     UWorld* World = GetWorld();
     if (!Anchor || !World) { return; }
@@ -161,6 +167,40 @@ void USkirmishViewComponent::UpdateGroupCamera(float DeltaTime)
     LastPivot = Origin;
     LastDistance = Distance;
     LastSocket = Socket;
+    UpdateForestReveal();
+}
+
+void USkirmishViewComponent::UpdateForestReveal() const
+{
+    AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (!Map) { return; }
+    const USkirmishMatchComponent* Match = USkirmishMatchComponent::Find(GetWorld());
+    if (!Match) { Map->SetForestRevealSpots({}); return; }
+    const FMapPlan& Plan = Map->GetPlan();
+    TArray<FVector> Spots;
+    auto CollectSide = [&](const UGroupCommandComponent* Side, bool bRequireSeen)
+    {
+        const USkirmishRosterComponent* SideRoster = Side ? Side->GetRoster() : nullptr;
+        if (!SideRoster) { return; }
+        for (int32 Group = 0; Group < SideRoster->GetGroupCount(); ++Group)
+        {
+            FVector Sum = FVector::ZeroVector;
+            int32 Count = 0;
+            for (const ASkirmishCharacter* Member : SideRoster->GetMembers(Group))
+            {
+                if (!IsValid(Member) || Member->IsDead()) { continue; }
+                if (bRequireSeen && !Member->IsSeen()) { continue; }
+                const FVector At = Member->GetActorLocation();
+                if ((Plan.FlagsAt(FVector2D(At.X, At.Y)) & Cell_Forest) == 0) { continue; }
+                Sum += At;
+                ++Count;
+            }
+            if (Count > 0) { Spots.Add(Sum / static_cast<double>(Count)); }
+        }
+    };
+    CollectSide(Match->GetCommands(), false);
+    CollectSide(Match->GetEnemyCommands(), true);
+    Map->SetForestRevealSpots(Spots);
 }
 
 // Near and unobstructed, the camera travels to the new group; otherwise it cuts, so that no terrain flies past.

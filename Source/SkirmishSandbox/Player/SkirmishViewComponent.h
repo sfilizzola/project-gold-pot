@@ -84,6 +84,8 @@ private:
     class ASkirmishCharacter* Led() const;
     USkirmishFlowComponent& Flow() const;
     USkirmishGamepadComponent& Gamepad() const;
+    // Opens the forest canopy only around living friendly Groups and seen enemy Groups on Cell_Forest.
+    void UpdateForestReveal() const;
     // Takes a mouse delta in tactical view. True if it should turn the camera.
     bool OrbitTravel(float Value);
 

@@ -110,11 +110,24 @@ bool FUnitCourseTest::RunTest(const FString&)
     TestEqual(TEXT("50 m"), Plan.SizeCm, 5000.f);
     TestTrue(TEXT("connected"), IsFullyConnected(Plan));
     TestTrue(TEXT("same every call"), Plan.Objects == Again.Objects && Plan.Heights == Again.Heights && Plan.Flags == Again.Flags);
-    TestFalse(TEXT("start open"), (Plan.FlagsAt(TestCourseStart()) & Cell_Blocked) != 0);
+    TestFalse(TEXT("start open"), (Plan.FlagsAt(TestCourseStart()) & (Cell_Blocked | Cell_Forest)) != 0);
     for (int32 Count = 1; Count <= 3; ++Count)
     {
-        for (int32 i = 0; i < Count; ++i) { TestFalse(TEXT("foe spot open"), (Plan.FlagsAt(TestCourseFoeSpot(i, Count)) & Cell_Blocked) != 0); }
+        for (int32 i = 0; i < Count; ++i) { TestFalse(TEXT("foe spot open"), (Plan.FlagsAt(TestCourseFoeSpot(i, Count)) & (Cell_Blocked | Cell_Forest)) != 0); }
     }
+    const uint8 ForestCell = Plan.FlagsAt(FVector2D(850, -900));
+    TestTrue(TEXT("sandbox forest is Cell_Forest | Cell_Slow and not blocked"),
+        (ForestCell & Cell_Forest) != 0 && (ForestCell & Cell_Slow) != 0 && (ForestCell & Cell_Blocked) == 0);
+    int32 ForestTrees = 0, Logs = 0, Pines = 0;
+    for (const FMapObject& Object : Plan.Objects)
+    {
+        ForestTrees += Object.Kind == EMapObjectKind::ForestTree ? 1 : 0;
+        Logs += Object.Kind == EMapObjectKind::FallenLog ? 1 : 0;
+        Pines += Object.Kind == EMapObjectKind::Pine ? 1 : 0;
+    }
+    TestTrue(TEXT("sandbox forest has ForestTrees"), ForestTrees >= 10);
+    TestTrue(TEXT("sandbox forest has FallenLogs"), Logs >= 3);
+    TestEqual(TEXT("sandbox has no solid Pines"), Pines, 0);
     TestTrue(TEXT("water"), Plan.Flags.ContainsByPredicate([](uint8 Cell) { return (Cell & Cell_Water) != 0; }));
     TestTrue(TEXT("slow ground"), Plan.Flags.ContainsByPredicate([](uint8 Cell) { return (Cell & Cell_Slow) != 0; }));
     TestTrue(TEXT("hill"), Plan.HeightAt(FVector2D(1500, 1900)) >= 190.f);

@@ -9,6 +9,10 @@
 
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Player/SkirmishCamera.h"
+#include "Map/GeneratedMap.h"
+#include "Match/SkirmishMatchComponent.h"
+#include "Orders/GroupCommandComponent.h"
+#include "Characters/SkirmishRosterComponent.h"
 #include "Characters/SkirmishProjectile.h"
 #include "Components/SphereComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -625,6 +629,83 @@ bool FSkirmishSwitchLossTest::RunTest(const FString&)
     Controller->GetOrderInput()->OrderMoveTo(FVector::ZeroVector);
     Controller->GetView()->RecenterCamera();
     Skirmish.Tick(5);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSkirmishForestRevealTest, "SkirmishSandbox.Player.ForestRevealSpots", CameraTestFlags)
+bool FSkirmishForestRevealTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
+    AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
+    if (!TestNotNull(TEXT("map"), Map)) { return false; }
+
+    // A flat map with one forest patch around (850, -900).
+    FMapPlan Plan;
+    Plan.SizeCm = 5000.f;
+    Plan.HeightCellCm = 200.f;
+    Plan.FlagCellCm = 100.f;
+    Plan.Heights.SetNumZeroed(Plan.HeightSide() * Plan.HeightSide());
+    Plan.Flags.SetNumZeroed(Plan.FlagSide() * Plan.FlagSide());
+    for (int32 X = 0; X < Plan.FlagSide(); ++X)
+    {
+        for (int32 Y = 0; Y < Plan.FlagSide(); ++Y)
+        {
+            if (FVector2D::Distance(Plan.CellCentre(X, Y), FVector2D(850, -900)) <= 400.0)
+            {
+                Plan.Flags[X * Plan.FlagSide() + Y] |= Cell_Forest | Cell_Slow;
+            }
+        }
+    }
+    Plan.Objects.Add({ EMapObjectKind::ForestTree, FVector2D(850, -900), 0.f, FVector(300, 300, 700) });
+    Map->Build(Plan, FMapRules());
+
+    Skirmish.bFight = false;
+    ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(1000, 900));
+    USkirmishMatchComponent* Match = USkirmishMatchComponent::Find(Skirmish.World);
+    USkirmishViewComponent* View = Skirmish.Controller->GetView();
+    if (!TestNotNull(TEXT("enemy"), Enemy) || !TestNotNull(TEXT("match"), Match) || !TestNotNull(TEXT("view"), View)) { return false; }
+
+    const TArray<ASkirmishCharacter*> Mine = Match->GetCommands()->GetRoster()->GetMembers(0);
+    if (!TestTrue(TEXT("friendlies spawned"), Mine.Num() > 0)) { return false; }
+    auto PlaceGroup = [](const TArray<ASkirmishCharacter*>& Members, const FVector2D& At)
+    {
+        for (int32 i = 0; i < Members.Num(); ++i)
+        {
+            Members[i]->SetActorLocation(FVector(At.X + i * 40.0, At.Y, 98.0));
+        }
+    };
+
+    PlaceGroup(Mine, FVector2D(-1000, 0));
+    Enemy->SetActorLocation(FVector(1000.0, 900.0, 98.0));
+    View->UpdateGroupCamera(1.f / 60.f);
+    TestEqual(TEXT("no spots when everyone is outside forest"), Map->GetForestRevealSpots().Num(), 0);
+
+    PlaceGroup(Mine, FVector2D(850, -900));
+    View->UpdateGroupCamera(1.f / 60.f);
+    if (TestEqual(TEXT("friendly Group in forest adds 1 spot"), Map->GetForestRevealSpots().Num(), 1))
+    {
+        TestTrue(TEXT("friendly spot near forest"), FVector2D::Distance(FVector2D(Map->GetForestRevealSpots()[0]), FVector2D(850, -900)) < 150.0);
+    }
+
+    // Hidden enemy in forest must NEVER leak a reveal spot.
+    PlaceGroup(Mine, FVector2D(-1000, 0));
+    Enemy->SetActorLocation(FVector(850.0, -900.0, 98.0));
+    Enemy->SetSeen(false);
+    View->UpdateGroupCamera(1.f / 60.f);
+    TestEqual(TEXT("hidden enemy in forest adds 0 spots"), Map->GetForestRevealSpots().Num(), 0);
+
+    // Seen enemy in forest DOES open the canopy around it.
+    Enemy->SetSeen(true);
+    View->UpdateGroupCamera(1.f / 60.f);
+    if (TestEqual(TEXT("seen enemy in forest adds 1 spot"), Map->GetForestRevealSpots().Num(), 1))
+    {
+        TestTrue(TEXT("seen enemy spot near forest"), FVector2D::Distance(FVector2D(Map->GetForestRevealSpots()[0]), FVector2D(850, -900)) < 150.0);
+    }
+
+    // Reset clears stale reveal spots.
+    View->Reset();
+    TestEqual(TEXT("reset clears reveal spots"), Map->GetForestRevealSpots().Num(), 0);
     return true;
 }
 

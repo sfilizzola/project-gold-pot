@@ -55,14 +55,43 @@ FMapPlan PlanTestCourse(const FMapRules& Rules)
         { EMapObjectKind::Fence, FVector2D(-500, 1400), 0.f, FVector(600, 20, 110) },
         { EMapObjectKind::Brush, FVector2D(-500, -250), 0.f, FVector(400, 500, 100) },
     };
-    // Trees for cover: apart enough to walk between.
-    for (const double X : { 600.0, 900.0, 1200.0 })
+    // Walkable forest patch for testing cover, concealment, slow speed and see-through canopy.
+    const FVector2D ForestCentre(850.0, -900.0);
+    auto ForestRadiusAt = [](double Angle)
     {
-        for (const double Y : { -1100.0, -700.0 })
+        return 420.0 * (1.0 + 0.10 * FMath::Sin(3.0 * Angle + 0.7) + 0.05 * FMath::Cos(5.0 * Angle - 0.4));
+    };
+    for (int32 X = 0; X < Cells; ++X)
+    {
+        for (int32 Y = 0; Y < Cells; ++Y)
         {
-            Plan.Objects.Add({ EMapObjectKind::Pine, FVector2D(X, Y), static_cast<float>(X + Y), FVector(140, 140, 700) });
+            const FVector2D Delta = Plan.CellCentre(X, Y) - ForestCentre;
+            if (Delta.Size() <= ForestRadiusAt(FMath::Atan2(Delta.Y, Delta.X)))
+            {
+                Plan.Flags[X * Cells + Y] |= Cell_Forest | Cell_Slow;
+            }
         }
     }
+    FRandomStream ForestRng(104729);
+    constexpr double Spacing = 200.0;
+    const double RowStep = Spacing * 0.8660254;
+    for (int32 Row = -3; Row <= 3; ++Row)
+    {
+        for (int32 Col = -3; Col <= 3; ++Col)
+        {
+            const double Jx = ForestRng.FRandRange(-25.f, 25.f);
+            const double Jy = ForestRng.FRandRange(-25.f, 25.f);
+            const FVector2D Delta(Col * Spacing + ((Row & 1) ? 0.5 * Spacing : 0.0) + Jx, Row * RowStep + Jy);
+            if (Delta.Size() > ForestRadiusAt(FMath::Atan2(Delta.Y, Delta.X)) - 30.0) { continue; }
+            const float Crown = ForestRng.FRandRange(260.f, 330.f);
+            const float Height = ForestRng.FRandRange(640.f, 840.f);
+            const float Yaw = ForestRng.FRandRange(0.f, 360.f);
+            Plan.Objects.Add({ EMapObjectKind::ForestTree, ForestCentre + Delta, Yaw, FVector(Crown, Crown, Height) });
+        }
+    }
+    Plan.Objects.Add({ EMapObjectKind::FallenLog, ForestCentre + FVector2D(-210.0, -140.0), 28.f, FVector(340, 56, 56) });
+    Plan.Objects.Add({ EMapObjectKind::FallenLog, ForestCentre + FVector2D(170.0, 150.0), -42.f, FVector(390, 62, 62) });
+    Plan.Objects.Add({ EMapObjectKind::FallenLog, ForestCentre + FVector2D(60.0, -260.0), 75.f, FVector(310, 52, 52) });
     for (const FMapObject& Object : Plan.Objects) { MapLayers::StampCells(Plan, Object); }
     return Plan;
 }
