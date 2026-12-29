@@ -13,6 +13,7 @@
 #include "Sandbox/TestCourse.h"
 #include "Characters/SkirmishProjectile.h"
 #include "Match/SkirmishFieldComponent.h"
+#include "Match/SkirmishVersusComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Sight/SkirmishSightComponent.h"
@@ -105,6 +106,8 @@ void USandboxTestComponent::SpawnSandboxFight()
 void USandboxTestComponent::FieldSandboxTest()
 {
     if (!USkirmishFieldComponent::Find(GetWorld()) || !SandboxFight.IsSet()) { return; }
+    // Alone: no guest is waited for, as in Flow's StartMatch.
+    if (USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld())) { Versus->Leave(0); }
     Flow().Step = ESkirmishStep::Match;
     Match().SetOutcome(ESkirmishOutcome::Ongoing);
     Match().SetLocalSide(0);

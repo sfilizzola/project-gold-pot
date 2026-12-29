@@ -63,6 +63,8 @@ public:
     static FTransform StandingSpawn(const AGeneratedMap& Map, const FVector2D& P, EArmyRole Role, const ASkirmishCharacter* Body);
     // Removes every character (placed in the level or spawned), the enemy's included.
     void ClearCharacters();
+    // Removes the other side's figures and every shot.
+    void ClearMatchActors();
 
     // The Team named by -SandboxEnemyTeam=, else a random one.
     FArmyTeam MakeEnemyTeam() const;
@@ -79,7 +81,6 @@ private:
     // Generates the next match's map and clears the shots of the last one.
     AGeneratedMap* StartGeneratedMatch();
     int32 TakeSeed();
-    void ClearMatchActors();
     static int32 RandomSeed();
 
     bool bGeneratedMapEnabled = true;

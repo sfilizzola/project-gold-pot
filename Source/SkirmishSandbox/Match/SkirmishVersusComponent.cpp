@@ -121,7 +121,11 @@ void USkirmishVersusComponent::Clear()
     ArrangeEndsAt = 0.f;
     Match->SetOutcome(ESkirmishOutcome::Ongoing);
     Match->SetOpponent({});
-    if (USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld())) { Field->ClearCharacters(); }
+    if (USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld()))
+    {
+        Field->ClearCharacters();
+        Field->ClearMatchActors();   // the shots
+    }
     for (int32 Side = 0; Side < 2; ++Side) { Match->GetSideCommands(Side)->SetCharacters({}); }
     if (AGeneratedMap* Map = AGeneratedMap::Find(GetWorld())) { Map->SetTwoViewers(false); }
 }

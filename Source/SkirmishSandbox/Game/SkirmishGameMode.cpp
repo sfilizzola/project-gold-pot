@@ -37,6 +37,7 @@ void ASkirmishGameMode::BeginPlay()
 {
     Super::BeginPlay();
     USkirmishFieldComponent::RemoveEditorLineup(GetWorld());
+    if (USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld())) { Versus->OnPhaseChanged.AddUObject(this, &ASkirmishGameMode::OnVersusPhaseChanged); }
     // On a generated map the enemies come with each match.
     if (Field->IsGeneratedMapEnabled()) { Field->EnsureMap(); }
     else { Field->CreateArena(); }
@@ -64,19 +65,42 @@ void ASkirmishGameMode::PostLogin(APlayerController* NewPlayer)
     {
         if (GetNetMode() == NM_ListenServer) { Versus->Join(0); }
     }
-    else if (Versus->GetPhase() == ESkirmishPhase::Waiting)
+    else { AcceptGuest(NewPlayer); }
+}
+
+void ASkirmishGameMode::AcceptGuest(APlayerController* Player)
+{
+    USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
+    if (Versus && Versus->GetPhase() == ESkirmishPhase::Waiting)
     {
-        Guest = NewPlayer;
+        Guest = Player;
         Versus->Join(1);
     }
     // Two can pass PreLogin before either has joined.
-    else if (GameSession) { GameSession->KickPlayer(NewPlayer, FText::FromString(TurnedAway)); }
+    else if (GameSession) { GameSession->KickPlayer(Player, FText::FromString(TurnedAway)); }
+}
+
+void ASkirmishGameMode::OnVersusPhaseChanged()
+{
+    const ESkirmishPhase Phase = USkirmishVersusComponent::Find(GetWorld())->GetPhase();
+    APlayerController* Player = Guest.Get();
+    if (!Player || (Phase != ESkirmishPhase::Solo && Phase != ESkirmishPhase::Waiting)) { return; }
+    // First, so that the kick's own Logout does not count as the guest leaving.
+    Guest.Reset();
+    // A guest still here in Waiting is one whose map did not match.
+    if (GameSession) { GameSession->KickPlayer(Player, FText::FromString(Phase == ESkirmishPhase::Solo
+        ? TEXT("The host ended the two-player match.") : TEXT("Your map differs from the host's."))); }
 }
 
 void ASkirmishGameMode::Logout(AController* Exiting)
 {
     USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
-    if (Versus && Exiting && Exiting == Guest.Get()) { Versus->Leave(1); }
+    if (Versus && Exiting && Exiting == Guest.Get())
+    {
+        // Gone already: nobody to kick.
+        Guest.Reset();
+        Versus->Leave(1);
+    }
     Super::Logout(Exiting);
 }
 

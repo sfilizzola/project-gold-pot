@@ -6,7 +6,6 @@
 #include "Match/SkirmishMatch.h"
 #include "SkirmishVersusComponent.generated.h"
 
-class AGeneratedMap;
 class USkirmishMatchComponent;
 struct FMapPlan;
 

@@ -7,6 +7,7 @@
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
 #include "Match/SkirmishVersusComponent.h"
+#include "Sandbox/SandboxTestComponent.h"
 
 #define VERSUS_TEST(Class, Name) ORDER_TEST(Class, "Match." Name)
 
@@ -131,8 +132,17 @@ bool FVersusLeaverTest::RunTest(const FString&)
         TestEqual(FString::Printf(TEXT("%s: no Groups"), When), Match->GetSideCommands(1)->GetRoster()->GetGroupCount(), 0);
         TestFalse(FString::Printf(TEXT("%s: one viewer"), When), AGeneratedMap::Find(Skirmish.World)->HasTwoViewers());
     };
+    Skirmish.World->SpawnActor<ASkirmishProjectile>();
     Versus->Leave(1);
     Gone(TEXT("arranging"));
+    TestEqual(TEXT("no shots"), CountProjectiles(Skirmish.World), 0);
+
+    ToArranging(Skirmish);
+    Versus->Ready(0);
+    Versus->Ready(1);
+    TestTrue(TEXT("fighting"), Versus->GetPhase() == ESkirmishPhase::Fighting);
+    Versus->Leave(1);
+    Gone(TEXT("fighting"));
 
     ToArranging(Skirmish);
     Versus->GiveUp(1);
@@ -161,6 +171,51 @@ bool FVersusThirdPlayerTest::RunTest(const FString&)
     TestFalse(TEXT("waited for"), Refused());
     Versus->Join(1);
     TestTrue(TEXT("two are in"), Refused());
+    return true;
+}
+
+VERSUS_TEST(FVersusGuestPutOutTest, "VersusGuestPutOut")
+bool FVersusGuestPutOutTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus)) { return false; }
+    APlayerController* Guest = Skirmish.World->SpawnActor<APlayerController>();
+    const auto Accept = [&]
+    {
+        Versus->Join(0);
+        Skirmish.GameMode->AcceptGuest(Guest);
+        return Skirmish.GameMode->GetGuest() == Guest && Versus->GetPhase() == ESkirmishPhase::Choosing;
+    };
+    TestTrue(TEXT("in"), Accept());
+    Versus->CheckMap(1, SkirmishPlanChecksum(AGeneratedMap::Find(Skirmish.World)->GetPlan()) + 1);
+    TestNull(TEXT("a wrong map puts the guest out"), Skirmish.GameMode->GetGuest());
+
+    TestTrue(TEXT("in again"), Accept());
+    Skirmish.GameMode->Logout(Guest);
+    TestTrue(TEXT("left"), !Skirmish.GameMode->GetGuest() && Versus->GetPhase() == ESkirmishPhase::Waiting);
+
+    TestTrue(TEXT("in a third time"), Accept());
+    Versus->SubmitTeam(0, HostTeam);
+    Versus->SubmitTeam(1, GuestTeam);
+    TestTrue(TEXT("a solo match starts over the two-player one"), Skirmish.Controller->GetFlow()->StartMatch());
+    TestTrue(TEXT("solo"), Versus->GetPhase() == ESkirmishPhase::Solo);
+    TestNull(TEXT("which puts the guest out"), Skirmish.GameMode->GetGuest());
+    return true;
+}
+
+VERSUS_TEST(FVersusSandboxTest, "VersusSandboxStopsWaiting")
+bool FVersusSandboxTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus)) { return false; }
+    Versus->Join(0);
+    Skirmish.Controller->GetSandbox()->StartSandboxTest(FSandboxTestSetup());
+    FString Error;
+    Skirmish.GameMode->PreLogin(FString(), FString(), FUniqueNetIdRepl(), Error);
+    TestFalse(TEXT("no guest joins a sandbox fight"), Error.IsEmpty());
+    TestTrue(TEXT("the fight is there"), Figures(Skirmish.World) > 0);
     return true;
 }
 
