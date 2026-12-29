@@ -54,6 +54,17 @@ bool FGroupEngagementZonesTest::RunTest(const FString&)
     Ranged.CurrentGroup = 0;
     TestEqual(TEXT("held target still needs a shot"), Choose(Ranged, { Enemy(0, 1500.f, true) }), (int32)INDEX_NONE);
 
+    // A melee leash does not touch a shooting Group.
+    for (const float Leash : { 0.f, 800.f })
+    {
+        FGroupEngageQuery Stood = Ranged;
+        Stood.CurrentGroup = INDEX_NONE;
+        Stood.LeashCm = Leash;
+        TestEqual(TEXT("leashed ranged zone is range"), SkirmishGroupZoneCm(Stood), 2000.f);
+        TestEqual(TEXT("leashed ranged shoots from where it is"), Choose(Stood, { Enemy(0, 1500.f, true, true) }), 0);
+        TestEqual(TEXT("leashed ranged still needs a shot"), Choose(Stood, { Enemy(0, 1500.f, true) }), (int32)INDEX_NONE);
+    }
+
     FGroupEngageQuery Marksmen = Melee;
     Marksmen.Order = EGroupOrder::Attack;
     Marksmen.bShoots = true;
@@ -92,6 +103,10 @@ bool FGroupEngagementZonesTest::RunTest(const FString&)
     TestEqual(TEXT("then nearest clear line"), Choose(Order, Seen), 3);
     Seen[1].bClearLine = false;
     TestEqual(TEXT("then nearest"), Choose(Order, Seen), 4);
+
+    Order.PreferredGroup = 1;
+    Order.CurrentGroup = 2;
+    TestEqual(TEXT("out-of-zone preferred falls through"), Choose(Order, { Enemy(1, 900.f), Enemy(2, 300.f) }), 2);
 
     bStrike = false;
     Choose(Wide, { FGroupEngageEnemy{ 3, Flank.Figures, true, true } });

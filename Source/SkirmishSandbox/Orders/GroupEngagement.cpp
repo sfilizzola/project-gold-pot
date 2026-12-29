@@ -21,8 +21,8 @@ float SkirmishGroupZoneCm(const FGroupEngageQuery& Query)
 {
     if (Query.Order == EGroupOrder::Attack) { return FMath::Max(Query.SightCm, Query.RangeCm); }
     if (Query.Order == EGroupOrder::AttackMove) { return Query.bShoots ? Query.RangeCm : Query.SightCm; }
-    if (Query.LeashCm.IsSet()) { return *Query.LeashCm; }
     if (Query.bShoots) { return Query.RangeCm; }
+    if (Query.LeashCm.IsSet()) { return *Query.LeashCm; }
     // Written so that NaN falls back too.
     const bool bSound = Query.GuardFraction > 0.f && Query.GuardFraction <= 1.f;
     return Query.SightCm * (bSound ? Query.GuardFraction : 0.5f);
@@ -31,8 +31,8 @@ float SkirmishGroupZoneCm(const FGroupEngageQuery& Query)
 int32 SkirmishChooseGroupTarget(const FGroupEngageQuery& Query, TConstArrayView<FGroupEngageEnemy> SeenEnemies, bool& bOutCanStrikeNow)
 {
     const bool bRangedDefend = Query.Order == EGroupOrder::Defend && Query.bShoots;
-    // Marching, or shooting with no leash, it measures from where it is; otherwise from its post.
-    const bool bFromHere = Query.Order == EGroupOrder::AttackMove || (bRangedDefend && !Query.LeashCm.IsSet());
+    // Marching, or defending with shots, it measures from where it is; otherwise from its post.
+    const bool bFromHere = Query.Order == EGroupOrder::AttackMove || bRangedDefend;
     const TArray<FGroupEngageFigure>& Spots = bFromHere ? Query.CurrentSpots : Query.PostSpots;
     const float Zone = SkirmishGroupZoneCm(Query);
     const float BreakOff = Query.BreakOffCm >= 0.f ? Query.BreakOffCm : 200.f;
