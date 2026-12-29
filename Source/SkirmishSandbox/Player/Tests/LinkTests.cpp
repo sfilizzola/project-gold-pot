@@ -7,9 +7,11 @@
 #include "Match/SkirmishVersusComponent.h"
 #include "GameFramework/GameStateBase.h"
 #include "Misc/CommandLine.h"
+#include "Misc/ScopeExit.h"
 #include "Player/SkirmishAlertComponent.h"
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishLinkComponent.h"
+#include "Player/SkirmishNetwork.h"
 
 #define LINK_TEST(Class, Name) ORDER_TEST(Class, "Player." Name)
 
@@ -432,6 +434,28 @@ bool FHostScreensTest::RunTest(const FString&)
     Linked.Versus->Leave(1);
     C->GetLink()->Follow();
     TestTrue(TEXT("left alone: waiting for another"), Flow->GetStep() == ESkirmishStep::HostWait && Linked.Versus->GetPhase() == ESkirmishPhase::Waiting);
+    return true;
+}
+
+LINK_TEST(FRulesRefusedTest, "OtherRulesPutTheGuestOut")
+bool FRulesRefusedTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    // It keeps why a game ended, and a test world does not start it by itself.
+    Linked.GameInstance->Init();
+    ON_SCOPE_EXIT { Linked.GameInstance->Shutdown(); };
+    ASkirmishController* C = Linked.Controller;
+    C->GetLink()->Follow();
+    const uint32 Map = SkirmishPlanChecksum(AGeneratedMap::Find(Linked.World)->GetPlan());
+    Linked.Link()->ServerMapReady(Map, SkirmishRulesChecksum());
+    TestTrue(TEXT("the same map and rules"), Linked.GameMode->GetGuest() == Linked.Guest);
+    // Both wrong: other rules may well make another map, and are the reason to give.
+    Linked.Link()->ServerMapReady(Map + 1, SkirmishRulesChecksum() + 1);
+    TestNull(TEXT("put out"), Linked.GameMode->GetGuest());
+    C->GetLink()->Follow();
+    TestTrue(TEXT("the host waits again"), C->GetFlow()->GetStep() == ESkirmishStep::HostWait);
+    TestEqual(TEXT("and is told why"), USkirmishFarewell::Take(*C), SkirmishRulesDifferText());
     return true;
 }
 

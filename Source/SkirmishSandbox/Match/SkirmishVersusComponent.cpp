@@ -38,6 +38,16 @@ uint32 SkirmishPlanChecksum(const FMapPlan& Plan)
     return Sum;
 }
 
+uint32 SkirmishRulesChecksum()
+{
+    FString Text;
+    FArmyRules::StaticStruct()->ExportText(Text, &UArmyRulesSettings::GetRules(), nullptr, nullptr, PPF_None, nullptr);
+    Text += FString::SanitizeFloat(UMapGenSettings::GetRules().SlowSpeedFactor);
+    return FCrc::StrCrc32(*Text);
+}
+
+FString SkirmishRulesDifferText() { return TEXT("The two games have different balance rules."); }
+
 USkirmishVersusComponent::USkirmishVersusComponent()
 {
     PrimaryComponentTick.bCanEverTick = true;
@@ -93,6 +103,7 @@ void USkirmishVersusComponent::SetPhase(ESkirmishPhase InPhase)
 
 void USkirmishVersusComponent::Join(int32 Player)
 {
+    Refusal.Reset();
     if (Player == 0 && Phase == ESkirmishPhase::Solo) { SetPhase(ESkirmishPhase::Waiting); }
     if (Player == 1 && Phase == ESkirmishPhase::Waiting) { Choose(); }
 }
@@ -264,9 +275,18 @@ void USkirmishVersusComponent::Finish(ESkirmishOutcome Result)
 
 bool USkirmishVersusComponent::CheckMap(int32 Player, uint32 Checksum)
 {
-    if (!IsPlayer(Player) || Phase == ESkirmishPhase::Solo || Phase == ESkirmishPhase::Waiting) { return false; }
+    if (!IsPlaying(Player)) { return false; }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (Map && SkirmishPlanChecksum(Map->GetPlan()) == Checksum) { return true; }
+    Leave(1);
+    return false;
+}
+
+bool USkirmishVersusComponent::CheckRules(int32 Player, uint32 Checksum)
+{
+    if (!IsPlaying(Player)) { return false; }
+    if (Checksum == SkirmishRulesChecksum()) { return true; }
+    Refusal = SkirmishRulesDifferText();
     Leave(1);
     return false;
 }

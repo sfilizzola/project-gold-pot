@@ -97,9 +97,10 @@ void ASkirmishGameMode::OnVersusPhaseChanged()
     if (Link) { Link->Dismiss(); }
     // First, so that the kick's own Logout does not count as the guest leaving.
     Guest.Reset();
-    // A guest still here in Waiting is one whose map did not match.
-    if (GameSession) { GameSession->KickPlayer(Player, FText::FromString(Phase == ESkirmishPhase::Solo
-        ? SkirmishLeftText(Was) : FString(TEXT("Your map differs from the host's.")))); }
+    // A guest still here in Waiting is one whose rules or map did not match.
+    const FString Why = Phase == ESkirmishPhase::Solo ? SkirmishLeftText(Was)
+        : !Versus.GetRefusal().IsEmpty() ? Versus.GetRefusal() : FString(TEXT("Your map differs from the host's."));
+    if (GameSession) { GameSession->KickPlayer(Player, FText::FromString(Why)); }
 }
 
 void ASkirmishGameMode::Logout(AController* Exiting)

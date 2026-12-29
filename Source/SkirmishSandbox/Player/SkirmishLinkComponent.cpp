@@ -126,8 +126,11 @@ void USkirmishLinkComponent::ServerWithdrawTeam_Implementation() { Versus().With
 void USkirmishLinkComponent::ServerReady_Implementation() { Versus().Ready(Player); }
 void USkirmishLinkComponent::ServerGiveUp_Implementation() { Versus().GiveUp(Player); }
 void USkirmishLinkComponent::ServerRematch_Implementation(uint8 Vote) { Versus().VoteRematch(Player, static_cast<ESkirmishRematch>(Vote)); }
-// A wrong map ends the match, and the game mode puts the guest out.
-void USkirmishLinkComponent::ServerMapReady_Implementation(uint32 Checksum) { Versus().CheckMap(Player, Checksum); }
+// Other rules or a wrong map end the match, and the game mode puts the guest out.
+void USkirmishLinkComponent::ServerMapReady_Implementation(uint32 Checksum, uint32 RulesChecksum)
+{
+    if (Versus().CheckRules(Player, RulesChecksum)) { Versus().CheckMap(Player, Checksum); }
+}
 
 void USkirmishLinkComponent::ServerControl_Implementation(int32 Group)
 {
@@ -272,7 +275,7 @@ void USkirmishLinkComponent::BuildMap()
     // scripts/ue net: a guest whose map is not the host's.
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxNetBadMap"))) { ++Checksum; }
 #endif
-    ServerMapReady(Checksum);
+    ServerMapReady(Checksum, SkirmishRulesChecksum());
 }
 
 bool USkirmishLinkComponent::AreFiguresHere() const
@@ -340,7 +343,7 @@ void USkirmishLinkComponent::Follow()
         // Left alone. A guest that sees this is being put out, and goes to its own main menu with the reason.
         if (Was > ESkirmishPhase::Waiting && !IsGuest())
         {
-            USkirmishFarewell::Tell(*this, SkirmishLeftText(Was));
+            USkirmishFarewell::Tell(*this, Versus().GetRefusal().IsEmpty() ? SkirmishLeftText(Was) : Versus().GetRefusal());
             Flow.EnterHostWait();
         }
         bFielded = false;

@@ -56,7 +56,7 @@ public:
     UFUNCTION(Server, Reliable) void ServerReady();
     UFUNCTION(Server, Reliable) void ServerGiveUp();
     UFUNCTION(Server, Reliable) void ServerRematch(uint8 Vote);
-    UFUNCTION(Server, Reliable) void ServerMapReady(uint32 Checksum);
+    UFUNCTION(Server, Reliable) void ServerMapReady(uint32 Checksum, uint32 RulesChecksum);
     UFUNCTION(Server, Reliable) void ServerRequest(const FSkirmishRequest& Request);
     UFUNCTION(Server, Reliable) void ServerControl(int32 Group);
     // Where the Group now stands, moved or refused.

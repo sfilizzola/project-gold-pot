@@ -360,6 +360,46 @@ bool FMapChecksumTest::RunTest(const FString&)
     return true;
 }
 
+VERSUS_TEST(FRulesChecksumTest, "RulesChecksum")
+bool FRulesChecksumTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;   // puts the rules back afterwards
+    FArmyRules& Rules = GetMutableDefault<UArmyRulesSettings>()->Rules;
+    Rules.SpecialRules = FArmyRules().SpecialRules;
+    const uint32 Before = SkirmishRulesChecksum();
+    TestEqual(TEXT("the same twice"), SkirmishRulesChecksum(), Before);
+    Rules.SpecialRules[0].Amount += 1;
+    TestNotEqual(TEXT("a special rule"), SkirmishRulesChecksum(), Before);
+    Rules.SpecialRules[0].Amount -= 1;
+    Rules.Field.SpeedCm[2] += 1;
+    TestNotEqual(TEXT("a speed"), SkirmishRulesChecksum(), Before);
+    Rules.Field.SpeedCm[2] -= 1;
+    float& Slow = GetMutableDefault<UMapGenSettings>()->Rules.SlowSpeedFactor;
+    TGuardValue<float> Keep(Slow, Slow + 0.01f);
+    TestNotEqual(TEXT("the pace on slow ground"), SkirmishRulesChecksum(), Before);
+    return true;
+}
+
+VERSUS_TEST(FRulesDifferTest, "RulesDiffer")
+bool FRulesDifferTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus)) { return false; }
+    Versus->Join(0);
+    Versus->Join(1);
+    const uint32 Right = SkirmishRulesChecksum();
+    TestTrue(TEXT("the same rules"), Versus->CheckRules(1, Right) && Versus->GetPhase() == ESkirmishPhase::Choosing);
+    TestFalse(TEXT("a stranger's word"), Versus->CheckRules(INDEX_NONE, Right + 1));
+    TestTrue(TEXT("changes nothing"), Versus->GetPhase() == ESkirmishPhase::Choosing && Versus->GetRefusal().IsEmpty());
+    TestFalse(TEXT("other rules"), Versus->CheckRules(1, Right + 1));
+    TestTrue(TEXT("back to waiting"), Versus->GetPhase() == ESkirmishPhase::Waiting);
+    TestEqual(TEXT("and why"), Versus->GetRefusal(), SkirmishRulesDifferText());
+    Versus->Join(1);
+    TestTrue(TEXT("forgotten with the next guest"), Versus->GetPhase() == ESkirmishPhase::Choosing && Versus->GetRefusal().IsEmpty());
+    return true;
+}
+
 VERSUS_TEST(FVersusLeftTextTest, "LeavingAfterTheResultKeepsIt")
 bool FVersusLeftTextTest::RunTest(const FString&)
 {

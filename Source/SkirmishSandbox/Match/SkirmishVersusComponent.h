@@ -24,6 +24,10 @@ SKIRMISHSANDBOX_API FString SkirmishLeftText(ESkirmishPhase Was);
 SKIRMISHSANDBOX_API FString SkirmishTurnedAwayText();
 // The same on two machines whose maps are the same.
 SKIRMISHSANDBOX_API uint32 SkirmishPlanChecksum(const FMapPlan& Plan);
+// The same on two machines with the same balance rules: Army Rules, and the pace on slow ground.
+SKIRMISHSANDBOX_API uint32 SkirmishRulesChecksum();
+// What both players read when theirs differ.
+SKIRMISHSANDBOX_API FString SkirmishRulesDifferText();
 
 // The two-player match as the host runs it: who is in, their Teams, and the phase. It sits on the game state and
 // replicates; only the host calls what changes it. Player 0 is the host, 1 the guest, as known from the connection.
@@ -53,6 +57,10 @@ public:
     void AdvanceTime(float Now);
     // False if the player's map is not the host's: the match is dropped.
     bool CheckMap(int32 Player, uint32 Checksum);
+    // The same for its balance rules. Ask this first: other rules are the reason to give.
+    bool CheckRules(int32 Player, uint32 Checksum);
+    // Why the last guest was put out, if there is more to say than that it left. Forgotten when the next one joins.
+    const FString& GetRefusal() const { return Refusal; }
 
     ESkirmishPhase GetPhase() const { return Phase; }
     int32 GetMapSeed() const { return MapSeed; }
@@ -71,6 +79,8 @@ public:
 
 private:
     static bool IsPlayer(int32 Player) { return Player == 0 || Player == 1; }
+    // Somebody of a match that is on.
+    bool IsPlaying(int32 Player) const { return IsPlayer(Player) && Phase != ESkirmishPhase::Solo && Phase != ESkirmishPhase::Waiting; }
     void SetPhase(ESkirmishPhase InPhase);
     // Neither player chooses the map: a new one, and both choose Teams for it.
     void Choose();
@@ -88,6 +98,7 @@ private:
     TObjectPtr<USkirmishMatchComponent> Match;
     // The host's alone: a Team is never sent to the other player.
     FArmyTeam Teams[2];
+    FString Refusal;
     // As each player last arranged its Team.
     FSkirmishLayout Layouts[2];
 
