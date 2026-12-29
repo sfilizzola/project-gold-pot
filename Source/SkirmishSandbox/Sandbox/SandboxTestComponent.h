@@ -13,6 +13,22 @@ class USkirmishOrderInputComponent;
 class USkirmishSelectionComponent;
 class USkirmishViewComponent;
 
+// Whose view and weapon range circles are drawn.
+enum class ESandboxCircles : uint8 { None, Mine, Enemies, All };
+
+// How far one figure sees and strikes, from its middle to the edge of the body it would reach.
+struct FSandboxCircle
+{
+    FVector2D At = FVector2D::ZeroVector;
+    double ViewCm = 0.0;
+    double WeaponCm = 0.0;
+    int32 Side = 0;
+    int32 Group = 0;
+};
+
+// Whether a point on circle Index lies inside another figure's circle of the same Group and kind.
+SKIRMISHSANDBOX_API bool SandboxCircleCovered(const TArray<FSandboxCircle>& Circles, int32 Index, bool bView, const FVector2D& Point);
+
 // The unit sandbox: one unit against picked foes, held until Enter. It sits on a player controller.
 UCLASS()
 class SKIRMISHSANDBOX_API USandboxTestComponent : public UActorComponent
@@ -36,6 +52,11 @@ public:
     // G: draws Hidden enemies faded. Off when a fight starts or restarts.
     void ToggleShowHidden();
     bool IsShowingHidden() const { return bShowHidden; }
+    // U, I, O and P. A new fight starts with yours; a restart keeps the choice.
+    void ShowCircles(ESandboxCircles Which);
+    ESandboxCircles GetCircles() const { return Circles; }
+    // One for each living figure of the chosen sides, Hidden ones too. Empty outside a sandbox fight.
+    TArray<FSandboxCircle> CirclesToDraw() const;
     bool IsSandboxHeld() const;
     // A side is gone: a sandbox fight has no result screen, it says how to go again, once.
     void OnMatchOver(ESkirmishOutcome Result);
@@ -70,5 +91,6 @@ private:
     TArray<FString> CombatLog;
     TOptional<double> FightStart, FightEnd;
     bool bShowHidden = false;
+    ESandboxCircles Circles = ESandboxCircles::Mine;
     bool bSandboxOver = false;          // and the player was told
 };

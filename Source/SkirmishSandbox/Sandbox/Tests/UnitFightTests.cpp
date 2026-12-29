@@ -10,6 +10,7 @@
 #include "UI/SkirmishMenuWidgets.h"
 #include "Components/TextBlock.h"
 #include "Combat/SkirmishBattleComponent.h"
+#include "Combat/SkirmishFieldQueries.h"
 #include "Sandbox/SandboxCombatLog.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Misc/AutomationTest.h"
@@ -631,6 +632,94 @@ bool FUnitCommanderTest::RunTest(const FString&)
         TestTrue(Line, Line.Contains(TEXT("Orc Commander")) && !Line.Contains(TEXT("Orc Orc")));
     }
     TestTrue(TEXT("blows logged"), C->GetSandbox()->GetCombatLog().Num() > 0);
+    return true;
+}
+
+UNIT_TEST(FUnitCirclesTest, "Circles")
+bool FUnitCirclesTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    ASkirmishController* C = Skirmish.Controller;
+    USandboxTestComponent* Sandbox = C->GetSandbox();
+    Skirmish.Tick(2);   // the engine sets the input up
+    if (!TestNotNull(TEXT("input"), C->InputComponent.Get())) { return false; }
+    const auto Press = [C](const FKey& Key)
+    {
+        int32 Bound = 0;
+        for (FInputKeyBinding& Binding : C->InputComponent->KeyBindings)
+        {
+            if (Binding.Chord.Key == Key && Binding.KeyEvent == IE_Pressed) { Binding.KeyDelegate.Execute(Key); ++Bound; }
+        }
+        return Bound;
+    };
+    const auto Count = [Sandbox](int32 Side)
+    {
+        int32 Found = 0;
+        for (const FSandboxCircle& Circle : Sandbox->CirclesToDraw()) { Found += Circle.Side == Side; }
+        return Found;
+    };
+
+    Press(EKeys::O);
+    TestEqual(TEXT("nothing outside the sandbox"), Sandbox->CirclesToDraw().Num(), 0);
+    TestTrue(TEXT("and the key is ignored"), Sandbox->GetCircles() != ESandboxCircles::All);
+
+    Sandbox->StartSandboxTest(Setup(1, ESandboxMove::No, ESandboxChoice::No));
+    Skirmish.Tick(2);
+    USkirmishRosterComponent* Mine = C->GetMatch()->GetCommands()->GetRoster();
+    USkirmishRosterComponent* Theirs = C->GetMatch()->GetEnemyCommands()->GetRoster();
+    const int32 MyFigures = Mine->GetMembers(0).Num(), TheirFigures = Theirs->GetMembers(0).Num();
+    TestTrue(TEXT("mine at first, while held"), Sandbox->IsSandboxHeld() && Count(0) == MyFigures && Count(1) == 0);
+
+    TestEqual(TEXT("I is bound once"), Press(EKeys::I), 1);
+    TestTrue(TEXT("I: enemies"), Count(0) == 0 && Count(1) == TheirFigures);
+    TestEqual(TEXT("P is bound once"), Press(EKeys::P), 1);
+    TestEqual(TEXT("P: none"), Sandbox->CirclesToDraw().Num(), 0);
+    TestEqual(TEXT("U is bound once"), Press(EKeys::U), 1);
+    TestTrue(TEXT("U: mine"), Count(0) == MyFigures && Count(1) == 0);
+    TestEqual(TEXT("O is bound once"), Press(EKeys::O), 1);
+    TestTrue(TEXT("O: all"), Count(0) == MyFigures && Count(1) == TheirFigures);
+
+    // The test world: 10 m a Sight point, 5 m a Range point, 1.5 m contact.
+    const double MyBody = SkirmishBodyRadiusCm(*Mine->GetAnchor(0)), TheirBody = SkirmishBodyRadiusCm(*Theirs->GetAnchor(0));
+    for (const FSandboxCircle& Circle : Sandbox->CirclesToDraw())
+    {
+        TestEqual(TEXT("view"), Circle.ViewCm, Circle.Side == 0 ? 4000.0 + MyBody : 2000.0 + TheirBody, 0.5);
+        TestEqual(TEXT("weapon"), Circle.WeaponCm, Circle.Side == 0 ? 1000.0 + MyBody : 150.0 + TheirBody, 0.5);
+    }
+
+    Sandbox->RestartSandboxTest();
+    Skirmish.Tick(2);
+    TestTrue(TEXT("R keeps the choice"), Sandbox->GetCircles() == ESandboxCircles::All);
+
+    Sandbox->BeginSandboxFight();
+    C->GamepadMenuPressed();
+    Press(EKeys::P);
+    TestTrue(TEXT("ignored behind the match menu"), Sandbox->GetCircles() == ESandboxCircles::All);
+    C->GamepadMenuPressed();
+
+    Theirs->DamageGroup(0, 100000);
+    Skirmish.Tick(2);
+    TestTrue(TEXT("the fallen have none"), Count(0) == MyFigures && Count(1) == 0);
+
+    Sandbox->StartSandboxTest(Setup(1, ESandboxMove::No, ESandboxChoice::No));
+    TestTrue(TEXT("a new fight starts with mine"), Sandbox->GetCircles() == ESandboxCircles::Mine);
+    Sandbox->EndSandboxTest();
+    TestEqual(TEXT("none after the sandbox"), Sandbox->CirclesToDraw().Num(), 0);
+    TestTrue(TEXT("in the key guide"), USkirmishGamepadComponent::ControlHints(false, true).Contains(TEXT("Range circles: U mine   I enemies   O all   P off")));
+    return true;
+}
+
+UNIT_TEST(FUnitCircleOutlineTest, "CircleOutline")
+bool FUnitCircleOutlineTest::RunTest(const FString&)
+{
+    // Two of one Group 100 cm apart, and one of the other side on the same spot as the second.
+    const TArray<FSandboxCircle> Circles = { { FVector2D(0, 0), 500.0, 200.0, 0, 0 }, { FVector2D(100, 0), 500.0, 200.0, 0, 0 },
+        { FVector2D(100, 0), 500.0, 200.0, 1, 0 } };
+    TestTrue(TEXT("view, towards its friend"), SandboxCircleCovered(Circles, 0, true, FVector2D(500, 0)));
+    TestFalse(TEXT("view, away from it"), SandboxCircleCovered(Circles, 0, true, FVector2D(-500, 0)));
+    TestTrue(TEXT("weapon, towards its friend"), SandboxCircleCovered(Circles, 0, false, FVector2D(200, 0)));
+    TestFalse(TEXT("weapon, away from it"), SandboxCircleCovered(Circles, 0, false, FVector2D(-200, 0)));
+    TestFalse(TEXT("another side does not cut it"), SandboxCircleCovered(Circles, 2, true, FVector2D(-400, 0)));
     return true;
 }
 

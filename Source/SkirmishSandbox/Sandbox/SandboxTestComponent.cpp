@@ -15,6 +15,7 @@
 #include "Match/SkirmishFieldComponent.h"
 #include "Match/SkirmishVersusComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
+#include "Combat/SkirmishFieldQueries.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Sight/SkirmishSightComponent.h"
 #include "Sandbox/SandboxPostsComponent.h"
@@ -39,6 +40,7 @@ void USandboxTestComponent::StartSandboxTest(const FSandboxTestSetup& Setup)
     FRandomStream Stream(static_cast<int32>(FPlatformTime::Cycles()));
     SandboxSpot.Reset();
     SandboxPlaces.Reset();
+    Circles = ESandboxCircles::Mine;
     Selection().bReleased = Setup.bReleased;
     SandboxFight = RollSandboxTest(Setup, UArmyRulesSettings::GetRules(), Stream);
     Selection().bOneUnit = true;
@@ -211,6 +213,50 @@ void USandboxTestComponent::SetShowHidden(bool bShow)
     {
         for (ASkirmishCharacter* Member : Match().GetEnemyCommands()->GetRoster()->GetMembers(Group)) { Member->SetGhost(bShow); }
     }
+}
+
+void USandboxTestComponent::ShowCircles(ESandboxCircles Which)
+{
+    if (!IsSandboxTest() || !Flow().IsPlaying()) { return; }
+    Circles = Which;
+    Notices().Notify(Which == ESandboxCircles::Mine ? TEXT("Range circles: your unit")
+        : Which == ESandboxCircles::Enemies ? TEXT("Range circles: enemies")
+        : Which == ESandboxCircles::All ? TEXT("Range circles: all") : TEXT("Range circles: off"));
+}
+
+TArray<FSandboxCircle> USandboxTestComponent::CirclesToDraw() const
+{
+    TArray<FSandboxCircle> Out;
+    if (!IsSandboxTest()) { return Out; }
+    const auto Add = [&Out](const UGroupCommandComponent* Commands, int32 Side)
+    {
+        if (!Commands) { return; }
+        for (int32 Group = 0; Group < Commands->GetRoster()->GetGroupCount(); ++Group)
+        {
+            for (const ASkirmishCharacter* Member : Commands->GetRoster()->GetMembers(Group))
+            {
+                const auto& Reach = Member->GetReach();
+                const double Body = SkirmishBodyRadiusCm(*Member);
+                Out.Add({ FVector2D(Member->GetActorLocation()), Reach.SightCm + Body,
+                    (Reach.bShoots ? Reach.RangeCm : Reach.MeleeCm) + Body, Side, Group });
+            }
+        }
+    };
+    if (Circles == ESandboxCircles::Mine || Circles == ESandboxCircles::All) { Add(Match().GetCommands(), 0); }
+    if (Circles == ESandboxCircles::Enemies || Circles == ESandboxCircles::All) { Add(Match().GetEnemyCommands(), 1); }
+    return Out;
+}
+
+bool SandboxCircleCovered(const TArray<FSandboxCircle>& Circles, int32 Index, bool bView, const FVector2D& Point)
+{
+    for (int32 i = 0; i < Circles.Num(); ++i)
+    {
+        const FSandboxCircle& Other = Circles[i];
+        if (i == Index || Other.Side != Circles[Index].Side || Other.Group != Circles[Index].Group) { continue; }
+        // A little inside, so that two on one spot do not hide each other.
+        if (FVector2D::Distance(Other.At, Point) < (bView ? Other.ViewCm : Other.WeaponCm) - 0.1) { return true; }
+    }
+    return false;
 }
 
 void USandboxTestComponent::EndSandboxTest()

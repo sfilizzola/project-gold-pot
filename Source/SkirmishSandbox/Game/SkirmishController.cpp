@@ -179,6 +179,14 @@ void ASkirmishController::SetupInputComponent()
     InputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::FollowCommander);
     InputComponent->BindKey(EKeys::H, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::ToggleHoldFire);
     InputComponent->BindKey(EKeys::G, IE_Pressed, Sandbox.Get(), &USandboxTestComponent::ToggleShowHidden);
+    const TPair<FKey, ESandboxCircles> CircleKeys[] = { { EKeys::U, ESandboxCircles::Mine }, { EKeys::I, ESandboxCircles::Enemies },
+        { EKeys::O, ESandboxCircles::All }, { EKeys::P, ESandboxCircles::None } };
+    for (const TPair<FKey, ESandboxCircles>& Choice : CircleKeys)
+    {
+        FInputKeyBinding Binding(FInputChord(Choice.Key), IE_Pressed);
+        Binding.KeyDelegate.GetDelegateForManualSet().BindUObject(Sandbox.Get(), &USandboxTestComponent::ShowCircles, Choice.Value);
+        InputComponent->KeyBindings.Add(Binding);
+    }
     InputComponent->BindKey(EKeys::Z, IE_Pressed, Alerts.Get(), &USkirmishAlertComponent::LookAtLatest);
     InputComponent->BindKey(EKeys::K, IE_Pressed, this, &ASkirmishController::KeysPressed);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASkirmishController::CancelPressed);
