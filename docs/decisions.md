@@ -5,7 +5,7 @@
 Elves join Dwarves and Orcs & Goblins as a playable army with High Archer (Commander), Woodland Swordsman 01 (Warriors) and Ranger 02 (Archers, Marksmen, Pathfinders), while Guards, Riders and Brute stay unoffered until their models are ready ([design](superpowers/specs/2026-12-29-playable-elves-design.md)).
 
 - **Full hurried shot clip.** Both archers play the full 80-frame `Shoot` clip scaled to the unit's blow interval (`PlayRate = ClipLength / BlowInterval`), releasing `SM_ElfArrow` on zero-based clip frame 57 and rearming on frame 76. If the quiver reach looks frantic in play, starting the clip at the nock (zero-based frame 35) is the agreed fallback.
-- **Shot reused up close.** Ranger 02 and High Archer reuse `Shoot` for close-range attacks until dedicated melee animations exist, launching no projectile in melee and keeping the held arrow visible.
+- **Shot reused up close.** Ranger 02 and High Archer reuse `Shoot` for close-range attacks until dedicated melee animations exist; up close they spawn no projectile, while `arrow` still hides across zero-based frames 57–76 so the clip's preview flight never appears.
 - **Export `arrow` under `spine_02`.** The Blender masters keep the `arrow` bone under `root`, but `scripts/export_armies.py` reparents `arrow` under `spine_02` while preserving world transforms so the bone blends with the upper-body attack slot and Unreal can hide it cleanly while the projectile flies.
 
 ## Army scale (2026-12-29)
