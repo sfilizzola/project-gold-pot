@@ -1,6 +1,6 @@
 # Balance rules design
 
-Status: design approved by the owner in conversation on 2026-12-29; this written spec awaits review. Nothing here is built.
+Status: approved by the owner on 2026-12-29. Nothing here is built. Plan: [balance rules](../plans/2026-12-29-balance-rules.md).
 
 ## Goal
 
@@ -105,7 +105,7 @@ Effects in the first version:
 
 - Amounts of the same effect add together. Two rules of +15% damage dealt give +30%.
 - The total for damage dealt and the total for damage taken each multiply with the existing Defense, side, rear, height and tree effects.
-- A total never goes below -90%.
+- A percent total stays between -90% and +200%. The list holds at most 64 rules.
 - Damage keeps using whole numbers and rounds once, half up, with a minimum of 1.
 
 ### Nearby rules
@@ -130,8 +130,7 @@ Effects in the first version:
 | The stat, tables, rule list, validation, and one function that totals an effect for a unit | `Army` |
 | A path cost that ignores slow ground but not water | `Map` |
 | Speed with rules applied | `Movement` |
-| Which friendly Groups are helped by nearby rules (a component of its own) | `Characters` |
-| Timers per Group, damage, forecast | `Combat` |
+| Which friendly Groups are helped by nearby rules (a component of its own), timers per Group, damage, forecast | `Combat` |
 | Sight distances with rules applied | `Sight` |
 | Rules check when joining | `Match` and `Player` |
 | Rate of fire in the builder, forecast | `UI` |
