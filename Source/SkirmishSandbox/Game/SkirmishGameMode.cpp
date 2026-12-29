@@ -2,6 +2,7 @@
 #include "UI/SkirmishScreenComponent.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishLinkComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Engine/World.h"
 #include "Game/SkirmishLaunchOptions.h"
@@ -74,6 +75,7 @@ void ASkirmishGameMode::AcceptGuest(APlayerController* Player)
     if (Versus && Versus->GetPhase() == ESkirmishPhase::Waiting)
     {
         Guest = Player;
+        if (USkirmishLinkComponent* Link = Player->FindComponentByClass<USkirmishLinkComponent>()) { Link->Welcome(); }
         Versus->Join(1);
     }
     // Two can pass PreLogin before either has joined.
@@ -82,14 +84,27 @@ void ASkirmishGameMode::AcceptGuest(APlayerController* Player)
 
 void ASkirmishGameMode::OnVersusPhaseChanged()
 {
-    const ESkirmishPhase Phase = USkirmishVersusComponent::Find(GetWorld())->GetPhase();
+    const USkirmishVersusComponent& Versus = *USkirmishVersusComponent::Find(GetWorld());
+    const ESkirmishPhase Phase = Versus.GetPhase();
+    const ESkirmishPhase Was = LastPhase;
+    LastPhase = Phase;
     APlayerController* Player = Guest.Get();
-    if (!Player || (Phase != ESkirmishPhase::Solo && Phase != ESkirmishPhase::Waiting)) { return; }
+    if (!Player) { return; }
+    USkirmishLinkComponent* Link = Player->FindComponentByClass<USkirmishLinkComponent>();
+    if (Phase != ESkirmishPhase::Solo && Phase != ESkirmishPhase::Waiting)
+    {
+        // What its machine is sent goes by its side: set as it joins, before there are figures.
+        if (ASkirmishController* Controller = Cast<ASkirmishController>(Player)) { Controller->SetViewSide(Versus.SideOf(1)); }
+        if (Link) { Link->SetSide(Versus.SideOf(1)); }
+        return;
+    }
+    // It can still send while it is being put out.
+    if (Link) { Link->Dismiss(); }
     // First, so that the kick's own Logout does not count as the guest leaving.
     Guest.Reset();
     // A guest still here in Waiting is one whose map did not match.
     if (GameSession) { GameSession->KickPlayer(Player, FText::FromString(Phase == ESkirmishPhase::Solo
-        ? TEXT("The host ended the two-player match.") : TEXT("Your map differs from the host's."))); }
+        ? SkirmishLeftText(Was) : FString(TEXT("Your map differs from the host's.")))); }
 }
 
 void ASkirmishGameMode::Logout(AController* Exiting)
@@ -132,7 +147,9 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
     }
 #endif
     FArmyTeam Team;
-    if (USkirmishFieldComponent::ReadCommandLineTeam(TEXT("SandboxTeam="), Team))
+    // Against another player the Team is handed in once both are there (FSkirmishLaunchOptions::TickNet).
+    const bool bAgainstPlayer = GetNetMode() == NM_ListenServer || FParse::Param(FCommandLine::Get(), TEXT("SandboxNetAuto"));
+    if (!bAgainstPlayer && USkirmishFieldComponent::ReadCommandLineTeam(TEXT("SandboxTeam="), Team))
     {
         USkirmishMatchComponent& Match = *Controller->GetMatch();
 #if !UE_BUILD_SHIPPING

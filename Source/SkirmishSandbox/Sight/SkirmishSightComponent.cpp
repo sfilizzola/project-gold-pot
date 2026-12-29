@@ -116,7 +116,8 @@ void USkirmishSightComponent::AdvanceScouting()
 void USkirmishSightComponent::Refresh(float DeltaSeconds)
 {
     UWorld* World = GetWorld();
-    if (!World || !Sides[0] || !Sides[1]) { return; }
+    // A guest is told what it sees: whom it has figures of, and its markers.
+    if (!World || !Sides[0] || !Sides[1] || !GetOwner()->HasAuthority()) { return; }
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     Quiet.Update(DeltaSeconds, bBlowLanded);
     bBlowLanded = false;

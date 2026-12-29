@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Judge a two-player match from the logs of its processes (scripts/ue net).
+
+Usage: check_net.py <host.log> <guest.log> <kicked.log> <late.log>
+The last two are of joiners the host put out: one whose map differed, one who came during the match.
+Prints NET PASS or NET FAIL: <reasons>, and the host's traffic to the guest. Exit 0 only on pass.
+"""
+import os
+import re
+import sys
+from datetime import datetime
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from filter_log import CRASH_RE  # noqa: E402
+
+AVERAGE_LIMIT = 20 * 1024
+WORST_LIMIT = 40 * 1024
+# How far apart in time the two machines' lines about the same moment may be.
+NEAR_SECONDS = 1.5
+# A guest that walked by hand got at least this far, once the host had corrected it.
+LED_CM = 300
+
+STAMP_RE = re.compile(r"^\[(\d{4}\.\d\d\.\d\d-\d\d\.\d\d\.\d\d):(\d{3})\]")
+STATE_RE = re.compile(r"SANDBOX_NET phase=(\w+) mine=(\d+) enemy=(\d+) map=(\d+) own=(\S+) theirs=(\S+)")
+RATE_RE = re.compile(r"SANDBOX_NET outBps=(\d+)")
+LED_RE = re.compile(r"SANDBOX_NET led=(\d+)")
+
+
+def groups(text):
+    """'0:1:20:1,2:4:12:0' -> {0: (1, 20, 1), 2: (4, 12, 0)}: figures, health and, of its own, whether the other side sees it."""
+    out = {}
+    for entry in text.split(","):
+        if ":" in entry:
+            index, *rest = (int(part) for part in entry.split(":"))
+            out[index] = tuple(rest)
+    return out
+
+
+def read(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        lines = f.read().splitlines()
+    states, rates = [], []
+    for line in lines:
+        state, rate = STATE_RE.search(line), RATE_RE.search(line)
+        if rate and states and states[-1]["phase"] in ("Arranging", "Fighting"):
+            rates.append(int(rate.group(1)))
+        stamp = STAMP_RE.match(line)
+        if state and stamp:
+            at = datetime.strptime(stamp.group(1), "%Y.%m.%d-%H.%M.%S").timestamp() + int(stamp.group(2)) / 1000
+            states.append({"at": at, "phase": state.group(1), "enemy": int(state.group(3)), "map": state.group(4),
+                           "own": groups(state.group(5)), "theirs": groups(state.group(6))})
+    return lines, states, rates
+
+
+def check_sight(host, guest):
+    """What the guest has of the enemy against what the host says it may see."""
+    problems = set()
+    lost, found = set(), set()
+    for state in guest:
+        if state["phase"] != "Fighting":
+            continue
+        near = [h["own"] for h in host if abs(h["at"] - state["at"]) <= NEAR_SECONDS]
+        for group, (figures, health) in state["theirs"].items():
+            told = [own[group] for own in near if group in own]
+            # Health only falls, and may do so more than once between two lines. Gone from the host's next: wiped.
+            least = min((own[group][1] if group in own else 0 for own in near), default=0)
+            if near and not any(own[2] for own in told):
+                problems.add(f"the guest has enemy Group {group}, which is unseen")
+            elif told and not least <= health <= max(own[1] for own in told):
+                problems.add(f"the guest's enemy Group {group} has the wrong health")
+            if group in lost:
+                found.add(group)
+        ever = {g for s in guest if s["at"] < state["at"] for g in s["theirs"]}
+        standing = {g for own in near for g, facts in own.items() if facts[0] > 0}
+        lost |= {g for g in ever if g not in state["theirs"] and g in standing}
+    if not found:
+        problems.add("the guest never lost sight of an enemy and found it again, so that is unproven")
+    return sorted(problems)
+
+
+def main(argv):
+    if len(argv) != 5:
+        print("usage: check_net.py <host.log> <guest.log> <kicked.log> <late.log>", file=sys.stderr)
+        return 2
+    try:
+        host, guest, kicked, late = (read(path) for path in argv[1:])
+    except OSError as e:
+        print(f"NET FAIL: cannot read a log: {e}")
+        return 1
+    problems = []
+    for name, (lines, states, _) in (("host", host), ("guest", guest)):
+        if not any(s["phase"] == "Fighting" for s in states):
+            problems.append(f"{name} never reached Fighting")
+        if not any("SANDBOX_MATCH over" in line for line in lines):
+            problems.append(f"{name} has no result")
+    for name, (lines, _, _) in (("host", host), ("guest", guest), ("kicked", kicked), ("late", late)):
+        if any(CRASH_RE.search(line) for line in lines):
+            problems.append(f"{name} has a crash")
+    maps = [{s["map"] for s in states if s["phase"] in ("Arranging", "Fighting")} for _, states, _ in (host, guest)]
+    if maps[0] != maps[1] or len(maps[0]) != 1:
+        problems.append(f"maps differ: host {sorted(maps[0])}, guest {sorted(maps[1])}")
+    arranging = [s for s in guest[1] if s["phase"] == "Arranging"]
+    if not arranging:
+        problems.append("guest was never seen arranging")
+    if any(s["enemy"] for s in arranging):
+        problems.append("guest has enemy figures while arranging")
+    problems += check_sight(host[1], guest[1])
+    for what in ("order", "place"):
+        if not any(f"SANDBOX_NET refused {what}=reverted" in line for line in guest[0]):
+            problems.append(f"a refused {what} was not reverted on the guest")
+    if not any(int(led.group(1)) >= LED_CM for led in map(LED_RE.search, guest[0]) if led):
+        problems.append("the guest did not lead its figure anywhere")
+    if not any("SANDBOX_NET told: Your map differs" in line for line in kicked[0]):
+        problems.append("a kicked guest was not told why")
+    if not any("SANDBOX_NET told: The host is already in a match" in line for line in late[0]):
+        problems.append("a joiner turned away was not told why")
+
+    rates = host[2]
+    if rates:
+        average, worst = sum(rates) / len(rates), max(rates)
+        print(f"  host to guest, bytes/s over {len(rates)} s: average {average:.0f}, worst {worst}")
+        if average > AVERAGE_LIMIT:
+            problems.append(f"average {average:.0f} bytes/s is over {AVERAGE_LIMIT}")
+        if worst > WORST_LIMIT:
+            problems.append(f"worst second {worst} bytes is over {WORST_LIMIT}")
+    else:
+        problems.append("no traffic was measured")
+    for problem in problems:
+        print(f"  {problem}")
+    print("NET PASS" if not problems else f"NET FAIL: {len(problems)} problems")
+    return 0 if not problems else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

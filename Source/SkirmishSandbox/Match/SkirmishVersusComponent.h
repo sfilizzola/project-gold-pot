@@ -13,6 +13,8 @@ struct FMapPlan;
 UENUM()
 enum class ESkirmishPhase : uint8 { Solo, Waiting, Choosing, Arranging, Fighting, Result };
 
+// What the player left behind reads, by the phase the other one left in.
+SKIRMISHSANDBOX_API FString SkirmishLeftText(ESkirmishPhase Was);
 // The same on two machines whose maps are the same.
 SKIRMISHSANDBOX_API uint32 SkirmishPlanChecksum(const FMapPlan& Plan);
 

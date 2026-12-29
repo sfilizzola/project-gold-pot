@@ -121,13 +121,14 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
     // The ground your Team has seen, for the minimap; null when none is to be shaded. Good only for this frame.
     const FScoutedGround* Scouted = nullptr;
     bool bGamepad = false;   // which keys the buttons name
-    ESkirmishArmy Army = ESkirmishArmy::Dwarves;   // the player's; the enemy is the other one
+    ESkirmishArmy Army = ESkirmishArmy::Dwarves;   // the player's
+    ESkirmishArmy EnemyArmy = ESkirmishArmy::Dwarves;   // may be the same
 };
 
 // Art names in /Game/UI. The emblem's symbol follows the army, its colour the side: blue yours, red the enemy's.
 SKIRMISHSANDBOX_API ESkirmishPortrait PortraitOf(EArmyRole Role);
-SKIRMISHSANDBOX_API FString EmblemTextureName(ESkirmishArmy PlayerArmy, bool bEnemy);
-SKIRMISHSANDBOX_API FString PortraitTextureName(ESkirmishArmy PlayerArmy, ESkirmishPortrait Portrait);
+SKIRMISHSANDBOX_API FString EmblemTextureName(ESkirmishArmy Army, bool bEnemy);
+SKIRMISHSANDBOX_API FString PortraitTextureName(ESkirmishArmy Army, ESkirmishPortrait Portrait);
 // The icon of an order in /Game/UI/Icons.
 SKIRMISHSANDBOX_API const TCHAR* OrderIconName(EGroupOrder Order);
 SKIRMISHSANDBOX_API FSkirmishHudState BuildHudState(const APlayerController& Controller);

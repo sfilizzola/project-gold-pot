@@ -32,6 +32,7 @@ If the editor asks to rebuild the module, allow it. Use the Play button and clic
 | `scripts/ue build` | Builds SkirmishSandboxEditor. Prints errors only, then `BUILD PASS` or `BUILD FAIL`. | closed |
 | `scripts/ue run [seconds]` | Launches the game, waits for the state dump, reports errors and character positions. | closed |
 | `scripts/ue test [--changed\|filter]` | Runs the automation tests headlessly: all of them, those of the changed areas, or a filter ([details](#choosing-tests)). | closed |
+| `scripts/ue net [seconds] [game args]` | Starts a host and a guest that play a match by themselves, plus two joiners who must be turned away, and judges their logs: same map, no unseen enemy on the guest, results, traffic ([details](#two-player-run)). | closed |
 | `scripts/ue shot [out.png]` | Launches the game and saves a screenshot, HUD widgets included. | closed |
 | `scripts/ue py <script.py>` | Runs a Python script in a headless editor and prints its output. | closed |
 | `scripts/ue log [n]` | Shows errors and warnings from the newest project log. | either |
@@ -61,6 +62,12 @@ Live commands talk to a small bridge that starts with the editor (Content/Python
 `-SandboxMenu=Main|NewGame|Builder|Arrange|Sandbox|Settings|Quit` opens that menu screen; `shot` then checks for the menu instead of the arena.
 
 `-SandboxRevealAll` shows every enemy, for screenshots and debugging (not in shipping builds).
+
+### Two-player run
+
+`scripts/ue net 240` runs four games without a window or sound and stops only those. Arguments after the seconds go to all of them, for example `-PktLoss=1` for a poor network. By hand: the host opens `SkirmishArena?listen` and the guest `127.0.0.1`, each with `-game`. With `-SandboxTeam=` the Team is handed in as soon as both are there.
+
+`-SandboxNetAuto` plays by itself: ready at once, then every Group attack-moves to the other start area. The guest first asks for a place and an order that the host refuses, and walks its own figure. One Group of the host's withdraws from the first meeting until it is out of sight, so that the guest loses it and finds it again. The guest gives up after 100 s of fighting. It logs a `SANDBOX_NET` line each second, and on the host the bytes sent to the guest. `-SandboxNetBadMap` makes a guest report a wrong map. `scripts/lib/check_net.py` says what is judged.
 
 ### Unit sandbox flags
 

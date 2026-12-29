@@ -88,7 +88,8 @@ void SkirmishApplySide(USkirmishMatchComponent& Match, int32 Side, const FSkirmi
         if (State.Unit.Id.IsNone()) { State.Unit.Id = In.UnitId; }
         // The view may bring a blow before the figures do, and MirrorFigures would then see no drop.
         if (In.Health < State.Health) { State.HurtAt = Now; }
-        State.Health = In.Health;
+        // Its figures, where there are any, say it themselves: two sources a moment apart would flicker.
+        if (!Roster.GetAnchor(Group)) { State.Health = In.Health; }
         State.MaxHealth = In.MaxHealth;
         State.Figures = In.Figures;
         State.bHoldFire = In.bHoldFire;

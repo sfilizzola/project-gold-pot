@@ -32,7 +32,7 @@ void ASkirmishHUD::DrawHUD()
 {
     Super::DrawHUD();
     const APlayerController* Controller = GetOwningPlayerController();
-    if (!Controller || !Controller->FindComponentByClass<USkirmishFlowComponent>() || !GEngine || !Canvas) { return; }
+    if (!Controller || !Controller->FindComponentByClass<USkirmishFlowComponent>() || !USkirmishMatchComponent::Find(GetWorld()) || !GEngine || !Canvas) { return; }
     ShowHudWidget(*Controller);
     ShowLogWidget(*Controller);
     if (Controller->FindComponentByClass<USkirmishFlowComponent>()->IsInTeamBuilder())

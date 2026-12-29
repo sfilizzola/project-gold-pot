@@ -2,20 +2,25 @@
 
 #include "CoreMinimal.h"
 #include "Army/ArmyRules.h"
+#include "SkirmishCombat.generated.h"
 
 // Fights under the new army rules, with no world or actors: the caller measures the map. Not used by the game yet.
 
+UENUM()
 enum class ESkirmishSide : uint8 { Front, Side, Behind };
 
 // What the caller knows about one blow.
+USTRUCT()
 struct FSkirmishBlowContext
 {
-    bool bContact = false;      // close combat
-    bool bInRange = false;      // within weapon Range, for a shot
-    ESkirmishSide Side = ESkirmishSide::Front;
-    bool bHigherGround = false; // the attacker stands higher
-    bool bTargetInTrees = false;
-    bool bShotBlocked = false;  // a wall or rock in the way
+    GENERATED_BODY()
+
+    UPROPERTY() bool bContact = false;      // close combat
+    UPROPERTY() bool bInRange = false;      // within weapon Range, for a shot
+    UPROPERTY() ESkirmishSide Side = ESkirmishSide::Front;
+    UPROPERTY() bool bHigherGround = false; // the attacker stands higher
+    UPROPERTY() bool bTargetInTrees = false;
+    UPROPERTY() bool bShotBlocked = false;  // a wall or rock in the way
 };
 
 // Where the attacker is, seen from the way the target faces.

@@ -101,6 +101,8 @@ public:
     virtual bool IsComplete() const override;
     void OpenSettings();
     void AskToQuit();
+    // Something to read before going on, such as why a two-player match ended.
+    void Tell(const FString& Text);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> NewGameButton;

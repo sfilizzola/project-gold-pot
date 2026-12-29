@@ -262,6 +262,13 @@ void USkirmishMainMenuWidget::AskToQuit()
     Popup->Open(Words(TEXT("Quit game?")), Words(TEXT("Return to the desktop?")), Words(TEXT("Cancel")), Words(TEXT("Quit game")));
 }
 
+void USkirmishMainMenuWidget::Tell(const FString& Text)
+{
+    Opener = NewGameButton;
+    SetMenuEnabled(false);
+    Popup->Open(Words(TEXT("Two-player match")), FText::FromString(Text), Words(TEXT("Back")), FText::GetEmpty());
+}
+
 // The buttons share a column; switching it off keeps focus and clicks inside the popup.
 void USkirmishMainMenuWidget::SetMenuEnabled(bool bEnabled)
 {
@@ -333,7 +340,7 @@ void USkirmishNewGameWidget::Refresh()
     const bool bCan = Controller->FindComponentByClass<USkirmishFlowComponent>()->CanRegenerate();
     RegenerateButton->Button->SetIsEnabled(bCan);
     ReasonText->SetVisibility(bCan ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-    ReasonText->SetText(Words(Seed != 0 ? TEXT("Seed fixed by launch option") : TEXT("No map in the flat arena")));
+    ReasonText->SetText(Words(Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer() ? TEXT("The same map for both players") : Seed != 0 ? TEXT("Seed fixed by launch option") : TEXT("No map in the flat arena")));
 }
 
 void USkirmishNewGameWidget::Choose(ESkirmishArmy Army)
@@ -399,6 +406,7 @@ void USkirmishMatchMenuWidget::SetController(APlayerController* InController)
     NoteText->SetText(Words(bSandbox ? TEXT("The test goes on.") : TEXT("The battle goes on.")));
     GiveUpButton->Setup(Words(bSandbox ? TEXT("Restart test") : TEXT("Give up")), ESkirmishButtonKind::Normal);
     BuilderButton->Setup(Words(bSandbox ? TEXT("Back to sandbox setup") : TEXT("Back to team builder")), ESkirmishButtonKind::Normal);
+    if (Controller.IsValid() && Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer()) { BuilderButton->SetVisibility(ESlateVisibility::Collapsed); }
 }
 
 bool USkirmishMatchMenuWidget::IsSandbox() const
@@ -568,9 +576,10 @@ void USkirmishResultWidget::SetController(APlayerController* InController)
     const ESkirmishOutcome Outcome = SkirmishOutcomeFor(Match.GetOutcome(), Match.GetLocalSide());
     HeadingText->SetText(Words(Outcome == ESkirmishOutcome::FirstWins ? TEXT("Victory")
         : Outcome == ESkirmishOutcome::SecondWins ? TEXT("Defeat") : TEXT("Draw")));
+    if (Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer()) { RematchButton->SetVisibility(ESlateVisibility::Collapsed); }
 }
 
 USkirmishButtonWidget* USkirmishResultWidget::DefaultFocus() const
 {
-    return RematchButton.Get();
+    return RematchButton->GetVisibility() == ESlateVisibility::Collapsed ? MainMenuButton.Get() : RematchButton.Get();
 }

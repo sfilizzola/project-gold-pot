@@ -29,19 +29,19 @@ ESkirmishPortrait PortraitOf(EArmyRole Role)
     }
 }
 
-FString EmblemTextureName(ESkirmishArmy PlayerArmy, bool bEnemy)
+FString EmblemTextureName(ESkirmishArmy Army, bool bEnemy)
 {
-    // Until there is a second player the enemy is the army you did not take: orcs, or dwarves against orcs.
-    if (bEnemy) { return PlayerArmy == ESkirmishArmy::OrcsAndGoblins ? TEXT("T_Emblem_Dwarves_Red") : TEXT("T_Emblem_Orcs"); }
     static const TCHAR* Yours[] = { TEXT("T_Emblem_Dwarves"), TEXT("T_Emblem_Orcs_Blue"), TEXT("T_Emblem_Elves") };
-    return Yours[static_cast<int32>(PlayerArmy)];
+    // shortcut: enemy Elves show their own colours, until there is a T_Emblem_Elves_Red.
+    static const TCHAR* Theirs[] = { TEXT("T_Emblem_Dwarves_Red"), TEXT("T_Emblem_Orcs"), TEXT("T_Emblem_Elves") };
+    return (bEnemy ? Theirs : Yours)[static_cast<int32>(Army)];
 }
 
-FString PortraitTextureName(ESkirmishArmy PlayerArmy, ESkirmishPortrait Portrait)
+FString PortraitTextureName(ESkirmishArmy Army, ESkirmishPortrait Portrait)
 {
     static const TCHAR* Armies[] = { TEXT(""), TEXT("Orc_"), TEXT("Elf_") };
     static const TCHAR* Names[] = { TEXT("Small"), TEXT("Medium"), TEXT("Large"), TEXT("Commander") };
-    return FString::Printf(TEXT("T_Portrait_%s%s"), Armies[static_cast<int32>(PlayerArmy)], Names[static_cast<int32>(Portrait)]);
+    return FString::Printf(TEXT("T_Portrait_%s%s"), Armies[static_cast<int32>(Army)], Names[static_cast<int32>(Portrait)]);
 }
 
 const TCHAR* OrderIconName(EGroupOrder Order)
@@ -211,6 +211,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
     USkirmishOrderInputComponent& OrderInput = *Controller.FindComponentByClass<USkirmishOrderInputComponent>();
     FSkirmishHudState State;
     State.Army = Controller.FindComponentByClass<USkirmishTeamBuilderComponent>()->GetArmy();
+    State.EnemyArmy = Flow.GetEnemyArmy();
     const UGroupCommandComponent& Commands = *Match.GetCommands();
     const ASkirmishCharacter* Controlled = Selection.GetGroupAnchor(Selection.GetActiveGroup());
     bool bAnyTarget = false, bAllSame = true, bAllHoldFire = true;

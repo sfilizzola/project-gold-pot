@@ -10,13 +10,16 @@
 class USkirmishRosterComponent;
 
 // One blow that dealt damage, as Resolve struck it.
+USTRUCT()
 struct FSkirmishBlowReport
 {
-    int32 AttackerSide = 0;
-    int32 AttackerGroup = 0;
-    int32 TargetGroup = 0;      // on the other side
-    int32 Damage = 0;
-    FSkirmishBlowContext Context;
+    GENERATED_BODY()
+
+    UPROPERTY() int32 AttackerSide = 0;
+    UPROPERTY() int32 AttackerGroup = 0;
+    UPROPERTY() int32 TargetGroup = 0;      // on the other side
+    UPROPERTY() int32 Damage = 0;
+    UPROPERTY() FSkirmishBlowContext Context;
 };
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnSkirmishBlow, const FSkirmishBlowReport&);
 

@@ -3,6 +3,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishLinkComponent.h"
 
 USkirmishFlowComponent& USkirmishTeamBuilderComponent::Flow() const { return *GetOwner()->FindComponentByClass<USkirmishFlowComponent>(); }
 
@@ -17,7 +18,7 @@ void USkirmishTeamBuilderComponent::EnterTeamBuilder()
 
 void USkirmishTeamBuilderComponent::ReturnToTeamBuilder()
 {
-    if (Flow().Step == ESkirmishStep::Match) { EnterTeamBuilder(); }
+    if (Flow().Step == ESkirmishStep::Match && !Flow().IsTwoPlayer()) { EnterTeamBuilder(); }
 }
 
 bool USkirmishTeamBuilderComponent::BuilderAdd(FName Unit)
@@ -39,6 +40,12 @@ bool USkirmishTeamBuilderComponent::BuilderStart()
 {
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     if (Flow().Step != ESkirmishStep::Builder || !Rules.Validate() || !Team.Validate(Rules)) { return false; }
+    if (Flow().IsTwoPlayer())
+    {
+        // The match goes on once both Teams are in.
+        GetOwner()->FindComponentByClass<USkirmishLinkComponent>()->SubmitTeam(Team.ToString());
+        return true;
+    }
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (!Field) { return false; }
     return Flow().StartMatch();

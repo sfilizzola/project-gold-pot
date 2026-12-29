@@ -1,0 +1,324 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "TestSupport/SkirmishOrderTestHelpers.h"
+#include "Map/GeneratedMap.h"
+#include "Match/SkirmishVersusComponent.h"
+#include "Misc/CommandLine.h"
+#include "Player/SkirmishAlertComponent.h"
+#include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishLinkComponent.h"
+
+#define LINK_TEST(Class, Name) ORDER_TEST(Class, "Player." Name)
+
+namespace
+{
+    const TCHAR* const HostTeam = TEXT("Elves:Guards");
+    const TCHAR* const GuestTeam = TEXT("Dwarves:Guards,Warriors");
+
+    // A host with the controller a guest would have on it. No connection: what the host would send is run here instead.
+    struct FLinkedWorld : FSkirmishTestWorld
+    {
+        ASkirmishController* Guest = nullptr;
+        USkirmishVersusComponent* Versus = nullptr;
+
+        FLinkedWorld() : FSkirmishTestWorld(/*bGenerated=*/ true)
+        {
+            if (!IsReady()) { return; }
+            Controller->GetMatch()->GetSight()->bRevealAll = false;
+            Versus = USkirmishVersusComponent::Find(World);
+            Guest = World->SpawnActor<ASkirmishController>();
+            Versus->Join(0);
+            GameMode->AcceptGuest(Guest);
+        }
+        USkirmishLinkComponent* Link() const { return Guest->GetLink(); }
+        USkirmishRosterComponent* Theirs() const { return Controller->GetMatch()->GetSideCommands(1)->GetRoster(); }
+        void Field()
+        {
+            Versus->SubmitTeam(0, HostTeam);
+            Link()->ServerSubmitTeam(GuestTeam);
+        }
+        void TickLink() { Link()->TickComponent(0.2f, LEVELTICK_All, nullptr); }
+
+        // Makes the local player the guest: its machine has side 1's figures and what the host last told it.
+        void SwitchToGuest()
+        {
+            TickLink();
+            const FSkirmishSideView Told = Link()->View;
+            USkirmishMatchComponent* Match = Controller->GetMatch();
+            for (const int32 Side : { 0, 1 }) { Match->GetSideCommands(Side)->SetCharacters({}); }
+            for (TActorIterator<ASkirmishCharacter> It(World); It; ++It) { if (It->GetSide() == 0) { It->Destroy(); } }
+            Match->GetOwner()->SetRole(ROLE_SimulatedProxy);
+            Controller->SetRole(ROLE_AutonomousProxy);
+            USkirmishLinkComponent* Mine = Controller->GetLink();
+            Mine->Setup();
+            Mine->SetSide(1);
+            Tell(Told);
+        }
+        void Tell(const FSkirmishSideView& Told) const
+        {
+            Controller->GetLink()->View = Told;
+            Controller->GetLink()->OnRep_View();
+        }
+    };
+
+    FSkirmishRequest MoveOf(int32 Group, const FVector& Goal)
+    {
+        FSkirmishRequest Request;
+        Request.Kind = static_cast<uint8>(ESkirmishRequest::Order);
+        Request.Group = Group;
+        Request.Order = static_cast<uint8>(EGroupOrder::Move);
+        Request.Goal = Goal;
+        return Request;
+    }
+}
+
+LINK_TEST(FOnlyLocalBindsTest, "OnlyTheLocalControllerBinds")
+bool FOnlyLocalBindsTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* Guest = Skirmish.World->SpawnActor<ASkirmishController>();
+    SpawnCodes(Skirmish, TEXT("C1,M1"));
+    TestEqual(TEXT("it takes no figures"), Guest->GetSelection()->GetSquad().Num(), 0);
+    Skirmish.Controller->GetMatch()->GetSideCommands(0)->GetRoster()->DamageGroup(1, 100000);
+    TestEqual(TEXT("the host's player is told"), Skirmish.Controller->GetAlerts()->GetAlerts().Num(), 1);
+    TestEqual(TEXT("the guest's copy is not"), Guest->GetAlerts()->GetAlerts().Num(), 0);
+    return true;
+}
+
+LINK_TEST(FHostHearsTheGuestTest, "HostHearsTheGuestAlone")
+bool FHostHearsTheGuestTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestTrue(TEXT("world"), Linked.Versus && Linked.Versus->GetPhase() == ESkirmishPhase::Choosing)) { return false; }
+    ASkirmishController* Stranger = Linked.World->SpawnActor<ASkirmishController>();
+    Stranger->GetLink()->ServerSubmitTeam(GuestTeam);
+    TestFalse(TEXT("nobody's Team"), Linked.Versus->HasSubmitted(0) || Linked.Versus->HasSubmitted(1));
+    TestEqual(TEXT("watches from its side before there are figures"), Linked.Guest->GetViewSide(), 1);
+    Linked.Field();
+    if (!TestTrue(TEXT("arranging"), Linked.Versus->GetPhase() == ESkirmishPhase::Arranging)) { return false; }
+    Stranger->GetLink()->ServerReady();
+    TestFalse(TEXT("nobody is ready"), Linked.Versus->IsReady(0) || Linked.Versus->IsReady(1));
+    Linked.Link()->ServerReady();
+    TestTrue(TEXT("the guest is"), Linked.Versus->IsReady(1) && !Linked.Versus->IsReady(0));
+    Stranger->GetLink()->ServerGiveUp();
+    TestTrue(TEXT("still arranging"), Linked.Versus->GetPhase() == ESkirmishPhase::Arranging);
+    Linked.Link()->ServerGiveUp();
+    TestTrue(TEXT("the guest gave up"), Linked.Versus->GetOutcome() == ESkirmishOutcome::FirstWins);
+
+    Linked.Versus->Leave(1);
+    TestNull(TEXT("put out"), Linked.GameMode->GetGuest());
+    Linked.Versus->Join(1);
+    Linked.Link()->ServerSubmitTeam(GuestTeam);
+    TestFalse(TEXT("one put out is nobody"), Linked.Versus->HasSubmitted(1));
+    return true;
+}
+
+LINK_TEST(FHostLeadsForTheGuestTest, "HostLeadsForTheGuest")
+bool FHostLeadsForTheGuestTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    Linked.Field();
+    USkirmishRosterComponent* Theirs = Linked.Theirs();
+    if (!TestEqual(TEXT("Groups"), Theirs->GetGroupCount(), 3)) { return false; }
+    Linked.Link()->ServerControl(0);
+    TestTrue(TEXT("the Commander"), Linked.Guest->GetPawn() == Theirs->GetAnchor(0));
+    Linked.Link()->ServerReady();
+    Linked.Versus->Ready(0);
+    Linked.Link()->ServerControl(1);
+    ASkirmishCharacter* First = Theirs->GetAnchor(1);
+    TestTrue(TEXT("the Guards"), Linked.Guest->GetPawn() == First);
+    TestEqual(TEXT("controlled"), Linked.Controller->GetMatch()->GetSideCommands(1)->GetControlled(), 1);
+    Linked.Link()->ServerControl(9);
+    TestTrue(TEXT("no such Group"), Linked.Guest->GetPawn() == First);
+    First->Fall();
+    Linked.TickLink();
+    TestTrue(TEXT("the next figure of the Group"), Theirs->GetAnchor(1) && Theirs->GetAnchor(1) != First && Linked.Guest->GetPawn() == Theirs->GetAnchor(1));
+    TestTrue(TEXT("the host's own player keeps its figure"), Linked.Controller->GetPawn() == Linked.Controller->GetMatch()->GetSideCommands(0)->GetRoster()->GetAnchor(0));
+    return true;
+}
+
+LINK_TEST(FEveryRequestIsAnsweredTest, "EveryRequestIsAnswered")
+bool FEveryRequestIsAnsweredTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    UGroupCommandComponent* Orders = Linked.Controller->GetMatch()->GetSideCommands(1);
+    Linked.Link()->ServerRequest(MoveOf(1, FVector::ZeroVector));
+    Linked.TickLink();
+    TestEqual(TEXT("refused while choosing, and said so"), Linked.Link()->View.Answered, 1);
+    Linked.Field();
+    Linked.Link()->ServerRequest(MoveOf(1, FVector::ZeroVector));
+    TestTrue(TEXT("taken"), Orders->GetOrder(1).Kind == EGroupOrder::Move);
+    Linked.Link()->ServerRequest(MoveOf(7, FVector::ZeroVector));
+    Linked.TickLink();
+    TestEqual(TEXT("each is counted, the refused too"), Linked.Link()->View.Answered, 3);
+    TestEqual(TEXT("and the view is side 1's"), Linked.Link()->View.Groups.Num(), 3);
+
+    // Out of the start area: it stays, and nobody moves it once the fight is on.
+    const FVector Stood = Linked.Theirs()->GetAnchor(1)->GetActorLocation();
+    FSkirmishRequest Place;
+    Place.Kind = static_cast<uint8>(ESkirmishRequest::Place);
+    Place.Group = 1;
+    Linked.Link()->ServerRequest(Place);
+    TestTrue(TEXT("not to the middle of the map"), FVector::Dist2D(Linked.Theirs()->GetAnchor(1)->GetActorLocation(), Stood) < 1.0);
+    return true;
+}
+
+LINK_TEST(FGuestTakesTheFieldTest, "GuestTakesTheField")
+bool FGuestTakesTheFieldTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    Linked.Field();
+    Linked.SwitchToGuest();
+    ASkirmishController* C = Linked.Controller;
+    USkirmishMatchComponent* Match = C->GetMatch();
+    const FSkirmishSideView Told = C->GetLink()->View;
+    TArray<FSkirmishRequest> Sent;
+
+    FSkirmishSideView Early = Told;
+    Early.Groups[1].Figures += 1;
+    Linked.Tell(Early);
+    C->GetLink()->Follow();
+    TestFalse(TEXT("it waits for its last figure"), C->GetFlow()->IsArranging());
+    Linked.Tell(Told);
+    C->GetLink()->Follow();
+    if (!TestTrue(TEXT("arranging"), C->GetFlow()->IsArranging())) { return false; }
+    TestEqual(TEXT("its side"), Match->GetLocalSide(), 1);
+    TestEqual(TEXT("its Groups"), C->GetSelection()->GetGroupCount(), 3);
+    TestEqual(TEXT("the Commander is picked"), C->GetSelection()->GetActiveGroup(), 0);
+    TestNull(TEXT("the host possesses it, not this machine"), C->GetPawn());
+    TestTrue(TEXT("the others follow, as the host has it"), Match->GetCommands()->GetOrder(1).Kind == EGroupOrder::Follow);
+
+    // Sight is the host's: a figure it marked stays as marked.
+    Match->GetCommands()->GetRoster()->GetAnchor(1)->SetSeen(false);
+    Match->GetSight()->bRevealAll = true;
+    Match->ResetSight();
+    Match->GetSight()->Refresh(1.f);
+    TestFalse(TEXT("nothing is worked out here"), Match->GetCommands()->GetRoster()->GetAnchor(1)->IsSeen());
+
+    Linked.Versus->Ready(0);
+    Linked.Versus->Ready(1);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("fighting"), C->GetFlow()->GetStep() == ESkirmishStep::Match);
+    TestTrue(TEXT("seen from the one it leads"), C->GetViewTarget() == Match->GetCommands()->GetRoster()->GetAnchor(0));
+    C->GetSelection()->SelectGroup(1);
+    TestEqual(TEXT("changes Group at once"), Match->GetCommands()->GetControlled(), 1);
+    TestTrue(TEXT("and looks from it"), C->GetViewTarget() == Match->GetCommands()->GetRoster()->GetAnchor(1));
+    Linked.Versus->GiveUp(0);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("result"), C->GetFlow()->GetStep() == ESkirmishStep::Result);
+    TestTrue(TEXT("side 1 won"), Match->GetOutcome() == ESkirmishOutcome::SecondWins);
+    return true;
+}
+
+LINK_TEST(FRefusedOrderIsRevertedTest, "RefusedOrderIsReverted")
+bool FRefusedOrderIsRevertedTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    Linked.Field();
+    Linked.SwitchToGuest();
+    ASkirmishController* C = Linked.Controller;
+    C->GetLink()->Follow();
+    FSkirmishSideView Told = C->GetLink()->View;
+    const auto Kind = [C] { return C->GetMatch()->GetCommands()->GetOrder(1).Kind; };
+    // The Commander taken at the start was asked for too.
+    Told.Answered = 1;
+    Linked.Tell(Told);
+    C->GetLink()->Follow();
+    FGroupOrder Move;
+    Move.Kind = EGroupOrder::Move;
+    TestTrue(TEXT("shown at once"), C->GetMatch()->GetCommands()->Issue(1, Move) && Kind() == EGroupOrder::Move);
+    // One on its way from before the order.
+    Linked.Tell(Told);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("an older view does not undo it"), Kind() == EGroupOrder::Move);
+    Told.Answered = 2;
+    Linked.Tell(Told);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("the host's answer does"), Kind() == EGroupOrder::Follow);
+    // Each view counts once.
+    C->GetMatch()->GetCommands()->GetRoster()->At(1).bHoldFire = true;
+    C->GetLink()->Follow();
+    TestTrue(TEXT("not applied again"), C->GetMatch()->GetCommands()->IsHoldingFire(1));
+    return true;
+}
+
+LINK_TEST(FHostScreensTest, "HostFollowsThePhases")
+bool FHostScreensTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    ASkirmishController* C = Linked.Controller;
+    USkirmishFlowComponent* Flow = C->GetFlow();
+    C->GetLink()->Follow();
+    TestTrue(TEXT("an army is chosen first"), Flow->GetStep() == ESkirmishStep::NewGame);
+    TestEqual(TEXT("on the match's map"), Flow->GetPreviewSeed(), Linked.Versus->GetMapSeed());
+    TestFalse(TEXT("which neither may change"), Flow->CanRegenerate());
+    Flow->ContinueToBuilder();
+    FArmyTeam Team;
+    FArmyTeam::Parse(HostTeam, UArmyRulesSettings::GetRules(), Team);
+    C->GetBuilder()->SetTeam(Team);
+    TestTrue(TEXT("Start"), C->GetBuilder()->BuilderStart());
+    TestTrue(TEXT("hands the Team in"), Linked.Versus->HasSubmitted(0) && Flow->GetStep() == ESkirmishStep::Builder);
+    Linked.Link()->ServerSubmitTeam(GuestTeam);
+    C->GetLink()->Follow();
+    if (!TestTrue(TEXT("arranging"), Flow->IsArranging())) { return false; }
+    TestTrue(TEXT("against the guest's army"), Flow->GetEnemyArmy() == ESkirmishArmy::Dwarves);
+
+    C->CancelPressed();
+    TestTrue(TEXT("Esc opens the menu"), Flow->IsArranging() && Flow->IsMatchMenuOpen());
+    Flow->CloseMatchMenu();
+    C->GetArrange()->BeginMatch();
+    TestTrue(TEXT("Enter says ready"), Linked.Versus->IsReady(0) && Flow->IsArranging());
+    TestTrue(TEXT("and lets nobody go"), C->GetMatch()->GetSideCommands(1)->IsHeld());
+    Linked.Link()->ServerReady();
+    C->GetLink()->Follow();
+    TestTrue(TEXT("fighting"), Flow->GetStep() == ESkirmishStep::Match);
+    C->GetBuilder()->ReturnToTeamBuilder();
+    TestTrue(TEXT("no way back to the builder"), Flow->GetStep() == ESkirmishStep::Match);
+    Flow->GiveUp();
+    C->GetLink()->Follow();
+    TestTrue(TEXT("the match is over for both"), Linked.Versus->GetPhase() == ESkirmishPhase::Result && Flow->GetStep() == ESkirmishStep::Result);
+    Flow->Rematch();
+    TestTrue(TEXT("a rematch alone would drop the guest"), Linked.Versus->GetPhase() == ESkirmishPhase::Result);
+    Linked.Versus->Leave(1);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("left alone: the main menu, still open to a guest"), Flow->GetStep() == ESkirmishStep::MainMenu && Linked.Versus->GetPhase() == ESkirmishPhase::Waiting);
+    return true;
+}
+
+LINK_TEST(FLeavingEndsItTest, "LeavingForTheMenuPutsTheGuestOut")
+bool FLeavingEndsItTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    Linked.Controller->GetLink()->Follow();
+    Linked.Controller->GetFlow()->MenuBack();
+    TestTrue(TEXT("main menu"), Linked.Controller->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
+    TestTrue(TEXT("the match is off"), Linked.Versus->GetPhase() == ESkirmishPhase::Solo && !Linked.GameMode->GetGuest());
+    return true;
+}
+
+LINK_TEST(FNetAutoFieldsNobodyTest, "NetAutoOnlySubmitsTheTeam")
+bool FNetAutoFieldsNobodyTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->UnPossess();
+    Skirmish.GameMode->SetTeamBuilderEnabled(true);
+    const FString Launch = FCommandLine::Get();
+    FCommandLine::Set(*(Launch + TEXT(" -SandboxNetAuto -SandboxTeam=Elves:Guards")));
+    Skirmish.GameMode->RestartPlayer(C);
+    FCommandLine::Set(*Launch);
+    TestTrue(TEXT("the menu, and no match"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
+    return true;
+}
+
+#endif

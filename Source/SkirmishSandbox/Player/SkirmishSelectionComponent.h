@@ -95,6 +95,7 @@ private:
     APlayerController& PC() const;
     USkirmishFlowComponent& Flow() const;
     USkirmishMatchComponent& Match() const;
+    // On a guest the host possesses the figure; here it is only followed.
     void PossessSlot(int32 Slot);
     // Selects these groups.
     void SetSelection(uint32 Mask);

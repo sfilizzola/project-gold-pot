@@ -88,6 +88,7 @@ struct FSkirmishTestWorld
         if (!Controller) { return; }
         // No ULocalPlayer exists here, so mark the controller local or CharacterMovement ignores its input.
         Controller->SetAsLocalPlayerController();
+        Controller->BindMatch();
         // Sight is switched on by the tests that are about it.
         Controller->GetMatch()->GetSight()->bRevealAll = true;
         GameMode->RestartPlayer(Controller);

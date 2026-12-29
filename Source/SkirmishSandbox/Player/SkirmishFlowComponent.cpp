@@ -1,6 +1,7 @@
 #include "Player/SkirmishFlowComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Characters/SkirmishCharacter.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Map/GeneratedMap.h"
@@ -9,6 +10,7 @@
 #include "Orders/GroupCommandComponent.h"
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishLinkComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
@@ -18,10 +20,24 @@ APlayerController& USkirmishFlowComponent::PC() const { return *CastChecked<APla
 USkirmishArrangeComponent& USkirmishFlowComponent::Arrange() const { return *GetOwner()->FindComponentByClass<USkirmishArrangeComponent>(); }
 USkirmishTeamBuilderComponent& USkirmishFlowComponent::Builder() const { return *GetOwner()->FindComponentByClass<USkirmishTeamBuilderComponent>(); }
 USkirmishGamepadComponent& USkirmishFlowComponent::Gamepad() const { return *GetOwner()->FindComponentByClass<USkirmishGamepadComponent>(); }
+USkirmishLinkComponent& USkirmishFlowComponent::Link() const { return *GetOwner()->FindComponentByClass<USkirmishLinkComponent>(); }
 USkirmishMatchComponent& USkirmishFlowComponent::Match() const { return *USkirmishMatchComponent::Find(GetWorld()); }
 USkirmishOrderInputComponent& USkirmishFlowComponent::OrderInput() const { return *GetOwner()->FindComponentByClass<USkirmishOrderInputComponent>(); }
 USkirmishSelectionComponent& USkirmishFlowComponent::Selection() const { return *GetOwner()->FindComponentByClass<USkirmishSelectionComponent>(); }
 USkirmishViewComponent& USkirmishFlowComponent::View() const { return *GetOwner()->FindComponentByClass<USkirmishViewComponent>(); }
+
+bool USkirmishFlowComponent::IsTwoPlayer() const
+{
+    const USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
+    return Versus && Versus->GetPhase() > ESkirmishPhase::Waiting;
+}
+
+ESkirmishArmy USkirmishFlowComponent::GetEnemyArmy() const
+{
+    if (!IsTwoPlayer()) { return CurrentEnemy.Army; }
+    const USkirmishVersusComponent& Versus = *USkirmishVersusComponent::Find(GetWorld());
+    return Versus.GetArmy(Versus.SideOf(0) == Match().GetLocalSide() ? 1 : 0);
+}
 
 bool USkirmishFlowComponent::StartMatch()
 {
@@ -73,16 +89,29 @@ void USkirmishFlowComponent::EndMatch(ESkirmishOutcome Result)
 
 void USkirmishFlowComponent::GiveUp()
 {
-    if (Step == ESkirmishStep::Match) { EndMatch(SkirmishOutcomeFor(ESkirmishOutcome::SecondWins, Match().GetLocalSide())); }
+    // The host says how it ended, to both.
+    if (IsTwoPlayer()) { Link().GiveUp(); }
+    else if (Step == ESkirmishStep::Match) { EndMatch(SkirmishOutcomeFor(ESkirmishOutcome::SecondWins, Match().GetLocalSide())); }
 }
 
 void USkirmishFlowComponent::Rematch()
 {
-    if (Step == ESkirmishStep::Result) { StartMatch(); }
+    // shortcut: no rematch between two players, who would have to agree on it; votes come with the rematch task.
+    if (Step == ESkirmishStep::Result && !IsTwoPlayer()) { StartMatch(); }
 }
 
 void USkirmishFlowComponent::EnterMainMenu()
 {
+    if (IsTwoPlayer())
+    {
+        // Leaving ends the match for the other player too.
+        if (!PC().HasAuthority())
+        {
+            GetWorld()->GetGameInstance()->ReturnToMainMenu();
+            return;
+        }
+        USkirmishVersusComponent::Find(GetWorld())->Leave(0);
+    }
     KeptEnemy.Reset();
     Step = ESkirmishStep::MainMenu;
     LeaveMatch();
@@ -103,7 +132,7 @@ void USkirmishFlowComponent::EnterNewGame()
     Step = ESkirmishStep::NewGame;
     LeaveMatch();
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
-    if (bFresh && Field) { Field->NewPreviewMap(); }
+    if (bFresh && Field && !IsTwoPlayer()) { Field->NewPreviewMap(); }
     PC().SetInputMode(FInputModeUIOnly());
     OnStepChanged.Broadcast();
 }
@@ -125,7 +154,7 @@ void USkirmishFlowComponent::RegenerateMap()
 bool USkirmishFlowComponent::CanRegenerate() const
 {
     const USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
-    return Field && !Field->HasFixedSeed() && GetPreviewSeed() != 0;
+    return Field && !IsTwoPlayer() && !Field->HasFixedSeed() && GetPreviewSeed() != 0;
 }
 
 int32 USkirmishFlowComponent::GetPreviewSeed() const
@@ -143,7 +172,8 @@ void USkirmishFlowComponent::MenuBack()
 
 void USkirmishFlowComponent::OpenMatchMenu()
 {
-    if (!IsPlaying()) { return; }
+    // Between two players arranging cannot be gone back from, so the menu is how to leave it.
+    if (!IsPlaying() && (bMatchMenu || !IsArranging() || !IsTwoPlayer())) { return; }
     // The releases of keys held now go to the menu, so nothing may wait for one.
     View().EndPeek();
     OrderInput().DropGestures();
@@ -163,7 +193,7 @@ void USkirmishFlowComponent::CloseMatchMenu()
     if (!bMatchMenu) { return; }
     bMatchMenu = false;
     OnStepChanged.Broadcast();
-    View().SetCursorMode(View().IsTacticalView());
+    View().SetCursorMode(View().IsTacticalView() || IsArranging());
 }
 
 void USkirmishFlowComponent::LeaveMatch()
@@ -179,6 +209,7 @@ void USkirmishFlowComponent::LeaveMatch()
         Field->EnsureBackdrop();
         Field->FocusBuilderCamera(&PC());
     }
+    else { Arrange().ShowArrangeView(); }   // a guest looks at its start area
     Match().GetCommands()->SetCharacters({});
     Match().GetEnemyCommands()->SetCharacters({});
     Gamepad().CloseWheel();

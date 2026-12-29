@@ -11,12 +11,15 @@
 class ASkirmishCharacter;
 
 // Where a scout ran into the enemy.
+USTRUCT()
 struct FScoutSighting
 {
-    FVector At;
-    double Time;        // game seconds
-    int32 Group;        // the scout
-    bool bEnemySeen;    // At is the enemy; else the scout, hit by something it did not see
+    GENERATED_BODY()
+
+    UPROPERTY() FVector At = FVector::ZeroVector;
+    UPROPERTY() double Time = 0.0;          // game seconds
+    UPROPERTY() int32 Group = INDEX_NONE;   // the scout
+    UPROPERTY() bool bEnemySeen = false;    // At is the enemy; else the scout, hit by something it did not see
 };
 
 // A scout has just reported: its group.
@@ -72,6 +75,8 @@ public:
     const ASkirmishCharacter* GetSoughtTarget(int32 Group) const;
     TConstArrayView<FScoutSighting> GetSightings() const { return Sightings; }
     FOnScoutSighting OnSighting;
+    // Keeps the sighting and broadcasts it.
+    void Report(const FScoutSighting& Sighting);
     // The sight rules: this Group is first to see an enemy there.
     void NoteSpotted(int32 Group, const FVector& At);
 

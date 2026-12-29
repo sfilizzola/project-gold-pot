@@ -3,6 +3,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishLinkComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "UI/SandboxSetupWidget.h"
@@ -23,7 +24,7 @@ void USkirmishScreenComponent::ShowScreen()
     const TCHAR* Asset = Flow.Step == ESkirmishStep::MainMenu ? TEXT("WBP_MainMenu")
         : Flow.Step == ESkirmishStep::NewGame ? TEXT("WBP_NewGame")
         : Flow.Step == ESkirmishStep::Builder ? TEXT("WBP_Builder")
-        : Flow.Step == ESkirmishStep::Arrange ? TEXT("WBP_Arrange")
+        : Flow.Step == ESkirmishStep::Arrange && !Flow.bMatchMenu ? TEXT("WBP_Arrange")
         : Flow.Step == ESkirmishStep::Result ? TEXT("WBP_Result")
         : Flow.Step == ESkirmishStep::SandboxSetup ? TEXT("WBP_Sandbox")
         : Flow.bMatchMenu ? TEXT("WBP_MatchMenu") : nullptr;
@@ -56,6 +57,15 @@ void USkirmishScreenComponent::ShowScreen()
     if (USkirmishArrangeWidget* Arrange = Cast<USkirmishArrangeWidget>(MenuScreen)) { Arrange->SetController(&PC()); }
     if (USandboxSetupWidget* Setup = Cast<USandboxSetupWidget>(MenuScreen)) { Setup->SetController(&PC()); }
     MenuScreen->AddToViewport(10);
+    if (USkirmishMainMenuWidget* Main = Cast<USkirmishMainMenuWidget>(MenuScreen))
+    {
+        const FString Why = USkirmishFarewell::Take(*this);
+        if (!Why.IsEmpty())
+        {
+            Main->Tell(Why);
+            UE_LOG(LogTemp, Display, TEXT("SANDBOX_NET told: %s"), *Why);
+        }
+    }
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_MENU %s"), Asset);
 }
 

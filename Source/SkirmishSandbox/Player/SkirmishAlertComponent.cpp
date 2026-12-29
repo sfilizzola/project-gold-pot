@@ -69,7 +69,8 @@ void USkirmishAlertComponent::NoteWiped(int32 Side, int32 Group)
     const FVector At = Anchor ? Anchor->GetActorLocation() : FVector::ZeroVector;
     if (Side != MatchOf(*this).GetLocalSide())
     {
-        Add(ESkirmishAlert::EnemyDestroyed, Unit->Name + TEXT(" destroyed"), At);
+        // A guest has no name for one it never saw.
+        Add(ESkirmishAlert::EnemyDestroyed, (Unit->Name.IsEmpty() ? FString(TEXT("Enemy group")) : Unit->Name) + TEXT(" destroyed"), At);
         return;
     }
     const int32 Number = GetOwner()->FindComponentByClass<USkirmishSelectionComponent>()->NumberForGroup(Group);

@@ -9,6 +9,7 @@
 
 class USkirmishArrangeComponent;
 class USkirmishGamepadComponent;
+class USkirmishLinkComponent;
 class USkirmishOrderInputComponent;
 class USkirmishSelectionComponent;
 class USkirmishTeamBuilderComponent;
@@ -41,8 +42,10 @@ public:
     // Orders are given while playing, and held while arranging.
     bool IsOrdering() const { return IsPlaying() || IsArranging(); }
 
+    // Against a guest or a host, from the moment the guest joins until one of them leaves.
+    bool IsTwoPlayer() const;
     // All that is known of the enemy before the match.
-    ESkirmishArmy GetEnemyArmy() const { return CurrentEnemy.Army; }
+    ESkirmishArmy GetEnemyArmy() const;
     // The same enemy comes back with the next start.
     void KeepEnemy() { KeptEnemy = CurrentEnemy; }
     // Takes the field with the builder's Team against a new enemy.
@@ -75,6 +78,7 @@ private:
     USkirmishArrangeComponent& Arrange() const;
     USkirmishTeamBuilderComponent& Builder() const;
     USkirmishGamepadComponent& Gamepad() const;
+    USkirmishLinkComponent& Link() const;
     USkirmishMatchComponent& Match() const;
     USkirmishOrderInputComponent& OrderInput() const;
     USkirmishSelectionComponent& Selection() const;

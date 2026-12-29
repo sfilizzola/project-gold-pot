@@ -54,6 +54,7 @@ struct FSkirmishSideView
     UPROPERTY() int32 Controlled = INDEX_NONE;
     UPROPERTY() TArray<FSkirmishMarkerView> Markers;
     UPROPERTY() uint8 EverSeen = 0;             // a bit for each enemy Group
+    UPROPERTY() int32 Answered = 0;             // requests the host has dealt with, the refused ones too
 };
 
 SKIRMISHSANDBOX_API FSkirmishSideView SkirmishExportSide(const USkirmishMatchComponent& Match, int32 Side);

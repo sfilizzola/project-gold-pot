@@ -13,6 +13,7 @@
 #include "Player/SkirmishCamera.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Widgets/SViewport.h"
 
 // AddYawInput/AddPitchInput multiply by the legacy input scale (2.5), so divide it out to get a clean degrees-per-second rate.
@@ -21,6 +22,13 @@ namespace { constexpr float LegacyInputScale = 2.5f; }
 APlayerController& USkirmishViewComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
 USkirmishFlowComponent& USkirmishViewComponent::Flow() const { return *GetOwner()->FindComponentByClass<USkirmishFlowComponent>(); }
 USkirmishGamepadComponent& USkirmishViewComponent::Gamepad() const { return *GetOwner()->FindComponentByClass<USkirmishGamepadComponent>(); }
+
+ASkirmishCharacter* USkirmishViewComponent::Led() const
+{
+    if (PC().HasAuthority()) { return Cast<ASkirmishCharacter>(PC().GetPawn()); }
+    const USkirmishSelectionComponent& Selection = *GetOwner()->FindComponentByClass<USkirmishSelectionComponent>();
+    return Selection.GetGroupAnchor(Selection.GetActiveGroup());
+}
 
 void USkirmishViewComponent::Reset()
 {
@@ -35,7 +43,7 @@ void USkirmishViewComponent::Reset()
 
 void USkirmishViewComponent::FaceAction()
 {
-    const ASkirmishCharacter* Anchor = Cast<ASkirmishCharacter>(PC().GetPawn());
+    const ASkirmishCharacter* Anchor = Led();
     if (!Anchor) { return; }
     const USkirmishRosterComponent* Roster = USkirmishMatchComponent::Find(GetWorld())->GetCommands()->GetRoster();
     const FSkirmishCameraFraming Framing = SkirmishCameraFraming(USkirmishCameraSettings::GetRules(),
@@ -63,7 +71,7 @@ void USkirmishViewComponent::TickMouseSettle(float DeltaTime, bool bCaptured)
 void USkirmishViewComponent::UpdateGroupCamera(float DeltaTime)
 {
     if (Flow().GetStep() != ESkirmishStep::Match) { return; }
-    ASkirmishCharacter* Anchor = Cast<ASkirmishCharacter>(PC().GetPawn());
+    ASkirmishCharacter* Anchor = Led();
     UWorld* World = GetWorld();
     if (!Anchor || !World) { return; }
     const FSkirmishCameraRules& Rules = USkirmishCameraSettings::GetRules();
@@ -213,7 +221,7 @@ void USkirmishViewComponent::TacticalReleased(double Now)
 
 void USkirmishViewComponent::EnterTacticalView()
 {
-    if (bTactical || !Flow().IsPlaying() || !Cast<ASkirmishCharacter>(PC().GetPawn())) { return; }
+    if (bTactical || !Flow().IsPlaying() || !Led()) { return; }
     // Turning back half way down keeps the pitch from before the first entry.
     if (!bViewOwnsPitch) { ActionPitch = FRotator::NormalizeAxis(PC().GetControlRotation().Pitch); }
     bTactical = true;
@@ -308,13 +316,13 @@ bool USkirmishViewComponent::OrbitTravel(float Value)
 
 void USkirmishViewComponent::RecenterCamera()
 {
-    if (!Flow().IsPlaying() || !Cast<ASkirmishCharacter>(PC().GetPawn())) { return; }
+    if (!Flow().IsPlaying() || !Led()) { return; }
     bRecentering = true;
     RecenterElapsed = 0.f;
     RecenterFrom = PC().GetControlRotation();
     RecenterFromTactical = TacticalPitch;
     RecenterFromAction = ActionPitch;
-    RecenterYaw = PC().GetPawn()->GetActorRotation().Yaw;   // once: moving turns the body with the view
+    RecenterYaw = Led()->GetActorRotation().Yaw;   // once: moving turns the body with the view
 }
 
 void USkirmishViewComponent::HoldView()

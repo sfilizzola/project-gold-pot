@@ -4,6 +4,8 @@
 #include "UI/SkirmishScreenComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishLinkComponent.h"
+#include "Game/SkirmishLaunchOptions.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
@@ -53,12 +55,23 @@ ASkirmishController::ASkirmishController()
     Builder = CreateDefaultSubobject<USkirmishTeamBuilderComponent>(TEXT("Builder"));
     Sandbox = CreateDefaultSubobject<USandboxTestComponent>(TEXT("Sandbox"));
     Screens = CreateDefaultSubobject<USkirmishScreenComponent>(TEXT("Screens"));
+    Link = CreateDefaultSubobject<USkirmishLinkComponent>(TEXT("Link"));
 }
 
-void ASkirmishController::PostInitializeComponents()
+void ASkirmishController::ReceivedPlayer()
 {
-    Super::PostInitializeComponents();
-    Match = GetWorld()->GetGameState<ASkirmishGameState>()->GetMatch();
+    // Before the game mode's PostLogin, which puts the host's player into the game.
+    BindMatch();
+    Super::ReceivedPlayer();
+}
+
+bool ASkirmishController::BindMatch()
+{
+    if (Match) { return true; }
+    const ASkirmishGameState* State = GetWorld()->GetGameState<ASkirmishGameState>();
+    if (!State || !IsLocalController()) { return false; }
+    Match = State->GetMatch();
+    Link->Setup();
     Posts->Setup(Match->GetEnemyCommands());
     Match->OnOver.AddUObject(Sandbox.Get(), &USandboxTestComponent::OnMatchOver);
     Match->OnOver.AddUObject(Flow.Get(), &USkirmishFlowComponent::OnMatchOver);
@@ -80,6 +93,17 @@ void ASkirmishController::PostInitializeComponents()
     Match->GetSideCommands(1)->GetRoster()->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(1, Group); });
     Match->OnSidesSet.AddUObject(Alerts.Get(), &USkirmishAlertComponent::Reset);
     Flow->OnLeavingMatch.AddUObject(Alerts.Get(), &USkirmishAlertComponent::Reset);
+    return true;
+}
+
+void ASkirmishController::AutoManageActiveCameraTarget(AActor* SuggestedTarget)
+{
+    if (HasAuthority() && IsLocalController()) { Super::AutoManageActiveCameraTarget(SuggestedTarget); }
+}
+
+void ASkirmishController::ClientWasKicked_Implementation(const FText& KickReason)
+{
+    USkirmishFarewell::Tell(*this, KickReason.ToString());
 }
 
 void ASkirmishController::BeginPlay()
@@ -181,6 +205,7 @@ void ASkirmishController::SetupInputComponent()
 
 bool ASkirmishController::InputKey(const FInputKeyEventArgs& Params)
 {
+    if (!Match) { return true; }   // a guest that has not been sent the match yet
     static const bool bLogInput = FParse::Param(FCommandLine::Get(), TEXT("SandboxLogInput"));
     if (bLogInput && Params.Key.IsGamepadKey())
     {
@@ -212,6 +237,9 @@ void ASkirmishController::TakeSides(const TArray<ASkirmishCharacter*>& InSquad, 
 
 void ASkirmishController::PlayerTick(float DeltaTime)
 {
+    if (!BindMatch()) { return; }
+    Link->Follow();
+    FSkirmishLaunchOptions::TickNet(*this);
     // Before input is processed: a capture this frame brings a jump of the cursor with it.
     const ULocalPlayer* Local = GetLocalPlayer();
     const FViewport* Viewport = Local && Local->ViewportClient ? Local->ViewportClient->Viewport : nullptr;

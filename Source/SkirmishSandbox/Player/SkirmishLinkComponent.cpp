@@ -1,0 +1,356 @@
+#include "Player/SkirmishLinkComponent.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Characters/SkirmishRosterComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Map/GeneratedMap.h"
+#include "Match/SkirmishFieldComponent.h"
+#include "Match/SkirmishMatchComponent.h"
+#include "Match/SkirmishRequests.h"
+#include "Match/SkirmishVersusComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Net/UnrealNetwork.h"
+#include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishFlowComponent.h"
+#include "Sight/SkirmishSightComponent.h"
+
+namespace
+{
+    constexpr float ViewSeconds = 0.1f;
+    // A dragged Group is asked for no more often than this.
+    constexpr double PlaceSeconds = 0.1;
+}
+
+void USkirmishFarewell::Initialize(FSubsystemCollectionBase& Collection)
+{
+    Super::Initialize(Collection);
+    if (!GEngine) { return; }
+    GEngine->OnNetworkFailure().AddWeakLambda(this, [this](UWorld* World, UNetDriver*, ENetworkFailure::Type Type, const FString& Error)
+    {
+        // Turned away before joining: there is no World yet, and the words are the host's.
+        if (!World && Type == ENetworkFailure::PendingConnectionFailure) { Tell(*this, Error); }
+        const USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(World);
+        if (Versus && World == GetGameInstance()->GetWorld() && World->GetNetMode() == NM_Client) { Tell(*this, SkirmishLeftText(Versus->GetPhase())); }
+    });
+}
+
+void USkirmishFarewell::Deinitialize()
+{
+    if (GEngine) { GEngine->OnNetworkFailure().RemoveAll(this); }
+    Super::Deinitialize();
+}
+
+void USkirmishFarewell::Tell(const UObject& Context, const FString& Why)
+{
+    const UWorld* World = Context.GetWorld();
+    USkirmishFarewell* Self = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<USkirmishFarewell>() : nullptr;
+    if (Self && Self->Text.IsEmpty()) { Self->Text = Why; }
+}
+
+FString USkirmishFarewell::Take(const UObject& Context)
+{
+    const UWorld* World = Context.GetWorld();
+    USkirmishFarewell* Self = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<USkirmishFarewell>() : nullptr;
+    return Self ? MoveTemp(Self->Text) : FString();
+}
+
+USkirmishLinkComponent::USkirmishLinkComponent()
+{
+    PrimaryComponentTick.bCanEverTick = true;
+    SetIsReplicatedByDefault(true);
+    Shown = ESkirmishPhase::Solo;
+}
+
+void USkirmishLinkComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(USkirmishLinkComponent, Player);
+    DOREPLIFETIME(USkirmishLinkComponent, Side);
+    DOREPLIFETIME(USkirmishLinkComponent, View);
+}
+
+APlayerController& USkirmishLinkComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
+USkirmishMatchComponent& USkirmishLinkComponent::Match() const { return *USkirmishMatchComponent::Find(GetWorld()); }
+USkirmishVersusComponent& USkirmishLinkComponent::Versus() const { return *USkirmishVersusComponent::Find(GetWorld()); }
+
+bool USkirmishLinkComponent::IsFielded() const
+{
+    return Versus().GetPhase() == ESkirmishPhase::Arranging || Versus().GetPhase() == ESkirmishPhase::Fighting;
+}
+
+// ---- The host, for its guest ----
+
+void USkirmishLinkComponent::Welcome()
+{
+    Dismiss();
+    Player = 1;
+    Match().GetBattle()->OnBlow.AddUObject(this, &USkirmishLinkComponent::OnBlow);
+    Match().GetSight()->OnNewEnemy.AddUObject(this, &USkirmishLinkComponent::OnNewEnemy);
+    for (const int32 OfSide : { 0, 1 })
+    {
+        Match().GetSideCommands(OfSide)->GetRoster()->OnWiped.AddUObject(this, &USkirmishLinkComponent::OnWiped, OfSide);
+        Match().GetSideCommands(OfSide)->OnSighting.AddUObject(this, &USkirmishLinkComponent::OnSighting, OfSide);
+    }
+}
+
+void USkirmishLinkComponent::Dismiss()
+{
+    Player = INDEX_NONE;
+    Match().GetBattle()->OnBlow.RemoveAll(this);
+    Match().GetSight()->OnNewEnemy.RemoveAll(this);
+    for (const int32 OfSide : { 0, 1 })
+    {
+        Match().GetSideCommands(OfSide)->GetRoster()->OnWiped.RemoveAll(this);
+        Match().GetSideCommands(OfSide)->OnSighting.RemoveAll(this);
+    }
+}
+
+void USkirmishLinkComponent::SetSide(int32 InSide)
+{
+    Side = InSide;
+    if (!IsFielded()) { Led = INDEX_NONE; }
+}
+
+void USkirmishLinkComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+    Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+    if (IsGuest() || Player != 1) { return; }
+    // Its own machine picks another Group when this one is gone; within the Group the next figure takes over here.
+    if (IsFielded() && Led != INDEX_NONE) { Lead(Led); }
+    SinceView += DeltaTime;
+    if (SinceView < ViewSeconds) { return; }
+    SinceView = 0.f;
+    View = SkirmishExportSide(Match(), Side);
+    View.Answered = Answered;
+}
+
+void USkirmishLinkComponent::Lead(int32 Group)
+{
+    ASkirmishCharacter* Anchor = Match().GetSideCommands(Side)->GetRoster()->GetAnchor(Group);
+    if (!Anchor || Anchor == PC().GetPawn()) { return; }
+    // Not left crouching or jumping by a key still down.
+    if (ACharacter* Before = Cast<ACharacter>(PC().GetPawn()))
+    {
+        Before->UnCrouch();
+        Before->StopJumping();
+    }
+    Led = Group;
+    PC().Possess(Anchor);
+    Match().GetSideCommands(Side)->SetControlled(Group);
+    Anchor->UnCrouch();
+}
+
+void USkirmishLinkComponent::ServerSubmitTeam_Implementation(const FString& Team) { Versus().SubmitTeam(Player, Team); }
+void USkirmishLinkComponent::ServerReady_Implementation() { Versus().Ready(Player); }
+void USkirmishLinkComponent::ServerGiveUp_Implementation() { Versus().GiveUp(Player); }
+// A wrong map ends the match, and the game mode puts the guest out.
+void USkirmishLinkComponent::ServerMapReady_Implementation(uint32 Checksum) { Versus().CheckMap(Player, Checksum); }
+
+void USkirmishLinkComponent::ServerControl_Implementation(int32 Group)
+{
+    ++Answered;
+    if (Player == 1 && IsFielded()) { Lead(Group); }
+}
+
+void USkirmishLinkComponent::ServerRequest_Implementation(const FSkirmishRequest& Request)
+{
+    // Counted whatever comes of it: the next view then differs, so the guest is sent it and shows what really stands.
+    ++Answered;
+    if (Player != 1 || !IsFielded()) { return; }
+    const bool bArranging = Versus().GetPhase() == ESkirmishPhase::Arranging;
+    SkirmishApplyRequest(Match(), Side, Request, bArranging);
+    if (!bArranging || Request.Kind != static_cast<uint8>(ESkirmishRequest::Place)) { return; }
+    if (const ASkirmishCharacter* Anchor = Match().GetSideCommands(Side)->GetRoster()->GetAnchor(Request.Group))
+    {
+        ClientPlaced(Request.Group, FVector2D(Anchor->GetActorLocation()), static_cast<float>(Anchor->GetActorRotation().Yaw));
+    }
+}
+
+// Only blows taken: nothing is said of the ones dealt, and the view has those.
+void USkirmishLinkComponent::OnBlow(const FSkirmishBlowReport& Blow) { if (Blow.AttackerSide != Side) { ClientBlow(Blow); } }
+void USkirmishLinkComponent::OnWiped(int32 Group, int32 OfSide) { ClientWiped(OfSide, Group); }
+void USkirmishLinkComponent::OnNewEnemy(int32 Viewer, int32 Spotter) { if (Viewer == Side) { ClientSpotted(Spotter); } }
+void USkirmishLinkComponent::OnSighting(int32 Group, int32 OfSide)
+{
+    if (OfSide == Side) { ClientSighting(Match().GetSideCommands(Side)->GetSightings().Last()); }
+}
+
+// ---- The guest, told by the host. The match may not have arrived yet, or be gone. ----
+
+void USkirmishLinkComponent::ClientPlaced_Implementation(int32 Group, FVector2D Anchor, float Yaw)
+{
+    if (bFielded) { Sibling<USkirmishArrangeComponent>().Settle(Group, Anchor, Yaw); }
+}
+
+void USkirmishLinkComponent::ClientBlow_Implementation(const FSkirmishBlowReport& Blow)
+{
+    if (bFielded) { Match().GetBattle()->OnBlow.Broadcast(Blow); }
+}
+
+void USkirmishLinkComponent::ClientWiped_Implementation(int32 OfSide, int32 Group)
+{
+    if (bFielded && (OfSide == 0 || OfSide == 1)) { Match().GetSideCommands(OfSide)->GetRoster()->OnWiped.Broadcast(Group); }
+}
+
+void USkirmishLinkComponent::ClientSighting_Implementation(const FScoutSighting& Sighting)
+{
+    if (!bFielded) { return; }
+    FScoutSighting Here = Sighting;
+    Here.Time = GetWorld()->GetTimeSeconds();   // the two clocks differ
+    Match().GetCommands()->Report(Here);
+}
+
+void USkirmishLinkComponent::ClientSpotted_Implementation(int32 Spotter)
+{
+    if (bFielded) { Match().GetSight()->OnNewEnemy.Broadcast(Side, Spotter); }
+}
+
+// ---- The player at this machine ----
+
+void USkirmishLinkComponent::Setup()
+{
+    if (!IsGuest())
+    {
+        Player = 0;
+        return;
+    }
+    const auto Ask = [WeakThis = TWeakObjectPtr<USkirmishLinkComponent>(this)](const FSkirmishRequest& Request)
+    {
+        if (!WeakThis.IsValid()) { return; }
+        ++WeakThis->Asked;
+        WeakThis->ServerRequest(Request);
+    };
+    for (const int32 OfSide : { 0, 1 }) { Match().GetSideCommands(OfSide)->Send = Ask; }
+    Match().GetBattle()->Send = Ask;
+}
+
+void USkirmishLinkComponent::SubmitTeam(const FString& Team) { if (IsGuest()) { ServerSubmitTeam(Team); } else { Versus().SubmitTeam(Player, Team); } }
+void USkirmishLinkComponent::GiveUp() { if (IsGuest()) { ServerGiveUp(); } else { Versus().GiveUp(Player); } }
+
+void USkirmishLinkComponent::Ready()
+{
+    if (!IsGuest())
+    {
+        Versus().Ready(Player);
+        return;
+    }
+    SendPlace();
+    ServerReady();
+}
+
+void USkirmishLinkComponent::Control(int32 Group)
+{
+    ++Asked;
+    ServerControl(Group);
+}
+
+void USkirmishLinkComponent::Place(int32 Group, const FVector2D& Anchor, float Yaw)
+{
+    if (Placing && Placing->Group != Group) { SendPlace(); }
+    FSkirmishRequest Request;
+    Request.Kind = static_cast<uint8>(ESkirmishRequest::Place);
+    Request.Group = Group;
+    Request.Goal = FVector(Anchor, 0.0);
+    Request.bHasYaw = true;
+    Request.Yaw = Yaw;
+    Placing = Request;
+}
+
+void USkirmishLinkComponent::SendPlace()
+{
+    if (!Placing) { return; }
+    ++Asked;
+    ServerRequest(*Placing);
+    Placing.Reset();
+    PlacedAt = GetWorld()->GetTimeSeconds();
+}
+
+void USkirmishLinkComponent::BuildMap()
+{
+    if (Versus().GetPhase() < ESkirmishPhase::Choosing || BuiltSeed == Versus().GetMapSeed()) { return; }
+    AGeneratedMap* Map = USkirmishFieldComponent::EnsureMapIn(GetWorld());
+    if (!Map) { return; }
+    BuiltSeed = Versus().GetMapSeed();
+    Map->Generate(*BuiltSeed);
+    uint32 Checksum = SkirmishPlanChecksum(Map->GetPlan());
+#if !UE_BUILD_SHIPPING
+    // scripts/ue net: a guest whose map is not the host's.
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxNetBadMap"))) { ++Checksum; }
+#endif
+    ServerMapReady(Checksum);
+}
+
+bool USkirmishLinkComponent::AreFiguresHere() const
+{
+    const USkirmishRosterComponent& Roster = *Match().GetSideCommands(Side)->GetRoster();
+    for (int32 Group = 0; Group < View.Groups.Num(); ++Group)
+    {
+        const FSkirmishOwnGroup& Told = View.Groups[Group];
+        // As many as the health left stands for: all of them, unless the fight is on already.
+        const int32 Standing = Told.MaxHealth > 0 ? FMath::DivideAndRoundUp(Told.Health * Told.Figures, Told.MaxHealth) : 0;
+        if (Roster.GetMembers(Group).Num() < Standing) { return false; }
+    }
+    return View.Groups.Num() > 0;
+}
+
+void USkirmishLinkComponent::TakeField()
+{
+    Match().SetOutcome(ESkirmishOutcome::Ongoing);
+    SkirmishApplySide(Match(), Side, View);
+    TArray<ASkirmishCharacter*> Mine;
+    const USkirmishRosterComponent& Roster = *Match().GetSideCommands(Side)->GetRoster();
+    for (int32 Group = 0; Group < Roster.GetGroupCount(); ++Group) { Mine.Append(Roster.GetMembers(Group)); }
+    Match().OnSidesChanged.Broadcast(Mine, nullptr);
+    bViewWaits = true;   // taking sides forgot part of it
+}
+
+void USkirmishLinkComponent::Follow()
+{
+    const ESkirmishPhase Phase = Versus().GetPhase();
+    if (IsGuest())
+    {
+        BuildMap();
+        Match().SetLocalSide(Side);
+        if (GetWorld()->GetTimeSeconds() - PlacedAt >= PlaceSeconds) { SendPlace(); }
+        Match().MirrorFigures();
+        if (IsFielded() && !bFielded && !AreFiguresHere()) { return; }
+        if (IsFielded() && !bFielded) { TakeField(); }
+        if (bFielded && bViewWaits && View.Answered == Asked)
+        {
+            bViewWaits = false;
+            SkirmishApplySide(Match(), Side, View);
+        }
+    }
+    bFielded |= IsFielded();
+    if (Phase == Shown) { return; }
+    const ESkirmishPhase Was = Shown;
+    Shown = Phase;
+    USkirmishFlowComponent& Flow = Sibling<USkirmishFlowComponent>();
+    USkirmishArrangeComponent& Arrange = Sibling<USkirmishArrangeComponent>();
+    switch (Phase)
+    {
+    case ESkirmishPhase::Waiting:
+        // Left alone. A guest that sees this is being put out, and goes to its own main menu with the reason.
+        if (Was > ESkirmishPhase::Waiting && !IsGuest())
+        {
+            USkirmishFarewell::Tell(*this, SkirmishLeftText(Was));
+            Flow.EnterMainMenu();
+        }
+        bFielded = false;
+        break;
+    case ESkirmishPhase::Choosing:
+        bFielded = false;
+        Flow.EnterNewGame();
+        break;
+    case ESkirmishPhase::Arranging: Arrange.EnterArranging(); break;
+    case ESkirmishPhase::Fighting: Arrange.EnterMatch(); break;
+    case ESkirmishPhase::Result:
+        Arrange.ForgetGesture();
+        if (Flow.GetStep() != ESkirmishStep::Result) { Flow.EndMatch(Versus().GetOutcome()); }
+        break;
+    default: bFielded = false; break;
+    }
+}

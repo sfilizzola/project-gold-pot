@@ -42,11 +42,19 @@ public:
     USkirmishOrderInputComponent* GetOrderInput() const { return OrderInput; }
     class USkirmishArrangeComponent* GetArrange() const { return Arranger; }
     class USkirmishTeamBuilderComponent* GetBuilder() const { return Builder; }
+    class USkirmishLinkComponent* GetLink() const { return Link; }
     class USandboxTestComponent* GetSandbox() const { return Sandbox; }
     class USkirmishScreenComponent* GetScreens() const { return Screens; }
     // The two sides, their fighting and how it ends. Every order goes through its commands.
     USkirmishMatchComponent* GetMatch() const { return Match; }
     class USandboxPostsComponent* GetPosts() const { return Posts; }
+    // Ties the player's components to the match, once, if this is the machine it plays at. False until the match is here:
+    // on a guest it comes after the controller.
+    bool BindMatch();
+    virtual void ReceivedPlayer() override;
+    // Between two players the view is set where the figure is picked: a pawn handed over late must not take it.
+    virtual void AutoManageActiveCameraTarget(AActor* SuggestedTarget) override;
+    virtual void ClientWasKicked_Implementation(const FText& KickReason) override;
     void KeysPressed();
     // Esc: drops a gesture in progress, else clears the recipients, else opens the match menu.
     void CancelPressed();
@@ -63,7 +71,6 @@ public:
     virtual void FlushPressedKeys() override;
 
 protected:
-    virtual void PostInitializeComponents() override;
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void SetupInputComponent() override;
@@ -105,4 +112,6 @@ private:
     TObjectPtr<class USandboxTestComponent> Sandbox;
     UPROPERTY()
     TObjectPtr<class USkirmishScreenComponent> Screens;
+    UPROPERTY()
+    TObjectPtr<class USkirmishLinkComponent> Link;
 };

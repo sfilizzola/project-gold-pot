@@ -7,6 +7,7 @@
 #include "SkirmishArrangeComponent.generated.h"
 
 class USkirmishFlowComponent;
+class USkirmishLinkComponent;
 class USkirmishMatchComponent;
 class USkirmishNoticeComponent;
 class USkirmishOrderInputComponent;
@@ -49,13 +50,21 @@ public:
     // The top-down view: over the start area, panned by the movement keys and raised by the wheel.
     void PanArrange(const FVector2D& Way);
     void ZoomArrange(int32 Steps);
+    // Enter: starts a solo match, or tells the other player this one is ready.
     void BeginMatch();
-    // Back to the builder. The same map and enemy come back with the next start.
+    // Back to the builder. The same map and enemy come back with the next start. Between two players, the match menu.
     void LeaveArranging();
+    // Between two players the phase decides when: figures on the field, then the fight.
+    void EnterArranging();
+    void EnterMatch();
+    // Puts the Group there, and turns the view with it if it is the controlled one. A guest is told by the host.
+    void Settle(int32 Group, const FVector2D& Anchor, float Yaw);
+    void ShowArrangeView();
 
 private:
     APlayerController& PC() const;
     USkirmishFlowComponent& Flow() const;
+    USkirmishLinkComponent& Link() const;
     USkirmishMatchComponent& Match() const;
     USkirmishNoticeComponent& Notices() const;
     USkirmishOrderInputComponent& OrderInput() const;
@@ -66,7 +75,6 @@ private:
     // Why a Group may not stand at a spot, or face a way; says nothing to the player.
     ESkirmishDrop CheckArranged(int32 Group, const FVector2D& To) const;
     bool CanFace(int32 Group, float Yaw) const;
-    void ShowArrangeView();
     void PlaceArrangeCamera();
     int32 ArrangedUnder(const FVector& Ground) const;
     void KeepLayout();

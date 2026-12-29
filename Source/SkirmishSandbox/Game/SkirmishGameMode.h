@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Match/SkirmishVersusComponent.h"
 #include "SkirmishGameMode.generated.h"
 
 class USkirmishFieldComponent;
@@ -37,4 +38,5 @@ private:
     void OnVersusPhaseChanged();
     // The one whose leaving ends the two-player match.
     TWeakObjectPtr<APlayerController> Guest;
+    ESkirmishPhase LastPhase = ESkirmishPhase::Solo;
 };

@@ -291,6 +291,7 @@ void UGroupCommandComponent::SetControlled(int32 Group)
 {
     const int32 Left = Controlled;
     Controlled = Groups.IsValidIndex(Group) ? Group : INDEX_NONE;
+    if (Send) { return; }   // what follows from it is the host's to do
     if (Left != Controlled) { DefendHere(Left); }
     // Whatever the group was doing is over: it moves with whoever controls it.
     for (ASkirmishCharacter* Member : Roster->GetMembers(Controlled)) { Member->GetMover()->ClearFacing(); }
@@ -339,7 +340,8 @@ void UGroupCommandComponent::Release()
 void UGroupCommandComponent::Relocated(int32 Group, const FVector& From)
 {
     const ASkirmishCharacter* Anchor = Roster->GetAnchor(Group);
-    if (!Anchor || Groups[Group].Order.Kind != EGroupOrder::Defend) { return; }
+    // A guest may place one before the host's first view has sized the orders.
+    if (!Anchor || !Groups.IsValidIndex(Group) || Groups[Group].Order.Kind != EGroupOrder::Defend) { return; }
     FGroupOrder& Order = Groups[Group].Order;
     if (FVector::Dist2D(Order.Goal, From) > AtGoalCm) { return; }
     Order.Goal = Anchor->GetActorLocation();
@@ -449,6 +451,12 @@ void UGroupCommandComponent::NoteSpotted(int32 Group, const FVector& At)
     if (!Groups[Group].Spotted) { Groups[Group].Spotted = At; }
 }
 
+void UGroupCommandComponent::Report(const FScoutSighting& Sighting)
+{
+    Sightings.Add(Sighting);
+    OnSighting.Broadcast(Sighting.Group);
+}
+
 void UGroupCommandComponent::TickScout(int32 Group, const ASkirmishCharacter& Anchor)
 {
     TOptional<FVector> Place = Groups[Group].Spotted;
@@ -464,8 +472,7 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASkirmishCharacter& An
     }
     if (Place)
     {
-        Sightings.Add({ *Place, GetWorld()->GetTimeSeconds(), Group, true });
-        OnSighting.Broadcast(Group);
+        Report({ *Place, GetWorld()->GetTimeSeconds(), Group, true });
     }
     const FGroupOrder Before = Groups[Group].Before;
     const bool bHeldFire = Roster->At(Group).bHoldFire;

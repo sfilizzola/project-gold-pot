@@ -4,6 +4,7 @@
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
+#include "Match/SkirmishVersusComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "UI/SkirmishScreenComponent.h"
 #include "Sandbox/SandboxTestComponent.h"
@@ -240,21 +241,34 @@ MENU_TEST(FMenuFlatArenaTest, "FlatArena")
 MENU_TEST(FMenuArmyArtTest, "ArmyArt")
 {
     TestEqual(TEXT("dwarves, yours"), EmblemTextureName(ESkirmishArmy::Dwarves, false), FString(TEXT("T_Emblem_Dwarves")));
-    TestEqual(TEXT("dwarves, theirs"), EmblemTextureName(ESkirmishArmy::Dwarves, true), FString(TEXT("T_Emblem_Orcs")));
     TestEqual(TEXT("orcs, yours"), EmblemTextureName(ESkirmishArmy::OrcsAndGoblins, false), FString(TEXT("T_Emblem_Orcs_Blue")));
-    TestEqual(TEXT("orcs, theirs"), EmblemTextureName(ESkirmishArmy::OrcsAndGoblins, true), FString(TEXT("T_Emblem_Dwarves_Red")));
+    TestEqual(TEXT("orcs, theirs"), EmblemTextureName(ESkirmishArmy::OrcsAndGoblins, true), FString(TEXT("T_Emblem_Orcs")));
     TestEqual(TEXT("dwarf portrait"), PortraitTextureName(ESkirmishArmy::Dwarves, ESkirmishPortrait::Small), FString(TEXT("T_Portrait_Small")));
     TestEqual(TEXT("orc portrait"), PortraitTextureName(ESkirmishArmy::OrcsAndGoblins, ESkirmishPortrait::Commander),
         FString(TEXT("T_Portrait_Orc_Commander")));
 
     TestEqual(TEXT("elves, yours"), EmblemTextureName(ESkirmishArmy::Elves, false), FString(TEXT("T_Emblem_Elves")));
-    TestEqual(TEXT("elves, theirs"), EmblemTextureName(ESkirmishArmy::Elves, true), FString(TEXT("T_Emblem_Orcs")));
     TestEqual(TEXT("elf portrait"), PortraitTextureName(ESkirmishArmy::Elves, ESkirmishPortrait::Large), FString(TEXT("T_Portrait_Elf_Large")));
 
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     Skirmish.Controller->GetBuilder()->SetArmy(ESkirmishArmy::OrcsAndGoblins);
     TestTrue(TEXT("the HUD gets the army"), BuildHudState(*Skirmish.Controller).Army == ESkirmishArmy::OrcsAndGoblins);
+    return true;
+}
+
+MENU_TEST(FMenuMirrorArmyTest, "MirrorArmyEmblem")
+{
+    TestEqual(TEXT("dwarves against dwarves"), EmblemTextureName(ESkirmishArmy::Dwarves, true), FString(TEXT("T_Emblem_Dwarves_Red")));
+    TestEqual(TEXT("elves against elves"), EmblemTextureName(ESkirmishArmy::Elves, true), FString(TEXT("T_Emblem_Elves")));
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(Skirmish.World);
+    Versus->Join(0);
+    Versus->Join(1);
+    Versus->SubmitTeam(0, TEXT("Orcs:Guards"));
+    Versus->SubmitTeam(1, TEXT("Orcs:Brute"));
+    TestTrue(TEXT("the match says whose army it is"), BuildHudState(*Skirmish.Controller).EnemyArmy == ESkirmishArmy::OrcsAndGoblins);
     return true;
 }
 

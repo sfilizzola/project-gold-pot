@@ -256,4 +256,12 @@ bool FMapChecksumTest::RunTest(const FString&)
     return true;
 }
 
+VERSUS_TEST(FVersusLeftTextTest, "LeavingAfterTheResultKeepsIt")
+bool FVersusLeftTextTest::RunTest(const FString&)
+{
+    TestEqual(TEXT("before a result"), SkirmishLeftText(ESkirmishPhase::Fighting), FString(TEXT("The other player left. No result.")));
+    TestEqual(TEXT("after one"), SkirmishLeftText(ESkirmishPhase::Result), FString(TEXT("The other player left.")));
+    return true;
+}
+
 #endif

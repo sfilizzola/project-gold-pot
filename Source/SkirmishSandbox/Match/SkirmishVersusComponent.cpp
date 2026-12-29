@@ -16,6 +16,11 @@ namespace
     constexpr float ArrangeSeconds = 90.f;
 }
 
+FString SkirmishLeftText(ESkirmishPhase Was)
+{
+    return Was == ESkirmishPhase::Result ? TEXT("The other player left.") : TEXT("The other player left. No result.");
+}
+
 uint32 SkirmishPlanChecksum(const FMapPlan& Plan)
 {
     uint32 Sum = FCrc::MemCrc32(Plan.Heights.GetData(), Plan.Heights.Num() * sizeof(float));
@@ -149,6 +154,11 @@ void USkirmishVersusComponent::Arrange()
     Match->SetLocalSide(Sides[0]);
     Field->SetNextSeed(MapSeed);
     Field->SpawnTeams(*Match, Teams[0], Teams[1]);
+    // Fielded as a stand-in enemy, which stands its ground: the guest's Groups follow their Commander as the host's do.
+    UGroupCommandComponent& Theirs = *Match->GetSideCommands(Sides[1]);
+    TArray<ASkirmishCharacter*> Figures;
+    for (int32 Group = 0; Group < Theirs.GetRoster()->GetGroupCount(); ++Group) { Figures.Append(Theirs.GetRoster()->GetMembers(Group)); }
+    Theirs.SetCharacters(Figures);
     for (int32 Player = 0; Player < 2; ++Player) { Armies[Player] = Teams[Player].Army; }
     for (int32 Side = 0; Side < 2; ++Side) { Match->GetSideCommands(Side)->Hold(); }
     // In the frame they spawn, so that neither machine is ever sent the other's figures.

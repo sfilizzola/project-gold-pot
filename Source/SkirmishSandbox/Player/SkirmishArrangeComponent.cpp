@@ -12,6 +12,7 @@
 #include "Orders/GroupCommandComponent.h"
 #include "Player/SkirmishCamera.h"
 #include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishLinkComponent.h"
 #include "Player/SkirmishNoticeComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
@@ -34,6 +35,7 @@ namespace
 
 APlayerController& USkirmishArrangeComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
 USkirmishFlowComponent& USkirmishArrangeComponent::Flow() const { return *GetOwner()->FindComponentByClass<USkirmishFlowComponent>(); }
+USkirmishLinkComponent& USkirmishArrangeComponent::Link() const { return *GetOwner()->FindComponentByClass<USkirmishLinkComponent>(); }
 USkirmishMatchComponent& USkirmishArrangeComponent::Match() const { return *USkirmishMatchComponent::Find(GetWorld()); }
 USkirmishNoticeComponent& USkirmishArrangeComponent::Notices() const { return *GetOwner()->FindComponentByClass<USkirmishNoticeComponent>(); }
 USkirmishOrderInputComponent& USkirmishArrangeComponent::OrderInput() const { return *GetOwner()->FindComponentByClass<USkirmishOrderInputComponent>(); }
@@ -67,6 +69,13 @@ TArray<FSkirmishSpot> USkirmishArrangeComponent::ArrangedSpots() const
 }
 
 void USkirmishArrangeComponent::PlaceArranged(int32 Group, const FVector2D& Anchor, float Yaw)
+{
+    // On a guest the figures are the host's to move.
+    if (PC().HasAuthority()) { Settle(Group, Anchor, Yaw); }
+    else { Link().Place(Group, Anchor, Yaw); }
+}
+
+void USkirmishArrangeComponent::Settle(int32 Group, const FVector2D& Anchor, float Yaw)
 {
     if (!SkirmishPlaceGroup(Match(), Match().GetLocalSide(), Group, Anchor, Yaw)) { return; }
     // The controlled figure faces as the view does.
@@ -337,6 +346,29 @@ void USkirmishArrangeComponent::ApplyLayout()
 void USkirmishArrangeComponent::BeginMatch()
 {
     if (!Flow().IsArranging()) { return; }
+    if (Flow().IsTwoPlayer())
+    {
+        DropArrangeGesture(true);
+        Link().Ready();
+        return;
+    }
+    EnterMatch();
+    Match().GetSideCommands(0)->Release();
+    Match().GetSideCommands(1)->Release();
+    // Sight starts now, from nothing.
+    Match().ResetSight();
+}
+
+void USkirmishArrangeComponent::EnterArranging()
+{
+    Flow().Step = ESkirmishStep::Arrange;
+    Flow().OnStepChanged.Broadcast();
+    PC().ResetIgnoreLookInput();
+    Open();
+}
+
+void USkirmishArrangeComponent::EnterMatch()
+{
     DropArrangeGesture(true);
     KeepLayout();
     OrderInput().DropGestures();
@@ -344,19 +376,20 @@ void USkirmishArrangeComponent::BeginMatch()
     Selection().ClearRecipients();
     Flow().Step = ESkirmishStep::Match;
     Flow().OnStepChanged.Broadcast();
-    Match().GetSideCommands(0)->Release();
-    Match().GetSideCommands(1)->Release();
-    // Sight starts now, from nothing.
-    Match().ResetSight();
     // The match is seen from the controlled figure, facing its way.
     View().SetCursorMode(false);
-    if (APawn* Mine = PC().GetPawn()) { PC().SetViewTarget(Mine); }
+    if (ASkirmishCharacter* Mine = Selection().GetGroupAnchor(Selection().GetActiveGroup())) { PC().SetViewTarget(Mine); }
 }
 
 void USkirmishArrangeComponent::LeaveArranging()
 {
     if (!Flow().IsArranging()) { return; }
     DropArrangeGesture(true);
+    if (Flow().IsTwoPlayer())
+    {
+        Flow().OpenMatchMenu();
+        return;
+    }
     KeepLayout();
     Flow().KeepEnemy();
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());

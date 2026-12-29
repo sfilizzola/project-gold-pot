@@ -7,6 +7,7 @@
 #include "Player/SkirmishCamera.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishLinkComponent.h"
 #include "Player/SkirmishNoticeComponent.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishViewComponent.h"
@@ -49,7 +50,8 @@ void USkirmishSelectionComponent::SetSquad(const TArray<ASkirmishCharacter*>& In
     Squad.Reset();
     ActiveSlot = INDEX_NONE;   // a new squad is possessed afresh, whatever slot was controlled before
     for (ASkirmishCharacter* Who : InSquad) { Squad.Add(Who); }
-    Match().GetSideCommands(Match().GetLocalSide())->SetCharacters(InSquad);
+    // A guest's sides are filled from what the host sends.
+    if (PC().HasAuthority()) { Match().GetSideCommands(Match().GetLocalSide())->SetCharacters(InSquad); }
     Match().SetSides();
     CommandMask = 0;
     Sibling<USkirmishOrderInputComponent>(*this).DropGestures();
@@ -101,7 +103,13 @@ void USkirmishSelectionComponent::PossessSlot(int32 Slot)
         Body->UnCrouch();
         Body->StopJumping();
     }
-    PC().Possess(Squad[Slot]);
+    if (PC().HasAuthority()) { PC().Possess(Squad[Slot]); }
+    else
+    {
+        // Before the orders below, which the host refuses to a Group still led by hand.
+        Sibling<USkirmishLinkComponent>(*this).Control(GroupIndexOf(Squad[Slot]));
+        PC().SetViewTarget(Squad[Slot]);
+    }
     ActiveSlot = Slot;
     ActiveGroupNumber = GetActiveGroup();
     Sibling<USkirmishViewComponent>(*this).StopRecentering();

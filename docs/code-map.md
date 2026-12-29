@@ -131,6 +131,7 @@ What the human does, each a component on the controller.
 
 | File | Holds |
 | --- | --- |
+| `SkirmishLinkComponent` | A two-player match between the machines: a player's requests to the host, what the host tells it, the screens by phase. `USkirmishFarewell`: why it ended. |
 | `SkirmishSelectionComponent` | Controlled Group, numbers, recipients, possession. |
 | `SkirmishOrderInputComponent` | Aim, selection box, press-drag-release, order preview. |
 | `SkirmishViewComponent` | Camera, tactical view, cursor, zoom. |

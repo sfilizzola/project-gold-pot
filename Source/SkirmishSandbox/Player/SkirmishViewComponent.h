@@ -80,6 +80,8 @@ public:
 
 private:
     APlayerController& PC() const;
+    // The figure the player leads. A guest picks it before the host has handed it over.
+    class ASkirmishCharacter* Led() const;
     USkirmishFlowComponent& Flow() const;
     USkirmishGamepadComponent& Gamepad() const;
     // Takes a mouse delta in tactical view. True if it should turn the camera.
