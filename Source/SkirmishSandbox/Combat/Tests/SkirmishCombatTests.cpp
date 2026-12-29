@@ -96,4 +96,40 @@ bool FArmyResolveBlowsTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatSpecialRulesTest, "SkirmishSandbox.Combat.SpecialRules",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FCombatSpecialRulesTest::RunTest(const FString&)
+{
+    const FArmyRules Rules;
+    const auto Damage = [&Rules](const TCHAR* Attacker, const TCHAR* Target, bool bContact)
+    {
+        constexpr ESkirmishArmy Orcs = ESkirmishArmy::OrcsAndGoblins;
+        const FArmyUnitType& A = *Rules.FindUnit(Orcs, Attacker);
+        const FArmyUnitType& T = *Rules.FindUnit(Orcs, Target);
+        FSkirmishBlowContext Context;
+        Context.bContact = bContact;
+        Context.bInRange = !bContact;
+        return SkirmishBlowDamage(A.Stats, T.Stats, Context, Rules.Combat, SkirmishBonusFor(Rules, { Orcs, A.Role, A.Id }, { Orcs, T.Role, T.Id }, bContact));
+    };
+    TestEqual(TEXT("guards on riders"), Damage(TEXT("Guards"), TEXT("Riders"), true), 41);
+    TestEqual(TEXT("riders on guards"), Damage(TEXT("Riders"), TEXT("Guards"), true), 19);
+    TestEqual(TEXT("warriors on guards"), Damage(TEXT("Warriors"), TEXT("Guards"), true), 35);
+    TestEqual(TEXT("archers shoot warriors"), Damage(TEXT("Archers"), TEXT("Warriors"), false), 48);
+    TestEqual(TEXT("warriors reach archers"), Damage(TEXT("Warriors"), TEXT("Archers"), true), 62);
+    TestEqual(TEXT("brute reaches archers"), Damage(TEXT("Brute"), TEXT("Archers"), true), 78);
+    TestEqual(TEXT("no matchup"), Damage(TEXT("Warriors"), TEXT("Warriors"), true), 42);
+
+    // The largest blow the rules allow still fits.
+    FArmyCombatRules Most;
+    Most.DamagePerPoint = 1000;
+    Most.SidePercent = Most.HigherGroundPercent = 1000;
+    FArmyStats Strongest, Bare;
+    Strongest.Melee = ArmyMaxStat;
+    FSkirmishBlowContext Context;
+    Context.bContact = Context.bHigherGround = true;
+    Context.Side = ESkirmishSide::Side;
+    TestEqual(TEXT("no overflow"), SkirmishBlowDamage(Strongest, Bare, Context, Most, { ArmyMaxPercent, ArmyMaxPercent }), 5445000);
+    return true;
+}
+
 #endif

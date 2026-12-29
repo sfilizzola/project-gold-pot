@@ -12,8 +12,15 @@ ESkirmishSide SkirmishSideOf(const FVector2D& TargetFacing, const FVector2D& Tar
     return Cos < -Edge - UE_KINDA_SMALL_NUMBER ? ESkirmishSide::Behind : ESkirmishSide::Side;
 }
 
+FSkirmishBonus SkirmishBonusFor(const FArmyRules& Rules, const FArmyWho& Attacker, const FArmyWho& Target, bool bContact)
+{
+    const EArmyRuleAttack Attack = bContact ? EArmyRuleAttack::Melee : EArmyRuleAttack::Shooting;
+    return { ArmyRuleTotal(Rules, Attacker, EArmyRuleEffect::DamageDealt, Target.Role, Attack),
+        ArmyRuleTotal(Rules, Target, EArmyRuleEffect::DamageTaken, Attacker.Role, Attack) };
+}
+
 int32 SkirmishBlowDamage(const FArmyStats& Attacker, const FArmyStats& Target,
-    const FSkirmishBlowContext& Context, const FArmyCombatRules& Rules)
+    const FSkirmishBlowContext& Context, const FArmyCombatRules& Rules, FSkirmishBonus Bonus)
 {
     const bool bCanShoot = Attacker.Range > 0 && Context.bInRange && !Context.bShotBlocked;
     const int32 Rating = Context.bContact ? Attacker.Melee : (bCanShoot ? Attacker.Ranged : 0);
@@ -26,8 +33,9 @@ int32 SkirmishBlowDamage(const FArmyStats& Attacker, const FArmyStats& Target,
 
     // Integers only, so every machine gets the same result; rounded half up once.
     const int64 Num = int64(Rating) * Rules.DamagePerPoint
-        * (100 - Target.Defense * Rules.DefensePercentPerPoint) * (100 + Side) * (100 + Height) * (100 - Trees);
-    constexpr int64 Den = 100LL * 100 * 100 * 100;
+        * (100 - Target.Defense * Rules.DefensePercentPerPoint) * (100 + Side) * (100 + Height) * (100 - Trees)
+        * (100 + Bonus.Dealt) * (100 + Bonus.Taken);
+    constexpr int64 Den = 100LL * 100 * 100 * 100 * 100 * 100;
     return static_cast<int32>(FMath::Max<int64>(1, (Num + Den / 2) / Den));
 }
 
@@ -45,7 +53,7 @@ void SkirmishResolveBlows(TArray<FSkirmishFighter>& Fighters, TConstArrayView<FS
         const FSkirmishFighter& Target = Fighters[Blow.Target];
         if (bStruck[Blow.Attacker] || Attacker.Health <= 0 || Target.Health <= 0) { continue; }
 
-        const int32 Damage = SkirmishBlowDamage(Attacker.Stats, Target.Stats, Blow.Context, Rules);
+        const int32 Damage = SkirmishBlowDamage(Attacker.Stats, Target.Stats, Blow.Context, Rules, Blow.Bonus);
         if (Damage <= 0) { continue; }
         bStruck[Blow.Attacker] = true;
         Taken[Blow.Target] += Damage;

@@ -197,8 +197,12 @@ TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controll
     View.Theirs = B->GetUnit().Name;
     View.From = Mine[0]->GetActorLocation();
     View.To = Theirs[0]->GetActorLocation();
-    View.Forecast = SkirmishForecastFight(MyStats, Match.GetCommands()->GetRoster()->GetHealth(MyGroup), View.MyBlow,
-        TheirStats, Foe->GetRoster()->GetHealth(TheirGroup), View.TheirBlow, Rules.Combat);
+    View.Forecast = SkirmishForecastFight(
+        { MyStats, Match.GetCommands()->GetRoster()->GetHealth(MyGroup), View.MyBlow,
+            SkirmishBonusFor(Rules, A->GetWho(), B->GetWho(), View.MyBlow.bContact), A->GetReach().BlowSteps },
+        { TheirStats, Foe->GetRoster()->GetHealth(TheirGroup), View.TheirBlow,
+            SkirmishBonusFor(Rules, B->GetWho(), A->GetWho(), View.TheirBlow.bContact), B->GetReach().BlowSteps },
+        Rules.Combat);
     return View;
 }
 

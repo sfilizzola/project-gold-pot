@@ -276,7 +276,7 @@ void USkirmishBattleComponent::Resolve()
         Context.Side = SkirmishSideOf(Target.Facing, FVector2D(All[i].Centre - Target.Centre));
         Context.bHigherGround = SkirmishFeetZ(*Reaches[i].Mine) - SkirmishFeetZ(*Reaches[i].Theirs) >= Rules.Field.HigherGroundCm;
         Context.bTargetInTrees = SkirmishInTrees(Pines, Reaches[i].Mine->GetActorLocation(), Reaches[i].Theirs->GetActorLocation(), Rules.Field.TreeNearCm);
-        Blows.Add({ i, Targets[i], Context });
+        Blows.Add({ i, Targets[i], Context, SkirmishBonusFor(Rules, All[i].Members[0]->GetWho(), Target.Members[0]->GetWho(), Context.bContact) });
     }
     const TArray<FSkirmishFighter> Before = Fighters;
     SkirmishResolveBlows(Fighters, Blows, Rules.Combat);
@@ -289,7 +289,7 @@ void USkirmishBattleComponent::Resolve()
         const FSkirmishFighter& Attacker = Before[Blow.Attacker];
         const FSkirmishFighter& Target = Before[Blow.Target];
         if (Attacker.Health <= 0 || Target.Health <= 0) { continue; }
-        const int32 Damage = SkirmishBlowDamage(Attacker.Stats, Target.Stats, Blow.Context, Rules.Combat);
+        const int32 Damage = SkirmishBlowDamage(Attacker.Stats, Target.Stats, Blow.Context, Rules.Combat, Blow.Bonus);
         if (Damage <= 0) { continue; }
         FSkirmishBattleRecord& Dealt = FightOf(All[Blow.Attacker].Side, All[Blow.Attacker].Group).Record;
         Dealt.DealtAt = Now;

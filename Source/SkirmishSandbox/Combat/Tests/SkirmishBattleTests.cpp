@@ -35,6 +35,20 @@ bool FBattleClockTest::RunTest(const FString&)
     return true;
 }
 
+BATTLE_TEST(FBattleSpecialRulesTest, "SpecialRulesChangeTheBlows")
+bool FBattleSpecialRulesTest::RunTest(const FString&)
+{
+    BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Guards"), { 130, 0 }, 180.f } });
+    GetMutableDefault<UArmyRulesSettings>()->Rules.SpecialRules = FArmyRules().SpecialRules;
+    TArray<int32> Told;
+    Battle->OnBlow.AddLambda([&Told](const FSkirmishBlowReport& Report) { Told.Add(Report.Damage); });
+    Battle->Resolve();
+    TestEqual(TEXT("warriors on guards, not 20"), Lost(Them, 0), 23);
+    TestEqual(TEXT("guards on warriors, not 21"), Lost(Us, 0), 18);
+    TestTrue(TEXT("and it is told so"), Told.Contains(23) && Told.Contains(18));
+    return true;
+}
+
 BATTLE_TEST(FBattleRearTest, "BehindAndSideDoMore")
 bool FBattleRearTest::RunTest(const FString&)
 {

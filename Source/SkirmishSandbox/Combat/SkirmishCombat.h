@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Army/ArmyRules.h"
+#include "Army/ArmySpecialRules.h"
 #include "SkirmishCombat.generated.h"
 
 // Fights under the new army rules, with no world or actors: the caller measures the map. Not used by the game yet.
@@ -26,9 +26,18 @@ struct FSkirmishBlowContext
 // Where the attacker is, seen from the way the target faces.
 SKIRMISHSANDBOX_API ESkirmishSide SkirmishSideOf(const FVector2D& TargetFacing, const FVector2D& TargetToAttacker);
 
+// What the special rules add to one blow, in percent.
+struct FSkirmishBonus
+{
+    int32 Dealt = 0;
+    int32 Taken = 0;
+};
+
+SKIRMISHSANDBOX_API FSkirmishBonus SkirmishBonusFor(const FArmyRules& Rules, const FArmyWho& Attacker, const FArmyWho& Target, bool bContact);
+
 // 0 means no blow can be struck.
 SKIRMISHSANDBOX_API int32 SkirmishBlowDamage(const FArmyStats& Attacker, const FArmyStats& Target,
-    const FSkirmishBlowContext& Context, const FArmyCombatRules& Rules);
+    const FSkirmishBlowContext& Context, const FArmyCombatRules& Rules, FSkirmishBonus Bonus = {});
 
 struct FSkirmishFighter
 {
@@ -42,6 +51,7 @@ struct FSkirmishBlow
     int32 Attacker = INDEX_NONE;
     int32 Target = INDEX_NONE;
     FSkirmishBlowContext Context;
+    FSkirmishBonus Bonus;
 };
 
 // All blows of one moment land together: who can strike is decided by health before any of them.

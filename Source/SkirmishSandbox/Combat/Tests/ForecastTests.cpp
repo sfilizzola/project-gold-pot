@@ -18,30 +18,30 @@ bool FSkirmishForecastTest::RunTest(const FString&)
     FSkirmishBlowContext Shot;
     Shot.bInRange = true;
 
-    const FSkirmishForecast Mirror = SkirmishForecastFight(Warriors, 840, Melee, Warriors, 840, Melee, Rules);
+    const FSkirmishForecast Mirror = SkirmishForecastFight({ Warriors, 840, Melee }, { Warriors, 840, Melee }, Rules);
     TestTrue(TEXT("mirror: both fall"), Mirror.Result == ESk::BothFall);
     TestEqual(TEXT("mirror deal"), Mirror.Deal, 42);
     TestEqual(TEXT("mirror take"), Mirror.Take, 42);
     TestFalse(TEXT("mirror is not barely"), Mirror.bBarely);
 
-    const FSkirmishForecast Flank = SkirmishForecastFight(Warriors, 840, Rear, Warriors, 840, Melee, Rules);
+    const FSkirmishForecast Flank = SkirmishForecastFight({ Warriors, 840, Rear }, { Warriors, 840, Melee }, Rules);
     TestTrue(TEXT("from behind: win"), Flank.Result == ESk::Win);
     TestEqual(TEXT("from behind deal"), Flank.Deal, 55);
     TestTrue(TEXT("168 of 840 left is barely"), Flank.bBarely);
 
-    const FSkirmishForecast Flanked = SkirmishForecastFight(Warriors, 840, Melee, Warriors, 840, Rear, Rules);
+    const FSkirmishForecast Flanked = SkirmishForecastFight({ Warriors, 840, Melee }, { Warriors, 840, Rear }, Rules);
     TestTrue(TEXT("struck from behind: lose"), Flanked.Result == ESk::Lose);
     TestTrue(TEXT("and barely"), Flanked.bBarely);
 
-    const FSkirmishForecast Axes = SkirmishForecastFight(Berserkers, 840, Shot, Brute, 1400, FSkirmishBlowContext(), Rules);
+    const FSkirmishForecast Axes = SkirmishForecastFight({ Berserkers, 840, Shot }, { Brute, 1400, {} }, Rules);
     TestTrue(TEXT("shooting a slow brute: win"), Axes.Result == ESk::Win);
     TestEqual(TEXT("axe damage"), Axes.Deal, 32);
     TestEqual(TEXT("takes nothing"), Axes.Take, 0);
     TestFalse(TEXT("untouched is not barely"), Axes.bBarely);
 
-    TestTrue(TEXT("nobody can strike"), SkirmishForecastFight(Warriors, 840, {}, Warriors, 840, {}, Rules).Result == ESk::NoHarm);
-    TestTrue(TEXT("I cannot, they can"), SkirmishForecastFight(Warriors, 840, {}, Warriors, 840, Melee, Rules).Result == ESk::Lose);
-    TestTrue(TEXT("already dead"), SkirmishForecastFight(Warriors, 0, Melee, Warriors, 840, Melee, Rules).Result == ESk::Lose);
+    TestTrue(TEXT("nobody can strike"), SkirmishForecastFight({ Warriors, 840, {} }, { Warriors, 840, {} }, Rules).Result == ESk::NoHarm);
+    TestTrue(TEXT("I cannot, they can"), SkirmishForecastFight({ Warriors, 840, {} }, { Warriors, 840, Melee }, Rules).Result == ESk::Lose);
+    TestTrue(TEXT("already dead"), SkirmishForecastFight({ Warriors, 0, Melee }, { Warriors, 840, Melee }, Rules).Result == ESk::Lose);
 
     // The same number of blows as the real resolution.
     TArray<FSkirmishFighter> Fighters{ { Warriors, 840 }, { Warriors, 840 } };
