@@ -123,3 +123,12 @@ class SKIRMISHSANDBOX_API ASkirmishWoodlandSwordsman : public ASkirmishCharacter
 public:
     ASkirmishWoodlandSwordsman();
 };
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishElfRanger : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishElfRanger();
+};

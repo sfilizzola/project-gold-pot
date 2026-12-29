@@ -33,6 +33,11 @@ ASkirmishGoblinSpearman::ASkirmishGoblinSpearman()
 ASkirmishGoblinWolfRider::ASkirmishGoblinWolfRider() { Dress(OrcFolder, TEXT("Goblin_Wolf_Rider"), 108.f, Huge, 194.f, TEXT("Strike"), TEXT("Strike")); }
 ASkirmishTroll::ASkirmishTroll() { Dress(OrcFolder, TEXT("Troll"), 160.f, Huge, 202.f, TEXT("Smash"), TEXT("Smash")); }
 ASkirmishWoodlandSwordsman::ASkirmishWoodlandSwordsman() { Dress(ElfFolder, TEXT("Woodland_Swordsman_01"), 90.f, Infantry, 309.f, TEXT("Attack"), TEXT("Attack")); }
+ASkirmishElfRanger::ASkirmishElfRanger()
+{
+    Dress(ElfFolder, TEXT("Ranger_02"), 87.f, Infantry, 300.f, TEXT("Shoot"), TEXT("Shoot"));
+    GetThrow()->Equip(TEXT("/Game/Weapons/Projectiles/SM_ElfArrow.SM_ElfArrow"), TEXT("arrow"), 57, 76, false, TEXT("hand_l"));
+}
 
 const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role)
 {
@@ -67,6 +72,7 @@ const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role)
         switch (Role)
         {
         case EArmyRole::Warriors: return GetDefault<ASkirmishWoodlandSwordsman>();
+        case EArmyRole::Archers: return GetDefault<ASkirmishElfRanger>();
         default: break;
         }
     }

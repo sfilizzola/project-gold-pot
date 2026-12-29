@@ -1,4 +1,5 @@
-"""Run in Unreal with the legacy FBX factory. Only writes the two projectile meshes."""
+"""Run in Unreal with the legacy FBX factory. Writes the selected projectile meshes."""
+import os
 from pathlib import Path
 import unreal as u
 
@@ -37,5 +38,13 @@ def import_weapon(name):
     print(name, mesh.get_bounding_box())
 
 
-for weapon in ('SM_ThrowingAxe', 'SM_ThrowingSpear'):
+u.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
+WEAPONS = ('SM_ThrowingAxe', 'SM_ThrowingSpear', 'SM_ElfArrow')
+only = [x.strip() for x in os.environ.get('ARMY_PROJECTILES', '').split(',') if x.strip()]
+if only:
+    unknown = [x for x in only if x not in WEAPONS]
+    if unknown:
+        raise ValueError(f'Unknown ARMY_PROJECTILES: {", ".join(unknown)}')
+    WEAPONS = tuple(w for w in WEAPONS if w in set(only))
+for weapon in WEAPONS:
     import_weapon(weapon)

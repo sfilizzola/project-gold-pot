@@ -227,7 +227,6 @@ bool FMapSpotKeptTest::RunTest(const FString&)
 {
     FSkirmishTestWorld Skirmish(true);
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
-    // Stickman squads, whose formation spacing is the 240 cm below.
     Skirmish.Controller->GetBuilder()->EnterTeamBuilder();
     USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(5);
     const FArmyTeam Elves = TeamFrom(TEXT("C1,M2"), ESkirmishArmy::Elves);
@@ -236,7 +235,8 @@ bool FMapSpotKeptTest::RunTest(const FString&)
     const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
     const TArray<ASkirmishCharacter*> First = Skirmish.Controller->GetSelection()->GetGroupMembers(1);
     const TArray<ASkirmishCharacter*> Second = Skirmish.Controller->GetSelection()->GetGroupMembers(2);
-    const TArray<FVector2D> Offsets = SkirmishFormationOffsets(First.Num(), 240.f);
+    const TArray<FVector2D> Offsets = SkirmishFormationOffsets(First.Num(),
+        SkirmishSpacingCm * First[0]->StandingScale(First[0]->GetUnit().Role));
     const FVector2D At = Map->GetPlan().StartZones[1].GetCenter() + FVector2D(-300, 600);
     Place(Map, First[0], At);
     Place(Map, Second[0], At + Offsets[1]);

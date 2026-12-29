@@ -333,7 +333,7 @@ void ASkirmishCharacter::MulticastStrikes_Implementation(ASkirmishCharacter* Tar
     UAnimMontage* Montage = PlayAttackAnim(Blow, Blow ? FMath::Max(1.f, Blow->GetPlayLength() / Seconds) : 1.f);
     // A guest may not have the one struck at: the swing still plays, with nothing to note or to shoot at.
     if (Target) { Attack->NoteAttack(Target); }
-    Throw->Begin(Target ? Target->GetActorLocation() : FVector::ZeroVector, Montage, Target && !bMelee ? ShotCmPerSecond : 0.f, GetEyeLocation());
+    Throw->Begin(Target ? Target->GetActorLocation() : FVector::ZeroVector, Montage, Blow == ShootAnim, Target && !bMelee ? ShotCmPerSecond : 0.f, GetEyeLocation());
 }
 
 // Plays an attack once over the upper body; the blueprint blends back to the gait underneath when it ends.

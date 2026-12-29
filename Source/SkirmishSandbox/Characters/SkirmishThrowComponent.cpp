@@ -8,11 +8,12 @@
 #include "Engine/World.h"
 #include "UObject/ConstructorHelpers.h"
 
-void USkirmishThrowComponent::Equip(const TCHAR* MeshPath, FName Bone, int32 ReleaseFrame, int32 RearmFrame, bool bSpin)
+void USkirmishThrowComponent::Equip(const TCHAR* MeshPath, FName Bone, int32 ReleaseFrame, int32 RearmFrame, bool bSpin, FName LaunchBone)
 {
     ConstructorHelpers::FObjectFinder<UStaticMesh> Weapon(MeshPath);
     ThrownMesh = Weapon.Object;
     WeaponBone = Bone;
+    ReleaseBone = LaunchBone;
     // Zero-based frames in the 30 fps Throw clips. Montage time accounts for attack speed.
     ReleaseTime = ReleaseFrame / 30.f;
     RearmTime = RearmFrame / 30.f;
@@ -30,19 +31,18 @@ void USkirmishThrowComponent::BeginPlay()
         FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateUObject(this, &USkirmishThrowComponent::ReleaseThrow));
 }
 
-void USkirmishThrowComponent::Begin(const FVector& At, UAnimMontage* Montage, float ShotCmPerSecond, const FVector& Eye)
+void USkirmishThrowComponent::Begin(const FVector& At, UAnimMontage* Montage, bool bShotClip, float ShotCmPerSecond, const FVector& Eye)
 {
     PendingSpeed = 0.f;
     ThrowMontage.Reset();
-    if (ShotCmPerSecond <= 0.f) { return; }
     ShotTarget = At;
-    if (ThrownMesh && Montage)
+    if (ThrownMesh && Montage && bShotClip)
     {
         ThrowMontage = Montage;
-        PendingSpeed = ShotCmPerSecond;
+        PendingSpeed = ShotCmPerSecond > 0.f ? ShotCmPerSecond : 0.f;
         return;
     }
-    SpawnShot(Eye, ShotCmPerSecond);
+    if (ShotCmPerSecond > 0.f) { SpawnShot(Eye, ShotCmPerSecond); }
 }
 
 void USkirmishThrowComponent::UpdateThrow(UAnimInstance& Instance)
@@ -71,7 +71,7 @@ void USkirmishThrowComponent::ReleaseThrow()
     const float Speed = PendingSpeed;
     PendingSpeed = 0.f;
     if (const ASkirmishCharacter* Target = Thrower->GetAttack()->GetAttackedEnemy()) { ShotTarget = Target->GetActorLocation(); }
-    SpawnShot(Thrower->GetMesh()->GetSocketLocation(TEXT("hand_r")), Speed);
+    SpawnShot(Thrower->GetMesh()->GetSocketLocation(ReleaseBone), Speed);
 }
 
 void USkirmishThrowComponent::SpawnShot(const FVector& From, float Speed)

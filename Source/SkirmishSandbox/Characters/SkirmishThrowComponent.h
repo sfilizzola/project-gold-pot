@@ -15,10 +15,10 @@ class SKIRMISHSANDBOX_API USkirmishThrowComponent : public UActorComponent
 
 public:
     // Gives the body a weapon to throw. Call from a constructor.
-    void Equip(const TCHAR* MeshPath, FName Bone, int32 ReleaseFrame, int32 RearmFrame, bool bSpin);
+    void Equip(const TCHAR* MeshPath, FName Bone, int32 ReleaseFrame, int32 RearmFrame, bool bSpin, FName LaunchBone = TEXT("hand_r"));
     virtual void BeginPlay() override;
-    // A blow begins. ShotCmPerSecond 0 is one that sends nothing, which also drops a shot still waiting.
-    void Begin(const FVector& At, UAnimMontage* Montage, float ShotCmPerSecond, const FVector& Eye);
+    // bShotClip: Montage plays the shooting clip, so the held weapon hides from release to rearm even when nothing is sent.
+    void Begin(const FVector& At, UAnimMontage* Montage, bool bShotClip, float ShotCmPerSecond, const FVector& Eye);
     // Called after the montage advances, before the new pose is evaluated.
     void UpdateThrow(UAnimInstance& Instance);
 
@@ -26,6 +26,7 @@ private:
     UPROPERTY()
     TObjectPtr<UStaticMesh> ThrownMesh;
     FName WeaponBone;
+    FName ReleaseBone = TEXT("hand_r");
     float ReleaseTime = 0.f;
     float RearmTime = 0.f;
     bool bSpinWeapon = false;

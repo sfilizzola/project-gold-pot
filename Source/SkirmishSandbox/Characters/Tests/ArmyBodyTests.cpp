@@ -51,20 +51,27 @@ bool FSkirmishElfBodiesTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     FArmyTeam Elves, Orcs;
-    if (!TestTrue(TEXT("elves parse"), FArmyTeam::Parse(TEXT("Elves:Warriors"), Rules, Elves))) { return false; }
+    if (!TestTrue(TEXT("elves parse"), FArmyTeam::Parse(TEXT("Elves:Warriors,Archers,Marksmen,Pathfinders"), Rules, Elves))) { return false; }
     if (!TestTrue(TEXT("orcs parse"), FArmyTeam::Parse(TEXT("Orcs:Warriors"), Rules, Orcs))) { return false; }
     USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), Elves, Orcs);
     Skirmish.Tick(5);
 
-    const ASkirmishCharacter* Figure = C->GetMatch()->GetCommands()->GetRoster()->GetAnchor(1);
-    const USkeletalMeshComponent* Body = Figure->GetMesh();
-    const FString Mesh = Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetName() : FString();
-    TestEqual(TEXT("mesh"), Mesh, FString(TEXT("SK_Woodland_Swordsman_01")));
-    const UAnimInstance* Anim = Body->GetAnimInstance();
-    TestEqual(TEXT("animation blueprint"), Anim ? Anim->GetClass()->GetName() : FString(), FString(TEXT("ABP_Woodland_Swordsman_01_C")));
-    TestTrue(TEXT("native size"), Body->GetComponentScale().Equals(FVector::OneVector));
-    TestEqual(TEXT("feet at capsule bottom"), Body->GetRelativeLocation().Z,
-        -double(Figure->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), 0.1);
+    const TCHAR* Models[] = { TEXT("Woodland_Swordsman_01"), TEXT("Ranger_02"), TEXT("Ranger_02"), TEXT("Ranger_02") };
+    const UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    if (!TestEqual(TEXT("five Groups"), Commands->GetRoster()->GetGroupCount(), 5)) { return false; }
+    for (int32 i = 0; i < 4; ++i)
+    {
+        const FString Model = Models[i];
+        const ASkirmishCharacter* Figure = Commands->GetRoster()->GetAnchor(i + 1);
+        const USkeletalMeshComponent* Body = Figure->GetMesh();
+        const FString Mesh = Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetName() : FString();
+        TestEqual(Model + TEXT(" mesh"), Mesh, TEXT("SK_") + Model);
+        const UAnimInstance* Anim = Body->GetAnimInstance();
+        TestEqual(Model + TEXT(" animation blueprint"), Anim ? Anim->GetClass()->GetName() : FString(), TEXT("ABP_") + Model + TEXT("_C"));
+        TestTrue(Model + TEXT(" native size"), Body->GetComponentScale().Equals(FVector::OneVector));
+        TestEqual(Model + TEXT(" feet at capsule bottom"), Body->GetRelativeLocation().Z,
+            -double(Figure->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), 0.1);
+    }
     return true;
 }
 

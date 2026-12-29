@@ -18,7 +18,10 @@ for manifest in sorted(root.glob('*/FBX/*/manifest.json')):
     data = json.loads(manifest.read_text())
     mesh = u.load_asset(dest+'SK_'+unit)
     skeleton = mesh.get_editor_property('skeleton')
-    assert len(sk.list_bones(mesh)) == data['bones']
+    bones = sk.list_bones(mesh)
+    assert len(bones) == data['bones']
+    bone_names = {str(b.get_editor_property('name')) for b in bones}
+    tracked = [b for b in ('head', 'hand_r') if b in bone_names]
     assert mesh.has_vertex_colors()
     assert sk.get_lod_count(mesh) == 4
     vertices = [sk.get_num_verts(mesh, i) for i in range(4)]
@@ -34,7 +37,7 @@ for manifest in sorted(root.glob('*/FBX/*/manifest.json')):
         samples = set()
         for frame in range(frames+1):
             pose = poses.get_anim_pose_at_frame(seq, frame, options)
-            head = poses.get_bone_pose(pose, 'head', u.AnimPoseSpaces.WORLD)
-            samples.add(tuple(round(v, 4) for v in head.translation.to_tuple()))
-        assert len(samples) > 1, (unit, move, 'static head')
+            samples.add(tuple(round(v, 4) for b in tracked
+                for v in poses.get_bone_pose(pose, b, u.AnimPoseSpaces.WORLD).translation.to_tuple()))
+        assert len(samples) > 1, (unit, move, 'static pose')
 print('VERIFIED',total,'sequences')

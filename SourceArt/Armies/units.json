@@ -16,6 +16,7 @@
     "Troll": "spine_01"
   },
   "Elves": {
-    "Woodland_Swordsman_01": "spine_01"
+    "Woodland_Swordsman_01": "spine_01",
+    "Ranger_02": "spine_01"
   }
 }
