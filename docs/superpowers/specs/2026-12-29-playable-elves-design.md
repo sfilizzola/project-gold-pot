@@ -1,6 +1,6 @@
 # Playable Elves design
 
-Status: design approved by the owner on 2026-12-29; this written spec awaits the owner's review. Nothing here is built.
+Status: approved by the owner on 2026-12-29. Nothing here is built. Plan: [playable Elves](../plans/2026-12-29-playable-elves.md).
 
 ## Goal
 
@@ -19,7 +19,8 @@ Guards, Riders, Brute and every Elite type stay hidden for Elves. This follows t
 - All three models and all their animations are approved. The unit READMEs still record only part of this and are updated in step 1.
 - The archers have no close attack. They reuse the bow shot in close combat, without launching an arrow. Real close attacks come later.
 - The shot plays in full, including the reach to the quiver, hurried to fit the time between blows.
-- Close attacks for the archers and a red emblem for enemy Elves are left out.
+- Close attacks for the archers are left out.
+- The red emblem and portraits were left out at first. The owner added the emblem and six portraits to `SourceArt/UI/` later that day, so the plan imports them.
 
 ## 1. Finish the art files
 
@@ -27,11 +28,11 @@ Findings from opening the masters in Blender 5.3 on 2026-12-29:
 
 | Master | Meshes now | Needed by the exporter |
 | --- | --- | --- |
-| `Ranger_02`, `High_Archer` | Body, Bow, String and Arrow, close version only | Two meshes at each of four levels, names ending `_LOD0` to `_LOD3` |
+| `Ranger_02`, `High_Archer` | Body, Bow, String and Arrow, close version only | Four levels, with mesh names ending `_LOD0` to `_LOD3` |
 | `Woodland_Swordsman_01` | Body and Sword at four levels, named `LOD1_Body` and so on; the close level has no suffix | The same meshes, renamed so the level comes last |
 
 - **Swordsman:** rename the eight meshes. The shapes do not change.
-- **Archers:** at each level, one body mesh and one gear mesh that joins bow, string and arrow. Each part keeps its own bone weights, so the string still bends and the arrow still moves alone.
+- **Archers:** at each level, separate body, bow, string and arrow meshes, as now. The exporter already joins a level's meshes into one, so it only needs to accept more than two. The approved close meshes are renamed, not rebuilt.
 - **Ranger triangles:** 2,000-3,000, 800-1,400 and 300-600 for the three simpler levels.
 - **High Archer triangles:** about 6,700, 2,700 and 1,350, which is 50%, 20% and 10% of his own 13,454. The Commander budget starts higher than his close model, so its simpler levels do not fit him.
 - The bow outline, crown, hood and cloak must stay readable at the far level.
