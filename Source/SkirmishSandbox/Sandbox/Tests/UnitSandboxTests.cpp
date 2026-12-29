@@ -64,13 +64,14 @@ bool FUnitRollTest::RunTest(const FString&)
     TSet<int32> Counts;
     TSet<uint8> Moves;
     TSet<bool> Attacks;
+    TSet<ESkirmishArmy> Armies;
     for (int32 Seed = 0; Seed < 200; ++Seed)
     {
         FRandomStream Stream(Seed);
         const FSandboxTestFight Fight = RollSandboxTest(FSandboxTestSetup(), Rules, Stream);
         TestEqual(TEXT("my unit"), Fight.Unit.Id, FName(TEXT("Berserkers")));
         Counts.Add(Fight.Foes.Num());
-        TestTrue(TEXT("never elves"), Fight.FoeArmy != ESkirmishArmy::Elves);
+        Armies.Add(Fight.FoeArmy);
         for (const FSandboxFoe& Foe : Fight.Foes)
         {
             TestTrue(TEXT("in game"), Foe.Unit.bInGame);
@@ -80,6 +81,7 @@ bool FUnitRollTest::RunTest(const FString&)
             Attacks.Add(Foe.bAttacks);
         }
     }
+    TestEqual(TEXT("all three armies seen"), Armies.Num(), 3);
     TestTrue(TEXT("one to three"), Counts.Num() == 3 && Counts.Contains(1) && Counts.Contains(2) && Counts.Contains(3));
     TestEqual(TEXT("all moves seen"), Moves.Num(), 3);
     TestEqual(TEXT("both attack choices"), Attacks.Num(), 2);
@@ -166,7 +168,10 @@ bool FUnitCycleTest::RunTest(const FString&)
     TestTrue(TEXT("Orcs"), S.Army == ESkirmishArmy::OrcsAndGoblins);
     TestTrue(TEXT("its first unit"), S.Unit == Rules.FindList(S.Army)->Offered()[0]->Id);
     Next(ESandboxField::Army);
-    TestTrue(TEXT("only the two fieldable armies"), S.Army == ESkirmishArmy::Dwarves);
+    TestTrue(TEXT("Elves"), S.Army == ESkirmishArmy::Elves);
+    TestTrue(TEXT("its first unit"), S.Unit == Rules.FindList(S.Army)->Offered()[0]->Id);
+    Next(ESandboxField::Army);
+    TestTrue(TEXT("back to Dwarves"), S.Army == ESkirmishArmy::Dwarves);
 
     // Every unit and the Commander, then round again.
     const FName First = S.Unit;
@@ -193,6 +198,8 @@ bool FUnitCycleTest::RunTest(const FString&)
     TestFalse(TEXT("a unit"), S.FoeUnit.IsNone());
     Next(ESandboxField::FoeArmy);
     TestTrue(TEXT("Orc foes, any"), S.FoeArmy == ESkirmishArmy::OrcsAndGoblins && S.FoeUnit.IsNone());
+    Next(ESandboxField::FoeArmy);
+    TestTrue(TEXT("Elf foes, any"), S.FoeArmy == ESkirmishArmy::Elves && S.FoeUnit.IsNone());
     Next(ESandboxField::FoeArmy);
     TestTrue(TEXT("random again"), !S.FoeArmy.IsSet() && S.FoeUnit.IsNone());
 

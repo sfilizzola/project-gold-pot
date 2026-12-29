@@ -90,7 +90,7 @@ bool FArmyTextTest::RunTest(const FString&)
 ARMY_TEST(FArmyOfferedTest, "OfferedUnits")
 bool FArmyOfferedTest::RunTest(const FString&)
 {
-    // First version: no Elite types, and nothing that has no model of its own. Elves have no models at all.
+    // First version: no Elite types, and nothing that has no model of its own.
     const FArmyRules Rules;
     const auto Offered = [&Rules](ESkirmishArmy Army)
     {
@@ -100,7 +100,7 @@ bool FArmyOfferedTest::RunTest(const FString&)
     };
     TestEqual(TEXT("dwarves"), Offered(ESkirmishArmy::Dwarves), FString(TEXT("Guards,Warriors,Berserkers,Marksmen,Pathfinders,Riders,Brute")));
     TestEqual(TEXT("orcs"), Offered(ESkirmishArmy::OrcsAndGoblins), FString(TEXT("Guards,Warriors,Archers,Marksmen,Pathfinders,Riders,Brute")));
-    TestEqual(TEXT("elves"), Offered(ESkirmishArmy::Elves), FString());
+    TestEqual(TEXT("elves"), Offered(ESkirmishArmy::Elves), FString(TEXT("Warriors,Archers,Marksmen,Pathfinders")));
     return true;
 }
 
@@ -123,7 +123,7 @@ bool FArmyRandomTeamTest::RunTest(const FString&)
         FRandomStream Again(Seed);
         TestEqual(TEXT("same seed, same Team"), ArmyRandomTeam(Rules, Again).ToString(), Team.ToString());
     }
-    TestEqual(TEXT("every offered Army appears"), Seen.Num(), 2);
+    TestEqual(TEXT("every offered Army appears"), Seen.Num(), 3);
     return true;
 }
 

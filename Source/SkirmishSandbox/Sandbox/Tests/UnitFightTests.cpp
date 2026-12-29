@@ -479,6 +479,17 @@ bool FUnitBlowReportsTest::RunTest(const FString&)
     Skirmish.Tick(2);
     TestEqual(TEXT("log cleared"), C->GetSandbox()->GetCombatLog().Num(), 0);
     TestEqual(TEXT("time cleared"), C->GetSandbox()->GetFightSeconds(), 0.f);
+
+    // An Elf foe carries the Elf prefix.
+    FSandboxTestSetup ElfFoe = Setup(1, ESandboxMove::No, ESandboxChoice::Yes);
+    ElfFoe.Unit = TEXT("Warriors");
+    ElfFoe.FoeArmy = ESkirmishArmy::Elves;
+    C->GetSandbox()->StartSandboxTest(ElfFoe);
+    Skirmish.Tick(2);
+    MoveGroupTo(C->GetMatch()->GetEnemyCommands(), 0, Anchor(C->GetMatch()->GetCommands(), 0) + FVector2D(150, 0));
+    C->GetSandbox()->BeginSandboxFight();
+    C->GetMatch()->GetBattle()->Resolve();
+    TestTrue(TEXT("elf foe named"), C->GetSandbox()->GetCombatLog().Num() > 0 && C->GetSandbox()->GetCombatLog()[0].Contains(TEXT("Elf Warriors")));
     return true;
 }
 

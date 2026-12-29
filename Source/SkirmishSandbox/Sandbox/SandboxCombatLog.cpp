@@ -33,7 +33,9 @@ void USandboxTestComponent::NoteBlow(const FSkirmishBlowReport& Report)
         if (Side == 0) { return Out; }
         if (!Unit || Unit->Role != EArmyRole::Commander)
         {
-            Out = FString(SandboxFight->FoeArmy == ESkirmishArmy::Dwarves ? TEXT("Dwarf ") : TEXT("Orc ")) + Out;
+            const TCHAR* Prefix = SandboxFight->FoeArmy == ESkirmishArmy::Dwarves ? TEXT("Dwarf ")
+                : (SandboxFight->FoeArmy == ESkirmishArmy::Elves ? TEXT("Elf ") : TEXT("Orc "));
+            Out = FString(Prefix) + Out;
         }
         if (Of->GetGroupCount() > 1) { Out += FString::Printf(TEXT(" %d"), Group + 1); }
         return Out;

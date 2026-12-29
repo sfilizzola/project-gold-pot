@@ -827,7 +827,7 @@ MENU_TEST(FMenuNewGameScreenTest, "NewGameAssets")
     Screen->OrcButton->Button->OnClicked.Broadcast();
     TestTrue(TEXT("orcs chosen"), C->GetBuilder()->GetArmy() == ESkirmishArmy::OrcsAndGoblins);
     TestTrue(TEXT("orcs marked"), Screen->OrcButton->Mark->GetVisibility() != ESlateVisibility::Collapsed);
-    TestTrue(TEXT("Elves have nothing to field, so no button"), Screen->ElfButton->GetVisibility() == ESlateVisibility::Collapsed);
+    TestTrue(TEXT("Elves can be chosen"), Screen->ElfButton->GetVisibility() != ESlateVisibility::Collapsed);
     Screen->ElfButton->Button->OnClicked.Broadcast();
     TestTrue(TEXT("elves chosen"), C->GetBuilder()->GetArmy() == ESkirmishArmy::Elves);
     TestTrue(TEXT("only elves marked"), Screen->ElfButton->Mark->GetVisibility() != ESlateVisibility::Collapsed
