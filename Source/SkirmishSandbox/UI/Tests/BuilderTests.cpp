@@ -173,12 +173,13 @@ BUILDER_TEST(FBuilderDetailTest, "Detail")
     Screen->Select(UArmyRulesSettings::GetRules().FindCommander(ESkirmishArmy::Dwarves)->Id);
     TestTrue(TEXT("the Commander costs nothing"), Words(Screen->DetailValuesText).Contains(TEXT("Comes with the army")));
 
-    // No art of its own: the Army's emblem, and the name stays.
     C->GetBuilder()->SetArmy(ESkirmishArmy::Elves);
     Screen->Refresh();
     Screen->Select(UArmyRulesSettings::GetRules().FindCommander(ESkirmishArmy::Elves)->Id);
-    TestEqual(TEXT("emblem instead"), Picture(Screen->DetailPortrait), FString(TEXT("T_Emblem_Elves")));
+    TestEqual(TEXT("elf commander portrait"), Picture(Screen->DetailPortrait), FString(TEXT("T_Portrait_Unit_Elves_Commander")));
     TestEqual(TEXT("and the name"), Words(Screen->DetailNameText), UArmyRulesSettings::GetRules().FindCommander(ESkirmishArmy::Elves)->Name);
+    Screen->Select(TEXT("Marksmen"));
+    TestEqual(TEXT("elf marksmen portrait"), Picture(Screen->DetailPortrait), FString(TEXT("T_Portrait_Unit_Elves_Marksmen")));
     return true;
 }
 

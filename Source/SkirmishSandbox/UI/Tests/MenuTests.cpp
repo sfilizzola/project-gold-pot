@@ -262,7 +262,7 @@ MENU_TEST(FMenuArmyArtTest, "ArmyArt")
 MENU_TEST(FMenuMirrorArmyTest, "MirrorArmyEmblem")
 {
     TestEqual(TEXT("dwarves against dwarves"), EmblemTextureName(ESkirmishArmy::Dwarves, true), FString(TEXT("T_Emblem_Dwarves_Red")));
-    TestEqual(TEXT("elves against elves"), EmblemTextureName(ESkirmishArmy::Elves, true), FString(TEXT("T_Emblem_Elves")));
+    TestEqual(TEXT("elves against elves"), EmblemTextureName(ESkirmishArmy::Elves, true), FString(TEXT("T_Emblem_Elves_Red")));
     FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
     if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
     USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(Skirmish.World);

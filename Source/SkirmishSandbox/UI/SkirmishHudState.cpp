@@ -32,8 +32,7 @@ ESkirmishPortrait PortraitOf(EArmyRole Role)
 FString EmblemTextureName(ESkirmishArmy Army, bool bEnemy)
 {
     static const TCHAR* Yours[] = { TEXT("T_Emblem_Dwarves"), TEXT("T_Emblem_Orcs_Blue"), TEXT("T_Emblem_Elves") };
-    // shortcut: enemy Elves show their own colours, until there is a T_Emblem_Elves_Red.
-    static const TCHAR* Theirs[] = { TEXT("T_Emblem_Dwarves_Red"), TEXT("T_Emblem_Orcs"), TEXT("T_Emblem_Elves") };
+    static const TCHAR* Theirs[] = { TEXT("T_Emblem_Dwarves_Red"), TEXT("T_Emblem_Orcs"), TEXT("T_Emblem_Elves_Red") };
     return (bEnemy ? Theirs : Yours)[static_cast<int32>(Army)];
 }
 
