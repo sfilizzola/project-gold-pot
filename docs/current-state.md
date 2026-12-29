@@ -24,13 +24,20 @@ The match moved from the player's controller to `ASkirmishGameState`, and can be
 
 Observed: `scripts/ue test` passed 337 tests, and the editor build with `-DisableAdaptiveUnity` succeeded. `scripts/ue shot` with seed 1 showed side 1 arranging in the far start area, and a side 1 match with its minimap turned and no enemy drawn; a side 0 match looked as before. The owner played a `-SandboxSide=1` launch on 2026-12-28 and reported that all seemed good, though nothing on screen told them which side they were on; its log holds one match and no rematch. The minimap frame's "N" badge still points up on side 1, where the map is turned.
 
-## Multiplayer stage 2: two players on a local network (in progress)
+## Multiplayer stage 2: two players on a local network (2026-12-29)
 
-Task 1, figures on the network (2026-12-29): figures replicate, and only to their own side and to a side that sees them (`IsNetRelevantFor`, asked of `ISkirmishViewer`). The moment a figure is lost its channel to the other side is closed (`SetSeen`), since the engine would otherwise keep sending it until `RelevantTimeout` passed. An unseen enemy is no longer a hidden actor, only its body is not drawn, so the flag never reaches a guest. A guest's copy rebuilds its Unit type from the replicated Army and Unit id and only draws; strikes arrive as an unreliable multicast. Checked by automation tests only: nothing has run over a connection yet, and a guest cannot join.
+Built, and waiting for the owner's play test ([plan](superpowers/plans/2026-12-28-multiplayer-stage2-lan.md), [how it works](architecture.md#two-players)). Host and Join on the main menu lead through army, builder, a 90 s arranging phase, the fight and a result with a vote for swapped ends or a new map.
 
-Task 2, path blocks for both sides (2026-12-29): `AGeneratedMap::SetTwoViewers(true)` gives each side its own blocks, made only of the enemy figures it sees. Nothing turns it on yet, so a normal match is unchanged. Checked by automation tests only (all 365 pass).
+Observed on one Mac:
 
-Task 3, one side's private data (2026-12-29): `SkirmishExportSide` and `SkirmishApplySide` move one side's Group state, markers and first sightings into a guest's components, and without authority `Advance` only rebuilds the rosters from the figures and scouts. First sightings are now told to either side. Nothing sends a view yet. Checked by automation tests only, on one machine (all 369 pass).
+- `scripts/ue test` passed 401 tests, and the build with `-DisableAdaptiveUnity` succeeded.
+- `scripts/ue net 240`: two processes played three matches with both kinds of rematch, and figures were at most 20 cm apart. With `--lag` they were at most 150 cm apart, with 3.1 corrections a minute to the guest's own figure. The host sent about 6 KB a second.
+- Host and Join through the menu's own code between processes: joining, a joiner turned away with the reason, no answer after 15 s, and the host waiting again after its guest left. Screenshots of each new screen were looked at.
+- A packaged Mac build showed the menu and a solo match, and a packaged host and guest played the same three matches.
+
+Not observed: anything on Windows, including `package_windows.bat`; two real machines; a person playing; the guest's screen during a fight; the arranging time running out between two machines; the traffic of full Teams. If no port can be opened, Host returns to the main menu without a reason.
+
+Seen in the runs and left alone: two opposing melee Groups can drift side by side and barely strike each other. It happens in solo matches too.
 
 ## Elven archer motion review (2026-12-28)
 
@@ -198,7 +205,7 @@ Known gaps: Death and Hit clips are not played; a thrown axe or spear leaves whe
 
 ## Next step
 
-[Multiplayer stage 2](superpowers/plans/2026-12-28-multiplayer-stage2-lan.md) is on hold; recheck its plan against the code before running it.
+The owner plays [multiplayer stage 2](#multiplayer-stage-2-two-players-on-a-local-network-2026-12-29): set up Windows, run `scripts/package_windows.bat`, then play two copies on that PC and a match with a friend over Tailscale. The stage passes after that.
 
 ## Arranging the Team (2026-12-27)
 
@@ -736,7 +743,7 @@ Earlier checks, from 2026-12-15, before the generated map:
 - The Entry map is still empty by design. Use SandboxArena.
 - SandboxPreview is a separate editable inspection map. Use SandboxArena for gameplay tests.
 - Preview dummies have default materials. Runtime colors are assigned by SetSlot.
-- The test enemies patrol and shoot, but there is no opponent that plans and no network replication. Dummies path around obstacles on the generated map only.
+- Dummies path around obstacles on the generated map only.
 
 ## Next work
 

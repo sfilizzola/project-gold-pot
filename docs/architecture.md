@@ -145,7 +145,7 @@ A player can join before the game mode's `BeginPlay`, so the map actor is create
 
 Pathfinding (generated map only; the flat arena walks in straight lines as before): `AGeneratedMap::Generate` rebuilds an `FMapPathfinder` from the plan. It keeps a clearance (capsule radius + 30 cm) from the blockers' true footprints, searches the 1 m cells (8 neighbours, no corner cutting, slow and water cells cost 1 / `SlowSpeedFactor`) and string-pulls the result. If the clearance closes the only way it tries less, down to the planner's blocked cells, for the same goal. A goal inside a blocker's clearance margin is always moved to the nearest open spot; any other goal moves only when no level reaches it. `USkirmishMoveComponent` steers move orders, follow spots and the attack approach; `OrderMoveTo` moves each goal to an open spot away from the others, a follow spot stays put unless a unit cannot stand on it (moved spots keep apart), and a move order that gets nowhere for 3 s is dropped, unless a friend is what holds the unit up: then `StepAside` sends it past first.
 
-Standing enemy figures are obstacles to the local side's paths: `AGeneratedMap::UpdateBlocks` hands them to `FMapPathfinder::SetBlocks`; the other side plans on the bare grid. With `SetTwoViewers(true)` (a two-player match; nothing calls it yet) each side has its own blocks, from the enemy figures it sees. The grids of the plan alone are kept; only the copies with the blocks stamped in are redone, once per change, when a path next needs them. Paths, clear lines, follow spots and nearest-open spots all count the blocks. No level goes closer to a block than the body's radius, so a gap too narrow for a Large unit is gone round. An attacker walks to a spot beside its target (`ApproachPoint`) rather than to its centre, and passes the target as `Beside`, which drops the 30 cm margin (not the radius) for that one block.
+Standing enemy figures are obstacles to the local side's paths: `AGeneratedMap::UpdateBlocks` hands them to `FMapPathfinder::SetBlocks`; the other side plans on the bare grid. With `SetTwoViewers(true)` (a two-player match) each side has its own blocks, from the enemy figures it sees. The grids of the plan alone are kept; only the copies with the blocks stamped in are redone, once per change, when a path next needs them. Paths, clear lines, follow spots and nearest-open spots all count the blocks. No level goes closer to a block than the body's radius, so a gap too narrow for a Large unit is gone round. An attacker walks to a spot beside its target (`ApproachPoint`) rather than to its centre, and passes the target as `Beside`, which drops the 30 cm margin (not the radius) for that one block.
 
 Thrown weapons. The battle resolves damage once per Group and calls `Strikes` on each standing figure with a clear shot. The Berserker and Goblin Spearman use [standalone weapon meshes](../SourceArt/Armies/README.md#thrown-weapons). Each tracks its own Throw montage in clip time, so speeding up an attack also speeds up the release. At 30 fps, counting from zero, the axe releases on frame 15 and rearms on 30. The spear releases on 25 and rearms on 41. During that interval the weapon bone is hidden, including the Goblin clip's preview flight. Once the pose is final the figure launches one visual from `hand_r` toward its target or the saved position if the target has fallen. A thrower that falls before release leaves no pending shot.
 
@@ -156,6 +156,27 @@ Slow ground: `AGeneratedMap::SpeedFactorAt` gives the `SlowSpeedFactor` rule in 
 Non-shipping debug support lives in SkirmishDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags (read in `Game/SkirmishLaunchOptions.cpp`). Automation tests are under the `Tests/` folder of each area under Source/SkirmishSandbox. See [development workflow](development-workflow.md#agent-verification-tools).
 
 Input mappings live in Config/DefaultInput.ini. The engine entry map is a minimal starting world. The generated map exists only during play; it removes the arena placed in SkirmishArena.umap. The preview level contains separate editor actors and is not yet integrated with runtime spawning.
+
+### Two players
+
+The host runs the whole match in a listen server and plays one side; the guest draws what it is sent and asks for everything it wants. The computer opponent is off. Player 0 is the host and 1 the guest; which side each plays swaps with a rematch.
+
+| Type | Responsibility |
+| --- | --- |
+| USkirmishVersusComponent | On the game state, replicated to both. The phases Waiting, Choosing, Arranging, Fighting and Result, the map seed, who is ready and the votes. Teams stay on the host. |
+| USkirmishLinkComponent | On each controller, so only that player's machine receives it. Carries requests to the host and the player's private view back, and moves the screens with the phases. |
+| SkirmishSideView | The private view: one side's Groups, orders, markers and sightings. Sent up to ten times a second. |
+| SkirmishRequests | Checks every request on the host before it is carried out. |
+| SkirmishNetwork | Addresses, and the reason a match ended or never began, which has to survive the map reload that follows. |
+
+What goes to whom:
+
+- A figure goes to its own side and to a side that sees it (`IsNetRelevantFor`). Its channel closes the moment it is lost, so a guest's memory holds no unseen enemy.
+- The view goes to its own player. The phase and the enemy's Army go to both.
+- The map is not sent: both build it from the seed, and the host puts out a guest whose checksum differs.
+- The guest's controlled figure uses Unreal's predicted movement. Everything else it does is a request; a refused one comes back with the next view.
+
+The view counts the requests it answers, so an old one never undoes a newer click, and carries the match number, so news of the last match is dropped. Tests: `Match/Tests/`, `Player/Tests/LinkTests.cpp`, `UI/Tests/NetMenuTests.cpp`, and [the two-player run](development-workflow.md#two-player-run).
 
 ### Unit sandbox
 
@@ -172,7 +193,7 @@ Input mappings live in Config/DefaultInput.ini. The engine entry map is a minima
 
 ## Boundaries
 
-This milestone runs locally: one machine plays one side and the computer plays the other. Network play follows [the multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md); only its first stage, separating the sides, is done.
+One machine plays one side against the computer, or two machines on a local network play each other ([two players](#two-players)). Play over the internet without a private network, and lists of open matches, are later stages of [the multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md).
 
 Use C++ for reusable gameplay behavior. Introduce Blueprints when designer tuning or authored presentation becomes useful. Keep theme-specific assets separate from gameplay logic.
 

@@ -32,7 +32,7 @@ If the editor asks to rebuild the module, allow it. Use the Play button and clic
 | `scripts/ue build` | Builds SkirmishSandboxEditor. Prints errors only, then `BUILD PASS` or `BUILD FAIL`. | closed |
 | `scripts/ue run [seconds]` | Launches the game, waits for the state dump, reports errors and character positions. | closed |
 | `scripts/ue test [--changed\|filter]` | Runs the automation tests headlessly: all of them, those of the changed areas, or a filter ([details](#choosing-tests)). | closed |
-| `scripts/ue net [seconds] [game args]` | Starts a host and a guest that play a match by themselves, plus two joiners who must be turned away, and judges their logs: same map, no unseen enemy on the guest, results, traffic ([details](#two-player-run)). | closed |
+| `scripts/ue net [seconds] [--lag] [game args]` | Starts a host and a guest that play three matches by themselves, plus two joiners who must be turned away, and judges their logs: same map, no unseen enemy on the guest, results, traffic ([details](#two-player-run)). | closed |
 | `scripts/ue shot [out.png]` | Launches the game and saves a screenshot, HUD widgets included. | closed |
 | `scripts/ue py <script.py>` | Runs a Python script in a headless editor and prints its output. | closed |
 | `scripts/ue log [n]` | Shows errors and warnings from the newest project log. | either |
@@ -65,9 +65,31 @@ Live commands talk to a small bridge that starts with the editor (Content/Python
 
 ### Two-player run
 
-`scripts/ue net 240` runs four games without a window or sound and stops only those. Arguments after the seconds go to all of them, for example `-PktLoss=1` for a poor network. By hand: the host opens `SkirmishArena?listen` and the guest `127.0.0.1`, each with `-game`. With `-SandboxTeam=` the Team is handed in as soon as both are there.
+`scripts/ue net 240` runs four games without a window or sound and stops only those. `--lag` adds a 150 ms round trip and loses 1% of the packets. Any other argument goes to all of them. With `-SandboxTeam=` the Team is handed in as soon as both are there.
 
-`-SandboxNetAuto` plays by itself: ready at once, then every Group attack-moves to the other start area. The guest first asks for a place and an order that the host refuses, and walks its own figure. One Group of the host's withdraws from the first meeting until it is out of sight, so that the guest loses it and finds it again. The guest gives up after 100 s of fighting. It logs a `SANDBOX_NET` line each second, and on the host the bytes sent to the guest. `-SandboxNetBadMap` makes a guest report a wrong map. `scripts/lib/check_net.py` says what is judged.
+`-SandboxNetAuto` plays by itself: ready at once, then every Group attack-moves to the other start area. The guest first asks for a place and an order that the host refuses, and walks its own figure. One Group of the host's withdraws from the first meeting until it is out of sight, so that the guest loses it and finds it again. The guest gives up after 100 s of fighting. Then both vote to swap ends, and after that for a new map; the run ends as the third match is arranged. It logs a `SANDBOX_NET` line each second, and on the host the bytes sent to the guest. `-SandboxNetBadMap` makes a guest report a wrong map. `scripts/lib/check_net.py` says what is judged.
+
+### Hosting and joining by hand
+
+From the main menu: Host shows this machine's address, and the other player types it under Join. Two copies on one machine use `127.0.0.1`. Without the menu:
+
+```sh
+UnrealEditor <project> SkirmishArena?listen -game -log
+UnrealEditor <project> <host address> -game -log
+```
+
+The game uses UDP port 7777, or the next free one, which the Host screen then shows after the address. On Windows, allow it through the firewall when asked. `-SandboxMenu=HostWait` and `-SandboxMenu=JoinLocal` press Host, and Join with `127.0.0.1`, for screenshots.
+
+### Packaging
+
+`scripts/package_windows.bat` builds a copy for another Windows computer in `Saved\Package\Windows`; set `ENGINE_ROOT` first. It has not run yet. On a Mac, with about 4 GB free:
+
+```sh
+"$ENGINE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/SkirmishSandbox.uproject" -noP4 -platform=Mac \
+  -clientconfig=Development -build -cook -stage -package -pak -archive -archivedirectory="$PWD/Saved/Package"
+```
+
+Without `-package` the Mac app comes out with no content in it. Assets loaded by path need their folder in `+DirectoriesToAlwaysCook` in `Config/DefaultGame.ini`. Delete `Saved/StagedBuilds` afterwards; it is a second copy.
 
 ### Unit sandbox flags
 

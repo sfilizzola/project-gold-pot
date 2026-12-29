@@ -1,5 +1,17 @@
 # Project decisions
 
+## Two players on a local network (2026-12-29)
+
+One player hosts and plays, the other joins by address; there is no server program and no match list ([design](superpowers/specs/2026-12-28-multiplayer-network-design.md)). The host decides everything, and a guest is never sent an enemy it does not see.
+
+Calls made while building, for the owner to revisit:
+
+- A rematch needs both votes. It is a new map only if both ask for one, else the ends swap with the same Teams and layouts.
+- A guest that leaves ends the match with no result, and the host waits for another player.
+- Cancel on the Host screen turns joiners away but leaves the port open, since closing it means reloading the map.
+- Joining gives up after 15 s.
+- An address needs a dot in it; the engine takes a bare name such as `localhost` for a map.
+
 ## Character triangle budgets (2026-12-28)
 
 The owner asked to double the triangle budgets to bring models closer to their approved drawings. The [army production guide](../SourceArt/Armies/Army_Art_Standard.md#5-build-distance-versions) doubles the proposed LOD0 ranges for all five figure types and the previous standard infantry ranges at LOD1–3. The other figure types had no agreed distance ranges, so their estimates use 50%, 20% and 10% of LOD0. Preserve approved shapes during cleanup and measure the cost of representative formations in Unreal before treating these budgets as final.
@@ -220,7 +232,7 @@ On 2026-12-15 we chose a command-line layer (`scripts/ue`: build, test, run, scr
 
 - How do combat numbers (Attack, Defense, HP) turn into outcomes? Points, sizes and squad composition are decided (see below).
 - What winning conditions come after destroying the enemy Team?
-- What multiplayer modes and authority model should the game support?
+- What multiplayer modes should the game support beyond two players on a local network?
 - When should hand-authored animations replace the generated clips?
 
 ## Follow mode (2026-12-15)
