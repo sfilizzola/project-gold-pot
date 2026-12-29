@@ -116,6 +116,7 @@ void USkirmishBattleComponent::Reset()
     Fights[0].Reset();
     Fights[1].Reset();
     Clock = 0.0;
+    LastStep = 0;
 }
 
 USkirmishBattleComponent::FGroupFight& USkirmishBattleComponent::FightOf(int32 Side, int32 Group)
@@ -176,22 +177,33 @@ void USkirmishBattleComponent::Advance(float DeltaSeconds)
 {
     if (!Sides[0] || !Sides[1]) { return; }
     TellReached();
-    const double Every = UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
     Clock += DeltaSeconds;
     // The tolerance keeps sixty frames of a sixtieth from falling short of a second.
-    if (Clock < Every - 1e-4) { return; }
-    // A long frame still strikes once.
-    Clock = FMath::Fmod(FMath::Max(0.0, Clock - Every), Every);
-    Resolve();
+    const int64 Now = FMath::FloorToInt64(Clock / ArmyStepSeconds + 1e-4);
+    // shortcut: after a hitch the missed steps are dropped, so nobody strikes twice in one frame.
+    constexpr int64 MaxSteps = 5;
+    if (Now - LastStep > MaxSteps) { LastStep = Now - 1; }
+    while (LastStep < Now) { ResolveStep(++LastStep); }
 }
 
-void USkirmishBattleComponent::Resolve()
+void USkirmishBattleComponent::Resolve() { ResolveStep({}); }
+
+void USkirmishBattleComponent::ResolveStep(TOptional<int64> Step)
 {
     UWorld* World = GetWorld();
     if (!World || !Sides[0] || !Sides[1]) { return; }
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     TArray<FStanding> All = Gather({ Sides[0].Get(), Sides[1].Get() });
-    const TArray<FSkirmishPine> Pines = SkirmishGatherPines(World);
+    TArray<bool, TInlineAllocator<16>> Ready;
+    for (const FStanding& Mine : All)
+    {
+        FGroupFight& Fight = FightOf(Mine.Side, Mine.Group);
+        // On the move it strikes nothing and is no longer held by anyone; a passive Group never strikes.
+        const bool bMay = !Mine.bMoving && !Sides[Mine.Side]->IsPassive(Mine.Group);
+        if (!bMay) { Fight.Engagement = FSkirmishEngagement(); }
+        Ready.Add(bMay && (!Step || Fight.ReadyAt <= *Step));
+    }
+    if (!Ready.Contains(true)) { return; }
 
     TArray<int32> Targets;
     TArray<FSkirmishBlowContext> Contexts;
@@ -206,12 +218,7 @@ void USkirmishBattleComponent::Resolve()
         const FStanding& Mine = All[i];
         USkirmishRosterComponent& Commands = *Sides[Mine.Side];
         FGroupFight& Fight = FightOf(Mine.Side, Mine.Group);
-        // On the move it strikes nothing and is no longer held by anyone; a passive Group never strikes.
-        if (Mine.bMoving || Commands.IsPassive(Mine.Group))
-        {
-            Fight.Engagement = FSkirmishEngagement();
-            continue;
-        }
+        if (!Ready[i]) { continue; }
         const FArmyStats& Stats = Commands.GetUnit(Mine.Group)->Stats;
         const bool bShoots = !Commands.IsHoldingFire(Mine.Group) && Stats.Range > 0 && Stats.Ranged > 0;
         const double RangeCm = Mine.Members[0]->GetReach().RangeCm;
@@ -247,12 +254,16 @@ void USkirmishBattleComponent::Resolve()
         {
             if (Candidates[k].Id != Chosen) { continue; }
             Targets[i] = Found[k].Key;
+            if (Step) { Fight.ReadyAt = *Step + Mine.Members[0]->GetReach().BlowSteps; }
             Reaches[i] = Found[k].Value;
             Contexts[i].bContact = Candidates[k].bContact;
             Contexts[i].bInRange = Candidates[k].bCanShoot;
         }
     }
 
+    if (!Targets.ContainsByPredicate([](int32 Target) { return Target != INDEX_NONE; })) { return; }
+
+    const TArray<FSkirmishPine> Pines = SkirmishGatherPines(World);
     // A Group turns to its first enemy; that is the front it presents.
     for (FStanding& Mine : All)
     {

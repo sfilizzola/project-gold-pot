@@ -79,9 +79,11 @@ bool FPriorityAttackTest::RunTest(const FString&)
     TestTrue(TEXT("group 3 keeps its own"), OrderOf(C, 2) == EGroupOrder::Defend);
     Skirmish.Tick(30);
     TestTrue(TEXT("attacks the named target, not the closest"), C->GetSelection()->GetGroupAnchor(1)->GetAttack()->GetAttackTarget() == Far);
-    for (int32 i = 0; i < 40 && !WasAttacked(Skirmish, Far); ++i) { Skirmish.Tick(30); }
-    TestTrue(TEXT("target attacked"), WasAttacked(Skirmish, Far));
-    Far->Fall();   // blows do no damage yet
+    // Its own blow: the Archers may have shot it long before.
+    const auto Struck = [&]() { return C->GetSelection()->GetGroupAnchor(1)->GetAttack()->GetAttackedEnemy() == Far; };
+    for (int32 i = 0; i < 40 && !Struck(); ++i) { Skirmish.Tick(30); }
+    TestTrue(TEXT("target attacked"), Struck());
+    Far->Fall();
     Skirmish.Tick(30);
     TestTrue(TEXT("order over"), C->GetSelection()->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == nullptr);
     TestTrue(TEXT("defends"), OrderOf(C, 1) == EGroupOrder::Defend);

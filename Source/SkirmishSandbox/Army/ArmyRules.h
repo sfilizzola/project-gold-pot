@@ -82,8 +82,6 @@ struct FArmyCombatRules
     UPROPERTY(EditAnywhere, Category = "Combat") int32 RearPercent = 30;
     UPROPERTY(EditAnywhere, Category = "Combat") int32 HigherGroundPercent = 25;
     UPROPERTY(EditAnywhere, Category = "Combat") int32 TreeCoverPercent = 25;
-    // Used when the game adopts these rules.
-    UPROPERTY(EditAnywhere, Category = "Combat") float SecondsPerBlow = 1.f;
     // One for each Rate of fire, from 1 to ArmyMaxStat.
     UPROPERTY(EditAnywhere, Category = "Combat") TArray<float> SecondsBetweenBlows = { 1.5f, 1.25f, 1.f, .85f, .7f };
 };

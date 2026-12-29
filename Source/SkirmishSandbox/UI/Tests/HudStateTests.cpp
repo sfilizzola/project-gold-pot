@@ -73,6 +73,11 @@ bool FHudActivityTest::RunTest(const FString&)
         FSkirmishHudState State;
         const FSkirmishGroupView& Mine = FirstView(C, State);
         TestTrue(TEXT("attacked from behind"), Mine.Activity == ESkirmishActivity::UnderAttack && Mine.Edge == ESkirmishEdge::AttackedBehind);
+        // Its attacker may be slower than it is.
+        GetMutableDefault<UArmyRulesSettings>()->Rules.Combat.SecondsBetweenBlows = FArmyCombatRules().SecondsBetweenBlows;
+        Skirmish.bFight = false;
+        Skirmish.Tick(96);
+        TestTrue(TEXT("still under attack between slow blows"), FirstView(C, State).Activity == ESkirmishActivity::UnderAttack);
     }
     return true;
 }

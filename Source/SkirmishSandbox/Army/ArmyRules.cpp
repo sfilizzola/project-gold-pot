@@ -149,7 +149,6 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
     Within(TEXT("Rear percent"), Combat.RearPercent, 0, 1000);
     Within(TEXT("Higher ground percent"), Combat.HigherGroundPercent, 0, 1000);
     Within(TEXT("Tree cover percent"), Combat.TreeCoverPercent, 0, 99);
-    if (!(Combat.SecondsPerBlow > 0.f)) { Problems.Add(TEXT("Seconds per blow must be above zero.")); }
     if (Combat.SecondsBetweenBlows.Num() != ArmyMaxStat || Combat.SecondsBetweenBlows.ContainsByPredicate([](float Seconds) { return !(Seconds > 0.f); }))
     {
         Problems.Add(TEXT("Seconds between blows needs five values above zero."));

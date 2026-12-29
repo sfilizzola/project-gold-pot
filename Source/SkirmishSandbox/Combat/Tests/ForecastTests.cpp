@@ -49,6 +49,24 @@ bool FSkirmishForecastTest::RunTest(const FString&)
     while (Fighters[0].Health > 0 && Fighters[1].Health > 0) { SkirmishResolveBlows(Fighters, Blows, Rules); }
     TestTrue(TEXT("the real fight agrees"), Fighters[1].Health == 0 && Fighters[0].Health == 168);
 
+    // A quicker one wins the mirror, and the forecast agrees with a fight that strikes by the two clocks.
+    const auto Rated = [&](int32 Steps, int32 Health = 840) { return FSkirmishForecastSide{ Warriors, Health, Melee, {}, Steps }; };
+    const FSkirmishForecast Quicker = SkirmishForecastFight(Rated(14), Rated(20), Rules);
+    TestTrue(TEXT("quicker: win"), Quicker.Result == ESk::Win);
+    TestFalse(TEXT("252 of 840 left is not barely"), Quicker.bBarely);
+    TestTrue(TEXT("slower: lose"), SkirmishForecastFight(Rated(20), Rated(14), Rules).Result == ESk::Lose);
+    TestTrue(TEXT("as slow: both fall"), SkirmishForecastFight(Rated(25), Rated(25), Rules).Result == ESk::BothFall);
+    TestTrue(TEXT("one blow each lands at once, whatever the rate"), SkirmishForecastFight(Rated(14, 40), Rated(30, 40), Rules).Result == ESk::BothFall);
+    Fighters = { { Warriors, 840 }, { Warriors, 840 } };
+    for (int32 Step = 0; Fighters[0].Health > 0 && Fighters[1].Health > 0; ++Step)
+    {
+        TArray<FSkirmishBlow> Now;
+        if (Step % 14 == 0) { Now.Add({ 0, 1, Melee }); }
+        if (Step % 20 == 0) { Now.Add({ 1, 0, Melee }); }
+        SkirmishResolveBlows(Fighters, Now, Rules);
+    }
+    TestTrue(TEXT("the timed fight agrees"), Fighters[1].Health == 0 && Fighters[0].Health == 252);
+
     TestEqual(TEXT("guards melee"), SkirmishBaseDamage({ 4, 3, 0, 0, 5, 2, 2 }, true, Rules), 45);
     TestEqual(TEXT("guards no shot"), SkirmishBaseDamage({ 4, 3, 0, 0, 5, 2, 2 }, false, Rules), 0);
     TestEqual(TEXT("marksmen shot"), SkirmishBaseDamage({ 2, 1, 5, 5, 1, 3, 2 }, false, Rules), 75);

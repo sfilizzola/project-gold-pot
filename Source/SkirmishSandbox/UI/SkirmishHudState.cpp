@@ -114,8 +114,11 @@ namespace
     {
         USkirmishMatchComponent& Match = *USkirmishMatchComponent::Find(Controller.GetWorld());
         const FSkirmishBattleRecord Record = Match.GetBattle()->GetRecord(Match.GetLocalSide(), Group);
-        const double Since = Controller.GetWorld()->GetTimeSeconds() - 1.5 * UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
-        const bool bDealt = Record.DealtAt >= Since, bTaken = Record.TakenAt >= Since;
+        const double Now = Controller.GetWorld()->GetTimeSeconds();
+        const bool bDealt = Record.DealtAt >= Now - 1.5 * Anchor.GetReach().BlowSteps * ArmyStepSeconds;
+        // Whoever struck it may be the slowest there is.
+        const TArray<float>& Waits = UArmyRulesSettings::GetRules().Combat.SecondsBetweenBlows;
+        const bool bTaken = Record.TakenAt >= Now - 1.5 * (Waits.Num() > 0 ? FMath::Max(Waits) : 1.f);
         View.Activity = bDealt ? (Record.Dealt.bContact ? ESkirmishActivity::Fighting : ESkirmishActivity::Shooting)
             : bTaken ? ESkirmishActivity::UnderAttack
             : Anchor.GetVelocity().Size2D() > 10.0 ? ESkirmishActivity::Moving : ESkirmishActivity::Order;

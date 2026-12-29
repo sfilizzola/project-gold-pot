@@ -31,7 +31,7 @@ bool FBattleClockTest::RunTest(const FString&)
 {
     BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 130, 0 }, 180.f } });
     Skirmish.Tick(5 * 60 + 30);
-    TestEqual(TEXT("five blows in five and a half seconds"), Lost(Them, 0), 5 * 28);
+    TestEqual(TEXT("one at once, then five in five and a half seconds"), Lost(Them, 0), 6 * 28);
     return true;
 }
 

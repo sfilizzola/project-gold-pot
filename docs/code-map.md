@@ -84,7 +84,7 @@ Group against Group.
 
 | File | Holds |
 | --- | --- |
-| `SkirmishBattleComponent` | Who strikes whom, once a second. |
+| `SkirmishBattleComponent` | Who strikes whom, each Group at its own rate. |
 | `SkirmishCombat` | Damage, sides of a blow, blows landing together. |
 | `SkirmishForecast` | How a one-on-one fight ends, and damage against no Defense. |
 | `SkirmishEngage` | Choosing a target Group. |

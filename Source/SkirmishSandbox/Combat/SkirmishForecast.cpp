@@ -7,11 +7,15 @@ FSkirmishForecast SkirmishForecastFight(const FSkirmishForecastSide& Mine, const
     Forecast.Deal = SkirmishBlowDamage(Mine.Stats, Theirs.Stats, Mine.Blow, Rules, Mine.Bonus);
     Forecast.Take = SkirmishBlowDamage(Theirs.Stats, Mine.Stats, Theirs.Blow, Rules, Theirs.Bonus);
 
-    // Blows until the other side falls; MAX_int32 means never.
-    const auto Needed = [](int32 Health, int32 Damage) { return Health <= 0 ? 0 : Damage > 0 ? FMath::DivideAndRoundUp(Health, Damage) : MAX_int32; };
-    const int32 ToKill = Mine.Health > 0 ? Needed(Theirs.Health, Forecast.Deal) : MAX_int32;
-    const int32 ToFall = Needed(Mine.Health, Forecast.Take);
-    if (ToKill == MAX_int32 && ToFall == MAX_int32) { return Forecast; }
+    // The step in which the other side falls, the first blows landing at 0. Before that it had fallen already.
+    constexpr int64 Never = MAX_int64;
+    const auto FallsAt = [](int32 Health, int32 Damage, int32 Steps)
+    {
+        return Health <= 0 ? int64(-1) : Damage > 0 ? int64(FMath::DivideAndRoundUp(Health, Damage) - 1) * Steps : Never;
+    };
+    const int64 ToKill = Mine.Health > 0 ? FallsAt(Theirs.Health, Forecast.Deal, Mine.BlowSteps) : Never;
+    const int64 ToFall = FallsAt(Mine.Health, Forecast.Take, Theirs.BlowSteps);
+    if (ToKill == Never && ToFall == Never) { return Forecast; }
     if (ToKill == ToFall)
     {
         Forecast.Result = ESkirmishForecast::BothFall;
@@ -20,7 +24,9 @@ FSkirmishForecast SkirmishForecastFight(const FSkirmishForecastSide& Mine, const
 
     const bool bWin = ToKill < ToFall;
     Forecast.Result = bWin ? ESkirmishForecast::Win : ESkirmishForecast::Lose;
-    const int64 Left = bWin ? Mine.Health - int64(ToKill) * Forecast.Take : Theirs.Health - int64(ToFall) * Forecast.Deal;
+    // A side strikes at 0 and after each of its waits, up to and in the step that ends it.
+    const auto Blows = [](int64 End, int32 Steps) { return End < 0 ? 0 : End / Steps + 1; };
+    const int64 Left = bWin ? Mine.Health - Blows(ToKill, Theirs.BlowSteps) * Forecast.Take : Theirs.Health - Blows(ToFall, Mine.BlowSteps) * Forecast.Deal;
     Forecast.bBarely = Left * 4 < SkirmishMaxHealth((bWin ? Mine : Theirs).Stats, Rules);
     return Forecast;
 }

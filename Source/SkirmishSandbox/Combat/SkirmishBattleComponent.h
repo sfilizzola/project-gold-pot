@@ -40,7 +40,7 @@ struct FSkirmishBattleRecord
     FSkirmishBlowContext Dealt, Taken;           // of the last blow each way; Taken keeps the worst side of one Resolve
 };
 
-// The fighting between two sides: who each Group strikes, and the blows that all land together on one clock.
+// The fighting between two sides: who each Group strikes, each at its own rate. Blows due in the same step land together.
 class ASkirmishCharacter;
 
 // Where a Group is and which way it fronts, as a blow's side is judged.
@@ -59,9 +59,9 @@ public:
     void SetSides(USkirmishRosterComponent* Player, USkirmishRosterComponent* Enemy);
     // New Teams took the field: forget whom anyone was fighting.
     void Reset();
-    // Call once a frame: Groups that are reached stop to fight, and every Combat.SecondsPerBlow the blows fall.
+    // Call once a frame: Groups that are reached stop to fight, and those whose wait is over strike.
     void Advance(float DeltaSeconds);
-    // One blow from every Group that can strike now.
+    // One blow from every Group that can strike now, waiting or not. Their waits do not change.
     void Resolve();
     // Whom its player wants this Group to strike. INDEX_NONE clears.
     void Pick(int32 Side, int32 Group, int32 EnemyGroup);
@@ -82,14 +82,19 @@ private:
         int32 Pick = INDEX_NONE;
         int32 Last = INDEX_NONE;
         FSkirmishBattleRecord Record;
+        // The step from which it may strike again.
+        int64 ReadyAt = 0;
     };
 
     UPROPERTY()
     TObjectPtr<USkirmishRosterComponent> Sides[2];
     TArray<FGroupFight> Fights[2];
     double Clock = 0.0;
+    int64 LastStep = 0;
 
     FGroupFight& FightOf(int32 Side, int32 Group);
+    // The blows of one step of the clock, or of every Group with none.
+    void ResolveStep(TOptional<int64> Step);
     // Tells each Group whether an enemy is in contact with it.
     void TellReached();
 };

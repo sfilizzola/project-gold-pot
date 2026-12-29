@@ -328,7 +328,7 @@ void ASkirmishCharacter::MulticastStrikes_Implementation(ASkirmishCharacter* Tar
     }
     UAnimSequence* Blow = bMelee ? MeleeAnim : ShootAnim;
     // A long swing is hurried so that it ends before the next blow.
-    const float Seconds = UArmyRulesSettings::GetRules().Combat.SecondsPerBlow;
+    const float Seconds = Reach.BlowSteps * ArmyStepSeconds;
     UAnimMontage* Montage = PlayAttackAnim(Blow, Blow ? FMath::Max(1.f, Blow->GetPlayLength() / Seconds) : 1.f);
     // A guest may not have the one struck at: the swing still plays, with nothing to note or to shoot at.
     if (Target) { Attack->NoteAttack(Target); }

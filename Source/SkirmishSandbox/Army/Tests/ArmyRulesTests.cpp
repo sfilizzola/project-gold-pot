@@ -36,7 +36,6 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestEqual(TEXT("rear"), Rules.Combat.RearPercent, 30);
     TestEqual(TEXT("higher"), Rules.Combat.HigherGroundPercent, 25);
     TestEqual(TEXT("trees"), Rules.Combat.TreeCoverPercent, 25);
-    TestEqual(TEXT("seconds per blow"), Rules.Combat.SecondsPerBlow, 1.f);
     TestEqual(TEXT("sight scale"), Rules.Sight.SightMetresPerPoint, 6);
     TestEqual(TEXT("range scale"), Rules.Sight.RangeMetresPerPoint, 5);
     TestEqual(TEXT("tree concealment"), Rules.Sight.TreeConcealPercent, 66);
@@ -100,7 +99,6 @@ bool FArmyBadRulesTest::RunTest(const FString&)
     Fails(TEXT("defense blocks everything"), [](FArmyRules& R) { R.Combat.DefensePercentPerPoint = 20; });
     Fails(TEXT("negative bonus"), [](FArmyRules& R) { R.Combat.RearPercent = -1; });
     Fails(TEXT("trees block everything"), [](FArmyRules& R) { R.Combat.TreeCoverPercent = 100; });
-    Fails(TEXT("no time between blows"), [](FArmyRules& R) { R.Combat.SecondsPerBlow = 0.f; });
     Fails(TEXT("no sight scale"), [](FArmyRules& R) { R.Sight.SightMetresPerPoint = 0; });
     Fails(TEXT("no range scale"), [](FArmyRules& R) { R.Sight.RangeMetresPerPoint = 0; });
     Fails(TEXT("trees hide everything"), [](FArmyRules& R) { R.Sight.TreeConcealPercent = 100; });
