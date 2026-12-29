@@ -1,12 +1,12 @@
 # Dwarven Berserker
 
 ## Status
-Stage: 1, drawing review for the full rebuild\
-Waiting on you: approve the proposed features, interpretation and simplifications\
-Last approved: Berserker 01 drawing, 2026-12-29\
+Stage: 2a, rough shape for the full rebuild\
+Waiting on you: approve the gray silhouette and proportions\
+Last approved: Berserker 01 drawing and Stage 1 interpretations, 2026-12-29\
 Skipped gates: none
 
-The owner requested a full rebuild for the closest possible likeness to [Berserker 01](../../../../docs/images/units/dwarves/turnarounds/berserker-01.png). [Stage 1 review and measurements](Rebuild/README.md) · [Draft](Rebuild/Berserker.blend). The draft starts as a copy of the current master. All checks and action timings below describe the current unit.
+The owner requested a full rebuild for the closest possible likeness to [Berserker 01](../../../../docs/images/units/dwarves/turnarounds/berserker-01.png). [Stage 2a review and measurements](Rebuild/README.md) · [Draft](Rebuild/Berserker.blend). The draft contains a new gray study. All checks and action timings below describe the current unit.
 
 ## Current master
 

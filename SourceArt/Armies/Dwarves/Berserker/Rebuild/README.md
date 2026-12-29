@@ -1,8 +1,30 @@
-# Dwarven Berserker 01 · Stage 1 draft
+# Dwarven Berserker 01 · Stage 2a draft 01
 
 The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match the approved drawing as closely as possible in every view. The [current unit](../README.md) supplies the game contract. Its shape and motion are open to revision.
 
 ![Approved front, right side and back](../../../../../docs/images/units/dwarves/turnarounds/berserker-01.png)
+
+## Rough shape · awaiting owner approval
+
+[Blender draft](Berserker.blend) · [Six-camera reel](Previews/Review.mp4) · [Drawing beside model](Previews/Comparison.png) · [Gray views](Previews/Clay.png)
+
+![50% overlays with a dark outline around the model](Previews/Overlay.png)
+
+![Between two Dwarf Warriors](Previews/Formation.png)
+
+![Follow camera](Previews/Follow.png)
+
+Open the draft and press Space to cycle through the static cameras. Front starts at 1, right profile at 31, rear at 61, three-quarter at 91, formation at 121 and follow at 151. The two flanking figures are static copies from frame 1 of the Warrior master. Follow approximates the lone camera at 15° down and 87° horizontal field of view. The center stays clear. The axe is visible but foreshortened below the fist from behind.
+
+Reopened in Blender 5.3.1. The 37 body and equipment pieces span 149 cm from sole to crest. The blade clears the right boot cuff by at least 2.38 cm along X in this pose. All six markers switched cameras. The 180-frame review reel reopened and the follow shot decoded.
+
+The overlays use the same scale of 684 pixels per 149 cm, centered at source x 451, 1048 and 1716. Approximate silhouette intersection over union was 93.6% front, 92.3% profile and 91.9% back. This compares the render alpha above 50% to drawing pixels with any channel below 84% brightness through row 700. Shadows affect the estimate. It measures outlines only.
+
+The approved low carry puts the blade lower and closer to the shin in profile. The crest has a flatter top, the free fingers are grouped and the leather tabs still have solid ends. Shoulder and elbow masses visibly overlap. Eyes, mouth, tattoos, buckle, studs and color are pending Stage 2b. No rig or Unreal changes.
+
+## Stage 1 · approved 2026-12-29
+
+The owner approved all six features, interpretations and simplifications below. No gates skipped.
 
 ## Six features to match
 

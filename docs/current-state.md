@@ -4,7 +4,7 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 ## Dwarf Berserker rebuild (2026-12-29)
 
-The [Stage 1 review](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) uses approved turnaround 01. The feature list, view corrections and simplifications await owner approval. The draft matched the master byte for byte at setup. Modeling has yet to start. The live unit is unchanged.
+The owner approved Stage 1 for turnaround 01. The [Stage 2a gray model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) awaits silhouette and proportion approval. Blender checks confirmed 149 cm height and six review cameras. The live unit is unchanged.
 
 ## Character art guide and export list (2026-12-29)
 
