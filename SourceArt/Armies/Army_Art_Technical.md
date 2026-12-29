@@ -1,0 +1,67 @@
+# Army art: technical settings
+
+Reference for the [stage guide](Army_Art_Standard.md). Blender 5.3 · First example [Dwarven Warrior](Dwarves/Warrior/README.md)
+
+Use the same quality checks for every faction. A dwarf, an elf and a boar can share them without sharing proportions or a bind pose.
+
+## Files and names
+
+- Keep one editable master at `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Match the folder and file names so the exporter finds it. Keep the unit README, verifier and measurements beside it and put images and clips in `Previews/`. Update it in place. Keep approved proportions as reference images.
+- A rebuild draft lives at `SourceArt/Armies/<Army>/<Unit>/Rebuild/<Unit>.blend`. The exporter does not search that folder.
+- Name actions `A_<Unit>_<Action>`. A unit with two rigs uses the rig name in place of `<Unit>`. Keep underscores out of the action name itself: the exporter reads only what follows the last one.
+- At every distance level, the close one included, the exporter needs exactly one mesh more than there are rigs, normally the weapon. Their names end in `_LOD0`, `_LOD1`, `_LOD2` and `_LOD3`. `LOD1_Body` is not found; `Body_LOD1` is.
+- Name the colour attribute `Color`.
+
+## Clean the mesh
+
+- Work in centimeters, with one Blender unit equal to one centimeter, metric scale 0.01, Z up and the face toward −Y. Put the root on the floor between the feet. Check applied scale and rotation before binding.
+- Spend triangles on silhouette, joint shapes and equipment. Merge continuous bands and remove buried caps where safe. Weld only within a continuous surface. Keep independently moving armor parts separate even when stored in a single mesh.
+- Recalculate outward normals on closed pieces. Inspect thin surfaces, coplanar faces, isolated vertices, duplicate faces and internal intersections. Check manifold edges per shell, positive triangle area and stable triangulation before the armature modifier. Closed pieces can still intersect.
+- Share one material where practical. In this palette, use a face-corner Color attribute with RGB pigment and alpha metallic. Preserve the flat facets. Document any texture UVs separately. No unique baking UVs are required for these solid colors.
+- Check the weapon's grip pivot, wrist axis and blade travel through the striking arc. Keep the weapon separable.
+
+## Skeleton
+
+- Build the neutral pose before animating. Relax arms away from the torso, bend elbows and knees slightly and keep feet flat. Allow enough space for armor and equipment. Neutral wrists can rotate the weapon away from its ready orientation.
+- Share a skeleton within a compatible body family. Reuse the approved armature data, rest transforms, roll, names and parent relationships for a compatible unit. Fit the new mesh to that bind pose. If limb lengths or anatomy must change, version the skeleton and test retargeting.
+- Use root → pelvis → spine_01 → spine_02 → neck_01 → head. Branch clavicle → upperarm → lowerarm → hand from spine_02 and thigh → calf → foot from pelvis. Add _r and _l from the character's perspective. Keep equipment under the gripping hand. The example uses axe_r.
+- Normalize every vertex. Prefer one rigid influence for a plate or weapon. Blend adjacent bones at joints. Start with a maximum of four influences and measure in engine. Check that the rigid pieces move together, with no loose equipment or collapsing elbows.
+
+## Actions
+
+- Use separate named actions at 30 fps. Record contact frames, strike timing and any root translation. Keep shared locomotion distinct from equipment-specific clips.
+- Keep the rig, neutral pose, detail levels and all individual actions in the same Blender file. Leave the move under review active. Use videos for previews.
+- The game loads `Idle`, `Walk`, `Run`, `Guard`, one close-attack action and one shooting action. The last two can be the same action: the Dwarf Commander's `Chop` serves as both, and a ranged unit with no close attack can use its shot. `Hit` and `Death` are required in the Blender file, although the game does not play them yet.
+
+## Build distance versions
+
+Count triangles per figure after triangulation, including weapons and gear. Count a rider and mount together. These provisional ranges allow more detail where it improves the match to the approved drawing. A lighter model can pass review. Record any overage and the feature it preserves.
+
+| Figure | LOD0 · close | LOD1 | LOD2 | LOD3 · far |
+|---|---:|---:|---:|---:|
+| Standard infantry | 6,000–10,000 | 2,000–3,000 | 800–1,400 | 300–600 |
+| Elite infantry | 10,000–14,000 | 5,000–7,000 | 2,000–2,800 | 1,000–1,400 |
+| Commander | 16,000–24,000 | 8,000–12,000 | 3,200–4,800 | 1,600–2,400 |
+| Mounted unit | 16,000–28,000 | 8,000–14,000 | 3,200–5,600 | 1,600–2,800 |
+| Large creature | 16,000–30,000 | 8,000–15,000 | 3,200–6,000 | 1,600–3,000 |
+
+Use the mounted row for a mounted commander. Standard infantry retains its own distance targets for formations. For the other rows, LOD1, LOD2 and LOD3 start at 50%, 20% and 10% of the LOD0 range. Revisit these estimates after profiling in Unreal.
+
+- **LOD0** — Compare the face, hairline, hands, weapon curves and armor layers against the approved close-ups. Spend additional triangles on visible differences.
+- **LOD1** — Preserve the head shape, eyes, beard, faction colors and role. Simplify small ornaments first.
+- **LOD2** — Preserve major color areas, stride and weapon profile. Combine trim and simplify cross sections.
+- **LOD3** — Preserve the outline, weapon family, team patch and foot contacts.
+
+Keep joint centers, sole contact points, attachment axes and silhouette landmarks aligned. Compare versions in the same pose, then at intended screen sizes. Check popping in motion. Choose switching thresholds from real gameplay views and profiling.
+
+## Export and Unreal
+
+**Known limit (2026-12-29):** the exporter opens every master and stops at the first one without correctly named distance meshes. Today that is the first Elf, so Orcs & Goblins are not exported either. If this blocks a unit, stop and tell the owner. Do not edit the script or move masters aside unasked.
+
+- The commands are in [Rebuilding the library](README.md#rebuilding-the-library). Close the Unreal project first. The import replaces generated assets, so check for local edits.
+- Add a new unit by hand to `scripts/create_army_animbps.py`, `scripts/create_skirmish_map.py` and `SkirmishArmyBodies.h` and `.cpp` in `Source/SkirmishSandbox/Characters`. The C++ entry sets its height, width, run speed and attack actions.
+- For Unreal, export one skeletal level at a time in the bind pose with the intended armature, centimeter conversion once, face smoothing, fixed triangles and no added leaf bones. Bake actions individually at 30 fps. Check that the import preserves normals, color alpha, weapon attachment and bone hierarchy.
+- Confirm facing and height against a measured actor before reusing a yaw correction. Test animation events, transitions, foot sliding, shadows and LOD changes.
+- Profile a representative formation for sections, draw calls, skinning, frame time and memory. Record hardware, troop count and view distance before setting final budgets.
+
+Epic references · [Skeletal mesh FBX pipeline](https://dev.epicgames.com/documentation/unreal-engine/fbx-skeletal-mesh-pipeline-in-unreal-engine) · [Skeletal mesh rendering](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine)
