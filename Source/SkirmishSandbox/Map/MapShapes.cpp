@@ -82,16 +82,18 @@ namespace
         Prism(Mesh, EMapColour::Stone, EMapColour::Stone, Waist, Crown);
     }
 
-    void AddPine(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, const FVector2D& Ground, double Height)
+    void AddPine(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, const FVector2D& Ground, double Height, bool bWalkUnder = false)
     {
         const double Radius = FMath::Min(Print.HalfExtent.X, Print.HalfExtent.Y);
         const double Centre = Plan.HeightAt(Print.Centre);
-        Prism(Mesh, EMapColour::Timber, EMapColour::Timber, Circle(Print.Centre, 0.22 * Radius, Ground.X - SinkCm, 6, Print.YawDegrees),
-            Circle(Print.Centre, 0.16 * Radius, Ground.Y + 0.4 * Height, 6, Print.YawDegrees));
-        // Three overlapping cones, the lowest low enough to stop a standing unit.
-        const double Base[] = { Centre + 50.0, Ground.Y + 0.38 * Height, Ground.Y + 0.6 * Height };
+        const double TrunkBase = bWalkUnder ? 0.14 * Radius : 0.22 * Radius;
+        const double TrunkTop = bWalkUnder ? 0.10 * Radius : 0.16 * Radius;
+        Prism(Mesh, EMapColour::Timber, EMapColour::Timber, Circle(Print.Centre, TrunkBase, Ground.X - SinkCm, 6, Print.YawDegrees),
+            Circle(Print.Centre, TrunkTop, Ground.Y + 0.42 * Height, 6, Print.YawDegrees));
+        // Three overlapping cones; forest pines start higher so trunks and units read beneath the canopy.
+        const double Base[] = { Centre + (bWalkUnder ? 120.0 : 50.0), Ground.Y + 0.38 * Height, Ground.Y + 0.6 * Height };
         const double Apex[] = { Ground.Y + 0.62 * Height, Ground.Y + 0.82 * Height, Ground.Y + Height };
-        const double Width[] = { 1.0, 0.78, 0.55 };
+        const double Width[] = { 1.0, 0.82, 0.58 };
         for (int32 i = 0; i < 3; ++i)
         {
             Cone(Mesh, i < 2 ? EMapColour::Needles : EMapColour::Tips,
@@ -99,16 +101,13 @@ namespace
         }
     }
 
-    // A broadleaf grown by splitting a trunk into three branches, three times over, with a faceted clump of leaves
-    // on every end and a few more low down. Everything drawn stays inside the spot's circle and height. It blocks with
-    // one hidden volume round the crown, which stops units and the camera.
+    // A broadleaf grown by splitting a trunk into three branches Depth times over, with faceted leaf clumps.
+    // Solid edge broadleaves use Depth = 3 and a hidden blocker; walkable forest broadleaves use Depth = 2 and none.
     void AddBroadleaf(const FMapPlan& Plan, FMapMesh& Solid, FMapMesh& Decor, const FMapFootprint& Print, const FVector2D& Ground,
-        double Height, FRandomStream& Look)
+        double Height, FRandomStream& Look, int32 Depth = 3, bool bAddBlocker = true)
     {
-        constexpr int32 Depth = 3;
         const double Radius = FMath::Min(Print.HalfExtent.X, Print.HalfExtent.Y);
-        // Much squatter than a pine on the same spot: a bushy crown close to the ground, about as round as it is wide.
-        const double Top = Ground.Y + FMath::Min(0.6 * Height, 150.0 + 2.0 * Radius);
+        const double Top = Ground.Y + FMath::Min(bAddBlocker ? 0.6 * Height : 0.8 * Height, (bAddBlocker ? 150.0 : 260.0) + 2.0 * Radius);
         const FVector2D Axis = Print.Centre;
         double LeafTop = Ground.Y;
 
@@ -130,8 +129,9 @@ namespace
         };
 
         const FVector Fork = At(Axis, Ground.Y + 0.2 * Height);
-        Prism(Decor, EMapColour::Timber, EMapColour::Timber, Circle(Axis, 0.22 * Radius, Ground.X - SinkCm, 6, Print.YawDegrees),
-            Circle(Axis, 0.16 * Radius, Fork.Z, 6, Print.YawDegrees), false);
+        const double TrunkScale = bAddBlocker ? 1.0 : 0.65;
+        Prism(Decor, EMapColour::Timber, EMapColour::Timber, Circle(Axis, 0.22 * TrunkScale * Radius, Ground.X - SinkCm, 6, Print.YawDegrees),
+            Circle(Axis, 0.16 * TrunkScale * Radius, Fork.Z, 6, Print.YawDegrees), false);
 
         const TFunction<void(const FVector&, const FVector&, double, double, int32)> Grow =
             [&](const FVector& From, const FVector& Along, double Length, double Thick, int32 Level)
@@ -149,28 +149,30 @@ namespace
                 Prism(Decor, EMapColour::Timber, EMapColour::Timber, Circle(FVector2D(From), Thick, From.Z, 4, Turn),
                     Circle(FVector2D(End), 0.65 * Thick, End.Z, 4, Turn), false);
                 if (Level < Depth) { Grow(End, Way, 0.75 * Length, 0.65 * Thick, Level + 1); }
-                else { Clump(End, Radius * Look.FRandRange(0.3f, 0.42f)); }
+                else { Clump(End, Radius * Look.FRandRange(Depth < 3 ? 0.42f : 0.3f, Depth < 3 ? 0.54f : 0.42f)); }
             }
         };
-        Grow(Fork, FVector::UpVector, 0.32 * (Top - Fork.Z), 0.14 * Radius, 1);
+        Grow(Fork, FVector::UpVector, (Depth < 3 ? 0.42 : 0.32) * (Top - Fork.Z), 0.14 * TrunkScale * Radius, 1);
 
-        // Tiers of clumps fill the crown from low down, widest half way up, so the spot looks as blocked as it is.
-        const double Bottom = Plan.HeightAt(Axis) + 80.0;
-        const int32 Tiers = FMath::Max(2, FMath::CeilToInt32((Top - Bottom) / (0.7 * Radius)));
+        // Tiers of clumps fill the crown, wider and higher for walkable forest trees.
+        const double Bottom = Plan.HeightAt(Axis) + (bAddBlocker ? 80.0 : 140.0);
+        const int32 Tiers = Depth < 3 ? 2 : FMath::Max(2, FMath::CeilToInt32((Top - Bottom) / (0.7 * Radius)));
+        const int32 PerTier = Depth < 3 ? 4 : 5;
         for (int32 Tier = 0; Tier < Tiers; ++Tier)
         {
             const double Up = (Tier + 0.5) / Tiers;
             const double Swell = FMath::Sin(UE_DOUBLE_PI * Up);
-            for (int32 i = 0; i < 5; ++i)
+            for (int32 i = 0; i < PerTier; ++i)
             {
-                const double Size = Radius * (0.36 + 0.18 * Swell) * Look.FRandRange(0.8f, 1.2f);
-                const double Turn = Print.YawDegrees + 72.0 * i + 36.0 * Tier + Look.FRandRange(-24.f, 24.f);
+                const double Size = Radius * ((Depth < 3 ? 0.42 : 0.36) + 0.18 * Swell) * Look.FRandRange(0.8f, 1.2f);
+                const double Turn = Print.YawDegrees + (360.0 / PerTier) * i + (180.0 / PerTier) * Tier + Look.FRandRange(-24.f, 24.f);
                 const FVector2D Out = Axis + FVector2D((0.3 + 0.3 * Swell) * Radius * Look.FRandRange(0.8f, 1.2f), 0).GetRotated(Turn);
                 Clump(At(Out, FMath::Lerp(Bottom, Top, Up) + Look.FRandRange(-0.35f, 0.35f) * Radius), Size);
             }
         }
         Clump(At(Axis, Top), 0.45 * Radius);
 
+        if (!bAddBlocker) { return; }
         // Full width up to most of the crown, then drawn in to its top.
         const double Low = Ground.X - SinkCm;
         const double Shoulder = LeafTop - 0.35 * (LeafTop - Ground.Y);
@@ -178,6 +180,51 @@ namespace
         const FRing Waist = Circle(Axis, Radius, Shoulder, 8, Print.YawDegrees);
         Prism(Solid, EMapColour::Unseen, EMapColour::Unseen, Base, Waist, false);
         Prism(Solid, EMapColour::Unseen, EMapColour::Unseen, Waist, Circle(Axis, 0.45 * Radius, LeafTop, 8, Print.YawDegrees));
+    }
+
+    // A fallen trunk lying along its footprint's X axis in ground-following segments, slightly sunk into the soil.
+    void AddFallenLog(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, double Height)
+    {
+        constexpr int32 Sides = 6;
+        const int32 Segments = FMath::Max(2, FMath::CeilToInt32(2.0 * Print.HalfExtent.X / SegmentCm));
+        const double Radius = 0.5 * FMath::Min(2.0 * Print.HalfExtent.Y, Height);
+        const FVector2D Side2D = FVector2D(0, 1).GetRotated(Print.YawDegrees);
+        const FVector Across(Side2D.X, Side2D.Y, 0.0);
+        const FVector Along(FVector2D(1, 0).GetRotated(Print.YawDegrees), 0.0);
+
+        const auto Station = [&](int32 s)
+        {
+            const double T = static_cast<double>(s) / Segments;
+            const FVector2D P = ToWorld(Print, FMath::Lerp(-Print.HalfExtent.X, Print.HalfExtent.X, T), 0.0);
+            const double R = Radius * FMath::Lerp(1.0, 0.82, T);
+            const FVector Centre(P.X, P.Y, Plan.HeightAt(P) + 0.72 * R);
+            FRing Ring;
+            for (int32 i = 0; i < Sides; ++i)
+            {
+                const double Angle = 2.0 * UE_DOUBLE_PI * i / Sides;
+                Ring.Add(Centre + Across * (R * FMath::Cos(Angle)) + FVector::UpVector * (R * FMath::Sin(Angle)));
+            }
+            return Ring;
+        };
+
+        FRing Prev = Station(0);
+        const FVector StartMid = Middle(Prev);
+        for (int32 i = 0; i < Sides; ++i) { Mesh.Triangle(EMapColour::Timber, StartMid, Prev[i], Prev[(i + 1) % Sides], -Along); }
+        for (int32 s = 1; s <= Segments; ++s)
+        {
+            const FRing Next = Station(s);
+            const FVector Axis = (Middle(Prev) + Middle(Next)) * 0.5;
+            for (int32 i = 0; i < Sides; ++i)
+            {
+                const int32 j = (i + 1) % Sides;
+                const FVector Outward = (Prev[i] + Prev[j] + Next[i] + Next[j]) * 0.25 - Axis;
+                Mesh.Triangle(EMapColour::Timber, Prev[i], Prev[j], Next[j], Outward);
+                Mesh.Triangle(EMapColour::Timber, Prev[i], Next[j], Next[i], Outward);
+            }
+            Prev = Next;
+        }
+        const FVector EndMid = Middle(Prev);
+        for (int32 i = 0; i < Sides; ++i) { Mesh.Triangle(EMapColour::Timber, EndMid, Prev[i], Prev[(i + 1) % Sides], Along); }
     }
 
     void AddWall(const FMapPlan& Plan, FMapMesh& Mesh, const FMapFootprint& Print, double Height)
@@ -395,16 +442,23 @@ void MapShapes::AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& 
         }
     };
 
-    // Every corner of a bare face is dirt, so bare faces stay wholly dirt and the blend reaches one square out.
+    // Every corner of a bare face is dirt, and every corner of a forest face carries forest floor shading (alpha).
     TBitArray<> Dirty(false, Side * Side);
+    TBitArray<> Forest(false, Side * Side);
     if (bBlend)
     {
         ForEachFace([&](const FIntPoint (&Grid)[3])
         {
             const FVector Centre = (Vertex(Grid[0].X, Grid[0].Y) + Vertex(Grid[1].X, Grid[1].Y) + Vertex(Grid[2].X, Grid[2].Y)) / 3.0;
-            if (Bare(Centre))
+            const bool bBare = Bare(Centre);
+            const bool bForest = (Plan.FlagsAt(FVector2D(Centre.X, Centre.Y)) & Cell_Forest) != 0;
+            if (bBare || bForest)
             {
-                for (const FIntPoint& At : Grid) { Dirty[At.X * Side + At.Y] = true; }
+                for (const FIntPoint& At : Grid)
+                {
+                    if (bBare) { Dirty[At.X * Side + At.Y] = true; }
+                    if (bForest) { Forest[At.X * Side + At.Y] = true; }
+                }
             }
         });
     }
@@ -415,16 +469,18 @@ void MapShapes::AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& 
         if (!bBlend)
         {
             const FVector Centre = (A + B + C) / 3.0;
-            const EMapColour Colour = Bare(Centre) ? EMapColour::Dirt : Dry(Centre) ? EMapColour::DryGrass : EMapColour::Meadow;
+            const bool bForest = (Plan.FlagsAt(FVector2D(Centre.X, Centre.Y)) & Cell_Forest) != 0;
+            const EMapColour Colour = Bare(Centre) ? EMapColour::Dirt : bForest ? EMapColour::Needles : Dry(Centre) ? EMapColour::DryGrass : EMapColour::Meadow;
             Mesh.Triangle(Colour, A, B, C, FVector::UpVector);
             return;
         }
         FColor Corners[3];
         for (int32 i = 0; i < 3; ++i)
         {
-            const bool bDirt = Dirty[Grid[i].X * Side + Grid[i].Y];
+            const int32 Idx = Grid[i].X * Side + Grid[i].Y;
+            const bool bDirt = Dirty[Idx];
             const bool bDry = !bDirt && Dry(Vertex(Grid[i].X, Grid[i].Y));
-            Corners[i] = FColor(bDirt || bDry ? 0 : 255, bDry ? 255 : 0, bDirt ? 255 : 0);
+            Corners[i] = FColor(bDirt || bDry ? 0 : 255, bDry ? 255 : 0, bDirt ? 255 : 0, Forest[Idx] ? 255 : 0);
         }
         Mesh.Triangle(EMapColour::Meadow, A, B, C, FVector::UpVector, Corners);
     });
@@ -490,6 +546,11 @@ void MapShapes::AddObject(const FMapPlan& Plan, const FMapObject& Object, int32 
         if (IsBroadleaf(Plan.Seed, Object.Position)) { AddBroadleaf(Plan, Solid, Decor, Print, GroundRange(Plan, Print), Height, Look); }
         else { AddPine(Plan, Solid, Print, GroundRange(Plan, Print), Height); }
         break;
+    case EMapObjectKind::ForestTree:
+        if (IsBroadleaf(Plan.Seed, Object.Position)) { AddBroadleaf(Plan, Solid, Decor, Print, GroundRange(Plan, Print), Height, Look, 2, false); }
+        else { AddPine(Plan, Decor, Print, GroundRange(Plan, Print), Height, true); }
+        break;
+    case EMapObjectKind::FallenLog: AddFallenLog(Plan, Decor, Print, Height); break;
     case EMapObjectKind::RuinWall: AddWall(Plan, Solid, Print, Height); break;
     case EMapObjectKind::Fence: AddFence(Plan, Solid, Print, Height); break;
     case EMapObjectKind::Brush: AddPatch(Plan, Decor, Print, true, Height, Look); break;

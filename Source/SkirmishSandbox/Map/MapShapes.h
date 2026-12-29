@@ -35,8 +35,8 @@ struct FMapMesh
 
 namespace MapShapes
 {
-    // bBlend: one Meadow section whose vertex colours say how much meadow (R), dry grass (G) and dirt (B) each corner
-    // is. Otherwise a section for each of the three.
+    // bBlend: one Meadow section whose vertex colours say how much meadow (R), dry grass (G), dirt (B) and forest
+    // floor (A) each corner is. Otherwise a section for each colour.
     void AddGround(const FMapPlan& Plan, float WaterSurfaceCm, FMapMesh& Mesh, bool bBlend);
     // One quad a cell, over the water cells and the cells around them. Vertex colours are WaterDepthColour.
     // LiftCm raises the sheet, for the mist above the water; the depths stay those of the water.

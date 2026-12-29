@@ -586,4 +586,119 @@ bool FMapMistTest::RunTest(const FString&)
     return true;
 }
 
+MAP_PLAY_TEST(FMapForestShapesTest, "Map.ForestShapes")
+bool FMapForestShapesTest::RunTest(const FString&)
+{
+    FMapPlan Plan;
+    Plan.Seed = 5;
+    Plan.SizeCm = 2000.f;
+    Plan.HeightCellCm = 200.f;
+    Plan.FlagCellCm = 100.f;
+    const int32 HSide = Plan.HeightSide();
+    Plan.Heights.SetNumZeroed(HSide * HSide);
+    for (int32 X = 0; X < HSide; ++X)
+    {
+        for (int32 Y = 0; Y < HSide; ++Y) { Plan.Heights[X * HSide + Y] = X * 15.f; }
+    }
+    const int32 FSide = Plan.FlagSide();
+    Plan.Flags.SetNumZeroed(FSide * FSide);
+    for (int32 X = 0; X < FSide; ++X)
+    {
+        for (int32 Y = 0; Y < FSide; ++Y)
+        {
+            const FVector2D At = Plan.CellCentre(X, Y);
+            if (FMath::Abs(At.X) <= 300.0 && FMath::Abs(At.Y) <= 300.0) { Plan.Flags[X * FSide + Y] |= Cell_Forest | Cell_Slow; }
+            else if (At.X >= 600.0 && At.X <= 800.0) { Plan.Flags[X * FSide + Y] |= Cell_Road; }
+        }
+    }
+
+    FVector2D PinePos = FVector2D::ZeroVector, BroadPos = FVector2D::ZeroVector;
+    for (int32 Step = 0; Step < 200 && MapShapes::IsBroadleaf(Plan.Seed, PinePos); ++Step) { PinePos.X += 500.0; }
+    for (int32 Step = 0; Step < 200 && !MapShapes::IsBroadleaf(Plan.Seed, BroadPos); ++Step) { BroadPos.X += 500.0; }
+    if (!TestTrue(TEXT("found pine and broadleaf positions"), !MapShapes::IsBroadleaf(Plan.Seed, PinePos) && MapShapes::IsBroadleaf(Plan.Seed, BroadPos))) { return false; }
+
+    auto TotalVerts = [](const FMapMesh& Mesh)
+    {
+        int32 Count = 0;
+        for (const FMapMesh::FSection& S : Mesh.Sections) { Count += S.Vertices.Num(); }
+        return Count;
+    };
+    auto TotalTris = [](const FMapMesh& Mesh)
+    {
+        int32 Count = 0;
+        for (const FMapMesh::FSection& S : Mesh.Sections) { Count += S.Triangles.Num() / 3; }
+        return Count;
+    };
+
+    const FMapObject ForestPine{ EMapObjectKind::ForestTree, PinePos, 30.f, FVector(300, 300, 700) };
+    const FMapObject ForestBroad{ EMapObjectKind::ForestTree, BroadPos, 45.f, FVector(300, 300, 700) };
+    const FMapObject Log{ EMapObjectKind::FallenLog, FVector2D(0, 0), 20.f, FVector(380, 60, 60) };
+
+    for (const TPair<const TCHAR*, FMapObject>& Pair : { TPair<const TCHAR*, FMapObject>(TEXT("forest pine"), ForestPine),
+        TPair<const TCHAR*, FMapObject>(TEXT("forest broadleaf"), ForestBroad) })
+    {
+        FMapMesh Solid, Decor, SolidAgain, DecorAgain;
+        MapShapes::AddObject(Plan, Pair.Value, 7, Solid, Decor);
+        MapShapes::AddObject(Plan, Pair.Value, 7, SolidAgain, DecorAgain);
+        TestEqual(*FString::Printf(TEXT("%s adds no solid vertices"), Pair.Key), TotalVerts(Solid), 0);
+        TestTrue(*FString::Printf(TEXT("%s has bark"), Pair.Key), Decor.Sections[static_cast<int32>(EMapColour::Timber)].Vertices.Num() > 0);
+        TestTrue(*FString::Printf(TEXT("%s has foliage"), Pair.Key),
+            Decor.Sections[static_cast<int32>(EMapColour::Needles)].Vertices.Num() + Decor.Sections[static_cast<int32>(EMapColour::Tips)].Vertices.Num() > 0);
+
+        const double Radius = 0.5 * FMath::Min(Pair.Value.Size.X, Pair.Value.Size.Y);
+        const FVector2D Range = MapShapes::GroundRange(Plan, MapFootprints(Pair.Value)[0]);
+        int32 Out = 0, Tall = 0, Diff = 0;
+        for (int32 i = 0; i < static_cast<int32>(EMapColour::Count); ++i)
+        {
+            Diff += !(Decor.Sections[i].Vertices == DecorAgain.Sections[i].Vertices);
+            for (const FVector& V : Decor.Sections[i].Vertices)
+            {
+                Out += FVector2D::Distance(FVector2D(V), Pair.Value.Position) > Radius + 1.0;
+                Tall += V.Z > Range.Y + Pair.Value.Size.Z + 1.0;
+            }
+        }
+        TestEqual(*FString::Printf(TEXT("%s outside radius"), Pair.Key), Out, 0);
+        TestEqual(*FString::Printf(TEXT("%s above height"), Pair.Key), Tall, 0);
+        TestEqual(*FString::Printf(TEXT("%s deterministic"), Pair.Key), Diff, 0);
+        if (FCString::Strcmp(Pair.Key, TEXT("forest broadleaf")) == 0)
+        {
+            TestTrue(FString::Printf(TEXT("forest broadleaf tris %d < 450"), TotalTris(Decor)), TotalTris(Decor) < 450);
+        }
+    }
+
+    {
+        FMapMesh Solid, Decor, SolidAgain, DecorAgain;
+        MapShapes::AddObject(Plan, Log, 11, Solid, Decor);
+        MapShapes::AddObject(Plan, Log, 11, SolidAgain, DecorAgain);
+        TestEqual(TEXT("log adds no solid vertices"), TotalVerts(Solid), 0);
+        const FMapMesh::FSection& Bark = Decor.Sections[static_cast<int32>(EMapColour::Timber)];
+        TestTrue(TEXT("log has bark vertices"), Bark.Vertices.Num() > 0);
+        TestTrue(TEXT("log deterministic"), Bark.Vertices == DecorAgain.Sections[static_cast<int32>(EMapColour::Timber)].Vertices);
+        double Low = TNumericLimits<double>::Max(), High = TNumericLimits<double>::Lowest();
+        for (const FVector& V : Bark.Vertices) { Low = FMath::Min(Low, V.Z); High = FMath::Max(High, V.Z); }
+        const FVector2D Range = MapShapes::GroundRange(Plan, MapFootprints(Log)[0]);
+        TestTrue(TEXT("log seated on ground"), Low <= Range.X + 5.0 && High <= Range.Y + Log.Size.Z + 10.0);
+    }
+
+    FMapMesh Blended, Flat;
+    MapShapes::AddGround(Plan, -15.f, Blended, true);
+    MapShapes::AddGround(Plan, -15.f, Flat, false);
+    const FMapMesh::FSection& Ground = Blended.Sections[static_cast<int32>(EMapColour::Meadow)];
+    int32 BadSums = 0, ForestAlpha = 0, OpenAlpha = 0;
+    for (int32 i = 0; i < Ground.Vertices.Num(); ++i)
+    {
+        const FColor& C = Ground.Colors[i];
+        BadSums += int32(C.R) + C.G + C.B == 255 ? 0 : 1;
+        const FVector& V = Ground.Vertices[i];
+        if (FMath::Abs(V.X) <= 100.0 && FMath::Abs(V.Y) <= 100.0) { ForestAlpha += C.A == 255 ? 1 : 0; }
+        if (V.X <= -700.0 && V.Y <= -700.0) { OpenAlpha += C.A == 0 ? 1 : 0; }
+    }
+    TestEqual(TEXT("blended ground RGB sums to 255"), BadSums, 0);
+    TestTrue(TEXT("forest ground vertices have alpha 255"), ForestAlpha > 0);
+    TestTrue(TEXT("open ground vertices have alpha 0"), OpenAlpha > 0);
+    TestTrue(TEXT("flat fallback draws forest floor in Needles"), Flat.Sections[static_cast<int32>(EMapColour::Needles)].Vertices.Num() > 0);
+    TestTrue(TEXT("flat fallback keeps dirt road"), Flat.Sections[static_cast<int32>(EMapColour::Dirt)].Vertices.Num() > 0);
+    return true;
+}
+
 #endif
