@@ -123,6 +123,30 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     return true;
 }
 
+SIDE_VIEW_TEST(FSideViewInHandTest, "SideViewSaysInHand")
+bool FSideViewInHandTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,S1"));
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    UGroupCommandComponent* Mine = Match->GetSideCommands(0);
+    Mine->SetControlled(1);
+    FGroupOrder Defend;
+    Defend.Goal = Mine->GetRoster()->GetAnchor(1)->GetActorLocation();
+    Mine->Issue(1, Defend);
+    const FSkirmishSideView Ordered = SkirmishExportSide(*Match, 0);
+    TestFalse(TEXT("carried out"), Ordered.bControlledInHand);
+    Mine->TakeControlledInHand();
+    const FSkirmishSideView Held = SkirmishExportSide(*Match, 0);
+    TestTrue(TEXT("in hand"), Held.bControlledInHand);
+    SkirmishApplySide(*Match, 0, Ordered);
+    TestFalse(TEXT("applied: carried out"), Mine->IsControlledInHand());
+    SkirmishApplySide(*Match, 0, Held);
+    TestTrue(TEXT("applied: in hand"), Mine->IsControlledInHand());
+    return true;
+}
+
 SIDE_VIEW_TEST(FEnemyComesBackTest, "EnemyGroupComesBack")
 bool FEnemyComesBackTest::RunTest(const FString&)
 {

@@ -16,6 +16,7 @@
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishNetwork.h"
+#include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Sight/SkirmishSightComponent.h"
 
@@ -100,24 +101,27 @@ void USkirmishLinkComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 
 void USkirmishLinkComponent::Lead(int32 Group)
 {
-    ASkirmishCharacter* Anchor = Match().GetSideCommands(Side)->GetRoster()->GetAnchor(Group);
-    if (!Anchor || Anchor == PC().GetPawn()) { return; }
+    UGroupCommandComponent& Commands = *Match().GetSideCommands(Side);
+    ASkirmishCharacter* Anchor = Commands.GetRoster()->GetAnchor(Group);
+    if (!Anchor || (Anchor == PC().GetPawn() && Commands.IsControlledInHand())) { return; }
+    Led = Group;
+    Commands.SetControlled(Group);
     // Only noted: a body handed over now could walk out of the start area.
-    if (Versus().GetPhase() == ESkirmishPhase::Arranging)
-    {
-        Led = Group;
-        Match().GetSideCommands(Side)->SetControlled(Group);
-        return;
-    }
+    if (Versus().GetPhase() == ESkirmishPhase::Arranging) { return; }
     // Not left crouching or jumping by a key still down.
     if (ACharacter* Before = Cast<ACharacter>(PC().GetPawn()))
     {
         Before->UnCrouch();
         Before->StopJumping();
     }
-    Led = Group;
+    // Carrying out an Order it is driven here like any other Group, so the guest lets go: a possessed figure moves
+    // only as its player's machine says.
+    if (!Commands.IsControlledInHand())
+    {
+        PC().UnPossess();
+        return;
+    }
     PC().Possess(Anchor);
-    Match().GetSideCommands(Side)->SetControlled(Group);
     Anchor->UnCrouch();
 }
 
@@ -141,7 +145,7 @@ void USkirmishLinkComponent::ServerControl_Implementation(int32 Group)
 void USkirmishLinkComponent::ServerRequest_Implementation(const FSkirmishRequest& Request)
 {
     // Counted whatever comes of it: the next view then differs, so the guest is sent it and shows what really stands.
-    ++Answered;
+    if (Request.IsAnswered()) { ++Answered; }
     if (Player != 1 || !IsFielded()) { return; }
     const bool bArranging = Versus().GetPhase() == ESkirmishPhase::Arranging;
     SkirmishApplyRequest(Match(), Side, Request, bArranging);
@@ -208,7 +212,7 @@ void USkirmishLinkComponent::Setup()
     const auto Ask = [WeakThis = TWeakObjectPtr<USkirmishLinkComponent>(this)](const FSkirmishRequest& Request)
     {
         if (!WeakThis.IsValid()) { return; }
-        ++WeakThis->Asked;
+        if (Request.IsAnswered()) { ++WeakThis->Asked; }
         WeakThis->ServerRequest(Request);
     };
     for (const int32 OfSide : { 0, 1 }) { Match().GetSideCommands(OfSide)->Send = Ask; }
@@ -329,6 +333,14 @@ void USkirmishLinkComponent::Follow()
         {
             bViewWaits = false;
             SkirmishApplySide(Match(), Side, View);
+        }
+        // Let go by the host while its Group carries out an Order: the camera stays on the figure.
+        const USkirmishSelectionComponent& Selection = Sibling<USkirmishSelectionComponent>();
+        const int32 Slot = Selection.GetActiveSlot();
+        if (!PC().GetPawn() && Sibling<USkirmishFlowComponent>().GetStep() == ESkirmishStep::Match
+            && Selection.GetSquad().IsValidIndex(Slot) && IsValid(Selection.GetSquad()[Slot]))
+        {
+            PC().SetViewTarget(Selection.GetSquad()[Slot]);
         }
     }
     bFielded |= IsFielded();

@@ -10,6 +10,7 @@
 #include "Misc/ScopeExit.h"
 #include "Player/SkirmishAlertComponent.h"
 #include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishLinkComponent.h"
 #include "Player/SkirmishNetwork.h"
 
@@ -146,6 +147,104 @@ bool FHostLeadsForTheGuestTest::RunTest(const FString&)
     Linked.TickLink();
     TestTrue(TEXT("the next figure of the Group"), Theirs->GetAnchor(1) && Theirs->GetAnchor(1) != First && Linked.Guest->GetPawn() == Theirs->GetAnchor(1));
     TestTrue(TEXT("the host's own player keeps its figure"), Linked.Controller->GetPawn() == Linked.Controller->GetMatch()->GetSideCommands(0)->GetRoster()->GetAnchor(0));
+    return true;
+}
+
+LINK_TEST(FHostLetsGoTest, "HostLetsGoOfAnOrderedFigure")
+bool FHostLetsGoTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    Linked.bFight = false;
+    Linked.Field();
+    Linked.Link()->ServerReady();
+    Linked.Versus->Ready(0);
+    Linked.TickLink();
+    Linked.Link()->ServerControl(1);
+    UGroupCommandComponent* Orders = Linked.Controller->GetMatch()->GetSideCommands(1);
+    const auto Anchor = [&] { return Linked.Theirs()->GetAnchor(1); };
+    const auto Ask = [&](const FSkirmishRequest& Request)
+    {
+        Linked.Link()->ServerRequest(Request);
+        Linked.TickLink();
+    };
+    const auto Of = [](ESkirmishRequest Kind)
+    {
+        FSkirmishRequest Request;
+        Request.Kind = static_cast<uint8>(Kind);
+        Request.Group = 1;
+        return Request;
+    };
+    if (!TestTrue(TEXT("leads it"), Linked.Guest->GetPawn() == Anchor())) { return false; }
+
+    FSkirmishRequest Defend = MoveOf(1, Anchor()->GetActorLocation());
+    Defend.Order = static_cast<uint8>(EGroupOrder::Defend);
+    Ask(MoveOf(1, FVector::ZeroVector));
+    TestNull(TEXT("let go to be driven here"), Linked.Guest->GetPawn());
+    Linked.TickLink();
+    TestTrue(TEXT("and left to it"), !Linked.Guest->GetPawn() && !Orders->IsControlledInHand() && Anchor()->GetMover()->HasMoveOrder());
+    Ask(Of(ESkirmishRequest::TakeHand));
+    TestTrue(TEXT("X: the guest's again"), Linked.Guest->GetPawn() == Anchor() && Anchor()->IsHandDriven());
+
+    Ask(Defend);
+    TestNull(TEXT("let go"), Linked.Guest->GetPawn());
+    Ask(Of(ESkirmishRequest::MoveInput));
+    TestTrue(TEXT("movement input: the guest's again"), Linked.Guest->GetPawn() == Anchor());
+    const int32 Answered = Linked.Link()->View.Answered;
+    FSkirmishRequest Still = Of(ESkirmishRequest::MoveInput);
+    Still.bOn = true;
+    Ask(Still);
+    TestEqual(TEXT("input that goes on is not counted"), Linked.Link()->View.Answered, Answered);
+    Linked.Tick(40);
+    Linked.TickLink();
+    TestTrue(TEXT("the Order taken up, let go again"), !Linked.Guest->GetPawn() && !Orders->IsControlledInHand());
+
+    const ASkirmishCharacter* First = Anchor();
+    Anchor()->Fall();
+    Linked.TickLink();
+    TestTrue(TEXT("the next figure carries it out by itself"), Anchor() && Anchor() != First && !Linked.Guest->GetPawn() && !Orders->IsControlledInHand());
+
+    Linked.Link()->ServerControl(0);
+    TestTrue(TEXT("a Group in hand is led"), Linked.Guest->GetPawn() == Linked.Theirs()->GetAnchor(0));
+    Linked.Link()->ServerControl(1);
+    TestTrue(TEXT("back to the ordered one: watched, not led"), !Linked.Guest->GetPawn() && Orders->GetControlled() == 1);
+    return true;
+}
+
+LINK_TEST(FGuestWatchesOrderedTest, "GuestWatchesItsOrderedFigure")
+bool FGuestWatchesOrderedTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    Linked.Field();
+    Linked.SwitchToGuest();
+    ASkirmishController* C = Linked.Controller;
+    C->GetLink()->Follow();
+    Linked.Versus->Ready(0);
+    Linked.Versus->Ready(1);
+    C->GetLink()->Follow();
+    UGroupCommandComponent* Mine = C->GetMatch()->GetCommands();
+    const ASkirmishCharacter* Commander = Mine->GetRoster()->GetAnchor(0);
+    FGroupOrder Defend;
+    Defend.Goal = Commander->GetActorLocation();
+    TestTrue(TEXT("ordered"), Mine->Issue(0, Defend));
+    C->SetViewTarget(C);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("the camera stays on it"), C->GetViewTarget() == Commander);
+    // As the host leaves it: with no figure the guest still picks Groups on the gamepad.
+    C->UnPossess();
+    C->GetGamepad()->ToggleWheel();
+    TestTrue(TEXT("the select wheel opens"), C->GetGamepad()->IsWheelOpen());
+
+    // Walking on: two were counted so far (the Commander taken, the order), and the first input makes three.
+    Mine->NotifyControlledMove(10.0);
+    Mine->NotifyControlledMove(10.2);
+    FSkirmishSideView Told = C->GetLink()->View;
+    Told.Answered = 3;
+    Told.Groups[0].bHoldFire = true;
+    Linked.Tell(Told);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("the host is still heard"), Mine->IsHoldingFire(0));
     return true;
 }
 

@@ -67,6 +67,7 @@ FSkirmishSideView SkirmishExportSide(const USkirmishMatchComponent& Match, int32
         Out.Taken = Pack(Record.Taken);
     }
     View.Controlled = Commands.GetControlled();
+    View.bControlledInHand = Commands.IsControlledInHand();
     for (const FSkirmishMarker& Marker : Match.GetSight()->GetMarkers(Side)) { View.Markers.Add({ .At = Marker.At, .Fade = Marker.Fade }); }
     View.EverSeen = Match.GetSight()->GetEverSeen(Side);
     return View;
@@ -114,7 +115,7 @@ void SkirmishApplySide(USkirmishMatchComponent& Match, int32 Side, const FSkirmi
         Record.Taken = Unpack(In.Taken);
         Match.GetBattle()->Mirror(Side, Group, In.Pick, Record);
     }
-    Commands.Mirror(Orders, View.Controlled);
+    Commands.Mirror(Orders, View.Controlled, View.bControlledInHand);
     TArray<FSkirmishMarker> Markers;
     for (const FSkirmishMarkerView& Marker : View.Markers) { Markers.Add({ Marker.At, Marker.Fade }); }
     Match.GetSight()->Mirror(Side, Markers, View.EverSeen);

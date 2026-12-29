@@ -18,10 +18,12 @@ namespace
         return Roster.GetAnchor(Group) && Roster.GetHealth(Group) > 0;
     }
 
-    bool ApplyOrder(const USkirmishMatchComponent& Match, int32 Side, const FSkirmishRequest& Request)
+    bool ApplyOrder(const USkirmishMatchComponent& Match, int32 Side, const FSkirmishRequest& Request, bool bArranging)
     {
-        if (Request.Order > static_cast<uint8>(EGroupOrder::Follow) || Request.Goal.ContainsNaN()
+        if (Request.Order > static_cast<uint8>(EGroupOrder::Attack) || Request.Goal.ContainsNaN()
             || (Request.bHasYaw && !FMath::IsFinite(Request.Yaw))) { return false; }
+        // Arranging, the controlled Group is placed by hand.
+        if (bArranging && Request.Group == Match.GetSideCommands(Side)->GetControlled()) { return false; }
         FGroupOrder Order;
         Order.Kind = static_cast<EGroupOrder>(Request.Order);
         Order.Goal = Request.Goal;
@@ -44,7 +46,17 @@ namespace
                 || Match.GetSideCommands(1 - Side)->GetRoster()->GroupIndexOf(Target) == INDEX_NONE) { return false; }
             Order.Target = Target;
         }
-        return Match.GetSideCommands(Side)->Issue(Request.Group, Order);
+        return Match.GetSideCommands(Side)->Issue(Request.Group, Order, Request.bExplicit);
+    }
+
+    // X and movement input are about the controlled Group alone.
+    bool ApplyTakeover(const USkirmishMatchComponent& Match, int32 Side, const FSkirmishRequest& Request, bool bArranging)
+    {
+        UGroupCommandComponent& Commands = *Match.GetSideCommands(Side);
+        if (bArranging || Request.Group != Commands.GetControlled()) { return false; }
+        if (Request.Kind == static_cast<uint8>(ESkirmishRequest::TakeHand)) { Commands.TakeControlledInHand(); }
+        else { Commands.NotifyControlledMove(Match.GetWorld()->GetTimeSeconds()); }
+        return true;
     }
 
     bool ApplyPick(const USkirmishMatchComponent& Match, int32 Side, const FSkirmishRequest& Request)
@@ -75,7 +87,9 @@ bool SkirmishApplyRequest(USkirmishMatchComponent& Match, int32 Side, const FSki
     if ((Side != 0 && Side != 1) || !IsStanding(*Match.GetSideCommands(Side)->GetRoster(), Request.Group)) { return false; }
     switch (static_cast<ESkirmishRequest>(Request.Kind))
     {
-    case ESkirmishRequest::Order: return ApplyOrder(Match, Side, Request);
+    case ESkirmishRequest::Order: return ApplyOrder(Match, Side, Request, bArranging);
+    case ESkirmishRequest::TakeHand:
+    case ESkirmishRequest::MoveInput: return ApplyTakeover(Match, Side, Request, bArranging);
     case ESkirmishRequest::HoldFire: Match.GetSideCommands(Side)->SetHoldFire(Request.Group, Request.bOn); return true;
     case ESkirmishRequest::Pick: return ApplyPick(Match, Side, Request);
     case ESkirmishRequest::Place: return bArranging && ApplyPlace(Match, Side, Request);

@@ -97,7 +97,9 @@ void USkirmishGamepadComponent::ToggleWheel()
         bWheel = false;
         return;
     }
-    if (!Flow().IsPlaying() || !CastChecked<APlayerController>(GetOwner())->GetPawn()) { return; }
+    // A guest has no pawn while its controlled Group carries out an Order, and still commands.
+    const APlayerController& Player = *CastChecked<APlayerController>(GetOwner());
+    if (!Flow().IsPlaying() || (Player.HasAuthority() && !Player.GetPawn())) { return; }
     bWheel = true;
     WheelHighlight = INDEX_NONE;
     WheelStick = FVector2D::ZeroVector;

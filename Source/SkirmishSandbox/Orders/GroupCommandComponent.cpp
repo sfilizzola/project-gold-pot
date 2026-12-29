@@ -72,11 +72,12 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASkirmishCharacter*>& In
     UpdateFormations();
 }
 
-void UGroupCommandComponent::Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled)
+void UGroupCommandComponent::Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled, bool bInHand)
 {
     Groups.SetNum(Orders.Num());
     for (int32 Group = 0; Group < Groups.Num(); ++Group) { Groups[Group].Order = Orders[Group]; }
     Controlled = InControlled;
+    bControlledInHand = bInHand;
 }
 
 ASkirmishCharacter* UGroupCommandComponent::NextOfGroup(const ASkirmishCharacter& Fallen)
@@ -196,12 +197,19 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order, bool b
     Groups[Group].Order = Order;
     Groups[Group].bDefault = false;
     Groups[Group].bExplicitOrder = bExplicit;
+    // A guest shows this at once too: its input must stop moving the figure before the host lets go of it.
+    if (Group == Controlled)
+    {
+        bControlledInHand = false;
+        ResumeOrderAt.Reset();
+    }
     if (Send)
     {
         FSkirmishRequest Request;
         Request.Kind = static_cast<uint8>(ESkirmishRequest::Order);
         Request.Group = Group;
         Request.Order = static_cast<uint8>(Order.Kind);
+        Request.bExplicit = bExplicit;
         Request.Goal = Order.Goal;
         Request.bHasYaw = Order.Yaw.IsSet();
         Request.Yaw = Order.Yaw.Get(0.f);
@@ -209,11 +217,6 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order, bool b
         Request.Target = Order.Target.Get();
         Send(Request);
         return true;
-    }
-    if (Group == Controlled)
-    {
-        bControlledInHand = false;
-        ResumeOrderAt.Reset();
     }
     Apply(Group);
     UpdateFormations();
@@ -317,7 +320,15 @@ void UGroupCommandComponent::SetControlled(int32 Group)
 {
     const int32 Left = Controlled;
     Controlled = Groups.IsValidIndex(Group) ? Group : INDEX_NONE;
-    if (Send) { return; }   // what follows from it is the host's to do
+    if (Send)   // what follows from it is the host's to do; only whether it is in hand shows at once
+    {
+        if (Left != Controlled)
+        {
+            bControlledInHand = !HasExplicitOrder(Controlled);
+            ResumeOrderAt.Reset();
+        }
+        return;
+    }
     if (Left != Controlled)
     {
         // The one let go carries on with an order it was given, taking a waiting one up from where it now is.
@@ -342,6 +353,17 @@ void UGroupCommandComponent::TakeControlledInHand()
 {
     ASkirmishCharacter* Anchor = Roster->GetAnchor(Controlled);
     if (!Anchor || !Groups.IsValidIndex(Controlled)) { return; }
+    if (Send)
+    {
+        bControlledInHand = true;
+        ResumeOrderAt.Reset();
+        Groups[Controlled].bExplicitOrder = false;
+        FSkirmishRequest Request;
+        Request.Kind = static_cast<uint8>(ESkirmishRequest::TakeHand);
+        Request.Group = Controlled;
+        Send(Request);
+        return;
+    }
     // It may have been kneeling on its post; a crouch the player holds is left alone.
     if (!bControlledInHand) { Anchor->UnCrouch(); }
     bControlledInHand = true;
@@ -355,14 +377,30 @@ void UGroupCommandComponent::NotifyControlledMove(double Now)
 {
     ASkirmishCharacter* Anchor = Roster->GetAnchor(Controlled);
     if (!Anchor || !Groups.IsValidIndex(Controlled)) { return; }
+    const EGroupOrder Kind = Groups[Controlled].Order.Kind;
+    const bool bCancels = Kind == EGroupOrder::Move || Kind == EGroupOrder::Scout || Kind == EGroupOrder::Follow;
+    if (Send)
+    {
+        const bool bGoingOn = bControlledInHand;
+        // In hand for good there is nothing to say. A waiting Order is taken up unless the host goes on hearing of input.
+        if (bGoingOn && (!ResumeOrderAt || Now < *ResumeOrderAt - RepostDelaySeconds + MoveInputSeconds)) { return; }
+        if (!bGoingOn && bCancels) { Groups[Controlled].bExplicitOrder = false; }
+        else { ResumeOrderAt = Now + RepostDelaySeconds; }
+        bControlledInHand = true;
+        FSkirmishRequest Request;
+        Request.Kind = static_cast<uint8>(ESkirmishRequest::MoveInput);
+        Request.Group = Controlled;
+        Request.bOn = bGoingOn;
+        Send(Request);
+        return;
+    }
     if (ResumeOrderAt)
     {
         ResumeOrderAt = Now + RepostDelaySeconds;
         return;
     }
     if (bControlledInHand) { return; }
-    const EGroupOrder Kind = Groups[Controlled].Order.Kind;
-    if (Kind == EGroupOrder::Move || Kind == EGroupOrder::Scout || Kind == EGroupOrder::Follow)
+    if (bCancels)
     {
         TakeControlledInHand();
         return;

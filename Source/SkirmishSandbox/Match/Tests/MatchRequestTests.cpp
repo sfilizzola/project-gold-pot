@@ -91,7 +91,7 @@ bool FBadRequestsTest::RunTest(const FString&)
     Request.Kind = 200;
     Refused(TEXT("unknown kind"), Request);
     Request = OrderFor(1, EGroupOrder::Move);
-    Request.Order = 6;
+    Request.Order = 7;
     Refused(TEXT("unknown order"), Request);
 
     Request = OrderFor(1, EGroupOrder::AttackTarget);
@@ -212,7 +212,7 @@ bool FRequestNoMapTest::RunTest(const FString&)
     USkirmishMatchComponent& Match = *Skirmish.Controller->GetMatch();
     const FString Before = Snapshot(Skirmish.World, Match);
     // With no map there is no edge to clamp a goal to.
-    for (const EGroupOrder Kind : { EGroupOrder::Defend, EGroupOrder::Move, EGroupOrder::AttackMove, EGroupOrder::Scout })
+    for (const EGroupOrder Kind : { EGroupOrder::Defend, EGroupOrder::Attack, EGroupOrder::Move, EGroupOrder::AttackMove, EGroupOrder::Scout })
     {
         TestFalse(TEXT("a goal"), SkirmishApplyRequest(Match, 0, OrderFor(1, Kind, FVector(100.0, 0.0, 0.0)), false));
     }
@@ -272,6 +272,121 @@ bool FGuestOrderTest::RunTest(const FString&)
     TestEqual(TEXT("a new army is silent"), Sent.Num(), 3);
     Mine->Issue(1, Move);
     TestEqual(TEXT("the player's next order is sent"), Sent.Num(), 4);
+    TestTrue(TEXT("as one somebody gave"), Sent.Last().bExplicit);
+
+    // Nor does the host take for given what nobody gave here (a picked enemy, on switching away).
+    Mine->Issue(1, Move, false);
+    TestFalse(TEXT("nobody's order is sent as such"), Sent.Last().bExplicit);
+    UGroupCommandComponent* Theirs = Match.GetSideCommands(1);
+    FGroupOrder Hold;
+    Hold.Goal = Theirs->GetRoster()->GetAnchor(1)->GetActorLocation();
+    Theirs->Issue(1, Hold);
+    FSkirmishRequest Told = Sent.Last();
+    Told.Order = static_cast<uint8>(EGroupOrder::Follow);   // this world has no map to take a goal on
+    Told.Leader = 0;
+    TestTrue(TEXT("applied"), SkirmishApplyRequest(Match, 1, Told, false));
+    TestFalse(TEXT("the host has it as nobody's"), Theirs->HasExplicitOrder(1));
+    return true;
+}
+
+REQUEST_TEST(FControlledRequestsTest, "ControlledGroupOrdersAndTakeover")
+bool FControlledRequestsTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    Skirmish.bFight = false;
+    SpawnCodes(Skirmish, TEXT("C1,M1"));
+    USkirmishMatchComponent& Match = *Skirmish.Controller->GetMatch();
+    UGroupCommandComponent* Mine = Match.GetSideCommands(1);
+    Mine->SetControlled(1);
+    const auto Order = [&](EGroupOrder Kind)
+    {
+        FSkirmishRequest Request = OrderFor(1, Kind, Mine->GetRoster()->GetAnchor(1)->GetActorLocation() + FVector(600.0, 0.0, 0.0));
+        Request.Leader = 0;
+        return Request;
+    };
+    const FSkirmishRequest TakeHand = Of(ESkirmishRequest::TakeHand, 1);
+    const FSkirmishRequest MoveInput = Of(ESkirmishRequest::MoveInput, 1);
+
+    TestFalse(TEXT("no order to the controlled Group while arranging"), SkirmishApplyRequest(Match, 1, Order(EGroupOrder::Defend), true));
+    TestTrue(TEXT("it stays in hand"), Mine->IsControlledInHand() && !Mine->HasExplicitOrder(1));
+
+    for (const EGroupOrder Kind : { EGroupOrder::Move, EGroupOrder::Scout, EGroupOrder::Follow, EGroupOrder::Defend, EGroupOrder::Attack })
+    {
+        const FString What = GroupOrderName(Kind);
+        TestTrue(What + TEXT(": ordered"), SkirmishApplyRequest(Match, 1, Order(Kind), false) && Mine->GetOrder(1).Kind == Kind);
+        TestFalse(What + TEXT(": carried out"), Mine->IsControlledInHand());
+        for (const FSkirmishRequest& Takeover : { TakeHand, MoveInput })
+        {
+            TestFalse(What + TEXT(": no takeover while arranging"), SkirmishApplyRequest(Match, 1, Takeover, true));
+            TestFalse(What + TEXT(": nor of a Group not controlled"), SkirmishApplyRequest(Match, 1, Of(static_cast<ESkirmishRequest>(Takeover.Kind), 0), false));
+            TestFalse(What + TEXT(": nor by the other side"), SkirmishApplyRequest(Match, 0, Takeover, false));
+        }
+        TestFalse(What + TEXT(": still carried out"), Mine->IsControlledInHand());
+        TestTrue(What + TEXT(": movement input"), SkirmishApplyRequest(Match, 1, MoveInput, false));
+        const bool bForGood = Kind == EGroupOrder::Move || Kind == EGroupOrder::Scout || Kind == EGroupOrder::Follow;
+        TestTrue(What + TEXT(": in hand"), Mine->IsControlledInHand() && Mine->HasExplicitOrder(1) == !bForGood);
+        Skirmish.Tick(40);
+        TestEqual(What + TEXT(": 0.5 s later only a cancelled one stays"), Mine->IsControlledInHand(), bForGood);
+    }
+
+    TestTrue(TEXT("X"), SkirmishApplyRequest(Match, 1, TakeHand, false));
+    TestTrue(TEXT("in hand"), Mine->IsControlledInHand() && !Mine->HasExplicitOrder(1));
+    Skirmish.Tick(40);
+    TestTrue(TEXT("and stays"), Mine->IsControlledInHand());
+
+    Mine->GetRoster()->DamageGroup(1, Mine->GetRoster()->GetHealth(1));
+    TestFalse(TEXT("nothing to take of a wiped Group"), SkirmishApplyRequest(Match, 1, TakeHand, false));
+    return true;
+}
+
+REQUEST_TEST(FGuestTakeOverTest, "GuestTakeOverIsSent")
+bool FGuestTakeOverTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,S1"));
+    UGroupCommandComponent* Mine = Skirmish.Controller->GetMatch()->GetSideCommands(0);
+    Mine->SetControlled(1);
+    TArray<FSkirmishRequest> Sent;
+    Mine->Send = [&Sent](const FSkirmishRequest& Request) { Sent.Add(Request); };
+    const auto Last = [&](ESkirmishRequest Kind) { return Sent.Num() > 0 && Sent.Last().Kind == static_cast<uint8>(Kind) && Sent.Last().Group == 1; };
+    FGroupOrder Defend;
+    Defend.Goal = Mine->GetRoster()->GetAnchor(1)->GetActorLocation();
+    FGroupOrder Move = Defend;
+    Move.Kind = EGroupOrder::Move;
+
+    Mine->NotifyControlledMove(10.0);
+    TestEqual(TEXT("walking a Group in hand is not news"), Sent.Num(), 0);
+
+    Mine->Issue(1, Defend);
+    TestFalse(TEXT("shown as carried out at once"), Mine->IsControlledInHand());
+    Mine->NotifyControlledMove(10.0);
+    TestTrue(TEXT("the first input is sent at once"), Sent.Num() == 2 && Last(ESkirmishRequest::MoveInput) && Sent.Last().IsAnswered());
+    TestTrue(TEXT("in hand, the Order waiting"), Mine->IsControlledInHand() && Mine->HasExplicitOrder(1));
+    Mine->NotifyControlledMove(10.1);
+    TestEqual(TEXT("not every frame"), Sent.Num(), 2);
+    Mine->NotifyControlledMove(10.2);
+    TestTrue(TEXT("but again before the host takes the Order up"), Sent.Num() == 3 && Last(ESkirmishRequest::MoveInput));
+    TestFalse(TEXT("which holds no view back"), Sent.Last().IsAnswered());
+
+    Mine->Issue(1, Move);
+    Mine->NotifyControlledMove(11.0);
+    TestTrue(TEXT("a Move is cancelled"), Sent.Num() == 5 && Last(ESkirmishRequest::MoveInput) && Mine->IsControlledInHand() && !Mine->HasExplicitOrder(1));
+    Mine->NotifyControlledMove(11.5);
+    TestEqual(TEXT("and there is no more to say"), Sent.Num(), 5);
+
+    Mine->Issue(1, Defend);
+    Mine->TakeControlledInHand();
+    TestTrue(TEXT("X is sent"), Sent.Num() == 7 && Last(ESkirmishRequest::TakeHand) && Mine->IsControlledInHand() && !Mine->HasExplicitOrder(1));
+    Mine->NotifyControlledMove(12.0);
+    TestEqual(TEXT("nothing waits after X"), Sent.Num(), 7);
+
+    Mine->Issue(1, Defend);
+    Mine->SetControlled(0);
+    TestTrue(TEXT("the Commander is in hand at once"), Mine->IsControlledInHand());
+    Mine->SetControlled(1);
+    TestFalse(TEXT("back to an ordered Group: carried out at once"), Mine->IsControlledInHand());
     return true;
 }
 

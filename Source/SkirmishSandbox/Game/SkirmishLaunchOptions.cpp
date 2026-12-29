@@ -321,8 +321,10 @@ namespace
         Order.Goal = FVector(Map->GetPlan().StartZones[1 - Side].GetCenter(), 0.0);
         for (int32 Group = 0; Group < Commands.GetRoster()->GetGroupCount(); ++Group)
         {
-            // Not again while it is under way: a new order goes back to enemies it had given up on.
-            if (Commands.GetOrder(Group).Kind != EGroupOrder::AttackMove && !(Auto.bRunning && Group == NetRunner)) { Commands.Issue(Group, Order); }
+            // Not again while it is under way: a new order goes back to enemies it had given up on. Nor the controlled
+            // Group, whose figure is walked by hand above.
+            if (Commands.GetOrder(Group).Kind != EGroupOrder::AttackMove && Group != Commands.GetControlled()
+                && !(Auto.bRunning && Group == NetRunner)) { Commands.Issue(Group, Order); }
         }
     }
 }

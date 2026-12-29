@@ -40,14 +40,15 @@ public:
     // follow it; with no Commander every group defends.
     // With bFollowCommander false every group starts on Defend.
     void SetCharacters(const TArray<ASkirmishCharacter*>& InCharacters, bool bFollowCommander = true);
-    // Set on a guest: Issue and SetHoldFire then only record the change here and send it to the host, whose next
-    // view overwrites it.
+    // Set on a guest: orders, hold fire and the controlled group's takeover are then only shown here and sent to the
+    // host, whose next view overwrites them.
     TFunction<void(const FSkirmishRequest&)> Send;
     // The GroupId of the enemy Group picked for a Group to take on first, INDEX_NONE for none. Set by whoever holds
     // the picks; unset, no Group has one.
     TFunction<int32(int32 Group)> PreferredEnemy;
-    // Without authority: the host's orders by Group and controlled Group, stored and not carried out.
-    void Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled);
+    // Without authority: the host's orders by Group, controlled Group and whether that is in hand, stored and not
+    // carried out.
+    void Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled, bool bInHand = true);
     // Replaces the group's order. False, changing nothing, if the group is gone, or controlled while held, or if the
     // order cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
     // The controlled group carries it out by itself. With bExplicit false nobody gave it: switching back to the group
@@ -65,6 +66,8 @@ public:
     // Defend and attack orders wait, and are taken up where the group stands RepostDelaySeconds after the last input.
     void NotifyControlledMove(double Now);
     static constexpr double RepostDelaySeconds = 0.5;
+    // How often a guest tells the host that input goes on, while an Order waits there.
+    static constexpr double MoveInputSeconds = 0.15;
     // The Group attacks from where its anchor stands, facing as it does. Hold fire stays as it is.
     void AttackHere(int32 Group);
     // While held, orders are stored and nothing is carried out: nobody moves or fires.

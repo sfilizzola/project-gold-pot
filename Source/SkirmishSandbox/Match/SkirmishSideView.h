@@ -52,6 +52,7 @@ struct FSkirmishSideView
 
     UPROPERTY() TArray<FSkirmishOwnGroup> Groups;
     UPROPERTY() int32 Controlled = INDEX_NONE;
+    UPROPERTY() bool bControlledInHand = true;
     UPROPERTY() TArray<FSkirmishMarkerView> Markers;
     UPROPERTY() uint8 EverSeen = 0;             // a bit for each enemy Group
     UPROPERTY() int32 MatchNumber = 0;         // USkirmishVersusComponent's, of the match this tells of
