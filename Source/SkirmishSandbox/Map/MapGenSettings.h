@@ -5,7 +5,7 @@
 #include "MapGenSettings.generated.h"
 
 UENUM()
-enum class EMapObjectKind : uint8 { Boulder, Pine, RuinWall, RuinArch, Fence, Brush, Rubble, GrassTuft, Pebble, Torch };
+enum class EMapObjectKind : uint8 { Boulder, Pine, RuinWall, RuinArch, Fence, Brush, Rubble, GrassTuft, Pebble, Torch, ForestTree, FallenLog };
 
 // Every number the map planner works from. Distances are in cm.
 USTRUCT()
@@ -31,6 +31,8 @@ struct SKIRMISHSANDBOX_API FMapRules
     UPROPERTY(EditAnywhere, Category = "Water") int32 MaxPonds = 4;
     UPROPERTY(EditAnywhere, Category = "Objects") int32 MaxBigObjects = 220;
     UPROPERTY(EditAnywhere, Category = "Objects") int32 MaxRuinClusters = 3;
+    UPROPERTY(EditAnywhere, Category = "Objects") int32 MinForests = 3;
+    UPROPERTY(EditAnywhere, Category = "Objects") int32 MaxForests = 5;
     UPROPERTY(EditAnywhere, Category = "Objects") int32 MaxSlowPatches = 40;
     UPROPERTY(EditAnywhere, Category = "Objects") int32 MaxSmallObjects = 1500;
 

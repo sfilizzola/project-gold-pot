@@ -56,6 +56,10 @@ bool FMapRules::Validate(FString* OutError) const
     }
     if (RiverChance < 0.f || RiverChance > 1.f || RoadChance < 0.f || RoadChance > 1.f) { return Fail(TEXT("chances must be between 0 and 1")); }
     if (MaxPonds < 0 || MaxPonds > MaxPondLimit) { return Fail(TEXT("MaxPonds must be between 0 and 64")); }
+    if (MinForests < 0 || MaxForests < MinForests || MaxForests > MaxPondLimit)
+    {
+        return Fail(TEXT("MinForests and MaxForests must satisfy 0 <= MinForests <= MaxForests <= 64"));
+    }
     for (const int32 Count : { MaxBigObjects, MaxRuinClusters, MaxSlowPatches })
     {
         if (Count < 0 || Count > MaxPlacedLimit) { return Fail(TEXT("MaxBigObjects, MaxRuinClusters and MaxSlowPatches must be between 0 and 5000")); }

@@ -25,7 +25,7 @@ TArray<FSkirmishPine> SkirmishGatherPines(UWorld* World)
     {
         for (const FMapObject& Object : Map->GetPlan().Objects)
         {
-            if (Object.Kind == EMapObjectKind::Pine) { Pines.Add({ Object.Position, 0.5 * FMath::Min(Object.Size.X, Object.Size.Y) }); }
+            if (IsTreeKind(Object.Kind)) { Pines.Add({ Object.Position, 0.5 * FMath::Min(Object.Size.X, Object.Size.Y) }); }
         }
     }
     for (TActorIterator<AActor> It(World); It; ++It)

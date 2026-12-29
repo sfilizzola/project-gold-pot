@@ -12,7 +12,8 @@ enum EMapCell : uint8
     Cell_Road = 4,
     Cell_Water = 8,
     Cell_Slow = 16,
-    Cell_Blocked = 32
+    Cell_Blocked = 32,
+    Cell_Forest = 64
 };
 
 struct FMapObject
@@ -69,6 +70,7 @@ SKIRMISHSANDBOX_API TArray<FMapFootprint> MapFootprints(const FMapObject& Object
 // Blockers stop movement, shots and sight; slow patches only slow; every other kind is decoration.
 SKIRMISHSANDBOX_API bool IsBlockingKind(EMapObjectKind Kind);
 SKIRMISHSANDBOX_API bool IsSlowingKind(EMapObjectKind Kind);
+SKIRMISHSANDBOX_API bool IsTreeKind(EMapObjectKind Kind);
 // The shortest distance between two footprints, 0 when they touch or overlap.
 SKIRMISHSANDBOX_API float FootprintGapCm(const FMapFootprint& A, const FMapFootprint& B);
 // True if every cell without Cell_Blocked can be walked to from the middle of zone 0 in steps along X or Y.

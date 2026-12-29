@@ -6,6 +6,8 @@
 
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Combat/SkirmishBattleComponent.h"
+#include "Combat/SkirmishFieldQueries.h"
+#include "Map/GeneratedMap.h"
 #include "Engine/TargetPoint.h"
 
 #define BATTLE_TEST(Class, Name) ORDER_TEST(Class, "Combat.Battle." Name)
@@ -277,6 +279,30 @@ bool FBattleChargeTest::RunTest(const FString&)
     TestTrue(TEXT("ordered"), C->GetMatch()->GetCommands()->Issue(1, Attack));
     Skirmish.Tick(240);
     TestTrue(TEXT("walked in"), Us->GetRoster()->GetAnchor(1) && Us->GetRoster()->GetAnchor(1)->GetActorLocation().X > 600.0);
+    return true;
+}
+
+BATTLE_TEST(FBattleForestTreeGatherTest, "ForestTreesCountForCover")
+bool FBattleForestTreeGatherTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    AGeneratedMap* Map = Skirmish.World->SpawnActor<AGeneratedMap>();
+    if (!TestNotNull(TEXT("map"), Map)) { return false; }
+
+    FMapPlan Plan;
+    Plan.SizeCm = 2000.f;
+    Plan.HeightCellCm = 200.f;
+    Plan.FlagCellCm = 100.f;
+    Plan.Heights.SetNumZeroed(Plan.HeightSide() * Plan.HeightSide());
+    Plan.Flags.SetNumZeroed(Plan.FlagSide() * Plan.FlagSide());
+    Plan.Objects.Add({ EMapObjectKind::ForestTree, FVector2D(500, 0), 0.f, FVector(300, 300, 700) });
+    Plan.Objects.Add({ EMapObjectKind::FallenLog, FVector2D(200, 0), 0.f, FVector(350, 60, 60) });
+    Map->Build(Plan, FMapRules());
+
+    const TArray<FSkirmishPine> Pines = SkirmishGatherPines(Skirmish.World);
+    if (!TestEqual(TEXT("only ForestTree gathered"), Pines.Num(), 1)) { return false; }
+    TestTrue(TEXT("position matches"), Pines[0].At.Equals(FVector2D(500, 0), 0.1));
+    TestTrue(TEXT("radius matches"), FMath::IsNearlyEqual(Pines[0].RadiusCm, 150.0, 0.1));
     return true;
 }
 

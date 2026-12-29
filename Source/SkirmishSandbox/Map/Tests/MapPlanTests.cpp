@@ -776,4 +776,46 @@ bool FMapPathIsOpenTest::RunTest(const FString&)
     return true;
 }
 
+MAP_TEST(FMapForestKindsTest, "ForestKindsAndRules")
+bool FMapForestKindsTest::RunTest(const FString&)
+{
+    TestEqual(TEXT("Cell_Forest bit"), static_cast<int32>(Cell_Forest), 64);
+    TestEqual(TEXT("Cell_Forest distinct from other flags"),
+        static_cast<int32>(Cell_Forest & (Cell_Start | Cell_Route | Cell_Road | Cell_Water | Cell_Slow | Cell_Blocked)), 0);
+
+    TestTrue(TEXT("Pine is a tree kind"), IsTreeKind(EMapObjectKind::Pine));
+    TestTrue(TEXT("ForestTree is a tree kind"), IsTreeKind(EMapObjectKind::ForestTree));
+    TestFalse(TEXT("FallenLog is not a tree kind"), IsTreeKind(EMapObjectKind::FallenLog));
+    TestFalse(TEXT("Boulder is not a tree kind"), IsTreeKind(EMapObjectKind::Boulder));
+
+    TestFalse(TEXT("ForestTree does not block"), IsBlockingKind(EMapObjectKind::ForestTree));
+    TestFalse(TEXT("FallenLog does not block"), IsBlockingKind(EMapObjectKind::FallenLog));
+    TestFalse(TEXT("ForestTree is not a slow patch"), IsSlowingKind(EMapObjectKind::ForestTree));
+    TestFalse(TEXT("FallenLog is not a slow patch"), IsSlowingKind(EMapObjectKind::FallenLog));
+
+    const FMapRules Defaults;
+    TestEqual(TEXT("default MinForests"), Defaults.MinForests, 3);
+    TestEqual(TEXT("default MaxForests"), Defaults.MaxForests, 5);
+    TestTrue(TEXT("default rules valid"), Defaults.Validate());
+
+    FMapRules Zero;
+    Zero.MinForests = 0;
+    Zero.MaxForests = 0;
+    TestTrue(TEXT("zero forests valid"), Zero.Validate());
+
+    FMapRules Negative;
+    Negative.MinForests = -1;
+    TestFalse(TEXT("negative MinForests rejected"), Negative.Validate());
+
+    FMapRules TooMany;
+    TooMany.MaxForests = 65;
+    TestFalse(TEXT("MaxForests > 64 rejected"), TooMany.Validate());
+
+    FMapRules Reversed;
+    Reversed.MinForests = 5;
+    Reversed.MaxForests = 3;
+    TestFalse(TEXT("MinForests > MaxForests rejected"), Reversed.Validate());
+    return true;
+}
+
 #endif

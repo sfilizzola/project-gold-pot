@@ -67,6 +67,11 @@ bool IsSlowingKind(EMapObjectKind Kind)
     return Kind == EMapObjectKind::Brush || Kind == EMapObjectKind::Rubble;
 }
 
+bool IsTreeKind(EMapObjectKind Kind)
+{
+    return Kind == EMapObjectKind::Pine || Kind == EMapObjectKind::ForestTree;
+}
+
 float FootprintGapCm(const FMapFootprint& A, const FMapFootprint& B)
 {
     const FCorners CornersA = CornersOf(A);
