@@ -203,7 +203,7 @@ void ASkirmishCharacter::Tick(float DeltaSeconds)
     bWalking = bShouldWalk;
     if (AttackAnimRemaining > 0.f) { AttackAnimRemaining -= DeltaSeconds; }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    Mover->SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation()) : 1.f);
+    Mover->SetTerrainFactor(Map ? Map->SpeedFactorAt(GetActorLocation(), Reach.bIgnoresSlow) : 1.f);
     // A guest's copy is moved by the host or by its player's own input.
     if (!HasAuthority()) { return; }
     // Walking on without a target: the body points the way it goes again.
@@ -417,6 +417,7 @@ void ASkirmishCharacter::RefreshReach(const FArmyRules& Rules)
 {
     Reach = ReachOf(Unit, GetWho(), Rules);
     Mover->SetSpeed(Reach.SpeedCmPerSecond);
+    Mover->bIgnoresSlow = Reach.bIgnoresSlow;
 }
 
 void ASkirmishCharacter::ApplyUnit(const FArmyUnitType& InUnit, const FArmyRules& Rules)

@@ -22,6 +22,7 @@ struct FPlacementGroup
     FVector2D Anchor = FVector2D::ZeroVector;   // where member 0 stands now
     TOptional<FVector2D> Centre;   // the middle of the members now; the anchor if unset
     float Yaw = 0.f;               // the way it faces now
+    bool bIgnoresSlow = false;     // slow ground, but not water
 };
 
 enum class EPlacementState : uint8 { Valid, Penalty, Adjusted, Blocked };
@@ -47,6 +48,7 @@ struct FPlacement
 struct FPlacementWorld
 {
     const FMapPathfinder* Paths = nullptr;   // the generated map, else the flat arena
+    const FMapPathfinder* FreePaths = nullptr;   // the same for groups that ignore slow ground (Paths if unset)
     const FMapPlan* Plan = nullptr;
     float ArenaHalfCm = 2000.f;              // used without a map
     TArray<FVector> Occupied;                // X, Y and radius of whatever stands still and is not being ordered

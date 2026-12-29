@@ -73,7 +73,7 @@ FVector USkirmishMoveComponent::SteerPoint(const FVector& Goal, float DeltaSecon
 {
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     if (!Map) { return Goal; }
-    const FMapPathfinder& Paths = Map->GetPathfinder(Side);
+    const FMapPathfinder& Paths = Map->GetPathfinder(Side, bIgnoresSlow);
     const float Clearance = PathClearance();
     const FVector2D At(Location().X, Location().Y);
     const FVector2D Middle = Beside ? FVector2D(Beside->GetActorLocation().X, Beside->GetActorLocation().Y) : FVector2D::ZeroVector;

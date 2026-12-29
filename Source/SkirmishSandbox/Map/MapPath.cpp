@@ -19,11 +19,12 @@ namespace
     }
 }
 
-FMapPathfinder::FMapPathfinder(const FMapPlan& Plan, float SlowSpeedFactor)
+FMapPathfinder::FMapPathfinder(const FMapPlan& Plan, float SlowSpeedFactor, bool bIgnoresSlow)
 {
     static uint32 LastSerial = 0;
     Serial = ++LastSerial;
     SlowCost = 1.0 / FMath::Clamp<double>(SlowSpeedFactor, 0.05, 1.0);
+    SlowFlags = MapSlowFlags(bIgnoresSlow);
     if (Plan.FlagSide() < 1 || Plan.Flags.Num() != Plan.FlagSide() * Plan.FlagSide()) { return; }
     Side = Plan.FlagSide();
     Half = 0.5 * Plan.SizeCm;

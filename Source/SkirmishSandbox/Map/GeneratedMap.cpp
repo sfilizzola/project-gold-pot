@@ -39,11 +39,11 @@ namespace
 AGeneratedMap::AGeneratedMap(FVTableHelper& Helper) : Super(Helper) {}
 AGeneratedMap::~AGeneratedMap() = default;
 
-const FMapPathfinder& AGeneratedMap::GetPathfinder(int32 Side) const
+const FMapPathfinder& AGeneratedMap::GetPathfinder(int32 Side, bool bIgnoresSlow) const
 {
     // Before the first Generate the plan is empty and everywhere is open.
     static const FMapPathfinder Empty{ FMapPlan(), 1.f };
-    const TUniquePtr<FMapPathfinder>& Paths = Pathfinders[Side == 1];
+    const TUniquePtr<FMapPathfinder>& Paths = Pathfinders[Side == 1][bIgnoresSlow];
     return Paths ? *Paths : Empty;
 }
 
@@ -109,7 +109,10 @@ void AGeneratedMap::Build(FMapPlan InPlan, const FMapRules& Rules)
     const double Start = FPlatformTime::Seconds();
     Plan = MoveTemp(InPlan);
     SlowFactor = Rules.SlowSpeedFactor;
-    for (TUniquePtr<FMapPathfinder>& Paths : Pathfinders) { Paths = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor); }
+    for (auto& Finders : Pathfinders)
+    {
+        for (int32 i = 0; i < 2; ++i) { Finders[i] = MakeUnique<FMapPathfinder>(Plan, Rules.SlowSpeedFactor, i == 1); }
+    }
     UpdateBlocks(GetWorld());
 
     FMapMesh GroundMesh, WaterMesh;
@@ -150,9 +153,9 @@ FVector AGeneratedMap::GroundPoint(FVector2D P) const
     return FVector(P.X, P.Y, Plan.HeightAt(P));
 }
 
-float AGeneratedMap::SpeedFactorAt(const FVector& P) const
+float AGeneratedMap::SpeedFactorAt(const FVector& P, bool bIgnoresSlow) const
 {
-    return (Plan.FlagsAt(FVector2D(P.X, P.Y)) & (Cell_Water | Cell_Slow)) ? SlowFactor : 1.f;
+    return (Plan.FlagsAt(FVector2D(P.X, P.Y)) & MapSlowFlags(bIgnoresSlow)) ? SlowFactor : 1.f;
 }
 
 AGeneratedMap* AGeneratedMap::Find(const UWorld* World)
@@ -176,9 +179,12 @@ void AGeneratedMap::SetTwoViewers(bool bBoth)
 
 void AGeneratedMap::ResetBlocks()
 {
-    for (const TUniquePtr<FMapPathfinder>& Paths : Pathfinders)
+    for (const auto& Finders : Pathfinders)
     {
-        if (Paths) { Paths->SetBlocks({}); }
+        for (const TUniquePtr<FMapPathfinder>& Paths : Finders)
+        {
+            if (Paths) { Paths->SetBlocks({}); }
+        }
     }
     UpdateBlocks(GetWorld());
 }
@@ -186,7 +192,7 @@ void AGeneratedMap::ResetBlocks()
 void AGeneratedMap::UpdateBlocks(const UWorld* World)
 {
     const AGeneratedMap* Map = Find(World);
-    if (!Map || !Map->Pathfinders[0]) { return; }
+    if (!Map || !Map->Pathfinders[0][0]) { return; }
     for (int32 Side = 0; Side < 2; ++Side)
     {
         if (!Map->bTwoViewers && Side != Map->ViewerSide) { continue; }
@@ -196,7 +202,8 @@ void AGeneratedMap::UpdateBlocks(const UWorld* World)
             const IMapBlocker* Body = Cast<IMapBlocker>(*It);
             if (const TOptional<FMapFootprint> Block = Body ? Body->MapBlock(Side) : TOptional<FMapFootprint>()) { Blocks.Add(Block.GetValue()); }
         }
-        Map->Pathfinders[Side]->SetBlocks(MoveTemp(Blocks));
+        Map->Pathfinders[Side][0]->SetBlocks(Blocks);
+        Map->Pathfinders[Side][1]->SetBlocks(MoveTemp(Blocks));
     }
 }
 

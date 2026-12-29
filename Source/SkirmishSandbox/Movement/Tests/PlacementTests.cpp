@@ -129,6 +129,25 @@ bool FPlacementMapTest::RunTest(const FString&)
     for (int32 i = 0; i < Plan.Flags.Num(); ++i) { Plan.Flags[i] |= Cell_Water; }
     const FPlacement Wet = PlanPlacement({ Lone }, FVector2D(0, 2000), 0.f, World);
     TestTrue(TEXT("water is allowed with a warning"), Wet.bValid && Wet.Groups[0].State == EPlacementState::Penalty);
+
+    // One that ignores slow ground is warned of water only, and its route goes straight through brush.
+    FPlacementGroup Brute = Lone;
+    Brute.bIgnoresSlow = true;
+    TestTrue(TEXT("water warns it too"), PlanPlacement({ Brute }, FVector2D(0, 2000), 0.f, World).Groups[0].State == EPlacementState::Penalty);
+    FMapPlan Brush = WalledPlan();
+    for (int32 i = 0; i < Brush.Flags.Num(); ++i)
+    {
+        const FVector2D P = Brush.CellCentre(i / Brush.FlagSide(), i % Brush.FlagSide());
+        if (FMath::Abs(P.X) < 300.0 && P.Y > 500.0 && P.Y < 2500.0) { Brush.Flags[i] = Cell_Slow; }
+    }
+    const FMapPathfinder Slowed(Brush, 0.5f), Free(Brush, 0.5f, true);
+    World.Paths = &Slowed;
+    World.FreePaths = &Free;
+    World.Plan = &Brush;
+    TestTrue(TEXT("brush warns most"), PlanPlacement({ Lone }, FVector2D(0, 2000), 0.f, World).Groups[0].State == EPlacementState::Penalty);
+    TestTrue(TEXT("but not it"), PlanPlacement({ Brute }, FVector2D(0, 2000), 0.f, World).Groups[0].State == EPlacementState::Valid);
+    TestTrue(TEXT("most go round"), PlanPlacement({ Lone }, FVector2D(0, 3500), 0.f, World).Groups[0].Route.Num() > 1);
+    TestEqual(TEXT("it goes through"), PlanPlacement({ Brute }, FVector2D(0, 3500), 0.f, World).Groups[0].Route.Num(), 1);
     return true;
 }
 

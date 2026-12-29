@@ -19,6 +19,7 @@ public:
     // Told to it by whoever owns the body, as it changes.
     int32 Side = 0;
     int32 GroupId = 0;
+    bool bIgnoresSlow = false;  // slow ground, but not water
     bool bReleased = false;     // possessed, but left to act on its own
     bool bTrailing = false;     // on an order to follow: it keeps after its leader
     bool bSeen = true;          // by the other side

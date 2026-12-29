@@ -445,6 +445,31 @@ bool FMapSlowGroundTest::RunTest(const FString&)
     return true;
 }
 
+MAP_PLAY_TEST(FMapIgnoresSlowTest, "Movement.Map.BrutesIgnoreSlowGroundButNotWater")
+bool FMapIgnoresSlowTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("test world is ready"), Skirmish.IsReady())) { return false; }
+    GetMutableDefault<UArmyRulesSettings>()->Rules.SpecialRules = FArmyRules().SpecialRules;
+    StartTeam(Skirmish, TEXT("C1,L1,S1"), 5);
+    DefendAll(Skirmish.Controller);
+    AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
+    const auto Speed = [&](int32 Group) { return Skirmish.Controller->GetSelection()->GetGroupAnchor(Group)->GetCharacterMovement()->MaxWalkSpeed; };
+    struct FGround { const TCHAR* Name; uint8 Flags; float Brute; float Guards; };
+    for (const FGround& Ground : { FGround{ TEXT("dry"), 0, 1.f, 1.f }, FGround{ TEXT("brush"), Cell_Slow, 1.f, .5f },
+        FGround{ TEXT("water"), Cell_Water, .5f, .5f }, FGround{ TEXT("brush in water"), Cell_Water | Cell_Slow, .5f, .5f } })
+    {
+        FMapPlan Plan = Map->GetPlan();
+        for (uint8& Cell : Plan.Flags) { Cell = Ground.Flags; }
+        Map->Build(Plan, UMapGenSettings::GetRules());
+        Skirmish.Tick(3);
+        TestEqual(FString::Printf(TEXT("%s: factor"), Ground.Name), Map->SpeedFactorAt(FVector::ZeroVector, true), Ground.Brute);
+        TestEqual(FString::Printf(TEXT("%s: brute"), Ground.Name), Speed(1), 300.f * Ground.Brute, 0.5f);
+        TestEqual(FString::Printf(TEXT("%s: guards"), Ground.Name), Speed(2), 300.f * Ground.Guards, 0.5f);
+    }
+    return true;
+}
+
 MAP_PLAY_TEST(FMapRepathRateTest, "Movement.Map.PathsSearchedTwiceASecondAtMost")
 bool FMapRepathRateTest::RunTest(const FString&)
 {

@@ -69,7 +69,8 @@ namespace
             return true;
         }
         const float Clearance = Shape.In->RadiusCm + FMapPathfinder::MarginCm;
-        return World.Paths->Find(Shape.In->Anchor, Anchor, Clearance, Group.Route) && Group.Route.Num() > 0 && Group.Route.Last().Equals(Anchor, 1.0);
+        const FMapPathfinder& Paths = Shape.In->bIgnoresSlow && World.FreePaths ? *World.FreePaths : *World.Paths;
+        return Paths.Find(Shape.In->Anchor, Anchor, Clearance, Group.Route) && Group.Route.Num() > 0 && Group.Route.Last().Equals(Anchor, 1.0);
     }
 }
 
@@ -165,7 +166,7 @@ FPlacement PlanPlacement(TConstArrayView<FPlacementGroup> Groups, const FVector2
         for (const FVector2D& P : Group.Members)
         {
             Taken.Emplace(P.X, P.Y, Shape.In->RadiusCm);
-            if (Group.State == EPlacementState::Valid && World.Plan && (World.Plan->FlagsAt(P) & (Cell_Water | Cell_Slow))) { Group.State = EPlacementState::Penalty; }
+            if (Group.State == EPlacementState::Valid && World.Plan && (World.Plan->FlagsAt(P) & MapSlowFlags(Shape.In->bIgnoresSlow))) { Group.State = EPlacementState::Penalty; }
         }
     }
     return Out;

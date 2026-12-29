@@ -18,8 +18,8 @@ public:
     // The part of a clearance that is spare room rather than the body's radius.
     static constexpr float MarginCm = 30.f;
 
-    // Copies what it needs, so it does not depend on Plan afterwards.
-    FMapPathfinder(const FMapPlan& Plan, float SlowSpeedFactor);
+    // Copies what it needs, so it does not depend on Plan afterwards. For a unit that ignores slow ground only water is slow.
+    FMapPathfinder(const FMapPlan& Plan, float SlowSpeedFactor, bool bIgnoresSlow = false);
 
     // Replaces all blocks. The plan's grids are kept; what depends on the blocks is redone when next asked for.
     void SetBlocks(TArray<FMapFootprint> InBlocks);
@@ -87,7 +87,7 @@ private:
     int32 CellAt(FVector2D P) const;
     // True if the step from the open cell Index to its neighbour crosses no thin blocker and, diagonally, cuts no corner.
     bool CanStep(const FGrid& Grid, int32 Index, int32 DX, int32 DY) const;
-    bool IsSlow(int32 Index) const { return (Flags[Index] & (Cell_Slow | Cell_Water)) != 0; }
+    bool IsSlow(int32 Index) const { return (Flags[Index] & SlowFlags) != 0; }
     // Nothing within Room of the segment.
     bool IsUnblocked(FVector2D From, FVector2D To, FRoom Room, const FVector2D* Beside) const;
     // How much of the segment lies on slow ground.
@@ -100,6 +100,7 @@ private:
     double Half = 0.0;
     double Cell = 0.0;
     double SlowCost = 1.0;
+    uint8 SlowFlags = 0;
     uint32 Serial = 0;
     TArray<uint8> Flags;
     // Footprints of the blocking objects, plus a square for any blocked cell no object explains.

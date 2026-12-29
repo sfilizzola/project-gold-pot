@@ -396,6 +396,7 @@ void USkirmishOrderInputComponent::GatherPlacement(TArray<FPlacementGroup>& OutG
     if (Map)
     {
         OutWorld.Paths = &Map->GetPathfinder(Match().GetLocalSide());
+        OutWorld.FreePaths = &Map->GetPathfinder(Match().GetLocalSide(), true);
         OutWorld.Plan = &Map->GetPlan();
     }
     // Enemy bodies take room like anyone standing.
@@ -418,6 +419,7 @@ void USkirmishOrderInputComponent::GatherPlacement(TArray<FPlacementGroup>& OutG
             Out.Number = Selection().NumberForGroup(Group);
             Out.Members = Members.Num();
             Out.BodyScale = Anchor->GetBodyScale();
+            Out.bIgnoresSlow = Anchor->GetReach().bIgnoresSlow;
             Out.RadiusCm = Anchor->GetCapsuleComponent()->GetScaledCapsuleRadius();
             Out.Anchor = FVector2D(Anchor->GetActorLocation());
             FVector2D Centre = FVector2D::ZeroVector;
@@ -463,7 +465,7 @@ const FPlacement& USkirmishOrderInputComponent::PreviewPlacement(const FVector& 
     Mix(Key, Yaw.IsSet() ? Yaw.GetValue() : 1000.0, 3.0);
     for (const FPlacementGroup& Group : Groups)
     {
-        Mix(Key, Group.Group * 100 + Group.Members, 1.0);
+        Mix(Key, (Group.Group * 100 + Group.Members) * 2 + Group.bIgnoresSlow, 1.0);
         Mix(Key, Group.Anchor.X, 100.0);
         Mix(Key, Group.Anchor.Y, 100.0);
         if (!Yaw.IsSet()) { Mix(Key, Group.Yaw, 15.0); }

@@ -612,6 +612,29 @@ bool FMapPathSlowTest::RunTest(const FString&)
     return true;
 }
 
+MAP_TEST(FMapPathIgnoresSlowTest, "PathCanIgnoreSlowGroundButNotWater")
+bool FMapPathIgnoresSlowTest::RunTest(const FString&)
+{
+    const FVector2D From(-1500, 0), To(1500, 0);
+    const auto Patch = [](uint8 Flags)
+    {
+        FMapPlan Plan = FlatPlan();
+        Mark(Plan, { FVector2D::ZeroVector, FVector2D(500, 300), 0.f }, Flags);
+        return Plan;
+    };
+    TArray<FVector2D> Points;
+    const FMapPlan Brush = Patch(Cell_Slow);
+    TestTrue(TEXT("brush: a clear line"), FMapPathfinder(Brush, 0.5f, true).IsLineClear(From, To, 72.f));
+    TestTrue(TEXT("brush: straight through"), FMapPathfinder(Brush, 0.5f, true).Find(From, To, 72.f, Points) && Points.Num() == 1);
+    for (const uint8 Flags : { uint8(Cell_Water), uint8(Cell_Water | Cell_Slow) })
+    {
+        const FMapPlan Water = Patch(Flags);
+        TestTrue(TEXT("water: found"), FMapPathfinder(Water, 0.5f, true).Find(From, To, 72.f, Points));
+        TestFalse(TEXT("water: goes round"), WalksThrough(Water, From, Points, Cell_Water));
+    }
+    return true;
+}
+
 MAP_TEST(FMapPathGoalTest, "PathGoalIsNearestOpen")
 bool FMapPathGoalTest::RunTest(const FString&)
 {

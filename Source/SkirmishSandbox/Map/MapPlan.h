@@ -16,6 +16,9 @@ enum EMapCell : uint8
     Cell_Forest = 64
 };
 
+// What slows a unit down.
+constexpr uint8 MapSlowFlags(bool bIgnoresSlow) { return bIgnoresSlow ? Cell_Water : Cell_Water | Cell_Slow; }
+
 struct FMapObject
 {
     EMapObjectKind Kind;

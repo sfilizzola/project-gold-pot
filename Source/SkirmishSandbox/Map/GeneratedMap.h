@@ -33,11 +33,12 @@ public:
     // P on the ground: Z is the plan height.
     FVector GroundPoint(FVector2D P) const;
     // What walking speed is multiplied by at P: the SlowSpeedFactor rule in water and slow patches, else 1.
-    float SpeedFactorAt(const FVector& P) const;
+    // Units that ignore slow ground are slowed by water only.
+    float SpeedFactorAt(const FVector& P, bool bIgnoresSlow = false) const;
     // Paths over the current plan; rebuilt by every Generate.
     // The viewer's side walks round the other side's standing figures; the other side plans on the bare map, unless both
     // sides are played by people, when each walks round what it sees.
-    const FMapPathfinder& GetPathfinder(int32 Side = 0) const;
+    const FMapPathfinder& GetPathfinder(int32 Side = 0, bool bIgnoresSlow = false) const;
     void SetViewerSide(int32 Side);
     void SetTwoViewers(bool bBoth);
     bool HasTwoViewers() const { return bTwoViewers; }
@@ -66,8 +67,8 @@ private:
     float SlowFactor = 1.f;
     int32 ViewerSide = 0;
     bool bTwoViewers = false;
-    // By side.
-    TUniquePtr<FMapPathfinder> Pathfinders[2];
+    // By side, then for units that slow ground slows and those that ignore it.
+    TUniquePtr<FMapPathfinder> Pathfinders[2][2];
     float PlanMs = 0.f;
     float BuildMs = 0.f;
 
