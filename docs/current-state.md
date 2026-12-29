@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Dwarf and Orc turnaround references
+
+The [Dwarves](images/units/dwarves/turnarounds/README.md) and [Orcs & Goblins](images/units/orcs-goblins/turnarounds/README.md) galleries each contain 14 draft sheets for future remakes. Visual review covered all three views per sheet. File checks confirmed 28 PNGs at 2172 × 724 and verified the gallery links. Owner approval is pending. The existing Blender and Unreal assets are unchanged.
+
 ## Woodland Swordsman 01 (2026-12-29)
 
 [Draft 01](../SourceArt/Armies/Elves/Woodland_Swordsman_01/README.md) models the first approved Woodland Swordsman drawing. Blender 5.3.1 reopened the master and verified 9,912 triangles including the sword, contact with the right hand and 2.88 cm of blade clearance. Provisional height including the crest is 184.56 cm. The owner approved the silhouette, proportions and colors on 2026-12-29. Scene 02 retains that study.
