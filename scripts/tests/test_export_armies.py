@@ -67,7 +67,7 @@ class ExportArmiesTests(unittest.TestCase):
     def test_repo_units_json_matches_masters_and_manifests(self):
         units = json.loads((ROOT / "units.json").read_text())
         masters = listed_masters(ROOT)
-        self.assertEqual(len(masters), 12)
+        self.assertEqual(len(masters), 13)
         for army, entries in units.items():
             for unit, bone in entries.items():
                 self.assertTrue(bone)

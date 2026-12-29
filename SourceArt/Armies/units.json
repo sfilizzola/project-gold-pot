@@ -14,5 +14,8 @@
     "Tuskwall_Orc": "spine_01",
     "Goblin_Wolf_Rider": "rider_spine_01",
     "Troll": "spine_01"
+  },
+  "Elves": {
+    "Woodland_Swordsman_01": "spine_01"
   }
 }

@@ -43,4 +43,29 @@ bool FSkirmishArmyBodiesTest::RunTest(const FString&)
     return true;
 }
 
+ORDER_TEST(FSkirmishElfBodiesTest, "Characters.Field.ElvesUseTheirModels")
+bool FSkirmishElfBodiesTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    const FArmyRules& Rules = UArmyRulesSettings::GetRules();
+    FArmyTeam Elves, Orcs;
+    if (!TestTrue(TEXT("elves parse"), FArmyTeam::Parse(TEXT("Elves:Warriors"), Rules, Elves))) { return false; }
+    if (!TestTrue(TEXT("orcs parse"), FArmyTeam::Parse(TEXT("Orcs:Warriors"), Rules, Orcs))) { return false; }
+    USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), Elves, Orcs);
+    Skirmish.Tick(5);
+
+    const ASkirmishCharacter* Figure = C->GetMatch()->GetCommands()->GetRoster()->GetAnchor(1);
+    const USkeletalMeshComponent* Body = Figure->GetMesh();
+    const FString Mesh = Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetName() : FString();
+    TestEqual(TEXT("mesh"), Mesh, FString(TEXT("SK_Woodland_Swordsman_01")));
+    const UAnimInstance* Anim = Body->GetAnimInstance();
+    TestEqual(TEXT("animation blueprint"), Anim ? Anim->GetClass()->GetName() : FString(), FString(TEXT("ABP_Woodland_Swordsman_01_C")));
+    TestTrue(TEXT("native size"), Body->GetComponentScale().Equals(FVector::OneVector));
+    TestEqual(TEXT("feet at capsule bottom"), Body->GetRelativeLocation().Z,
+        -double(Figure->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), 0.1);
+    return true;
+}
+
 #endif

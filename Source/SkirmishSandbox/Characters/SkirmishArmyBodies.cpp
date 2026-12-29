@@ -4,6 +4,7 @@ namespace
 {
     const TCHAR* const DwarfFolder = TEXT("Dwarves");
     const TCHAR* const OrcFolder = TEXT("Orcs_and_Goblins");
+    const TCHAR* const ElfFolder = TEXT("Elves");
     // Big bodies are as wide as the placeholder Brute, which the map's paths already take.
     constexpr float Infantry = 42.f;
     constexpr float Heavy = 50.f;
@@ -31,6 +32,7 @@ ASkirmishGoblinSpearman::ASkirmishGoblinSpearman()
 }
 ASkirmishGoblinWolfRider::ASkirmishGoblinWolfRider() { Dress(OrcFolder, TEXT("Goblin_Wolf_Rider"), 108.f, Huge, 194.f, TEXT("Strike"), TEXT("Strike")); }
 ASkirmishTroll::ASkirmishTroll() { Dress(OrcFolder, TEXT("Troll"), 160.f, Huge, 202.f, TEXT("Smash"), TEXT("Smash")); }
+ASkirmishWoodlandSwordsman::ASkirmishWoodlandSwordsman() { Dress(ElfFolder, TEXT("Woodland_Swordsman_01"), 90.f, Infantry, 309.f, TEXT("Attack"), TEXT("Attack")); }
 
 const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role)
 {
@@ -57,6 +59,14 @@ const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role)
         case EArmyRole::Archers: return GetDefault<ASkirmishGoblinSpearman>();
         case EArmyRole::Riders: return GetDefault<ASkirmishGoblinWolfRider>();
         case EArmyRole::Brute: return GetDefault<ASkirmishTroll>();
+        default: break;
+        }
+    }
+    else if (Army == ESkirmishArmy::Elves)
+    {
+        switch (Role)
+        {
+        case EArmyRole::Warriors: return GetDefault<ASkirmishWoodlandSwordsman>();
         default: break;
         }
     }
