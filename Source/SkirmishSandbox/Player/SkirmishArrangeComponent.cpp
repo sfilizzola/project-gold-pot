@@ -349,6 +349,7 @@ void USkirmishArrangeComponent::EnterMatch()
     OrderInput().DropPreview();
     Selection().ClearRecipients();
     Flow().Step = ESkirmishStep::Match;
+    Flow().bMatchMenu = false;   // the other player's Ready, or the time, can start the fight under it
     Flow().OnStepChanged.Broadcast();
     // The match is seen from the controlled figure, facing its way.
     View().SetCursorMode(false);

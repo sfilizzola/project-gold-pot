@@ -16,6 +16,7 @@
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishNetwork.h"
+#include "Player/SkirmishTeamBuilderComponent.h"
 #include "Sight/SkirmishSightComponent.h"
 
 namespace
@@ -121,6 +122,7 @@ void USkirmishLinkComponent::Lead(int32 Group)
 }
 
 void USkirmishLinkComponent::ServerSubmitTeam_Implementation(const FString& Team) { Versus().SubmitTeam(Player, Team); }
+void USkirmishLinkComponent::ServerWithdrawTeam_Implementation() { Versus().WithdrawTeam(Player); }
 void USkirmishLinkComponent::ServerReady_Implementation() { Versus().Ready(Player); }
 void USkirmishLinkComponent::ServerGiveUp_Implementation() { Versus().GiveUp(Player); }
 void USkirmishLinkComponent::ServerRematch_Implementation(uint8 Vote) { Versus().VoteRematch(Player, static_cast<ESkirmishRematch>(Vote)); }
@@ -211,6 +213,7 @@ void USkirmishLinkComponent::Setup()
 }
 
 void USkirmishLinkComponent::SubmitTeam(const FString& Team) { if (IsGuest()) { ServerSubmitTeam(Team); } else { Versus().SubmitTeam(Player, Team); } }
+void USkirmishLinkComponent::WithdrawTeam() { if (IsGuest()) { ServerWithdrawTeam(); } else { Versus().WithdrawTeam(Player); } }
 void USkirmishLinkComponent::GiveUp() { if (IsGuest()) { ServerGiveUp(); } else { Versus().GiveUp(Player); } }
 
 void USkirmishLinkComponent::Rematch(ESkirmishRematch Vote)
@@ -291,6 +294,8 @@ void USkirmishLinkComponent::TakeField()
 {
     Match().SetOutcome(ESkirmishOutcome::Ongoing);
     SkirmishApplySide(Match(), Side, View);
+    // A Team taken back too late is on the field all the same.
+    Sibling<USkirmishTeamBuilderComponent>().SetArmy(Versus().GetArmy(GetSeat()));
     TArray<ASkirmishCharacter*> Mine;
     const USkirmishRosterComponent& Roster = *Match().GetSideCommands(Side)->GetRoster();
     for (int32 Group = 0; Group < Roster.GetGroupCount(); ++Group) { Mine.Append(Roster.GetMembers(Group)); }

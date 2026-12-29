@@ -268,7 +268,11 @@ void USkirmishFlowComponent::MenuBack()
 {
     if (Step == ESkirmishStep::NewGame) { EnterMainMenu(); }
     else if (Step == ESkirmishStep::HostWait || Step == ESkirmishStep::Join) { CancelNetwork(); }
-    else if (Step == ESkirmishStep::Builder) { EnterNewGame(); }
+    else if (Step == ESkirmishStep::Builder)
+    {
+        if (IsTwoPlayer()) { Link().WithdrawTeam(); }
+        EnterNewGame();
+    }
     else if (Step == ESkirmishStep::SandboxSetup) { EnterMainMenu(); }
 }
 

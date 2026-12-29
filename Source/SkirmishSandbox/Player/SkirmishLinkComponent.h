@@ -37,6 +37,7 @@ public:
     // Each frame: goes where the match has gone.
     void Follow();
     void SubmitTeam(const FString& Team);
+    void WithdrawTeam();
     void Ready();
     void GiveUp();
     void Rematch(ESkirmishRematch Vote);
@@ -51,6 +52,7 @@ public:
     UFUNCTION() void OnRep_View() { bViewWaits = true; }
 
     UFUNCTION(Server, Reliable) void ServerSubmitTeam(const FString& Team);
+    UFUNCTION(Server, Reliable) void ServerWithdrawTeam();
     UFUNCTION(Server, Reliable) void ServerReady();
     UFUNCTION(Server, Reliable) void ServerGiveUp();
     UFUNCTION(Server, Reliable) void ServerRematch(uint8 Vote);

@@ -164,6 +164,11 @@ bool USkirmishVersusComponent::SubmitTeam(int32 Player, const FString& Team)
     return true;
 }
 
+void USkirmishVersusComponent::WithdrawTeam(int32 Player)
+{
+    if (IsPlayer(Player) && Phase == ESkirmishPhase::Choosing) { bSubmitted[Player] = false; }
+}
+
 void USkirmishVersusComponent::Arrange()
 {
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());

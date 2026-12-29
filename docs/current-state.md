@@ -34,7 +34,7 @@ Built, and waiting for the owner's play test ([plan](superpowers/plans/2026-12-2
 
 Observed on one Mac:
 
-- `scripts/ue test` passed 401 tests, and the build with `-DisableAdaptiveUnity` succeeded.
+- `scripts/ue test` passed 403 tests, and the build with `-DisableAdaptiveUnity` succeeded.
 - `scripts/ue net 240`: two processes played three matches with both kinds of rematch, and figures were at most 20 cm apart. With `--lag` they were at most 150 cm apart, with 3.1 corrections a minute to the guest's own figure. The host sent about 6 KB a second.
 - Host and Join through the menu's own code between processes: joining, a joiner turned away with the reason, no answer after 15 s, and the host waiting again after its guest left. Screenshots of each new screen were looked at.
 - A packaged Mac build showed the menu and a solo match, and a packaged host and guest played the same three matches.

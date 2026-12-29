@@ -43,6 +43,8 @@ public:
     // The guest leaving ends the match with no result; the host leaving stops waiting for one.
     void Leave(int32 Player);
     bool SubmitTeam(int32 Player, const FString& Team);
+    // Not ready after all. Too late once both Teams are on the field.
+    void WithdrawTeam(int32 Player);
     void Ready(int32 Player);
     void GiveUp(int32 Player);
     // Once both have voted: a new map if both want one, else the ends are swapped. A vote may change until then.

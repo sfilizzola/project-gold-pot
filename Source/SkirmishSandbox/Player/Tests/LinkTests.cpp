@@ -54,6 +54,7 @@ namespace
             Controller->SetRole(ROLE_AutonomousProxy);
             USkirmishLinkComponent* Mine = Controller->GetLink();
             Mine->Setup();
+            Mine->Player = 1;
             Mine->SetSide(1);
             Tell(Told);
         }
@@ -261,6 +262,54 @@ bool FMatchGoneTest::RunTest(const FString&)
     static_cast<APlayerController*>(Linked.Controller)->PlayerTick(0.016f);
     Linked.World->SetGameState(State);
     TestTrue(TEXT("still here"), Linked.Controller->GetFlow()->IsArranging());
+    return true;
+}
+
+LINK_TEST(FMenuAtTheStartTest, "TheFightClosesTheMenu")
+bool FMenuAtTheStartTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    ASkirmishController* C = Linked.Controller;
+    Linked.Field();
+    C->GetLink()->Follow();
+    C->GetArrange()->BeginMatch();
+    C->CancelPressed();
+    if (!TestTrue(TEXT("the menu is open"), C->GetFlow()->IsMatchMenuOpen())) { return false; }
+    Linked.Link()->ServerReady();
+    C->GetLink()->Follow();
+    TestTrue(TEXT("the other's Ready starts the fight, with nothing over it"), C->GetFlow()->IsPlaying());
+    return true;
+}
+
+LINK_TEST(FWithdrawTest, "BackTakesTheTeamBack")
+bool FWithdrawTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    ASkirmishController* C = Linked.Controller;
+    C->GetLink()->Follow();
+    C->GetFlow()->ContinueToBuilder();
+    FArmyTeam Team;
+    FArmyTeam::Parse(HostTeam, UArmyRulesSettings::GetRules(), Team);
+    C->GetBuilder()->SetTeam(Team);
+    C->GetBuilder()->BuilderStart();
+    if (!TestTrue(TEXT("ready"), Linked.Versus->HasSubmitted(0))) { return false; }
+    C->GetFlow()->MenuBack();
+    TestFalse(TEXT("Back is not ready"), Linked.Versus->HasSubmitted(0));
+    Linked.Link()->ServerSubmitTeam(GuestTeam);
+    TestTrue(TEXT("so the other waits"), Linked.Versus->GetPhase() == ESkirmishPhase::Choosing);
+    Linked.Link()->ServerWithdrawTeam();
+    TestFalse(TEXT("a guest can too"), Linked.Versus->HasSubmitted(1));
+    Linked.Field();
+    Linked.Link()->ServerWithdrawTeam();
+    TestTrue(TEXT("too late once on the field"), Linked.Versus->GetPhase() == ESkirmishPhase::Arranging && Linked.Versus->HasSubmitted(1));
+
+    // The guest's went off too late: its builder shows an Army it does not have on the field.
+    Linked.SwitchToGuest();
+    C->GetBuilder()->SetArmy(ESkirmishArmy::OrcsAndGoblins);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("cards of the Army on the field"), C->GetFlow()->IsArranging() && C->GetBuilder()->GetArmy() == ESkirmishArmy::Dwarves);
     return true;
 }
 
