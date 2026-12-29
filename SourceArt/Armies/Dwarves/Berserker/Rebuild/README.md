@@ -1,12 +1,28 @@
-# Dwarven Berserker 01 · Stage 2b draft 03
+# Dwarven Berserker 01 · Stage 2b draft 04
 
 The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match the approved drawing as closely as possible in every view. The [current unit](../README.md) supplies the game contract. Its shape and motion are open to revision.
 
 ![Approved front, right side and back](../../../../../docs/images/units/dwarves/turnarounds/berserker-01.png)
 
-## Stage 2b · correction round 2 awaiting owner approval
+## Stage 2b · correction round 3 awaiting owner approval
 
-[Blender draft](Berserker.blend) · [Reel](Previews/Finish03/Review.mp4) · [Drawing beside model](Previews/Finish03/Comparison.png) · [Before and after](Previews/Finish03/FullReview.png) · [Plain shading](Previews/Finish03/Plain.png) · [Overlays](Previews/Finish03/Overlay.png)
+1. Straighten the hatchet handle. The [isolated hatchet](Previews/Finish04/HatchetReview.png) and [underside of the grip](Previews/Finish04/GripReview.png) show draft 03 above draft 04. The [front and profile](Previews/Finish04/HandsReview.png) show the reference, draft 03 and draft 04 from left to right.
+
+![Straight handle in the hand](Previews/Finish04/Hands.png)
+
+[Blender draft](Berserker.blend) · [Reel](Previews/Finish04/Review.mp4) · [Turnaround](Previews/Finish04/Color.png) · [Overlays](Previews/Finish04/Overlay.png) · [Formation](Previews/Finish04/Formation.png) · [Follow](Previews/Finish04/Follow.png)
+
+Compared the reopened Blender files. Only the shaft, gold cap and steel socket changed. The hand, blade and all six cameras stayed fixed. The cap moved out to clear the palm. Maximum distance from the centers of the cross sections to the straight line through the cap and socket fell from 3.04 cm to less than 0.001 mm. The shaft contacts the palm, thumb and all four fingers. No other body part intersects the weapon in this pose. The low carry still angles the shaft down more than the profile drawing.
+
+| View | Draft 03 | Draft 04 intersection / union | Draft 04 |
+|---|---:|---:|---:|
+| Front | 95.51% | 193808 / 202989 | 95.48% |
+| Profile | 95.63% | 111832 / 117154 | 95.46% |
+| Rear | 95.08% | 191712 / 201686 | 95.05% |
+
+## Stage 2b · correction round 2 superseded
+
+[Reel](Previews/Finish03/Review.mp4) · [Drawing beside model](Previews/Finish03/Comparison.png) · [Before and after](Previews/Finish03/FullReview.png) · [Plain shading](Previews/Finish03/Plain.png) · [Overlays](Previews/Finish03/Overlay.png)
 
 The owner accepted the face, beard and markings from draft 02 and flagged two problems. The close-ups show the drawing, draft 02 and draft 03 from left to right.
 

@@ -2,7 +2,7 @@
 
 ## Status
 Stage: 2b, finished model for the full rebuild\
-Waiting on you: review the hatchet and right-hand grip in revision 03\
+Waiting on you: review the straight hatchet handle in revision 04\
 Last approved: Berserker 01 Stage 2a rough shape, revision 02, 2026-12-29\
 Skipped gates: none
 
