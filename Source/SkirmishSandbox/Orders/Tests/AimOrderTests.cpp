@@ -86,11 +86,11 @@ bool FPriorityAttackTest::RunTest(const FString&)
     Far->Fall();
     Skirmish.Tick(30);
     TestTrue(TEXT("order over"), C->GetSelection()->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == nullptr);
-    TestTrue(TEXT("defends"), OrderOf(C, 1) == EGroupOrder::Defend);
-    TestTrue(TEXT("crouched"), C->GetSelection()->GetGroupAnchor(1)->bIsCrouched);
+    TestTrue(TEXT("attacks from there"), OrderOf(C, 1) == EGroupOrder::Attack);
+    TestFalse(TEXT("on its feet"), C->GetSelection()->GetGroupAnchor(1)->bIsCrouched);
     const FVector Held = At(C, 1);
     Skirmish.Tick(90);
-    TestTrue(TEXT("defend does not chase"), FVector::Dist2D(At(C, 1), Held) < 20.0);
+    TestTrue(TEXT("and does not chase one out of its sight"), FVector::Dist2D(At(C, 1), Held) < 20.0);
 
     // A new order replaces it: a move, then Defend.
     C->GetOrderInput()->OrderContext(Aim(ESkirmishAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));

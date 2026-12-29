@@ -25,12 +25,14 @@
 
 namespace
 {
-    // A defending follower this near its formation spot has formed up.
-    constexpr double SpotReachedCm = 30.0;
-}
+    // The anchor this member forms on has gone out to fight, so the member goes with it.
+    bool AnchorIsOut(const USkirmishMoveComponent& Mover)
+    {
+        const USkirmishMoveComponent* Leader = Mover.IsFormationMember() ? Mover.GetFollowTarget() : nullptr;
+        const ASkirmishCharacter* Anchor = Leader ? Cast<ASkirmishCharacter>(Leader->GetOwner()) : nullptr;
+        return Anchor && Anchor->GetAttack()->HasLeftPost();
+    }
 
-namespace
-{
     FSkirmishReach ReachOf(const FArmyUnitType& Unit, const FArmyWho& Who, const FArmyRules& Rules)
     {
         const FArmyNumbers Numbers = ArmyNumbersOf(Unit.Stats, Who, Rules);
@@ -220,14 +222,13 @@ void ASkirmishCharacter::Tick(float DeltaSeconds)
     const bool bMarching = Mover->HasMoveOrder() || IsHandDriven()
         || (Leader && (Leader->IsHandDriven() || Leader->HasMoveOrder()));
     if (bMarching) { Attack->DropPost(); }
-    // A defending follower forms up before it holds: until then it fires on the way, like one that is marching.
+    // A member never breaks formation to fight: it turns to aim from its spot, and goes where its anchor goes.
     // A follower shoots from its formation spot: it keeps after its leader and never holds or leaves a spot to fight.
     const bool bTrailing = Mover->bTrailing;
-    const bool bHeldMember = bFromSpot && !bTrailing && !bMarching && Mover->IsFormationMember();
+    const bool bHeldMember = bFromSpot && !bTrailing && !bMarching && Mover->IsFormationMember() && !AnchorIsOut(*Mover);
     TOptional<FVector> HeldSpot;
     if (bHeldMember && !Mover->Post.IsSet()) { HeldSpot = Mover->FormationSpot(true); }
-    const bool bFormingUp = HeldSpot.IsSet() && FVector::Dist2D(GetActorLocation(), HeldSpot.GetValue()) > SpotReachedCm;
-    const bool bMayMove = bHasPriority ? !Mover->IsFormationMember() : bFromSpot ? !bTrailing && !bMarching && !bFormingUp : Leader == nullptr;
+    const bool bMayMove = bHasPriority ? !Mover->IsFormationMember() : bFromSpot ? !Mover->IsFormationMember() && !bTrailing && !bMarching : Leader == nullptr;
     if (!Mover->TickOrderedMove(DeltaSeconds))
     {
         // A priority attack also takes an anchor away from the group it follows; members keep their formation spot.
@@ -486,6 +487,6 @@ void ASkirmishCharacter::RefreshPosture()
     if (IsHandDriven()) { return; }
     // Members of a group on the move stay on their feet so the group keeps pace.
     const USkirmishMoveComponent* Leader = Mover->GetFollowTarget();
-    const bool bLed = Leader && (Leader->IsHandDriven() || (Mover->IsFormationMember() && Leader->HasMoveOrder()));
+    const bool bLed = (Leader && (Leader->IsHandDriven() || (Mover->IsFormationMember() && Leader->HasMoveOrder()))) || AnchorIsOut(*Mover);
     if (IsGuarding() && !Attack->HasLeftPost() && !Mover->HasMoveOrder() && !bLed) { Crouch(); } else { UnCrouch(); }
 }

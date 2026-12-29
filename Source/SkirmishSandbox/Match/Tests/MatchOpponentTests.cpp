@@ -103,6 +103,26 @@ bool FOpponentMarchesTest::RunTest(const FString&)
     return true;
 }
 
+OPPONENT_TEST(FOpponentFinishedMarchTest, "OpponentGoesOnFromAFinishedAttackMove")
+bool FOpponentFinishedMarchTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("start"), StartOpponent(Skirmish, TEXT("C1,S1")))) { return false; }
+    SightOn(Skirmish);
+    constexpr int32 Guards = 1;
+    UGroupCommandComponent* Theirs = Skirmish.Controller->GetMatch()->GetSideCommands(1);
+    Skirmish.Tick(12, 0.05f);
+    const FVector2D First = GoalOf(Skirmish);
+    // Its attack-move ends short of the goal, as one that got as near as it could does.
+    FGroupOrder There;
+    There.Kind = EGroupOrder::Attack;
+    There.Goal = Theirs->GetRoster()->GetAnchor(Guards)->GetActorLocation();
+    TestTrue(TEXT("ends in Attack"), Theirs->Issue(Guards, There));
+    Skirmish.Tick(12, 0.05f);
+    TestTrue(TEXT("on to the next route point"), FVector2D::Distance(GoalOf(Skirmish), First) > 500.0);
+    return true;
+}
+
 OPPONENT_TEST(FOpponentRouteTest, "OpponentTakesTheRouteOfItsSeed")
 bool FOpponentRouteTest::RunTest(const FString&)
 {

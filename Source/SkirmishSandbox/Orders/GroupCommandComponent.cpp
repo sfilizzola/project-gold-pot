@@ -1,6 +1,6 @@
 #include "Orders/GroupCommandComponent.h"
+#include "Orders/GroupTargeting.h"
 #include "Combat/SkirmishCombat.h"
-#include "Army/ArmyRulesSettings.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Characters/SkirmishRosterComponent.h"
 #include "Movement/SkirmishFormation.h"
@@ -20,13 +20,8 @@ namespace
     constexpr double PassCm = 500.0;
     // How far the Commander walks before the Groups waiting on it follow.
     constexpr double WaitEndsCm = 100.0;
-    // How long a bodyguard leaves alone an enemy it found no way to attack.
+    // How long a Group or a bodyguard leaves alone an enemy it found no way to attack.
     constexpr double UnreachableSeconds = 10.0;
-
-    float EngageCm(const ASkirmishCharacter& Character)
-    {
-        return Character.GetReach().bShoots && Character.GetReach().bPrefersShooting ? Character.GetReach().RangeCm : Character.GetReach().SightCm;
-    }
 }
 
 const TCHAR* GroupOrderName(EGroupOrder Kind)
@@ -185,7 +180,7 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
         Groups[Group].Spotted.Reset();
     }
     // Told to attack, it attacks.
-    if (Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget) { Roster->At(Group).bHoldFire = false; }
+    if (Order.Kind == EGroupOrder::Attack || Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget) { Roster->At(Group).bHoldFire = false; }
     Groups[Group].Order = Order;
     Groups[Group].bDefault = false;
     if (Send)
@@ -216,6 +211,8 @@ void UGroupCommandComponent::Apply(int32 Group)
     State.bEngaged = false;
     State.Joined = nullptr;
     State.FightWithinCm = TNumericLimits<double>::Max();
+    State.EngagedEnemyGroup = INDEX_NONE;
+    State.UnreachableGroups.Reset();
     if (bHeld)
     {
         for (ASkirmishCharacter* Member : Members)
@@ -235,7 +232,7 @@ void UGroupCommandComponent::Apply(int32 Group)
         Member->SetPosture(PostureFor(State.Order.Kind));
     }
     ApplyFire(Group);
-    if (State.Order.Kind == EGroupOrder::Defend) { TakePost(Group); }
+    if (State.Order.Kind == EGroupOrder::Defend || State.Order.Kind == EGroupOrder::Attack) { TakePost(Group); }
     // Caught by an enemy, an attack-move waits until it is rid of it (SetReached sends it on).
     else if (State.Order.Kind == EGroupOrder::Move || State.Order.Kind == EGroupOrder::Scout
         || (State.Order.Kind == EGroupOrder::AttackMove && !Roster->At(Group).bReached))
@@ -249,13 +246,16 @@ void UGroupCommandComponent::ApplyFire(int32 Group)
     const FGroupState& State = Groups[Group];
     const EGroupOrder Kind = State.Order.Kind;
     const EFireRule Rule = Roster->At(Group).bHoldFire || bHeld ? EFireRule::None
-        : Kind == EGroupOrder::Defend || Kind == EGroupOrder::Follow ? EFireRule::FromSpot
+        : Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack || Kind == EGroupOrder::Follow ? EFireRule::FromSpot
         : Kind == EGroupOrder::AttackMove || Kind == EGroupOrder::AttackTarget ? EFireRule::Seek : EFireRule::None;
     const ASkirmishCharacter* ByHand = Group == Controlled ? Roster->GetAnchor(Group) : nullptr;
+    // On these the Group picks the enemy (TickEngagement); in hand, or on another order, each figure picks its own.
+    const bool bByGroup = !ByHand && (Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack || Kind == EGroupOrder::AttackMove);
     for (ASkirmishCharacter* Member : Roster->GetMembers(Group))
     {
-        Member->GetAttack()->SetFireRule(Member == ByHand || Roster->IsPassive(Group) ? EFireRule::None : Rule, Kind == EGroupOrder::AttackMove ? EngageCm(*Member) : 0.f);
+        Member->GetAttack()->SetFireRule(Member == ByHand || Roster->IsPassive(Group) ? EFireRule::None : Rule);
         Member->GetAttack()->SetLeash(State.LeashAt, State.LeashCm);
+        if (bByGroup) { Member->GetAttack()->SetGroupTarget(nullptr, false, false); }
         if (Kind == EGroupOrder::AttackTarget) { Member->GetAttack()->SetPriorityTarget(Roster->At(Group).bHoldFire ? nullptr : State.Order.Target.Get()); }
     }
 }
@@ -275,10 +275,15 @@ void UGroupCommandComponent::TakePost(int32 Group)
     else { Anchor->GetMover()->HoldFacing(Order.Yaw); }
 }
 
-void UGroupCommandComponent::DefendHere(int32 Group)
+void UGroupCommandComponent::DefendHere(int32 Group) { HoldHere(Group, EGroupOrder::Defend); }
+
+void UGroupCommandComponent::AttackHere(int32 Group) { HoldHere(Group, EGroupOrder::Attack); }
+
+void UGroupCommandComponent::HoldHere(int32 Group, EGroupOrder Kind)
 {
     if (!Groups.IsValidIndex(Group)) { return; }
     FGroupOrder Order;
+    Order.Kind = Kind;
     if (const ASkirmishCharacter* Anchor = Roster->GetAnchor(Group))
     {
         Order.Goal = Anchor->GetActorLocation();
@@ -314,8 +319,9 @@ void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
         return;
     }
     ApplyFire(Group);
-    // A melee defender may be out of its post.
-    if (Groups[Group].Order.Kind == EGroupOrder::Defend && Group != Controlled && !bHeld) { TakePost(Group); }
+    // A melee figure may be out of its post.
+    const EGroupOrder Kind = Groups[Group].Order.Kind;
+    if ((Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack) && Group != Controlled && !bHeld) { TakePost(Group); }
 }
 
 void UGroupCommandComponent::Hold()
@@ -342,8 +348,9 @@ void UGroupCommandComponent::Relocated(int32 Group, const FVector& From)
 {
     const ASkirmishCharacter* Anchor = Roster->GetAnchor(Group);
     // A guest may place one before the host's first view has sized the orders.
-    if (!Anchor || !Groups.IsValidIndex(Group) || Groups[Group].Order.Kind != EGroupOrder::Defend) { return; }
+    if (!Anchor || !Groups.IsValidIndex(Group)) { return; }
     FGroupOrder& Order = Groups[Group].Order;
+    if (Order.Kind != EGroupOrder::Defend && Order.Kind != EGroupOrder::Attack) { return; }
     if (FVector::Dist2D(Order.Goal, From) > AtGoalCm) { return; }
     Order.Goal = Anchor->GetActorLocation();
     Order.Yaw = static_cast<float>(Anchor->GetActorRotation().Yaw);
@@ -378,8 +385,12 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
         case EGroupOrder::Move:
             if (!Anchor->GetMover()->HasMoveOrder()) { DefendHere(Group); }
             break;
+        case EGroupOrder::Defend:
+        case EGroupOrder::Attack:
+            TickEngagement(Group, *Anchor);
+            break;
         case EGroupOrder::AttackMove:
-            if (!Roster->At(Group).bReached) { TickAttackMove(Group, *Anchor); }
+            TickAttackMove(Group, *Anchor);
             break;
         case EGroupOrder::AttackTarget:
         {
@@ -391,18 +402,21 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
                 Groups[Group].Order.Target = Target;
                 if (Target) { ApplyFire(Group); }
             }
-            // Gone from sight: the order is over, and it goes to where the target was last seen.
+            // Gone from sight: it attacks its way to where the target was last seen.
             if (Target && !Target->IsDead() && !Target->IsSeen())
             {
                 FGroupOrder Go;
-                Go.Kind = EGroupOrder::Move;
+                Go.Kind = EGroupOrder::AttackMove;
                 Go.Goal = Target->GetLastSeen();
                 Go.Yaw = static_cast<float>((Go.Goal - Anchor->GetActorLocation()).Rotation().Yaw);
-                if (!Issue(Group, Go)) { DefendHere(Group); }
+                const bool bHeldFire = Roster->At(Group).bHoldFire;
+                if (!Issue(Group, Go)) { AttackHere(Group); }
+                // Going after it is not being told to attack.
+                SetHoldFire(Group, bHeldFire);
                 break;
             }
             // The anchor drops a target it finds no way to attack.
-            if (!Target || Target->IsDead() || (!Roster->At(Group).bHoldFire && !Anchor->GetAttack()->GetPriorityTarget())) { DefendHere(Group); }
+            if (!Target || Target->IsDead() || (!Roster->At(Group).bHoldFire && !Anchor->GetAttack()->GetPriorityTarget())) { AttackHere(Group); }
             break;
         }
         case EGroupOrder::Follow:
@@ -482,20 +496,58 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASkirmishCharacter& An
     SetHoldFire(Group, bHeldFire);
 }
 
+ASkirmishCharacter* UGroupCommandComponent::TickEngagement(int32 Group, ASkirmishCharacter& Anchor)
+{
+    FGroupState& State = Groups[Group];
+    const double Now = GetWorld()->GetTimeSeconds();
+    // The anchor found no way to the one picked: that Group is left alone for a while.
+    const ASkirmishCharacter* Lost = Anchor.GetAttack()->HasGivenUp() ? Anchor.GetAttack()->GetAttackTarget() : nullptr;
+    if (Lost) { State.UnreachableGroups.Add(Lost->GetGroupId(), Now + UnreachableSeconds); }
+    const EGroupOrder Kind = State.Order.Kind;
+    const bool bLeashed = Kind == EGroupOrder::Defend && State.LeashAt.IsSet();
+    const TArray<ASkirmishCharacter*> Members = Roster->GetMembers(Group);
+    FGroupTargetPick Pick;
+    // Walking to its post it takes nobody on; marching to attack it does.
+    if (!Roster->At(Group).bHoldFire && Anchor.GetAttack()->CanAttack() && (Kind == EGroupOrder::AttackMove || !Anchor.GetMover()->HasMoveOrder()))
+    {
+        FGroupEngageQuery Query;
+        Query.Order = Kind;
+        Query.CurrentGroup = State.EngagedEnemyGroup;
+        if (bLeashed) { Query.LeashCm = State.LeashCm; }
+        TArray<int32> Skipped;
+        for (const TPair<int32, double>& Each : State.UnreachableGroups) { if (Now < Each.Value) { Skipped.Add(Each.Key); } }
+        const float Facing = Anchor.GetMover()->Post.IsSet() ? Anchor.GetMover()->PostYaw : static_cast<float>(Anchor.GetActorRotation().Yaw);
+        Pick = SkirmishFindGroupTarget(Members, Query, bLeashed ? State.LeashAt.GetValue() : State.Order.Goal, State.Order.Yaw.Get(Facing), Skipped);
+    }
+    State.EngagedEnemyGroup = Pick.Target ? Pick.Target->GetGroupId() : INDEX_NONE;
+    // A shooter never leaves a defended post, nor does anyone on a leash of nothing.
+    const bool bMayLeavePost = Kind == EGroupOrder::Attack
+        || (Kind == EGroupOrder::Defend && !Anchor.GetReach().bShoots && (!bLeashed || State.LeashCm > 0.f));
+    for (ASkirmishCharacter* Member : Members)
+    {
+        // A rule set on a figure since (see ApplyFire) leaves it picking for itself.
+        if (Member->GetAttack()->FollowsGroupTarget()) { Member->GetAttack()->SetGroupTarget(Pick.Target, Pick.bCanStrike, bMayLeavePost); }
+    }
+    return Pick.Target;
+}
+
 void UGroupCommandComponent::TickAttackMove(int32 Group, ASkirmishCharacter& Anchor)
 {
-    // A nearby special rule may have changed how far they see or shoot since the order was given.
-    for (ASkirmishCharacter* Member : Roster->GetMembers(Group)) { Member->GetAttack()->SetEngageCm(EngageCm(*Member)); }
+    // Read before the pick, which moves off a Group the anchor gave up on.
+    const bool bGaveUp = Anchor.GetAttack()->HasGivenUp();
+    const bool bFight = TickEngagement(Group, Anchor) != nullptr;
+    // Caught by an enemy it stands where it is (OnReached).
+    if (Roster->At(Group).bReached) { return; }
     FGroupState& State = Groups[Group];
     if (!State.bEngaged)
     {
         if (!Anchor.GetMover()->HasMoveOrder())
         {
-            DefendHere(Group);
+            AttackHere(Group);
             return;
         }
         const double Left = FVector::Dist2D(Anchor.GetActorLocation(), State.Order.Goal);
-        if (Left <= State.FightWithinCm && HasFight(Group, Anchor))
+        if (Left <= State.FightWithinCm && bFight)
         {
             State.bEngaged = true;
             State.TurnedAsideCm = Left;
@@ -503,24 +555,10 @@ void UGroupCommandComponent::TickAttackMove(int32 Group, ASkirmishCharacter& Anc
         }
         return;
     }
-    if (Anchor.GetAttack()->HasGivenUp()) { State.FightWithinCm = State.TurnedAsideCm - PassCm; }
-    else if (HasFight(Group, Anchor)) { return; }
+    if (bGaveUp) { State.FightWithinCm = State.TurnedAsideCm - PassCm; }
+    else if (bFight) { return; }
     State.bEngaged = false;
     Anchor.GetMover()->SetMoveOrder(State.Order.Goal, State.Order.Yaw);
-}
-
-bool UGroupCommandComponent::HasFight(int32 Group, const ASkirmishCharacter& Anchor) const
-{
-    if (Roster->At(Group).bHoldFire || !Anchor.GetAttack()->CanAttack()) { return false; }
-    // Walking up to an enemy may take it out of sight for a while.
-    const ASkirmishCharacter* Target = Anchor.GetAttack()->GetAttackTarget();
-    if (Groups[Group].bEngaged && Target && !Target->IsDead() && Target->IsSeen() && Target->DistanceToSurface2D(Anchor.GetActorLocation()) <= EngageCm(Anchor)) { return true; }
-    for (const ASkirmishCharacter* Member : Roster->GetMembers(Group))
-    {
-        // Only the anchor walks up to an enemy, so a melee member's sighting is no use to the group.
-        if ((Member == &Anchor || Member->GetReach().bShoots) && Member->GetAttack()->FindSeenEnemy(EngageCm(*Member))) { return true; }
-    }
-    return false;
 }
 
 void UGroupCommandComponent::UpdateFormations()

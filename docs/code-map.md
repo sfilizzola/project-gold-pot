@@ -111,6 +111,7 @@ The order each Group holds. Knows nothing of players.
 | --- | --- |
 | `GroupCommandComponent` | Issues and carries out orders. |
 | `GroupEngagement` | Pure Group-level engagement zones and target choice for Defend, Attack and Attack-move. |
+| `GroupTargeting` | Reads the field for `GroupEngagement`: the enemy Group a Group takes on and the figure it goes for. |
 | `GroupOrders` | The order kinds and their names. |
 
 ## Match

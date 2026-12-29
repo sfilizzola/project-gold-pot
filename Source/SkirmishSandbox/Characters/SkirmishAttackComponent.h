@@ -25,9 +25,12 @@ public:
 
     // EngageCm: Seek only, how near an enemy must be to be taken on (0 = any distance).
     void SetFireRule(EFireRule Rule, float EngageCm = 0.f);
-    // The unit's reach changed while the rule stands.
-    void SetEngageCm(float Cm) { EngageCm = Cm; }
     EFireRule GetFireRule() const { return FireRule; }
+    // From now until the fire rule is set again, the rule takes on Target and nobody else (nullptr: nobody, and a unit
+    // away from its spot goes back). With bGroupCanStrike some member of the Group can already strike, so there is no
+    // walking nearer. bMayLeavePost: under FromSpot it may leave its spot for the target.
+    void SetGroupTarget(ASkirmishCharacter* Target, bool bGroupCanStrike, bool bMayLeavePost);
+    bool FollowsGroupTarget() const { return bUseGroupTarget; }
     // FromSpot: measured from Centre and taking on only what is within Cm of it; Cm 0 never leaves its spot. Unset
     // Centre lifts it.
     void SetLeash(TOptional<FVector> Centre, float Cm = 0.f) { LeashCentre = Centre; LeashCm = Cm; }
@@ -95,6 +98,11 @@ private:
     TOptional<FVector> LeashCentre;
     float LeashCm = 0.f;
     bool bLeftPost = false;   // walked away, so it is on its feet
+    // See SetGroupTarget.
+    bool bUseGroupTarget = false;
+    TWeakObjectPtr<ASkirmishCharacter> GroupTarget;
+    bool bGroupCanStrike = false;
+    bool bMayLeavePost = false;
     TWeakObjectPtr<ASkirmishCharacter> PriorityTarget;
     bool bHasPriority = false;
     TWeakObjectPtr<ASkirmishCharacter> AttackedEnemy;

@@ -185,7 +185,7 @@ bool FSightOrderEndsTest::RunTest(const FString&)
     Sight->Refresh(0.1f);
     TestFalse(TEXT("gone"), Them->GetRoster()->GetAnchor(0)->IsSeen());
     Skirmish.Tick(480);
-    TestTrue(TEXT("the attack is over"), Us->GetOrder(1).Kind == EGroupOrder::Defend);
+    TestTrue(TEXT("the attack is over"), Us->GetOrder(1).Kind == EGroupOrder::Attack);
     const FVector At = Us->GetRoster()->GetAnchor(1)->GetActorLocation();
     TestTrue(FString::Printf(TEXT("at the last-seen spot (%s)"), *At.ToString()), FVector::Dist2D(At, FVector(500, 0, 0)) < 200.0);
     return true;

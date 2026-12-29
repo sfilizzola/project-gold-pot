@@ -48,8 +48,10 @@ public:
     // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order
     // cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
     // A Scout that runs into the enemy goes back to the order held before it, and to Defend if that one no longer can
-    // be carried out. AttackMove and AttackTarget switch hold fire off; the other orders leave it as it is.
+    // be carried out. Attack, AttackMove and AttackTarget switch hold fire off; the other orders leave it as it is.
     bool Issue(int32 Group, const FGroupOrder& Order);
+    // The Group attacks from where its anchor stands, facing as it does. Hold fire stays as it is.
+    void AttackHere(int32 Group);
     // While held, orders are stored and nothing is carried out: nobody moves or fires.
     void Hold();
     // Carries the orders out. Groups on the Follow they started with wait for the Commander to move or fight.
@@ -108,6 +110,8 @@ private:
         // AttackMove: it fights only this near the goal. Giving up on an enemy brings it closer, so the group always
         // gets past one it cannot reach.
         double FightWithinCm = TNumericLimits<double>::Max();
+        int32 EngagedEnemyGroup = INDEX_NONE;   // Defend, Attack, AttackMove: the enemy Group it has taken on
+        TMap<int32, double> UnreachableGroups;  // and those it found no way to, left alone until then
         FGroupOrder Before;                     // Scout: the order to go back to
         TWeakObjectPtr<ASkirmishCharacter> Joined;        // Follow: the Commander's enemy it is attacking
         TWeakObjectPtr<ASkirmishCharacter> Unreachable;   // Follow: one it found no way to attack, left alone for a while
@@ -136,12 +140,14 @@ private:
     // Sets the group's characters to work on its order, from the start.
     void Apply(int32 Group);
     void ApplyFire(int32 Group);
-    // Defend: walks the anchor to the goal, or turns it if it is there.
+    // Defend and Attack: walks the anchor to the goal, or turns it if it is there.
     void TakePost(int32 Group);
     // The order is over: hold this place, facing as ordered if it got there.
     void DefendHere(int32 Group);
+    void HoldHere(int32 Group, EGroupOrder Kind);
+    // Picks one enemy Group for the whole Group (see GroupEngagement) and returns the figure it goes for, or nullptr.
+    ASkirmishCharacter* TickEngagement(int32 Group, ASkirmishCharacter& Anchor);
     void TickAttackMove(int32 Group, ASkirmishCharacter& Anchor);
-    bool HasFight(int32 Group, const ASkirmishCharacter& Anchor) const;
     // The nearest living figure of the same side and Group as Fallen, or nullptr.
     static ASkirmishCharacter* NextOfGroup(const ASkirmishCharacter& Fallen);
     // What the groups following the Commander should attack with it, or nullptr.

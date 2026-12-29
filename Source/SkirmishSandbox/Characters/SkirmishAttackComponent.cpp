@@ -235,6 +235,10 @@ bool USkirmishAttackComponent::TickAttack(float DeltaSeconds, bool bMayMove)
     if (!CanAttack()) { return false; }
     ASkirmishCharacter* Priority = GetPriorityTarget();
     const bool bFromSpot = !Priority && FireRule == EFireRule::FromSpot;
+    // Its Group picks for it; an order to attack one figure still beats that.
+    const bool bGroup = bUseGroupTarget && !Priority;
+    ASkirmishCharacter* Picked = GroupTarget.Get();
+    if (Picked && Picked->IsDead()) { Picked = nullptr; }
     // Which enemies the rule takes on, and from where that is measured.
     // A leash says how far from its own spot a melee figure may go; at none it does not move at all.
     const bool bLeashed = bFromSpot && LeashCentre.IsSet();
@@ -243,15 +247,25 @@ bool USkirmishAttackComponent::TickAttack(float DeltaSeconds, bool bMayMove)
     const FVector From = bLeashed ? LeashCentre.GetValue() : Self().GetMover()->Post.Get(Self().GetActorLocation());
     const float Within = bFromSpot ? (Self().GetReach().bShoots ? 0.f : StepOut) : FireRule == EFireRule::Seek ? EngageCm : 0.f;
     bool bSeen = false;
-    ASkirmishCharacter* Target = Priority ? Priority : FindTarget(bSeen, From, Within);
-    if (!Target) { return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds); }
-    if (Priority) { bSeen = CanSee(Priority); }
+    ASkirmishCharacter* Target = Priority ? Priority : bGroup ? Picked : FindTarget(bSeen, From, Within);
+    if (!Target)
+    {
+        if (bGroup)
+        {
+            AttackTarget = nullptr;
+            ResetApproach();
+        }
+        return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds);
+    }
+    if (Priority || bGroup) { bSeen = CanSee(Target); }
     // Blind, stay with the target picked before: which one is closest changes as the unit moves.
     ASkirmishCharacter* Kept = AttackTarget.Get();
-    if (!Priority && !bSeen && Kept && !Kept->IsDead() && Kept->IsSeen() && (Within <= 0.f || Kept->DistanceToSurface2D(From) <= Within)
+    if (!Priority && !bSeen && Kept && !Kept->IsDead() && Kept->IsSeen()
+        && (bGroup ? Kept->GetGroupId() == Target->GetGroupId() : Within <= 0.f || Kept->DistanceToSurface2D(From) <= Within)
         && Kept->DistanceToSurface2D(Self().GetActorLocation()) < Target->DistanceToSurface2D(Self().GetActorLocation()) + SwitchTargetCm)
     {
         Target = Kept;
+        if (bGroup) { bSeen = CanSee(Target); }
     }
     if (Kept != Target)
     {
@@ -265,16 +279,17 @@ bool USkirmishAttackComponent::TickAttack(float DeltaSeconds, bool bMayMove)
     const float Gap = FMath::Max(0.f, Target->DistanceToSurface2D(Self().GetActorLocation()) - Self().GetCapsuleComponent()->GetScaledCapsuleRadius());
     const FVector ToTarget = Target->GetActorLocation() - Self().GetActorLocation();
     // Ordered to attack, a figure that hits harder by hand does not stop to shoot.
-    const bool bWalkIn = bMayMove && !bFromSpot && !Self().GetReach().bPrefersShooting && (Priority || FireRule == EFireRule::Seek);
+    const bool bWalkIn = bMayMove && !Self().GetReach().bPrefersShooting
+        && (bFromSpot ? bGroup && bMayLeavePost : Priority || FireRule == EFireRule::Seek);
     const bool bCanShoot = bSeen && Self().GetReach().bShoots && !bWalkIn && Gap <= Self().GetReach().RangeCm && Gap > Self().GetReach().MeleeCm;
     const bool bCanHit = bSeen && Gap <= Self().GetReach().MeleeCm;
 
-    if (bCanShoot || bCanHit)
+    if (bCanShoot || bCanHit || (bGroup && bGroupCanStrike))
     {
         // The blow lands a while after the swing starts, so a melee unit keeps beside a target that walks, a defender
         // only as far as it goes from its spot.
         const FVector TargetVelocity(Target->GetVelocity().X, Target->GetVelocity().Y, 0.f);
-        const bool bKeepUp = bMayMove && !bCanShoot && TargetVelocity.SizeSquared() > 100.f
+        const bool bKeepUp = bMayMove && bCanHit && !bCanShoot && TargetVelocity.SizeSquared() > 100.f
             && (!bFromSpot || FVector::Dist2D(Self().GetActorLocation(), From) < StepOut);
         // Stop where it saw the target: sliding on could put a corner in the way again.
         if (bApproaching && !bKeepUp) { Self().GetCharacterMovement()->StopMovementImmediately(); }
@@ -287,7 +302,8 @@ bool USkirmishAttackComponent::TickAttack(float DeltaSeconds, bool bMayMove)
             Self().AddMovementInput(TargetVelocity.GetSafeNormal(), FMath::Min(1.f, TargetVelocity.Size() / FMath::Max(Self().GetCharacterMovement()->MaxWalkSpeed, 1.f)));
         }
         Self().GetMover()->ClearFacing();
-        if (Self().IsWalking()) { Self().GetMover()->AimedYaw = Self().GetVelocity().Rotation().Yaw; }
+        // Just stopped, it has no velocity to read a heading from: the formation would swing round to yaw 0.
+        if (Self().IsWalking() && !Self().GetVelocity().IsNearlyZero()) { Self().GetMover()->AimedYaw = Self().GetVelocity().Rotation().Yaw; }
         else if (!Self().GetMover()->AimedYaw.IsSet()) { Self().GetMover()->AimedYaw = Self().GetActorRotation().Yaw; }
         // In reach: stop, face the block and attack on the timer.
         FRotator Facing = Self().GetActorRotation();
@@ -295,8 +311,8 @@ bool USkirmishAttackComponent::TickAttack(float DeltaSeconds, bool bMayMove)
         Self().SetActorRotation(Facing);
         return bMayMove;
     }
-    // Ranged units do not leave their spot under FromSpot.
-    if (!bMayMove || (bFromSpot && Self().GetReach().bShoots))
+    // Under FromSpot the Group says who leaves their spot; on its own a ranged unit never does.
+    if (!bMayMove || (bFromSpot && (bGroup ? !bMayLeavePost : Self().GetReach().bShoots)))
     {
         ResetApproach();
         return bFromSpot && bMayMove && ReturnToPost(DeltaSeconds);
@@ -407,9 +423,19 @@ void USkirmishAttackComponent::SetFireRule(EFireRule Rule, float InEngageCm)
 {
     FireRule = Rule;
     EngageCm = InEngageCm;
+    bUseGroupTarget = false;
+    GroupTarget = nullptr;
     AttackTarget = nullptr;
     ResetApproach();
     DropPost();
+}
+
+void USkirmishAttackComponent::SetGroupTarget(ASkirmishCharacter* Target, bool bInGroupCanStrike, bool bInMayLeavePost)
+{
+    bUseGroupTarget = true;
+    GroupTarget = Target;
+    bGroupCanStrike = bInGroupCanStrike;
+    bMayLeavePost = bInMayLeavePost;
 }
 
 void USkirmishAttackComponent::SetPriorityTarget(ASkirmishCharacter* Target)

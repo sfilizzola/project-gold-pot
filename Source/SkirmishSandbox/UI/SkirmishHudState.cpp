@@ -49,7 +49,8 @@ const TCHAR* OrderIconName(EGroupOrder Order)
     {
     case EGroupOrder::Move: return TEXT("T_Order_Move");
     case EGroupOrder::AttackMove:
-    case EGroupOrder::AttackTarget: return TEXT("T_Order_Attack");
+    case EGroupOrder::AttackTarget:
+    case EGroupOrder::Attack: return TEXT("T_Order_Attack");
     case EGroupOrder::Scout: return TEXT("T_Order_Scout");
     case EGroupOrder::Follow: return TEXT("T_Order_Follow");
     default: return TEXT("T_Order_Defend");
@@ -66,6 +67,7 @@ namespace
         case EGroupOrder::Follow: return {};
         case EGroupOrder::AttackTarget: return Order.Target.IsValid() ? Order.Target->GetActorLocation() : TOptional<FVector>();
         // While arranging nobody is walking yet, so a post elsewhere is known by its distance.
+        case EGroupOrder::Attack:
         case EGroupOrder::Defend: return Anchor.GetMover()->HasMoveOrder() || (bArranging && FVector::Dist2D(Anchor.GetActorLocation(), Order.Goal) > 100.0)
             ? Order.Goal : TOptional<FVector>();
         default: return Order.Goal;
@@ -84,7 +86,7 @@ FString ActivityText(const FSkirmishGroupView& Group)
     case ESkirmishActivity::Moving: Text = TEXT("Moving"); break;
     default:
     {
-        static const TCHAR* Orders[] = { TEXT("Defend"), TEXT("Move"), TEXT("Attack-move"), TEXT("Attack"), TEXT("Scout"), TEXT("Follow") };
+        static const TCHAR* Orders[] = { TEXT("Defend"), TEXT("Move"), TEXT("Attack-move"), TEXT("Attack"), TEXT("Scout"), TEXT("Follow"), TEXT("Attack") };
         Text = Orders[static_cast<int32>(Group.Order)];
     }
     }

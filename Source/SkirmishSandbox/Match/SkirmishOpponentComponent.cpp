@@ -68,8 +68,8 @@ void USkirmishOpponentComponent::Give(UGroupCommandComponent& Commands, int32 Gr
     {
         if (Now.Kind == Kind && Now.Leader == Leader) { return; }
     }
-    // Defend on the goal is an attack-move that got there.
-    else if ((Now.Kind == Kind || Now.Kind == EGroupOrder::Defend) && FVector::Dist2D(Now.Goal, At) <= SameGoalCm) { return; }
+    // Attack or Defend on the goal is an attack-move that got there.
+    else if ((Now.Kind == Kind || Now.Kind == EGroupOrder::Attack || Now.Kind == EGroupOrder::Defend) && FVector::Dist2D(Now.Goal, At) <= SameGoalCm) { return; }
     FGroupOrder Order;
     Order.Kind = Kind;
     Order.Goal = At;
@@ -104,8 +104,9 @@ FVector USkirmishOpponentComponent::HuntGoal(const UGroupCommandComponent& Comma
     // Reached, or the leader's attack-move there ended: it arrived as near as it could, or gave up.
     const auto Done = [&](const FVector& At)
     {
+        const EGroupOrder Now = Commands.GetOrder(Lead).Kind;
         return FVector::Dist2D(LeadAt, At) <= PointReachedCm
-            || (Marcher == Lead && Commands.GetOrder(Lead).Kind == EGroupOrder::Defend && FVector::Dist2D(MarchGoal, At) <= SameGoalCm);
+            || (Marcher == Lead && (Now == EGroupOrder::Attack || Now == EGroupOrder::Defend) && FVector::Dist2D(MarchGoal, At) <= SameGoalCm);
     };
     if (LostAt)
     {
