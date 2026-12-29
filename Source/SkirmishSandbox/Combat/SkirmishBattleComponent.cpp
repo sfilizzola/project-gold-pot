@@ -180,15 +180,15 @@ void USkirmishBattleComponent::Advance(float DeltaSeconds)
     Clock += DeltaSeconds;
     // The tolerance keeps sixty frames of a sixtieth from falling short of a second.
     const int64 Now = FMath::FloorToInt64(Clock / ArmyStepSeconds + 1e-4);
-    // shortcut: after a hitch the missed steps are dropped, so nobody strikes twice in one frame.
+    // shortcut: after a hitch the missed steps are dropped. Nobody strikes twice in one frame.
     constexpr int64 MaxSteps = 5;
     if (Now - LastStep > MaxSteps) { LastStep = Now - 1; }
-    while (LastStep < Now) { ResolveStep(++LastStep); }
+    while (LastStep < Now) { ResolveStep(++LastStep, Now); }
 }
 
 void USkirmishBattleComponent::Resolve() { ResolveStep({}); }
 
-void USkirmishBattleComponent::ResolveStep(TOptional<int64> Step)
+void USkirmishBattleComponent::ResolveStep(TOptional<int64> Step, int64 FrameEnd)
 {
     UWorld* World = GetWorld();
     if (!World || !Sides[0] || !Sides[1]) { return; }
@@ -254,7 +254,7 @@ void USkirmishBattleComponent::ResolveStep(TOptional<int64> Step)
         {
             if (Candidates[k].Id != Chosen) { continue; }
             Targets[i] = Found[k].Key;
-            if (Step) { Fight.ReadyAt = *Step + Mine.Members[0]->GetReach().BlowSteps; }
+            if (Step) { Fight.ReadyAt = FMath::Max(*Step + Mine.Members[0]->GetReach().BlowSteps, FrameEnd + 1); }
             Reaches[i] = Found[k].Value;
             Contexts[i].bContact = Candidates[k].bContact;
             Contexts[i].bInRange = Candidates[k].bCanShoot;

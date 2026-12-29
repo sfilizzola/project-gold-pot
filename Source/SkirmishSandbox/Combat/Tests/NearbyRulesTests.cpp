@@ -105,4 +105,38 @@ bool FNearbyDamageTest::RunTest(const FString&)
     return true;
 }
 
+// The match starts from where the Groups were arranged, not where they were spawned.
+NEARBY_TEST(FNearbyArrangedTest, "AfterArranging")
+bool FNearbyArrangedTest::RunTest(const FString&)
+{
+    BATTLE_SETUP({ { TEXT("Commander"), { 0, 0 } }, { TEXT("Guards"), { 1500, 0 } } }, { { TEXT("Guards"), { 0, 5000 }, 180.f } });
+    const float Guards = SpeedOf(Us, 1);
+    UseRules({ CommanderHelps(EArmyRuleEffect::Speed) });
+    C->GetMatch()->SetSides();
+    TestEqual(TEXT("too far"), SpeedOf(Us, 1), Guards);
+    StandApart(Us->GetRoster()->GetAnchor(1), Us->GetRoster()->GetAnchor(0), 500.0);
+    C->GetMatch()->ResetSight();
+    TestEqual(TEXT("moved close before the start"), SpeedOf(Us, 1), 1.5f * Guards);
+    return true;
+}
+
+// Help that comes on the march lets it see farther: it must also go for what it now sees, not stop and stare.
+NEARBY_TEST(FNearbyMarchTest, "AttackMoveWithLongerSight")
+bool FNearbyMarchTest::RunTest(const FString&)
+{
+    BATTLE_SETUP({ { TEXT("Commander"), { -400, 0 } }, { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Guards"), { 900, 0 }, 180.f } });
+    GetMutableDefault<UArmyRulesSettings>()->Rules.Sight.SightMetresPerPoint = 3;
+    Refit(Skirmish);
+    FGroupOrder March;
+    March.Kind = EGroupOrder::AttackMove;
+    March.Goal = FVector(0, 1500, 98);
+    C->GetMatch()->GetCommands()->Issue(1, March);
+    FArmySpecialRule Farther = CommanderHelps(EArmyRuleEffect::SightPerPoint);
+    Farther.Amount = 300;
+    UseRules({ Farther });
+    Skirmish.Tick(360);
+    TestTrue(TEXT("walked up and struck"), Lost(Them, 0) > 0);
+    return true;
+}
+
 #endif

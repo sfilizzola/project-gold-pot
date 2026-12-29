@@ -111,4 +111,18 @@ bool FTimerEqualTest::RunTest(const FString&)
     return true;
 }
 
+// Faster than any shipped rate, on a frame just short of a hitch.
+TIMER_TEST(FTimerSlowFrameTest, "OneBlowAFrame")
+bool FTimerSlowFrameTest::RunTest(const FString&)
+{
+    DUEL(5, 1);
+    GetMutableDefault<UArmyRulesSettings>()->Rules.Combat.SecondsBetweenBlows[4] = 0.1f;
+    SetRate(Us, 5);
+    Battle->Advance(0.25f);
+    TestEqual(TEXT("one blow"), Lost(Them, 0), DuelBlow);
+    Battle->Advance(0.05f);
+    TestEqual(TEXT("and the next in the next frame"), Lost(Them, 0), 2 * DuelBlow);
+    return true;
+}
+
 #endif

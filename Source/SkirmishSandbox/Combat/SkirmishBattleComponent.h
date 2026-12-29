@@ -93,8 +93,8 @@ private:
     int64 LastStep = 0;
 
     FGroupFight& FightOf(int32 Side, int32 Group);
-    // The blows of one step of the clock, or of every Group with none.
-    void ResolveStep(TOptional<int64> Step);
+    // The blows of one step of the clock, or of every Group with none. Who strikes waits at least until FrameEnd is over.
+    void ResolveStep(TOptional<int64> Step, int64 FrameEnd = 0);
     // Tells each Group whether an enemy is in contact with it.
     void TellReached();
 };

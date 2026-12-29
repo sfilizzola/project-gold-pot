@@ -39,7 +39,7 @@ public:
     USkirmishSightComponent* GetSight() const { return Sight; }
     // Battle, nearby rules and sight take both sides afresh.
     void SetSides();
-    // Sight forgets everything and starts over.
+    // Sight forgets everything and starts over, from who is near whom now.
     void ResetSight();
     // New sides have taken the field, however they got there.
     FSimpleMulticastDelegate OnSidesSet;

@@ -51,6 +51,8 @@ void USkirmishMatchComponent::SetSides()
 
 void USkirmishMatchComponent::ResetSight()
 {
+    // The Groups may have been arranged since, and what helps them can change how far they see.
+    Nearby->Refresh();
     // What is drawn, walked round and scouted is all from the local side.
     Sight->ViewSide = LocalSide;
     if (AGeneratedMap* Map = AGeneratedMap::Find(GetWorld())) { Map->SetViewerSide(LocalSide); }

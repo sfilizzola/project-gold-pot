@@ -23,7 +23,6 @@ void USkirmishNearbyRulesComponent::SetSides(USkirmishRosterComponent* First, US
 {
     Sides[0] = First;
     Sides[1] = Second;
-    Refresh();
 }
 
 void USkirmishNearbyRulesComponent::Advance(float DeltaSeconds)

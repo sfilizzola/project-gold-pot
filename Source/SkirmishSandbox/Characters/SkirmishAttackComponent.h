@@ -25,6 +25,8 @@ public:
 
     // EngageCm: Seek only, how near an enemy must be to be taken on (0 = any distance).
     void SetFireRule(EFireRule Rule, float EngageCm = 0.f);
+    // The unit's reach changed while the rule stands.
+    void SetEngageCm(float Cm) { EngageCm = Cm; }
     EFireRule GetFireRule() const { return FireRule; }
     // FromSpot: measured from Centre and taking on only what is within Cm of it; Cm 0 never leaves its spot. Unset
     // Centre lifts it.

@@ -483,6 +483,8 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASkirmishCharacter& An
 
 void UGroupCommandComponent::TickAttackMove(int32 Group, ASkirmishCharacter& Anchor)
 {
+    // A nearby special rule may have changed how far they see or shoot since the order was given.
+    for (ASkirmishCharacter* Member : Roster->GetMembers(Group)) { Member->GetAttack()->SetEngageCm(EngageCm(*Member)); }
     FGroupState& State = Groups[Group];
     if (!State.bEngaged)
     {

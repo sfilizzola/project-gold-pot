@@ -6,7 +6,7 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 Speed, Range and Sight have new scales, each Unit type has a Rate of fire, and a list of special rules gives strengths, weaknesses and advantages ([rules](game-rules.md#7-combat), [how to change them](game-design.md#changing-the-balance), [design](superpowers/specs/2026-12-29-balance-rules-design.md)).
 
-Observed: `scripts/ue test` passed 434 tests, and the build with `-DisableAdaptiveUnity` succeeded. `scripts/ue net 240` passed: figures at most 34 cm apart, and about 5.3 KB a second to the guest. Sandbox screenshots showed the Marksmen's weapon circle outside their view circle and the Brute's 6 m view. The builder showed "1.25 s a blow" for the Gate Wardens. With two numbers changed as text in `Config/DefaultGame.ini`, the same build drew smaller circles; the file was put back.
+Observed: `scripts/ue test` passed 437 tests, and the build with `-DisableAdaptiveUnity` succeeded. `scripts/ue net 240` passed: figures at most 34 cm apart, and about 5.3 KB a second to the guest. Sandbox screenshots showed the Marksmen's weapon circle outside their view circle and the Brute's 6 m view. The builder showed "1.25 s a blow" for the Gate Wardens. With two numbers changed as text in `Config/DefaultGame.ini`, the same build drew smaller circles; the file was put back.
 
 Not observed: a person editing Project Settings or playing with the new numbers. Still to check by hand in the unit sandbox: each matchup, a fast and a slow unit, Archers when reached, and a Brute in brush and water. The Elves' rule is tested, but they are not playable yet. No screenshot was taken of a Brute crossing brush.
 
