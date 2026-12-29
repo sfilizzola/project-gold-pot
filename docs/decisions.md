@@ -6,6 +6,8 @@ The owner chose to restructure the image to 3D to Unreal process as stages with 
 
 The owner set a Stage 2a minimum of 95% silhouette intersection over union for each of the front, profile and rear views. Owner approval is still required.
 
+Keep the [detail review](../SourceArt/Armies/Army_Art_Standard.md#required-detail-review) inside Stage 2b. The Berserker passed the outline threshold while its face, grip and hatchet still needed work. Reviewing close-ups with the whole model lets the owner approve one finished version before rigging.
+
 ## Two players on a local network (2026-12-29)
 
 One player hosts and plays, the other joins by address; there is no server program and no match list ([design](superpowers/specs/2026-12-28-multiplayer-network-design.md)). The host decides everything, and a guest is never sent an enemy it does not see.

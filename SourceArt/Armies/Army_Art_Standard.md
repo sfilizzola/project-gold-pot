@@ -6,7 +6,7 @@ Follow this for every 3D character, new or rebuilt. Go through the stages in ord
 |---|---|---|
 | 1. Drawing | The drawing, where its views disagree, the must-match features | **Owner** |
 | 2a. Rough shape | A plain gray model laid over the drawing | **Owner** |
-| 2b. Finished model | The model beside the drawing, feature by feature | **Owner** |
+| 2b. Finished model | Full views and close-ups of the face, weapons, clothing and small parts | **Owner** |
 | 3. Rig and bend test | Evidence in the unit's README | Agent |
 | 4. Research and key poses | The key poses beside their references | **Owner** |
 | 5. Full motion | Video of every action beside its reference | **Owner** |
@@ -89,13 +89,24 @@ Agents build all models and animations in Blender. Do not bring in generated mes
 **Do**
 
 - Add the face, equipment and colors. Then [clean the mesh](Army_Art_Technical.md#clean-the-mesh).
-- Compare enlarged front and profile views of the face side by side, drawing on the left. Inspect eye depth, brows, nose, mouth, chin, ears and headgear. Use a three-quarter view to catch flat features or intersections. For a masked unit, creature or mount, give the same attention to its mask, muzzle or other identifying shape.
-- Inspect hands around grips, weapon edges, armor overlaps and attachments. Use a plain shaded view to spot gaps and a color render to check the palette.
-- Save a profile render showing the sharpened edge pointing forward in the ready pose.
+- Repeat the Stage 2a overlays with the same cameras, scale and reference masks. Each view must still reach 95% IoU. This measures the outline only. A bent handle or a misplaced eye can pass that check.
+- Review every applicable row below, including visible details outside the Stage 1 must-match list. Compare the drawing on the left with the same crop and angle on the right. Use plain shading to find gaps and intersections and a color render to check the palette and materials.
 
-**Show:** front, profile, rear, formation and follow-camera views beside the drawing. Mark each must-match feature as matching or not, with a close-up. Use the same cameras in every round.
+### Required detail review
 
-**Passes when** the owner approves the likeness and colors.
+| Area | What to inspect | Evidence to show |
+|---|---|---|
+| Face and expression | Eye depth, gaze, brow angles, nose profile, ears, mouth opening, teeth, chin, hair, beard and headgear. Check the equivalent features on a mask, muzzle or mount. | Enlarged front and profile comparisons plus a three-quarter view to reveal depth. |
+| Weapon shape | Check the weapon in isolation. Match length, thickness, shaft shape, head, socket, cutting edge and end cap. If the drawing shows a straight shaft, check that its cross sections line up from end to end. | Two isolated angles and a ready profile. For edged weapons show the sharpened edge facing forward. |
+| Hands and grips | Trace the handle through each gripping hand. Check the palm, opposing thumb and curled fingers from both ends. Check clearance from cuffs, limbs and clothing. A mesh intersection alone cannot show a convincing grip. | Close-ups in hand from the side and underneath, showing where the handle enters and leaves the fist. |
+| Clothing and armor | Follow each layer around the body. Compare fit, hems, seams, overlapping plates, belts, straps, cuffs and boots. Check the back, fastening points and exposed edges for gaps or clipping. | Front and rear crops plus a side view wherever layers overlap. |
+| Small parts and markings | Compare the count, spacing, scale, shape, color and placement of visible details such as studs, buckles, trim and tattoos. Check that patterns continue around curved surfaces and attachments sit flush. | Enlarged crops of each distinct detail and another angle for anything that wraps around or attaches to the body. |
+
+**Show** the front, profile, rear, formation and follow views alongside the detail comparisons. In the unit README, link the evidence for each applicable row and each must-match feature. Record what matches, what differs and any approved simplifications. One crop can cover several checks if each detail is clear.
+
+For corrections, show the drawing, previous model and revision together at the same scale. Repeat the affected checks and verify that approved parts stayed fixed. See the Berserker [face](Dwarves/Berserker/Rebuild/Previews/Finish02/FacesReview.png), [hatchet in hand](Dwarves/Berserker/Rebuild/Previews/Finish04/HandsReview.png), [isolated handle](Dwarves/Berserker/Rebuild/Previews/Finish04/HatchetReview.png) and [grip from below](Dwarves/Berserker/Rebuild/Previews/Finish04/GripReview.png).
+
+**Passes when** the detail review is complete and the owner approves the finished likeness, colors and equipment, including any remaining differences. Save that revision and its views as the baseline for rigging.
 
 ## 3. Rig and bend test
 

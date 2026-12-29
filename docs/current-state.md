@@ -4,11 +4,11 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 ## Dwarf Berserker rebuild (2026-12-29)
 
-Berserker 01 Stage 2a revision 02 is approved. The owner accepted the revised face, beard and markings. [Stage 2b draft 04](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) awaits review of the straight hatchet handle. The hand and blade are unchanged from draft 03. In Blender the shaft contacts the palm, thumb and four fingers. Silhouette IoU measured 95.48% front, 95.46% profile and 95.05% rear. The 149 cm draft has 9,836 triangles. Motion and Unreal checks remain pending. The live unit is unchanged.
+The owner approved the [Berserker 01 Stage 2b finished model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md), revision 04 at `43c4242`. The 149 cm draft has 9,836 triangles. Silhouette IoU measured 95.48% front, 95.46% profile and 95.05% rear. Stage 3 rigging and bend tests are next. The live unit is unchanged. The [Stage 2b guide](../SourceArt/Armies/Army_Art_Standard.md#required-detail-review) now requires close-ups of facial features, weapons, grips, clothing, armor, markings and small parts before approval.
 
 ## Character art guide and export list (2026-12-29)
 
-The [army art guide](../SourceArt/Armies/Army_Art_Standard.md) now takes a character from drawing to Unreal in stages with owner approvals, for new units and rebuilds ([design](superpowers/specs/2026-12-29-character-art-process-design.md)). No unit has gone through it yet.
+The [army art guide](../SourceArt/Armies/Army_Art_Standard.md) now takes a character from drawing to Unreal in stages with owner approvals, for new units and rebuilds ([design](superpowers/specs/2026-12-29-character-art-process-design.md)). The Berserker rebuild has completed Stage 2b.
 
 `scripts/export_armies.py` and `scripts/create_army_animbps.py` now read the ready units from `SourceArt/Armies/units.json`, so unlisted Elf drafts no longer stop the export. Observed on a temporary copy with the Elf masters in place: `scripts/export_armies.py` exited 0, exported all 12 Dwarf and Orc & Goblin units with manifests identical to the checked-in versions, and created no Elf FBX folder. All 62 Python script tests (including `scripts/tests/test_export_armies.py`) passed. Earlier the same day, all 15 masters passed their own Blender checkers and `scripts/ue py scripts/verify_armies.py` passed with 86 sequences. `scripts/create_army_animbps.py` was syntax-checked and its JSON list verified, not rerun against `Content/Characters/Armies`.
 

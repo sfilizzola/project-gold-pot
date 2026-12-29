@@ -1,12 +1,12 @@
 # Dwarven Berserker
 
 ## Status
-Stage: 2b, finished model for the full rebuild\
-Waiting on you: review the straight hatchet handle in revision 04\
-Last approved: Berserker 01 Stage 2a rough shape, revision 02, 2026-12-29\
+Stage: 3, rig and bend test pending\
+Waiting on you: nothing at this stage\
+Last approved: Berserker 01 Stage 2b finished model, revision 04, 2026-12-29\
 Skipped gates: none
 
-The owner requested a full rebuild for the closest possible likeness to [Berserker 01](../../../../docs/images/units/dwarves/turnarounds/berserker-01.png). [Stage 2b review and measurements](Rebuild/README.md) · [Draft](Rebuild/Berserker.blend). The owner accepted the face, beard and markings from revision 02. The full Stage 2b review is still open. All checks and action timings below describe the current unit.
+The owner requested a full rebuild for the closest possible likeness to [Berserker 01](../../../../docs/images/units/dwarves/turnarounds/berserker-01.png). [Stage 2b review and measurements](Rebuild/README.md) · [Draft](Rebuild/Berserker.blend). Revision 04 is the approved visual baseline for the rebuild. All checks and action timings below describe the current unit.
 
 ## Current master
 

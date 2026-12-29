@@ -1,10 +1,10 @@
-# Dwarven Berserker 01 · Stage 2b draft 04
+# Dwarven Berserker 01 · Stage 2b revision 04
 
-The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match the approved drawing as closely as possible in every view. The [current unit](../README.md) supplies the game contract. Its shape and motion are open to revision.
+The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match the approved drawing as closely as possible in every view. The [current unit](../README.md) supplies the game contract. The owner approved the finished model at commit `43c4242` on 2026-12-29. Preserve revision 04 and its renders for the Stage 3 rig and bend test.
 
 ![Approved front, right side and back](../../../../../docs/images/units/dwarves/turnarounds/berserker-01.png)
 
-## Stage 2b · correction round 3 awaiting owner approval
+## Stage 2b · correction round 3 approved
 
 1. Straighten the hatchet handle. The [isolated hatchet](Previews/Finish04/HatchetReview.png) and [underside of the grip](Previews/Finish04/GripReview.png) show draft 03 above draft 04. The [front and profile](Previews/Finish04/HandsReview.png) show the reference, draft 03 and draft 04 from left to right.
 
@@ -160,4 +160,4 @@ Keep the silhouette, brow planes, mouth opening, moustache gap, thumb around the
 
 ## Compatibility to check later
 
-Keep −Y forward, the Warrior bind and separate right-hand hatchet on axe_r as targets. Preserve Idle, Walk, Run, Guard, Chop, Throw, Hit and Death. Throw currently releases on Blender frame 16, hides the held axe on 17–30 and restores it on 31. Rig, materials, movement, distance meshes and engine checks remain pending for the rebuild.
+Keep −Y forward, the Warrior bind and separate right-hand hatchet on axe_r as targets. Preserve Idle, Walk, Run, Guard, Chop, Throw, Hit and Death. Throw currently releases on Blender frame 16, hides the held axe on 17–30 and restores it on 31. Rigging, movement, distance meshes and engine checks remain pending for the rebuild.
