@@ -88,10 +88,14 @@ bool FSkirmishStanceTest::RunTest(const FString&)
     TestTrue(TEXT("the selected unit obeys"), Kind(2) == EGroupOrder::Defend);
     TestTrue(TEXT("an unselected unit keeps its order"), Kind(3) == EGroupOrder::AttackMove);
 
-    // Switching to a defending character stands it up; the previously controlled one defends.
+    // Switching to a Group told to defend leaves it at that; taken in hand it stands up.
     Skirmish.Controller->GetSelection()->SelectSlot(1);
     Skirmish.Tick(10);
-    TestFalse(TEXT("the newly controlled character stands"), Squad[1]->bIsCrouched);
+    UGroupCommandComponent* Commands = Skirmish.Controller->GetMatch()->GetCommands();
+    TestTrue(TEXT("switching into an order keeps it"), !Commands->IsControlledInHand() && Squad[1]->bIsCrouched);
+    Commands->TakeControlledInHand();
+    Skirmish.Tick(10);
+    TestFalse(TEXT("in hand it stands"), Squad[1]->bIsCrouched);
     Skirmish.Controller->GetSelection()->SelectAllForCommand();
     Skirmish.Controller->GetOrderInput()->FollowCommander();
     TestTrue(TEXT("follow turns on for the group"), Skirmish.Controller->GetSelection()->IsFollowing());

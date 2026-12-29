@@ -173,11 +173,10 @@ bool FBadRequestsTest::RunTest(const FString&)
     TestEqual(TEXT("on the ground"), Mine->GetOrder(1).Goal.Z, Map->GroundPoint(FVector2D(Edge, -Edge)).Z, 0.1);
     TestTrue(TEXT("a sane yaw"), FMath::Abs(Mine->GetOrder(1).Yaw.Get(999.f)) <= 180.f);
 
-    // A Group led by hand takes no orders; its fire is still its player's to hold.
+    // The controlled Group takes orders like any other, and carries them out itself.
     Mine->SetControlled(1);
-    const FString Led = Snapshot(Skirmish.World, Match);
-    TestFalse(TEXT("order to the controlled Group"), SkirmishApplyRequest(Match, 1, OrderFor(1, EGroupOrder::Move), false));
-    TestEqual(TEXT("changes nothing"), Snapshot(Skirmish.World, Match), Led);
+    TestTrue(TEXT("order to the controlled Group"), SkirmishApplyRequest(Match, 1, OrderFor(1, EGroupOrder::Move), false));
+    TestFalse(TEXT("out of hand"), Mine->IsControlledInHand());
     Request = Of(ESkirmishRequest::HoldFire, 1);
     TestTrue(TEXT("its hold fire"), SkirmishApplyRequest(Match, 1, Request, false));
     TestFalse(TEXT("off"), Mine->IsHoldingFire(1));

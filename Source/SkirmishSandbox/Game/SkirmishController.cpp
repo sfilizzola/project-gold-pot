@@ -287,22 +287,26 @@ void ASkirmishController::FlushPressedKeys()
 void ASkirmishController::MoveForward(float Value)
 {
     if (Flow->IsArranging() && !Flow->bMatchMenu) { Arranger->PanArrange(FVector2D(Value, 0.0)); }
-    APawn* Pawn = Gamepad->IsWheelOpen() || Flow->bMatchMenu || Flow->IsArranging() || Selection->IsControlReleased() ? nullptr : GetPawn();
-    if (Pawn)
-    {
-        const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
-        Pawn->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X), Value);
-    }
+    Walk(EAxis::X, Value);
 }
 
 void ASkirmishController::MoveRight(float Value)
 {
     if (Flow->IsArranging() && !Flow->bMatchMenu) { Arranger->PanArrange(FVector2D(0.0, Value)); }
-    APawn* Pawn = Gamepad->IsWheelOpen() || Flow->bMatchMenu || Flow->IsArranging() || Selection->IsControlReleased() ? nullptr : GetPawn();
-    if (Pawn)
+    Walk(EAxis::Y, Value);
+}
+
+void ASkirmishController::Walk(EAxis::Type Axis, float Value)
+{
+    if (Gamepad->IsWheelOpen() || Flow->bMatchMenu || Flow->IsArranging() || Selection->IsControlReleased()) { return; }
+    UGroupCommandComponent& Commands = *Match->GetSideCommands(Match->GetLocalSide());
+    // A key is 1; this little is a stick at rest drifting, which takes nothing over. Before looking for the pawn: a
+    // guest whose figure the host drives has none, and must still be able to take it back.
+    if (FMath::Abs(Value) > 0.15f) { Commands.NotifyControlledMove(GetWorld()->GetTimeSeconds()); }
+    if (APawn* Body = Commands.IsControlledInHand() ? GetPawn() : nullptr)
     {
         const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
-        Pawn->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), Value);
+        Body->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(Axis), Value);
     }
 }
 
@@ -318,9 +322,14 @@ void ASkirmishController::NumberKey(int32 Number)
     Selection->TapNumber(Number, bShift, GetWorld()->GetTimeSeconds());
 }
 
-void ASkirmishController::StartJump() { if (ACharacter* Body = Flow->IsArranging() || Selection->IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Jump(); } }
+ACharacter* ASkirmishController::BodyInHand() const
+{
+    return Flow->IsArranging() || Selection->IsControlReleased() || !Match->GetCommands()->IsControlledInHand() ? nullptr : Cast<ACharacter>(GetPawn());
+}
+
+void ASkirmishController::StartJump() { if (ACharacter* Body = BodyInHand()) { Body->Jump(); } }
 void ASkirmishController::StopJump() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->StopJumping(); } }
-void ASkirmishController::StartCrouch() { if (ACharacter* Body = Flow->IsArranging() || Selection->IsControlReleased() ? nullptr : Cast<ACharacter>(GetPawn())) { Body->Crouch(); } }
+void ASkirmishController::StartCrouch() { if (ACharacter* Body = BodyInHand()) { Body->Crouch(); } }
 void ASkirmishController::StopCrouch() { if (ACharacter* Body = Cast<ACharacter>(GetPawn())) { Body->UnCrouch(); } }
 
 

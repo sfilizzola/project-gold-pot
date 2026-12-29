@@ -106,7 +106,7 @@ void USkirmishSelectionComponent::PossessSlot(int32 Slot)
     if (PC().HasAuthority()) { PC().Possess(Squad[Slot]); }
     else
     {
-        // Before the orders below, which the host refuses to a Group still led by hand.
+        // Before the orders below, so that the host has let the Group go when they arrive.
         Sibling<USkirmishLinkComponent>(*this).Control(GroupIndexOf(Squad[Slot]));
         PC().SetViewTarget(Squad[Slot]);
     }
@@ -123,10 +123,12 @@ void USkirmishSelectionComponent::PossessSlot(int32 Slot)
         return;
     }
     const int32 Left = Match().GetCommands()->GetControlled();
+    // Asked before letting go. A Group whose order only waits out movement input still has it.
+    const bool bHandLed = !Match().GetCommands()->HasExplicitOrder(Left);
     Match().GetSideCommands(Match().GetLocalSide())->SetControlled(GetActiveGroup());
-    // A group the player leaves carries on attacking the enemy it was set on.
+    // A group the player leaves with no order carries on attacking the enemy it was set on.
     const int32 Pick = Match().GetBattle()->GetPick(Match().GetLocalSide(), Left);
-    if (Left != GetActiveGroup() && Pick != INDEX_NONE)
+    if (bHandLed && Left != GetActiveGroup() && Pick != INDEX_NONE)
     {
         FGroupOrder Order;
         Order.Kind = EGroupOrder::AttackTarget;
@@ -135,7 +137,8 @@ void USkirmishSelectionComponent::PossessSlot(int32 Slot)
         // The pick is kept, to strike it when it is seen again.
         if (Order.Target.IsValid() && Order.Target->IsSeen())
         {
-            Match().GetSideCommands(Match().GetLocalSide())->Issue(Left, Order);
+            // Not explicit: coming back to the Group finds it in hand.
+            Match().GetSideCommands(Match().GetLocalSide())->Issue(Left, Order, false);
             Match().GetBattle()->Pick(Match().GetLocalSide(), Left, INDEX_NONE);
         }
     }

@@ -88,6 +88,9 @@ private:
     void BuilderStartPressed();
 
     void NumberKey(int32 Number);
+    void Walk(EAxis::Type Axis, float Value);
+    // The figure that movement keys act on, nullptr while none is in hand.
+    ACharacter* BodyInHand() const;
 
     UPROPERTY()
     TObjectPtr<USkirmishFlowComponent> Flow;

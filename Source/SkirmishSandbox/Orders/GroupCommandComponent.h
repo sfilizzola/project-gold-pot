@@ -48,11 +48,23 @@ public:
     TFunction<int32(int32 Group)> PreferredEnemy;
     // Without authority: the host's orders by Group and controlled Group, stored and not carried out.
     void Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled);
-    // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order
-    // cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
+    // Replaces the group's order. False, changing nothing, if the group is gone, or controlled while held, or if the
+    // order cannot be carried out: a dead target, a unit that cannot attack, a leader that is gone or follows this group.
+    // The controlled group carries it out by itself. With bExplicit false nobody gave it: switching back to the group
+    // finds it in hand.
     // A Scout that runs into the enemy goes back to the order held before it, and to Defend if that one no longer can
     // be carried out. Attack, AttackMove and AttackTarget switch hold fire off; the other orders leave it as it is.
-    bool Issue(int32 Group, const FGroupOrder& Order);
+    bool Issue(int32 Group, const FGroupOrder& Order, bool bExplicit = true);
+    // The controlled group is moved by hand (in hand), rather than carrying out an order.
+    bool IsControlledInHand() const { return bControlledInHand; }
+    // Whether somebody gave the Group the order it is on.
+    bool HasExplicitOrder(int32 Group) const { return Groups.IsValidIndex(Group) && Groups[Group].bExplicitOrder; }
+    // X: the controlled group stops what it is doing and is in hand.
+    void TakeControlledInHand();
+    // Movement input for the controlled group at Now (game seconds). It takes a Move, Scout or Follow in hand for good;
+    // Defend and attack orders wait, and are taken up where the group stands RepostDelaySeconds after the last input.
+    void NotifyControlledMove(double Now);
+    static constexpr double RepostDelaySeconds = 0.5;
     // The Group attacks from where its anchor stands, facing as it does. Hold fire stays as it is.
     void AttackHere(int32 Group);
     // While held, orders are stored and nothing is carried out: nobody moves or fires.
@@ -66,8 +78,8 @@ public:
     // Defend for a group that does not exist.
     const FGroupOrder& GetOrder(int32 Group) const;
     bool IsHoldingFire(int32 Group) const;
-    // The group somebody moves by hand, INDEX_NONE for none. It takes no orders, and its anchor goes only where it is
-    // led. The one let go defends where it stands.
+    // The group somebody controls, INDEX_NONE for none. With no explicit order it is in hand: its anchor goes only where
+    // it is led; with one it carries it out. The one let go keeps an explicit order, else defends where it stands.
     // Call it again when the group's anchor changes.
     void SetControlled(int32 Group);
     // A group on hold fire never attacks on its own, whatever its order, until switched off or issued an attack order.
@@ -94,7 +106,7 @@ public:
     // Moves the order's goal; true if the Group is free to walk there now, being neither fighting nor reached.
     bool Redirect(int32 Group, const FVector& Goal);
     bool IsHeld() const { return bHeld; }
-    // Each living Group not held or controlled, just before its order is carried on.
+    // Each living Group not held or in hand, just before its order is carried on.
     DECLARE_MULTICAST_DELEGATE_OneParam(FOnTickGroup, int32);
     FOnTickGroup OnTickGroup;
     // SetCharacters is replacing the army.
@@ -122,6 +134,7 @@ private:
         int32 ScoutHealth = 0;                  // Scout: what the group had when sent; less means it was hit
         TOptional<FVector> Spotted;             // Scout: where it was first to see an enemy
         bool bDefault = false;                  // still on the Follow it started with
+        bool bExplicitOrder = false;            // somebody gave the order
         TOptional<FVector> LeashAt;
         float LeashCm = 0.f;
     };
@@ -132,6 +145,11 @@ private:
     void OnReached(int32 Group);
     TArray<FScoutSighting> Sightings;
     int32 Controlled = INDEX_NONE;
+    bool bControlledInHand = true;
+    TOptional<double> ResumeOrderAt;   // when a Defend or Attack that movement input interrupted is taken up again
+    bool IsInHand(int32 Group) const { return Group == Controlled && bControlledInHand; }
+    // Takes the Group's order up from where its anchor now stands.
+    void Repost(int32 Group);
     double BrokenOffAt = -1.0;   // the Commander's last attack that its bodyguards have dropped
     bool bHeld = false;
     // Since Release, until the Commander moves or fights.

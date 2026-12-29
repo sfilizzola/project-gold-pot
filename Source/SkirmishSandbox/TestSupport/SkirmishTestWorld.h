@@ -28,10 +28,11 @@ inline void DefendAll(ASkirmishController* C)
     for (int32 Group = 0; Group < C->GetSelection()->GetGroupCount(); ++Group)
     {
         const ASkirmishCharacter* Anchor = C->GetSelection()->GetGroupAnchor(Group);
-        if (!Anchor) { continue; }
+        // The controlled Group is in hand, and an order would take it out.
+        if (!Anchor || Group == C->GetMatch()->GetCommands()->GetControlled()) { continue; }
         FGroupOrder Hold;
         Hold.Goal = Anchor->GetActorLocation();
-        C->GetMatch()->GetCommands()->Issue(Group, Hold);
+        C->GetMatch()->GetCommands()->Issue(Group, Hold, false);   // setup, not a player's order: switching in takes it in hand
     }
 }
 

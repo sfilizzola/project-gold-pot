@@ -103,7 +103,9 @@ bool FPriorityAttackTest::RunTest(const FString&)
     TestTrue(TEXT("Defend replaces the attack"), C->GetSelection()->GetGroupMembers(1).Last()->GetAttack()->GetPriorityTarget() == nullptr);
     C->GetOrderInput()->OrderContext(Aim(ESkirmishAim::Enemy, Near->GetActorLocation(), INDEX_NONE, Near));
     C->GetSelection()->SelectGroup(1);
-    TestTrue(TEXT("taking control drops it"), C->GetSelection()->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == nullptr);
+    TestTrue(TEXT("taking control keeps it"), C->GetSelection()->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == Near);
+    C->GetMatch()->GetCommands()->TakeControlledInHand();
+    TestTrue(TEXT("taking it in hand drops it"), C->GetSelection()->GetGroupAnchor(1)->GetAttack()->GetPriorityTarget() == nullptr);
     TestFalse(TEXT("a dead target is refused"), C->GetOrderInput()->OrderContext(Aim(ESkirmishAim::Enemy, FVector::ZeroVector, INDEX_NONE, nullptr)));
     return true;
 }

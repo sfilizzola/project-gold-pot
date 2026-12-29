@@ -426,19 +426,21 @@ bool FPostureTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FControlledOrdersTest, "Orders.Command.ControlledTakesNoOrders")
+ORDER_TEST(FControlledOrdersTest, "Orders.Command.ControlledTakesOrders")
 bool FControlledOrdersTest::RunTest(const FString&)
 {
     FSkirmishTestWorld Skirmish;
     if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
     ASkirmishController* C = Skirmish.Controller;
     const FVector Goal(800.f, -600.f, 0.f);
-    TestFalse(TEXT("the controlled group is refused"), C->GetMatch()->GetCommands()->Issue(0, Order(EGroupOrder::Move, Goal)));
-    TestFalse(TEXT("so is one that does not exist"), C->GetMatch()->GetCommands()->Issue(7, Order(EGroupOrder::Move, Goal)));
-    TestTrue(TEXT("another is not"), C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Move, Goal)));
+    TestTrue(TEXT("the controlled group takes one"), C->GetMatch()->GetCommands()->Issue(0, Order(EGroupOrder::Move, Goal)));
+    TestFalse(TEXT("one that does not exist does not"), C->GetMatch()->GetCommands()->Issue(7, Order(EGroupOrder::Move, Goal)));
+    TestTrue(TEXT("another does"), C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Move, Goal)));
     Skirmish.Tick(30);
     C->GetSelection()->SelectGroup(1);
-    TestFalse(TEXT("taking control ends the walk"), C->GetSelection()->GetGroupAnchor(1)->GetMover()->HasMoveOrder());
+    TestTrue(TEXT("taking control keeps the walk"), C->GetSelection()->GetGroupAnchor(1)->GetMover()->HasMoveOrder());
+    C->GetMatch()->GetCommands()->TakeControlledInHand();
+    TestFalse(TEXT("X ends it"), C->GetSelection()->GetGroupAnchor(1)->GetMover()->HasMoveOrder());
     C->GetSelection()->SelectGroup(0);
     TestTrue(TEXT("let go, it defends"), Is(C, 1, EGroupOrder::Defend));
     const FVector Left = At(C, 1);
@@ -450,6 +452,8 @@ bool FControlledOrdersTest::RunTest(const FString&)
     Follow.Leader = 1;
     TestFalse(TEXT("no ring of followers"), C->GetMatch()->GetCommands()->Issue(2, Follow));
     TestFalse(TEXT("nor itself"), C->GetMatch()->GetCommands()->Issue(1, Follow));
+    C->GetMatch()->GetCommands()->Hold();
+    TestFalse(TEXT("held, the controlled group is only placed"), C->GetMatch()->GetCommands()->Issue(0, Order(EGroupOrder::Move, Goal)));
     return true;
 }
 
@@ -1765,6 +1769,200 @@ bool FEndInAttackTest::RunTest(const FString&)
     TestTrue(TEXT("hold fire as it was"), Commands->IsHoldingFire(1));
     for (int32 i = 0; i < 600 && Is(C, 1, EGroupOrder::AttackMove); ++i) { Skirmish.Tick(1); }
     TestTrue(TEXT("which ends in attack"), Is(C, 1, EGroupOrder::Attack));
+    return true;
+}
+
+namespace
+{
+    // Holds the movement key down for this many frames.
+    void Drive(FSkirmishTestWorld& Skirmish, int32 Frames)
+    {
+        for (int32 i = 0; i < Frames; ++i)
+        {
+            Skirmish.Controller->MoveForward(1.f);
+            Skirmish.Tick(1);
+        }
+    }
+}
+
+ORDER_TEST(FInHandStaysTest, "Orders.Command.ControlledInHandDoesNotCharge")
+bool FInHandStaysTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnFresh(Skirmish, TEXT("C1,L1")))) { return false; }
+    Skirmish.bFight = false;
+    ASkirmishController* C = Skirmish.Controller;
+    const UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    C->GetSelection()->SelectGroup(1);
+    TestTrue(TEXT("starts in hand"), Commands->IsControlledInHand() && !Commands->HasExplicitOrder(1));
+    ASkirmishCharacter* Brute = C->GetSelection()->GetGroupAnchor(1);
+    Drive(Skirmish, 60);
+    Skirmish.Tick(30);
+    const FVector Spot = Brute->GetActorLocation();
+    ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(Spot) + FVector2D(2000.0, 0.0));
+    StandAtGap(Enemy, Brute, Spot, 0.3 * Brute->GetReach().SightCm);
+    Skirmish.Tick(180);
+    TestTrue(FString::Printf(TEXT("stays put (%.0f cm)"), FVector::Dist2D(Brute->GetActorLocation(), Spot)), FVector::Dist2D(Brute->GetActorLocation(), Spot) < 20.0);
+    TestTrue(TEXT("still in hand"), Commands->IsControlledInHand());
+    return true;
+}
+
+ORDER_TEST(FControlledSwitchTest, "Orders.Command.ControlledOrderAndSwitchLifecycle")
+bool FControlledSwitchTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnFresh(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    Skirmish.bFight = false;
+    ASkirmishController* C = Skirmish.Controller;
+    UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    TestTrue(TEXT("the Commander starts in hand"), Commands->IsControlledInHand());
+
+    const FVector Start = At(C, 0);
+    TestTrue(TEXT("attack-move"), Commands->Issue(0, Order(EGroupOrder::AttackMove, Start + FVector(2000.0, 0.0, 0.0))));
+    TestFalse(TEXT("out of hand"), Commands->IsControlledInHand());
+    Skirmish.Tick(60);
+    TestTrue(TEXT("the anchor walks"), At(C, 0).X - Start.X > 100.0);
+    TestTrue(TEXT("with the camera's body"), C->GetPawn() == C->GetSelection()->GetGroupAnchor(0));
+
+    C->GetSelection()->SelectGroup(1);
+    TestTrue(TEXT("a group that only followed is taken in hand"), Commands->IsControlledInHand() && Is(C, 1, EGroupOrder::Defend));
+    TestTrue(TEXT("the one left keeps its order"), Is(C, 0, EGroupOrder::AttackMove));
+    const double Left = At(C, 0).X;
+    Skirmish.Tick(30);
+    TestTrue(TEXT("and walks on"), At(C, 0).X - Left > 50.0);
+    C->GetSelection()->SelectGroup(0);
+    TestTrue(TEXT("back to it: still under the order"), !Commands->IsControlledInHand() && Is(C, 0, EGroupOrder::AttackMove));
+
+    Commands->TakeControlledInHand();
+    TestTrue(TEXT("X: in hand"), Commands->IsControlledInHand() && !Commands->HasExplicitOrder(0));
+    C->GetSelection()->SelectGroup(1);
+    TestTrue(TEXT("left in hand, it defends"), Is(C, 0, EGroupOrder::Defend) && !Commands->HasExplicitOrder(0));
+    C->GetSelection()->SelectGroup(0);
+    TestTrue(TEXT("and is in hand again"), Commands->IsControlledInHand());
+
+    // The next figure takes up the order, and then being in hand.
+    C->GetSelection()->SelectGroup(1);
+    TestTrue(TEXT("sent"), Commands->Issue(1, Order(EGroupOrder::AttackMove, At(C, 1) + FVector(0.0, 2000.0, 0.0))));
+    Skirmish.Tick(10);
+    C->GetSelection()->GetGroupAnchor(1)->Fall();
+    Skirmish.Tick(5);
+    ASkirmishCharacter* Next = C->GetSelection()->GetGroupAnchor(1);
+    TestTrue(TEXT("possessed"), C->GetPawn() == Next);
+    TestTrue(TEXT("still carrying it out"), !Commands->IsControlledInHand() && Is(C, 1, EGroupOrder::AttackMove) && !Next->IsHandDriven());
+    const double From = Next->GetActorLocation().Y;
+    Skirmish.Tick(60);
+    TestTrue(TEXT("and walking"), Next->GetActorLocation().Y - From > 100.0);
+    Commands->TakeControlledInHand();
+    Next->Fall();
+    Skirmish.Tick(5);
+    TestTrue(TEXT("in hand passes on too"), Commands->IsControlledInHand() && C->GetSelection()->GetGroupAnchor(1)->IsHandDriven());
+
+    // A scout sent from hand goes back to where it was sent from, not to where it was taken over.
+    Drive(Skirmish, 60);
+    Skirmish.Tick(30);
+    const FVector Sent = At(C, 1);
+    TestTrue(TEXT("scout"), Commands->Issue(1, Order(EGroupOrder::Scout, Sent + FVector(1000.0, 0.0, 0.0))));
+    Skirmish.Tick(30);
+    Commands->GetRoster()->DamageGroup(1, 1);
+    Skirmish.Tick(2);
+    TestTrue(TEXT("hit: it defends"), Is(C, 1, EGroupOrder::Defend));
+    TestTrue(TEXT("the spot it was sent from"), FVector::Dist2D(Commands->GetOrder(1).Goal, Sent) < 20.0);
+    return true;
+}
+
+ORDER_TEST(FWasdTakeoverTest, "Orders.Command.WasdTakeoverRules")
+bool FWasdTakeoverTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnFresh(Skirmish, TEXT("C1,M1")))) { return false; }
+    Skirmish.bFight = false;
+    ASkirmishController* C = Skirmish.Controller;
+    UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    C->GetSelection()->SelectGroup(1);
+    const auto Anchor = [C]() { return C->GetSelection()->GetGroupAnchor(1); };
+
+    FGroupOrder Follow = Order(EGroupOrder::Follow);
+    Follow.Leader = 0;
+    for (const FGroupOrder& Journey : { Order(EGroupOrder::Move, At(C, 1) + FVector(2000.0, 0.0, 0.0)),
+        Order(EGroupOrder::Scout, At(C, 1) + FVector(2000.0, 0.0, 0.0)), Follow })
+    {
+        const FString What = GroupOrderName(Journey.Kind);
+        TestTrue(What, Commands->Issue(1, Journey));
+        Skirmish.Tick(10);
+        C->MoveForward(0.1f);
+        TestFalse(What + TEXT(": a drifting stick does not take over"), Commands->IsControlledInHand());
+        C->MoveForward(1.f);
+        TestTrue(What + TEXT(": a key does, for good"), Commands->IsControlledInHand() && !Commands->HasExplicitOrder(1));
+        TestTrue(What + TEXT(": cancelled"), Is(C, 1, EGroupOrder::Defend) && !Anchor()->GetMover()->HasMoveOrder());
+        Skirmish.Tick(60);
+        TestTrue(What + TEXT(": and it stays in hand"), Commands->IsControlledInHand());
+    }
+
+    ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(At(C, 1)) + FVector2D(0.0, 6000.0));
+    Enemy->SetSeen(true);
+    for (const FGroupOrder& Given : { Order(EGroupOrder::AttackMove, At(C, 1) + FVector(0.0, 2000.0, 0.0)),
+        Attack(Enemy), Order(EGroupOrder::Attack, At(C, 1)), Order(EGroupOrder::Defend, At(C, 1)) })
+    {
+        const FString What = FString::Printf(TEXT("%s (%d)"), GroupOrderName(Given.Kind), static_cast<int32>(Given.Kind));
+        const EGroupOrder Held = Given.Kind == EGroupOrder::Defend ? EGroupOrder::Defend : EGroupOrder::Attack;
+        TestTrue(What, Commands->Issue(1, Given));
+        Skirmish.Tick(30);
+        C->MoveForward(1.f);
+        TestTrue(What + TEXT(": taken in hand"), Commands->IsControlledInHand() && Commands->HasExplicitOrder(1));
+        TestTrue(What + TEXT(": the journey is dropped"), Is(C, 1, Held) && !Anchor()->GetMover()->HasMoveOrder()
+            && !Anchor()->GetAttack()->GetPriorityTarget() && !Commands->GetOrder(1).Target.IsValid());
+        for (int32 Tap = 0; Tap < 5; ++Tap)
+        {
+            C->MoveForward(1.f);
+            Skirmish.Tick(12);
+        }
+        TestTrue(What + TEXT(": taps every 0.2 s keep it waiting"), Commands->IsControlledInHand());
+        const FVector Post = At(C, 1);
+        Drive(Skirmish, 60);
+        TestFalse(What + TEXT(": on its feet"), Anchor()->bIsCrouched);
+        Skirmish.Tick(24);
+        TestTrue(What + TEXT(": not yet 0.4 s after the last input"), Commands->IsControlledInHand());
+        Skirmish.Tick(12);
+        TestFalse(What + TEXT(": taken up 0.6 s after it"), Commands->IsControlledInHand());
+        TestTrue(What + TEXT(": the same stance"), Is(C, 1, Held));
+        TestTrue(What + TEXT(": where it now is"), FVector::Dist2D(Commands->GetOrder(1).Goal, At(C, 1)) < 60.0
+            && FVector::Dist2D(Commands->GetOrder(1).Goal, Post) > 100.0);
+        const FVector New = At(C, 1);
+        Skirmish.Tick(120);
+        TestTrue(What + TEXT(": and never goes back"), FVector::Dist2D(At(C, 1), New) < 60.0);
+    }
+
+    for (const EGroupOrder Kind : { EGroupOrder::Attack, EGroupOrder::Defend })
+    {
+        TestTrue(TEXT("ordered"), Commands->Issue(1, Order(Kind, At(C, 1))));
+        Commands->TakeControlledInHand();
+        TestTrue(FString(GroupOrderName(Kind)) + TEXT(": X cancels it at once"), Commands->IsControlledInHand() && !Commands->HasExplicitOrder(1));
+        Skirmish.Tick(60);
+        TestTrue(TEXT("and it does not come back"), Commands->IsControlledInHand());
+    }
+
+    // Switching away while it waits leaves the order running from here.
+    Commands->Issue(1, Order(EGroupOrder::Attack, At(C, 1)));
+    Drive(Skirmish, 60);
+    const FVector Here = At(C, 1);
+    C->GetSelection()->SelectGroup(0);
+    TestTrue(TEXT("kept"), Is(C, 1, EGroupOrder::Attack) && Commands->HasExplicitOrder(1));
+    TestTrue(TEXT("from here"), FVector::Dist2D(Commands->GetOrder(1).Goal, Here) < 20.0);
+    C->GetSelection()->SelectGroup(1);
+    TestFalse(TEXT("and still running on return"), Commands->IsControlledInHand());
+
+    // Jump and crouch are the player's only in hand.
+    Commands->Issue(1, Order(EGroupOrder::Move, At(C, 1) + FVector(3000.0, 0.0, 0.0)));
+    Skirmish.Tick(10);
+    C->StartCrouch();
+    C->StartJump();
+    TestFalse(TEXT("no jump under an order"), static_cast<bool>(Anchor()->bPressedJump));
+    Skirmish.Tick(5);
+    TestFalse(TEXT("no crouch under an order"), static_cast<bool>(Anchor()->bIsCrouched));
+    Commands->TakeControlledInHand();
+    C->StartCrouch();
+    Skirmish.Tick(5);
+    TestTrue(TEXT("in hand it crouches"), static_cast<bool>(Anchor()->bIsCrouched));
     return true;
 }
 

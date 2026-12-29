@@ -45,7 +45,7 @@ namespace UnitBehaviour
             for (ASkirmishCharacter* Member : Members) { Member->SetActorLocation(Member->GetActorLocation() + Delta); }
             FGroupOrder Hold;
             Hold.Goal = Members[0]->GetActorLocation();
-            Side.Issue(0, Hold);   // refused for the controlled Group, which needs none
+            if (Side.GetControlled() != 0) { Side.Issue(0, Hold); }   // the controlled Group is in hand and needs none
         }
 
         FVector2D At(UGroupCommandComponent& Side) const { return FVector2D(Side.GetRoster()->GetAnchor(0)->GetActorLocation()); }

@@ -194,6 +194,7 @@ void USandboxTestComponent::ToggleSandboxControl()
     }
     else
     {
+        Match().GetCommands()->TakeControlledInHand();   // whatever it was doing on its own
         View().ExitTacticalView();
         Notices().Notify(TEXT("You control the unit"));
     }

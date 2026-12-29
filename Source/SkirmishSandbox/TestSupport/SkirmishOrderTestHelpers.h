@@ -51,6 +51,7 @@ inline bool SpawnSpread(FSkirmishTestWorld& Skirmish, const TCHAR* Text)
     {
         MoveGroupTo(C->GetMatch()->GetCommands(), Group, FVector2D(-600.f, -1200.f + 600.f * Group));
         // Moved by hand: this is where it defends.
+        if (Group == C->GetMatch()->GetCommands()->GetControlled()) { continue; }   // in hand
         FGroupOrder Hold;
         Hold.Goal = C->GetSelection()->GetGroupAnchor(Group)->GetActorLocation();
         C->GetMatch()->GetCommands()->Issue(Group, Hold);

@@ -7,7 +7,7 @@
 
 // Two body radii of a Medium figure.
 
-#include "TestSupport/SkirmishTestWorld.h"
+#include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Game/SkirmishController.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Map/SkirmishArena.h"
@@ -164,6 +164,34 @@ bool FSkirmishGroupControlTest::RunTest(const FString&)
     Controller->GetSelection()->SelectGroup(1);
     TestEqual(TEXT("three survivors"), Controller->GetSelection()->GetGroupMembers(1).Num(), 3);
     TestEqual(TEXT("still three groups"), Controller->GetSelection()->GetGroupCount(), 3);
+    return true;
+}
+
+// Only a Group left in hand is set on the enemy picked for it: one carrying out an Order keeps the Order.
+ORDER_TEST(FSwitchPickTest, "Player.Switch.PickGoesOnFromHandOnly")
+bool FSwitchPickTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1")))) { return false; }
+    Skirmish.bFight = false;
+    ASkirmishController* C = Skirmish.Controller;
+    UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(At(C, 0)) + FVector2D(1500.0, 0.0));
+    Enemy->SetSeen(true);
+    const int32 Foe = C->GetMatch()->GetEnemyCommands()->GetRoster()->GroupIndexOf(Enemy);
+
+    C->GetMatch()->GetBattle()->Pick(0, 0, Foe);
+    C->GetSelection()->SelectGroup(1);
+    TestTrue(TEXT("left in hand, it goes for the pick"), Commands->GetOrder(0).Kind == EGroupOrder::AttackTarget);
+    C->GetSelection()->SelectGroup(0);
+    TestTrue(TEXT("and is in hand again on return"), Commands->IsControlledInHand() && !Commands->HasExplicitOrder(0));
+
+    FGroupOrder Stay;
+    Stay.Goal = At(C, 0);
+    Commands->Issue(0, Stay);
+    C->GetMatch()->GetBattle()->Pick(0, 0, Foe);
+    C->GetSelection()->SelectGroup(1);
+    TestTrue(TEXT("under an order, it keeps it"), Commands->GetOrder(0).Kind == EGroupOrder::Defend && Commands->HasExplicitOrder(0));
     return true;
 }
 

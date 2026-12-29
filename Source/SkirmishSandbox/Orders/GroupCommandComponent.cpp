@@ -52,6 +52,8 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASkirmishCharacter*>& In
     OnReset.Broadcast();
     Sightings.Reset();
     Controlled = INDEX_NONE;
+    bControlledInHand = true;
+    ResumeOrderAt.Reset();
     BrokenOffAt = -1.0;
     bHeld = false;
     bAwaiting = false;
@@ -65,7 +67,7 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASkirmishCharacter*>& In
     // Refused for the Commander itself, and for everyone without one.
     for (int32 Group = 0; bFollowCommander && Group < Groups.Num(); ++Group)
     {
-        if (Issue(Group, Follow)) { Groups[Group].bDefault = true; }
+        if (Issue(Group, Follow, false)) { Groups[Group].bDefault = true; }
     }
     UpdateFormations();
 }
@@ -104,7 +106,7 @@ bool UGroupCommandComponent::IsHoldingFire(int32 Group) const { return Roster->I
 
 void UGroupCommandComponent::OnReached(int32 Group)
 {
-    if (!Groups.IsValidIndex(Group) || Group == Controlled) { return; }
+    if (!Groups.IsValidIndex(Group) || IsInHand(Group)) { return; }
     ASkirmishCharacter* Anchor = Roster->GetAnchor(Group);
     if (!Anchor) { return; }
     const FGroupOrder& Order = Groups[Group].Order;
@@ -157,11 +159,12 @@ bool UGroupCommandComponent::CanFollow(int32 Group, int32 Leader) const
     return true;
 }
 
-bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
+bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order, bool bExplicit)
 {
     const ASkirmishCharacter* Anchor = Roster->GetAnchor(Group);
-    // A guest may have its figures before the host's first view has sized the orders.
-    if (!Anchor || Group == Controlled || !Groups.IsValidIndex(Group)) { return false; }
+    // A guest may have its figures before the host's first view has sized the orders. Held, the controlled group is
+    // placed by hand.
+    if (!Anchor || (Group == Controlled && bHeld) || !Groups.IsValidIndex(Group)) { return false; }
     switch (Order.Kind)
     {
     case EGroupOrder::AttackTarget:
@@ -175,7 +178,16 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
     if (Order.Kind == EGroupOrder::Scout)
     {
         // A scout sent again still goes back to what it did before the first time.
-        if (Groups[Group].Order.Kind != EGroupOrder::Scout) { Groups[Group].Before = Groups[Group].Order; }
+        if (Groups[Group].Order.Kind != EGroupOrder::Scout)
+        {
+            Groups[Group].Before = Groups[Group].Order;
+            // In hand the stored order is from where it was taken over: it goes back to where it is sent from.
+            if (IsInHand(Group))
+            {
+                Groups[Group].Before.Goal = Anchor->GetActorLocation();
+                Groups[Group].Before.Yaw = Anchor->GetMover()->GetFacingYaw();
+            }
+        }
         Groups[Group].ScoutHealth = Roster->GetHealth(Group);
         Groups[Group].Spotted.Reset();
     }
@@ -183,6 +195,7 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
     if (Order.Kind == EGroupOrder::Attack || Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget) { Roster->At(Group).bHoldFire = false; }
     Groups[Group].Order = Order;
     Groups[Group].bDefault = false;
+    Groups[Group].bExplicitOrder = bExplicit;
     if (Send)
     {
         FSkirmishRequest Request;
@@ -197,6 +210,11 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order)
         Send(Request);
         return true;
     }
+    if (Group == Controlled)
+    {
+        bControlledInHand = false;
+        ResumeOrderAt.Reset();
+    }
     Apply(Group);
     UpdateFormations();
     return true;
@@ -207,6 +225,8 @@ void UGroupCommandComponent::Apply(int32 Group)
     FGroupState& State = Groups[Group];
     const TArray<ASkirmishCharacter*> Members = Roster->GetMembers(Group);
     if (Members.Num() == 0) { return; }
+    // Possessed, the controlled group's anchor acts on its own only while it is out of hand.
+    if (Group == Controlled) { Members[0]->SetReleased(!bControlledInHand); }
     State.Anchor = Members[0];
     State.bEngaged = false;
     State.Joined = nullptr;
@@ -248,7 +268,7 @@ void UGroupCommandComponent::ApplyFire(int32 Group)
     const EFireRule Rule = Roster->At(Group).bHoldFire || bHeld ? EFireRule::None
         : Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack || Kind == EGroupOrder::Follow ? EFireRule::FromSpot
         : Kind == EGroupOrder::AttackMove || Kind == EGroupOrder::AttackTarget ? EFireRule::Seek : EFireRule::None;
-    const ASkirmishCharacter* ByHand = Group == Controlled ? Roster->GetAnchor(Group) : nullptr;
+    const ASkirmishCharacter* ByHand = IsInHand(Group) ? Roster->GetAnchor(Group) : nullptr;
     // On these the Group picks the enemy (TickEngagement); in hand, or on another order, each figure picks its own.
     const bool bByGroup = !ByHand && (Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack || Kind == EGroupOrder::AttackMove);
     for (ASkirmishCharacter* Member : Roster->GetMembers(Group))
@@ -266,7 +286,7 @@ void UGroupCommandComponent::TakePost(int32 Group)
     ASkirmishCharacter* Anchor = Roster->GetAnchor(Group);
     if (!Anchor) { return; }
     // The player places and turns their own figure; a post would turn it back each time they stopped.
-    if (Group == Controlled)
+    if (IsInHand(Group))
     {
         Anchor->GetMover()->ClearFacing();
         return;
@@ -298,11 +318,71 @@ void UGroupCommandComponent::SetControlled(int32 Group)
     const int32 Left = Controlled;
     Controlled = Groups.IsValidIndex(Group) ? Group : INDEX_NONE;
     if (Send) { return; }   // what follows from it is the host's to do
-    if (Left != Controlled) { DefendHere(Left); }
-    // Whatever the group was doing is over: it moves with whoever controls it.
-    for (ASkirmishCharacter* Member : Roster->GetMembers(Controlled)) { Member->GetMover()->ClearFacing(); }
+    if (Left != Controlled)
+    {
+        // The one let go carries on with an order it was given, taking a waiting one up from where it now is.
+        if (!HasExplicitOrder(Left)) { DefendHere(Left); }
+        else if (ResumeOrderAt) { Repost(Left); }
+        ResumeOrderAt.Reset();
+        bControlledInHand = !HasExplicitOrder(Controlled);
+    }
+    if (!HasExplicitOrder(Controlled))
+    {
+        // Whatever the group was doing is over: it moves with whoever controls it.
+        for (ASkirmishCharacter* Member : Roster->GetMembers(Controlled)) { Member->GetMover()->ClearFacing(); }
+        DefendHere(Controlled);
+    }
+    // A waiting order, passed to the next anchor.
+    else if (bControlledInHand) { Apply(Controlled); }
+    if (ASkirmishCharacter* Anchor = Roster->GetAnchor(Controlled)) { Anchor->SetReleased(!bControlledInHand); }
+    UpdateFormations();
+}
+
+void UGroupCommandComponent::TakeControlledInHand()
+{
+    ASkirmishCharacter* Anchor = Roster->GetAnchor(Controlled);
+    if (!Anchor || !Groups.IsValidIndex(Controlled)) { return; }
+    // It may have been kneeling on its post; a crouch the player holds is left alone.
+    if (!bControlledInHand) { Anchor->UnCrouch(); }
+    bControlledInHand = true;
+    ResumeOrderAt.Reset();
+    Groups[Controlled].bExplicitOrder = false;
     DefendHere(Controlled);
     UpdateFormations();
+}
+
+void UGroupCommandComponent::NotifyControlledMove(double Now)
+{
+    ASkirmishCharacter* Anchor = Roster->GetAnchor(Controlled);
+    if (!Anchor || !Groups.IsValidIndex(Controlled)) { return; }
+    if (ResumeOrderAt)
+    {
+        ResumeOrderAt = Now + RepostDelaySeconds;
+        return;
+    }
+    if (bControlledInHand) { return; }
+    const EGroupOrder Kind = Groups[Controlled].Order.Kind;
+    if (Kind == EGroupOrder::Move || Kind == EGroupOrder::Scout || Kind == EGroupOrder::Follow)
+    {
+        TakeControlledInHand();
+        return;
+    }
+    // A defence or an attack waits, in hand; whatever it was walking to is dropped.
+    bControlledInHand = true;
+    ResumeOrderAt = Now + RepostDelaySeconds;
+    HoldHere(Controlled, Kind == EGroupOrder::Defend ? EGroupOrder::Defend : EGroupOrder::Attack);
+    Anchor->UnCrouch();
+    UpdateFormations();
+}
+
+void UGroupCommandComponent::Repost(int32 Group)
+{
+    ResumeOrderAt.Reset();
+    const ASkirmishCharacter* Anchor = Roster->GetAnchor(Group);
+    if (!Anchor) { return; }
+    Groups[Group].Order.Goal = Anchor->GetActorLocation();
+    Groups[Group].Order.Yaw = static_cast<float>(Anchor->GetActorRotation().Yaw);
+    Apply(Group);
 }
 
 void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
@@ -321,7 +401,7 @@ void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
     ApplyFire(Group);
     // A melee figure may be out of its post.
     const EGroupOrder Kind = Groups[Group].Order.Kind;
-    if ((Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack) && Group != Controlled && !bHeld) { TakePost(Group); }
+    if ((Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack) && !IsInHand(Group) && !bHeld) { TakePost(Group); }
 }
 
 void UGroupCommandComponent::Hold()
@@ -369,11 +449,16 @@ void UGroupCommandComponent::EndWait()
 void UGroupCommandComponent::TickOrders(float DeltaSeconds)
 {
     EndWait();
+    if (ResumeOrderAt && GetWorld()->GetTimeSeconds() >= *ResumeOrderAt)
+    {
+        bControlledInHand = false;
+        Repost(Controlled);
+    }
     ASkirmishCharacter* CommandersEnemy = FindBodyguardTarget();
     for (int32 Group = 0; Group < Groups.Num(); ++Group)
     {
         ASkirmishCharacter* Anchor = Roster->GetAnchor(Group);
-        if (!Anchor || Group == Controlled) { continue; }
+        if (!Anchor || IsInHand(Group)) { continue; }
         const FGroupState& State = Groups[Group];
         // Whoever carried the order fell: the next in line takes it up.
         if (State.Anchor != Anchor) { Apply(Group); }
@@ -410,7 +495,7 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
                 Go.Goal = Target->GetLastSeen();
                 Go.Yaw = static_cast<float>((Go.Goal - Anchor->GetActorLocation()).Rotation().Yaw);
                 const bool bHeldFire = Roster->At(Group).bHoldFire;
-                if (!Issue(Group, Go)) { AttackHere(Group); }
+                if (!Issue(Group, Go, State.bExplicitOrder)) { AttackHere(Group); }
                 // Going after it is not being told to attack.
                 SetHoldFire(Group, bHeldFire);
                 break;
