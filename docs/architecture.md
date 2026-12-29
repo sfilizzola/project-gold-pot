@@ -31,7 +31,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | --- | --- |
 | ASkirmishGameMode | Chooses the controller and HUD, and starts the main menu or the Teams the launch flags name. |
 | USkirmishFieldComponent | On the game mode: the map, the spawning of Groups and Teams, the preview and the backdrop. |
-| AGeneratedMap | Builds the planned map (`PlanMap`) in the world and owns its pathfinder. |
+| AGeneratedMap | Builds the planned map (`PlanMap`) in the world and owns its pathfinders: for each side, one for units that slow ground slows and one for those that ignore it. |
 | FMapPathfinder | Paths round the planned blockers and the standing enemy figures: pure data, no actors. |
 | ASkirmishController | Binds input, creates its player components below and connects their events. |
 | ASkirmishGameState | Creates and owns the match: both rosters and Order components, battle, sight and match. It belongs to no player. |
@@ -48,7 +48,9 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | USkirmishOpponentComponent | On the game state. The computer opponent: twice a second it reads what its side sees and gives that side's Groups ordinary Orders. No chance of its own. `SkirmishOrderOfMarch` decides who leads. |
 | USkirmishRosterComponent | A side's Groups and their health. |
 | UGroupCommandComponent | The one order each Group has (`FGroupOrder`): issues it, carries it out through the Group's anchor and fire rules, ends it in Defend, and keeps formations. Knows nothing of input or players. |
-| USkirmishBattleComponent | The fighting between the two sides: whom each Group strikes, contact, cover, and the blows that fall together once a second. |
+| USkirmishBattleComponent | The fighting between the two sides: whom each Group strikes, contact, cover, and each Group's own wait between blows, counted in steps of 0.05 s. |
+| USkirmishNearbyRulesComponent | On the game state. Four times a second, on the host: which nearby special rules help each Group. The figures replicate it. |
+| ArmySpecialRules | Pure functions: which rows of the special rules count for a unit, their total, and its ratings as numbers. Everything that uses a rating asks here; nothing else tests for a Role or an Army to give a bonus. |
 | SkirmishEngage, SkirmishFieldQueries | Pure functions: how a Group chooses its target, and the battlefield measures (contact, height, trees, side of a blow). |
 | SkirmishPlacement | Pure planning of where ordered groups stand: facing, line abreast, adjustment, routes. Used by both the preview and the order. |
 | SkirmishCamera | Camera tunables (USkirmishCameraSettings, Project Settings > Game > Skirmish Camera) and the pure framing and focus maths. |
@@ -163,7 +165,7 @@ The host runs the whole match in a listen server and plays one side; the guest d
 
 | Type | Responsibility |
 | --- | --- |
-| USkirmishVersusComponent | On the game state, replicated to both. The phases Waiting, Choosing, Arranging, Fighting and Result, the map seed, who is ready and the votes. Teams stay on the host. |
+| USkirmishVersusComponent | On the game state, replicated to both. The phases Waiting, Choosing, Arranging, Fighting and Result, the map seed, who is ready and the votes. Teams stay on the host. It puts out a guest whose balance rules or map differ. |
 | USkirmishLinkComponent | On each controller, so only that player's machine receives it. Carries requests to the host and the player's private view back, and moves the screens with the phases. |
 | SkirmishSideView | The private view: one side's Groups, orders, markers and sightings. Sent up to ten times a second. |
 | SkirmishRequests | Checks every request on the host before it is carried out. |

@@ -1,5 +1,16 @@
 # Project decisions
 
+## Balance in settings, with one list of special rules (2026-12-29)
+
+The owner asked to balance units and Armies without recompiling, and for a general system: a new advantage should be a new row, not new code ([design](superpowers/specs/2026-12-29-balance-rules-design.md)).
+
+- Range is 5 m a point and Sight 6 m. Speed is 2 m/s a point up to 3, and 2.5 m/s a point for 4 and 5. These replace 8 m, 16 m and 1.5 m/s.
+- Rate of fire is a stat of its own, and a faster unit does more total damage.
+- Archers take 15% more from melee and normal damage from shots. Their 15% against Warriors and the Brute counts only while shooting. Riders are not strong against Archers.
+- Rules that help friendly Groups nearby are built, with none switched on.
+
+Call made while building, for the owner to revisit: "under attack" stays on a card for 1.5 times the slowest time between blows, so that it does not flicker under a slow attacker.
+
 ## Character art in gated stages (2026-12-29)
 
 The owner chose to restructure the image to 3D to Unreal process as stages with approval gates, with a required animation research step and support for rebuilding existing units ([design](superpowers/specs/2026-12-29-character-art-process-design.md)). Agents keep building everything in Blender; outside generators and ready-made animations were passed over. The rules are in the [army art guide](../SourceArt/Armies/Army_Art_Standard.md).

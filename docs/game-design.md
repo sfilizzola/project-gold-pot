@@ -80,7 +80,7 @@ Ordered groups stand in a line abreast in their left-to-right order, a second ro
 Each match is played on a 200 x 200 m map: rolling hills, ponds or a river, dirt road, boulders, pines, ruins, fences, brush and rubble. The first match after New game uses the map previewed there; later matches get a new one. The seed is shown top right. Your Team starts at one end, the enemy Team at the other.
 
 - Hills can be walked up everywhere. They hide units and block shots. Attacking from 1.5 m or more above the target does more damage.
-- Water, brush and rubble halve walking speed, the controlled unit's too. A group moves at its slowest member's speed.
+- Water, brush, rubble and forest halve walking speed, the controlled unit's too. A Brute is slowed by water only. A group moves at its slowest member's speed.
 - Boulders, pines, ruin walls, arch pillars and fences block movement. Units ordered or following walk round them. A pine on the line of a shot, or close to the target, cuts its damage but does not stop it.
 - Units fire only at what they can see. A blocked Group that may move goes until it can see; blocked figures hold fire in formation.
 - Fences block sight and shots only up to their own 120 cm height.
@@ -98,6 +98,24 @@ It is deliberately simple: it can be baited with one fast Group, walks into shoo
 ## Teams and fighting
 
 The rules, numbers and Unit types are in [game rules](game-rules.md) and Project Settings > Game > Army Rules.
+
+### Changing the balance
+
+No build is needed. Open Edit > Project Settings > Game > Army Rules, change a number and start a new match. The values are saved in `Config/DefaultGame.ini` and from then on win over the starting ones in the code. A packaged game keeps the values it was packaged with, and two players need the same ones. A bad value is named in the Output Log.
+
+| To change | Look under |
+| --- | --- |
+| One unit's ratings or price | Armies > the Army > Units |
+| What a rating means for everybody | Field > Speed Cm, Combat > Seconds Between Blows, Sight > Sight and Range Metres Per Point |
+| A strength, weakness or advantage | Special Rules |
+
+A special rule is a row: who has it (Army, Role, Unit; "Any" or None for all), against whom and with which attack (damage only), the effect and the amount. For example, to have every Commander make friendly Groups within 10 m strike a quarter more often:
+
+| Role | Effect | Amount | Nearby Metres |
+| --- | --- | --- | --- |
+| Commander | Rate of fire | 25 | 10 |
+
+Amounts are percent, or centimetres for Sight and Range per point. Rows with the same effect add up. A new kind of effect needs code; a new row does not.
 
 ### Flow in the sandbox
 

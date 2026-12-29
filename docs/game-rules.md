@@ -103,26 +103,42 @@ Rule:
 | Guards | Holding a position, stopping Riders | Brute |
 | Warriors | Close fighting | Archers on the way in |
 | Archers | Shooting from distance and height | Anyone who reaches them |
-| Riders | Speed: scouting, flanking, catching Archers | Guards |
+| Riders | Speed: scouting, flanking, reaching Archers | Guards |
 | Brute | Raw power, breaking a line | Archers and being surrounded |
 | Commander | Strong all-round fighter | Focused attack |
 
 - Each Army has its own list of squads. All share the same six roles and start identical; an Army may name its squads and, later, give them different stats.
 - The Commander is where Armies differ most: each army's Commander has its own stats, so that changing army or Commander, or mastering one, is fun.
 - A Role can have several ready-made Unit types with different stats, for the player to pick from. For example, excellent Archers that are not good scouts. There are no basic and elite tiers: a stronger Unit type costs more points to keep the balance. Players do not set stats themselves.
-- Every Group has seven stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies; Range is how far its weapon reaches, separate from Sight. Starting ratings, 0 to 5, not final:
+- Every Group has eight stats. Defense reduces the damage a Group takes; Sight is how far it spots enemies; Range is how far its weapon reaches, separate from Sight; Rate of fire (1 to 5) is how often it strikes. Starting ratings, 0 to 5, not final:
 
-| Role | Health | Melee | Ranged | Range | Defense | Speed | Sight |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Guards | 4 | 3 | 0 | 0 | 5 | 2 | 2 |
-| Warriors | 3 | 4 | 0 | 0 | 3 | 3 | 2 |
-| Archers | 2 | 1 | 4 | 4 | 1 | 3 | 4 |
-| Riders | 3 | 3 | 0 | 0 | 2 | 5 | 4 |
-| Brute | 5 | 5 | 0 | 0 | 3 | 2 | 1 |
-| Commander | 4 | 4 | 2 | 2 | 4 | 3 | 3 |
+| Role | Health | Melee | Ranged | Range | Defense | Speed | Sight | Rate of fire |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Guards | 4 | 3 | 0 | 0 | 5 | 2 | 2 | 2 |
+| Warriors | 3 | 4 | 0 | 0 | 3 | 3 | 2 | 3 |
+| Archers | 2 | 1 | 4 | 4 | 1 | 3 | 4 | 3 |
+| Riders | 3 | 3 | 0 | 0 | 2 | 5 | 4 | 3 |
+| Brute | 5 | 5 | 0 | 0 | 3 | 2 | 1 | 2 |
+| Commander | 4 | 4 | 2 | 2 | 4 | 3 | 3 | 3 |
 
-- The Dwarves' Archers are the Berserkers: they throw axes where others shoot arrows. They are short-range skirmishers, tougher up close than other Archers: starting ratings Health 3, Melee 3, Ranged 3, Range 2, with Defense, Speed and Sight as other Archers, for the same 100 points.
-- Each point of Speed is 1.5 m a second (starting value).
+- The Dwarves' Archers are the Berserkers: they throw axes where others shoot arrows. They are short-range skirmishers, tougher up close than other Archers: starting ratings Health 3, Melee 3, Ranged 3, Range 2, Rate of fire 4, with Defense, Speed and Sight as other Archers, for the same 100 points.
+- What the ratings mean (starting values):
+
+| Rating | Range | Sight | Speed | A blow every |
+| --- | --- | --- | --- | --- |
+| 1 | 5 m | 6 m | 2 m/s | 1.5 s |
+| 2 | 10 m | 12 m | 4 m/s | 1.25 s |
+| 3 | 15 m | 18 m | 6 m/s | 1 s |
+| 4 | 20 m | 24 m | 10 m/s | 0.85 s |
+| 5 | 25 m | 30 m | 12.5 m/s | 0.7 s |
+
+- Special rules belong to an Army, a Role or a Unit type, and any number can be added ([how](game-design.md#changing-the-balance)). To start with:
+  - Guards deal 15% more damage to Riders, and Warriors and the Brute 15% more to Guards. Each of those deals 15% less back.
+  - Archers deal 15% more to Warriors and the Brute, only while shooting, and take 15% more from melee.
+  - The Brute ignores slow ground, but not water.
+  - Elves see 0.3 m farther for each point of Sight.
+  - The Commander has none, and Riders have no bonus against Archers.
+- A special rule can instead help other friendly Groups near its owner. It does not help the owner, ends when the owner dies or leaves, and counts once however many owners are near. None is switched on.
 - A role is not exclusive: a Group can be good outside its main job.
 - A Group's size and number of figures are cosmetic only. A Group shows: Guards 4 figures; Warriors, Archers and Berserkers 3; Riders 2; the Brute and the Commander 1. Each model shows at its own size.
 - There is no luck: the same fight always ends the same way.
@@ -130,7 +146,7 @@ Rule:
 - Damage comes from the Melee or Ranged rating. A damaged Group hits as hard as a fresh one.
 - Each point of Defense cuts incoming damage by 10%.
 - Higher ground adds 25% damage against an enemy below.
-- A Group strikes with a regular blow once a second, and blows due at the same moment land together. A Unit type may get a faster or slower rate later.
+- A Group strikes at its own Rate of fire: a faster one does more damage over time. Blows due at the same moment land together. Leaving a fight does not shorten the wait for the next blow.
 - An attack from the side does 25% more damage, and from behind 30% more, for shots as well as close combat. A Group turns to face whoever it is fighting. It stays on the first enemy it engaged until that one dies or leaves, unless ordered to turn; of two arriving together it takes the one nearest to where it already faces. If another enemy reaches it while it is shooting, it turns to fight that one, then goes back.
 - Trees cut incoming ranged damage by 25%, whether the target is among them or they are in the way; it counts once. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
@@ -175,7 +191,7 @@ Rule:
 - A Group's card shows "Concealed" when trees hide it, and never whether an enemy has spotted it.
 - An attack Order ends when its target disappears: the Group defends where it was last seen.
 - A Group on higher ground spots an enemy below from 25% farther.
-- Each point of Sight spots 16 m, and each point of Range shoots 8 m (raised after the first hand-played match).
+- Each point of Sight spots 6 m, and each point of Range shoots 5 m.
 - A Group in close combat is always seen. Trees and higher ground combine. Higher ground does not lengthen Range.
 - A Group sees all around; the way it faces does not matter for sight.
 - Sight is shared: a Group may shoot an enemy that only an ally can see, if it is within Range and nothing solid is in the way.

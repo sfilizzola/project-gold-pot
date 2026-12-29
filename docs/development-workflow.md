@@ -138,7 +138,7 @@ On a generated map (the default), also check: the seed shows top right and chang
 5. Select groups with 1-3, Shift+number or 0, then try E (attack-move), C (defend there) and V (scout), dragging to set the facing. The selection clears after each. With nothing selected, an order says to select a group first.
 6. Select a group, aim at the ground and right click. It walks there, and a plate and route show the destination. Select it again and press X mid-walk: it stops.
 7. Press H with a group selected: "Hold fire" shows on its card and over it. Select it again and give it E: hold fire ends and a notice says so.
-8. Walk up to an enemy and left click it: your Group strikes it once a second while it stands still.
+8. Walk up to an enemy and left click it: your Group strikes it at its own rate (the builder shows the seconds) while it stands still.
 9. Tap Q: the tactical view stays until the next tap; hold it and it ends when you let go. Click and box-select groups there. Press Esc with nothing selected: the menu opens and the groups carry on. Try Controls, Resume, and both ways out with Cancel.
 10. HUD: a card per group on the left with its order and distance, the controlled group larger bottom-left, blue and red dots on the minimap, bars over your groups and over enemy Groups within 60 m. A group off the screen gets an arrow. A scout that sees an enemy raises a notice and a marker.
 11. Fight to a Victory or a Defeat, try Rematch, then Give up from the match menu.

@@ -2,11 +2,21 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Balance rules (2026-12-29)
+
+Speed, Range and Sight have new scales, each Unit type has a Rate of fire, and a list of special rules gives strengths, weaknesses and advantages ([rules](game-rules.md#7-combat), [how to change them](game-design.md#changing-the-balance), [design](superpowers/specs/2026-12-29-balance-rules-design.md)).
+
+Observed: `scripts/ue test` passed 434 tests, and the build with `-DisableAdaptiveUnity` succeeded. `scripts/ue net 240` passed: figures at most 34 cm apart, and about 5.3 KB a second to the guest. Sandbox screenshots showed the Marksmen's weapon circle outside their view circle and the Brute's 6 m view. The builder showed "1.25 s a blow" for the Gate Wardens. With two numbers changed as text in `Config/DefaultGame.ini`, the same build drew smaller circles; the file was put back.
+
+Not observed: a person editing Project Settings or playing with the new numbers. Still to check by hand in the unit sandbox: each matchup, a fast and a slow unit, Archers when reached, and a Brute in brush and water. The Elves' rule is tested, but they are not playable yet. No screenshot was taken of a Brute crossing brush.
+
+The engine sometimes stops as it starts, before any test runs (`pthread_rwlock_init failed with error: 16`); running again passes.
+
 ## Sandbox range circles (2026-12-29)
 
 A sandbox fight draws how far each figure sees (cyan) and strikes (orange) ([design](superpowers/specs/2026-12-29-sandbox-range-circles-design.md), [keys](game-design.md#sandbox)). U shows your unit, I enemies, O all, P none.
 
-Observed: `scripts/ue test` passed 410 tests, two of them new, and the editor build with `-DisableAdaptiveUnity` succeeded. Screenshots at 1024 x 576 showed one solid outline round your Group and dashed ones round two enemy Groups, with no stray lines. The keys were pressed only by a test, not yet by a person. At 16 m a Sight point the view circle of a unit with Sight 4 lies mostly outside the 50 m course.
+Observed: `scripts/ue test` passed 410 tests, two of them new, and the editor build with `-DisableAdaptiveUnity` succeeded. Screenshots at 1024 x 576 showed one solid outline round your Group and dashed ones round two enemy Groups, with no stray lines. The keys were pressed only by a test, not yet by a person. At the 16 m a Sight point of that day, the view circle of a unit with Sight 4 lay mostly outside the 50 m course.
 
 ## Dwarf Berserker rebuild (2026-12-29)
 

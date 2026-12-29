@@ -188,4 +188,30 @@ bool FArmyNumbersTest::RunTest(const FString&)
     return true;
 }
 
+// The settings are kept as text that leaves out what equals the starting rules.
+SPECIAL_RULES_TEST(FSpecialRulesSavedTest, "SurviveSaving")
+bool FSpecialRulesSavedTest::RunTest(const FString&)
+{
+    const auto Reloaded = [](const FArmyRules& Rules)
+    {
+        const FArmyRules Starting;
+        FString Text;
+        FArmyRules::StaticStruct()->ExportText(Text, &Rules, &Starting, nullptr, PPF_None, nullptr);
+        FArmyRules Back;
+        FArmyRules::StaticStruct()->ImportText(*Text, &Back, nullptr, PPF_None, GLog, TEXT("ArmyRules"));
+        return Back;
+    };
+    FArmyRules Rules;
+    Rules.SpecialRules.Reset();
+    TestEqual(TEXT("an emptied list stays empty"), Reloaded(Rules).SpecialRules.Num(), 0);
+    Rules.SpecialRules = { Rule(EEffect::Speed, 20, EArmyRuleRole::Commander, 10) };
+    Rules.Field.SpeedCm[4] = 1300;
+    const FArmyRules Back = Reloaded(Rules);
+    if (!TestEqual(TEXT("one row"), Back.SpecialRules.Num(), 1)) { return false; }
+    TestTrue(TEXT("as written"), FArmySpecialRule::StaticStruct()->CompareScriptStruct(&Back.SpecialRules[0], &Rules.SpecialRules[0], PPF_None));
+    TestEqual(TEXT("an edited speed"), Back.Field.SpeedCm[4], 1300);
+    TestEqual(TEXT("beside the untouched ones"), Back.Field.SpeedCm[0], 200);
+    return true;
+}
+
 #endif

@@ -1,6 +1,6 @@
 # Balance rules design
 
-Status: approved by the owner on 2026-12-29. Nothing here is built. Plan: [balance rules](../plans/2026-12-29-balance-rules.md).
+Status: approved by the owner on 2026-12-29. Built the same day ([current state](../../current-state.md)). Plan: [balance rules](../plans/2026-12-29-balance-rules.md).
 
 ## Goal
 
