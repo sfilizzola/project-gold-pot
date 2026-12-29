@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Dwarf Berserker rebuild (2026-12-29)
+
+The [Stage 1 review](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) uses approved turnaround 01. The feature list, view corrections and simplifications await owner approval. The draft matched the master byte for byte at setup. Modeling has yet to start. The live unit is unchanged.
+
 ## Character art guide and export list (2026-12-29)
 
 The [army art guide](../SourceArt/Armies/Army_Art_Standard.md) now takes a character from drawing to Unreal in stages with owner approvals, for new units and rebuilds ([design](superpowers/specs/2026-12-29-character-art-process-design.md)). No unit has gone through it yet.
