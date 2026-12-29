@@ -132,3 +132,12 @@ class SKIRMISHSANDBOX_API ASkirmishElfRanger : public ASkirmishCharacter
 public:
     ASkirmishElfRanger();
 };
+
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishHighArcher : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishHighArcher();
+};

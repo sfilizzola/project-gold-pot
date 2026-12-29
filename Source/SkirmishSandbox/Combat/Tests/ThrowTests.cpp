@@ -175,6 +175,42 @@ bool FSkirmishElfArrowTest::RunTest(const FString&)
     {
         TestFalse(TEXT("arrow shows again"), Member->GetMesh()->IsBoneHiddenByName(TEXT("arrow")));
     }
+    for (TActorIterator<ASkirmishProjectile> It(Skirmish.World); It; ++It) { It->Destroy(); }
+
+    // The Elf Commander shoots faster under the shipped times (0.85 s between blows).
+    GetMutableDefault<UArmyRulesSettings>()->Rules.Combat.SecondsBetweenBlows = FArmyCombatRules().SecondsBetweenBlows;
+    Refit(Skirmish);
+    ASkirmishCharacter* Commander = Elves->GetRoster()->GetAnchor(0);
+    TestEqual(TEXT("commander blow steps"), Commander->GetReach().BlowSteps, 17);
+    Commander->SetActorLocation(FVector(-300, 0, Commander->GetActorLocation().Z));
+    Commander->SetActorRotation(FRotator::ZeroRotator);
+    Commander->GetCharacterMovement()->StopMovementImmediately();
+    Commander->SetSeen(true);
+    Commander->Strikes(*Target, false, 2500.f);
+    Skirmish.Tick(34);
+    TestFalse(TEXT("commander no arrow before release"), bool(TActorIterator<ASkirmishProjectile>(Skirmish.World)));
+    int32 CmdFrame = 34;
+    for (; CmdFrame < 40; )
+    {
+        ++CmdFrame;
+        Skirmish.Tick(1);
+        if (TActorIterator<ASkirmishProjectile> Shot{Skirmish.World}; Shot) { break; }
+    }
+    int32 CmdShots = 0;
+    for (TActorIterator<ASkirmishProjectile> It(Skirmish.World); It; ++It)
+    {
+        ++CmdShots;
+        TestEqual(TEXT("commander owns arrow"), It->GetOwner(), static_cast<AActor*>(Commander));
+        const auto* Visual = It->FindComponentByClass<UStaticMeshComponent>();
+        TestEqual(TEXT("commander arrow mesh"), Visual && Visual->GetStaticMesh() ? Visual->GetStaticMesh()->GetName() : FString(), FString(TEXT("SM_ElfArrow")));
+        TestTrue(TEXT("commander leaves bow hand"), FVector::Dist(It->GetActorLocation(),
+            Commander->GetMesh()->GetSocketLocation(TEXT("hand_l"))) < 0.1f);
+        TestFalse(TEXT("commander arrow does not tick"), It->IsActorTickEnabled());
+        TestTrue(TEXT("commander held arrow hidden"), Commander->GetMesh()->IsBoneHiddenByName(TEXT("arrow")));
+    }
+    TestEqual(TEXT("commander shoots one arrow"), CmdShots, 1);
+    Skirmish.Tick(56 - CmdFrame);
+    TestFalse(TEXT("commander arrow shows again"), Commander->GetMesh()->IsBoneHiddenByName(TEXT("arrow")));
     return true;
 }
 

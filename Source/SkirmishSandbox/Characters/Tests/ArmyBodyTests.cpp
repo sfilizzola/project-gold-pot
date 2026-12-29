@@ -56,13 +56,13 @@ bool FSkirmishElfBodiesTest::RunTest(const FString&)
     USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), Elves, Orcs);
     Skirmish.Tick(5);
 
-    const TCHAR* Models[] = { TEXT("Woodland_Swordsman_01"), TEXT("Ranger_02"), TEXT("Ranger_02"), TEXT("Ranger_02") };
+    const TCHAR* Models[] = { TEXT("High_Archer"), TEXT("Woodland_Swordsman_01"), TEXT("Ranger_02"), TEXT("Ranger_02"), TEXT("Ranger_02") };
     const UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
     if (!TestEqual(TEXT("five Groups"), Commands->GetRoster()->GetGroupCount(), 5)) { return false; }
-    for (int32 i = 0; i < 4; ++i)
+    for (int32 i = 0; i < 5; ++i)
     {
         const FString Model = Models[i];
-        const ASkirmishCharacter* Figure = Commands->GetRoster()->GetAnchor(i + 1);
+        const ASkirmishCharacter* Figure = Commands->GetRoster()->GetAnchor(i);
         const USkeletalMeshComponent* Body = Figure->GetMesh();
         const FString Mesh = Body->GetSkeletalMeshAsset() ? Body->GetSkeletalMeshAsset()->GetName() : FString();
         TestEqual(Model + TEXT(" mesh"), Mesh, TEXT("SK_") + Model);
