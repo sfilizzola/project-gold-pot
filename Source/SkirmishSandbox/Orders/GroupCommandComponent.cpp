@@ -51,6 +51,8 @@ void UGroupCommandComponent::Setup(USkirmishRosterComponent* InRoster)
 
 void UGroupCommandComponent::SetCharacters(const TArray<ASkirmishCharacter*>& InCharacters, bool bFollowCommander)
 {
+    // A new army's orders are not the player's: nothing here goes to the host.
+    TGuardValue<TFunction<void(const FSkirmishRequest&)>> Quiet(Send, nullptr);
     OnReset.Broadcast();
     Sightings.Reset();
     Controlled = INDEX_NONE;

@@ -25,9 +25,11 @@ namespace
         FGroupOrder Order;
         Order.Kind = static_cast<EGroupOrder>(Request.Order);
         Order.Goal = Request.Goal;
-        // The flat arena has no map to clamp to; its walls stop whoever walks at them.
-        if (const AGeneratedMap* Map = AGeneratedMap::Find(Match.GetWorld()))
+        if (Order.Kind != EGroupOrder::Follow && Order.Kind != EGroupOrder::AttackTarget)
         {
+            // With no map there is no edge to clamp to, so no goal is taken.
+            const AGeneratedMap* Map = AGeneratedMap::Find(Match.GetWorld());
+            if (!Map) { return false; }
             const double Edge = Map->GetPlan().SizeCm * 0.5;
             Order.Goal = Map->GroundPoint(FVector2D(FMath::Clamp(Request.Goal.X, -Edge, Edge), FMath::Clamp(Request.Goal.Y, -Edge, Edge)));
         }

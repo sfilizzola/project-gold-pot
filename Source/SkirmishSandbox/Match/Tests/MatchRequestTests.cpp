@@ -79,6 +79,11 @@ bool FBadRequestsTest::RunTest(const FString&)
     const double Nan = std::numeric_limits<double>::quiet_NaN();
     const double Inf = std::numeric_limits<double>::infinity();
 
+    for (const int32 Side : { -1, 2 })
+    {
+        TestFalse(TEXT("no such side"), SkirmishApplyRequest(Match, Side, OrderFor(1, EGroupOrder::Move), true));
+        TestEqual(TEXT("no such side changes nothing"), Snapshot(Skirmish.World, Match), Before);
+    }
     Refused(TEXT("wiped Group"), OrderFor(3, EGroupOrder::Move));
     Refused(TEXT("Group past the end"), OrderFor(99, EGroupOrder::Move));
     Refused(TEXT("negative Group"), OrderFor(INDEX_NONE, EGroupOrder::Move));
@@ -168,6 +173,15 @@ bool FBadRequestsTest::RunTest(const FString&)
     TestEqual(TEXT("on the ground"), Mine->GetOrder(1).Goal.Z, Map->GroundPoint(FVector2D(Edge, -Edge)).Z, 0.1);
     TestTrue(TEXT("a sane yaw"), FMath::Abs(Mine->GetOrder(1).Yaw.Get(999.f)) <= 180.f);
 
+    // A Group led by hand takes no orders; its fire is still its player's to hold.
+    Mine->SetControlled(1);
+    const FString Led = Snapshot(Skirmish.World, Match);
+    TestFalse(TEXT("order to the controlled Group"), SkirmishApplyRequest(Match, 1, OrderFor(1, EGroupOrder::Move), false));
+    TestEqual(TEXT("changes nothing"), Snapshot(Skirmish.World, Match), Led);
+    Request = Of(ESkirmishRequest::HoldFire, 1);
+    TestTrue(TEXT("its hold fire"), SkirmishApplyRequest(Match, 1, Request, false));
+    TestFalse(TEXT("off"), Mine->IsHoldingFire(1));
+
     // A new place and facing, found by trying as a player would.
     const ASkirmishCharacter* Anchor = Mine->GetRoster()->GetAnchor(2);
     const FVector Was = Anchor->GetActorLocation();
@@ -187,6 +201,26 @@ bool FBadRequestsTest::RunTest(const FString&)
     if (!TestTrue(TEXT("placed"), bPlaced)) { return false; }
     TestTrue(TEXT("stands there"), FVector::Dist2D(Anchor->GetActorLocation(), Request.Goal) < 1.0);
     TestEqual(TEXT("faces so"), Anchor->GetActorRotation().Yaw, 90.0, 0.1);
+    return true;
+}
+
+REQUEST_TEST(FRequestNoMapTest, "RequestGoalNeedsAMap")
+bool FRequestNoMapTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,S1"));
+    USkirmishMatchComponent& Match = *Skirmish.Controller->GetMatch();
+    const FString Before = Snapshot(Skirmish.World, Match);
+    // With no map there is no edge to clamp a goal to.
+    for (const EGroupOrder Kind : { EGroupOrder::Defend, EGroupOrder::Move, EGroupOrder::AttackMove, EGroupOrder::Scout })
+    {
+        TestFalse(TEXT("a goal"), SkirmishApplyRequest(Match, 0, OrderFor(1, Kind, FVector(100.0, 0.0, 0.0)), false));
+    }
+    TestEqual(TEXT("changes nothing"), Snapshot(Skirmish.World, Match), Before);
+    FSkirmishRequest Follow = OrderFor(1, EGroupOrder::Follow);
+    Follow.Leader = 0;
+    TestTrue(TEXT("an order with no goal"), SkirmishApplyRequest(Match, 0, Follow, false));
     return true;
 }
 
@@ -230,6 +264,15 @@ bool FGuestOrderTest::RunTest(const FString&)
     Mine->Mirror({ FGroupOrder(), FGroupOrder() }, 0);
     Match.GetBattle()->Mirror(0, 1, INDEX_NONE, FSkirmishBattleRecord());
     TestEqual(TEXT("mirroring is silent"), Sent.Num(), 3);
+
+    // Nor is a new army's default "follow the Commander" the player's order.
+    TArray<ASkirmishCharacter*> Army = Mine->GetRoster()->GetMembers(0);
+    Army.Append(Mine->GetRoster()->GetMembers(1));
+    Mine->SetCharacters(Army);
+    TestEqual(TEXT("following"), Mine->GetOrder(1).Kind, EGroupOrder::Follow);
+    TestEqual(TEXT("a new army is silent"), Sent.Num(), 3);
+    Mine->Issue(1, Move);
+    TestEqual(TEXT("the player's next order is sent"), Sent.Num(), 4);
     return true;
 }
 
