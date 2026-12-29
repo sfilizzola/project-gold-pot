@@ -8,12 +8,7 @@
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishLinkComponent.h"
 
-namespace
-{
-    FText Words(const TCHAR* Text) { return FText::FromString(Text); }
-
-    bool Whole(const USkirmishButtonWidget* Button) { return Button && Button->IsComplete(); }
-}
+using namespace SkirmishMenu;
 
 bool USkirmishArrangeWidget::IsComplete() const
 {

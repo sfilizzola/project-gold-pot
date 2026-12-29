@@ -19,6 +19,8 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Styling/SlateTypes.h"
 
+using namespace SkirmishMenu;
+
 namespace
 {
     // Square corners with a 2 px edge.
@@ -26,10 +28,6 @@ namespace
     {
         return FSlateRoundedBoxBrush(Fill, 0.f, Edge, SkirmishMenuStyle::Px(2.f));
     }
-
-    FText Words(const TCHAR* Text) { return FText::FromString(Text); }
-
-    bool Whole(const USkirmishButtonWidget* Button) { return Button && Button->IsComplete(); }
 
     struct FControlLine { const TCHAR* Key; const TCHAR* Action; };
     const FControlLine KeysYou[] = {

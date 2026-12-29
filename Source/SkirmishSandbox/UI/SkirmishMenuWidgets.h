@@ -49,6 +49,13 @@ private:
     void Clicked();
 };
 
+// For the screens' own code.
+namespace SkirmishMenu
+{
+    inline FText Words(const TCHAR* Text) { return FText::FromString(Text); }
+    inline bool Whole(const USkirmishButtonWidget* Button) { return Button && Button->IsComplete(); }
+}
+
 // One question over a dimmed screen: Cancel, and optionally a named action.
 UCLASS(Abstract)
 class SKIRMISHSANDBOX_API USkirmishPopupWidget : public UUserWidget
