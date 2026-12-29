@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Army Rules saved in config (2026-12-29)
+
+`Config/DefaultGame.ini` now holds a saved copy of all the Army Rules, which wins over the starting values in the code. Sight is 8 m per point there; the code default, and the 6 m in [decisions](decisions.md), no longer apply in game. Editing a rule default in C++ has no effect while this section is in the file. Not tested: `scripts/ue test` refused to run because the editor had the project open.
+
 ## Playable Elves (2026-12-29)
 
 Elves are now offered on the New Game screen, in the team builder (Commander plus Warriors, Archers, Marksmen and Pathfinders; Guards, Riders and Brute remain unoffered until their models arrive), as random computer enemies and in the unit sandbox ([design](superpowers/specs/2026-12-29-playable-elves-design.md)). Three Elf models are imported into Unreal with four distance levels (`LOD0`–`LOD3`), `ABP_*` blueprints and gameplay classes in `SkirmishArmyBodies`: [High Archer](../SourceArt/Armies/Elves/High_Archer/README.md) (`ASkirmishHighArcher`, Commander), [Woodland Swordsman 01](../SourceArt/Armies/Elves/Woodland_Swordsman_01/README.md) (`ASkirmishWoodlandSwordsman`, Warriors) and [Ranger 02](../SourceArt/Armies/Elves/Ranger_02/README.md) (`ASkirmishElfRanger`, Archers/Marksmen/Pathfinders). Both archers launch `SM_ElfArrow` from `hand_l` while hiding the `arrow` bone (reparented under `spine_02` at export) from zero-based clip frame 57 to frame 76. All eight Elf unit portraits (`T_Portrait_Unit_Elves_*`) and `T_Emblem_Elves_Red` are imported, and the `SkirmishArena` startup lineup shows all 15 models across three groups in two rows (Dwarves and Orcs & Goblins behind, Elves in front).
