@@ -1,0 +1,204 @@
+#include "Match/SkirmishVersusComponent.h"
+#include "Army/ArmyRulesSettings.h"
+#include "Characters/SkirmishCharacter.h"
+#include "Characters/SkirmishRosterComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/GameStateBase.h"
+#include "Map/GeneratedMap.h"
+#include "Match/SkirmishFieldComponent.h"
+#include "Match/SkirmishMatchComponent.h"
+#include "Net/UnrealNetwork.h"
+#include "Orders/GroupCommandComponent.h"
+
+namespace
+{
+    constexpr float ArrangeSeconds = 90.f;
+}
+
+uint32 SkirmishPlanChecksum(const FMapPlan& Plan)
+{
+    uint32 Sum = FCrc::MemCrc32(Plan.Heights.GetData(), Plan.Heights.Num() * sizeof(float));
+    Sum = FCrc::MemCrc32(Plan.Flags.GetData(), Plan.Flags.Num(), Sum);
+    // Field by field: the padding between them is not the same everywhere.
+    for (const FMapObject& Object : Plan.Objects)
+    {
+        Sum = FCrc::MemCrc32(&Object.Kind, sizeof(Object.Kind), Sum);
+        Sum = FCrc::MemCrc32(&Object.Position, sizeof(Object.Position), Sum);
+        Sum = FCrc::MemCrc32(&Object.YawDegrees, sizeof(Object.YawDegrees), Sum);
+        Sum = FCrc::MemCrc32(&Object.Size, sizeof(Object.Size), Sum);
+    }
+    return Sum;
+}
+
+USkirmishVersusComponent::USkirmishVersusComponent()
+{
+    PrimaryComponentTick.bCanEverTick = true;
+    SetIsReplicatedByDefault(true);
+    for (int32 Player = 0; Player < 2; ++Player)
+    {
+        Armies[Player] = ESkirmishArmy::Dwarves;
+        Sides[Player] = Player;
+        bSubmitted[Player] = bReady[Player] = false;
+    }
+}
+
+USkirmishVersusComponent* USkirmishVersusComponent::Find(const UWorld* World)
+{
+    const AGameStateBase* State = World ? World->GetGameState() : nullptr;
+    return State ? State->FindComponentByClass<USkirmishVersusComponent>() : nullptr;
+}
+
+void USkirmishVersusComponent::Setup(USkirmishMatchComponent* InMatch)
+{
+    Match = InMatch;
+    Match->OnOver.AddUObject(this, &USkirmishVersusComponent::OnMatchOver);
+}
+
+void USkirmishVersusComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(USkirmishVersusComponent, Phase);
+    DOREPLIFETIME(USkirmishVersusComponent, MapSeed);
+    DOREPLIFETIME(USkirmishVersusComponent, ArrangeEndsAt);
+    DOREPLIFETIME(USkirmishVersusComponent, Outcome);
+    DOREPLIFETIME(USkirmishVersusComponent, Armies);
+    DOREPLIFETIME(USkirmishVersusComponent, Sides);
+    DOREPLIFETIME(USkirmishVersusComponent, bSubmitted);
+    DOREPLIFETIME(USkirmishVersusComponent, bReady);
+}
+
+void USkirmishVersusComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+    Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+    if (GetOwner()->HasAuthority()) { AdvanceTime(GetWorld()->GetTimeSeconds()); }
+}
+
+void USkirmishVersusComponent::SetPhase(ESkirmishPhase InPhase)
+{
+    if (Phase == InPhase) { return; }
+    Phase = InPhase;
+    OnPhaseChanged.Broadcast();
+}
+
+void USkirmishVersusComponent::Join(int32 Player)
+{
+    if (Player == 0 && Phase == ESkirmishPhase::Solo) { SetPhase(ESkirmishPhase::Waiting); }
+    if (Player != 1 || Phase != ESkirmishPhase::Waiting) { return; }
+    Clear();
+    if (USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld()))
+    {
+        // Neither player chooses the map.
+        MapSeed = Field->PickSeed();
+        if (Field->IsGeneratedMapEnabled())
+        {
+            if (AGeneratedMap* Map = Field->EnsureMap())
+            {
+                Map->Generate(MapSeed);
+                Map->SetTwoViewers(true);
+            }
+        }
+    }
+    SetPhase(ESkirmishPhase::Choosing);
+}
+
+void USkirmishVersusComponent::Leave(int32 Player)
+{
+    if (!IsPlayer(Player) || Phase == ESkirmishPhase::Solo || (Player == 1 && Phase == ESkirmishPhase::Waiting)) { return; }
+    if (Phase != ESkirmishPhase::Waiting) { Clear(); }
+    SetPhase(Player == 0 ? ESkirmishPhase::Solo : ESkirmishPhase::Waiting);
+}
+
+void USkirmishVersusComponent::Clear()
+{
+    for (int32 Player = 0; Player < 2; ++Player)
+    {
+        Teams[Player] = FArmyTeam();
+        Armies[Player] = ESkirmishArmy::Dwarves;
+        bSubmitted[Player] = bReady[Player] = false;
+    }
+    Outcome = static_cast<uint8>(ESkirmishOutcome::Ongoing);
+    ArrangeEndsAt = 0.f;
+    Match->SetOutcome(ESkirmishOutcome::Ongoing);
+    Match->SetOpponent({});
+    if (USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld())) { Field->ClearCharacters(); }
+    for (int32 Side = 0; Side < 2; ++Side) { Match->GetSideCommands(Side)->SetCharacters({}); }
+    if (AGeneratedMap* Map = AGeneratedMap::Find(GetWorld())) { Map->SetTwoViewers(false); }
+}
+
+bool USkirmishVersusComponent::SubmitTeam(int32 Player, const FString& Team)
+{
+    FArmyTeam Parsed;
+    if (!IsPlayer(Player) || Phase != ESkirmishPhase::Choosing || !FArmyTeam::Parse(Team, UArmyRulesSettings::GetRules(), Parsed)) { return false; }
+    Teams[Player] = Parsed;
+    bSubmitted[Player] = true;
+    if (bSubmitted[0] && bSubmitted[1]) { Arrange(); }
+    return true;
+}
+
+void USkirmishVersusComponent::Arrange()
+{
+    USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
+    if (!Field) { return; }
+    Match->SetOutcome(ESkirmishOutcome::Ongoing);
+    Match->SetOpponent({});
+    Match->SetLocalSide(Sides[0]);
+    Field->SetNextSeed(MapSeed);
+    Field->SpawnTeams(*Match, Teams[0], Teams[1]);
+    for (int32 Player = 0; Player < 2; ++Player) { Armies[Player] = Teams[Player].Army; }
+    for (int32 Side = 0; Side < 2; ++Side) { Match->GetSideCommands(Side)->Hold(); }
+    // In the frame they spawn, so that neither machine is ever sent the other's figures.
+    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It) { It->SetSeen(false); }
+    // Also takes the hidden out of the paths. Again here: the map may be a new one.
+    if (AGeneratedMap* Map = AGeneratedMap::Find(GetWorld())) { Map->SetTwoViewers(true); }
+    ArrangeEndsAt = GetWorld()->GetTimeSeconds() + ArrangeSeconds;
+    SetPhase(ESkirmishPhase::Arranging);
+}
+
+void USkirmishVersusComponent::Ready(int32 Player)
+{
+    if (!IsPlayer(Player) || Phase != ESkirmishPhase::Arranging) { return; }
+    bReady[Player] = true;
+    if (bReady[0] && bReady[1]) { Fight(); }
+}
+
+void USkirmishVersusComponent::AdvanceTime(float Now)
+{
+    if (Phase == ESkirmishPhase::Arranging && Now >= ArrangeEndsAt) { Fight(); }
+}
+
+void USkirmishVersusComponent::Fight()
+{
+    for (int32 Side = 0; Side < 2; ++Side) { Match->GetSideCommands(Side)->Release(); }
+    // Sight starts now, from nothing.
+    Match->ResetSight();
+    SetPhase(ESkirmishPhase::Fighting);
+}
+
+void USkirmishVersusComponent::GiveUp(int32 Player)
+{
+    if (!IsPlayer(Player) || (Phase != ESkirmishPhase::Arranging && Phase != ESkirmishPhase::Fighting)) { return; }
+    Finish(Sides[Player] == 0 ? ESkirmishOutcome::SecondWins : ESkirmishOutcome::FirstWins);
+}
+
+void USkirmishVersusComponent::OnMatchOver(ESkirmishOutcome Result)
+{
+    // Reported every frame a side is gone, and by solo matches too.
+    if (Phase == ESkirmishPhase::Fighting) { Finish(Result); }
+}
+
+void USkirmishVersusComponent::Finish(ESkirmishOutcome Result)
+{
+    Outcome = static_cast<uint8>(Result);
+    Match->SetOutcome(Result);
+    SetPhase(ESkirmishPhase::Result);
+}
+
+bool USkirmishVersusComponent::CheckMap(int32 Player, uint32 Checksum)
+{
+    if (!IsPlayer(Player) || Phase == ESkirmishPhase::Solo || Phase == ESkirmishPhase::Waiting) { return false; }
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (Map && SkirmishPlanChecksum(Map->GetPlan()) == Checksum) { return true; }
+    Leave(1);
+    return false;
+}

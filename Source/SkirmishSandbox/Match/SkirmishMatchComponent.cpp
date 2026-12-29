@@ -1,5 +1,6 @@
 #include "Match/SkirmishMatchComponent.h"
 #include "Match/SkirmishOpponentComponent.h"
+#include "Match/SkirmishVersusComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Characters/SkirmishRosterComponent.h"
@@ -93,7 +94,9 @@ void USkirmishMatchComponent::Advance(float DeltaSeconds, bool bFight)
     if (Opponent && Outcome == ESkirmishOutcome::Ongoing && !bHeld && !SideCommands[*Opponent]->IsHeld()) { Brain->Think(*this, *Opponent, DeltaSeconds); }
     SideCommands[0]->TickOrders(DeltaSeconds);
     SideCommands[1]->TickOrders(DeltaSeconds);
-    if (!bFight) { return; }
+    // Two players see and strike only while the fight is on, whatever the host's own screen shows.
+    const USkirmishVersusComponent* Versus = GetOwner()->FindComponentByClass<USkirmishVersusComponent>();
+    if (!bFight || (Versus && Versus->GetPhase() != ESkirmishPhase::Solo && Versus->GetPhase() != ESkirmishPhase::Fighting)) { return; }
     Sight->bHoldScouting = bHeld;
     Sight->Advance(DeltaSeconds);
     if (!bHeld) { Battle->Advance(DeltaSeconds); }

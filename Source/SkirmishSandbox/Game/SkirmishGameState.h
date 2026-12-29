@@ -10,6 +10,7 @@ class USkirmishMatchComponent;
 class USkirmishOpponentComponent;
 class USkirmishRosterComponent;
 class USkirmishSightComponent;
+class USkirmishVersusComponent;
 
 // The match itself: both sides' figures and orders, their sight and fighting. It belongs to no player.
 UCLASS()
@@ -20,6 +21,7 @@ class SKIRMISHSANDBOX_API ASkirmishGameState : public AGameStateBase
 public:
     ASkirmishGameState();
     USkirmishMatchComponent* GetMatch() const { return Match; }
+    USkirmishVersusComponent* GetVersus() const { return Versus; }
 
 protected:
     virtual void PostInitializeComponents() override;
@@ -41,4 +43,6 @@ private:
     TObjectPtr<USkirmishOpponentComponent> Opponent;
     UPROPERTY()
     TObjectPtr<USkirmishMatchComponent> Match;
+    UPROPERTY()
+    TObjectPtr<USkirmishVersusComponent> Versus;
 };

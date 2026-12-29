@@ -184,8 +184,27 @@ void USkirmishFieldComponent::EnsureBackdrop()
 
 AGeneratedMap* USkirmishFieldComponent::EnsureMap()
 {
-    UWorld* World = GetWorld();
+    return EnsureMapIn(GetWorld());
+}
+
+void USkirmishFieldComponent::RemoveEditorLineup(UWorld* World)
+{
+    for (TActorIterator<AActor> It(World); It; ++It)
+    {
+        if (It->ActorHasTag(TEXT("EditorLineup"))) { It->Destroy(); }
+    }
+}
+
+int32 USkirmishFieldComponent::PickSeed()
+{
+    NextSeed.Reset();
+    return TakeSeed();
+}
+
+AGeneratedMap* USkirmishFieldComponent::EnsureMapIn(UWorld* World)
+{
     if (!World) { return nullptr; }
+    RemoveEditorLineup(World);
     TArray<ASkirmishArena*> Arenas;
     for (TActorIterator<ASkirmishArena> It(World); It; ++It) { Arenas.Add(*It); }
     for (ASkirmishArena* Arena : Arenas) { Arena->Destroy(); }

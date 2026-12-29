@@ -42,6 +42,12 @@ public:
     // Removes any placed flat arena and returns the generated map, spawning it on first use. The player can join before
     // BeginPlay, so everything that needs the map asks here.
     AGeneratedMap* EnsureMap();
+    // The same without a game mode: a guest builds its own map.
+    static AGeneratedMap* EnsureMapIn(UWorld* World);
+    // The models lined up in the level are for looking at in the editor (scripts/create_skirmish_map.py).
+    static void RemoveEditorLineup(UWorld* World);
+    // The seed of a map no player chose: the fixed one if there is one, else random. Drops one set by SetNextSeed.
+    int32 PickSeed();
     void CreateArena();
 
     // Spawns the team in formations at the -X end (on a generated map: a new map's first start zone), each character sized and

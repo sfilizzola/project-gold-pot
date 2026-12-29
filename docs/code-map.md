@@ -117,6 +117,7 @@ One match and what is put on the field.
 | File | Holds |
 | --- | --- |
 | `SkirmishMatchComponent` | The match loop over both sides (`Advance`), outcome. |
+| `SkirmishVersusComponent` | The two-player match on the host: who is in, their Teams, map seed and check, the phase. |
 | `SkirmishSideView` | What one side alone may know: exported from the host, mirrored into a guest's components. |
 | `SkirmishRequests` | The host's checks on what a player asks for, and where a Group may be arranged. |
 | `SkirmishFieldComponent` | The map, seeds, spawning Teams and Groups. On the game mode. |

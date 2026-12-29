@@ -4,9 +4,10 @@
 #include "Player/SkirmishFlowComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "Game/SkirmishLaunchOptions.h"
 #include "Match/SkirmishFieldComponent.h"
+#include "Match/SkirmishVersusComponent.h"
+#include "GameFramework/GameSession.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Game/SkirmishController.h"
@@ -35,21 +36,55 @@ void ASkirmishGameMode::InitGame(const FString& MapName, const FString& Options,
 void ASkirmishGameMode::BeginPlay()
 {
     Super::BeginPlay();
-    // The models lined up in the level are for looking at in the editor (scripts/create_skirmish_map.py).
-    for (TActorIterator<AActor> It(GetWorld()); It; ++It)
-    {
-        if (It->ActorHasTag(TEXT("EditorLineup"))) { It->Destroy(); }
-    }
+    USkirmishFieldComponent::RemoveEditorLineup(GetWorld());
     // On a generated map the enemies come with each match.
     if (Field->IsGeneratedMapEnabled()) { Field->EnsureMap(); }
     else { Field->CreateArena(); }
     FSkirmishLaunchOptions::Apply(*this);
 }
 
+namespace
+{
+    const TCHAR* const TurnedAway = TEXT("The host is already in a match.");
+}
+
+void ASkirmishGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
+{
+    Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
+    const USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
+    if (ErrorMessage.IsEmpty() && (!Versus || Versus->GetPhase() != ESkirmishPhase::Waiting)) { ErrorMessage = TurnedAway; }
+}
+
+void ASkirmishGameMode::PostLogin(APlayerController* NewPlayer)
+{
+    Super::PostLogin(NewPlayer);
+    USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
+    if (!Versus) { return; }
+    if (NewPlayer->IsLocalController())
+    {
+        if (GetNetMode() == NM_ListenServer) { Versus->Join(0); }
+    }
+    else if (Versus->GetPhase() == ESkirmishPhase::Waiting)
+    {
+        Guest = NewPlayer;
+        Versus->Join(1);
+    }
+    // Two can pass PreLogin before either has joined.
+    else if (GameSession) { GameSession->KickPlayer(NewPlayer, FText::FromString(TurnedAway)); }
+}
+
+void ASkirmishGameMode::Logout(AController* Exiting)
+{
+    USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
+    if (Versus && Exiting && Exiting == Guest.Get()) { Versus->Leave(1); }
+    Super::Logout(Exiting);
+}
+
 void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
 {
     ASkirmishController* Controller = Cast<ASkirmishController>(NewPlayer);
-    if (!Controller || Controller->GetPawn() || Controller->GetFlow()->GetStep() != ESkirmishStep::Match) { return; }
+    // A guest's screens and figures are not set up from here: this is the host's match.
+    if (!Controller || !Controller->IsLocalController() || Controller->GetPawn() || Controller->GetFlow()->GetStep() != ESkirmishStep::Match) { return; }
 
 #if !UE_BUILD_SHIPPING
     // Before the menus or the Teams: everything after is seen from this side.

@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Map/GeneratedMap.h"
 #include "Match/SkirmishFieldComponent.h"
+#include "Match/SkirmishVersusComponent.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
@@ -26,6 +27,8 @@ bool USkirmishFlowComponent::StartMatch()
 {
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (!Field) { return false; }
+    // A solo match: no guest is waited for any more.
+    if (USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld())) { Versus->Leave(0); }
     Step = ESkirmishStep::Arrange;
     Match().SetOutcome(ESkirmishOutcome::Ongoing);
     OnStepChanged.Broadcast();
