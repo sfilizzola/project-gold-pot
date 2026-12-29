@@ -43,6 +43,9 @@ public:
     // Set on a guest: Issue and SetHoldFire then only record the change here and send it to the host, whose next
     // view overwrites it.
     TFunction<void(const FSkirmishRequest&)> Send;
+    // The GroupId of the enemy Group picked for a Group to take on first, INDEX_NONE for none. Set by whoever holds
+    // the picks; unset, no Group has one.
+    TFunction<int32(int32 Group)> PreferredEnemy;
     // Without authority: the host's orders by Group and controlled Group, stored and not carried out.
     void Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled);
     // Replaces the group's order. False, changing nothing, if the group is gone or controlled by hand, or if the order

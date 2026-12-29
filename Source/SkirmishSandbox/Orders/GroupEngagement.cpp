@@ -28,30 +28,33 @@ float SkirmishGroupZoneCm(const FGroupEngageQuery& Query)
     return Query.SightCm * (bSound ? Query.GuardFraction : 0.5f);
 }
 
+TOptional<float> SkirmishEngageGapCm(const FGroupEngageQuery& Query, const FGroupEngageEnemy& Enemy)
+{
+    // Marching, or defending with shots, it measures from where it is; otherwise from its post.
+    const bool bFromHere = Query.Order == EGroupOrder::AttackMove || (Query.Order == EGroupOrder::Defend && Query.bShoots);
+    const float BreakOff = Query.BreakOffCm >= 0.f ? Query.BreakOffCm : 200.f;
+    const float Zone = SkirmishGroupZoneCm(Query) + (Enemy.Group == Query.CurrentGroup ? BreakOff : 0.f);
+    const float Gap = GapCm(bFromHere ? Query.CurrentSpots : Query.PostSpots, Enemy.Figures);
+    return Enemy.bContact || Gap <= Zone ? TOptional<float>(Gap) : TOptional<float>();
+}
+
 int32 SkirmishChooseGroupTarget(const FGroupEngageQuery& Query, TConstArrayView<FGroupEngageEnemy> SeenEnemies, bool& bOutCanStrikeNow)
 {
     const bool bRangedDefend = Query.Order == EGroupOrder::Defend && Query.bShoots;
-    // Marching, or defending with shots, it measures from where it is; otherwise from its post.
-    const bool bFromHere = Query.Order == EGroupOrder::AttackMove || bRangedDefend;
-    const TArray<FGroupEngageFigure>& Spots = bFromHere ? Query.CurrentSpots : Query.PostSpots;
-    const float Zone = SkirmishGroupZoneCm(Query);
-    const float BreakOff = Query.BreakOffCm >= 0.f ? Query.BreakOffCm : 200.f;
 
     const FGroupEngageEnemy* Chosen = nullptr;
     int32 ChosenRank = MAX_int32;
     float ChosenGap = 0.f;
     for (const FGroupEngageEnemy& Enemy : SeenEnemies)
     {
-        const bool bCurrent = Enemy.Group == Query.CurrentGroup;
-        const float Gap = GapCm(Spots, Enemy.Figures);
-        if (!Enemy.bContact && Gap > (bCurrent ? Zone + BreakOff : Zone)) { continue; }
-        if (bRangedDefend && !Enemy.bCanStrikeNow) { continue; }
-        const int32 Rank = Enemy.Group == Query.PreferredGroup ? 0 : bCurrent ? 1 : Enemy.bClearLine ? 2 : 3;
-        if (Rank < ChosenRank || (Rank == ChosenRank && Gap < ChosenGap))
+        const TOptional<float> Gap = SkirmishEngageGapCm(Query, Enemy);
+        if (!Gap || (bRangedDefend && !Enemy.bCanStrikeNow)) { continue; }
+        const int32 Rank = Enemy.Group == Query.PreferredGroup ? 0 : Enemy.Group == Query.CurrentGroup ? 1 : Enemy.bClearLine ? 2 : 3;
+        if (Rank < ChosenRank || (Rank == ChosenRank && *Gap < ChosenGap))
         {
             Chosen = &Enemy;
             ChosenRank = Rank;
-            ChosenGap = Gap;
+            ChosenGap = *Gap;
         }
     }
     bOutCanStrikeNow = Chosen && Chosen->bCanStrikeNow;

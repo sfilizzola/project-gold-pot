@@ -38,5 +38,9 @@ struct FGroupEngageQuery
 // How far from its spots the Group takes an enemy on.
 SKIRMISHSANDBOX_API float SkirmishGroupZoneCm(const FGroupEngageQuery& Query);
 
+// The gap the choice goes by, if Enemy is in contact or near enough to be taken on or held on to; unset otherwise.
+// Lines of fire play no part, so it can be asked before any are traced.
+SKIRMISHSANDBOX_API TOptional<float> SkirmishEngageGapCm(const FGroupEngageQuery& Query, const FGroupEngageEnemy& Enemy);
+
 // The enemy Group to engage, or INDEX_NONE.
 SKIRMISHSANDBOX_API int32 SkirmishChooseGroupTarget(const FGroupEngageQuery& Query, TConstArrayView<FGroupEngageEnemy> SeenEnemies, bool& bOutCanStrikeNow);

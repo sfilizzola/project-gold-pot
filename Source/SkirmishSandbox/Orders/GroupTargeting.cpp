@@ -43,21 +43,33 @@ FGroupTargetPick SkirmishFindGroupTarget(TConstArrayView<ASkirmishCharacter*> Me
             Enemies[At].Group = Id;
             Figures.AddDefaulted();
         }
-        FGroupEngageEnemy& Group = Enemies[At];
-        Group.Figures.Add({ FVector2D(Enemy->GetActorLocation()), static_cast<float>(SkirmishBodyRadiusCm(*Enemy)) });
+        Enemies[At].Figures.Add({ FVector2D(Enemy->GetActorLocation()), static_cast<float>(SkirmishBodyRadiusCm(*Enemy)) });
         Figures[At].Add(Enemy);
-        for (const ASkirmishCharacter* Member : Members)
+    }
+
+    for (int32 i = 0; i < Enemies.Num(); ++i)
+    {
+        FGroupEngageEnemy& Group = Enemies[i];
+        for (const ASkirmishCharacter* Enemy : Figures[i])
         {
-            const double Gap = SkirmishGapCm(*Member, *Enemy);
-            const bool bByHand = Gap <= Member->GetReach().MeleeCm;
-            const bool bByShot = Member->GetReach().bShoots && Gap <= Member->GetReach().RangeCm;
-            Group.bContact |= bByHand;
-            // Traced only while the answer can still change something.
-            const bool bNews = !Group.bClearLine || (bByHand && !InHand.Contains(Id)) || ((bByHand || bByShot) && !Group.bCanStrikeNow);
-            if (!bNews || SkirmishShotBlocked(World, *Member, *Enemy)) { continue; }
-            Group.bClearLine = true;
-            Group.bCanStrikeNow |= bByHand || bByShot;
-            if (bByHand) { InHand.Add(Id); }
+            for (const ASkirmishCharacter* Member : Members) { Group.bContact |= SkirmishGapCm(*Member, *Enemy) <= Member->GetReach().MeleeCm; }
+        }
+        // One too far to be taken on costs no traces.
+        if (!SkirmishEngageGapCm(Query, Group)) { continue; }
+        for (const ASkirmishCharacter* Enemy : Figures[i])
+        {
+            for (const ASkirmishCharacter* Member : Members)
+            {
+                const double Gap = SkirmishGapCm(*Member, *Enemy);
+                const bool bByHand = Gap <= Member->GetReach().MeleeCm;
+                const bool bByShot = Member->GetReach().bShoots && Gap <= Member->GetReach().RangeCm;
+                // Traced only while the answer can still change something.
+                const bool bNews = !Group.bClearLine || (bByHand && !InHand.Contains(Group.Group)) || ((bByHand || bByShot) && !Group.bCanStrikeNow);
+                if (!bNews || SkirmishShotBlocked(World, *Member, *Enemy)) { continue; }
+                Group.bClearLine = true;
+                Group.bCanStrikeNow |= bByHand || bByShot;
+                if (bByHand) { InHand.Add(Group.Group); }
+            }
         }
     }
 
