@@ -192,6 +192,14 @@ bool FSwitchPickTest::RunTest(const FString&)
     C->GetMatch()->GetBattle()->Pick(0, 0, Foe);
     C->GetSelection()->SelectGroup(1);
     TestTrue(TEXT("under an order, it keeps it"), Commands->GetOrder(0).Kind == EGroupOrder::Defend && Commands->HasExplicitOrder(0));
+
+    // A movement pause reads as in hand, yet the Group still has its order.
+    C->GetSelection()->SelectGroup(0);
+    C->MoveForward(1.f);
+    TestTrue(TEXT("paused"), Commands->IsControlledInHand() && Commands->HasExplicitOrder(0));
+    C->GetMatch()->GetBattle()->Pick(0, 0, Foe);
+    C->GetSelection()->SelectGroup(1);
+    TestTrue(TEXT("paused, it keeps it too"), Commands->GetOrder(0).Kind == EGroupOrder::Defend);
     return true;
 }
 

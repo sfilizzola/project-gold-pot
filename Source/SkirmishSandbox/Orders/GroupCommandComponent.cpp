@@ -326,14 +326,14 @@ void UGroupCommandComponent::SetControlled(int32 Group)
         ResumeOrderAt.Reset();
         bControlledInHand = !HasExplicitOrder(Controlled);
     }
-    if (!HasExplicitOrder(Controlled))
+    if (Left != Controlled && !HasExplicitOrder(Controlled))
     {
         // Whatever the group was doing is over: it moves with whoever controls it.
         for (ASkirmishCharacter* Member : Roster->GetMembers(Controlled)) { Member->GetMover()->ClearFacing(); }
         DefendHere(Controlled);
     }
-    // A waiting order, passed to the next anchor.
-    else if (bControlledInHand) { Apply(Controlled); }
+    // Ticks pass a Group in hand by, so a new anchor is set to work here.
+    else if (bControlledInHand && Groups.IsValidIndex(Controlled) && Groups[Controlled].Anchor != Roster->GetAnchor(Controlled)) { Apply(Controlled); }
     if (ASkirmishCharacter* Anchor = Roster->GetAnchor(Controlled)) { Anchor->SetReleased(!bControlledInHand); }
     UpdateFormations();
 }
