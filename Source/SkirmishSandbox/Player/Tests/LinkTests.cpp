@@ -224,13 +224,18 @@ bool FGuestWatchesOrderedTest::RunTest(const FString&)
     Linked.Versus->Ready(1);
     C->GetLink()->Follow();
     UGroupCommandComponent* Mine = C->GetMatch()->GetCommands();
-    const ASkirmishCharacter* Commander = Mine->GetRoster()->GetAnchor(0);
+    ASkirmishCharacter* Commander = Mine->GetRoster()->GetAnchor(0);
     FGroupOrder Defend;
     Defend.Goal = Commander->GetActorLocation();
     TestTrue(TEXT("ordered"), Mine->Issue(0, Defend));
     C->SetViewTarget(C);
     C->GetLink()->Follow();
     TestTrue(TEXT("the camera stays on it"), C->GetViewTarget() == Commander);
+    // On a real guest the figure is a copy with no controller; the camera arm still has to turn with the look.
+    Commander->SetRole(ROLE_SimulatedProxy);
+    C->SetControlRotation(FRotator(-30.0, 90.0, 0.0));
+    TestNull(TEXT("nobody's figure"), Commander->GetController());
+    TestTrue(TEXT("and turns with the look"), Commander->GetViewRotation().Equals(C->GetControlRotation()));
     // As the host leaves it: with no figure the guest still picks Groups on the gamepad.
     C->UnPossess();
     C->GetGamepad()->ToggleWheel();

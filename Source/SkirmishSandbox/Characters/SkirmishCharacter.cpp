@@ -19,6 +19,7 @@
 #include "Engine/NetDriver.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
@@ -181,6 +182,15 @@ bool ASkirmishCharacter::IsNetRelevantFor(const AActor* RealViewer, const AActor
 {
     const ISkirmishViewer* Viewer = Cast<ISkirmishViewer>(RealViewer);
     return bSeenByFoe || (Viewer && Viewer->GetViewSide() == Side);
+}
+
+FRotator ASkirmishCharacter::GetViewRotation() const
+{
+    // A guest is let go of its figure while that carries out an Order. The engine would then turn the camera by what
+    // is blended for spectators, not by the player's own look.
+    const APlayerController* Watcher = !Controller && GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    if (Watcher && Watcher->IsLocalController() && Watcher->GetViewTarget() == this) { return Watcher->GetControlRotation(); }
+    return Super::GetViewRotation();
 }
 
 ESkirmishGait ASkirmishCharacter::GetGait() const

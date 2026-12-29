@@ -43,6 +43,8 @@ public:
     ASkirmishCharacter();
     virtual void BeginPlay() override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    // With no controller, the local player watching it still turns its camera.
+    virtual FRotator GetViewRotation() const override;
     // Its own side always gets it, the other only while it sees it; distance does not count.
     virtual bool IsNetRelevantFor(const AActor* RealViewer, const AActor* ViewTarget, const FVector& SrcLocation) const override;
     // What a guest's copy rebuilds itself from: the Unit type is looked up in this Army; SpawnIndex orders a Group.

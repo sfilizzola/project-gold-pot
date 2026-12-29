@@ -2,7 +2,7 @@
 
 ## A guest lets go of its figure while its Group carries out an Order (2026-12-29)
 
-A possessed Character moves only as its player's machine says, so the host cannot walk a guest's figure. While the guest's controlled group carries out an Order, the host unpossesses the Anchor and drives it like any other Group; the guest's camera stays on it. On `X` or movement input the guest asks for it back and the host possesses it again ([design](superpowers/specs/2026-12-29-squad-engagement-and-orders-design.md#two-players-host--guest)).
+A possessed Character moves only as its player's machine says, so the host cannot walk a guest's figure. While the guest's controlled group carries out an Order, the host unpossesses the Anchor and drives it like any other Group; the guest's camera stays on it (`ASkirmishCharacter::GetViewRotation` gives a watched figure with no controller the player's own look, where the engine would give it the spectators' blend and ignore the mouse). On `X` or movement input the guest asks for it back and the host possesses it again ([design](superpowers/specs/2026-12-29-squad-engagement-and-orders-design.md#two-players-host--guest)).
 
 - **Take-over costs one round trip.** The guest's figure starts to move only once the host has possessed it again.
 - **Held keys are reported, not streamed.** While a Defend or Attack waits on movement input, the guest says so every 0.15 s; the host takes the Order up 0.5 s after the last it heard, so 0.35 to 0.5 s after the last input. These repeats are not counted in the view's `Answered`, or a walking guest would take no view.

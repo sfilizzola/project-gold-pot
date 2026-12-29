@@ -105,6 +105,8 @@ void USkirmishLinkComponent::Lead(int32 Group)
     ASkirmishCharacter* Anchor = Commands.GetRoster()->GetAnchor(Group);
     if (!Anchor || (Anchor == PC().GetPawn() && Commands.IsControlledInHand())) { return; }
     Led = Group;
+    // Let go already: this runs every tick.
+    if (!PC().GetPawn() && !Commands.IsControlledInHand() && Commands.GetControlled() == Group) { return; }
     Commands.SetControlled(Group);
     // Only noted: a body handed over now could walk out of the start area.
     if (Versus().GetPhase() == ESkirmishPhase::Arranging) { return; }
