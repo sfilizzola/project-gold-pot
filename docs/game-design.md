@@ -53,11 +53,11 @@ A match starts with you as the Commander, in hand, which is never selected: 0, c
 
 The screen shows what each Group is doing and why.
 
-- **Cards**, top left, one per Group by number, the Commander first: portrait, role icon, number and name, health bar, distance, order icon and a state line. The state is "Fighting X", "Shooting X", "Under attack", "Moving" or the order, then one thing that helps or hurts: attacked from behind, flanked, attacking from behind, flanking, high ground or in cover. "Under fire", "Hold fire" and "Concealed" plates stand beside the card. A lost Group keeps its card, grayed.
+- **Cards**, top left, one per Group by number, the Commander first: portrait, role icon, number and name, health bar, distance, order icon and a state line. The state is "Fighting X", "Shooting X", "Under attack", "Moving", "In hand" (the group you control, with no order running) or the order, then one thing that helps or hurts: attacked from behind, flanked, attacking from behind, flanking, high ground or in cover. "Under fire", "Hold fire" and "Concealed" plates stand beside the card. The group you control shows no distance, and no order icon while in hand. A lost Group keeps its card, grayed.
 - **Alerts**, top centre, three at most for 8 s each: a fight starting on a Group you are not controlling, a flank or rear attack, a Group wiped out, an enemy Group destroyed or first seen. **Z** looks at the latest.
 - **Enemy seen**, top right: name, role and health of each enemy Group in view.
 - **Forecast**, under it while you aim at a seen enemy, with a dashed line between the two: you win or lose ("barely" under a quarter of full health), both fall or cannot hurt it, and the reasons. It is one on one and gives no time or damage figures.
-- **Order buttons**, bottom centre right of the Commander, always in a match, for the selected Groups or else the one you control. A button is lit when all of them have that order (Attack lights `E`) or while that order is armed. None is lit while your Group is in hand; `X` is greyed then, and `F` when only the Commander would get it.
+- **Order buttons**, bottom centre right of the Commander, always in a match, for the selected Groups or else the one you control. A button is lit when all of them have that order (Attack lights `E`) or while that order is armed. While your Group is in hand with no order to take up again, none is lit and `X` is greyed; a Defend or Attack paused by your movement stays lit, with `X` offered. `F` is greyed when only the Commander would get it.
 - **Minimap**, bottom left, with Group numbers, over a light gray where none of your Groups has looked yet; a hill or wall keeps the ground behind it gray until you go round, and seen ground stays clear for the match.
 - **Keys**: the guide and map seed are open at first. **K** closes or opens them, and once closed they stay closed until you quit.
 - **In the world**: a role icon on a blue or red plate, the Group number or enemy name and a health bar over heads (beyond 40 m your own show the number only). A plate with number and order icon stands where each Group is bound, joined to it by its route. A Group off the screen gets an arrow with its number, red with `!` under fire. A sighting stays 5 s: `! Enemy` where a scout saw the enemy; `?` marks where an enemy was last seen. A follower attacking along with the Commander has a plate with the attack icon on that enemy.
@@ -138,7 +138,8 @@ The camera looks straight down on your start area, outlined on the ground; the e
 | --- | --- |
 | Left drag on a Group | Move it. Released outside the area, on another Group or on a solid object, it goes back with a notice |
 | Right drag on a Group | Turn it |
-| Right click, E, C, V, F, X, H | Give a first order to the selected Groups as in a match; it is carried out once the match starts. With none selected no order is given |
+| Right click, E, C, V, F, X | Give a first order to the selected Groups as in a match; it is carried out once the match starts. With none selected no order is given |
+| H | Hold fire on or off, for the selected Groups or else the one you control |
 | Left click, box, 1-7, 0 | Select, as in the tactical view |
 | Wheel, WASD | Zoom and pan |
 | Enter or START, Menu on a gamepad | Begin the match |

@@ -181,13 +181,22 @@ bool FSkirmishHudWidgetTest::RunTest(const FString&)
     View.Unit = TEXT("Warriors");
     First->Show(View, ESkirmishArmy::Dwarves);
     TestEqual(TEXT("the Unit's own face"), NameOf(First->Portrait->GetBrush().GetResourceObject()), FString(TEXT("T_Portrait_Unit_Dwarves_Warriors")));
-    View.bActive = true;
+    View.bActive = View.bInHand = true;
+    View.Activity = ESkirmishActivity::Order;
     First->Show(View, ESkirmishArmy::Dwarves);
-    TestEqual(TEXT("the one you move"), First->StateText->GetText().ToString(), FString(TEXT("You")));
+    TestEqual(TEXT("the one you move"), First->StateText->GetText().ToString(), FString(TEXT("In hand")));
+    TestTrue(TEXT("no order to show in hand"), First->OrderIcon->GetVisibility() == ESlateVisibility::Collapsed);
+    TestTrue(TEXT("no distance to itself"), First->DistanceText->GetVisibility() == ESlateVisibility::Collapsed);
     View.Edge = ESkirmishEdge::Flanked;
     First->Show(View, ESkirmishArmy::Dwarves);
-    TestEqual(TEXT("and what is being done to it"), First->StateText->GetText().ToString(), FString(TEXT("You \u00B7 Flanked")));
+    TestEqual(TEXT("and what is being done to it"), First->StateText->GetText().ToString(), FString(TEXT("In hand \u00B7 Flanked")));
     View.Edge = ESkirmishEdge::None;
+    View.bInHand = false;
+    View.Order = EGroupOrder::Attack;
+    First->Show(View, ESkirmishArmy::Dwarves);
+    TestEqual(TEXT("its own order"), First->StateText->GetText().ToString(), FString(TEXT("Attack")));
+    TestTrue(TEXT("with the icon"), Shown(First->OrderIcon));
+    TestEqual(TEXT("the attack one"), NameOf(First->OrderIcon->GetBrush().GetResourceObject()), FString(TEXT("T_Order_Attack")));
 
     // A Group with nobody left keeps its place.
     FSkirmishHudState State = BuildHudState(*Skirmish.Controller);

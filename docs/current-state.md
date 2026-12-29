@@ -18,7 +18,9 @@ Not checked:
 - The two-player run never orders the Controlled group, so a Guest's take-over (unpossess and possess again) is covered by single-process tests only. A Guest's look is expected to freeze for about 1 s when the Host lets go ([decision](decisions.md#a-guest-lets-go-of-its-figure-while-its-group-carries-out-an-order-2026-12-29)).
 - The match menu's Controls popup and an armed button were checked by tests, not seen.
 
-Known gaps: the Controlled group's card still reads "You", so "In hand" and "Attack" do not show on it. After `E`/`C`/`V` is armed on the keyboard, a pad order gives its own order and leaves the key's order armed. `Orders/GroupCommandComponent.cpp` and `Player/SkirmishOrderInputComponent.cpp` are both 715 lines and probably need a refactor.
+Review fix, same day: the Controlled group's card now reads "In hand" or its Order, with the order icon when it is not in hand, instead of "You". The card was checked by widget tests, not seen on screen.
+
+Known gaps: after `E`/`C`/`V` is armed on the keyboard, a pad order gives its own order and leaves the key's order armed. `Orders/GroupCommandComponent.cpp` and `Player/SkirmishOrderInputComponent.cpp` are both 715 lines and probably need a refactor.
 
 ## Army Rules saved in config (2026-12-29)
 

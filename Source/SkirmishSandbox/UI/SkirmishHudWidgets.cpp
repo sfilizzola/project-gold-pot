@@ -138,15 +138,14 @@ void USkirmishCardWidget::Show(const FSkirmishGroupView& Group, ESkirmishArmy Ar
     NumberText->SetText(NumberLabel(Group.Number));
     NumberText->SetColorAndOpacity(FSlateColor(Group.Color));
     NameText->SetText(FText::FromString(Group.Name));
-    // Under your own hand it says so, and still what helps or hurts.
-    StateText->SetText(FText::FromString(Group.bActive ? TEXT("You") + EdgeText(Group.Edge) : ActivityText(Group)));
+    StateText->SetText(FText::FromString(ActivityText(Group)));
     ShowRole(Group.Role);
     Portrait->SetColorAndOpacity(FLinearColor::White);
     Bars->SetVisibility(ESlateVisibility::HitTestInvisible);
     SetRenderOpacity(1.f);
-    // The group you move by hand carries out no order.
+    // In hand it carries out no order.
     ShowIcon(*OrderIcon, ShownIcon, OrderIconName(Group.Order));
-    if (Group.bActive) { OrderIcon->SetVisibility(ESlateVisibility::Collapsed); ShownIcon.Reset(); }
+    if (Group.bInHand) { OrderIcon->SetVisibility(ESlateVisibility::Collapsed); ShownIcon.Reset(); }
     DistanceText->SetText(FText::FromString(FString::Printf(TEXT("%.0f m"), Group.DistanceM)));
     DistanceText->SetVisibility(ShownIf(!Group.bActive));
     HoldFireChip->SetVisibility(ShownIf(Group.bHoldFire));

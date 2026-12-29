@@ -85,8 +85,12 @@ bool USkirmishGamepadComponent::HandleGamepadKey(const FKey& Key, bool bPressed)
     if (Key == EKeys::Gamepad_RightTrigger) { Player.FindComponentByClass<USkirmishOrderInputComponent>()->PressOrder(Key, EOrderVerb::Smart); }
     else if (Key == EKeys::Gamepad_RightThumbstick) { View().RecenterCamera(); }
     else if (Key == EKeys::Gamepad_DPad_Right) { Player.FindComponentByClass<USkirmishSelectionComponent>()->SelectAllForCommand(); }
-    else if (const USkirmishOrderInputComponent& Orders = *Player.FindComponentByClass<USkirmishOrderInputComponent>();
-        Key == EKeys::Gamepad_FaceButton_Right && (Orders.IsGesturing() || Orders.IsArmed())) { OnCancel.ExecuteIfBound(); }
+    else if (Key == EKeys::Gamepad_FaceButton_Right)
+    {
+        const USkirmishOrderInputComponent& Orders = *Player.FindComponentByClass<USkirmishOrderInputComponent>();
+        if (!Orders.IsGesturing() && !Orders.IsArmed()) { return false; }
+        OnCancel.ExecuteIfBound();
+    }
     else { return false; }
     return true;
 }
