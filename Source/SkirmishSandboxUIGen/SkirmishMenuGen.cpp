@@ -162,6 +162,7 @@ namespace
             UVerticalBox* Words = Make<UVerticalBox>(B, TEXT("Words"));
             Stack(*Words, MenuText(B, TEXT("EnemyText"), TEXT("Enemy"), 26.f, Menu::Cream()), 0.f, HAlign_Left);
             Stack(*Words, MenuText(B, TEXT("HintText"), TEXT("Drag to move, right-drag to turn"), 16.f, Menu::Muted()), 0.f, HAlign_Left);
+            Stack(*Words, MenuText(B, TEXT("NoteText"), TEXT("Starts in 1:30."), 18.f, Menu::Gold(), true), 0.f, HAlign_Left);
             UHorizontalBoxSlot* Said = Line->AddChildToHorizontalBox(Words);
             Said->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
             Said->SetVerticalAlignment(VAlign_Center);
@@ -173,6 +174,77 @@ namespace
                 Action->SetPadding(FMargin(Menu::Px(8.f), 0.f, 0.f, 0.f));
                 Action->SetVerticalAlignment(VAlign_Center);
             }
+        }, Report) != nullptr;
+    }
+
+    // Where the main menu stands, for the screens that follow it.
+    UVerticalBox* NetPanel(UWidgetBlueprint& B)
+    {
+        UCanvasPanel* Root = Make<UCanvasPanel>(B, TEXT("Root"));
+        B.WidgetTree->RootWidget = Root;
+        UBorder* Edge = MenuPanel(B);
+        UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Sized(B, TEXT("PanelSize"), Menu::Px(480.f), 0.f, Edge));
+        PanelSlot->SetAnchors(FAnchors(0.08f, 0.5f));
+        PanelSlot->SetAlignment(FVector2D(0.0, 0.5));
+        PanelSlot->SetAutoSize(true);
+        UVerticalBox* Column = Make<UVerticalBox>(B, TEXT("Column"));
+        CastChecked<UBorder>(Edge->GetChildAt(0))->AddChild(Column);
+        Stack(*Column, MenuText(B, TEXT("HeadingText"), TEXT("Heading"), 36.f, Menu::Cream()), Menu::Px(4.f));
+        Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(12.f));
+        return Column;
+    }
+
+    bool HostWaitAsset(UClass* ButtonClass, FString& Report)
+    {
+        return FindOrCreate(TEXT("WBP_HostWait"), USkirmishHostWaitWidget::StaticClass(), [ButtonClass](UWidgetBlueprint& B)
+        {
+            UVerticalBox* Column = NetPanel(B);
+            const auto Wrapped = [&B](const TCHAR* Name, float Size)
+            {
+                UTextBlock* Block = MenuText(B, Name, TEXT("Text"), Size, Menu::Muted(), true);
+                Block->SetAutoWrapText(true);
+                return Block;
+            };
+            Stack(*Column, Wrapped(TEXT("MessageText"), 20.f), Menu::Px(16.f));
+            Stack(*Column, MenuText(B, TEXT("AddressLabel"), TEXT("Your address"), 22.f, Menu::Cream()), Menu::Px(4.f));
+            Stack(*Column, MenuText(B, TEXT("AddressText"), TEXT("192.168.1.20"), 26.f, Menu::Gold(), true), Menu::Px(8.f));
+            Stack(*Column, Wrapped(TEXT("HelpText"), 18.f), Menu::Px(16.f));
+            Stack(*Column, Make<USkirmishButtonWidget>(B, TEXT("CancelButton"), ButtonClass), 0.f);
+        }, Report) != nullptr;
+    }
+
+    bool JoinAsset(UClass* ButtonClass, FString& Report)
+    {
+        return FindOrCreate(TEXT("WBP_Join"), USkirmishJoinWidget::StaticClass(), [ButtonClass](UWidgetBlueprint& B)
+        {
+            UVerticalBox* Column = NetPanel(B);
+            Stack(*Column, MenuText(B, TEXT("AddressLabel"), TEXT("Host's address"), 22.f, Menu::Cream()), Menu::Px(4.f));
+            UTextBlock* Note = MenuText(B, TEXT("NoteText"), TEXT("Note"), 18.f, Menu::Muted(), true);
+            Note->SetAutoWrapText(true);
+            // An inset well with a bronze edge, gold while it is typed in.
+            const auto Well = [](const FLinearColor& Edge) { return FSlateRoundedBoxBrush(Menu::Well(), 0.f, Edge, Menu::Px(2.f)); };
+            UEditableTextBox* Box = Make<UEditableTextBox>(B, TEXT("AddressBox"));
+            FEditableTextBoxStyle Style = Box->GetWidgetStyle();
+            FSlateFontInfo Font = Note->GetFont();
+            Font.Size = Menu::Font(20.f);
+            Style.SetFont(Font);
+            Style.SetBackgroundImageNormal(Well(Menu::Bronze()));
+            Style.SetBackgroundImageHovered(Well(Menu::Gold()));
+            Style.SetBackgroundImageFocused(Well(Menu::Gold()));
+            Style.SetBackgroundImageReadOnly(Well(Menu::Bronze()));
+            Style.SetBackgroundColor(FLinearColor::White);
+            Style.SetForegroundColor(Menu::Cream());
+            Style.SetFocusedForegroundColor(Menu::Cream());
+            Style.SetPadding(FMargin(Menu::Px(16.f), Menu::Px(14.f)));
+            Box->SetWidgetStyle(Style);
+            Stack(*Column, Sized(B, TEXT("AddressSize"), 0.f, Menu::Px(56.f), Box), Menu::Px(4.f));
+            Stack(*Column, Note, Menu::Px(16.f));
+            UHorizontalBox* Actions = Make<UHorizontalBox>(B, TEXT("Actions"));
+            for (const TCHAR* Name : { TEXT("BackButton"), TEXT("JoinButton") })
+            {
+                Actions->AddChildToHorizontalBox(Make<USkirmishButtonWidget>(B, Name, ButtonClass))->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+            }
+            Stack(*Column, Actions, 0.f);
         }, Report) != nullptr;
     }
 
@@ -322,6 +394,16 @@ namespace
             UVerticalBox* Actions = Make<UVerticalBox>(B, TEXT("Actions"));
             for (const TCHAR* Name : { TEXT("NewGameButton"), TEXT("SandboxButton"), TEXT("SettingsButton"), TEXT("ExitButton") })
             {
+                if (FCString::Strcmp(Name, TEXT("SandboxButton")) == 0)
+                {
+                    // Side by side: one more line would not fit a 720-line screen.
+                    UHorizontalBox* Pair = Make<UHorizontalBox>(B, TEXT("TwoPlayer"));
+                    for (const TCHAR* Each : { TEXT("HostButton"), TEXT("JoinButton") })
+                    {
+                        Pair->AddChildToHorizontalBox(Make<USkirmishButtonWidget>(B, Each, ButtonClass))->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+                    }
+                    Stack(*Actions, Pair, Menu::Px(4.f));
+                }
                 Stack(*Actions, Make<USkirmishButtonWidget>(B, Name, ButtonClass), Menu::Px(4.f));
             }
             Stack(*Column, Actions, 0.f);
@@ -331,6 +413,6 @@ namespace
         }, Report);
         return Main != nullptr && NewGameAsset(ButtonClass, Report) && BuilderAssets(ButtonClass, Report)
             && MatchMenuAsset(ButtonClass, PopupClass, Report) && ResultAsset(ButtonClass, Report)
-            && ArrangeAsset(ButtonClass, Report) && SandboxSetupAsset(ButtonClass, Report);
+            && ArrangeAsset(ButtonClass, Report) && HostWaitAsset(ButtonClass, Report) && JoinAsset(ButtonClass, Report) && SandboxSetupAsset(ButtonClass, Report);
     }
 }

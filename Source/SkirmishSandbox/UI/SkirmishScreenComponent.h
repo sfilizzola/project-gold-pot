@@ -16,7 +16,7 @@ public:
     // The step or the match menu changed: shows the widget that goes with it, if there is a screen to show it on.
     void ShowScreen();
     bool HasMenuScreen() const { return MenuScreen != nullptr; }
-    // For -SandboxMenu=Main|NewGame|Settings|Quit: opens that screen so it can be captured.
+    // For -SandboxMenu=Main|NewGame|Settings|Quit|HostWait|Join|JoinLocal|Ended|VersusBuilder|VersusArrange|VersusResult and more: opens that screen so it can be captured.
     void OpenMenuForShot(const FString& Name);
 
 private:

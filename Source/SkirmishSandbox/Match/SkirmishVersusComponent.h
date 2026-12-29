@@ -20,6 +20,8 @@ enum class ESkirmishRematch : uint8 { None, Swap, NewMap };
 
 // What the player left behind reads, by the phase the other one left in.
 SKIRMISHSANDBOX_API FString SkirmishLeftText(ESkirmishPhase Was);
+// What one more player is told while two are at it.
+SKIRMISHSANDBOX_API FString SkirmishTurnedAwayText();
 // The same on two machines whose maps are the same.
 SKIRMISHSANDBOX_API uint32 SkirmishPlanChecksum(const FMapPlan& Plan);
 

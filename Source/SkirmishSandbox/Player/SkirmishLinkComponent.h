@@ -5,7 +5,6 @@
 #include "Components/ActorComponent.h"
 #include "Match/SkirmishSideView.h"
 #include "Orders/GroupCommandComponent.h"
-#include "Subsystems/GameInstanceSubsystem.h"
 #include "SkirmishLinkComponent.generated.h"
 
 class APlayerController;
@@ -13,24 +12,6 @@ class USkirmishMatchComponent;
 class USkirmishVersusComponent;
 enum class ESkirmishPhase : uint8;
 enum class ESkirmishRematch : uint8;
-
-// Why a two-player match ended or never began, kept until a screen says it: a guest is back on a new map by then.
-UCLASS()
-class SKIRMISHSANDBOX_API USkirmishFarewell : public UGameInstanceSubsystem
-{
-    GENERATED_BODY()
-
-public:
-    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
-    virtual void Deinitialize() override;
-    // The first reason stands: a connection lost after a kick says nothing new.
-    static void Tell(const UObject& Context, const FString& Why);
-    // The reason, once; empty for none.
-    static FString Take(const UObject& Context);
-
-private:
-    FString Text;
-};
 
 // What passes between the two machines of a two-player match for one player: its requests to the host, and what only it
 // may know back. It sits on a player controller, which only its own player's machine receives. On the player's machine,
@@ -82,6 +63,9 @@ public:
     UFUNCTION(Client, Reliable) void ClientWiped(int32 OfSide, int32 Group);
     UFUNCTION(Client, Reliable) void ClientSighting(const FScoutSighting& Sighting);
     UFUNCTION(Client, Reliable) void ClientSpotted(int32 Spotter);
+
+    // This player in USkirmishVersusComponent's terms.
+    int32 GetSeat() const { return Player == 1 ? 1 : 0; }
 
 private:
     template <class T> T& Sibling() const { return *GetOwner()->FindComponentByClass<T>(); }

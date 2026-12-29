@@ -5,6 +5,7 @@
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishLinkComponent.h"
+#include "Player/SkirmishNetwork.h"
 #include "Game/SkirmishLaunchOptions.h"
 #include "Player/SkirmishViewComponent.h"
 #include "Player/SkirmishArrangeComponent.h"

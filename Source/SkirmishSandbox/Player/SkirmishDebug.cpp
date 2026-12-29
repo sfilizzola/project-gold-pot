@@ -13,6 +13,8 @@ const TCHAR* SkirmishDebug::StepName(ESkirmishStep Step)
     switch (Step)
     {
     case ESkirmishStep::MainMenu: return TEXT("mainMenu");
+    case ESkirmishStep::HostWait: return TEXT("hostWait");
+    case ESkirmishStep::Join: return TEXT("join");
     case ESkirmishStep::NewGame: return TEXT("newGame");
     case ESkirmishStep::Builder: return TEXT("builder");
     case ESkirmishStep::Arrange: return TEXT("arrange");

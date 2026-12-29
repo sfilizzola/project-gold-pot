@@ -1,7 +1,9 @@
 #include "UI/SkirmishBuilderWidget.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Army/ArmyRules.h"
+#include "Match/SkirmishVersusComponent.h"
 #include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishLinkComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/SkirmishMenu.h"
 #include "Army/ArmyRulesSettings.h"
@@ -18,6 +20,7 @@
 
 namespace
 {
+    const TCHAR* const BuilderKeys = TEXT("1-9 add, Shift+1-9 remove, Backspace undo, Esc or B back");
     FText BuilderText(const FString& Text) { return FText::FromString(Text); }
 
     bool WholeButton(const USkirmishButtonWidget* Button) { return Button && Button->IsComplete(); }
@@ -53,7 +56,7 @@ bool USkirmishBuilderWidget::Initialize()
     if (!bFirst || !IsComplete()) { return bFirst; }
     RowClass = LoadClass<USkirmishBuilderRowWidget>(nullptr, TEXT("/Game/UI/WBP_BuilderRow.WBP_BuilderRow_C"));
     HeadingText->SetText(BuilderText(TEXT("Build your team")));
-    HintText->SetText(BuilderText(TEXT("1-9 add, Shift+1-9 remove, Backspace undo, Esc or B back")));
+    HintText->SetText(BuilderText(BuilderKeys));
     BackButton->Setup(BuilderText(TEXT("Back")), ESkirmishButtonKind::Normal);
     StartButton->Setup(BuilderText(TEXT("Start match")), ESkirmishButtonKind::Primary);
     CommanderButton->Setup(FText::GetEmpty(), ESkirmishButtonKind::Normal);
@@ -98,6 +101,19 @@ void USkirmishBuilderWidget::SetController(APlayerController* InController)
     Controller = InController;
     Selected = NAME_None;   // each visit starts at the first Unit
     Refresh();
+    if (!Controller.IsValid() || !Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer()) { return; }
+    StartButton->Setup(BuilderText(TEXT("Ready")), ESkirmishButtonKind::Primary);
+    ShowWaiting();
+}
+
+void USkirmishBuilderWidget::ShowWaiting()
+{
+    const USkirmishVersusComponent* Versus = Controller.IsValid() ? USkirmishVersusComponent::Find(Controller->GetWorld()) : nullptr;
+    if (!Versus || Versus->GetPhase() != ESkirmishPhase::Choosing) { return; }
+    const int32 Me = Controller->FindComponentByClass<USkirmishLinkComponent>()->GetSeat();
+    HintText->SetText(BuilderText(Versus->HasSubmitted(Me) ? TEXT("Waiting for the other player. Changed your team? Press Ready again.")
+        : Versus->HasSubmitted(1 - Me) ? TEXT("The other player is ready.") : BuilderKeys));
+    StartButton->SetSelected(Versus->HasSubmitted(Me));
 }
 
 void USkirmishBuilderWidget::Refresh()
@@ -274,6 +290,7 @@ void USkirmishBuilderWidget::NativeTick(const FGeometry& Geometry, float DeltaTi
 {
     Super::NativeTick(Geometry, DeltaTime);
     if (!IsComplete()) { return; }
+    ShowWaiting();
     // A focused button can be switched off by what it just did.
     for (const TArray<USkirmishButtonWidget*>& Line : Lines())
     {

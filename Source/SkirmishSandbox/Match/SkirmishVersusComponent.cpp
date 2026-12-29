@@ -21,6 +21,8 @@ FString SkirmishLeftText(ESkirmishPhase Was)
     return Was == ESkirmishPhase::Result ? TEXT("The other player left.") : TEXT("The other player left. No result.");
 }
 
+FString SkirmishTurnedAwayText() { return TEXT("The host is already in a match."); }
+
 uint32 SkirmishPlanChecksum(const FMapPlan& Plan)
 {
     uint32 Sum = FCrc::MemCrc32(Plan.Heights.GetData(), Plan.Heights.Num() * sizeof(float));

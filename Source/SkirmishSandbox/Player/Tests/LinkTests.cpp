@@ -382,7 +382,7 @@ bool FHostScreensTest::RunTest(const FString&)
     TestTrue(TEXT("a new map begins with the armies"), Flow->GetStep() == ESkirmishStep::NewGame && Flow->GetPreviewSeed() == Linked.Versus->GetMapSeed());
     Linked.Versus->Leave(1);
     C->GetLink()->Follow();
-    TestTrue(TEXT("left alone: the main menu, still open to a guest"), Flow->GetStep() == ESkirmishStep::MainMenu && Linked.Versus->GetPhase() == ESkirmishPhase::Waiting);
+    TestTrue(TEXT("left alone: waiting for another"), Flow->GetStep() == ESkirmishStep::HostWait && Linked.Versus->GetPhase() == ESkirmishPhase::Waiting);
     return true;
 }
 

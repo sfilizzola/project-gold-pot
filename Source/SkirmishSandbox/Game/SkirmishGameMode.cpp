@@ -45,16 +45,11 @@ void ASkirmishGameMode::BeginPlay()
     FSkirmishLaunchOptions::Apply(*this);
 }
 
-namespace
-{
-    const TCHAR* const TurnedAway = TEXT("The host is already in a match.");
-}
-
 void ASkirmishGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
 {
     Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
     const USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
-    if (ErrorMessage.IsEmpty() && (!Versus || Versus->GetPhase() != ESkirmishPhase::Waiting)) { ErrorMessage = TurnedAway; }
+    if (ErrorMessage.IsEmpty() && (!Versus || Versus->GetPhase() != ESkirmishPhase::Waiting)) { ErrorMessage = SkirmishTurnedAwayText(); }
 }
 
 void ASkirmishGameMode::PostLogin(APlayerController* NewPlayer)
@@ -79,7 +74,7 @@ void ASkirmishGameMode::AcceptGuest(APlayerController* Player)
         Versus->Join(1);
     }
     // Two can pass PreLogin before either has joined.
-    else if (GameSession) { GameSession->KickPlayer(Player, FText::FromString(TurnedAway)); }
+    else if (GameSession) { GameSession->KickPlayer(Player, FText::FromString(SkirmishTurnedAwayText())); }
 }
 
 void ASkirmishGameMode::OnVersusPhaseChanged()
@@ -131,7 +126,8 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
     int32 Side = 0;
     if (FParse::Value(FCommandLine::Get(), TEXT("SandboxSide="), Side)) { Controller->GetMatch()->SetLocalSide(Side == 1 ? 1 : 0); }
     FString Menu;
-    if (FParse::Value(FCommandLine::Get(), TEXT("SandboxMenu="), Menu)) { Controller->GetScreens()->OpenMenuForShot(Menu); return; }
+    // Not again when the join it asked for has failed.
+    if (!Controller->GetFlow()->IsConnecting() && FParse::Value(FCommandLine::Get(), TEXT("SandboxMenu="), Menu)) { Controller->GetScreens()->OpenMenuForShot(Menu); return; }
 #endif
 #if !UE_BUILD_SHIPPING
     FSandboxTestSetup Setup;
@@ -163,7 +159,7 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
         Field->SpawnTeams(Match, Team, Field->MakeEnemyTeam());
         return;
     }
-    if (bTeamBuilderEnabled) { Controller->GetFlow()->EnterMainMenu(); return; }
+    if (bTeamBuilderEnabled) { Controller->GetFlow()->EnterFirstMenu(); return; }
     // No builder.
     Field->SpawnBasicSquad(*Controller->GetMatch());
 }

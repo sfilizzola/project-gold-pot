@@ -15,6 +15,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishFlowComponent.h"
+#include "Player/SkirmishNetwork.h"
 #include "Sight/SkirmishSightComponent.h"
 
 namespace
@@ -22,39 +23,6 @@ namespace
     constexpr float ViewSeconds = 0.1f;
     // A dragged Group is asked for no more often than this.
     constexpr double PlaceSeconds = 0.1;
-}
-
-void USkirmishFarewell::Initialize(FSubsystemCollectionBase& Collection)
-{
-    Super::Initialize(Collection);
-    if (!GEngine) { return; }
-    GEngine->OnNetworkFailure().AddWeakLambda(this, [this](UWorld* World, UNetDriver*, ENetworkFailure::Type Type, const FString& Error)
-    {
-        // Turned away before joining: there is no World yet, and the words are the host's.
-        if (!World && Type == ENetworkFailure::PendingConnectionFailure) { Tell(*this, Error); }
-        const USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(World);
-        if (Versus && World == GetGameInstance()->GetWorld() && World->GetNetMode() == NM_Client) { Tell(*this, SkirmishLeftText(Versus->GetPhase())); }
-    });
-}
-
-void USkirmishFarewell::Deinitialize()
-{
-    if (GEngine) { GEngine->OnNetworkFailure().RemoveAll(this); }
-    Super::Deinitialize();
-}
-
-void USkirmishFarewell::Tell(const UObject& Context, const FString& Why)
-{
-    const UWorld* World = Context.GetWorld();
-    USkirmishFarewell* Self = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<USkirmishFarewell>() : nullptr;
-    if (Self && Self->Text.IsEmpty()) { Self->Text = Why; }
-}
-
-FString USkirmishFarewell::Take(const UObject& Context)
-{
-    const UWorld* World = Context.GetWorld();
-    USkirmishFarewell* Self = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<USkirmishFarewell>() : nullptr;
-    return Self ? MoveTemp(Self->Text) : FString();
 }
 
 USkirmishLinkComponent::USkirmishLinkComponent()
@@ -230,6 +198,8 @@ void USkirmishLinkComponent::Setup()
         Player = 0;
         return;
     }
+    // Arrived: what goes wrong from here is not a failed join.
+    if (USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this)) { Farewell->bJoining = false; }
     const auto Ask = [WeakThis = TWeakObjectPtr<USkirmishLinkComponent>(this)](const FSkirmishRequest& Request)
     {
         if (!WeakThis.IsValid()) { return; }
@@ -366,7 +336,7 @@ void USkirmishLinkComponent::Follow()
         if (Was > ESkirmishPhase::Waiting && !IsGuest())
         {
             USkirmishFarewell::Tell(*this, SkirmishLeftText(Was));
-            Flow.EnterMainMenu();
+            Flow.EnterHostWait();
         }
         bFielded = false;
         break;

@@ -1,6 +1,7 @@
 #include "Player/SkirmishFlowComponent.h"
 #include "Army/ArmyRulesSettings.h"
 #include "Characters/SkirmishCharacter.h"
+#include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -11,10 +12,18 @@
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishLinkComponent.h"
+#include "Player/SkirmishNetwork.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishViewComponent.h"
+#include "TimerManager.h"
+
+namespace
+{
+    // The engine would try for a minute.
+    constexpr float ConnectSeconds = 15.f;
+}
 
 APlayerController& USkirmishFlowComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
 USkirmishArrangeComponent& USkirmishFlowComponent::Arrange() const { return *GetOwner()->FindComponentByClass<USkirmishArrangeComponent>(); }
@@ -119,7 +128,12 @@ void USkirmishFlowComponent::EnterMainMenu()
         USkirmishVersusComponent::Find(GetWorld())->Leave(0);
     }
     KeptEnemy.Reset();
-    Step = ESkirmishStep::MainMenu;
+    OpenMenu(ESkirmishStep::MainMenu);
+}
+
+void USkirmishFlowComponent::OpenMenu(ESkirmishStep Menu)
+{
+    Step = Menu;
     LeaveMatch();
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (bCourseShown && Field)
@@ -129,6 +143,87 @@ void USkirmishFlowComponent::EnterMainMenu()
     }
     PC().SetInputMode(FInputModeUIOnly());
     OnStepChanged.Broadcast();
+}
+
+void USkirmishFlowComponent::EnterFirstMenu()
+{
+    if (IsConnecting())
+    {
+        USkirmishFarewell::Tell(*this, SkirmishUnreachableText());   // if nothing better was said
+        EnterJoin();
+    }
+    else if (GetWorld()->GetNetMode() == NM_ListenServer) { EnterHostWait(); }
+    else { EnterMainMenu(); }
+}
+
+void USkirmishFlowComponent::HostGame()
+{
+    if (GetWorld()->GetNetMode() == NM_ListenServer)
+    {
+        USkirmishVersusComponent::Find(GetWorld())->Join(0);
+        EnterHostWait();
+        return;
+    }
+    GoTo(UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName()) + TEXT("?listen"));
+}
+
+void USkirmishFlowComponent::EnterHostWait() { OpenMenu(ESkirmishStep::HostWait); }
+
+void USkirmishFlowComponent::EnterJoin()
+{
+    EndConnecting();
+    OpenMenu(ESkirmishStep::Join);
+}
+
+bool USkirmishFlowComponent::JoinGame(const FString& Address)
+{
+    const FString Host = Address.TrimStartAndEnd();
+    USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this);
+    if (!Farewell || !SkirmishIsAddress(Host)) { return false; }
+    SkirmishKeepAddress(Host);
+    USkirmishFarewell::Take(*this);   // nothing from before
+    Farewell->bJoining = true;
+    GetWorld()->GetTimerManager().SetTimer(Connecting, this, &USkirmishFlowComponent::StopConnecting, ConnectSeconds);
+    GoTo(Host);
+    return true;
+}
+
+bool USkirmishFlowComponent::IsConnecting() const
+{
+    const USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this);
+    return Farewell && Farewell->bJoining;
+}
+
+void USkirmishFlowComponent::StopConnecting()
+{
+    if (!IsConnecting()) { return; }
+    GEngine->CancelPending(GetWorld());
+    USkirmishFarewell::Tell(*this, SkirmishUnreachableText());
+    EnterJoin();
+}
+
+void USkirmishFlowComponent::CancelNetwork()
+{
+    if (IsConnecting())
+    {
+        GEngine->CancelPending(GetWorld());
+        EndConnecting();
+    }
+    // The port stays open, but whoever comes is turned away.
+    if (USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld())) { Versus->Leave(0); }
+    EnterMainMenu();
+}
+
+void USkirmishFlowComponent::EndConnecting()
+{
+    if (USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this)) { Farewell->bJoining = false; }
+    GetWorld()->GetTimerManager().ClearTimer(Connecting);
+}
+
+void USkirmishFlowComponent::GoTo(const FString& Url)
+{
+    if (Travel) { Travel(Url); }
+    else { GEngine->SetClientTravel(GetWorld(), *Url, TRAVEL_Absolute); }
 }
 
 void USkirmishFlowComponent::EnterNewGame()
@@ -172,6 +267,7 @@ int32 USkirmishFlowComponent::GetPreviewSeed() const
 void USkirmishFlowComponent::MenuBack()
 {
     if (Step == ESkirmishStep::NewGame) { EnterMainMenu(); }
+    else if (Step == ESkirmishStep::HostWait || Step == ESkirmishStep::Join) { CancelNetwork(); }
     else if (Step == ESkirmishStep::Builder) { EnterNewGame(); }
     else if (Step == ESkirmishStep::SandboxSetup) { EnterMainMenu(); }
 }

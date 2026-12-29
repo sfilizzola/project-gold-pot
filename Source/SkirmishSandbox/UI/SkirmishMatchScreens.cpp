@@ -1,6 +1,7 @@
 #include "UI/SkirmishMatchScreens.h"
 #include "Army/ArmyRules.h"
 #include "Components/TextBlock.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Match/SkirmishMatchComponent.h"
 #include "Match/SkirmishVersusComponent.h"
@@ -12,7 +13,7 @@ using namespace SkirmishMenu;
 
 bool USkirmishArrangeWidget::IsComplete() const
 {
-    return EnemyText && Whole(StartButton) && Whole(BackButton);
+    return EnemyText && NoteText && Whole(StartButton) && Whole(BackButton);
 }
 
 bool USkirmishArrangeWidget::Initialize()
@@ -40,6 +41,36 @@ void USkirmishArrangeWidget::SetController(APlayerController* InController)
     if (!Controller.IsValid() || !EnemyText) { return; }
     const ESkirmishArmy Army = Controller->FindComponentByClass<USkirmishFlowComponent>()->GetEnemyArmy();
     EnemyText->SetText(FText::FromString(FString::Printf(TEXT("Enemy: %s"), ArmyDisplayName(Army))));
+    const bool bTwoPlayer = Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer();
+    NoteText->SetVisibility(bTwoPlayer ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+    if (!bTwoPlayer) { return; }
+    StartButton->Setup(Words(TEXT("Ready")), ESkirmishButtonKind::Primary);
+    BackButton->Setup(Words(TEXT("Menu")), ESkirmishButtonKind::Normal);
+    ShowNote();
+}
+
+FString USkirmishArrangeWidget::NoteFor(float SecondsLeft, bool bMeReady, bool bOtherReady)
+{
+    // A hair less: the end is kept in a float, and 90.001 is not 91.
+    const int32 Left = FMath::Max(0, FMath::CeilToInt32(SecondsLeft - 0.01f));
+    return FString::Printf(TEXT("Starts in %d:%02d.%s"), Left / 60, Left % 60, bMeReady ? TEXT(" Waiting for the other player.")
+        : bOtherReady ? TEXT(" The other player is ready.") : TEXT(""));
+}
+
+void USkirmishArrangeWidget::ShowNote()
+{
+    const USkirmishVersusComponent* Versus = Controller.IsValid() ? USkirmishVersusComponent::Find(Controller->GetWorld()) : nullptr;
+    if (!Versus || Versus->GetPhase() != ESkirmishPhase::Arranging) { return; }
+    const int32 Me = Controller->FindComponentByClass<USkirmishLinkComponent>()->GetSeat();
+    const double Now = Controller->GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    NoteText->SetText(FText::FromString(NoteFor(static_cast<float>(Versus->GetArrangeEndsAt() - Now), Versus->IsReady(Me), Versus->IsReady(1 - Me))));
+    StartButton->SetSelected(Versus->IsReady(Me));
+}
+
+void USkirmishArrangeWidget::NativeTick(const FGeometry& Geometry, float DeltaTime)
+{
+    Super::NativeTick(Geometry, DeltaTime);
+    ShowNote();
 }
 
 bool USkirmishResultWidget::IsComplete() const
@@ -99,7 +130,7 @@ void USkirmishResultWidget::ShowVotes()
 {
     const USkirmishVersusComponent* Versus = Controller.IsValid() ? USkirmishVersusComponent::Find(Controller->GetWorld()) : nullptr;
     if (!Versus || Versus->GetPhase() != ESkirmishPhase::Result) { return; }
-    const int32 Me = Controller->FindComponentByClass<USkirmishLinkComponent>()->Player == 1 ? 1 : 0;
+    const int32 Me = Controller->FindComponentByClass<USkirmishLinkComponent>()->GetSeat();
     const ESkirmishRematch Mine = Versus->GetVote(Me);
     NoteText->SetText(FText::FromString(VoteText(Mine, Versus->GetVote(1 - Me))));
     RematchButton->SetSelected(Mine == ESkirmishRematch::Swap);

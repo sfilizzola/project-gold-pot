@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Army/ArmyTeam.h"
 #include "Components/ActorComponent.h"
+#include "Engine/EngineTypes.h"
 #include "Match/SkirmishMatchComponent.h"
 #include "Player/SkirmishMenu.h"
 #include "SkirmishFlowComponent.generated.h"
@@ -60,6 +61,22 @@ public:
     // A vote for another map, with Teams chosen again.
     void NewMap();
     void EnterMainMenu();
+    // A map has just been loaded: the main menu, or the screen that loading it was for.
+    void EnterFirstMenu();
+    // Loads the arena open to another player, or waits again on one already open.
+    void HostGame();
+    void EnterHostWait();
+    void EnterJoin();
+    // Goes to the host there, and keeps the address. False for what is no address.
+    bool JoinGame(const FString& Address);
+    // On its way to a host. Ends in the host's match, or back at the Join screen with the reason.
+    bool IsConnecting() const;
+    // The host has not answered.
+    void StopConnecting();
+    // Neither waiting for a player nor joining one: the main menu.
+    void CancelNetwork();
+    // Opens a map or an address. Tests replace it.
+    TFunction<void(const FString& Url)> Travel;
     void EnterNewGame();
     // From New game to the team builder; the next match plays the map shown.
     void ContinueToBuilder();
@@ -68,7 +85,7 @@ public:
     bool CanRegenerate() const;
     // The seed of the generated map behind the screen, 0 when there is none.
     int32 GetPreviewSeed() const;
-    // One screen back: New game to the main menu, the builder to New game. Elsewhere nothing.
+    // One screen back: New game, hosting and joining to the main menu, the builder to New game. Elsewhere nothing.
     void MenuBack();
     // The menu over a match, which goes on behind it. It takes all input: whatever was held is let go.
     void OpenMatchMenu();
@@ -77,6 +94,10 @@ public:
     void LeaveMatch();
 
 private:
+    void OpenMenu(ESkirmishStep Menu);
+    void GoTo(const FString& Url);
+    void EndConnecting();
+    FTimerHandle Connecting;
     APlayerController& PC() const;
     USkirmishArrangeComponent& Arrange() const;
     USkirmishTeamBuilderComponent& Builder() const;

@@ -40,6 +40,8 @@ public:
     virtual bool IsComplete() const override;
     void SetController(APlayerController* InController);
     void Refresh();
+    // Between two players: whose Team is in, in place of the keys.
+    void ShowWaiting();
     // 1-9 add (with Shift remove), Backspace undoes, controller Menu starts. False for any other key.
     bool HandleKey(const FKey& Key, bool bShift);
     // Looks at a Unit type of the Army, or at its Commander. Never buys.

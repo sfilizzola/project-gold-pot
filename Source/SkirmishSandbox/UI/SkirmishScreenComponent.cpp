@@ -3,13 +3,16 @@
 #include "GameFramework/PlayerController.h"
 #include "Player/SkirmishArrangeComponent.h"
 #include "Player/SkirmishFlowComponent.h"
+#include "Match/SkirmishVersusComponent.h"
 #include "Player/SkirmishLinkComponent.h"
+#include "Player/SkirmishNetwork.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "UI/SandboxSetupWidget.h"
 #include "UI/SkirmishBuilderWidget.h"
 #include "UI/SkirmishMatchScreens.h"
 #include "UI/SkirmishMenuWidgets.h"
+#include "UI/SkirmishNetMenuWidgets.h"
 
 APlayerController& USkirmishScreenComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }
 
@@ -23,6 +26,8 @@ void USkirmishScreenComponent::ShowScreen()
         MenuScreen = nullptr;
     }
     const TCHAR* Asset = Flow.Step == ESkirmishStep::MainMenu ? TEXT("WBP_MainMenu")
+        : Flow.Step == ESkirmishStep::HostWait ? TEXT("WBP_HostWait")
+        : Flow.Step == ESkirmishStep::Join ? TEXT("WBP_Join")
         : Flow.Step == ESkirmishStep::NewGame ? TEXT("WBP_NewGame")
         : Flow.Step == ESkirmishStep::Builder ? TEXT("WBP_Builder")
         : Flow.Step == ESkirmishStep::Arrange && !Flow.bMatchMenu ? TEXT("WBP_Arrange")
@@ -56,14 +61,16 @@ void USkirmishScreenComponent::ShowScreen()
     if (USkirmishMatchMenuWidget* Menu = Cast<USkirmishMatchMenuWidget>(MenuScreen)) { Menu->SetController(&PC()); }
     if (USkirmishResultWidget* Result = Cast<USkirmishResultWidget>(MenuScreen)) { Result->SetController(&PC()); }
     if (USkirmishArrangeWidget* Arrange = Cast<USkirmishArrangeWidget>(MenuScreen)) { Arrange->SetController(&PC()); }
+    if (USkirmishHostWaitWidget* Host = Cast<USkirmishHostWaitWidget>(MenuScreen)) { Host->SetController(&PC()); }
+    if (USkirmishJoinWidget* Join = Cast<USkirmishJoinWidget>(MenuScreen)) { Join->SetController(&PC()); }
     if (USandboxSetupWidget* Setup = Cast<USandboxSetupWidget>(MenuScreen)) { Setup->SetController(&PC()); }
     MenuScreen->AddToViewport(10);
-    if (USkirmishMainMenuWidget* Main = Cast<USkirmishMainMenuWidget>(MenuScreen))
+    if (Flow.Step == ESkirmishStep::MainMenu || Flow.Step == ESkirmishStep::HostWait || Flow.Step == ESkirmishStep::Join)
     {
         const FString Why = USkirmishFarewell::Take(*this);
         if (!Why.IsEmpty())
         {
-            Main->Tell(Why);
+            MenuScreen->Tell(Why);
             UE_LOG(LogTemp, Display, TEXT("SANDBOX_NET told: %s"), *Why);
         }
     }
@@ -78,6 +85,35 @@ void USkirmishScreenComponent::OpenMenuForShot(const FString& Name)
     Flow.EnterMainMenu();
     if (Name == TEXT("NewGame")) { Flow.EnterNewGame(); }
     else if (Name == TEXT("Sandbox")) { GetOwner()->FindComponentByClass<USandboxTestComponent>()->EnterSandboxSetup(); }
+    else if (Name == TEXT("HostWait")) { Flow.HostGame(); }   // loads the map open, and comes here again
+    else if (Name == TEXT("Join")) { Flow.EnterJoin(); }
+    else if (Name == TEXT("JoinLocal"))
+    {
+        // A host on this machine, if there is one.
+        Flow.EnterJoin();
+        Flow.JoinGame(TEXT("127.0.0.1"));
+    }
+    else if (Name == TEXT("Ended")) { USkirmishFarewell::Tell(*this, SkirmishLeftText(ESkirmishPhase::Fighting)); Flow.EnterMainMenu(); }
+    else if (Name.StartsWith(TEXT("Versus")))
+    {
+        // As the host of a two-player match, with the guest's part played here.
+        USkirmishVersusComponent& Versus = *USkirmishVersusComponent::Find(GetWorld());
+        USkirmishLinkComponent& Link = *GetOwner()->FindComponentByClass<USkirmishLinkComponent>();
+        Versus.Join(0);
+        Versus.Join(1);
+        Link.Follow();
+        Flow.ContinueToBuilder();
+        for (const TCHAR* Unit : { TEXT("Guards"), TEXT("Warriors") }) { Builder.BuilderAdd(Unit); }
+        Builder.BuilderStart();
+        if (Name == TEXT("VersusBuilder")) { Flow.OnStepChanged.Broadcast(); return; }
+        Versus.SubmitTeam(1, Builder.GetTeam().ToString());
+        Link.Follow();
+        Versus.Ready(1);
+        if (Name != TEXT("VersusResult")) { return; }
+        Versus.GiveUp(1);
+        Link.Follow();
+        Versus.VoteRematch(1, ESkirmishRematch::NewMap);
+    }
     else if (Name == TEXT("Arrange"))
     {
         Flow.EnterNewGame();

@@ -131,7 +131,8 @@ What the human does, each a component on the controller.
 
 | File | Holds |
 | --- | --- |
-| `SkirmishLinkComponent` | A two-player match between the machines: a player's requests to the host, what the host tells it, the screens by phase. `USkirmishFarewell`: why it ended. |
+| `SkirmishLinkComponent` | A two-player match between the machines: a player's requests to the host, what the host tells it, the screens by phase. |
+| `SkirmishNetwork` | This machine's addresses and the last one joined. `USkirmishFarewell`: why a two-player match ended or never began. |
 | `SkirmishSelectionComponent` | Controlled Group, numbers, recipients, possession. |
 | `SkirmishOrderInputComponent` | Aim, selection box, press-drag-release, order preview. |
 | `SkirmishViewComponent` | Camera, tactical view, cursor, zoom. |
@@ -168,6 +169,7 @@ What is drawn. Reads state, decides nothing about the game.
 | `SkirmishHudWidgets` | Match HUD widgets, minimap. |
 | `SkirmishIntelWidgets` | Alert lines, the enemies in view and the fight forecast. |
 | `SkirmishMenuWidgets` | Menu screens, buttons, popup. |
+| `SkirmishNetMenuWidgets` | The Host and Join screens. |
 | `SkirmishMatchScreens` | The screens at either end of a match: arranging, and the result with its rematch vote. |
 | `SkirmishMenuStyle` | Shared colours and sizes. |
 | `SkirmishUnitArt` | Role icons and Unit portrait names, shared by the HUD and the builder. |

@@ -85,7 +85,7 @@ bool USkirmishPopupWidget::IsComplete() const
 
 bool USkirmishMainMenuWidget::IsComplete() const
 {
-    return TitleText && Whole(NewGameButton) && Whole(SandboxButton) && Whole(SettingsButton) && Whole(ExitButton) && Popup && Popup->IsComplete();
+    return TitleText && Whole(NewGameButton) && Whole(HostButton) && Whole(JoinButton) && Whole(SandboxButton) && Whole(SettingsButton) && Whole(ExitButton) && Popup && Popup->IsComplete();
 }
 
 bool USkirmishNewGameWidget::IsComplete() const
@@ -220,6 +220,16 @@ bool USkirmishMainMenuWidget::Initialize()
     {
         TitleText->SetText(Words(SkirmishMenuStyle::GameTitle));
         NewGameButton->Setup(Words(TEXT("New game")), ESkirmishButtonKind::Primary);
+        HostButton->Setup(Words(TEXT("Host")), ESkirmishButtonKind::Normal);
+        JoinButton->Setup(Words(TEXT("Join")), ESkirmishButtonKind::Normal);
+        HostButton->OnPressed.BindWeakLambda(this, [this]()
+        {
+            if (APlayerController* Controller = GetOwningPlayer()) { Controller->FindComponentByClass<USkirmishFlowComponent>()->HostGame(); }
+        });
+        JoinButton->OnPressed.BindWeakLambda(this, [this]()
+        {
+            if (APlayerController* Controller = GetOwningPlayer()) { Controller->FindComponentByClass<USkirmishFlowComponent>()->EnterJoin(); }
+        });
         SandboxButton->Setup(Words(TEXT("Sandbox")), ESkirmishButtonKind::Normal);
         SandboxButton->OnPressed.BindWeakLambda(this, [this]()
         {
@@ -260,11 +270,11 @@ void USkirmishMainMenuWidget::AskToQuit()
     Popup->Open(Words(TEXT("Quit game?")), Words(TEXT("Return to the desktop?")), Words(TEXT("Cancel")), Words(TEXT("Quit game")));
 }
 
-void USkirmishMainMenuWidget::Tell(const FString& Text)
+void USkirmishMainMenuWidget::Tell(const FString& Why)
 {
     Opener = NewGameButton;
     SetMenuEnabled(false);
-    Popup->Open(Words(TEXT("Two-player match")), FText::FromString(Text), Words(TEXT("Back")), FText::GetEmpty());
+    Popup->Open(Words(TEXT("Two-player match")), FText::FromString(Why), Words(TEXT("Back")), FText::GetEmpty());
 }
 
 // The buttons share a column; switching it off keeps focus and clicks inside the popup.

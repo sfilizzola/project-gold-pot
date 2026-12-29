@@ -13,6 +13,7 @@ bool FDumpStepNamesTest::RunTest(const FString&)
         { ESkirmishStep::MainMenu, TEXT("mainMenu") }, { ESkirmishStep::NewGame, TEXT("newGame") },
         { ESkirmishStep::Builder, TEXT("builder") }, { ESkirmishStep::Arrange, TEXT("arrange") },
         { ESkirmishStep::Match, TEXT("match") }, { ESkirmishStep::Result, TEXT("result") },
+        { ESkirmishStep::HostWait, TEXT("hostWait") }, { ESkirmishStep::Join, TEXT("join") },
         { ESkirmishStep::SandboxSetup, TEXT("sandboxSetup") } };
     for (const TPair<ESkirmishStep, const TCHAR*>& Name : Names)
     {

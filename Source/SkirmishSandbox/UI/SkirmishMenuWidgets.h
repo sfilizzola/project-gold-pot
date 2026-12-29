@@ -87,6 +87,8 @@ class SKIRMISHSANDBOX_API USkirmishScreenWidget : public UUserWidget
 
 public:
     virtual void HandleBack() {}
+    // Why a two-player match ended or never began, on the screens that follow one.
+    virtual void Tell(const FString& Why) {}
     // False when part of the screen failed to load, which makes it unusable.
     virtual bool IsComplete() const { return true; }
 
@@ -108,11 +110,12 @@ public:
     virtual bool IsComplete() const override;
     void OpenSettings();
     void AskToQuit();
-    // Something to read before going on, such as why a two-player match ended.
-    void Tell(const FString& Text);
+    virtual void Tell(const FString& Why) override;
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> NewGameButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> HostButton;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> JoinButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> SandboxButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> SettingsButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> ExitButton;
