@@ -1,12 +1,33 @@
-# Dwarven Berserker 01 · Stage 2b draft 02
+# Dwarven Berserker 01 · Stage 2b draft 03
 
 The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match the approved drawing as closely as possible in every view. The [current unit](../README.md) supplies the game contract. Its shape and motion are open to revision.
 
 ![Approved front, right side and back](../../../../../docs/images/units/dwarves/turnarounds/berserker-01.png)
 
-## Stage 2b · correction round 1 awaiting owner approval
+## Stage 2b · correction round 2 awaiting owner approval
 
-[Blender draft](Berserker.blend) · [Reel](Previews/Finish02/Review.mp4) · [Full comparison](Previews/Finish02/Comparison.png) · [Before and after](Previews/Finish02/FullReview.png) · [Plain shading](Previews/Finish02/Plain.png) · [Overlays](Previews/Finish02/Overlay.png)
+[Blender draft](Berserker.blend) · [Reel](Previews/Finish03/Review.mp4) · [Drawing beside model](Previews/Finish03/Comparison.png) · [Before and after](Previews/Finish03/FullReview.png) · [Plain shading](Previews/Finish03/Plain.png) · [Overlays](Previews/Finish03/Overlay.png)
+
+The owner accepted the face, beard and markings from draft 02 and flagged two problems. The close-ups show the drawing, draft 02 and draft 03 from left to right.
+
+1. The hatchet was hard to recognize. The [new head](Previews/Finish03/Hatchet.png) has a distinct steel socket, narrow neck, flared blade and a beveled cutting edge. The approved low carry puts the blade lower in profile than drawn. The edge looks darker in side lighting.
+2. The shaft appeared outside the hand. The right palm now arches over the shaft. The fingers curl under the wood and the opposing thumb closes against it. [Views from below](Previews/Finish03/Grip.png) show the grip from both ends.
+
+![Hatchet and grip comparison](Previews/Finish03/HandsReview.png)
+
+[Full figure](Previews/Finish03/Color.png) · [Formation](Previews/Finish03/Formation.png) · [Follow camera](Previews/Finish03/Follow.png)
+
+Compared the saved Blender drafts. All six camera transforms match and only the right hand and weapon geometry changed. The 149 cm draft has 9,248 body triangles and 588 weapon triangles. Blender checks found closed, consistently wound shells, positive triangle areas and volumes, no disconnected pieces or self-intersections within individual meshes. The wood overlaps the right palm, thumb and all four fingers. No other body part intersects the weapon. The blade clears the boot cuff by 5.24 cm along X. These checks cover only the static grip. The throw, release and rearm remain untested.
+
+| View | Draft 02 | Draft 03 intersection / union | Draft 03 |
+|---|---:|---:|---:|
+| Front | 95.16% | 193836 / 202953 | 95.51% |
+| Profile | 95.98% | 111939 / 117049 | 95.63% |
+| Rear | 95.09% | 191739 / 201651 | 95.08% |
+
+## Stage 2b · correction round 1 superseded
+
+[Reel](Previews/Finish02/Review.mp4) · [Full comparison](Previews/Finish02/Comparison.png) · [Before and after](Previews/Finish02/FullReview.png) · [Plain shading](Previews/Finish02/Plain.png) · [Overlays](Previews/Finish02/Overlay.png)
 
 The owner requested a closer likeness after draft 01. Each close-up below shows the drawing, draft 01 and draft 02 from left to right.
 

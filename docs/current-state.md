@@ -4,7 +4,7 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 ## Dwarf Berserker rebuild (2026-12-29)
 
-Berserker 01 Stage 2a revision 02 is approved. The [Stage 2b correction review](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) compares the drawing and both color drafts. Draft 02 awaits approval. Reopened Blender renders measured 95.16% front, 95.98% profile and 95.09% rear. The 149 cm draft has 9,076 triangles including the hatchet. The live unit is unchanged.
+Berserker 01 Stage 2a revision 02 is approved. The owner accepted the revised face, beard and markings. [Stage 2b draft 03](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) awaits review of the hatchet and right-hand grip. In Blender the shaft contacts the palm, thumb and four fingers. Silhouette IoU measured 95.51% front, 95.63% profile and 95.08% rear. The 149 cm draft has 9,836 triangles. Motion and Unreal checks remain pending. The live unit is unchanged.
 
 ## Character art guide and export list (2026-12-29)
 
