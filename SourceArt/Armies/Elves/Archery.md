@@ -52,12 +52,12 @@ For Unreal, hand the projectile to gameplay at the release cue only once. Use th
 
 Both use the same 31 bone names and hierarchy. The High Archer has a larger rest pose and a longer bow. Keep the two bind transforms distinct and test retargeting before sharing animation assets. Arm and leg targets were solved and baked to keys at 30 fps. The files contain editable deformation bones with local transforms, including scale on extending segments. The cloak and tabard use keyed bones. Some overlapping shells remain around the joints, armor and grip. Check those from the gameplay camera before approval.
 
-The scene uses centimeters and Z up. The root stays at the origin. Body, bow, string and arrow are separate triangulated meshes with a shared corner-color material. These are close models only.
+The scene uses centimeters and Z up. The root stays at the origin. Body, bow, string and arrow are separate triangulated meshes with a shared corner-color material, authored at four detail levels (`LOD0` to `LOD3`).
 
-| Model | Triangles with gear | Walk | Run | Measurements |
-|---|---:|---:|---:|---|
-| Ranger 02 | 9,114 | 130 cm/s | 300 cm/s | [Report](Ranger_02/Ranger_02.motion.json) |
-| High Archer | 13,454 | 138.58 cm/s | 319.8 cm/s | [Report](High_Archer/High_Archer.motion.json) |
+| Model | LOD0 | LOD1 | LOD2 | LOD3 | Walk | Run | Measurements |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Ranger 02 | 9,114 | 2,624 | 1,142 | 546 | 130 cm/s | 300 cm/s | [Report](Ranger_02/Ranger_02.motion.json) |
+| High Archer | 13,454 | 6,812 | 2,926 | 1,330 | 138.58 cm/s | 319.8 cm/s | [Report](High_Archer/High_Archer.motion.json) |
 
 The speeds come from the planted feet travelling along +Y in each in-place cycle. Match actor travel to these speeds or adjust playback. Both models leave the ground at frames 134 and 144 in the first run cycle. Each report lists the measured contact frames by foot.
 
@@ -71,4 +71,4 @@ do
 done
 ```
 
-The verifier reopens each file and samples all 485 frames. It checks mesh edges and triangle area in the bind pose, weights, loop endpoints, split-action continuity, floor clearance, planted travel, bow grip, string attachments, selected limb and head clearances, arrow pickup and release, flight and reset. The tests allow intentional contact at the hands, quiver and arrow rest. They do not measure every clothing intersection or subframe transition. Distance meshes, engine import, actor-level foot locking and performance measurements remain open.
+The verifier reopens each file and samples all 485 frames across all four detail levels. It checks triangle budgets, mesh edges and triangle area in the bind pose, weights, loop endpoints, split-action continuity, floor clearance, planted travel, bow grip, string attachments, selected limb and head clearances, arrow pickup and release, flight and reset. The tests allow intentional contact at the hands, quiver and arrow rest. They do not measure every clothing intersection or subframe transition. Engine import, actor-level foot locking and performance measurements remain open.

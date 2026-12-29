@@ -1,7 +1,7 @@
 # High Archer · Elven Commander
 
 ## Status
-Stage: 6, distance versions
+Stage: 7, in Unreal
 Waiting on you: none
 Last approved: full motion (all animations), 2026-12-29
 Skipped gates: none
@@ -16,7 +16,16 @@ The file opens at frame 62 in the Motion scene. Press Space for the [walk and ru
 
 [Neutral](Previews/High_Archer_Neutral.png) · [Ready](Previews/High_Archer_Ready.png) · [Walk](Previews/High_Archer_Step.png) · [Run](Previews/High_Archer_Sprint.png) · [Pickup](Previews/High_Archer_Pickup.png) · [Nock](Previews/High_Archer_Nock.png) · [Release](Previews/High_Archer_Release.png) · [Follow-through](Previews/High_Archer_FollowThrough.png) · [Fall](Previews/High_Archer_Fall.png)
 
-The rig uses 31 bones and 10 actions. The close model has 13,454 triangles including gear. Measured plant speeds are 138.58 cm/s walking and 319.8 cm/s running. The Blender verifier passed all 485 frames. The owner approved the model and all Motion 02 actions on 2026-12-29. Distance versions and Unreal validation remain open.
+The rig uses 31 bones and 10 actions. Measured plant speeds are 138.58 cm/s walking and 319.8 cm/s running. The Blender verifier passed all 485 frames across all four distance levels. The owner approved the model and all Motion 02 actions on 2026-12-29. Unreal validation remains open.
+
+| Level | Body | Bow | String | Arrow | Total |
+|---|---:|---:|---:|---:|---:|
+| LOD0 | 11,810 | 1,468 | 40 | 136 | 13,454 |
+| LOD1 | 6,044 | 660 | 40 | 68 | 6,812 |
+| LOD2 | 2,634 | 214 | 40 | 38 | 2,926 |
+| LOD3 | 1,124 | 144 | 40 | 22 | 1,330 |
+
+[Distance versions at full draw and game sizes](Previews/High_Archer_Distance.png)
 
 ## Static study
 

@@ -1,7 +1,7 @@
 # Ranger 02 · Elven Archers
 
 ## Status
-Stage: 6, distance versions
+Stage: 7, in Unreal
 Waiting on you: none
 Last approved: full motion (all animations), 2026-12-29
 Skipped gates: none
@@ -16,7 +16,16 @@ The file opens at frame 62 in the Motion scene. Press Space for the [walk and ru
 
 [Neutral](Previews/Ranger_02_Neutral.png) · [Ready](Previews/Ranger_02_Ready.png) · [Walk](Previews/Ranger_02_Step.png) · [Run](Previews/Ranger_02_Sprint.png) · [Pickup](Previews/Ranger_02_Pickup.png) · [Nock](Previews/Ranger_02_Nock.png) · [Release](Previews/Ranger_02_Release.png) · [Follow-through](Previews/Ranger_02_FollowThrough.png) · [Fall](Previews/Ranger_02_Fall.png)
 
-The rig uses 31 bones and 10 actions. The close model has 9,114 triangles including gear. Measured plant speeds are 130 cm/s walking and 300 cm/s running. The Blender verifier passed all 485 frames. The owner approved the model and all Motion 02 actions on 2026-12-29. Distance versions and Unreal validation remain open.
+The rig uses 31 bones and 10 actions. Measured plant speeds are 130 cm/s walking and 300 cm/s running. The Blender verifier passed all 485 frames across all four distance levels. The owner approved the model and all Motion 02 actions on 2026-12-29. Unreal validation remains open.
+
+| Level | Body | Bow | String | Arrow | Total |
+|---|---:|---:|---:|---:|---:|
+| LOD0 | 7,832 | 1,080 | 40 | 162 | 9,114 |
+| LOD1 | 2,310 | 210 | 40 | 64 | 2,624 |
+| LOD2 | 930 | 130 | 40 | 42 | 1,142 |
+| LOD3 | 406 | 74 | 40 | 26 | 546 |
+
+[Distance versions at full draw and game sizes](Previews/Ranger_02_Distance.png)
 
 ## Static study
 

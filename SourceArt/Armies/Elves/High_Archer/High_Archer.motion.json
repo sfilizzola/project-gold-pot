@@ -109,10 +109,72 @@
   "triangles": {
     "Body": 11810,
     "Bow": 1468,
-    "Arrow": 136,
-    "String": 40
+    "String": 40,
+    "Arrow": 136
   },
   "total_triangles": 13454,
+  "levels": {
+    "LOD0": {
+      "triangles": {
+        "Body": 11810,
+        "Bow": 1468,
+        "String": 40,
+        "Arrow": 136
+      },
+      "total": 13454,
+      "minimum_z_cm": {
+        "Body": -0.0,
+        "Bow": 0.8942,
+        "String": 7.1665,
+        "Arrow": 46.5948
+      }
+    },
+    "LOD1": {
+      "triangles": {
+        "Body": 6044,
+        "Bow": 660,
+        "String": 40,
+        "Arrow": 68
+      },
+      "total": 6812,
+      "minimum_z_cm": {
+        "Body": 0.0334,
+        "Bow": 4.0124,
+        "String": 7.1665,
+        "Arrow": 46.5948
+      }
+    },
+    "LOD2": {
+      "triangles": {
+        "Body": 2634,
+        "Bow": 214,
+        "String": 40,
+        "Arrow": 38
+      },
+      "total": 2926,
+      "minimum_z_cm": {
+        "Body": 0.1976,
+        "Bow": 4.3995,
+        "String": 7.1665,
+        "Arrow": 46.5948
+      }
+    },
+    "LOD3": {
+      "triangles": {
+        "Body": 1124,
+        "Bow": 144,
+        "String": 40,
+        "Arrow": 22
+      },
+      "total": 1330,
+      "minimum_z_cm": {
+        "Body": 0.1976,
+        "Bow": 4.417,
+        "String": 7.1665,
+        "Arrow": 46.5948
+      }
+    }
+  },
   "gaits": {
     "Walk": {
       "both_feet_up_timeline": [],
@@ -238,8 +300,8 @@
   "minimum_z_cm": {
     "Body": -0.0,
     "Bow": 0.8942,
-    "Arrow": 46.5948,
-    "String": 7.1665
+    "String": 7.1665,
+    "Arrow": 46.5948
   },
   "loop_endpoint_max_channel_difference": {
     "Idle": 0.0,
