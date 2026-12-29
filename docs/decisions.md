@@ -2,7 +2,7 @@
 
 ## Character art in gated stages (2026-12-29)
 
-The owner chose to restructure the image to 3D to Unreal process as stages with approval gates, with a required animation research step and support for rebuilding existing units ([design](superpowers/specs/2026-12-29-character-art-process-design.md)). Agents keep building everything in Blender; outside generators and ready-made animations were passed over. The production guide is not rewritten yet.
+The owner chose to restructure the image to 3D to Unreal process as stages with approval gates, with a required animation research step and support for rebuilding existing units ([design](superpowers/specs/2026-12-29-character-art-process-design.md)). Agents keep building everything in Blender; outside generators and ready-made animations were passed over. The rules are in the [army art guide](../SourceArt/Armies/Army_Art_Standard.md).
 
 ## Two players on a local network (2026-12-29)
 
@@ -18,7 +18,7 @@ Calls made while building, for the owner to revisit:
 
 ## Character triangle budgets (2026-12-28)
 
-The owner asked to double the triangle budgets to bring models closer to their approved drawings. The [army production guide](../SourceArt/Armies/Army_Art_Standard.md#5-build-distance-versions) doubles the proposed LOD0 ranges for all five figure types and the previous standard infantry ranges at LOD1–3. The other figure types had no agreed distance ranges, so their estimates use 50%, 20% and 10% of LOD0. Preserve approved shapes during cleanup and measure the cost of representative formations in Unreal before treating these budgets as final.
+The owner asked to double the triangle budgets to bring models closer to their approved drawings. The [army production guide](../SourceArt/Armies/Army_Art_Technical.md#build-distance-versions) doubles the proposed LOD0 ranges for all five figure types and the previous standard infantry ranges at LOD1–3. The other figure types had no agreed distance ranges, so their estimates use 50%, 20% and 10% of LOD0. Preserve approved shapes during cleanup and measure the cost of representative formations in Unreal before treating these budgets as final.
 
 ## Four returning roles (2026-12-28)
 

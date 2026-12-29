@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Character art guide (2026-12-29)
+
+The [army art guide](../SourceArt/Armies/Army_Art_Standard.md) now takes a character from drawing to Unreal in stages with owner approvals, for new units and rebuilds ([design](superpowers/specs/2026-12-29-character-art-process-design.md)). No unit has gone through it yet.
+
+Observed on a temporary copy: `scripts/export_armies.py` exported the six Dwarves and stopped at the High Archer, whose meshes are not named for the four distance levels, so no Orcs & Goblins were exported. With the Elves set aside, all 12 units exported and their manifests matched the committed ones. All 15 masters passed their own Blender checkers. `scripts/ue py scripts/verify_armies.py` passed with 86 sequences. The export is not fixed.
+
 ## Dwarf and Orc turnaround references
 
 The [Dwarves](images/units/dwarves/turnarounds/README.md) and [Orcs & Goblins](images/units/orcs-goblins/turnarounds/README.md) galleries each contain 14 sheets for future remakes. Visual review covered all three views per sheet. File checks confirmed 28 PNGs at 2172 × 724 and verified the gallery links. The owner approved all 28 sheets on 2026-12-29. The existing Blender and Unreal assets are unchanged.
@@ -55,7 +61,7 @@ Blender 5.3.1 reopened both files and checked all 485 frames of each review. The
 
 ## High Archer modeling review (2026-12-28)
 
-The revised [triangle budgets](../SourceArt/Armies/Army_Art_Standard.md#5-build-distance-versions) allow up to 24,000 triangles for a Commander at LOD0. High Archer draft 03 has 13,098 including gear. That count applies to the static study. The budget change affects authoring guidance only. Formation performance remains unmeasured.
+The revised [triangle budgets](../SourceArt/Armies/Army_Art_Technical.md#build-distance-versions) allow up to 24,000 triangles for a Commander at LOD0. High Archer draft 03 has 13,098 including gear. That count applies to the static study. The budget change affects authoring guidance only. Formation performance remains unmeasured.
 
 The owner gave [High Archer draft 03](../SourceArt/Armies/Elves/High_Archer/README.md) initial visual approval. Keep the front and profile face comparisons as a baseline during cleanup. Blender 5.3.1 reopened the static model and checked the mesh and weapon clearance against the cape. The 193 cm height includes the crown and remains provisional. See the motion review above for rigging status.
 

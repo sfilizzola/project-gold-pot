@@ -55,7 +55,7 @@ Each roster shows six full Groups using the [draft match rules](game-rules.md). 
 
 The original formation studies use earlier counts. The [first four additions](images/archive/roster-additions.png) are now part of the Dwarf and Orcs & Goblins concepts. The additions for the other three armies are proposals.
 
-Open [units](images/units) for six full-body Blender references per faction, [rosters](images/rosters) for squad variations and [archive](images/archive) for earlier studies. The images are framed individually and do not establish relative scale. Edit the [local Blender masters](../SourceArt/Armies/README.md) and follow the [army art standard](../SourceArt/Armies/Army_Art_Standard.md) for new units. See [current state](current-state.md) for playable units and imported meshes.
+Open [units](images/units) for six full-body Blender references per faction, [rosters](images/rosters) for squad variations and [archive](images/archive) for earlier studies. The images are framed individually and do not establish relative scale. Edit the [local Blender masters](../SourceArt/Armies/README.md) and follow the [army art standard](../SourceArt/Armies/Army_Art_Standard.md) for new units and rebuilds. See [current state](current-state.md) for playable units and imported meshes.
 
 Within a Group, keep the same weapon type, shield outline and faction colors. Vary faces, hair, headgear, posture and mount markings so each member is recognizable. These differences are cosmetic. The panels show the full complement for comparison. In play, pairs, triangles and squares follow the [formation rules](game-design.md). Keep mount and rider together in mounted references.
 

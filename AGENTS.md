@@ -48,7 +48,7 @@ Update the relevant wiki page and docs/current-state.md when implementation or v
 
 ## 3D characters
 
-Always follow the [army production guide](SourceArt/Armies/Army_Art_Standard.md) in order for every 3D character. Check [art direction](docs/art-direction.md) and the closest [existing master](SourceArt/Armies/README.md) first. Show front, profile, rear and formation views for owner approval of silhouette, proportions and colors before rigging. Keep unapproved work marked as draft. Follow the guide through mesh cleanup, rigging, motion and contact checks, distance versions and handoff. Include the marked Blender review timeline, preview reel and saved measurements. Report engine validation separately.
+Make or rebuild every 3D character with the [army art standard](SourceArt/Armies/Army_Art_Standard.md), one stage at a time. Read the unit's README status first, then [art direction](docs/art-direction.md) and the closest [existing master](SourceArt/Armies/README.md). Stop at every owner gate (drawing, rough shape, finished model, key poses, full motion, in Unreal) and wait for a clear yes. Research animation references before posing. "Rebuild the <unit>" runs the same stages on a draft; the current unit stays in the game until the last stage. Report engine validation separately.
 
 ## HUD art
 
