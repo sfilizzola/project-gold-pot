@@ -1,108 +1,214 @@
-# Army unit production guide
+# Army art guide: from drawing to Unreal
 
-Blender 5.3 · Draft 1 · First example [Dwarven Warrior](Dwarves/Warrior/README.md)
+Follow this for every 3D character, new or rebuilt. Go through the stages in order.
 
-Use the same review process for every faction. Share a skeleton within a compatible body family. A dwarf, an elf and a boar can use the same quality checks without sharing proportions or a bind pose.
+| Stage | What the owner sees | Who passes it |
+|---|---|---|
+| 1. Drawing | The drawing, where its views disagree, the must-match features | **Owner** |
+| 2a. Rough shape | A plain gray model laid over the drawing | **Owner** |
+| 2b. Finished model | The model beside the drawing, feature by feature | **Owner** |
+| 3. Rig and bend test | Evidence in the unit's README | Agent |
+| 4. Research and key poses | The key poses beside their references | **Owner** |
+| 5. Full motion | Video of every action beside its reference | **Owner** |
+| 6. Distance versions | Evidence in the unit's README | Agent |
+| 7. In Unreal | The unit in the game | **Owner** |
 
-## 1. Approve a silhouette
+Also read: [technical settings](Army_Art_Technical.md) before opening Blender, [ranged, large and mounted units](Army_Art_Special_Units.md) when one applies, and the [research notes](Research/README.md) before animating.
+
+Agents build all models and animations in Blender. Do not bring in generated meshes, ready-made animations or motion capture. Other people's animations are references to study.
+
+## Rules at every stage
+
+**Starting**
+
+- Read the unit's README first. If it has no [status block](#unit-status-and-record), say which stage the unit appears to be at and why, and confirm with the owner before working.
+- One stage at a time. Do not start the next until the current one passes. Keep unapproved work marked as draft.
+
+**At an owner gate**
+
+- Show the required views, list the differences and defects you can see yourself, and stop.
+- Name the stage when you ask, and show what you are asking about. Do not expect the owner to remember stage numbers.
+- Only a clear yes passes a gate, and only for what was shown. "Better" or "carry on" is not a yes: ask.
+- The owner may skip a gate. Record it as skipped. The unit stays unapproved.
+
+**Who decides**
+
+- The owner: silhouette, proportions, colors, equipment, how an action should feel, whether to accept a known defect and whether to skip a stage.
+- The agent: how the mesh is built, bone weights, file layout and fixes that change nothing approved.
+
+**Corrections**
+
+- Turn the owner's notes into a numbered list. Answer every item with a before and after view.
+- Check that approved parts did not change.
+- If the same point fails twice, stop. Say what cannot be achieved and offer choices.
+- If a request changes something approved at an earlier stage, reopen that stage. Say what later work must be redone and ask before redoing it.
+
+**Evidence**
+
+- Keep full-body views, close comparisons, formation, follow view, measurements and unresolved differences together. Mark the cameras on the review timeline and include a preview reel.
+- Record which version the owner approved. Keep its renders as the baseline and repeat the same views after each later stage. Flag visible changes to approved features.
+- An agent gate passes on evidence saved in the unit's folder and linked from its README.
+- Report only checks you ran. A Blender pass covers authoring only.
+
+## 1. Drawing
+
+**Needs:** a drawing of the unit.
+
+**Do**
 
 - Collect the roster description, side and rear details, colors and role-defining equipment. Record any correction to misleading perspective in the reference.
-- Compare a front view, profile, rear view and formation thumbnail. Check recognition from behind at the over-shoulder camera height. Keep the primary weapon readable and leave the aiming area clear.
-- Get proportions and colors approved. Keep one editable master at `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Match the folder and file names so the exporter finds it. Keep the unit README, verifier and measurements beside it and put images and clips in `Previews/`. Update it in place. Keep approved proportions as reference images.
+- Check for front, side and back views at one scale on one ground line, with equipment visible. Match the body height, measuring headgear separately. Record the eye line, chin, shoulder width, belt, knees and grips. Keep scale provisional where the drawing gives no dimensions.
+- List where the views disagree and what is hidden. Propose how to settle each and which view guides it.
+- Write five to seven **must-match features**, such as a tall crest or leaf-shaped shoulders.
+- Say what the low-poly model will simplify.
 
-### Proposed detail review before cleanup
+**Show:** the drawing, the disagreements, the must-match features and the simplifications.
 
-Use the [High Archer comparisons](Elves/High_Archer/README.md) as the example. Work through these passes in Blender and present the results together for visual approval.
+**Passes when** the owner accepts the drawing and has corrected the lists. For an already approved drawing, only the lists need approval.
 
-1. **Align the drawings.** Place the front, profile and rear on a common ground line. Match the body height, measuring headgear separately. Record the eye line, chin, shoulder width, belt, knees and grips. Keep scale provisional where the drawing gives no dimensions. Note any disagreement between views and which view guides each correction.
-2. **Check the silhouette.** Block in major masses, equipment and negative spaces. Overlay orthographic renders on each drawing at the same scale. Correct width in front, depth in profile and gear placement from behind. Keep cameras fixed while revising the mesh.
-3. **Check the face or defining feature.** Compare enlarged front and profile views side by side, drawing on the left. Inspect eye depth, brows, nose, mouth, chin, ears and headgear. Use a three-quarter view to catch flat features or intersections. For a masked unit, creature or mount, give the same attention to its mask, muzzle or other identifying shape.
-4. **Check equipment and materials.** Inspect hands around grips, weapon edges, armor overlaps and attachments. Use a plain shaded view to spot gaps and a color render to check the palette. Check the back at follow-camera height and compare the unit with existing figures in formation.
-5. **Save the review.** Keep full-body views, close comparisons, formation, follow view, measurements and unresolved differences together. Mark the cameras on the review timeline. Record which version the owner approved. Keep its renders as the baseline and repeat the same views after mesh cleanup and at each intended viewing distance. Flag visible changes to approved features for review.
+## 2a. Rough shape
 
-## 2. Clean the mesh
+**Needs:** stage 1, the drawing, passed.
 
-- Work in centimeters, with one Blender unit equal to one centimeter, metric scale 0.01, Z up and the face toward −Y. Put the root on the floor between the feet. Check applied scale and rotation before binding.
-- Spend triangles on silhouette, joint shapes and equipment. Merge continuous bands and remove buried caps where safe. Weld only within a continuous surface. Keep independently moving armor parts separate even when stored in a single mesh.
-- Recalculate outward normals on closed pieces. Inspect thin surfaces, coplanar faces, isolated vertices, duplicate faces and internal intersections. Check manifold edges per shell, positive triangle area and stable triangulation before the armature modifier. Closed pieces can still intersect.
-- Share one material where practical. In this palette, use a face-corner Color attribute with RGB pigment and alpha metallic. Preserve the flat facets. Document any texture UVs separately. No unique baking UVs are required for these solid colors.
-- Save a profile render showing the sharpened edge pointing forward in the ready pose. Check the grip pivot, wrist axis and blade travel through the striking arc. Keep the weapon separable.
+**Do**
 
-## 3. Establish a skeleton family
+- Block in major masses, equipment and negative spaces in plain gray. No detail yet.
+- Overlay orthographic renders on each drawing at the same scale. Correct width in front, depth in profile and gear placement from behind. Keep cameras fixed while revising the mesh.
+- Check recognition from behind at the over-shoulder camera height. Keep the primary weapon readable and leave the aiming area clear.
 
-- Build the neutral pose before animating. Relax arms away from the torso, bend elbows and knees slightly and keep feet flat. Allow enough space for armor and equipment. Neutral wrists can rotate the weapon away from its ready orientation.
-- Reuse the approved armature data, rest transforms, roll, names and parent relationships for a compatible unit. Fit the new mesh to that bind pose. If limb lengths or anatomy must change, version the skeleton and test retargeting. Use a separate mount rig with seat and hand anchors for riders.
-- Use root → pelvis → spine_01 → spine_02 → neck_01 → head. Branch clavicle → upperarm → lowerarm → hand from spine_02 and thigh → calf → foot from pelvis. Add _r and _l from the character's perspective. Keep equipment under the gripping hand. The example uses axe_r.
-- Normalize every vertex. Prefer one rigid influence for a plate or weapon. Blend adjacent bones at joints. Start with a maximum of four influences and measure in engine. Check that the rigid pieces move together, with no loose equipment or collapsing elbows.
+**Show:** half-transparent overlays from the front, side and back, a formation beside existing figures and the follow-camera view.
 
-## 4. Author and test movement
+**Passes when** the owner approves silhouette and proportions. They do not change afterwards without asking.
 
-Use separate named actions at 30 fps. In-place walk and run should match the intended travel speed. Compare planted foot travel to actor displacement. Record contact frames, strike timing and any root translation. Keep shared locomotion distinct from equipment-specific clips.
+## 2b. Finished model
 
-Review idle, walk, run, guard, attack, hit and death. For loops, match first and last poses and check velocity across the seam. Inspect a frame before and after each extreme. Watch the blade, both hands, beard, shoulders, skirt, knees and heels. Check weapon clearance, floor penetration, hovering, sliding, silhouettes and recovery into idle. Run automated checks again after editing.
+**Needs:** stage 2a, the rough shape, passed.
 
-## 5. Build distance versions
+**Do**
 
-Count triangles per figure after triangulation, including weapons and gear. Count a rider and mount together. These provisional ranges allow more detail where it improves the match to the approved drawing. A lighter model can pass review. Record any overage and the feature it preserves.
+- Add the face, equipment and colors. Then [clean the mesh](Army_Art_Technical.md#clean-the-mesh).
+- Compare enlarged front and profile views of the face side by side, drawing on the left. Inspect eye depth, brows, nose, mouth, chin, ears and headgear. Use a three-quarter view to catch flat features or intersections. For a masked unit, creature or mount, give the same attention to its mask, muzzle or other identifying shape.
+- Inspect hands around grips, weapon edges, armor overlaps and attachments. Use a plain shaded view to spot gaps and a color render to check the palette.
+- Save a profile render showing the sharpened edge pointing forward in the ready pose.
 
-| Figure | LOD0 · close | LOD1 | LOD2 | LOD3 · far |
-|---|---:|---:|---:|---:|
-| Standard infantry | 6,000–10,000 | 2,000–3,000 | 800–1,400 | 300–600 |
-| Elite infantry | 10,000–14,000 | 5,000–7,000 | 2,000–2,800 | 1,000–1,400 |
-| Commander | 16,000–24,000 | 8,000–12,000 | 3,200–4,800 | 1,600–2,400 |
-| Mounted unit | 16,000–28,000 | 8,000–14,000 | 3,200–5,600 | 1,600–2,800 |
-| Large creature | 16,000–30,000 | 8,000–15,000 | 3,200–6,000 | 1,600–3,000 |
+**Show:** front, profile, rear, formation and follow-camera views beside the drawing. Mark each must-match feature as matching or not, with a close-up. Use the same cameras in every round.
 
-Use the mounted row for a mounted commander. Standard infantry retains its own distance targets for formations. For the other rows, LOD1, LOD2 and LOD3 start at 50%, 20% and 10% of the LOD0 range. Revisit these estimates after profiling in Unreal.
+**Passes when** the owner approves the likeness and colors.
 
-- **LOD0** — Compare the face, hairline, hands, weapon curves and armor layers against the approved close-ups. Spend additional triangles on visible differences.
-- **LOD1** — Preserve the head shape, eyes, beard, faction colors and role. Simplify small ornaments first.
-- **LOD2** — Preserve major color areas, stride and weapon profile. Combine trim and simplify cross sections.
-- **LOD3** — Preserve the outline, weapon family, team patch and foot contacts.
+## 3. Rig and bend test
 
-Keep joint centers, sole contact points, attachment axes and silhouette landmarks aligned. Compare versions in the same pose, then at intended screen sizes. Check popping in motion. Choose switching thresholds from real gameplay views and profiling.
+**Needs:** stage 2b, the finished model, passed.
 
-## 6. Handoff and engine validation
+**Do**
 
-Keep the approved study, bind pose, rigged file, clip list, screenshots, measured counts and checks together. Record unresolved defects. A Blender pass covers authoring only.
+- Build the neutral pose and [skeleton](Army_Art_Technical.md#skeleton).
+- Pose a deep crouch, an arm overhead, a twisted torso and the full weapon swing. Mounted units also test the mount's longest stride.
 
-For Unreal, export one skeletal level at a time in the bind pose with the intended armature, centimeter conversion once, face smoothing, fixed triangles and no added leaf bones. Bake actions individually at 30 fps. Check that the import preserves normals, color alpha, weapon attachment and bone hierarchy. Confirm facing and height against a measured actor before reusing a yaw correction. Test animation events, transitions, foot sliding, shadows and LOD changes. Profile a representative formation for sections, draw calls, skinning, frame time and memory. Record hardware, troop count and view distance before setting final budgets.
+**Save:** an image of each pose from two sides, in the README.
 
-Epic references · [Skeletal mesh FBX pipeline](https://dev.epicgames.com/documentation/unreal-engine/fbx-skeletal-mesh-pipeline-in-unreal-engine) · [Skeletal mesh rendering](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine)
+**Passes when** no joint collapses, no equipment comes loose, nothing goes through the body, and the model still matches the approved views.
 
-## Copy for each unit
+## 4. Research and key poses
+
+**Needs:** stage 3, the rig and bend test, passed.
+
+**Do**
+
+1. Write in the README every animation the unit needs:
+   - All units: idle, walk, run, guard, hit and death.
+   - Its close attack, if it has one.
+   - Ranged units: its throw or shot. Bows also draw, aim and release.
+2. Check the [research notes](Research/README.md) for the weapon type. Reuse what fits.
+3. Look for references for the rest, cheapest to use first:
+   1. Animations from video games and Unreal animation libraries.
+   2. Real-life videos, if those give no usable example.
+   3. Any other video or reference.
+4. Save what you learn in the research notes. Cite only what you have actually seen. If you cannot view a video, say so and find another or ask.
+5. Pose only the key moments of each action. For an attack: windup, hit, follow-through and recovery. For walk and run: both contacts and the passing poses.
+
+**Show:** the animation list, and each key pose beside its reference frame.
+
+**Passes when** the owner approves the key poses.
+
+## 5. Full motion
+
+**Needs:** stage 4, research and key poses, passed.
+
+**Do:** animate between the approved poses, in any order of actions. Check each action yourself before showing it:
+
+- **Against the reference.** Compare frames for timing, weight and what moves first.
+- **Feet.** In-place walk and run should match the intended travel speed. Compare planted foot travel to actor displacement. Confirm the character's forward axis in profile. During the planted phase of in-place movement, the foot must travel opposite that axis. Check each leg independently. Calculate the nominal actor speed by dividing the planted travel by the contact time.
+- **Walk against run.** Compare them from the same camera. Change stride timing, recovery height, lean and arm drive. For a running gait with flight, verify an interval when both soles clear the ground. A walk should maintain support.
+- **Idle against guard.** Put idle and guard side by side or back to back. Use a lowered center of mass, a protective weapon position and a clear change in arm silhouette.
+- **Loops.** For loops, match first and last poses and check velocity across the seam.
+- **Extremes.** Inspect a frame before and after each extreme. Watch the blade, both hands, beard, shoulders, skirt, knees and heels. Check weapon clearance, floor penetration, hovering, sliding, silhouettes and recovery into idle.
+- **Two-handed weapons.** Solve both arms from a shared shaft and two grip points. Check reach before baking, measure secondary grip drift over the locked interval and test the approach and release visually. Document which hands may contact the weapon for each clip.
+
+Run automated checks again after editing.
+
+**Show:** every action beside its reference, from the side and from the game camera, at real and slow speed. Show the animation list from stage 4 checked against the actions in the Blender file.
+
+**Passes when** every listed animation is inside the unit's Blender file and the owner approves the motion.
+
+## 6. Distance versions
+
+**Needs:** stage 5, full motion, passed. Building them earlier means redoing them.
+
+**Do:** make three simpler copies with the names, ranges and priorities in [Build distance versions](Army_Art_Technical.md#build-distance-versions).
+
+**Save:** triangle counts, a comparison in the same pose and at intended screen sizes, and the motion checks at every level.
+
+**Passes when** the checks pass at every level and the approved features stay recognizable at the intended distance.
+
+## 7. In Unreal
+
+**Needs:** stage 6, distance versions, passed.
+
+**Do:** follow [Export and Unreal](Army_Art_Technical.md#export-and-unreal): export, import, add the unit to the lists and run the Unreal check.
+
+**Show:** tell the owner how to see the unit in the game and what to look at: walk and run against the feet, when the hit lands, transitions, size beside other units and the distance switch. Say what you could not check.
+
+**Passes when** the owner has played with the unit and approves it. Keep the approved study, bind pose, rigged file, clip list, screenshots, measured counts and checks together. Record unresolved defects.
+
+## Rebuilding a unit
+
+"Rebuild the Dwarf Commander" runs the same stages on an existing unit.
+
+- Start at stage 1 with the existing drawing. Ask what is wrong with the current unit.
+- Work in `<Unit>/Rebuild/<Unit>.blend`. The current unit stays in the game.
+- Keep the unit's name, folder and the action names the game already uses. The Dwarf Commander's attack is `Chop`.
+- If height or run speed changes, or the unit needs a new skeleton, tell the owner before stage 7. The game may need a code change.
+- At stage 7, replace the master, its measurements and previews with the draft. Git keeps the old ones. If the unit fails in the game, restore them and import again.
+- A request for part of a unit, such as only its animations, starts at the first affected stage.
+
+## Existing units
+
+Units made before this guide stay as they are until the owner asks. An unfinished unit continues from its current stage and gets a status block when work resumes.
+
+## Unit status and record
+
+Put this at the top of each unit README and keep it current:
+
+```markdown
+## Status
+Stage: 4, research and key poses
+Waiting on you: approve the key poses
+Last approved: finished model, 2026-12-29
+Skipped gates: none
+```
+
+Record below it:
 
 | Review item | Record |
 |---|---|
 | Faction, role, owner and version | |
-| Reference and approved deviations | |
+| Reference, must-match features and approved deviations | |
 | Height, facing and grip axes | |
 | Skeleton family and bind compatibility | |
 | Material, color channels and UVs | |
+| Required animations and their research notes | |
 | Triangles per level including gear | |
 | Actions, timing, contacts and speed | |
 | Automated results and visual review | |
 | Remaining issues and sign-off | |
 | Engine import, play check and profile | |
-
-## Motion review additions from Warrior A02
-
-- Confirm the character's forward axis in profile. During the planted phase of in-place movement, the foot must travel opposite that axis. Check each leg independently. Calculate the nominal actor speed by dividing the planted travel by the contact time. Verify foot locking again with the moving actor.
-- Compare a walk and a run from the same camera. Change stride timing, recovery height, lean and arm drive. For a running gait with flight, verify an interval when both soles clear the ground. A walk should maintain support.
-- Put idle and guard side by side or back to back. Use a lowered center of mass, a protective weapon position and a clear change in arm silhouette.
-- For a two-handed weapon, solve both arms from a shared shaft and two grip points. Check reach before baking, measure secondary grip drift over the locked interval and test the approach and release visually. Document which hands may contact the weapon for each clip.
-- Keep the rig, neutral pose, detail levels and all individual actions in the same Blender file. Leave the move under review active. Use videos for previews.
-
-## Ranged attacks
-
-- Keep the held weapon separate. Identify the gripping hand and the frame when control passes to the projectile. Mark the release on the action and each occurrence in the review timeline.
-- Review anticipation, release, follow-through and recovery from the side. Check hand contact up to release, clearance around the head and limbs, flight direction, and the return to a usable ready pose.
-- Record the preview speed, gravity, visibility reset and rearm timing. When integrating with the game, confirm who owns the projectile and remove preview-only flight before enabling a gameplay projectile. Check for duplicate weapons or an empty grip during interrupted attacks.
-- See the [Goblin Spearman](Orcs_and_Goblins/Goblin_Spearman/README.md) for a thrown weapon example.
-
-## Large infantry review
-
-- Compare the large unit beside approved infantry on the same floor using an orthographic camera. Measure height in the neutral pose and record how the ready stance changes the silhouette.
-- Check low hands against toes, thighs and the floor during breathing, turns, locomotion and falls. Compare the back, heels and hands at every detail level when the character falls.
-- Mark the strike in the action and each preview repetition. For a low strike, measure the weapon's closest approach to the floor at each detail level. Keep the attacking hand in contact with the grip.
-- Document additional triangles by feature. Review the [Troll example](Orcs_and_Goblins/Troll/README.md) before applying a larger budget to another unit.
