@@ -40,10 +40,11 @@ bool FSkirmishStanceTest::RunTest(const FString&)
     const FVector Far(1500.f, 0.f, 0.f);
     Become(Squad[0], TEXT("Commander"));   // F follows the Commander, which this squad lacks
 
-    // With nothing selected an order reaches nobody, and says so; the controlled group takes none either way.
-    TestEqual(TEXT("nobody is sent"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 0);
-    TestFalse(TEXT("and it says why"), Skirmish.Controller->GetNotices()->GetNotice().IsEmpty());
-    for (int32 Slot = 0; Slot < Squad.Num(); ++Slot) { TestTrue(TEXT("still defending"), Kind(Slot) == EGroupOrder::Defend); }
+    // With nothing selected an order reaches the controlled group only; X takes it back in hand.
+    TestEqual(TEXT("one group is sent"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(Far, 0.f, EGroupOrder::AttackMove), 1);
+    TestTrue(TEXT("the controlled one"), Kind(0) == EGroupOrder::AttackMove);
+    for (int32 Slot = 1; Slot < Squad.Num(); ++Slot) { TestTrue(TEXT("still defending"), Kind(Slot) == EGroupOrder::Defend); }
+    Skirmish.Controller->GetOrderInput()->StopSelected();
     Skirmish.Controller->GetSelection()->SelectSlot(1);
     Skirmish.Tick(10);
     TestTrue(TEXT("unit 1 defends once let go"), Kind(0) == EGroupOrder::Defend);

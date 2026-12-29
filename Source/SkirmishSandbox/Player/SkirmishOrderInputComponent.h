@@ -38,7 +38,8 @@ class SKIRMISHSANDBOX_API USkirmishOrderInputComponent : public UActorComponent
     GENERATED_BODY()
 
 public:
-    // X: the recipients defend where each stands.
+    // Without recipients, the orders below reach the Controlled group (EffectiveRecipients).
+    // X: the recipients defend where each stands; the Controlled group is back in hand.
     void StopSelected();
     // F: the recipients follow the Commander, who is never stopped or redirected by it.
     void FollowCommander();
@@ -56,17 +57,18 @@ public:
     bool OrderContext(const FSkirmishAim& Aim);
     // What OrderContext would do, for the HUD. bValid is false when nobody would get an order.
     FString DescribeOrder(const FSkirmishAim& Aim, bool& bValid, EOrderVerb Verb = EOrderVerb::Smart) const;
-    // The line beside the pointer: what the order aimed or held now would do, or why it cannot. Empty with no recipients.
+    // The line beside the pointer: what the order aimed, armed or held now would do, or why it cannot. Without
+    // recipients it is empty unless an order is armed or held for the Controlled group.
     FString OrderPrompt(bool& bValid) const;
     // The group this one was told to follow by name, or INDEX_NONE (the Commander, whom groups follow unnamed).
     int32 GetFollowLeader(int32 Group) const;
     // The box being dragged in tactical view, in viewport pixels.
     bool GetSelectionBox(FBox2D& OutBox) const;
-    // The left button: in tactical view it selects.
+    // The left button: it places an armed order; else in tactical view it selects.
     void SelectPressed();
     void SelectReleased();
-    // An order key, mouse button or pad button going down and up: press, drag and release on what the key's ray finds.
-    // Only the release of the key that began the gesture ends it.
+    // A mouse or pad button going down and up: press, drag and release on what the button's ray finds. Only the release
+    // of the one that began the gesture ends it. Pressed while an order is armed, the right button only disarms.
     void PressOrder(FKey Key, EOrderVerb Verb);
     void ReleaseOrder(FKey Key);
     // Sends the command group (minus the controlled character) to a point, spread in a small ring so they do not stack.
@@ -100,8 +102,19 @@ public:
     void NoteButton(const FKey& Key, EInputEvent Event);
     // A box or a placed order is being dragged.
     bool IsGesturing() const { return bOrdering || bSelecting; }
-    // Drops a box or a placed order without giving it.
-    void DropGestures() { bSelecting = false; bOrdering = false; }
+    // Drops a box or a placed order without giving it. An armed order stays armed.
+    void DropGestures() { bSelecting = false; bOrdering = false; HeldOrderKey = FKey(); }
+    // E, C or V: arms the order for a left click to place. The same key again gives it where each Group stands
+    // (V only disarms); another switches. Ignored while an order is held.
+    void ArmOrder(EOrderVerb Verb);
+    void Disarm() { ArmedVerb.Reset(); }
+    bool IsArmed() const { return ArmedVerb.IsSet(); }
+    TOptional<EOrderVerb> GetArmedVerb() const { return ArmedVerb; }
+    // Drops the gestures and disarms.
+    void DropAll() { DropGestures(); Disarm(); }
+    // Who the next order reaches: the recipients, else in a match the Controlled group. Nobody while arranging
+    // without recipients.
+    TArray<int32> EffectiveRecipients() const;
     // A selection box from where the left button went down.
     void StartBox() { bSelecting = true; SelectStart = LeftPressedAt; }
     // The end of a box or a click of the left button.
@@ -129,6 +142,8 @@ private:
     bool bPressedOnPad = false;       // the device holding the order button
     FSkirmishAim PressAim;
     EOrderVerb PressVerb = EOrderVerb::Smart;
+    bool bForRecipients = false;   // whether there were any when the order button went down
+    TOptional<EOrderVerb> ArmedVerb;
     FKey HeldOrderKey;
     TOptional<FVector> DragFrom;   // where the pointer was on the destination's plane when the button went down
     TOptional<float> DragYaw;

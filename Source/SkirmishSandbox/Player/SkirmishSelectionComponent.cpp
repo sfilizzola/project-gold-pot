@@ -54,7 +54,7 @@ void USkirmishSelectionComponent::SetSquad(const TArray<ASkirmishCharacter*>& In
     if (PC().HasAuthority()) { Match().GetSideCommands(Match().GetLocalSide())->SetCharacters(InSquad); }
     Match().SetSides();
     CommandMask = 0;
-    Sibling<USkirmishOrderInputComponent>(*this).DropGestures();
+    Sibling<USkirmishOrderInputComponent>(*this).DropAll();
     Sibling<USkirmishOrderInputComponent>(*this).DropPreview();
     Sibling<USkirmishGamepadComponent>(*this).CloseWheel();
     SpawnCommander = GetCommanderGroup();
@@ -89,7 +89,7 @@ void USkirmishSelectionComponent::SelectGroup(int32 Group)
     // A match starts with the Commander controlled.
     if (Flow().IsArranging() && ActiveSlot != INDEX_NONE) { return; }
     CommandMask = 0;   // only switching control starts a fresh selection
-    Sibling<USkirmishOrderInputComponent>(*this).DropGestures();
+    Sibling<USkirmishOrderInputComponent>(*this).DropAll();
     Sibling<USkirmishNoticeComponent>(*this).Dismiss(AlreadyCommander);   // no longer true
     PossessSlot(Slot);
 }
@@ -167,6 +167,7 @@ void USkirmishSelectionComponent::HandleLosses()
         if (Next != ActiveGroupNumber)   // control switched
         {
             CommandMask = 0;
+            Sibling<USkirmishOrderInputComponent>(*this).DropAll();
         }
         PossessSlot(Squad.Find(GetGroupAnchor(Next)));
         return;

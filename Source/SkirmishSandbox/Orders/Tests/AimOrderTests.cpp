@@ -18,11 +18,12 @@ bool FRecipientMoveTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     const FSkirmishAim Ground = AimAt(C, FVector(400.f, 0.f, 0.f));
     TestTrue(TEXT("ground resolves"), Ground.Kind == ESkirmishAim::Ground);
-    TestFalse(TEXT("nobody is sent without recipients"), C->GetOrderInput()->OrderContext(Ground));
-    TestFalse(TEXT("and it says why"), C->GetNotices()->GetNotice().IsEmpty());
-    bool bValid = true;
-    TestFalse(TEXT("prompt is not empty"), C->GetOrderInput()->DescribeOrder(Ground, bValid).IsEmpty());
-    TestFalse(TEXT("and not valid"), bValid);
+    bool bValid = false;
+    TestEqual(TEXT("without recipients it is for the controlled group"), C->GetOrderInput()->DescribeOrder(Ground, bValid), FString(TEXT("Move C here")));
+    TestTrue(TEXT("and valid"), bValid);
+    TestTrue(TEXT("which is sent"), C->GetOrderInput()->OrderContext(Ground));
+    TestTrue(TEXT("alone"), OrderOf(C, 0) == EGroupOrder::Move && OrderOf(C, 1) == EGroupOrder::Defend);
+    C->GetOrderInput()->StopSelected();   // back in hand
 
     Choose(C, { 1, 2 });
     const FVector Own = At(C, 0), Fourth = At(C, 3), Second = At(C, 1);

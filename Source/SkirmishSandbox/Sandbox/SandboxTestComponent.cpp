@@ -179,7 +179,7 @@ void USandboxTestComponent::ToggleSandboxControl()
     Selection().bReleased = !Selection().bReleased;
     Anchor->SetReleased(Selection().bReleased);
     Selection().ClearRecipients();
-    OrderInput().DropGestures();
+    OrderInput().DropAll();
     OrderInput().DropPreview();
     if (ACharacter* Body = Cast<ACharacter>(PC().GetPawn()))
     {

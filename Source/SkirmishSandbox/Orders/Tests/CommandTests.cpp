@@ -20,6 +20,7 @@
 #include "Map/MapPath.h"
 #include "Components/InputComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Engine/LocalPlayer.h"
 #include "GameFramework/InputSettings.h"
 #include "Movement/SkirmishFormation.h"
 #include "GameFramework/ProjectileMovementComponent.h"
@@ -967,16 +968,19 @@ bool FGestureTest::RunTest(const FString&)
         Nobody(VerbNames[i]);
     }
 
-    // At an enemy: Smart attacks it, the others go to the ground beside it.
+    // At an enemy: Smart and attack-move attack it, the others go to the ground beside it.
     ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(600.f, -600.f));
     const FSkirmishAim AtEnemy = Aimed(ESkirmishAim::Enemy, Enemy->GetActorLocation(), INDEX_NONE, Enemy);
-    Select(C, { 1 });
-    C->GetOrderInput()->BeginOrder(AtEnemy);
-    TestFalse(TEXT("an attack is not placed"), C->GetOrderInput()->IsPlacing());
-    TestTrue(TEXT("attack"), C->GetOrderInput()->EndOrder());
-    TestTrue(TEXT("the target"), Is(C, 1, EGroupOrder::AttackTarget) && C->GetMatch()->GetCommands()->GetOrder(1).Target == Enemy);
-    Nobody(TEXT("attack"));
-    for (int32 i = 1; i < 4; ++i)
+    for (const EOrderVerb Verb : { EOrderVerb::Smart, EOrderVerb::AttackMove })
+    {
+        Select(C, { 1 });
+        C->GetOrderInput()->BeginOrder(AtEnemy, Verb);
+        TestFalse(TEXT("an attack is not placed"), C->GetOrderInput()->IsPlacing());
+        TestTrue(TEXT("attack"), C->GetOrderInput()->EndOrder());
+        TestTrue(TEXT("the target"), Is(C, 1, EGroupOrder::AttackTarget) && C->GetMatch()->GetCommands()->GetOrder(1).Target == Enemy);
+        Nobody(TEXT("attack"));
+    }
+    for (int32 i = 2; i < 4; ++i)
     {
         const FString What = FString(VerbNames[i]) + TEXT(" at an enemy");
         Select(C, { 1 });
@@ -1023,7 +1027,6 @@ bool FGestureTest::RunTest(const FString&)
     TestTrue(TEXT("defend by a friend"), C->GetOrderInput()->EndOrder() && Is(C, 1, EGroupOrder::Defend));
     TestTrue(TEXT("near it"), FVector::Dist2D(C->GetMatch()->GetCommands()->GetOrder(1).Goal, Friend) < 500.0);
 
-    // Nothing selected.
     Before = OrdersText(C);
     const auto Refused = [&](const TCHAR* What, TFunctionRef<void()> Act)
     {
@@ -1033,13 +1036,19 @@ bool FGestureTest::RunTest(const FString&)
         TestEqual(FString(What) + TEXT(": nothing changes"), OrdersText(C), Before);
         TestFalse(FString(What) + TEXT(": a notice says why"), C->GetNotices()->GetNotice().IsEmpty());
     };
+    // Nothing selected: the orders are the controlled group's alone, the Commander's here.
     Select(C, {});
-    for (const EOrderVerb Verb : TestedVerbs)
+    const auto Others = [C]() { FString Out = OrdersText(C); Out.Split(TEXT("|"), nullptr, &Out); return Out; };
+    const FString Theirs = Others();
+    for (int32 i = 0; i < 4; ++i)
     {
-        Refused(TEXT("order with nobody"), [&]() { C->GetOrderInput()->BeginOrder(OnGround(0.f, 0.f), Verb); TestFalse(TEXT("nobody"), C->GetOrderInput()->EndOrder()); });
+        C->GetOrderInput()->BeginOrder(OnGround(0.f, 0.f), TestedVerbs[i]);
+        TestTrue(FString(VerbNames[i]) + TEXT(" with nobody"), C->GetOrderInput()->EndOrder() && Is(C, 0, VerbKinds[i]));
     }
-    Refused(TEXT("X with nobody"), [C]() { C->GetOrderInput()->StopSelected(); });
-    Refused(TEXT("F with nobody"), [C]() { C->GetOrderInput()->FollowCommander(); });
+    C->GetOrderInput()->StopSelected();
+    TestTrue(TEXT("X with nobody: in hand"), C->GetMatch()->GetCommands()->IsControlledInHand() && Is(C, 0, EGroupOrder::Defend));
+    Refused(TEXT("F on the Commander"), [C]() { C->GetOrderInput()->FollowCommander(); });
+    TestEqual(TEXT("the others are not touched"), Others(), Theirs);
     TestTrue(TEXT("says to select a group"), C->GetGamepad()->SelectHint().StartsWith(TEXT("Select a group first")));
 
     // X and F.
@@ -1130,7 +1139,7 @@ bool FPromptBesideNoticeTest::RunTest(const FString&)
     for (const TPair<const TCHAR*, TFunction<void()>>& Way : Ways)
     {
         Select(C, {});
-        C->GetOrderInput()->StopSelected();
+        C->GetNotices()->NotifySelectFirst();
         TestTrue(FString(Way.Key) + TEXT(": the hint first"), C->GetNotices()->GetNotice() == C->GetGamepad()->SelectHint());
         Way.Value();
         TestTrue(FString(Way.Key) + TEXT(" ends the hint"), C->GetSelection()->GetRecipients().Num() > 0 && C->GetNotices()->GetNotice().IsEmpty());
@@ -1280,11 +1289,18 @@ bool FOrderKeysTest::RunTest(const FString&)
         }
         return Bound;
     };
-    for (const FKey& Key : { EKeys::RightMouseButton, EKeys::E, EKeys::C, EKeys::V, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Up })
+    for (const FKey& Key : { EKeys::RightMouseButton, EKeys::LeftMouseButton, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Up })
     {
         TestEqual(Key.ToString() + TEXT(" press"), Fire(Key, IE_Pressed), 1);
         TestEqual(Key.ToString() + TEXT(" release"), Fire(Key, IE_Released), 1);
     }
+    // E, C and V only arm: their release does nothing.
+    for (const FKey& Key : { EKeys::E, EKeys::C, EKeys::V })
+    {
+        TestEqual(Key.ToString() + TEXT(" press"), Fire(Key, IE_Pressed), 1);
+        TestEqual(Key.ToString() + TEXT(" release"), Fire(Key, IE_Released), 0);
+    }
+    C->GetOrderInput()->Disarm();
     for (const FKey& Key : { EKeys::X, EKeys::F, EKeys::H, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_FaceButton_Top })
     {
         TestEqual(Key.ToString() + TEXT(" is bound"), Fire(Key, IE_Pressed), 1);
@@ -1304,13 +1320,16 @@ bool FOrderKeysTest::RunTest(const FString&)
     if (C->PlayerCameraManager) { C->PlayerCameraManager->UpdateCamera(0.1f); }
     C->GetSelection()->ClickRecipient(1, false);
     Fire(EKeys::E, IE_Pressed);
-    if (!TestNotNull(TEXT("E holds a gesture"), C->GetOrderInput()->GetPressAim())) { return false; }
+    TestTrue(TEXT("E arms"), C->GetOrderInput()->GetArmedVerb() == EOrderVerb::AttackMove);
+    Fire(EKeys::LeftMouseButton, IE_Pressed);
+    if (!TestNotNull(TEXT("the left button holds a gesture"), C->GetOrderInput()->GetPressAim())) { return false; }
     Fire(EKeys::C, IE_Pressed);
-    Fire(EKeys::C, IE_Released);
-    TestNotNull(TEXT("another key's release leaves it"), C->GetOrderInput()->GetPressAim());
+    TestTrue(TEXT("a key under it is ignored"), C->GetOrderInput()->GetArmedVerb() == EOrderVerb::AttackMove);
+    Fire(EKeys::RightMouseButton, IE_Released);
+    TestNotNull(TEXT("another button's release leaves it"), C->GetOrderInput()->GetPressAim());
     TestTrue(TEXT("nothing issued yet"), Is(C, 1, EGroupOrder::Defend));
-    Fire(EKeys::E, IE_Released);
-    TestTrue(TEXT("E attack-moves"), Is(C, 1, EGroupOrder::AttackMove));
+    Fire(EKeys::LeftMouseButton, IE_Released);
+    TestTrue(TEXT("E and a click attack-move"), Is(C, 1, EGroupOrder::AttackMove));
 
     const FString Keys = USkirmishGamepadComponent::ControlHints(false);
     for (const TCHAR* Part : { TEXT("Left click an enemy to target it"), TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire"), TEXT("Q tactical view"), TEXT("menu"), TEXT("Z look at alert"), TEXT("K keys") })
@@ -1963,6 +1982,278 @@ bool FWasdTakeoverTest::RunTest(const FString&)
     C->StartCrouch();
     Skirmish.Tick(5);
     TestTrue(TEXT("in hand it crouches"), static_cast<bool>(Anchor()->bIsCrouched));
+    return true;
+}
+
+namespace
+{
+    // Looks at the floor ahead, so that the crosshair has somewhere to put an order; returns what it is on.
+    FSkirmishAim LookAtFloor(FSkirmishTestWorld& Skirmish)
+    {
+        ASkirmishController* C = Skirmish.Controller;
+        // Shallow enough to look past the controlled group, which the camera frames.
+        C->SetControlRotation(FRotator(-20.f, 0.f, 0.f));
+        Skirmish.Tick(60);
+        C->SetControlRotation(FRotator(-20.f, 0.f, 0.f));
+        // The camera only follows for a player. It keeps this view after, so that no drag follows it.
+        C->Player = NewObject<ULocalPlayer>(GEngine);
+        if (C->PlayerCameraManager) { C->PlayerCameraManager->UpdateCamera(0.1f); }
+        C->Player = nullptr;
+        FVector Start, Direction;
+        return C->GetOrderInput()->GetAimRay(Start, Direction) ? C->GetOrderInput()->ResolveAim(Start, Direction) : FSkirmishAim();
+    }
+}
+
+// E, C or V arms; a left click places; the same key again gives it where each Group stands.
+ORDER_TEST(FArmedOrderTest, "Orders.Command.ArmedOrderFlow")
+bool FArmedOrderTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    Skirmish.bFight = false;
+    ASkirmishController* C = Skirmish.Controller;
+    USkirmishOrderInputComponent& Input = *C->GetOrderInput();
+    const UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    const auto Click = [&Input]() { Input.SelectPressed(); Input.SelectReleased(); };
+    const auto Recipients = [C]() { return C->GetSelection()->GetRecipients(); };
+
+    const FSkirmishAim Floor = LookAtFloor(Skirmish);
+    if (!TestTrue(TEXT("the crosshair is on the floor"), Floor.Kind == ESkirmishAim::Ground)) { return false; }
+
+    // E, press, drag, release.
+    Select(C, { 1 });
+    FString Before = OrdersText(C);
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    TestTrue(TEXT("E arms"), Input.IsArmed() && Input.GetArmedVerb() == EOrderVerb::AttackMove);
+    TestEqual(TEXT("and orders nothing"), OrdersText(C), Before);
+    Input.SelectPressed();
+    TestTrue(TEXT("the left button places"), Input.IsPlacing());
+    Input.DragOrder(Floor.Point + FVector(0.f, 800.f, 0.f));
+    Input.SelectReleased();
+    TestTrue(TEXT("attack-move"), Is(C, 1, EGroupOrder::AttackMove));
+    TestEqual(TEXT("facing as dragged"), Commands->GetOrder(1).Yaw.Get(-999.f), 90.f, 0.5f);
+    TestFalse(TEXT("then disarmed"), Input.IsArmed());
+    TestEqual(TEXT("and nobody selected"), Recipients().Num(), 0);
+
+    // E, E: Attack where each stands.
+    Select(C, { 1, 2 });
+    C->GetMatch()->GetCommands()->SetHoldFire(2, true);
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    for (const int32 Group : { 1, 2 })
+    {
+        TestTrue(TEXT("E E attacks"), Is(C, Group, EGroupOrder::Attack));
+        TestTrue(TEXT("where it stands"), FVector::Dist2D(Commands->GetOrder(Group).Goal, At(C, Group)) < 1.0);
+    }
+    TestTrue(TEXT("which ends hold fire"), !Commands->IsHoldingFire(2) && C->GetNotices()->GetNotice() == TEXT("2: attacking, hold fire off"));
+    TestTrue(TEXT("E E disarms"), !Input.IsArmed() && Recipients().Num() == 0);
+
+    // C, C: Defend where each stands.
+    Select(C, { 1, 2 });
+    Input.ArmOrder(EOrderVerb::Defend);
+    Input.ArmOrder(EOrderVerb::Defend);
+    for (const int32 Group : { 1, 2 })
+    {
+        TestTrue(TEXT("C C defends"), Is(C, Group, EGroupOrder::Defend));
+        TestTrue(TEXT("where it stands"), FVector::Dist2D(Commands->GetOrder(Group).Goal, At(C, Group)) < 1.0);
+    }
+    TestTrue(TEXT("C C disarms"), !Input.IsArmed() && Recipients().Num() == 0);
+
+    // V, V: nothing.
+    Select(C, { 1 });
+    Before = OrdersText(C);
+    Input.ArmOrder(EOrderVerb::Scout);
+    Input.ArmOrder(EOrderVerb::Scout);
+    TestTrue(TEXT("V V disarms"), !Input.IsArmed());
+    TestEqual(TEXT("V V orders nothing"), OrdersText(C), Before);
+    TestEqual(TEXT("and keeps the selection"), Recipients().Num(), 1);
+
+    // Another key switches.
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.ArmOrder(EOrderVerb::Defend);
+    TestTrue(TEXT("E then C"), Input.GetArmedVerb() == EOrderVerb::Defend);
+    TestEqual(TEXT("switching orders nothing"), OrdersText(C), Before);
+
+    // Right click and Esc disarm, and nothing else.
+    Input.PressOrder(EKeys::RightMouseButton, EOrderVerb::Smart);
+    TestTrue(TEXT("right click disarms"), !Input.IsArmed() && !Input.GetPressAim());
+    Input.ReleaseOrder(EKeys::RightMouseButton);
+    TestEqual(TEXT("no smart order"), OrdersText(C), Before);
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    C->CancelPressed();
+    TestFalse(TEXT("Esc disarms"), Input.IsArmed());
+    TestTrue(TEXT("Esc takes only that"), Recipients().Num() == 1 && !C->GetFlow()->IsMatchMenuOpen());
+    for (const bool bEsc : { false, true })
+    {
+        LookAtFloor(Skirmish);
+        Input.ArmOrder(EOrderVerb::AttackMove);
+        Input.SelectPressed();
+        if (bEsc) { C->CancelPressed(); } else { Input.PressOrder(EKeys::RightMouseButton, EOrderVerb::Smart); }
+        Input.SelectReleased();
+        TestTrue(TEXT("cancelled while held"), !Input.IsArmed() && !Input.IsGesturing());
+        TestEqual(TEXT("no order from that"), OrdersText(C), Before);
+    }
+
+    // Tactical view keeps it, dropping only a held button.
+    LookAtFloor(Skirmish);
+    Input.ArmOrder(EOrderVerb::Scout);
+    Input.SelectPressed();
+    C->GetView()->TacticalPressed(10.0);
+    TestTrue(TEXT("Q keeps it armed"), Input.IsArmed() && !Input.IsGesturing());
+    C->GetView()->TacticalReleased(11.0);
+    Input.SelectReleased();
+    TestTrue(TEXT("and out again"), Input.IsArmed());
+    TestEqual(TEXT("Q orders nothing"), OrdersText(C), Before);
+    LookAtFloor(Skirmish);
+    Click();
+    TestTrue(TEXT("V click scouts"), Is(C, 1, EGroupOrder::Scout) && !Input.IsArmed());
+
+    // A number changes the recipients; twice takes control and disarms.
+    Select(C, { 1 });
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    C->GetSelection()->TapNumber(2, false, 100.0);
+    TestTrue(TEXT("still armed"), Input.IsArmed());
+    TestTrue(TEXT("for group 2"), Recipients() == TArray<int32>({ 2 }));
+    C->GetSelection()->TapNumber(2, false, 100.1);
+    TestTrue(TEXT("control passes and disarms"), C->GetSelection()->GetActiveGroup() == 2 && !Input.IsArmed());
+    C->GetSelection()->SelectGroup(0);
+
+    // At a visible enemy, E attacks that one.
+    const FSkirmishAim Spot = LookAtFloor(Skirmish);
+    ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(Spot.Point));
+    Select(C, { 1 });
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.SelectPressed();
+    TestTrue(TEXT("on the enemy"), Input.GetPressAim() && Input.GetPressAim()->Kind == ESkirmishAim::Enemy);
+    TestFalse(TEXT("not placed"), Input.IsPlacing());
+    Input.SelectReleased();
+    TestTrue(TEXT("attack target"), Is(C, 1, EGroupOrder::AttackTarget) && Commands->GetOrder(1).Target == Enemy);
+    TestFalse(TEXT("disarmed"), Input.IsArmed());
+
+    // Refused: stays armed for another try.
+    Select(C, { 1 });
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.SelectPressed();
+    Enemy->Destroy();
+    Input.SelectReleased();
+    TestTrue(TEXT("refused stays armed"), Input.IsArmed() && Recipients().Num() == 1);
+    TestEqual(TEXT("and says why"), C->GetNotices()->GetNotice(), FString(TEXT("Target lost")));
+    C->CancelPressed();
+
+    // Recipients lost under a held button: the order is not the Controlled group's instead.
+    LookAtFloor(Skirmish);
+    Select(C, { 2 });
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.SelectPressed();
+    for (ASkirmishCharacter* Member : C->GetSelection()->GetGroupMembers(2)) { Member->Destroy(); }
+    Skirmish.Tick(5);
+    Input.SelectReleased();
+    TestTrue(TEXT("the Commander is not sent"), Is(C, 0, EGroupOrder::Defend) && Commands->IsControlledInHand());
+
+    // The controlled group dying passes control, which disarms.
+    TestTrue(TEXT("armed"), Input.IsArmed());
+    C->GetSelection()->GetGroupAnchor(0)->Destroy();
+    Skirmish.Tick(5);
+    TestTrue(TEXT("disarmed with the new group"), C->GetSelection()->GetActiveGroup() == 1 && !Input.IsArmed());
+    return true;
+}
+
+// With nobody selected, orders in a match are the Controlled group's, the Commander included.
+ORDER_TEST(FControlledFallbackTest, "Orders.Command.ControlledGroupFallback")
+bool FControlledFallbackTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1")))) { return false; }
+    Skirmish.bFight = false;
+    ASkirmishController* C = Skirmish.Controller;
+    USkirmishOrderInputComponent& Input = *C->GetOrderInput();
+    const UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    const auto Click = [&Input]() { Input.SelectPressed(); Input.SelectReleased(); };
+    const auto RightClick = [&Input]() { Input.PressOrder(EKeys::RightMouseButton, EOrderVerb::Smart); Input.ReleaseOrder(EKeys::RightMouseButton); };
+    TestTrue(TEXT("the controlled group"), Input.EffectiveRecipients() == TArray<int32>({ 0 }));
+
+    // The preview and the prompt: for the Controlled group only while armed or held. A pointer needs a player.
+    Input.StopSelected();
+    LookAtFloor(Skirmish);
+    C->Player = NewObject<ULocalPlayer>(GEngine);
+    bool bValid = false;
+    Input.UpdateOrderPreview();
+    TestNull(TEXT("unarmed: no preview"), Input.GetPreview());
+    TestTrue(TEXT("unarmed: no prompt"), Input.OrderPrompt(bValid).IsEmpty());
+    Input.ArmOrder(EOrderVerb::Scout);
+    Input.UpdateOrderPreview();
+    TestNotNull(TEXT("armed: preview"), Input.GetPreview());
+    TestEqual(TEXT("armed: prompt"), Input.OrderPrompt(bValid), FString(TEXT("C scout here. Click to place")));
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.UpdateOrderPreview();
+    TestEqual(TEXT("E prompt"), Input.OrderPrompt(bValid), FString(TEXT("Attack-move C here. Click to place; press again for here")));
+    C->CancelPressed();
+    Input.UpdateOrderPreview();
+    TestNull(TEXT("disarmed: gone"), Input.GetPreview());
+    Input.PressOrder(EKeys::RightMouseButton, EOrderVerb::Smart);
+    Input.UpdateOrderPreview();
+    TestNotNull(TEXT("right button held: preview"), Input.GetPreview());
+    TestEqual(TEXT("held: prompt"), Input.OrderPrompt(bValid), FString(TEXT("Release to move; drag to face")));
+    Input.ReleaseOrder(EKeys::RightMouseButton);
+    C->Player = nullptr;
+    Input.StopSelected();
+
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    TestTrue(TEXT("E E"), Is(C, 0, EGroupOrder::Attack) && !Commands->IsControlledInHand() && Commands->HasExplicitOrder(0));
+    TestTrue(TEXT("nobody else"), Is(C, 1, EGroupOrder::Defend));
+    Input.StopSelected();
+    TestTrue(TEXT("X: in hand"), Commands->IsControlledInHand() && !Commands->HasExplicitOrder(0));
+
+    const FSkirmishAim Floor = LookAtFloor(Skirmish);
+    Input.ArmOrder(EOrderVerb::Defend);
+    Click();
+    TestTrue(TEXT("C and click"), Is(C, 0, EGroupOrder::Defend) && !Commands->IsControlledInHand());
+    TestTrue(TEXT("there"), FVector::Dist2D(Commands->GetOrder(0).Goal, Floor.Point) < 100.0);
+
+    Input.StopSelected();
+    LookAtFloor(Skirmish);
+    RightClick();
+    TestTrue(TEXT("right click on ground moves"), Is(C, 0, EGroupOrder::Move) && !Commands->IsControlledInHand());
+
+    Input.StopSelected();
+    const FSkirmishAim Spot = LookAtFloor(Skirmish);
+    ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(Spot.Point));
+    RightClick();
+    TestTrue(TEXT("on an enemy attacks it"), Is(C, 0, EGroupOrder::AttackTarget) && Commands->GetOrder(0).Target == Enemy);
+    Enemy->Destroy();
+    Input.StopSelected();
+
+    TestTrue(TEXT("on a friendly follows it"), Input.OrderContext(Aimed(ESkirmishAim::Friendly, At(C, 1), 1)) && Follows(C, 0, 1));
+    Skirmish.Tick(200);
+    FString Before = OrdersText(C);
+    Input.FollowCommander();
+    TestEqual(TEXT("the Commander cannot F"), OrdersText(C), Before);
+    TestEqual(TEXT("and is told"), C->GetNotices()->GetNotice(), FString(TEXT("The Commander cannot follow itself")));
+    Input.StopSelected();
+
+    C->GetSelection()->SelectGroup(1);
+    Input.FollowCommander();
+    TestTrue(TEXT("F on another follows the Commander"), Follows(C, 1, 0));
+    C->GetSelection()->SelectGroup(0);
+
+    // With recipients, only they.
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    const FVector Own = Commands->GetOrder(0).Goal;
+    const auto OwnKept = [&]() { return Is(C, 0, EGroupOrder::Attack) && Commands->GetOrder(0).Goal == Own && !Commands->IsControlledInHand(); };
+    Select(C, { 1 });
+    Input.ArmOrder(EOrderVerb::Defend);
+    Input.ArmOrder(EOrderVerb::Defend);
+    TestTrue(TEXT("C C for the recipient"), Is(C, 1, EGroupOrder::Defend) && OwnKept());
+    Select(C, { 1 });
+    TestTrue(TEXT("right click for the recipient"), Input.OrderContext(OnGround(400.f, -300.f)) && Is(C, 1, EGroupOrder::Move) && OwnKept());
+    Select(C, { 1 });
+    Input.StopSelected();
+    TestTrue(TEXT("X for the recipient"), Is(C, 1, EGroupOrder::Defend) && OwnKept());
+    Select(C, { 1 });
+    Input.FollowCommander();
+    TestTrue(TEXT("F for the recipient"), Follows(C, 1, 0) && OwnKept());
     return true;
 }
 

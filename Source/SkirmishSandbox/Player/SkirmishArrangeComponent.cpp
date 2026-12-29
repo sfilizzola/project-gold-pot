@@ -345,7 +345,7 @@ void USkirmishArrangeComponent::EnterMatch()
 {
     DropArrangeGesture(true);
     KeepLayout();
-    OrderInput().DropGestures();
+    OrderInput().DropAll();   // armed for recipients, it would now go to the Controlled group
     OrderInput().DropPreview();
     Selection().ClearRecipients();
     Flow().Step = ESkirmishStep::Match;

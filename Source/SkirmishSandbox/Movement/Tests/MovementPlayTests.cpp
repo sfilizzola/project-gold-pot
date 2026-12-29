@@ -144,7 +144,8 @@ bool FSkirmishMoveOrderTest::RunTest(const FString&)
     const ASkirmishCharacter* Active = Cast<ASkirmishCharacter>(Skirmish.Controller->GetPawn());
     const FVector ActiveStart = Active->GetActorLocation();
 
-    TestEqual(TEXT("with nothing selected a move order reaches nobody"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(FVector(-800.f, 0.f, 0.f)), 0);
+    TestEqual(TEXT("with nothing selected a move order reaches the controlled group only"), Skirmish.Controller->GetOrderInput()->OrderMoveTo(FVector(-800.f, 0.f, 0.f)), 1);
+    Skirmish.Controller->GetOrderInput()->StopSelected();   // back in hand
     Skirmish.Controller->GetSelection()->SelectAllForCommand();
     Skirmish.Controller->GetOrderInput()->StopSelected();   // defenders crouch; a move order must stand them up
     Skirmish.Controller->GetSelection()->SelectAllForCommand();

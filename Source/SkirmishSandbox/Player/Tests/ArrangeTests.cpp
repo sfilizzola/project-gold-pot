@@ -5,6 +5,8 @@
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishViewComponent.h"
+#include "Player/SkirmishGamepadComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Misc/AutomationTest.h"
 
@@ -340,6 +342,44 @@ bool FArrangeKeysTest::RunTest(const FString&)
     C->GetSelection()->TapNumber(1, false, 20.0);
     C->GetSelection()->TapNumber(1, false, 20.1);
     TestEqual(TEXT("control passes once the match runs"), C->GetSelection()->GetActiveGroup(), C->GetSelection()->GroupForNumber(1));
+    return true;
+}
+
+// Before the fight nobody stands in for the recipients, and an armed click orders instead of dragging a Group.
+ARRANGE_TEST(FArrangeArmedTest, "ArmedOrdersNeedRecipients")
+bool FArrangeArmedTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("M2")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    USkirmishOrderInputComponent& Input = *C->GetOrderInput();
+    const UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    const FGroupOrder Held = Commands->GetOrder(0);
+    const auto CommanderKept = [&]() { return Commands->GetOrder(0).Kind == Held.Kind && Commands->GetOrder(0).Goal == Held.Goal; };
+    const FVector2D Middle = AGeneratedMap::Find(Skirmish.World)->GetPlan().StartZones[0].GetCenter();
+    const FVector Ground = AGeneratedMap::Find(Skirmish.World)->GroundPoint(Middle);
+
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    TestFalse(TEXT("nothing to arm for"), Input.IsArmed());
+    TestEqual(TEXT("and says so"), C->GetNotices()->GetNotice(), C->GetGamepad()->SelectHint());
+    TestEqual(TEXT("nobody"), Input.EffectiveRecipients().Num(), 0);
+    C->GetArrange()->ArrangePress(true, Ground);
+    C->GetArrange()->ArrangeRelease();
+    Input.StopSelected();
+    Input.FollowCommander();
+    TestTrue(TEXT("the Commander is given nothing"), CommanderKept());
+
+    C->GetSelection()->ToggleCommandGroup(1);
+    // A controller aims with the screen centre, which needs no mouse: the test world has none.
+    C->GetGamepad()->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
+    C->PlayerCameraManager->UpdateCamera(0.1f);
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.SelectPressed();
+    TestFalse(TEXT("no Group is dragged"), C->GetArrange()->HasGesture());
+    TestTrue(TEXT("an order is placed"), Input.IsPlacing());
+    Input.SelectReleased();
+    TestTrue(TEXT("a first order"), Commands->GetOrder(1).Kind == EGroupOrder::AttackMove);
+    TestTrue(TEXT("disarmed"), !Input.IsArmed() && CommanderKept());
     return true;
 }
 

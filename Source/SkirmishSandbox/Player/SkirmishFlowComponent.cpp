@@ -78,7 +78,7 @@ void USkirmishFlowComponent::EndMatch(ESkirmishOutcome Result)
 {
     Match().SetOutcome(Result);
     View().EndPeek();
-    OrderInput().DropGestures();
+    OrderInput().DropAll();
     View().DropMiddle();
     Gamepad().CloseWheel();
     OrderInput().DropPreview();
@@ -282,7 +282,7 @@ void USkirmishFlowComponent::OpenMatchMenu()
     if (!IsPlaying() && (bMatchMenu || !IsArranging() || !IsTwoPlayer())) { return; }
     // The releases of keys held now go to the menu, so nothing may wait for one.
     View().EndPeek();
-    OrderInput().DropGestures();
+    OrderInput().DropAll();
     View().DropMiddle();
     Gamepad().CloseWheel();
     Selection().ForgetTap();
@@ -319,7 +319,7 @@ void USkirmishFlowComponent::LeaveMatch()
     Match().GetCommands()->SetCharacters({});
     Match().GetEnemyCommands()->SetCharacters({});
     Gamepad().CloseWheel();
-    OrderInput().DropGestures();
+    OrderInput().DropAll();
     OrderInput().DropPreview();
     bMatchMenu = false;
     Selection().Clear();

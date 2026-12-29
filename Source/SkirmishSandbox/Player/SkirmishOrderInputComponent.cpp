@@ -36,9 +36,10 @@ namespace
         }
     }
 
-    // Only a smart order is about what stands there; for the other verbs it is just a place.
+    // Only a smart order, or an attack-move at an enemy, is about what stands there; otherwise it is just a place.
     bool IsPlace(ESkirmishAim Kind, EOrderVerb Verb)
     {
+        if (Kind == ESkirmishAim::Enemy && Verb == EOrderVerb::AttackMove) { return false; }
         return Kind == ESkirmishAim::Ground || (Verb != EOrderVerb::Smart && Kind != ESkirmishAim::None);
     }
 
@@ -133,9 +134,17 @@ bool USkirmishOrderInputComponent::GetAimRay(FVector& Start, FVector& Direction)
     return true;
 }
 
+TArray<int32> USkirmishOrderInputComponent::EffectiveRecipients() const
+{
+    TArray<int32> Out = Selection().GetRecipients();
+    const int32 Mine = Selection().GetActiveGroup();
+    if (Out.Num() == 0 && !Flow().IsArranging() && Selection().GetGroupAnchor(Mine)) { Out.Add(Mine); }
+    return Out;
+}
+
 TArray<int32> USkirmishOrderInputComponent::FollowersFor(int32 Leader) const
 {
-    return Selection().GetRecipients().FilterByPredicate([this, Leader](int32 Group) { return Match().GetCommands()->CanFollow(Group, Leader); });
+    return EffectiveRecipients().FilterByPredicate([this, Leader](int32 Group) { return Match().GetCommands()->CanFollow(Group, Leader); });
 }
 
 int32 USkirmishOrderInputComponent::GetFollowLeader(int32 Group) const
@@ -163,10 +172,16 @@ bool USkirmishOrderInputComponent::OrderFollow(int32 Leader)
 void USkirmishOrderInputComponent::StopSelected()
 {
     if (!Flow().IsOrdering()) { return; }
-    const TArray<int32> Recipients = Selection().GetRecipients();
+    const TArray<int32> Recipients = EffectiveRecipients();
     if (Recipients.Num() == 0)
     {
         Notices().NotifySelectFirst();
+        return;
+    }
+    // A unit the sandbox has let go of is nobody's to take in hand: it defends like a recipient.
+    if (Selection().GetRecipients().Num() == 0 && !Selection().IsControlReleased())
+    {
+        Match().GetSideCommands(Match().GetLocalSide())->TakeControlledInHand();
         return;
     }
     for (const int32 Group : Recipients)
@@ -181,7 +196,7 @@ void USkirmishOrderInputComponent::StopSelected()
 void USkirmishOrderInputComponent::FollowCommander()
 {
     if (!Flow().IsOrdering()) { return; }
-    const TArray<int32> Recipients = Selection().GetRecipients();
+    const TArray<int32> Recipients = EffectiveRecipients();
     if (Recipients.Num() == 0)
     {
         Notices().NotifySelectFirst();
@@ -225,7 +240,7 @@ bool USkirmishOrderInputComponent::OrderPriorityAttack(ASkirmishCharacter* Enemy
     FGroupOrder Order;
     Order.Kind = EGroupOrder::AttackTarget;
     Order.Target = Enemy;
-    const TArray<int32> Recipients = Selection().GetRecipients();
+    const TArray<int32> Recipients = EffectiveRecipients();
     const TArray<int32> Held = Holding(*Match().GetCommands(), Recipients);
     for (const int32 Group : Recipients) { bAny |= Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
     if (!bAny) { Notices().Notify(TEXT("These groups cannot attack")); }
@@ -246,10 +261,8 @@ bool USkirmishOrderInputComponent::PickEnemy(const ASkirmishCharacter* Enemy)
 bool USkirmishOrderInputComponent::OrderContext(const FSkirmishAim& Aim)
 {
     if ((Flow().Step != ESkirmishStep::Match && !Flow().IsArranging()) || Aim.Kind == ESkirmishAim::None) { return false; }
-    if (Selection().GetRecipients().Num() == 0)
+    if (EffectiveRecipients().Num() == 0)
     {
-        // With nobody selected an enemy is for the group being controlled.
-        if (Aim.Kind == ESkirmishAim::Enemy) { return PickEnemy(Aim.Enemy.Get()); }
         Notices().NotifySelectFirst();
         return false;
     }
@@ -264,7 +277,7 @@ bool USkirmishOrderInputComponent::OrderContext(const FSkirmishAim& Aim)
 FString USkirmishOrderInputComponent::DescribeOrder(const FSkirmishAim& Aim, bool& bValid, EOrderVerb Verb) const
 {
     bValid = false;
-    const TArray<int32> Recipients = Selection().GetRecipients();
+    const TArray<int32> Recipients = EffectiveRecipients();
     if (Recipients.Num() == 0) { return Gamepad().SelectHint(); }
     switch (IsPlace(Aim.Kind, Verb) ? ESkirmishAim::Ground : Aim.Kind)
     {
@@ -298,7 +311,8 @@ FString USkirmishOrderInputComponent::DescribeOrder(const FSkirmishAim& Aim, boo
 FString USkirmishOrderInputComponent::OrderPrompt(bool& bValid) const
 {
     bValid = false;
-    if (Selection().GetRecipients().Num() == 0) { return FString(); }
+    // Nothing is said about the Controlled group until an order is armed or held for it.
+    if (EffectiveRecipients().Num() == 0 || (Selection().GetRecipients().Num() == 0 && !IsArmed() && !bOrdering)) { return FString(); }
     // A held button keeps what it went down on.
     const FSkirmishAim* Pressed = GetPressAim();
     FVector Start, Direction;
@@ -306,14 +320,19 @@ FString USkirmishOrderInputComponent::OrderPrompt(bool& bValid) const
     // While placing, or over ground where not everyone fits, say so instead.
     const FPlacement* Planned = GetPreview();
     if (Planned && !Planned->bValid) { return TEXT("X  ") + Planned->Reason; }
-    const EOrderVerb Verb = Pressed ? PressVerb : EOrderVerb::Smart;
+    const EOrderVerb Verb = Pressed ? PressVerb : ArmedVerb.Get(EOrderVerb::Smart);
     if (IsPlacing())
     {
         static const TCHAR* Verbs[] = { TEXT("move"), TEXT("attack-move"), TEXT("defend"), TEXT("scout") };
         bValid = true;
         return FString::Printf(TEXT("Release to %s; drag to face"), Verbs[static_cast<int32>(Verb)]);
     }
-    return DescribeOrder(Pressed ? *Pressed : ResolveAim(Start, Direction), bValid, Verb);
+    FString Text = DescribeOrder(Pressed ? *Pressed : ResolveAim(Start, Direction), bValid, Verb);
+    if (!Pressed && IsArmed() && bValid)
+    {
+        Text += Verb == EOrderVerb::Scout ? TEXT(". Click to place") : TEXT(". Click to place; press again for here");
+    }
+    return Text;
 }
 
 bool USkirmishOrderInputComponent::GetSelectionBox(FBox2D& OutBox) const
@@ -337,6 +356,12 @@ void USkirmishOrderInputComponent::NoteButton(const FKey& Key, EInputEvent Event
 
 void USkirmishOrderInputComponent::SelectPressed()
 {
+    // Armed, the button only places: no pick, click, box or drag of a Group.
+    if (IsArmed())
+    {
+        PressOrder(EKeys::LeftMouseButton, *ArmedVerb);
+        return;
+    }
     if (Flow().IsArranging())
     {
         FVector Point;
@@ -359,6 +384,11 @@ void USkirmishOrderInputComponent::SelectPressed()
 
 void USkirmishOrderInputComponent::SelectReleased()
 {
+    if (HeldOrderKey == EKeys::LeftMouseButton)
+    {
+        ReleaseOrder(EKeys::LeftMouseButton);
+        return;
+    }
     if (Flow().IsArranging() && Arranger().HasGesture())
     {
         if (!Arranger().IsRightGesture()) { Arranger().ArrangeReleaseAt(LeftReleasedAt); }
@@ -406,7 +436,7 @@ void USkirmishOrderInputComponent::GatherPlacement(TArray<FPlacementGroup>& OutG
         const FVector At = It->GetActorLocation();
         OutWorld.Occupied.Emplace(At.X, At.Y, It->GetCapsuleComponent()->GetScaledCapsuleRadius());
     }
-    const TArray<int32> Recipients = Selection().GetRecipients();
+    const TArray<int32> Recipients = EffectiveRecipients();
     for (int32 Group = 0; Group < Selection().GetGroupCount(); ++Group)
     {
         const TArray<ASkirmishCharacter*> Members = Selection().GetGroupMembers(Group);
@@ -487,7 +517,7 @@ const FPlacement& USkirmishOrderInputComponent::PreviewPlacement(const FVector& 
 
 int32 USkirmishOrderInputComponent::OrderMoveTo(const FVector& Goal, TOptional<float> Yaw, EGroupOrder Kind)
 {
-    if (Selection().GetRecipients().Num() == 0)
+    if (EffectiveRecipients().Num() == 0)
     {
         Notices().NotifySelectFirst();
         return 0;
@@ -500,7 +530,7 @@ int32 USkirmishOrderInputComponent::OrderMoveTo(const FVector& Goal, TOptional<f
         return 0;
     }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const TArray<int32> Held = Holding(*Match().GetCommands(), Selection().GetRecipients());
+    const TArray<int32> Held = Holding(*Match().GetCommands(), EffectiveRecipients());
     for (const FPlacedGroup& Group : Planned.Groups)
     {
         FGroupOrder Order;
@@ -518,6 +548,7 @@ void USkirmishOrderInputComponent::BeginOrder(const FSkirmishAim& Aim, EOrderVer
     if (!Flow().IsOrdering() || Aim.Kind == ESkirmishAim::None || bOrdering) { return; }
     bOrdering = true;
     bPressedOnPad = Gamepad().IsUsingGamepad();
+    bForRecipients = Selection().GetRecipients().Num() > 0;
     PressAim = Aim;
     PressVerb = Verb;
     DragYaw.Reset();
@@ -565,6 +596,12 @@ bool USkirmishOrderInputComponent::EndOrder()
 {
     if (!bOrdering) { return false; }
     bOrdering = false;
+    // The recipients it was for are gone: it is not the Controlled group's instead.
+    if (bForRecipients && Selection().GetRecipients().Num() == 0)
+    {
+        Notices().NotifySelectFirst();
+        return false;
+    }
     const bool bGiven = PressAim.Kind == ESkirmishAim::Ground
         ? OrderMoveTo(PressAim.Point, DragYaw, OrderFor(PressVerb)) > 0 : OrderContext(PressAim);
     // A refused order keeps the selection, so that it can be tried again.
@@ -572,10 +609,48 @@ bool USkirmishOrderInputComponent::EndOrder()
     return bGiven;
 }
 
+void USkirmishOrderInputComponent::ArmOrder(EOrderVerb Verb)
+{
+    // Nor while a Group is being dragged about; a selection box is simply dropped.
+    if (!Flow().IsOrdering() || bOrdering || (Arranger().HasGesture() && !bSelecting)) { return; }
+    const TArray<int32> Groups = EffectiveRecipients();
+    if (Groups.Num() == 0)
+    {
+        Notices().NotifySelectFirst();
+        return;
+    }
+    bSelecting = false;
+    if (ArmedVerb != Verb)
+    {
+        ArmedVerb = Verb;
+        UpdateOrderPreview();
+        return;
+    }
+    Disarm();
+    if (Verb != EOrderVerb::Scout)
+    {
+        const TArray<int32> Held = Holding(*Match().GetCommands(), Groups);
+        for (const int32 Group : Groups)
+        {
+            const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
+            FGroupOrder Order;
+            Order.Kind = Verb == EOrderVerb::Defend ? EGroupOrder::Defend : EGroupOrder::Attack;
+            Order.Goal = Anchor->GetActorLocation();
+            Order.Yaw = static_cast<float>(Anchor->GetActorRotation().Yaw);
+            Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order);
+        }
+        Notices().NotifyReleased(Held);
+        Selection().ClearRecipients();
+    }
+    UpdateOrderPreview();
+}
+
 void USkirmishOrderInputComponent::UpdateOrderPreview()
 {
-    // A button held on an enemy or a group previews no destination.
-    if (!Flow().IsOrdering() || Selection().GetRecipients().Num() == 0 || (bOrdering && !IsPlacing()))
+    // A button held on an enemy or a group previews no destination. The Controlled group's is shown only while armed
+    // or placing.
+    if (!Flow().IsOrdering() || EffectiveRecipients().Num() == 0 || (bOrdering && !IsPlacing())
+        || (Selection().GetRecipients().Num() == 0 && !IsArmed() && !IsPlacing()))
     {
         bHasPreview = false;
         return;
@@ -602,6 +677,12 @@ void USkirmishOrderInputComponent::UpdateOrderPreview()
 void USkirmishOrderInputComponent::PressOrder(FKey Key, EOrderVerb Verb)
 {
     FVector Start, Direction;
+    const bool bLeft = Key == EKeys::LeftMouseButton;
+    if (Key == EKeys::RightMouseButton && IsArmed())
+    {
+        DropAll();   // no smart order, and no turning of a Group
+        return;
+    }
     if (Flow().IsArranging() && Key == EKeys::RightMouseButton)
     {
         FVector Point;
@@ -609,9 +690,10 @@ void USkirmishOrderInputComponent::PressOrder(FKey Key, EOrderVerb Verb)
         return;
     }
     if (!Flow().IsOrdering() || bOrdering || Arranger().HasGesture()) { return; }
-    // A click in tactical view aims where the button went down; the cursor may have moved since.
-    const bool bClick = Key == EKeys::RightMouseButton && View().IsTacticalView() && !Gamepad().IsUsingGamepad();
-    const bool bRay = bClick ? PC().DeprojectScreenPositionToWorld(RightPressedAt.X, RightPressedAt.Y, Start, Direction) : GetAimRay(Start, Direction);
+    // A click with a cursor aims where the button went down; the cursor may have moved since.
+    const bool bClick = (bLeft || Key == EKeys::RightMouseButton) && (View().IsTacticalView() || Flow().IsArranging()) && !Gamepad().IsUsingGamepad();
+    const FVector2D& Pressed = bLeft ? LeftPressedAt : RightPressedAt;
+    const bool bRay = bClick ? PC().DeprojectScreenPositionToWorld(Pressed.X, Pressed.Y, Start, Direction) : GetAimRay(Start, Direction);
     if (bRay) { BeginOrder(ResolveAim(Start, Direction), Verb); }
     if (bOrdering) { HeldOrderKey = Key; }
 }
@@ -628,5 +710,6 @@ void USkirmishOrderInputComponent::ReleaseOrder(FKey Key)
     if (Key != HeldOrderKey) { return; }
     HeldOrderKey = FKey();
     if (IsPlacing()) { UpdateOrderPreview(); }
-    EndOrder();
+    // Refused, it stays armed, so that another spot can be clicked.
+    if (EndOrder() && Key == EKeys::LeftMouseButton) { Disarm(); }
 }

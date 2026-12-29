@@ -86,7 +86,7 @@ bool ASkirmishController::BindMatch()
     Selection->OnOneUnitTab.BindUObject(Sandbox.Get(), &USandboxTestComponent::ToggleSandboxControl);
     View->OnTacticalChanged.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropGestures);
     Gamepad->OnCancel.BindUObject(this, &ASkirmishController::CancelPressed);
-    Gamepad->OnWheelOpened.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropGestures);
+    Gamepad->OnWheelOpened.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropAll);
     View->OnOverviewZoom.AddUObject(Arranger.Get(), &USkirmishArrangeComponent::ZoomArrange);
     Flow->OnStepChanged.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowScreen);
     Flow->OnLeavingMatch.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
@@ -160,9 +160,16 @@ void ASkirmishController::SetupInputComponent()
     // In a match: Esc cancels, clears or opens the menu; the left button attacks, and selects in tactical view.
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::SelectPressed);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, OrderInput.Get(), &USkirmishOrderInputComponent::SelectReleased);
+    // E, C and V arm an order for the left button to place.
+    const TPair<FKey, EOrderVerb> Armed[] = { { EKeys::E, EOrderVerb::AttackMove }, { EKeys::C, EOrderVerb::Defend }, { EKeys::V, EOrderVerb::Scout } };
+    for (const TPair<FKey, EOrderVerb>& Order : Armed)
+    {
+        FInputKeyBinding Press(FInputChord(Order.Key), IE_Pressed);
+        Press.KeyDelegate.GetDelegateForManualSet().BindUObject(OrderInput.Get(), &USkirmishOrderInputComponent::ArmOrder, Order.Value);
+        InputComponent->KeyBindings.Add(Press);
+    }
     // Placed orders: press, drag, release. The pad's trigger does the same from HandleGamepadKey.
-    const TPair<FKey, EOrderVerb> Placed[] = { { EKeys::RightMouseButton, EOrderVerb::Smart }, { EKeys::E, EOrderVerb::AttackMove },
-        { EKeys::C, EOrderVerb::Defend }, { EKeys::V, EOrderVerb::Scout },
+    const TPair<FKey, EOrderVerb> Placed[] = { { EKeys::RightMouseButton, EOrderVerb::Smart },
         { EKeys::Gamepad_FaceButton_Left, EOrderVerb::Smart }, { EKeys::Gamepad_DPad_Up, EOrderVerb::AttackMove } };
     for (const TPair<FKey, EOrderVerb>& Order : Placed)
     {
@@ -359,9 +366,9 @@ void ASkirmishController::CancelPressed()
         Flow->MenuBack();
         return;
     }
-    if (OrderInput->IsGesturing() || View->IsMiddleDown())
+    if (OrderInput->IsGesturing() || OrderInput->IsArmed() || View->IsMiddleDown())
     {
-        OrderInput->DropGestures();
+        OrderInput->DropAll();
         View->DropMiddle();
         return;
     }

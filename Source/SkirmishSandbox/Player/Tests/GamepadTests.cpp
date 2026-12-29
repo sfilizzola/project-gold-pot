@@ -188,6 +188,11 @@ bool FWheelDropsOrderTest::RunTest(const FString&)
     TestTrue(TEXT("placing"), C->GetOrderInput()->IsPlacing());
     C->GetGamepad()->ToggleWheel();
     TestFalse(TEXT("placement dropped"), C->GetOrderInput()->IsPlacing());
+    C->GetGamepad()->ToggleWheel();
+    C->GetOrderInput()->ArmOrder(EOrderVerb::Scout);
+    TestTrue(TEXT("armed"), C->GetOrderInput()->IsArmed());
+    C->GetGamepad()->ToggleWheel();
+    TestFalse(TEXT("the wheel disarms"), C->GetOrderInput()->IsArmed());
     return true;
 }
 
