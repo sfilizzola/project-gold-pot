@@ -701,4 +701,92 @@ bool FMapForestShapesTest::RunTest(const FString&)
     return true;
 }
 
+MAP_PLAY_TEST(FMapForestMeshTest, "Map.ForestMeshAndReveal")
+bool FMapForestMeshTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    AGeneratedMap* Map = SpawnBareMap(Skirmish);
+    if (!TestNotNull(TEXT("map actor"), Map)) { return false; }
+
+    FMapPlan Plan;
+    Plan.Seed = 5;
+    Plan.SizeCm = 2000.f;
+    Plan.HeightCellCm = 200.f;
+    Plan.FlagCellCm = 100.f;
+    Plan.Heights.SetNumZeroed(Plan.HeightSide() * Plan.HeightSide());
+    Plan.Flags.SetNumZeroed(Plan.FlagSide() * Plan.FlagSide());
+    Plan.Objects.Add({ EMapObjectKind::ForestTree, FVector2D(-200, 0), 0.f, FVector(300, 300, 700) });
+    Plan.Objects.Add({ EMapObjectKind::ForestTree, FVector2D(100, 150), 40.f, FVector(300, 300, 750) });
+    Plan.Objects.Add({ EMapObjectKind::ForestTree, FVector2D(300, -100), 90.f, FVector(280, 280, 680) });
+    Plan.Objects.Add({ EMapObjectKind::FallenLog, FVector2D(0, -250), 15.f, FVector(360, 60, 60) });
+    Plan.Objects.Add({ EMapObjectKind::FallenLog, FVector2D(-300, 200), 70.f, FVector(320, 55, 55) });
+    Map->Build(Plan, FMapRules());
+
+    UProceduralMeshComponent* Forest = Named<UProceduralMeshComponent>(Map, TEXT("Forest"));
+    if (!TestNotNull(TEXT("Forest component"), Forest)) { return false; }
+    TestEqual(TEXT("Forest has no collision"), Forest->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
+    TestTrue(TEXT("Forest casts shadow"), Forest->CastShadow != 0);
+    TestTrue(TEXT("Forest has vertices"), VertexCount(Forest) > 0);
+
+    // Units, visibility and camera rays pass straight through ForestTree and FallenLog.
+    FCollisionQueryParams Params;
+    Params.AddIgnoredComponent(Named<UProceduralMeshComponent>(Map, TEXT("Ground")));
+    FHitResult Hit;
+    for (const FMapObject& Obj : { Plan.Objects[0], Plan.Objects[3] })
+    {
+        const FVector From(Obj.Position.X - 300.0, Obj.Position.Y, 120.0);
+        const FVector To(Obj.Position.X + 300.0, Obj.Position.Y, 120.0);
+        TestFalse(TEXT("unit passes through"), Skirmish.World->SweepSingleByChannel(Hit, From, To, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(42.f, 96.f), Params));
+        TestFalse(TEXT("sight passes through"), Skirmish.World->LineTraceSingleByChannel(Hit, From, To, ECC_Visibility, Params));
+        TestFalse(TEXT("camera passes through"), Skirmish.World->SweepSingleByChannel(Hit, From, To, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Params));
+    }
+
+    const TPair<EMapColour, const TCHAR*> ForestColours[] = {
+        { EMapColour::Needles, TEXT("Needles") }, { EMapColour::Tips, TEXT("Tips") }, { EMapColour::Timber, TEXT("Timber") }
+    };
+    int32 CheckedSections = 0;
+    for (const TPair<EMapColour, const TCHAR*>& Entry : ForestColours)
+    {
+        const int32 Section = static_cast<int32>(Entry.Key);
+        const FProcMeshSection* Data = Forest->GetProcMeshSection(Section);
+        if (!Data || Data->ProcVertexBuffer.Num() == 0) { continue; }
+        ++CheckedSections;
+        const UMaterialInstanceDynamic* Mat = Cast<UMaterialInstanceDynamic>(Forest->GetMaterial(Section));
+        if (!TestNotNull(Entry.Value, Mat) || !Mat->Parent) { return false; }
+        TestEqual(TEXT("forest material parent"), Mat->Parent->GetName(), FString::Printf(TEXT("MI_MapForest_%s"), Entry.Value));
+        FLinearColor Colour;
+        TestTrue(TEXT("forest material tinted"), Mat->GetVectorParameterValue(FName(TEXT("Color")), Colour)
+            && Colour.Equals(FLinearColor(MapColourValue(Entry.Key)), 0.001f));
+    }
+    TestTrue(TEXT("checked forest sections"), CheckedSections >= 2);
+
+    Map->SetForestRevealSpots({ FVector(100, 200, 50), FVector(-300, 400, 50) });
+    TestEqual(TEXT("two reveal spots stored"), Map->GetForestRevealSpots().Num(), 2);
+    for (const TPair<EMapColour, const TCHAR*>& Entry : ForestColours)
+    {
+        const int32 Section = static_cast<int32>(Entry.Key);
+        if (!Forest->GetProcMeshSection(Section) || Forest->GetProcMeshSection(Section)->ProcVertexBuffer.Num() == 0) { continue; }
+        const UMaterialInstanceDynamic* Mat = Cast<UMaterialInstanceDynamic>(Forest->GetMaterial(Section));
+        float Count = -1.f;
+        FLinearColor S0, S1;
+        TestTrue(TEXT("SpotCount == 2"), Mat->GetScalarParameterValue(FName(TEXT("SpotCount")), Count) && FMath::IsNearlyEqual(Count, 2.f));
+        TestTrue(TEXT("RevealSpot0"), Mat->GetVectorParameterValue(FName(TEXT("RevealSpot0")), S0) && S0.Equals(FLinearColor(100, 200, 50, 300), 0.1f));
+        TestTrue(TEXT("RevealSpot1"), Mat->GetVectorParameterValue(FName(TEXT("RevealSpot1")), S1) && S1.Equals(FLinearColor(-300, 400, 50, 300), 0.1f));
+    }
+
+    TArray<FVector> TooMany;
+    for (int32 i = 0; i < 20; ++i) { TooMany.Add(FVector(i * 100.0, 0.0, 50.0)); }
+    Map->SetForestRevealSpots(TooMany);
+    TestEqual(TEXT("clamped to MaxForestRevealSpots"), Map->GetForestRevealSpots().Num(), AGeneratedMap::MaxForestRevealSpots);
+
+    Map->SetForestRevealSpots({});
+    TestEqual(TEXT("cleared reveal spots"), Map->GetForestRevealSpots().Num(), 0);
+    if (const UMaterialInstanceDynamic* Mat = Cast<UMaterialInstanceDynamic>(Forest->GetMaterial(static_cast<int32>(EMapColour::Timber))))
+    {
+        float Count = -1.f;
+        TestTrue(TEXT("SpotCount == 0"), Mat->GetScalarParameterValue(FName(TEXT("SpotCount")), Count) && FMath::IsNearlyEqual(Count, 0.f));
+    }
+    return true;
+}
+
 #endif

@@ -46,11 +46,17 @@ public:
     static void UpdateBlocks(const UWorld* World);
     float GetPlanMs() const { return PlanMs; }
     float GetBuildMs() const { return BuildMs; }
+    static constexpr int32 MaxForestRevealSpots = 16;
+    // Updates the world positions where forest canopy opens toward the camera (empty = completely opaque).
+    void SetForestRevealSpots(TConstArrayView<FVector> Spots);
+    const TArray<FVector>& GetForestRevealSpots() const { return ForestRevealSpots; }
     // The first generated map in World, or nullptr on the flat arena.
     static AGeneratedMap* Find(const UWorld* World);
 
 private:
     void ApplyMesh(UProceduralMeshComponent* Component, const FMapMesh& Mesh, bool bCollide);
+    void ApplyForestMesh(const FMapMesh& Mesh);
+    void PushForestRevealParams();
     void BuildObjects();
     void PlaceEdgeWalls();
     // Empties both sides' blocks and fills those of whoever is viewing.
@@ -72,13 +78,17 @@ private:
     // All blocking shapes, and all shapes without collision, one section per colour.
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Solid;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Decor;
-    // Trees: they block units and the camera, but no shot or sight.
+    // Trees: edge pines that block units and the camera, but no shot or sight.
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trees;
+    // Walkable forest trees: no collision on any channel, surprise-preserving see-through material.
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Forest;
     UPROPERTY() TArray<TObjectPtr<UBoxComponent>> EdgeWalls;
     // One per object kind that has a mesh override.
     UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Overrides;
     UPROPERTY() TObjectPtr<UMaterialInterface> BaseMaterial;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
+    UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> ForestMaterials;
+    TArray<FVector> ForestRevealSpots;
     // The blending ground material, or null when its asset is missing.
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
     UPROPERTY(Transient) TObjectPtr<UMaterialInterface> MistMaterial;

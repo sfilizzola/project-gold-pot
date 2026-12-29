@@ -22,16 +22,18 @@ namespace
     constexpr float MistLiftCm = 40.f;
 
     // The surface instance made for a palette colour by scripts/create_map_materials.py, or null.
-    UMaterialInterface* LoadSurface(EMapColour Colour)
+    UMaterialInterface* LoadSurface(EMapColour Colour, const TCHAR* Prefix = TEXT("MI_Map_"))
     {
         // In EMapColour order. Unseen is never drawn.
         static const TCHAR* Names[] = { TEXT("Meadow"), TEXT("DryGrass"), TEXT("Dirt"), TEXT("Needles"), TEXT("Tips"),
             TEXT("Timber"), TEXT("Stone"), TEXT("Shadow"), TEXT("Pool") };
         const int32 Index = static_cast<int32>(Colour);
         if (Index >= UE_ARRAY_COUNT(Names)) { return nullptr; }
-        const FString Path = FString::Printf(TEXT("/Game/MapSurfaces/MI_Map_%s.MI_Map_%s"), Names[Index], Names[Index]);
+        const FString Path = FString::Printf(TEXT("/Game/MapSurfaces/%s%s.%s%s"), Prefix, Names[Index], Prefix, Names[Index]);
         return LoadObject<UMaterialInterface>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
     }
+
+    constexpr float ForestRevealRadiusCm = 300.f;
 }
 
 AGeneratedMap::AGeneratedMap(FVTableHelper& Helper) : Super(Helper) {}
@@ -74,6 +76,7 @@ AGeneratedMap::AGeneratedMap()
     Decor = AddMesh(TEXT("Decor"), false);
     Trees = AddMesh(TEXT("Trees"), true);
     Trees->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+    Forest = AddMesh(TEXT("Forest"), false);
 
     // Invisible walls along the map edge: they stop units, not sight or aim.
     for (int32 i = 0; i < 4; ++i)
@@ -137,6 +140,7 @@ void AGeneratedMap::Build(FMapPlan InPlan, const FMapRules& Rules)
     if (Mist->GetNumSections() > 0) { Mist->SetMaterial(static_cast<int32>(EMapColour::Pool), MistMaterial); }
     BuildObjects();
     PlaceEdgeWalls();
+    SetForestRevealSpots({});
 
     BuildMs = static_cast<float>((FPlatformTime::Seconds() - Start) * 1000.0);
 }
@@ -249,7 +253,7 @@ void AGeneratedMap::BuildObjects()
         if (UStaticMesh* Model = Override.Value.LoadSynchronous()) { Models.Add(Override.Key, Model); }
     }
 
-    FMapMesh SolidMesh, DecorMesh, TreeMesh;
+    FMapMesh SolidMesh, DecorMesh, TreeMesh, ForestMesh;
     TMap<EMapObjectKind, TArray<FTransform>> Instances;
     for (int32 Index = 0; Index < Plan.Objects.Num(); ++Index)
     {
@@ -257,6 +261,11 @@ void AGeneratedMap::BuildObjects()
         UStaticMesh* const* Model = Models.Find(Object.Kind);
         if (!Model)
         {
+            if (Object.Kind == EMapObjectKind::ForestTree)
+            {
+                MapShapes::AddObject(Plan, Object, Index, SolidMesh, ForestMesh);
+                continue;
+            }
             // A Tree weakens a shot and hides a little (the army rules); it stops neither shot nor sight.
             FMapMesh& Blocking = Object.Kind == EMapObjectKind::Pine ? TreeMesh : SolidMesh;
             MapShapes::AddObject(Plan, Object, Index, Blocking, DecorMesh);
@@ -276,6 +285,7 @@ void AGeneratedMap::BuildObjects()
     }
     ApplyMesh(Solid, SolidMesh, true);
     ApplyMesh(Trees, TreeMesh, true);
+    ApplyForestMesh(ForestMesh);
     ApplyMesh(Decor, DecorMesh, false);
 
     for (const TPair<EMapObjectKind, TArray<FTransform>>& Pair : Instances)
@@ -290,6 +300,62 @@ void AGeneratedMap::BuildObjects()
         Component->RegisterComponent();
         Component->AddInstances(Pair.Value, false);
         Overrides.Add(Component);
+    }
+}
+
+void AGeneratedMap::ApplyForestMesh(const FMapMesh& Mesh)
+{
+    if (ForestMaterials.Num() == 0)
+    {
+        for (int32 i = 0; i < static_cast<int32>(EMapColour::Count); ++i)
+        {
+            const EMapColour Colour = static_cast<EMapColour>(i);
+            UMaterialInterface* Surface = LoadSurface(Colour, TEXT("MI_MapForest_"));
+            UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Surface ? Surface : BaseMaterial.Get(), this);
+            Material->SetVectorParameterValue(TEXT("Color"), FLinearColor(MapColourValue(Colour)));
+            ForestMaterials.Add(Material);
+        }
+    }
+
+    Forest->ClearAllMeshSections();
+    for (int32 i = 0; i < ForestMaterials.Num(); ++i)
+    {
+        const FMapMesh::FSection& Section = Mesh.Sections[i];
+        if (Section.Vertices.Num() == 0) { continue; }
+        Forest->CreateMeshSection(i, Section.Vertices, Section.Triangles, Section.Normals,
+            TArray<FVector2D>(), Section.Colors, TArray<FProcMeshTangent>(), false);
+        Forest->SetMaterial(i, ForestMaterials[i]);
+        Forest->SetMeshSectionVisible(i, i != static_cast<int32>(EMapColour::Unseen));
+    }
+    PushForestRevealParams();
+}
+
+void AGeneratedMap::SetForestRevealSpots(TConstArrayView<FVector> Spots)
+{
+    const int32 Count = FMath::Min(Spots.Num(), MaxForestRevealSpots);
+    ForestRevealSpots.SetNumUninitialized(Count);
+    for (int32 i = 0; i < Count; ++i) { ForestRevealSpots[i] = Spots[i]; }
+    PushForestRevealParams();
+}
+
+void AGeneratedMap::PushForestRevealParams()
+{
+    static const FName SpotNames[MaxForestRevealSpots] = {
+        TEXT("RevealSpot0"), TEXT("RevealSpot1"), TEXT("RevealSpot2"), TEXT("RevealSpot3"),
+        TEXT("RevealSpot4"), TEXT("RevealSpot5"), TEXT("RevealSpot6"), TEXT("RevealSpot7"),
+        TEXT("RevealSpot8"), TEXT("RevealSpot9"), TEXT("RevealSpot10"), TEXT("RevealSpot11"),
+        TEXT("RevealSpot12"), TEXT("RevealSpot13"), TEXT("RevealSpot14"), TEXT("RevealSpot15")
+    };
+    const int32 Count = ForestRevealSpots.Num();
+    for (UMaterialInstanceDynamic* Material : ForestMaterials)
+    {
+        if (!Material) { continue; }
+        Material->SetScalarParameterValue(TEXT("SpotCount"), static_cast<float>(Count));
+        for (int32 i = 0; i < Count; ++i)
+        {
+            const FVector& P = ForestRevealSpots[i];
+            Material->SetVectorParameterValue(SpotNames[i], FLinearColor(P.X, P.Y, P.Z, ForestRevealRadiusCm));
+        }
     }
 }
 

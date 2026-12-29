@@ -90,8 +90,8 @@ OutRough = saturate(RoughBase + SR * RoughStrength);
 return saturate(Tint * Shade * lerp(1, SV, VarStrength) * lerp(1, M, MacroStrength));
 """)
 
-# Vertex colour: R meadow, G dry grass, B dirt. The earth texture's brightness frays the edge of the dirt, only
-# where the weights are mixed, so roads and beds stay wholly dirt and meadow stays wholly grass.
+# Vertex colour: R meadow, G dry grass, B dirt, A forest floor. The earth texture's brightness frays the edge of
+# the dirt, only where the weights are mixed, so roads and beds stay wholly dirt and meadow stays wholly grass.
 GROUND_CODE = (PROJECT_CODE + layer_code("G", "GrassColorTex", "GrassNormalTex", "GrassRoughTex", "Weights.b < 1")
                + layer_code("E", "EarthColorTex", "EarthNormalTex", "EarthRoughTex", "Weights.b > 0")
                + macro_code("GrassColorTex") + """
@@ -99,7 +99,58 @@ float B = saturate(Weights.b + (EV - 1) * Weights.b * (1 - Weights.b) * 2);
 float3 Grass = (MeadowColor * Weights.r + DryColor * Weights.g) / max(Weights.r + Weights.g, 0.001);
 OutNormal = normalize(lerp(GN, EN, B));
 OutRough = saturate(RoughBase + lerp(GR, ER, B) * RoughStrength);
-return saturate(lerp(Grass * lerp(1, GV, VarStrength), DirtColor * lerp(1, EV, VarStrength), B) * lerp(1, M, MacroStrength));
+float3 Base = lerp(Grass * lerp(1, GV, VarStrength), DirtColor * lerp(1, EV, VarStrength), B) * lerp(1, M, MacroStrength);
+return saturate(Base * lerp(float3(1, 1, 1), float3(0.58, 0.64, 0.50), ForestMask));
+""")
+
+MAX_REVEAL_SPOTS = 16
+FOREST_INSTANCES = {
+    "Needles": ("Foliage", {"Scale": 150.0}),
+    "Tips": ("Foliage", {"Scale": 150.0}),
+    "Timber": ("Bark", {"Scale": 100.0}),
+}
+
+FOREST_SPOTS_INIT = ", ".join(f"RevealSpot{i}" for i in range(MAX_REVEAL_SPOTS))
+FOREST_CODE = (PROJECT_CODE + layer_code("S", "ColorTex", "NormalTex", "RoughTex", "true") + macro_code("ColorTex") + f"""
+OutNormal = normalize(SN);
+OutRough = saturate(RoughBase + SR * RoughStrength);
+float Mask = 1.0;
+if (length(P - CamPos) < 100.0)
+{{
+    Mask = 0.0;
+}}
+else [branch] if (SpotCount > 0.5)
+{{
+    float3 Spots[{MAX_REVEAL_SPOTS}] = {{ {FOREST_SPOTS_INIT} }};
+    float MaxOpen = 0.0;
+    int Count = min((int)(SpotCount + 0.5), {MAX_REVEAL_SPOTS});
+    for (int i = 0; i < Count; ++i)
+    {{
+        float3 Spot = Spots[i];
+        float3 V = Spot - CamPos;
+        float V2 = max(dot(V, V), 1.0);
+        float t = saturate(dot(P - CamPos, V) / V2);
+        float ConeR = lerp(80.0, RevealRadius, t);
+        float ConeD = length(P - (CamPos + V * t));
+        float ConeOpen = t > 0.04 ? (1.0 - smoothstep(ConeR * 0.45, ConeR, ConeD)) : 0.0;
+        float HaloOpen = 1.0 - smoothstep(RevealRadius * 0.45, RevealRadius * 0.85, length(P - Spot));
+        MaxOpen = max(MaxOpen, max(ConeOpen, HaloOpen));
+    }}
+    if (MaxOpen > 0.01)
+    {{
+        static const float Bayer[16] = {{
+            0.0/16.0,  8.0/16.0,  2.0/16.0, 10.0/16.0,
+           12.0/16.0,  4.0/16.0, 14.0/16.0,  6.0/16.0,
+            3.0/16.0, 11.0/16.0,  1.0/16.0,  9.0/16.0,
+           15.0/16.0,  7.0/16.0, 13.0/16.0,  5.0/16.0
+        }};
+        int2 Pix = int2(floor(Parameters.SvPosition.xy)) & 3;
+        float Threshold = Bayer[Pix.y * 4 + Pix.x] + (0.5 / 16.0);
+        Mask = (1.0 - MaxOpen * 0.94) > Threshold ? 1.0 : 0.0;
+    }}
+}}
+OutMask = Mask;
+return saturate(Tint * Shade * lerp(1, SV, VarStrength) * lerp(1, M, MacroStrength));
 """)
 
 
@@ -272,9 +323,11 @@ def surface_material():
 
 def ground_material():
     material = fresh_material("M_MapGround")
+    vcol = node(material, unreal.MaterialExpressionVertexColor)
     inputs = [("P", node(material, unreal.MaterialExpressionWorldPosition), ""),
               ("N", node(material, unreal.MaterialExpressionVertexNormalWS), ""),
-              ("Weights", node(material, unreal.MaterialExpressionVertexColor), "")]
+              ("Weights", vcol, ""),
+              ("ForestMask", vcol, "A")]
     inputs += [(name, vector(material, name), "") for name in ("MeadowColor", "DryColor", "DirtColor")]
     for set_name in ("Grass", "Earth"):
         inputs += [(f"{set_name}{suffix}Tex", texture_parameter(material, f"{set_name}{suffix}Tex", set_name, suffix), "")
@@ -283,6 +336,43 @@ def ground_material():
     finish(material, custom(material, GROUND_CODE, inputs,
                             [("OutNormal", unreal.CustomMaterialOutputType.CMOT_FLOAT3),
                              ("OutRough", unreal.CustomMaterialOutputType.CMOT_FLOAT1)]))
+    return material
+
+
+def forest_material():
+    material = fresh_material("M_MapForest")
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    material.set_editor_property("opacity_mask_clip_value", 0.5)
+    material.set_editor_property("two_sided", True)
+    inputs = [("P", node(material, unreal.MaterialExpressionWorldPosition), ""),
+              ("N", node(material, unreal.MaterialExpressionVertexNormalWS), ""),
+              ("Tint", vector(material, "Color"), ""),
+              ("Shade", node(material, unreal.MaterialExpressionVertexColor), ""),
+              ("CamPos", node(material, unreal.MaterialExpressionCameraPositionWS), ""),
+              ("SpotCount", node(material, unreal.MaterialExpressionScalarParameter, parameter_name="SpotCount", default_value=0.0), ""),
+              ("RevealRadius", node(material, unreal.MaterialExpressionScalarParameter, parameter_name="RevealRadius", default_value=300.0), ""),
+              ("ColorTex", texture_parameter(material, "ColorTex", "Foliage", "Color"), ""),
+              ("NormalTex", texture_parameter(material, "NormalTex", "Foliage", "Normal"), ""),
+              ("RoughTex", texture_parameter(material, "RoughTex", "Foliage", "Rough"), "")]
+    inputs += [(name, scalar(material, name), "") for name in SCALARS]
+    for i in range(MAX_REVEAL_SPOTS):
+        inputs.append((f"RevealSpot{i}", node(material, unreal.MaterialExpressionVectorParameter,
+                                              parameter_name=f"RevealSpot{i}",
+                                              default_value=unreal.LinearColor(0.0, 0.0, 0.0, 0.0)), ""))
+    result = custom(material, FOREST_CODE, inputs,
+                    [("OutNormal", unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+                     ("OutRough", unreal.CustomMaterialOutputType.CMOT_FLOAT1),
+                     ("OutMask", unreal.CustomMaterialOutputType.CMOT_FLOAT1)])
+    # Keep ground shadows solid while looking through the canopy.
+    shadow_switch = node(material, unreal.MaterialExpressionShadowReplace)
+    opaque = node(material, unreal.MaterialExpressionConstant, r=1.0)
+    if not editing.connect_material_expressions(result, "OutMask", shadow_switch, "Default"):
+        raise RuntimeError("cannot connect forest mask to shadow switch")
+    if not editing.connect_material_expressions(opaque, "", shadow_switch, "Shadow"):
+        raise RuntimeError("cannot connect opaque shadow to shadow switch")
+    if not editing.connect_material_property(shadow_switch, "", unreal.MaterialProperty.MP_OPACITY_MASK):
+        raise RuntimeError("cannot connect opacity mask")
+    finish(material, result)
     return material
 
 
@@ -329,20 +419,21 @@ def instance(name, parent):
     return made
 
 
-def surface_instances(parent):
-    for colour, (set_name, values) in INSTANCES.items():
-        made = instance(f"MI_Map_{colour}", parent)
+def surface_instances(parent, table=INSTANCES, prefix="MI_Map_"):
+    for colour, (set_name, values) in table.items():
+        made = instance(f"{prefix}{colour}", parent)
         for suffix in IMPORT:
             editing.set_material_instance_texture_parameter_value(made, f"{suffix}Tex", texture(set_name, suffix))
         for key, value in values.items():
             editing.set_material_instance_scalar_parameter_value(made, key, value)
         editing.update_material_instance(made)
         library.save_loaded_asset(made, only_if_is_dirty=False)
-        print(f"instance {colour}: {set_name}")
+        print(f"instance {prefix}{colour}: {set_name}")
 
 
 import_textures()
 surface_instances(surface_material())
+surface_instances(forest_material(), FOREST_INSTANCES, "MI_MapForest_")
 # The water's palette entry has a material of its own.
 library.save_loaded_asset(instance("MI_Map_Pool", water_material()), only_if_is_dirty=False)
 library.save_loaded_asset(instance("MI_Map_Ground", ground_material()), only_if_is_dirty=False)
