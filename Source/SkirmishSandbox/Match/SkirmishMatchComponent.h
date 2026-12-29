@@ -8,6 +8,7 @@
 class ASkirmishCharacter;
 class UGroupCommandComponent;
 class USkirmishBattleComponent;
+class USkirmishNearbyRulesComponent;
 class USkirmishOpponentComponent;
 class USkirmishSightComponent;
 struct FSkirmishStrike;
@@ -22,7 +23,8 @@ class SKIRMISHSANDBOX_API USkirmishMatchComponent : public UActorComponent
 public:
     // The match of the world's game state, or nullptr.
     static USkirmishMatchComponent* Find(const UWorld* World);
-    void Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight, USkirmishOpponentComponent* InBrain);
+    void Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight, USkirmishOpponentComponent* InBrain,
+        USkirmishNearbyRulesComponent* InNearby);
     // Which side this machine plays. Set before Teams are spawned.
     void SetLocalSide(int32 Side) { LocalSide = Side; }
     int32 GetLocalSide() const { return LocalSide; }
@@ -35,7 +37,7 @@ public:
     UGroupCommandComponent* GetEnemyCommands() const { return SideCommands[1 - LocalSide]; }
     USkirmishBattleComponent* GetBattle() const { return Battle; }
     USkirmishSightComponent* GetSight() const { return Sight; }
-    // Battle and sight take both sides afresh.
+    // Battle, nearby rules and sight take both sides afresh.
     void SetSides();
     // Sight forgets everything and starts over.
     void ResetSight();
@@ -77,6 +79,8 @@ private:
     TObjectPtr<USkirmishOpponentComponent> Brain;
     UPROPERTY()
     TObjectPtr<USkirmishBattleComponent> Battle;
+    UPROPERTY()
+    TObjectPtr<USkirmishNearbyRulesComponent> Nearby;
     UPROPERTY()
     TObjectPtr<USkirmishSightComponent> Sight;
     ESkirmishOutcome Outcome = ESkirmishOutcome::Ongoing;

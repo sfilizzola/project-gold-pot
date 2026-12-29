@@ -5,6 +5,7 @@
 #include "Characters/SkirmishCharacter.h"
 #include "Characters/SkirmishRosterComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
+#include "Combat/SkirmishNearbyRulesComponent.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Sight/SkirmishSightComponent.h"
 #include "Engine/World.h"
@@ -18,12 +19,14 @@ USkirmishMatchComponent* USkirmishMatchComponent::Find(const UWorld* World)
     return State ? State->FindComponentByClass<USkirmishMatchComponent>() : nullptr;
 }
 
-void USkirmishMatchComponent::Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight, USkirmishOpponentComponent* InBrain)
+void USkirmishMatchComponent::Setup(UGroupCommandComponent* First, UGroupCommandComponent* Second, USkirmishBattleComponent* InBattle, USkirmishSightComponent* InSight, USkirmishOpponentComponent* InBrain,
+    USkirmishNearbyRulesComponent* InNearby)
 {
     Brain = InBrain;
     SideCommands[0] = First;
     SideCommands[1] = Second;
     Battle = InBattle;
+    Nearby = InNearby;
     Sight = InSight;
     Battle->OnStruck.AddUObject(this, &USkirmishMatchComponent::OnStruck);
     Sight->OnSpotted.AddWeakLambda(this, [this](int32 Side, int32 Group, const FVector& At)
@@ -41,6 +44,7 @@ void USkirmishMatchComponent::SetOpponent(TOptional<int32> Side)
 void USkirmishMatchComponent::SetSides()
 {
     Battle->SetSides(SideCommands[0]->GetRoster(), SideCommands[1]->GetRoster());
+    Nearby->SetSides(SideCommands[0]->GetRoster(), SideCommands[1]->GetRoster());
     ResetSight();
     OnSidesSet.Broadcast();
 }
@@ -99,7 +103,11 @@ void USkirmishMatchComponent::Advance(float DeltaSeconds, bool bFight)
     if (!bFight || (Versus && Versus->GetPhase() != ESkirmishPhase::Solo && Versus->GetPhase() != ESkirmishPhase::Fighting)) { return; }
     Sight->bHoldScouting = bHeld;
     Sight->Advance(DeltaSeconds);
-    if (!bHeld) { Battle->Advance(DeltaSeconds); }
+    if (!bHeld)
+    {
+        Nearby->Advance(DeltaSeconds);
+        Battle->Advance(DeltaSeconds);
+    }
     UpdateOutcome();
 }
 

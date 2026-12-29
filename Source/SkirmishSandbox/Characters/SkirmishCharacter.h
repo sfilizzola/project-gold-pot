@@ -48,7 +48,9 @@ public:
     // What a guest's copy rebuilds itself from: the Unit type is looked up in this Army; SpawnIndex orders a Group.
     void SetNetIdentity(ESkirmishArmy InArmy, int32 InSpawnIndex);
     // Who it is to the special rules.
-    FArmyWho GetWho() const { return { NetArmy, Unit.Role, Unit.Id }; }
+    FArmyWho GetWho() const { return { NetArmy, Unit.Role, Unit.Id, Help }; }
+    // Which nearby rules help it now (bit = row in SpecialRules).
+    void SetHelp(uint64 InHelp);
     int32 GetSpawnIndex() const { return SpawnIndex; }
     // Drawn on this machine. Not the actor's hidden flag, which would replicate.
     bool IsDrawn() const;
@@ -142,6 +144,8 @@ private:
     UPROPERTY(Replicated) int32 GroupId = -1;
     UPROPERTY(Replicated) ESkirmishArmy NetArmy = ESkirmishArmy::OrcsAndGoblins;
     UPROPERTY(Replicated) FName UnitId;
+    UPROPERTY(ReplicatedUsing = OnRep_Help) uint64 Help = 0;
+    UFUNCTION() void OnRep_Help();
     UPROPERTY(Replicated) int32 SpawnIndex = 0;
 
     UPROPERTY()

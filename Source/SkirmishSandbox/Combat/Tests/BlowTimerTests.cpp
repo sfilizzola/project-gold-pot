@@ -17,7 +17,7 @@
 
 namespace
 {
-    constexpr int32 Blow = 28;
+    constexpr int32 DuelBlow = 28;
 
     void SetRate(const UGroupCommandComponent* Side, int32 Rate)
     {
@@ -38,8 +38,8 @@ bool FTimerOwnRateTest::RunTest(const FString&)
 {
     DUEL(5, 1);
     Fight(Battle, 5.5);
-    TestEqual(TEXT("rating 5: eight blows"), Lost(Them, 0), 8 * Blow);
-    TestEqual(TEXT("rating 1: four blows"), Lost(Us, 0), 4 * Blow);
+    TestEqual(TEXT("rating 5: eight blows"), Lost(Them, 0), 8 * DuelBlow);
+    TestEqual(TEXT("rating 1: four blows"), Lost(Us, 0), 4 * DuelBlow);
     return true;
 }
 
@@ -50,8 +50,8 @@ bool FTimerFrameRateTest::RunTest(const FString&)
     {
         DUEL(4, 2);
         Fight(Battle, 6.0, Frame);
-        TestEqual(TEXT("rating 4: steps 1 to 120 by 17"), Lost(Them, 0), 8 * Blow);
-        TestEqual(TEXT("rating 2: steps 1 to 120 by 25"), Lost(Us, 0), 5 * Blow);
+        TestEqual(TEXT("rating 4: steps 1 to 120 by 17"), Lost(Them, 0), 8 * DuelBlow);
+        TestEqual(TEXT("rating 2: steps 1 to 120 by 25"), Lost(Us, 0), 5 * DuelBlow);
     }
     return true;
 }
@@ -61,8 +61,8 @@ bool FTimerHitchTest::RunTest(const FString&)
 {
     DUEL(5, 1);
     Battle->Advance(3.f);
-    TestEqual(TEXT("one blow of ours"), Lost(Them, 0), Blow);
-    TestEqual(TEXT("one of theirs"), Lost(Us, 0), Blow);
+    TestEqual(TEXT("one blow of ours"), Lost(Them, 0), DuelBlow);
+    TestEqual(TEXT("one of theirs"), Lost(Us, 0), DuelBlow);
     return true;
 }
 
@@ -72,15 +72,15 @@ bool FTimerLeavingTest::RunTest(const FString&)
     DUEL(3, 3);
     constexpr double Step = 0.05;
     Fight(Battle, Step, Step);
-    TestEqual(TEXT("strikes at once"), Lost(Them, 0), Blow);
+    TestEqual(TEXT("strikes at once"), Lost(Them, 0), DuelBlow);
     UCharacterMovementComponent* Legs = Us->GetRoster()->GetAnchor(0)->GetCharacterMovement();
     Legs->Velocity = FVector(-300, 0, 0);
     Fight(Battle, 6 * Step, Step);
     Legs->Velocity = FVector::ZeroVector;
     Fight(Battle, 13 * Step, Step);
-    TestEqual(TEXT("still waiting"), Lost(Them, 0), Blow);
+    TestEqual(TEXT("still waiting"), Lost(Them, 0), DuelBlow);
     Fight(Battle, Step, Step);
-    TestEqual(TEXT("a full second after the first"), Lost(Them, 0), 2 * Blow);
+    TestEqual(TEXT("a full second after the first"), Lost(Them, 0), 2 * DuelBlow);
     return true;
 }
 
@@ -95,7 +95,7 @@ bool FTimerReadyTest::RunTest(const FString&)
     TestEqual(TEXT("nobody in reach"), Lost(Them, 0), 0);
     Enemy->SetActorLocation(Near);
     Fight(Battle, 0.1);
-    TestEqual(TEXT("one blow, at once"), Lost(Them, 0), Blow);
+    TestEqual(TEXT("one blow, at once"), Lost(Them, 0), DuelBlow);
     return true;
 }
 

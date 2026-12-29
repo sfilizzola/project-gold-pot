@@ -62,7 +62,7 @@ bool FFigureNetDataTest::RunTest(const FString&)
     Roster->DamageGroup(0, 1);
     TestEqual(TEXT("health after a blow"), Roster->GetAnchor(0)->GroupHealth, Roster->GetMaxHealth(0) - 1);
 
-    for (const TCHAR* Name : { TEXT("Side"), TEXT("Slot"), TEXT("GroupId"), TEXT("NetArmy"), TEXT("UnitId"), TEXT("SpawnIndex"), TEXT("GroupHealth"), TEXT("GroupMaxHealth") })
+    for (const TCHAR* Name : { TEXT("Side"), TEXT("Slot"), TEXT("GroupId"), TEXT("NetArmy"), TEXT("UnitId"), TEXT("SpawnIndex"), TEXT("GroupHealth"), TEXT("GroupMaxHealth"), TEXT("Help") })
     {
         const FProperty* Property = ASkirmishCharacter::StaticClass()->FindPropertyByName(Name);
         TestTrue(FString::Printf(TEXT("%s replicates"), Name), Property && Property->HasAnyPropertyFlags(CPF_Net));
@@ -152,6 +152,18 @@ bool FClientCopyTest::RunTest(const FString&)
     Copy->FinishSpawning(FTransform(FVector(0, 900, 98)));
     TestEqual(TEXT("took its Unit type"), Copy->GetUnit().Id, FName(TEXT("Guards")));
     TestEqual(TEXT("and its speed"), Copy->GetMover()->GetSpeed(), 300.f);
+
+    // Help from a nearby rule arrives later, as the engine brings it.
+    FArmySpecialRule Rule;
+    Rule.Effect = EArmyRuleEffect::Speed;
+    Rule.Amount = 50;
+    Rule.NearbyMetres = 10;
+    GetMutableDefault<UArmyRulesSettings>()->Rules.SpecialRules = { Rule };
+    FProperty* Help = ASkirmishCharacter::StaticClass()->FindPropertyByName(TEXT("Help"));
+    if (!TestTrue(TEXT("help calls back"), Help && !Help->RepNotifyFunc.IsNone())) { return false; }
+    *Help->ContainerPtrToValuePtr<uint64>(Copy) = 1;
+    Copy->ProcessEvent(Copy->FindFunctionChecked(Help->RepNotifyFunc), nullptr);
+    TestEqual(TEXT("helped: the host's speed"), Copy->GetMover()->GetSpeed(), 450.f);
 
     Copy->GetMover()->SetMoveOrder(FVector(1000, 900, 98));
     Copy->Tick(1.f / 60.f);

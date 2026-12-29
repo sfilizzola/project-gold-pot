@@ -7,6 +7,7 @@
 class UGroupCommandComponent;
 class USkirmishBattleComponent;
 class USkirmishMatchComponent;
+class USkirmishNearbyRulesComponent;
 class USkirmishOpponentComponent;
 class USkirmishRosterComponent;
 class USkirmishSightComponent;
@@ -37,6 +38,8 @@ private:
     TObjectPtr<UGroupCommandComponent> EnemyCommands;
     UPROPERTY(VisibleAnywhere)
     TObjectPtr<USkirmishBattleComponent> Battle;
+    UPROPERTY()
+    TObjectPtr<USkirmishNearbyRulesComponent> Nearby;
     UPROPERTY()
     TObjectPtr<USkirmishSightComponent> Sight;
     UPROPERTY()

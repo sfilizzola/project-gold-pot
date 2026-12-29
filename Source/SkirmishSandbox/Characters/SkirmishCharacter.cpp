@@ -169,6 +169,7 @@ void ASkirmishCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(ASkirmishCharacter, GroupId);
     DOREPLIFETIME(ASkirmishCharacter, NetArmy);
     DOREPLIFETIME(ASkirmishCharacter, UnitId);
+    DOREPLIFETIME(ASkirmishCharacter, Help);
     DOREPLIFETIME(ASkirmishCharacter, SpawnIndex);
     DOREPLIFETIME(ASkirmishCharacter, GroupHealth);
     DOREPLIFETIME(ASkirmishCharacter, GroupMaxHealth);
@@ -412,6 +413,15 @@ void ASkirmishCharacter::SetNetIdentity(ESkirmishArmy InArmy, int32 InSpawnIndex
     SpawnIndex = InSpawnIndex;
     RefreshReach(UArmyRulesSettings::GetRules());
 }
+
+void ASkirmishCharacter::SetHelp(uint64 InHelp)
+{
+    if (Help == InHelp) { return; }
+    Help = InHelp;
+    OnRep_Help();
+}
+
+void ASkirmishCharacter::OnRep_Help() { RefreshReach(UArmyRulesSettings::GetRules()); }
 
 void ASkirmishCharacter::RefreshReach(const FArmyRules& Rules)
 {

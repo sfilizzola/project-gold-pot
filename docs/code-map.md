@@ -85,6 +85,7 @@ Group against Group.
 | File | Holds |
 | --- | --- |
 | `SkirmishBattleComponent` | Who strikes whom, each Group at its own rate. |
+| `SkirmishNearbyRulesComponent` | Which special rules of friendly Groups nearby help each Group. |
 | `SkirmishCombat` | Damage, sides of a blow, blows landing together. |
 | `SkirmishForecast` | How a one-on-one fight ends, and damage against no Defense. |
 | `SkirmishEngage` | Choosing a target Group. |

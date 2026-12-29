@@ -1,6 +1,7 @@
 #include "Game/SkirmishGameState.h"
 #include "Characters/SkirmishRosterComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
+#include "Combat/SkirmishNearbyRulesComponent.h"
 #include "Match/SkirmishMatchComponent.h"
 #include "Match/SkirmishOpponentComponent.h"
 #include "Match/SkirmishVersusComponent.h"
@@ -14,6 +15,7 @@ ASkirmishGameState::ASkirmishGameState()
     Commands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("Commands"));
     EnemyCommands = CreateDefaultSubobject<UGroupCommandComponent>(TEXT("EnemyCommands"));
     Battle = CreateDefaultSubobject<USkirmishBattleComponent>(TEXT("Battle"));
+    Nearby = CreateDefaultSubobject<USkirmishNearbyRulesComponent>(TEXT("Nearby"));
     Sight = CreateDefaultSubobject<USkirmishSightComponent>(TEXT("Sight"));
     Opponent = CreateDefaultSubobject<USkirmishOpponentComponent>(TEXT("Opponent"));
     Match = CreateDefaultSubobject<USkirmishMatchComponent>(TEXT("Match"));
@@ -25,6 +27,6 @@ void ASkirmishGameState::PostInitializeComponents()
     Super::PostInitializeComponents();
     Commands->Setup(Roster);
     EnemyCommands->Setup(EnemyRoster);
-    Match->Setup(Commands, EnemyCommands, Battle, Sight, Opponent);
+    Match->Setup(Commands, EnemyCommands, Battle, Sight, Opponent, Nearby);
     Versus->Setup(Match);
 }
