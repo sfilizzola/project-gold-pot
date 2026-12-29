@@ -5,19 +5,16 @@
 The graph: blend by gait, then attacks (the DefaultSlot montages) layered over the upper body. Mounted attacks start at the rider's spine. The biting wolf also uses the attack pose for its head and jaw.
 """
 import json
+from pathlib import Path
 
 import unreal
 
 BASE = "/Game/Characters/Armies"
 TOOLSET = "AnimBlueprintToolset.AnimBlueprintDslToolset"
 BLEND = 0.15
-UNITS = {
-    "Dwarves": {"Commander": "spine_01", "Warrior": "spine_01", "Berserker": "spine_01", "Boar_Rider": "rider_spine_01",
-                "Gate_Warden": "spine_01", "Forge_Golem": "spine_01"},
-    "Orcs_and_Goblins": {"Worg_Commander": "rider_spine_01", "Battle_Orc": "spine_01",
-                         "Goblin_Spearman": "spine_01", "Troll": "spine_01",
-                         "Tuskwall_Orc": "spine_01", "Goblin_Wolf_Rider": "rider_spine_01"},
-}
+UNITS = json.loads(
+    (Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())) / "SourceArt/Armies/units.json").read_text()
+)
 
 GRAPH = """(animgraph `AnimGraph`
   (bind Idle (`SequencePlayer` :`Sequence` {idle}))

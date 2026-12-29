@@ -2,11 +2,11 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
-## Character art guide (2026-12-29)
+## Character art guide and export list (2026-12-29)
 
 The [army art guide](../SourceArt/Armies/Army_Art_Standard.md) now takes a character from drawing to Unreal in stages with owner approvals, for new units and rebuilds ([design](superpowers/specs/2026-12-29-character-art-process-design.md)). No unit has gone through it yet.
 
-Observed on a temporary copy: `scripts/export_armies.py` exported the six Dwarves and stopped at the High Archer, whose meshes are not named for the four distance levels, so no Orcs & Goblins were exported. With the Elves set aside, all 12 units exported and their manifests matched the committed ones. All 15 masters passed their own Blender checkers. `scripts/ue py scripts/verify_armies.py` passed with 86 sequences. The export is not fixed.
+`scripts/export_armies.py` and `scripts/create_army_animbps.py` now read the ready units from `SourceArt/Armies/units.json`, so unlisted Elf drafts no longer stop the export. Observed on a temporary copy with the Elf masters in place: `scripts/export_armies.py` exited 0, exported all 12 Dwarf and Orc & Goblin units with manifests identical to the checked-in versions, and created no Elf FBX folder. All 62 Python script tests (including `scripts/tests/test_export_armies.py`) passed. Earlier the same day, all 15 masters passed their own Blender checkers and `scripts/ue py scripts/verify_armies.py` passed with 86 sequences. `scripts/create_army_animbps.py` was syntax-checked and its JSON list verified, not rerun against `Content/Characters/Armies`.
 
 ## Dwarf and Orc turnaround references
 

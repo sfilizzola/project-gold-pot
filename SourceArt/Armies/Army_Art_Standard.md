@@ -166,7 +166,7 @@ Run automated checks again after editing.
 
 **Needs:** stage 6, distance versions, passed.
 
-**Do:** read [Export and Unreal](Army_Art_Technical.md#export-and-unreal), including its known limit, before changing anything. Commit the working state. Move the draft to the unit folder, export, import, add a new unit to the lists and run the Unreal check. Verify foot locking again with the moving actor. Until the owner approves, say "awaiting approval" in the status block and commit messages.
+**Do:** read [Export and Unreal](Army_Art_Technical.md#export-and-unreal) before changing anything. Commit the working state. Move the draft to the unit folder, export, import, add a new unit to the lists and run the Unreal check. Verify foot locking again with the moving actor. Until the owner approves, say "awaiting approval" in the status block and commit messages.
 
 **Show:** tell the owner how to see the unit in the game and what to look at: walk and run against the feet, when the hit lands, transitions, size beside other units and the distance switch. Say what you could not check.
 

@@ -1,0 +1,18 @@
+{
+  "Dwarves": {
+    "Commander": "spine_01",
+    "Warrior": "spine_01",
+    "Berserker": "spine_01",
+    "Gate_Warden": "spine_01",
+    "Boar_Rider": "rider_spine_01",
+    "Forge_Golem": "spine_01"
+  },
+  "Orcs_and_Goblins": {
+    "Worg_Commander": "rider_spine_01",
+    "Battle_Orc": "spine_01",
+    "Goblin_Spearman": "spine_01",
+    "Tuskwall_Orc": "spine_01",
+    "Goblin_Wolf_Rider": "rider_spine_01",
+    "Troll": "spine_01"
+  }
+}

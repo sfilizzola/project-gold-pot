@@ -7,7 +7,8 @@ Use the same quality checks for every faction. A dwarf, an elf and a boar can sh
 ## Files and names
 
 - Keep one editable master at `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Match the folder and file names so the exporter finds it. Keep the unit README, verifier and measurements beside it and put images and clips in `Previews/`. Update it in place. Keep approved proportions as reference images.
-- Until stage 7, in Unreal, work in a subfolder the exporter does not search: `<Unit>/Draft/<Unit>.blend` for a new unit, `<Unit>/Rebuild/<Unit>.blend` for a rebuild. Keep the draft's verifier, measurements and `Previews/` in that subfolder too. An unfinished master in the unit folder stops the export for every unit after it.
+- Until stage 7, in Unreal, work in a subfolder: `<Unit>/Draft/<Unit>.blend` for a new unit, `<Unit>/Rebuild/<Unit>.blend` for a rebuild. Keep the draft's verifier, measurements and `Previews/` in that subfolder too.
+- `SourceArt/Armies/units.json` lists the masters that `scripts/export_armies.py` exports and `scripts/create_army_animbps.py` builds blueprints for. Unlisted drafts are skipped.
 - Name actions `A_<Unit>_<Action>`. A unit with two rigs uses the rig name in place of `<Unit>`. Keep underscores out of the action name itself: the exporter reads only what follows the last one. It exports every action in the file, so before stage 7 delete bend-test, key-pose and other scratch actions. Only the unit's listed actions remain, each present for every rig.
 - At every distance level, the close one included, the exporter needs exactly one mesh more than there are rigs, normally the weapon. Their names end in `_LOD0`, `_LOD1`, `_LOD2` and `_LOD3`. `LOD1_Body` is not found; `Body_LOD1` is.
 - Name the colour attribute `Color`.
@@ -56,12 +57,10 @@ Keep joint centers, sole contact points, attachment axes and silhouette landmark
 
 ## Export and Unreal
 
-**Known limit (2026-12-29):** the exporter opens every master and stops at the first one without correctly named distance meshes. Today that is the first Elf, so Orcs & Goblins are not exported either. The Dwarves are written before it fails. Check this before replacing a master. If the export command will fail for any reason, stop and tell the owner, even if your unit's files would be written. Do not edit the script or move masters aside unasked.
-
 - The commands are in [Rebuilding the library](README.md#rebuilding-the-library). Close the Unreal project first. The import replaces generated assets, so check for local edits.
 - Ask the owner which army role a new unit fills. Every Dwarf and Orc & Goblin role already has a model, and Elves have no entry in the game code.
 - Add a new unit by hand to:
-  - `scripts/create_army_animbps.py`, with the bone where the upper body starts: `spine_01`, or `rider_spine_01` when mounted.
+  - `SourceArt/Armies/units.json`, with the bone where the upper body starts: `spine_01`, or `rider_spine_01` when mounted. Both `scripts/export_armies.py` and `scripts/create_army_animbps.py` read it.
   - `scripts/create_skirmish_map.py`, the startup lineup. It places two armies only and silently ignores a third, so ask before adding Elves.
   - `SkirmishArmyBodies.h` and `.cpp` in `Source/SkirmishSandbox/Characters`: a class with height, width, run speed and attack actions, and its role in `SkirmishBodyFor`. Without the role it never appears.
 - A thrown weapon also has its model, hand bone, release frame and rearm frame in `SkirmishArmyBodies.cpp`. They must match the throw action.

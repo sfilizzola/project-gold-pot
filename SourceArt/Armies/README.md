@@ -58,7 +58,7 @@ scripts/ue py scripts/create_skirmish_map.py
 scripts/ue py scripts/verify_armies.py
 ```
 
-The exporter works in memory. It combines the meshes for each detail level, parents rider bones under the seat with a rider_ prefix, and bakes the evaluated transforms at 30 fps. FBX files and manifests live under each army's FBX folder. The import uses Unreal's FBX factory for this command only. The next two commands rebuild the animation blueprints and replace the tagged startup lineup. The final command reloads the assets and checks skeletons, detail levels, vertex colors, material slots, clip lengths and pose changes.
+The exporter works in memory and reads `SourceArt/Armies/units.json`, which `scripts/create_army_animbps.py` also uses; unlisted drafts are skipped. It combines the meshes for each detail level, parents rider bones under the seat with a rider_ prefix, and bakes the evaluated transforms at 30 fps. FBX files and manifests live under each army's FBX folder. The import uses Unreal's FBX factory for this command only. The next two commands rebuild the animation blueprints and replace the tagged startup lineup. The final command reloads the assets and checks skeletons, detail levels, vertex colors, material slots, clip lengths and pose changes.
 
 The characters face +Y in Unreal. Start with −90 degrees of mesh yaw for a +X actor and check alignment in game. The spear flight is part of the Goblin preview. Before enabling combat, coordinate held-weapon visibility with projectile spawning so the spear appears only once. The gameplay classes in SkirmishArmyBodies select the model, capsule and clips. Check visual LOD transitions and formation performance in play.
 

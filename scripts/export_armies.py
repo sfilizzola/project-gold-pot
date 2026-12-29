@@ -1,19 +1,30 @@
 """Blender background exporter. Run from the checkout. Never saves a Blender scene."""
 from pathlib import Path
 import json
-import bpy
 
 ROOT = Path(__file__).resolve().parents[1] / "SourceArt/Armies"
 
 
-def select(*objects):
-    bpy.ops.object.select_all(action='DESELECT')
-    for obj in objects:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
+def listed_masters(root):
+    units = json.loads((root / 'units.json').read_text())
+    masters = [root / army / unit / f'{unit}.blend' for army, names in units.items() for unit in names]
+    if not masters:
+        raise RuntimeError(f'No army masters listed in {root / "units.json"}')
+    missing = [str(path) for path in masters if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f'Missing listed army masters: {", ".join(missing)}')
+    return masters
 
 
 def export(master):
+    import bpy
+
+    def select(*objects):
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in objects:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = objects[0]
+
     bpy.ops.wm.open_mainfile(filepath=str(master))
     scene = bpy.context.scene
     unit = master.stem
@@ -108,8 +119,6 @@ def export(master):
     (out / 'manifest.json').write_text(json.dumps(info, indent=2)+'\n')
 
 
-masters = sorted(path for path in ROOT.glob('*/*/*.blend') if path.stem == path.parent.name)
-if not masters:
-    raise RuntimeError(f'No army masters found under {ROOT}')
-for path in masters:
-    export(path)
+if __name__ == '__main__':
+    for path in listed_masters(ROOT):
+        export(path)
