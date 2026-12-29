@@ -7,8 +7,8 @@ Use the same quality checks for every faction. A dwarf, an elf and a boar can sh
 ## Files and names
 
 - Keep one editable master at `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Match the folder and file names so the exporter finds it. Keep the unit README, verifier and measurements beside it and put images and clips in `Previews/`. Update it in place. Keep approved proportions as reference images.
-- A rebuild draft lives at `SourceArt/Armies/<Army>/<Unit>/Rebuild/<Unit>.blend`. The exporter does not search that folder.
-- Name actions `A_<Unit>_<Action>`. A unit with two rigs uses the rig name in place of `<Unit>`. Keep underscores out of the action name itself: the exporter reads only what follows the last one.
+- Until stage 7, in Unreal, work in a subfolder the exporter does not search: `<Unit>/Draft/<Unit>.blend` for a new unit, `<Unit>/Rebuild/<Unit>.blend` for a rebuild. Keep the draft's verifier, measurements and `Previews/` in that subfolder too. An unfinished master in the unit folder stops the export for every unit after it.
+- Name actions `A_<Unit>_<Action>`. A unit with two rigs uses the rig name in place of `<Unit>`. Keep underscores out of the action name itself: the exporter reads only what follows the last one. It exports every action in the file, so before stage 7 delete bend-test, key-pose and other scratch actions. Only the unit's listed actions remain, each present for every rig.
 - At every distance level, the close one included, the exporter needs exactly one mesh more than there are rigs, normally the weapon. Their names end in `_LOD0`, `_LOD1`, `_LOD2` and `_LOD3`. `LOD1_Body` is not found; `Body_LOD1` is.
 - Name the colour attribute `Color`.
 
@@ -17,7 +17,7 @@ Use the same quality checks for every faction. A dwarf, an elf and a boar can sh
 - Work in centimeters, with one Blender unit equal to one centimeter, metric scale 0.01, Z up and the face toward −Y. Put the root on the floor between the feet. Check applied scale and rotation before binding.
 - Spend triangles on silhouette, joint shapes and equipment. Merge continuous bands and remove buried caps where safe. Weld only within a continuous surface. Keep independently moving armor parts separate even when stored in a single mesh.
 - Recalculate outward normals on closed pieces. Inspect thin surfaces, coplanar faces, isolated vertices, duplicate faces and internal intersections. Check manifold edges per shell, positive triangle area and stable triangulation before the armature modifier. Closed pieces can still intersect.
-- Share one material where practical. In this palette, use a face-corner Color attribute with RGB pigment and alpha metallic. Preserve the flat facets. Document any texture UVs separately. No unique baking UVs are required for these solid colors.
+- Share one material per unit; the import accepts exactly one. In this palette, use a face-corner Color attribute with RGB pigment and alpha metallic. Preserve the flat facets. Document any texture UVs separately. No unique baking UVs are required for these solid colors.
 - Check the weapon's grip pivot, wrist axis and blade travel through the striking arc. Keep the weapon separable.
 
 ## Skeleton
@@ -56,10 +56,15 @@ Keep joint centers, sole contact points, attachment axes and silhouette landmark
 
 ## Export and Unreal
 
-**Known limit (2026-12-29):** the exporter opens every master and stops at the first one without correctly named distance meshes. Today that is the first Elf, so Orcs & Goblins are not exported either. If this blocks a unit, stop and tell the owner. Do not edit the script or move masters aside unasked.
+**Known limit (2026-12-29):** the exporter opens every master and stops at the first one without correctly named distance meshes. Today that is the first Elf, so Orcs & Goblins are not exported either. The Dwarves are written before it fails. Check this before replacing a master. If the export command will fail for any reason, stop and tell the owner, even if your unit's files would be written. Do not edit the script or move masters aside unasked.
 
 - The commands are in [Rebuilding the library](README.md#rebuilding-the-library). Close the Unreal project first. The import replaces generated assets, so check for local edits.
-- Add a new unit by hand to `scripts/create_army_animbps.py`, `scripts/create_skirmish_map.py` and `SkirmishArmyBodies.h` and `.cpp` in `Source/SkirmishSandbox/Characters`. The C++ entry sets its height, width, run speed and attack actions.
+- Ask the owner which army role a new unit fills. Every Dwarf and Orc & Goblin role already has a model, and Elves have no entry in the game code.
+- Add a new unit by hand to:
+  - `scripts/create_army_animbps.py`, with the bone where the upper body starts: `spine_01`, or `rider_spine_01` when mounted.
+  - `scripts/create_skirmish_map.py`, the startup lineup. It places two armies only and silently ignores a third, so ask before adding Elves.
+  - `SkirmishArmyBodies.h` and `.cpp` in `Source/SkirmishSandbox/Characters`: a class with height, width, run speed and attack actions, and its role in `SkirmishBodyFor`. Without the role it never appears.
+- A thrown weapon also has its model, hand bone, release frame and rearm frame in `SkirmishArmyBodies.cpp`. They must match the throw action.
 - For Unreal, export one skeletal level at a time in the bind pose with the intended armature, centimeter conversion once, face smoothing, fixed triangles and no added leaf bones. Bake actions individually at 30 fps. Check that the import preserves normals, color alpha, weapon attachment and bone hierarchy.
 - Confirm facing and height against a measured actor before reusing a yaw correction. Test animation events, transitions, foot sliding, shadows and LOD changes.
 - Profile a representative formation for sections, draw calls, skinning, frame time and memory. Record hardware, troop count and view distance before setting final budgets.

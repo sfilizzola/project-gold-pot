@@ -29,7 +29,7 @@ Agents build all models and animations in Blender. Do not bring in generated mes
 - Show the required views, list the differences and defects you can see yourself, and stop.
 - Name the stage when you ask, and show what you are asking about. Do not expect the owner to remember stage numbers.
 - Only a clear yes passes a gate, and only for what was shown. "Better" or "carry on" is not a yes: ask.
-- The owner may skip a gate. Record it as skipped. The unit stays unapproved.
+- The owner may skip a gate. Record it as skipped and go on to the next stage. The unit stays unapproved until the owner approves what was skipped.
 
 **Who decides**
 
@@ -41,7 +41,7 @@ Agents build all models and animations in Blender. Do not bring in generated mes
 - Turn the owner's notes into a numbered list. Answer every item with a before and after view.
 - Check that approved parts did not change.
 - If the same point fails twice, stop. Say what cannot be achieved and offer choices.
-- If a request changes something approved at an earlier stage, reopen that stage. Say what later work must be redone and ask before redoing it.
+- If a request changes something approved at an earlier stage, reopen that stage. Say what later work must be redone and ask before redoing it. Set the status block back to that stage.
 
 **Evidence**
 
@@ -73,6 +73,7 @@ Agents build all models and animations in Blender. Do not bring in generated mes
 **Do**
 
 - Block in major masses, equipment and negative spaces in plain gray. No detail yet.
+- Use the [High Archer comparisons](Elves/High_Archer/README.md) as the example of drawing and model side by side.
 - Overlay orthographic renders on each drawing at the same scale. Correct width in front, depth in profile and gear placement from behind. Keep cameras fixed while revising the mesh.
 - Check recognition from behind at the over-shoulder camera height. Keep the primary weapon readable and leave the aiming area clear.
 
@@ -126,7 +127,7 @@ Agents build all models and animations in Blender. Do not bring in generated mes
 4. Save what you learn in the research notes. Cite only what you have actually seen. If you cannot view a video, say so and find another or ask.
 5. Pose only the key moments of each action. For an attack: windup, hit, follow-through and recovery. For walk and run: both contacts and the passing poses.
 
-**Show:** the animation list, and each key pose beside its reference frame.
+**Show:** the animation list, and each key pose beside its reference frame. Show reference frames in the chat or from a temporary folder; do not commit them.
 
 **Passes when** the owner approves the key poses.
 
@@ -140,6 +141,7 @@ Agents build all models and animations in Blender. Do not bring in generated mes
 - **Feet.** In-place walk and run should match the intended travel speed. Compare planted foot travel to actor displacement. Confirm the character's forward axis in profile. During the planted phase of in-place movement, the foot must travel opposite that axis. Check each leg independently. Calculate the nominal actor speed by dividing the planted travel by the contact time.
 - **Walk against run.** Compare them from the same camera. Change stride timing, recovery height, lean and arm drive. For a running gait with flight, verify an interval when both soles clear the ground. A walk should maintain support.
 - **Idle against guard.** Put idle and guard side by side or back to back. Use a lowered center of mass, a protective weapon position and a clear change in arm silhouette.
+- **Hits.** The windup, hit and recovery read clearly from the game camera.
 - **Loops.** For loops, match first and last poses and check velocity across the seam.
 - **Extremes.** Inspect a frame before and after each extreme. Watch the blade, both hands, beard, shoulders, skirt, knees and heels. Check weapon clearance, floor penetration, hovering, sliding, silhouettes and recovery into idle.
 - **Two-handed weapons.** Solve both arms from a shared shaft and two grip points. Check reach before baking, measure secondary grip drift over the locked interval and test the approach and release visually. Document which hands may contact the weapon for each clip.
@@ -154,17 +156,17 @@ Run automated checks again after editing.
 
 **Needs:** stage 5, full motion, passed. Building them earlier means redoing them.
 
-**Do:** make three simpler copies with the names, ranges and priorities in [Build distance versions](Army_Art_Technical.md#build-distance-versions).
+**Do:** make three simpler copies with the ranges and priorities in [Build distance versions](Army_Art_Technical.md#build-distance-versions). Name the meshes of all four levels, the close one included, as [Files and names](Army_Art_Technical.md#files-and-names) says.
 
 **Save:** triangle counts, a comparison in the same pose and at intended screen sizes, and the motion checks at every level.
 
-**Passes when** the checks pass at every level and the approved features stay recognizable at the intended distance.
+**Passes when** all four levels have the required meshes and names, the checks pass at every level and the approved features stay recognizable at the intended distance.
 
 ## 7. In Unreal
 
 **Needs:** stage 6, distance versions, passed.
 
-**Do:** follow [Export and Unreal](Army_Art_Technical.md#export-and-unreal): export, import, add the unit to the lists and run the Unreal check.
+**Do:** read [Export and Unreal](Army_Art_Technical.md#export-and-unreal), including its known limit, before changing anything. Commit the working state. Move the draft to the unit folder, export, import, add a new unit to the lists and run the Unreal check. Verify foot locking again with the moving actor. Until the owner approves, say "awaiting approval" in the status block and commit messages.
 
 **Show:** tell the owner how to see the unit in the game and what to look at: walk and run against the feet, when the hit lands, transitions, size beside other units and the distance switch. Say what you could not check.
 
@@ -174,16 +176,16 @@ Run automated checks again after editing.
 
 "Rebuild the Dwarf Commander" runs the same stages on an existing unit.
 
-- Start at stage 1 with the existing drawing. Ask what is wrong with the current unit.
-- Work in `<Unit>/Rebuild/<Unit>.blend`. The current unit stays in the game.
+- Start at stage 1 with the approved turnaround sheet in `docs/images/units/<army>/turnarounds`, not the older single picture. If there are several variants, ask which one. Ask what is wrong with the current unit.
+- Copy the master to `<Unit>/Rebuild/<Unit>.blend` and work there. Keep the draft's previews, measurements and verifier in `Rebuild/` too. The current unit stays in the game.
 - Keep the unit's name, folder and the action names the game already uses. The Dwarf Commander's attack is `Chop`.
-- If height or run speed changes, or the unit needs a new skeleton, tell the owner before stage 7. The game may need a code change.
-- At stage 7, replace the master, its measurements and previews with the draft. Git keeps the old ones. If the unit fails in the game, restore them and import again.
-- A request for part of a unit, such as only its animations, starts at the first affected stage.
+- If height, run speed, throw release or rearm timing, or a weapon bone's name changes, or the unit needs a new skeleton, tell the owner before stage 7. The game may need a code change.
+- At stage 7, replace the master, its measurements and previews with the draft. Git keeps the old ones. If the unit fails in the game, restore from git the master and its files, the unit's `FBX/<Unit>/` folder, its assets under `Content/Characters/Armies` and any script or code changes.
+- A request for part of a unit, such as only its animations, starts at the first affected stage. Earlier stages count as passed as they stand; say so in the status block.
 
 ## Existing units
 
-Units made before this guide stay as they are until the owner asks. An unfinished unit continues from its current stage and gets a status block when work resumes.
+Units made before this guide stay as they are until the owner asks. An unfinished unit continues from its current stage and gets a status block when work resumes. Woodland Swordsman 01's motion is the suggested first trial. After the first unit finishes, revise this guide from its correction rounds and the owner's verdict.
 
 ## Unit status and record
 
@@ -210,5 +212,6 @@ Record below it:
 | Triangles per level including gear | |
 | Actions, timing, contacts and speed | |
 | Automated results and visual review | |
+| Correction rounds per gate, owner's verdict on likeness and animation | |
 | Remaining issues and sign-off | |
 | Engine import, play check and profile | |
