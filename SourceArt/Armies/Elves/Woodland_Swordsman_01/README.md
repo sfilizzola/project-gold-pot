@@ -1,8 +1,8 @@
 # Woodland Swordsman 01 · Elven Warriors
 
 ## Status
-Stage: 7, in Unreal
-Waiting on you: none
+Stage: 7, in Unreal (awaiting approval)
+Waiting on you: play check in Unreal
 Last approved: full motion (all animations), 2026-12-29
 Skipped gates: none
 
@@ -64,7 +64,7 @@ The wrist geometry adds 40 triangles. Body and sword share the study’s corner-
 
 Blender checked 410 frames per level. Blade clearance stays above 5.73 cm. The wrist connects to the palm and bracer throughout. Only the gripping hand contacts the hilt. The check rejects any wrist, clothing or body contact with the sword and any hand contact with the blade. Overlapping armor shells remain possible. The far model omits individual fingers and facial detail.
 
-Unreal import, retargeting, movement with a translating actor, strike events, transitions, distance switching and formation profiling remain open.
+Imported into `Content/Characters/Armies/Elves/Woodland_Swordsman_01` with `ABP_Woodland_Swordsman_01` and wired for Elf Warriors (`ASkirmishWoodlandSwordsman`). Unreal `verify_armies.py` passed; owner play check in Unreal (foot contact, strike timing, distance switching, scale beside other armies) is awaiting approval.
 
 ## Approved study · scene 02
 

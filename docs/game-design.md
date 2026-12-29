@@ -119,7 +119,7 @@ Amounts are percent, or centimetres for Sight and Range per point. Rows with the
 
 ### Flow in the sandbox
 
-1. The game, provisionally named **Fantasy Battles**, opens on a main menu: New game, [Sandbox](#sandbox), Settings (nothing to set yet) and Exit (asks first). New game shows the Army choice (Dwarves first, remembered until the game closes), a minimap of the next map, its seed and a button that makes another map.
+1. The game, provisionally named **Fantasy Battles**, opens on a main menu: New game, [Sandbox](#sandbox), Settings (nothing to set yet) and Exit (asks first). New game shows the Army choice (Dwarves, Orcs & Goblins and Elves; Dwarves first, remembered until the game closes), a minimap of the next map, its seed and a button that makes another map. Dwarves and Orcs & Goblins offer all non-Elite roles; Elves currently offer Commander, Warriors, Archers, Marksmen and Pathfinders (Guards, Riders and Brute wait on their models).
 2. The builder lists the Army's Unit types with their price and stats. The Commander is there and cannot be added or removed; the points shown are those left for the rest. Keys 1-9 add the first nine rows, Shift removes, Backspace undoes, Esc goes back and Enter presses START MATCH when the screen opens. Points may be left unspent.
 3. START MATCH opens [arranging](#arranging): both Teams are on the map, nothing moves, and only your own side is shown. A second START begins the match. You control the Commander, and the other Groups follow it unless you gave them another first order.
 4. The match ends on a Victory, Defeat or Draw screen with Rematch (same Team, new enemy and map, then arranging again with your layout kept) and Main menu.

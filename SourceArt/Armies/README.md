@@ -15,15 +15,21 @@ For new models and rebuilds, start with the [individual references](../../docs/i
 | Orcs and Goblins | [Troll](Orcs_and_Goblins/Troll/Troll.blend) | [Troll](Orcs_and_Goblins/Troll/README.md) | [PNG](../../docs/images/units/orcs-goblins/troll.png) |
 | Orcs and Goblins | [Worg Commander](Orcs_and_Goblins/Worg_Commander/Worg_Commander.blend) | [Worg Commander](Orcs_and_Goblins/Worg_Commander/README.md) | [PNG](../../docs/images/units/orcs-goblins/worg-commander.png) |
 
-## Elven studies
+## Elven units
 
-[Woodland Swordsman 01](Elves/Woodland_Swordsman_01/README.md) received visual approval for Draft 01 and approval for all [Motion 02](Elves/Woodland_Swordsman_01/Previews/Woodland_Swordsman_01_Motion.mp4) actions on 2026-12-29. Use the [turnaround](Elves/Woodland_Swordsman_01/Previews/Woodland_Swordsman_01_Turnaround.png) and [formation](Elves/Woodland_Swordsman_01/Previews/Woodland_Swordsman_01_Formation.png) as the approved baseline. Unreal validation remains open.
+All three Elven masters below are exported, imported into Unreal with four distance levels (`LOD0`–`LOD3`), wired into `SkirmishArmyBodies`, and placed in the startup lineup (`Content/Maps/SkirmishArena.umap`). Owner play approval in Unreal is pending.
 
-[Ranger 02](Elves/Ranger_02/README.md) and the [High Archer](Elves/High_Archer/README.md) have rigged Blender masters and a [shared archery review](Elves/Archery.md). Each file also retains its static silhouette scene. The owner approved the models and all Motion 02 actions (including the [walk and run cycles](Elves/Previews/Elves_Gait.mp4)) for both units on 2026-12-29. Distance versions and Unreal integration remain open.
+| Army | Blender file | Review notes | Concept |
+|---|---|---|---|
+| Elves | [High Archer](Elves/High_Archer/High_Archer.blend) | [High Archer](Elves/High_Archer/README.md) | [PNG](../../docs/images/units/elves/high-archer.png) |
+| Elves | [Woodland Swordsman 01](Elves/Woodland_Swordsman_01/Woodland_Swordsman_01.blend) | [Woodland Swordsman 01](Elves/Woodland_Swordsman_01/README.md) | [PNG](../../docs/images/units/elves/woodland-swordsman.png) |
+| Elves | [Ranger 02](Elves/Ranger_02/Ranger_02.blend) | [Ranger 02](Elves/Ranger_02/README.md) | [PNG](../../docs/images/units/elves/ranger.png) |
+
+[Ranger 02](Elves/Ranger_02/README.md) and the [High Archer](Elves/High_Archer/README.md) share the [archery review](Elves/Archery.md) and [gait reel](Elves/Previews/Elves_Gait.mp4).
 
 ## Blender review
 
-All twelve masters are in Unreal and in the editor lineup. The older comparison images cover the original roster. Dwarf Guards use Gate Wardens and their Brute uses the Forge Golem. Orcs & Goblins field Tuskwall Orcs as Guards and Goblin Wolf Riders as Riders.
+All fifteen masters (six Dwarves, six Orcs & Goblins, three Elves) are in Unreal and in the editor lineup. The older comparison images cover the original roster. Dwarf Guards use Gate Wardens and their Brute uses the Forge Golem. Orcs & Goblins field Tuskwall Orcs as Guards and Goblin Wolf Riders as Riders. Elves field High Archer as Commander, Woodland Swordsman 01 as Warriors, and Ranger 02 as Archers, Marksmen and Pathfinders (awaiting owner approval in Unreal).
 
 | Army | Blender file | Review notes | Concept |
 |---|---|---|---|
@@ -64,9 +70,9 @@ The characters face +Y in Unreal. Start with −90 degrees of mesh yaw for a +X 
 
 ## Thrown weapons
 
-Content → Weapons → Projectiles contains two standalone static meshes. The 61 cm Berserker axe has its edge toward +X and handle down for rotation around Y. The 137 cm Goblin spear points along +X. Both use a volume centroid as the pivot, M_ArmyVertex and no automatic collision generation.
+Content → Weapons → Projectiles contains three standalone static meshes. The 61 cm Berserker axe has its edge toward +X and handle down for rotation around Y. The 137 cm Goblin spear points along +X. The 71 cm Elven arrow (`SM_ElfArrow`, exported from `Ranger_02_Arrow_LOD0` at full draw on frame 301) points along +X toward the arrowhead. All three use a volume centroid as the pivot, M_ArmyVertex and no automatic collision generation.
 
-To regenerate just these assets, close the project and run from the checkout root. The exporter reads the LOD0 bind geometry and writes SourceArt/Weapons/Projectiles without saving either master.
+To regenerate just these assets, close the project and run from the checkout root. The exporter reads the LOD0 geometry and writes SourceArt/Weapons/Projectiles without saving any master. Set `ARMY_PROJECTILES=<name>` (for example `ARMY_PROJECTILES=SM_ElfArrow`) to export or import only named meshes.
 
 ```sh
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/export_projectiles.py

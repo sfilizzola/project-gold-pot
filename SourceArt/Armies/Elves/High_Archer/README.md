@@ -1,8 +1,8 @@
 # High Archer · Elven Commander
 
 ## Status
-Stage: 7, in Unreal
-Waiting on you: none
+Stage: 7, in Unreal (awaiting approval)
+Waiting on you: play check in Unreal
 Last approved: full motion (all animations), 2026-12-29
 Skipped gates: none
 
@@ -16,7 +16,7 @@ The file opens at frame 62 in the Motion scene. Press Space for the [walk and ru
 
 [Neutral](Previews/High_Archer_Neutral.png) · [Ready](Previews/High_Archer_Ready.png) · [Walk](Previews/High_Archer_Step.png) · [Run](Previews/High_Archer_Sprint.png) · [Pickup](Previews/High_Archer_Pickup.png) · [Nock](Previews/High_Archer_Nock.png) · [Release](Previews/High_Archer_Release.png) · [Follow-through](Previews/High_Archer_FollowThrough.png) · [Fall](Previews/High_Archer_Fall.png)
 
-The rig uses 31 bones and 10 actions. Measured plant speeds are 138.58 cm/s walking and 319.8 cm/s running. The Blender verifier passed all 485 frames across all four distance levels. The owner approved the model and all Motion 02 actions on 2026-12-29. Unreal validation remains open.
+The rig uses 31 bones and 10 actions. Measured plant speeds are 138.58 cm/s walking and 319.8 cm/s running. The Blender verifier passed all 485 frames across all four distance levels. The owner approved the model and all Motion 02 actions on 2026-12-29. Imported into `Content/Characters/Armies/Elves/High_Archer` with `ABP_High_Archer`, `SM_ElfArrow` and `ASkirmishHighArcher` (Elf Commander). Unreal `verify_armies.py` passed; owner play check in Unreal is awaiting approval.
 
 | Level | Body | Bow | String | Arrow | Total |
 |---|---:|---:|---:|---:|---:|

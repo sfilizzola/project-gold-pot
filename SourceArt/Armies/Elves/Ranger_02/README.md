@@ -1,8 +1,8 @@
 # Ranger 02 · Elven Archers
 
 ## Status
-Stage: 7, in Unreal
-Waiting on you: none
+Stage: 7, in Unreal (awaiting approval)
+Waiting on you: play check in Unreal
 Last approved: full motion (all animations), 2026-12-29
 Skipped gates: none
 
@@ -16,7 +16,7 @@ The file opens at frame 62 in the Motion scene. Press Space for the [walk and ru
 
 [Neutral](Previews/Ranger_02_Neutral.png) · [Ready](Previews/Ranger_02_Ready.png) · [Walk](Previews/Ranger_02_Step.png) · [Run](Previews/Ranger_02_Sprint.png) · [Pickup](Previews/Ranger_02_Pickup.png) · [Nock](Previews/Ranger_02_Nock.png) · [Release](Previews/Ranger_02_Release.png) · [Follow-through](Previews/Ranger_02_FollowThrough.png) · [Fall](Previews/Ranger_02_Fall.png)
 
-The rig uses 31 bones and 10 actions. Measured plant speeds are 130 cm/s walking and 300 cm/s running. The Blender verifier passed all 485 frames across all four distance levels. The owner approved the model and all Motion 02 actions on 2026-12-29. Unreal validation remains open.
+The rig uses 31 bones and 10 actions. Measured plant speeds are 130 cm/s walking and 300 cm/s running. The Blender verifier passed all 485 frames across all four distance levels. The owner approved the model and all Motion 02 actions on 2026-12-29. Imported into `Content/Characters/Armies/Elves/Ranger_02` with `ABP_Ranger_02`, `SM_ElfArrow` (`Content/Weapons/Projectiles`) and `ASkirmishElfRanger` (Archers, Marksmen, Pathfinders). Unreal `verify_armies.py` passed; owner play check in Unreal is awaiting approval.
 
 | Level | Body | Bow | String | Arrow | Total |
 |---|---:|---:|---:|---:|---:|

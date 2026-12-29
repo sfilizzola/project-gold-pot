@@ -2,6 +2,20 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Playable Elves (2026-12-29)
+
+Elves are now offered on the New Game screen, in the team builder (Commander plus Warriors, Archers, Marksmen and Pathfinders; Guards, Riders and Brute remain unoffered until their models arrive), as random computer enemies and in the unit sandbox ([design](superpowers/specs/2026-12-29-playable-elves-design.md)). Three Elf models are imported into Unreal with four distance levels (`LOD0`–`LOD3`), `ABP_*` blueprints and gameplay classes in `SkirmishArmyBodies`: [High Archer](../SourceArt/Armies/Elves/High_Archer/README.md) (`ASkirmishHighArcher`, Commander), [Woodland Swordsman 01](../SourceArt/Armies/Elves/Woodland_Swordsman_01/README.md) (`ASkirmishWoodlandSwordsman`, Warriors) and [Ranger 02](../SourceArt/Armies/Elves/Ranger_02/README.md) (`ASkirmishElfRanger`, Archers/Marksmen/Pathfinders). Both archers launch `SM_ElfArrow` from the `arrow` bone (reparented under `spine_02` at export) on clip frame 57 and rearm on frame 76. All eight Elf unit portraits (`T_Portrait_Unit_Elves_*`) and `T_Emblem_Elves_Red` are imported, and the `SkirmishArena` startup lineup shows all 15 models across three rows (Dwarves, Orcs & Goblins and Elves).
+
+Observed:
+- `Build.sh` with `-DisableAdaptiveUnity` succeeded.
+- `scripts/ue test` passed all 442 tests (including new Elf model, bow-shot timing, close-range shot, interrupted shot, team offer, sandbox roll/cycle/log, portrait and red-emblem tests).
+- `python3 -m unittest discover scripts/tests` passed all 65 tests; `scripts/ue py scripts/verify_armies.py` verified 113 sequences across all 15 masters; `SourceArt/Armies/Elves/verify_archers.py` passed all 485 frames across `LOD0`–`LOD3` for both `Ranger_02` and `High_Archer`.
+- `scripts/ue net 240 -SandboxTeam=Elves:Warriors,Archers` passed (`NET PASS`: max separation 100 cm, 0.0 corrections/min, 5,931 B/s average).
+- Reopening `Content/Maps/SkirmishArena.umap` confirmed 15 models and 3 labels carrying `EditorLineup`.
+- Screenshots verified the New Game screen with three army buttons, High Archer camera framing clearing the crown, and Elf HUD unit cards displaying their imported portraits.
+
+Not observed / awaiting owner approval in Unreal: manual play check of an Elf match and a match against Elves (foot contact at fast speeds for Pathfinders and Commander, hurried quiver reach and arrow launch, archers shooting up close, scale beside Dwarves and Orcs & Goblins, and LOD switching). Because `T_Portrait_Unit_Elves_Marksmen.png` arrived along with the other seven Elf portraits, the missing-portrait emblem fallback in the team builder is no longer exercised by a live unit test.
+
 ## Army height sheets (2026-12-29)
 
 The [five army sheets](images/scale/README.md) and [combined lineup](images/scale/all-armies.png) cover all 30 approved heights. The owner approved all six Human front views. The [art standard](../SourceArt/Armies/Army_Art_Standard.md#army-height-sheets) requires updating both the affected army and the combined image with every new squad.

@@ -89,6 +89,8 @@ All 22 arrived and were imported on 2026-12-28; the icons stay distinct at 24 px
 | `T_Portrait_Unit_Orcs_Riders.png` | Goblin in a red hood with a curved blade, the tawny wolf's head in front. | [goblin-wolf-rider](images/units/orcs-goblins/goblin-wolf-rider.png) |
 | `T_Portrait_Unit_Orcs_Brute.png` | Troll: blue-grey skin, heavy brow, two large tusks, dark beard, club end by the shoulder. | [troll](images/units/orcs-goblins/troll.png) |
 
+All eight Elf unit portraits (`T_Portrait_Unit_Elves_{Commander,Guards,Warriors,Archers,Marksmen,Pathfinders,Riders,Brute}.png`) and `T_Emblem_Elves_Red.png` were added and imported on 2026-12-29.
+
 ## Frames (done)
 
 The panel is drawn as a 9-slice box, so keep detail in its corners and leave edges and centre plain. The minimap frame is drawn whole, on top of the map.
@@ -112,7 +114,7 @@ Panel art sits on `Edge`, not `Frame`: the code recolours `Frame` to show the ac
 
 | File | Description |
 | --- | --- |
-| `T_Emblem_Dwarves_Red`, `T_Emblem_Orcs_Blue`, `T_Emblem_Elves` | Pennants so each army can stand on your side or the enemy's. |
+| `T_Emblem_Dwarves_Red`, `T_Emblem_Orcs_Blue`, `T_Emblem_Elves`, `T_Emblem_Elves_Red` | Pennants so each army can stand on your side or the enemy's. |
 | `T_Icon_Regenerate` | Two arrows in a circle, on the new-map button. |
 | `T_Portrait_Orc_*`, `T_Portrait_Elf_*` | Small, Medium, Large and Commander crops from the concept art. Placeholders. |
 | `Alegreya-Variable.ttf` | Imported as the menus' body face. |
