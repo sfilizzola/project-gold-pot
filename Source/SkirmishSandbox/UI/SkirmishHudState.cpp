@@ -87,7 +87,7 @@ FString ActivityText(const FSkirmishGroupView& Group)
     default:
     {
         static const TCHAR* Orders[] = { TEXT("Defend"), TEXT("Move"), TEXT("Attack-move"), TEXT("Attack"), TEXT("Scout"), TEXT("Follow"), TEXT("Attack") };
-        Text = Orders[static_cast<int32>(Group.Order)];
+        Text = Group.bInHand ? TEXT("In hand") : Orders[static_cast<int32>(Group.Order)];
     }
     }
     if ((Group.Activity == ESkirmishActivity::Fighting || Group.Activity == ESkirmishActivity::Shooting) && !Group.Against.IsEmpty())
@@ -222,8 +222,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
     State.EnemyArmy = Flow.GetEnemyArmy();
     const UGroupCommandComponent& Commands = *Match.GetCommands();
     const ASkirmishCharacter* Controlled = Selection.GetGroupAnchor(Selection.GetActiveGroup());
-    bool bAnyTarget = false, bAllSame = true, bAllHoldFire = true;
-    EGroupOrder Shared = EGroupOrder::Defend;
+    bool bAnyTarget = false, bAllHoldFire = true;
     const TArray<FSkirmishPine> Pines = SkirmishGatherPines(Controller.GetWorld());
     for (int32 Group = 0; Group < Selection.GetGroupCount(); ++Group)
     {
@@ -282,29 +281,39 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         // Released in the sandbox, the unit is nobody you move: its card shows its order like any other.
         View.bActive = Group == Selection.GetActiveGroup() && !Selection.IsControlReleased();
         View.bCommanded = !View.bActive && Selection.IsInCommandGroup(Group);
+        View.bInHand = View.bActive && Commands.IsControlledInHand();
         const int32 Leader = OrderInput.GetFollowLeader(Group);
         View.FollowNumber = Leader == INDEX_NONE ? 0 : Selection.NumberForGroup(Leader);
         View.Color = ASkirmishCharacter::SlotColor(Anchor->GetSlot());
 
         if (!Selection.IsCommandTarget(Group)) { continue; }
         bAllHoldFire &= View.bHoldFire;
-        bAllSame &= !bAnyTarget || Shared == View.Order;
-        Shared = View.Order;
         bAnyTarget = true;
     }
 
-    // Orders need a group other than the controlled one; hold fire falls back on that one.
-    const bool bRecipients = Selection.GetRecipients().Num() > 0;
-    for (FSkirmishOrderView& Order : State.Orders) { Order.bAvailable = bRecipients; }
-    State.bOrdersShown = bRecipients;
+    // The order bar is for whoever the next order reaches.
+    const TArray<int32> Targets = OrderInput.EffectiveRecipients();
+    State.bOrdersShown = Targets.Num() > 0;
+    for (FSkirmishOrderView& Order : State.Orders) { Order.bAvailable = State.bOrdersShown; }
+    // The Controlled group moved by hand, with no order to take up again: nothing to stop or to light.
+    const bool bNoOrder = Selection.GetRecipients().Num() == 0 && !Selection.IsControlReleased()
+        && Commands.IsControlledInHand() && !Commands.HasExplicitOrder(Selection.GetActiveGroup());
+    State.Orders[Order_Follow].bAvailable &= Targets != TArray<int32>{ Selection.GetCommanderGroup() };
+    State.Orders[Order_Stop].bAvailable &= !bNoOrder;
     State.Orders[Order_HoldFire] = { bAnyTarget, bAnyTarget && bAllHoldFire };
-    if (bRecipients && bAllSame)
+    if (State.bOrdersShown && !bNoOrder
+        && !Targets.ContainsByPredicate([&](int32 Group) { return Commands.GetOrder(Group).Kind != Commands.GetOrder(Targets[0]).Kind; }))
     {
+        const EGroupOrder Shared = Commands.GetOrder(Targets[0]).Kind;
         const ESkirmishOrder Current = Shared == EGroupOrder::Defend ? Order_Defend
             : Shared == EGroupOrder::Move ? Order_Move
             : Shared == EGroupOrder::Scout ? Order_Scout
             : Shared == EGroupOrder::Follow ? Order_Follow : Order_AttackMove;
         State.Orders[Current].bCurrent = true;
+    }
+    if (const TOptional<EOrderVerb> Verb = OrderInput.GetArmedVerb())
+    {
+        State.Orders[*Verb == EOrderVerb::AttackMove ? Order_AttackMove : *Verb == EOrderVerb::Defend ? Order_Defend : Order_Scout].bArmed = true;
     }
     const double Now = Controller.GetWorld()->GetTimeSeconds();
     for (const FScoutSighting& Sighting : Commands.GetSightings())

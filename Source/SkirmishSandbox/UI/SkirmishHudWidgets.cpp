@@ -210,7 +210,7 @@ void USkirmishOrderWidget::Show(ESkirmishOrder Order, const FSkirmishOrderView& 
         NameText->SetText(FText::FromString(Names[Order]));
         SetOptionalTexture(*Icon, TEXT("Icons"), TEXT("T_Order_") + FString(Names[Order]).Replace(TEXT("Hold fire"), TEXT("HoldFire")));
     }
-    Frame->SetBrushColor(View.bCurrent ? CurrentColor : FrameColor);
+    Frame->SetBrushColor(View.bCurrent || View.bArmed ? CurrentColor : FrameColor);
     SetRenderOpacity(View.bAvailable ? 1.f : 0.55f);
 }
 
@@ -430,7 +430,7 @@ void USkirmishHudWidget::Refresh(const FSkirmishHudState& State, APlayerControll
         Orders[Order]->Show(static_cast<ESkirmishOrder>(Order), State.Orders[Order], State.bGamepad);
         Orders[Order]->SetVisibility(ShownIf(State.bOrdersShown || Order == Order_HoldFire));
     }
-    // With nothing chosen, only a lit Hold fire is worth the room.
+    // With nobody to order, only a lit Hold fire is worth the room.
     OrderBar->SetVisibility(ShownIf(State.bOrdersShown || State.Orders[Order_HoldFire].bCurrent));
     Minimap->Refresh(State);
     while (AlertLines.Num() < State.Alerts.Num() && AlertClass)

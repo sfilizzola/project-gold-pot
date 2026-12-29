@@ -47,10 +47,10 @@ namespace
         { TEXT("Shift + 1-7"), TEXT("Add or remove a group") },
         { TEXT("0 (zero)"), TEXT("Select all groups") },
         { TEXT("Right click"), TEXT("Move, attack or follow") },
-        { TEXT("E"), TEXT("Attack-move") },
-        { TEXT("C"), TEXT("Defend there") },
-        { TEXT("V"), TEXT("Scout") },
-        { TEXT("X"), TEXT("Stop and defend here") },
+        { TEXT("E"), TEXT("Attack, then click; twice: here") },
+        { TEXT("C"), TEXT("Defend, then click; twice: here") },
+        { TEXT("V"), TEXT("Scout, then click") },
+        { TEXT("X"), TEXT("Stop; yours goes in hand") },
         { TEXT("F"), TEXT("Follow the Commander") },
         { TEXT("H"), TEXT("Hold fire on or off") },
         { TEXT("Z"), TEXT("Look at the latest alert") },
@@ -69,7 +69,7 @@ namespace
         { TEXT("D-pad right"), TEXT("Select all groups") },
         { TEXT("RT or X"), TEXT("Move, attack or follow") },
         { TEXT("D-pad up"), TEXT("Attack-move") },
-        { TEXT("D-pad left"), TEXT("Stop and defend here") },
+        { TEXT("D-pad left"), TEXT("Stop; yours goes in hand") },
         { TEXT("Y"), TEXT("Follow the Commander") } };
 }
 

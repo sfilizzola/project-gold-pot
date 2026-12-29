@@ -335,6 +335,10 @@ bool FHudDeclutterTest::RunTest(const FString&)
     TestTrue(TEXT("alone"), Gone(Hud->DefendOrder) && Gone(Hud->MoveOrder) && Gone(Hud->StopOrder));
     Show(true, false);
     TestFalse(TEXT("with recipients, all of them"), Gone(Hud->OrderBar) || Gone(Hud->DefendOrder) || Gone(Hud->StopOrder) || Gone(Hud->HoldFireOrder));
+    State.Orders[Order_AttackMove] = { true, false, true };
+    Show(true, false);
+    TestTrue(TEXT("an armed order is lit"), Hud->AttackOrder->Frame->GetBrushColor().Equals(Hud->AttackOrder->CurrentColor));
+    TestFalse(TEXT("and no other"), Hud->DefendOrder->Frame->GetBrushColor().Equals(Hud->DefendOrder->CurrentColor));
 
     const auto Labelled = [&](const TCHAR* Label)
     {

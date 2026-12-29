@@ -150,12 +150,12 @@ Rule:
 - An attack from the side does 25% more damage, and from behind 30% more, for shots as well as close combat. A Group turns to face whoever it is fighting. It stays on the first enemy it engaged until that one dies or leaves, unless ordered to turn; of two arriving together it takes the one nearest to where it already faces. If another enemy reaches it while it is shooting, it turns to fight that one, then goes back.
 - Trees cut incoming ranged damage by 25%, whether the target is among them or they are in the way; it counts once. Big walls and rocks block shots completely.
 - An attacking unit fights with its strongest attack. An elf archer mostly fights at range; a troll is a heavy melee fighter.
-- The Controlled group fights by itself like any other; the player moves it and may pick its target. The pick sets whom it strikes; while that enemy is out of reach it strikes others. A Group the player leaves carries on attacking the pick. Groups following the Commander join whoever the Commander is striking.
+- The Controlled group fights by itself like any other; the player moves it, or gives it an Order, and may pick its target. In hand it never leaves formation to chase. The pick sets whom it strikes; while that enemy is out of reach it strikes others. A Group the player leaves carries on attacking the pick. Groups following the Commander join whoever the Commander is striking.
 - A Group following or on Attack-move that is attacked stops to fight, then carries on. One on Move or Scout keeps going.
 - A Group must stand still to strike. It may walk away from a fight, taking the rear bonus on the way.
 - Every attack has one target Group. For now nothing hits several Groups at once.
 - There is no friendly fire for now: shooting into a fight harms only the enemy.
-- Ordered to attack, a Group whose Ranged is at least its Melee stops within Range and shoots; one with higher Melee walks in. On Defend, any Group with Range shoots what it can, and a Group without one goes for what it sees within its sight distance, then returns.
+- Ordered to attack, a Group whose Ranged is at least its Melee stops within Range and shoots; one with higher Melee walks in. A Group fights as one, on one enemy Group that its Team sees. On Defend, a Group with Range shoots what comes within Range without leaving its post, and a Group without one goes for an enemy within half its sight distance of the post. On Attack, any Group leaves its post for an enemy within its sight distance, or its Range if longer. Either breaks off 2 m beyond that distance, never while in melee contact, and returns.
 - Once an enemy reaches a Group, it fights with its Melee rating, even if its Ranged is higher.
 - A defending Group protects its position. It engages any enemy that comes within its attack reach, firing from its position when it can. If it wins the fight, it returns to the position.
 - A Group may show one figure or several. A Group has one health bar, and its figures fall as it drops.
@@ -189,7 +189,7 @@ Rule:
 - The minimap is lightly gray over ground none of your Groups has seen this match. Ground is seen when a Group would spot an enemy standing there. Once seen it stays clear until the next match. An enemy shown by the rules above appears over gray ground too.
 - The player is told the first time each enemy Group is seen.
 - A Group's card shows "Concealed" when trees hide it, and never whether an enemy has spotted it.
-- An attack Order ends when its target disappears: the Group defends where it was last seen.
+- An attack on an enemy Group that disappears becomes an Attack-move to where it was last seen, which ends in Attack.
 - A Group on higher ground spots an enemy below from 25% farther.
 - Each point of Sight spots 6 m, and each point of Range shoots 5 m.
 - A Group in close combat is always seen. Trees and higher ground combine. Higher ground does not lengthen Range.

@@ -99,6 +99,10 @@ bool FGamepadCancelTest::RunTest(const FString&)
     TestFalse(TEXT("placement dropped"), C->GetOrderInput()->IsPlacing());
     TestEqual(TEXT("recipients kept"), C->GetSelection()->GetRecipients().Num(), 3);
     TestFalse(TEXT("B then crouches as usual"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true));
+    C->GetOrderInput()->ArmOrder(EOrderVerb::Scout);
+    TestTrue(TEXT("B is used up by an armed order"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true));
+    TestFalse(TEXT("disarmed with nothing held"), C->GetOrderInput()->IsArmed());
+    TestEqual(TEXT("and the recipients are still kept"), C->GetSelection()->GetRecipients().Num(), 3);
 
     TestFalse(TEXT("keyboard first"), C->GetGamepad()->IsUsingGamepad());
     C->GetGamepad()->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.1f);

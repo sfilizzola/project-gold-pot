@@ -2,6 +2,24 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Group engagement and orders to the Controlled group (2026-12-29)
+
+Built from the [design](superpowers/specs/2026-12-29-squad-engagement-and-orders-design.md): a Group engages one enemy as one, the new Attack order, `E`/`C`/`V` armed and placed with the left button, orders to the Controlled group when nobody is selected (in hand, or carrying out an Order), the same for a two-player Guest, and the order bar, armed highlight and key guides to match. The behaviour is in [game design](game-design.md).
+
+Observed on the final source:
+- `scripts/ue build`: passed. Boundaries: 0 violations.
+- `scripts/ue test`: 463 listed, 1 failed, 0 not run. The failure is `UI.Builder.Facts`, which already failed on `dev` after `d84a525` (it expects the old 6 m of sight per point).
+- `"$ENGINE_ROOT/Engine/Build/BatchFiles/Mac/Build.sh" SkirmishSandboxEditor Mac Development -project="$PWD/SkirmishSandbox.uproject" -WaitMutex -DisableAdaptiveUnity`: succeeded.
+- `scripts/ue net 240`: passed; 0.0 Guest corrections a minute, at most 119 cm apart, host to guest 5010 bytes/s average and 8449 worst.
+- One `scripts/ue shot` of a match: with nobody selected the order bar shows with `F` and `X` greyed and nothing lit, and the new key guide is readable.
+
+Not checked:
+- No manual play check.
+- The two-player run never orders the Controlled group, so a Guest's take-over (unpossess and possess again) is covered by single-process tests only. A Guest's look is expected to freeze for about 1 s when the Host lets go ([decision](decisions.md#a-guest-lets-go-of-its-figure-while-its-group-carries-out-an-order-2026-12-29)).
+- The match menu's Controls popup and an armed button were checked by tests, not seen.
+
+Known gaps: the Controlled group's card still reads "You", so "In hand" and "Attack" do not show on it. After `E`/`C`/`V` is armed on the keyboard, a pad order gives its own order and leaves the key's order armed. `Orders/GroupCommandComponent.cpp` and `Player/SkirmishOrderInputComponent.cpp` are both 715 lines and probably need a refactor.
+
 ## Army Rules saved in config (2026-12-29)
 
 `Config/DefaultGame.ini` now holds a saved copy of all the Army Rules, which wins over the starting values in the code. Sight is 8 m per point there; the code default, and the 6 m in [decisions](decisions.md), no longer apply in game. Editing a rule default in C++ has no effect while this section is in the file. Not tested: `scripts/ue test` refused to run because the editor had the project open.

@@ -53,8 +53,8 @@ bool FHudActivityTest::RunTest(const FString&)
         C->GetMatch()->GetEnemyCommands()->SetPassive(0, true);
         FSkirmishHudState State;
         TestTrue(TEXT("idle shows the order"), FirstView(C, State).Activity == ESkirmishActivity::Order && State.Groups[0].Edge == ESkirmishEdge::None);
-        TestEqual(TEXT("idle text"), ActivityText(State.Groups[0]), FString(TEXT("Defend")));
-        TestFalse(TEXT("nothing selected"), State.bOrdersShown);
+        TestEqual(TEXT("idle text"), ActivityText(State.Groups[0]), FString(TEXT("In hand")));
+        TestTrue(TEXT("nothing selected: the Controlled group takes orders"), State.bOrdersShown);
         Battle->Resolve();
         const FSkirmishGroupView& Mine = FirstView(C, State);
         TestTrue(TEXT("fighting from behind"), Mine.Activity == ESkirmishActivity::Fighting && Mine.Edge == ESkirmishEdge::AttackingBehind);
@@ -79,6 +79,96 @@ bool FHudActivityTest::RunTest(const FString&)
         Skirmish.Tick(96);
         TestTrue(TEXT("still under attack between slow blows"), FirstView(C, State).Activity == ESkirmishActivity::UnderAttack);
     }
+    return true;
+}
+
+// With nobody selected the order bar is the Controlled group's.
+ORDER_TEST(FHudOrderBarTest, "UI.Hud.OrderBar")
+bool FHudOrderBarTest::RunTest(const FString&)
+{
+    // The order buttons marked so, hold fire aside.
+    const auto Marked = [](const FSkirmishHudState& State, bool FSkirmishOrderView::* Mark)
+    {
+        TArray<int32> Out;
+        for (int32 i = 0; i < Order_HoldFire; ++i) { if (State.Orders[i].*Mark) { Out.Add(i); } }
+        return Out;
+    };
+    const TArray<int32> None, Attack{ Order_AttackMove };
+    {
+        FSkirmishTestWorld Skirmish;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1")))) { return false; }
+        Skirmish.bFight = false;
+        ASkirmishController* C = Skirmish.Controller;
+        USkirmishOrderInputComponent& Input = *C->GetOrderInput();
+        UGroupCommandComponent& Commands = *C->GetMatch()->GetCommands();
+        FSkirmishHudState State = BuildHudState(*C);
+        TestTrue(TEXT("shown with nobody selected"), State.bOrdersShown);
+        TestTrue(TEXT("in hand: none lit"), Marked(State, &FSkirmishOrderView::bCurrent) == None);
+        TestFalse(TEXT("the Commander follows nobody"), State.Orders[Order_Follow].bAvailable);
+        TestFalse(TEXT("already in hand: no X"), State.Orders[Order_Stop].bAvailable);
+        TestTrue(TEXT("the others can be given"), State.Orders[Order_Defend].bAvailable && State.Orders[Order_AttackMove].bAvailable
+            && State.Orders[Order_Scout].bAvailable && State.Orders[Order_Move].bAvailable);
+        TestTrue(TEXT("only the Controlled group is in hand"), State.Groups[0].bInHand && !State.Groups[1].bInHand);
+        TestEqual(TEXT("and says so"), ActivityText(State.Groups[0]), FString(TEXT("In hand")));
+
+        const TPair<EOrderVerb, int32> Verbs[] = { { EOrderVerb::AttackMove, Order_AttackMove }, { EOrderVerb::Defend, Order_Defend }, { EOrderVerb::Scout, Order_Scout } };
+        for (const TPair<EOrderVerb, int32>& Verb : Verbs)
+        {
+            Input.ArmOrder(Verb.Key);   // another key switches
+            TestTrue(TEXT("armed lights its button alone"), Marked(BuildHudState(*C), &FSkirmishOrderView::bArmed) == TArray<int32>{ Verb.Value });
+        }
+        Input.Disarm();
+        TestTrue(TEXT("disarmed"), Marked(BuildHudState(*C), &FSkirmishOrderView::bArmed) == None);
+
+        // E, E: Attack where it stands.
+        Input.ArmOrder(EOrderVerb::AttackMove);
+        Input.ArmOrder(EOrderVerb::AttackMove);
+        Skirmish.Tick(2);
+        State = BuildHudState(*C);
+        TestTrue(TEXT("Attack lights E"), Marked(State, &FSkirmishOrderView::bCurrent) == Attack);
+        TestTrue(TEXT("X takes it back"), State.Orders[Order_Stop].bAvailable);
+        TestFalse(TEXT("no longer in hand"), State.Groups[0].bInHand);
+        TestEqual(TEXT("it says Attack"), ActivityText(State.Groups[0]), FString(TEXT("Attack")));
+        TestEqual(TEXT("with the attack icon"), FString(OrderIconName(State.Groups[0].Order)), FString(TEXT("T_Order_Attack")));
+
+        // WASD pauses it; the order is still the Group's.
+        Commands.NotifyControlledMove(Skirmish.World->GetTimeSeconds());
+        State = BuildHudState(*C);
+        TestTrue(TEXT("paused"), State.Groups[0].bInHand);
+        TestTrue(TEXT("still lit, and X still works"), Marked(State, &FSkirmishOrderView::bCurrent) == Attack && State.Orders[Order_Stop].bAvailable);
+        Input.StopSelected();
+        State = BuildHudState(*C);
+        TestTrue(TEXT("X: nothing lit"), Marked(State, &FSkirmishOrderView::bCurrent) == None && !State.Orders[Order_Stop].bAvailable);
+
+        // Bound for a place, the Controlled group has its Command line and marker like any other.
+        const FVector Goal = At(C, 0) + FVector(1500.f, 0.f, 0.f);
+        const TPair<EGroupOrder, int32> Places[] = { { EGroupOrder::Move, Order_Move }, { EGroupOrder::AttackMove, Order_AttackMove } };
+        for (const TPair<EGroupOrder, int32>& Place : Places)
+        {
+            FGroupOrder Order;
+            Order.Kind = Place.Key;
+            Order.Goal = Goal;
+            Commands.Issue(0, Order);
+            Skirmish.Tick(1);
+            State = BuildHudState(*C);
+            const FSkirmishGroupView& Mine = State.Groups[0];
+            TestTrue(TEXT("its marker"), Mine.bActive && Mine.Destination.IsSet() && Mine.Destination->Equals(Goal, 1.0));
+            TestTrue(TEXT("its Command line"), Mine.Route.Num() >= 2 && FVector::Dist2D(Mine.Route.Last(), Goal) < 1.0);
+            TestTrue(TEXT("lit"), Marked(State, &FSkirmishOrderView::bCurrent) == TArray<int32>{ Place.Value });
+        }
+
+        C->GetSelection()->ToggleCommandGroup(1);
+        State = BuildHudState(*C);
+        TestTrue(TEXT("a recipient can follow and stop"), State.Orders[Order_Follow].bAvailable && State.Orders[Order_Stop].bAvailable);
+        C->GetSelection()->ClearRecipients();
+        C->GetSelection()->SelectGroup(1);
+        TestTrue(TEXT("a Controlled group that is not the Commander's can follow"), BuildHudState(*C).Orders[Order_Follow].bAvailable);
+    }
+    FSkirmishTestWorld Placing(true);
+    if (!TestTrue(TEXT("arranging opens"), OpenArranging(Placing, TEXT("M1")))) { return false; }
+    TestFalse(TEXT("arranging needs recipients"), BuildHudState(*Placing.Controller).bOrdersShown);
+    Placing.Controller->GetSelection()->ToggleCommandGroup(1);
+    TestTrue(TEXT("and has orders for them"), BuildHudState(*Placing.Controller).bOrdersShown);
     return true;
 }
 

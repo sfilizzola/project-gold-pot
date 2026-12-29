@@ -1332,12 +1332,12 @@ bool FOrderKeysTest::RunTest(const FString&)
     TestTrue(TEXT("E and a click attack-move"), Is(C, 1, EGroupOrder::AttackMove));
 
     const FString Keys = USkirmishGamepadComponent::ControlHints(false);
-    for (const TCHAR* Part : { TEXT("Left click an enemy to target it"), TEXT("Right click"), TEXT("E attack-move"), TEXT("C defend"), TEXT("V scout"), TEXT("X stop"), TEXT("F follow"), TEXT("H hold fire"), TEXT("Q tactical view"), TEXT("menu"), TEXT("Z look at alert"), TEXT("K keys") })
+    for (const TCHAR* Part : { TEXT("Left click an enemy to target it"), TEXT("Right click"), TEXT("E attack (click to place, EE here)"), TEXT("C defend (CC here)"), TEXT("V scout"), TEXT("X stop / in hand"), TEXT("F follow"), TEXT("H hold fire"), TEXT("Q tactical view"), TEXT("menu"), TEXT("Z look at alert"), TEXT("K keys") })
     {
         TestTrue(FString::Printf(TEXT("keyboard hints name %s"), Part), Keys.Contains(Part));
     }
     const FString Pad = USkirmishGamepadComponent::ControlHints(true);
-    for (const TCHAR* Part : { TEXT("RT / X"), TEXT("D-pad up attack-move"), TEXT("D-pad left stop"), TEXT("Y follow") })
+    for (const TCHAR* Part : { TEXT("RT / X"), TEXT("D-pad up attack-move"), TEXT("D-pad left stop / in hand"), TEXT("Y follow") })
     {
         TestTrue(FString::Printf(TEXT("pad hints name %s"), Part), Pad.Contains(Part));
     }

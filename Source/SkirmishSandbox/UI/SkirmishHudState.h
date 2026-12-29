@@ -41,6 +41,7 @@ struct FSkirmishGroupView
     bool bHoldFire = false;
     bool bUnderFire = false;    // hit in the last UnderFireSeconds
     bool bConcealed = false;    // every figure stands among trees
+    bool bInHand = false;       // the Controlled group, moved by hand
     float DistanceM = 0.f;      // from the unit the player controls
     TOptional<FVector> Destination;   // of the current order, on the ground; unset when it goes nowhere
     TArray<FVector> Route;      // from its anchor to the destination, both included; empty without one or while it waits
@@ -60,6 +61,7 @@ struct FSkirmishOrderView
 {
     bool bAvailable = false;
     bool bCurrent = false;
+    bool bArmed = false;   // E, C or V waits for the left button to place it
 };
 
 // Where a scout met the enemy, or where one was lost from view.
@@ -108,7 +110,7 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
 
     TArray<FSkirmishGroupView> Groups;
     FSkirmishOrderView Orders[Order_Count];
-    bool bOrdersShown = false;   // there are recipients
+    bool bOrdersShown = false;   // an order would reach somebody: the recipients, else the Controlled group
     bool bSandbox = false;       // the sandbox test course, which keeps its combat log where the enemy list goes
     TArray<FSkirmishFallenView> Fallen;
     TArray<FSkirmishAlertEntry> Alerts;

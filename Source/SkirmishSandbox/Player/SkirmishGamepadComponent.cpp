@@ -85,7 +85,8 @@ bool USkirmishGamepadComponent::HandleGamepadKey(const FKey& Key, bool bPressed)
     if (Key == EKeys::Gamepad_RightTrigger) { Player.FindComponentByClass<USkirmishOrderInputComponent>()->PressOrder(Key, EOrderVerb::Smart); }
     else if (Key == EKeys::Gamepad_RightThumbstick) { View().RecenterCamera(); }
     else if (Key == EKeys::Gamepad_DPad_Right) { Player.FindComponentByClass<USkirmishSelectionComponent>()->SelectAllForCommand(); }
-    else if (Key == EKeys::Gamepad_FaceButton_Right && Player.FindComponentByClass<USkirmishOrderInputComponent>()->IsGesturing()) { OnCancel.ExecuteIfBound(); }
+    else if (const USkirmishOrderInputComponent& Orders = *Player.FindComponentByClass<USkirmishOrderInputComponent>();
+        Key == EKeys::Gamepad_FaceButton_Right && (Orders.IsGesturing() || Orders.IsArmed())) { OnCancel.ExecuteIfBound(); }
     else { return false; }
     return true;
 }
@@ -137,13 +138,13 @@ FString USkirmishGamepadComponent::ControlHints(bool bGamepad, bool bSandbox)
     {
         return TEXT("LB / RB group   LT tactical view (hold to peek)   RS click recentre   Menu button opens the menu\n")
             TEXT("L3 select wheel   D-pad right all groups   RT / X move / attack / follow   D-pad up attack-move (hold and aim to face)\n")
-            TEXT("D-pad left stop   Y follow me   B cancel");
+            TEXT("D-pad left stop / in hand   Y follow me   B cancel");
     }
     return TEXT("1-7 select (twice to control)   Shift+1-7 add / remove   0 all groups   Esc cancel / clear / menu\n")
-        TEXT("Right click move / attack / follow   E attack-move   C defend there   V scout   (hold and drag to face)\n")
-        TEXT("X stop   F follow me   H hold fire on / off   Left click an enemy to target it   Tab Commander\n")
-        TEXT("Q tactical view (hold to peek; click or drag to select)   Wheel zoom   Middle click recentre\n")
-        TEXT("Z look at alert   K keys on / off");
+        TEXT("Right click move / attack / follow (hold and drag to face)   Left click an enemy to target it\n")
+        TEXT("E attack (click to place, EE here)   C defend (CC here)   V scout   X stop / in hand\n")
+        TEXT("F follow me   H hold fire on / off   Tab Commander   Z look at alert   K keys on / off\n")
+        TEXT("Q tactical view (hold to peek; click or drag to select)   Wheel zoom   Middle click recentre");
 }
 
 FString USkirmishGamepadComponent::SelectHint() const

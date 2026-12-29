@@ -1,5 +1,9 @@
 # Project decisions
 
+## A Group fights as one, and orders reach the Controlled group (2026-12-29)
+
+One enemy Group is chosen per Group; Defend reacts to a near zone, the new Attack order to all the Group sees or reaches; `E`/`C`/`V` arm an order placed with the left button; with no recipients an order goes to the Controlled group, which is either in hand or carrying out an Order. The owner's choices and the rejected alternatives are in the [design](superpowers/specs/2026-12-29-squad-engagement-and-orders-design.md). Attack-move and Attack target now end in Attack, replacing the full-sight Defend of 2026-12-27.
+
 ## A guest lets go of its figure while its Group carries out an Order (2026-12-29)
 
 A possessed Character moves only as its player's machine says, so the host cannot walk a guest's figure. While the guest's controlled group carries out an Order, the host unpossesses the Anchor and drives it like any other Group; the guest's camera stays on it (`ASkirmishCharacter::GetViewRotation` gives a watched figure with no controller the player's own look, where the engine would give it the spectators' blend and ignore the mouse). On `X` or movement input the guest asks for it back and the host possesses it again ([design](superpowers/specs/2026-12-29-squad-engagement-and-orders-design.md#two-players-host--guest)).
