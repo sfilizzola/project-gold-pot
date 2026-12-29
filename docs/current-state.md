@@ -4,7 +4,7 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 ## Dwarf Berserker rebuild (2026-12-29)
 
-The owner approved Stage 1 for turnaround 01. The [Stage 2a gray model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) awaits silhouette and proportion approval. After the owner rejected draft 01, draft 02 met the new 95% minimum in each view. Renders from the reopened 149 cm Blender draft measured 95.72% front, 96.10% profile and 95.16% rear. The live unit is unchanged.
+The owner approved Berserker 01 Stage 2a revision 02. The [Stage 2b color model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) awaits owner review. Reopened Blender renders measured 95.15% front, 95.61% profile and 95.14% rear. The 149 cm draft has 7,784 triangles including the hatchet. The live unit is unchanged.
 
 ## Character art guide and export list (2026-12-29)
 

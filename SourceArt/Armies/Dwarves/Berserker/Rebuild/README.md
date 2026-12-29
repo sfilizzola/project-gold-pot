@@ -1,12 +1,41 @@
-# Dwarven Berserker 01 · Stage 2a draft 02
+# Dwarven Berserker 01 · Stage 2b draft 01
 
 The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match the approved drawing as closely as possible in every view. The [current unit](../README.md) supplies the game contract. Its shape and motion are open to revision.
 
 ![Approved front, right side and back](../../../../../docs/images/units/dwarves/turnarounds/berserker-01.png)
 
-## Rough shape · awaiting owner approval
+## Finished model · awaiting owner approval
 
-[Blender draft](Berserker.blend) · [Six-camera reel](Previews/Review.mp4) · [Drawing beside model](Previews/Comparison.png) · [Gray views](Previews/Clay.png)
+[Blender draft](Berserker.blend) · [Reel](Previews/Finish01/Review.mp4) · [Drawing beside model](Previews/Finish01/Comparison.png) · [Plain shading](Previews/Finish01/Plain.png) · [Overlays](Previews/Finish01/Overlay.png)
+
+![Color views](Previews/Finish01/Color.png)
+
+| Stage 1 feature | Visual review |
+|---|---|
+| Bare torso and wide stance | Proportions match. The [chest and shoulders](Previews/Finish01/Shoulders.png) have sharper planes. |
+| Upright orange crest | Fan and height match. The [front and profile](Previews/Finish01/Faces.png) show a flatter rim and fewer segments. |
+| Angry expression | Partial match. Eyes are more exposed in profile. The nose and ears are more angular and the mouth is wider. |
+| Moustache and solid beard | Split and chin point match. The [three-quarter view](Previews/Finish01/ThreeQuarter.png) shows a more pronounced central lock. |
+| Blue markings, studs and diamond buckle | Colors and placement match. The upper turns of the blue bands differ from the drawing. |
+| Leather, boots and hatchet | The [grip and blade](Previews/Finish01/Hands.png) show the approved low carry with a forward and downward edge. The gold heel is hidden by the fist. The free fingers read as a group. |
+
+[Formation](Previews/Finish01/Formation.png) · [Follow camera](Previews/Finish01/Follow.png). The crest and shoulder bands stand out from the Warriors. The blade is small against the floor.
+
+Reopened in Blender 5.3.1 and rendered with the same scale, camera alignment and mask rules as revision 02. Studs, crest taper, individual fingers and weapon details change the outline slightly. Height remains 149 cm. All three raw ratios clear 95%.
+
+| View | Approved rough | Intersection / union | Finished draft |
+|---|---:|---:|---:|
+| Front | 95.72% | 192959 / 202805 | 95.15% |
+| Profile | 96.10% | 111415 / 116536 | 95.61% |
+| Rear | 95.16% | 191308 / 201078 | 95.14% |
+
+The body has 7,716 triangles and the hatchet has 68. All 83 pieces use one material with Color RGB for pigment and alpha for metal. No texture UVs. Blender checks found closed, consistently wound shells, positive triangle areas and volumes, no isolated pieces and no self-intersections within individual pieces. Separate pieces overlap at joints and attachments. Only the gripping hand intersects the weapon. The blade clears the boot cuff by 5.31 cm along X. The weapon pivot is at the right grip. No rig, movement or engine checks yet.
+
+## Stage 2a · revision 02 approved 2026-12-29
+
+The owner approved the rough silhouette and proportions at commit ed93b45. The following views and measurements preserve that baseline.
+
+[Six-camera reel](Previews/Review.mp4) · [Drawing beside model](Previews/Comparison.png) · [Gray views](Previews/Clay.png)
 
 ![50% overlays with a dark outline around the model](Previews/Overlay.png)
 
@@ -30,7 +59,7 @@ The owner rejected [draft 01](Previews/Overlay01.png). In [draft 02](Previews/Ov
 | Profile | 92.27% | 112244 / 116797 | 96.10% |
 | Rear | 91.94% | 191827 / 201574 | 95.16% |
 
-The approved low carry puts the blade lower and closer to the shin in profile. The crest has a flatter top, the free fingers are grouped and the leather tabs have visible seams. Shoulder and elbow masses visibly overlap. Eyes, mouth, tattoos, buckle relief, studs and color are pending Stage 2b. No rig or Unreal changes.
+The approved low carry puts the blade lower and closer to the shin in profile. The crest has a flatter top, the free fingers are grouped and the leather tabs have visible seams. Shoulder and elbow masses visibly overlap. This baseline predates the eyes, mouth, tattoos, buckle relief, studs and color. No rig or Unreal changes.
 
 ## Stage 1 · approved 2026-12-29
 
