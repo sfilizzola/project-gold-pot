@@ -1,16 +1,16 @@
 # Ranger 02 · Elven Archers
 
-## Motion 01 · 2026-12-28
+## Motion 02 · 2026-12-29
 
 [Blender master](Ranger_02.blend) · [Full sequence](Previews/Ranger_02_Motion.mp4) · [Slow-motion shot](Previews/Ranger_02_Shot.mp4) · [Motion measurements](Ranger_02.motion.json) · [Shared timeline and checks](../Archery.md)
 
-The file opens at frame 245 in the Motion scene. Press Space to see two attacks. The right hand takes an arrow from the quiver at 257 and 336. Pause at 301 or 380 and step forward one frame for release. Select the Silhouette scene for the original comparison cameras and static pose below.
+The file opens at frame 62 in the Motion scene. Press Space for the [walk and run](../Previews/Elves_Gait.mp4). Jump to 245 for the two attacks. The right hand takes an arrow from the quiver at 257 and 336. Pause at 301 or 380 and step forward one frame for release. Select the Silhouette scene for the original comparison cameras and static pose below.
 
 ![Ranger 02 at full draw](Previews/Ranger_02_Anchor.png)
 
 [Neutral](Previews/Ranger_02_Neutral.png) · [Ready](Previews/Ranger_02_Ready.png) · [Walk](Previews/Ranger_02_Step.png) · [Run](Previews/Ranger_02_Sprint.png) · [Pickup](Previews/Ranger_02_Pickup.png) · [Nock](Previews/Ranger_02_Nock.png) · [Release](Previews/Ranger_02_Release.png) · [Follow-through](Previews/Ranger_02_FollowThrough.png) · [Fall](Previews/Ranger_02_Fall.png)
 
-The rig uses 31 bones and 10 actions. The close model has 9,114 triangles including gear. Measured plant speeds are 75 cm/s walking and 210 cm/s running. The Blender verifier passed all 485 frames. Motion approval, distance versions and Unreal validation remain open.
+The rig uses 31 bones and 10 actions. The close model has 9,114 triangles including gear. Measured plant speeds are 130 cm/s walking and 300 cm/s running. The Blender verifier passed all 485 frames. The owner approved the Motion 02 Walk and Run actions on 2026-12-29. Review of the remaining actions, distance versions and Unreal validation remain open.
 
 ## Static study
 

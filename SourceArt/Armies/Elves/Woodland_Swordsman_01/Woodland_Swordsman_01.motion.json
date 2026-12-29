@@ -1,0 +1,673 @@
+{
+  "fps": 30,
+  "frames": 410,
+  "bones": 23,
+  "markers": {
+    "Idle": 1,
+    "Walk": 61,
+    "Run": 125,
+    "Guard": 185,
+    "Windup 1": 256,
+    "Windup 2": 299,
+    "Strike 1": 266,
+    "Strike 2": 309,
+    "Follow through 1": 270,
+    "Follow through 2": 313,
+    "Recovery 1": 278,
+    "Recovery 2": 321,
+    "Attack": 245,
+    "Hit": 331,
+    "Death": 352
+  },
+  "actions": {
+    "A_Woodland_Swordsman_01_Idle": {
+      "range": [
+        1.0,
+        61.0
+      ],
+      "repeats": 1.0,
+      "max_endpoint_channel_delta": 0.0
+    },
+    "A_Woodland_Swordsman_01_Walk": {
+      "range": [
+        1.0,
+        33.0
+      ],
+      "repeats": 2.0,
+      "max_endpoint_channel_delta": 0.0
+    },
+    "A_Woodland_Swordsman_01_Run": {
+      "range": [
+        1.0,
+        21.0
+      ],
+      "repeats": 3.0,
+      "max_endpoint_channel_delta": 0.0
+    },
+    "A_Woodland_Swordsman_01_Guard": {
+      "range": [
+        1.0,
+        61.0
+      ],
+      "repeats": 1.0,
+      "max_endpoint_channel_delta": 0.0
+    },
+    "A_Woodland_Swordsman_01_Attack": {
+      "range": [
+        1.0,
+        44.0
+      ],
+      "repeats": 2.0,
+      "max_endpoint_channel_delta": 0.0
+    },
+    "A_Woodland_Swordsman_01_Hit": {
+      "range": [
+        1.0,
+        22.0
+      ],
+      "repeats": 1.0,
+      "max_endpoint_channel_delta": 0.0
+    },
+    "A_Woodland_Swordsman_01_Death": {
+      "range": [
+        1.0,
+        47.0
+      ],
+      "repeats": 1.0,
+      "max_endpoint_channel_delta": 73.644997
+    }
+  },
+  "levels": {
+    "LOD0": {
+      "body": 9342,
+      "sword": 610,
+      "total": 9952,
+      "floor_cm": {
+        "body": -3.62396240234375e-05,
+        "sword": 2.0950546264648438,
+        "blade": 5.735038757324219
+      },
+      "max_body_bounds_change_cm": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_offset_cm": 0.0,
+      "bind_height_cm": 184.56130981445312,
+      "wrist_attached_frames": 410,
+      "forearm_to_blade_degrees": [
+        43.497657775878906,
+        79.92948150634766
+      ],
+      "strike_tip_cm": [
+        -9.0052490234375,
+        -179.153076171875,
+        110.22545623779297
+      ],
+      "contact_frames": {
+        "Grasp": 410,
+        "Grasp.001": 410,
+        "Grasp.002": 410,
+        "Grasp.003": 410,
+        "Gripping thumb": 410,
+        "Palm": 410
+      },
+      "pivot_drift_cm": 1.3481595648128941e-05,
+      "gaits": {
+        "Walk": {
+          "both_feet_up_timeline": [],
+          "double_support_timeline": [
+            62,
+            63,
+            64,
+            77,
+            78,
+            79,
+            80,
+            93
+          ],
+          "steps_per_minute": 112.5,
+          "l": {
+            "planted_timeline": [
+              62,
+              63,
+              64,
+              65,
+              66,
+              67,
+              68,
+              69,
+              70,
+              71,
+              72,
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              93
+            ],
+            "cm_per_s": 133.9,
+            "max_plant_drift_cm_per_frame": 2.4e-05,
+            "support_frames": 20
+          },
+          "r": {
+            "planted_timeline": [
+              62,
+              63,
+              64,
+              77,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ],
+            "cm_per_s": 133.9,
+            "max_plant_drift_cm_per_frame": 2.4e-05,
+            "support_frames": 20
+          }
+        },
+        "Run": {
+          "both_feet_up_timeline": [
+            134,
+            144
+          ],
+          "double_support_timeline": [],
+          "steps_per_minute": 180.0,
+          "l": {
+            "planted_timeline": [
+              126,
+              127,
+              128,
+              129,
+              130,
+              131,
+              132,
+              133,
+              145
+            ],
+            "cm_per_s": 309.0,
+            "max_plant_drift_cm_per_frame": 1.3e-05,
+            "support_frames": 9
+          },
+          "r": {
+            "planted_timeline": [
+              135,
+              136,
+              137,
+              138,
+              139,
+              140,
+              141,
+              142,
+              143
+            ],
+            "cm_per_s": 309.0,
+            "max_plant_drift_cm_per_frame": 1.3e-05,
+            "support_frames": 9
+          }
+        }
+      }
+    },
+    "LOD1": {
+      "body": 2746,
+      "sword": 208,
+      "total": 2954,
+      "floor_cm": {
+        "body": -3.62396240234375e-05,
+        "sword": 2.0950546264648438,
+        "blade": 5.735038757324219
+      },
+      "max_body_bounds_change_cm": [
+        1.142242431640625,
+        1.2322006225585938,
+        4.76837158203125e-06,
+        0.36730194091796875,
+        1.7610397338867188,
+        1.3519515991210938
+      ],
+      "root_offset_cm": 0.0,
+      "bind_height_cm": 184.56130981445312,
+      "wrist_attached_frames": 410,
+      "forearm_to_blade_degrees": [
+        43.52858352661133,
+        79.90133666992188
+      ],
+      "strike_tip_cm": [
+        -9.032608032226562,
+        -179.14724731445312,
+        110.28876495361328
+      ],
+      "contact_frames": {
+        "Grasp": 410,
+        "Grasp.001": 410,
+        "Grasp.002": 410,
+        "Grasp.003": 410,
+        "Gripping thumb": 410,
+        "Palm": 410
+      },
+      "pivot_drift_cm": 1.3481595648128941e-05,
+      "gaits": {
+        "Walk": {
+          "both_feet_up_timeline": [],
+          "double_support_timeline": [
+            62,
+            63,
+            64,
+            77,
+            78,
+            79,
+            80,
+            93
+          ],
+          "steps_per_minute": 112.5,
+          "l": {
+            "planted_timeline": [
+              62,
+              63,
+              64,
+              65,
+              66,
+              67,
+              68,
+              69,
+              70,
+              71,
+              72,
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              93
+            ],
+            "cm_per_s": 133.9,
+            "max_plant_drift_cm_per_frame": 2.4e-05,
+            "support_frames": 20
+          },
+          "r": {
+            "planted_timeline": [
+              62,
+              63,
+              64,
+              77,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ],
+            "cm_per_s": 133.9,
+            "max_plant_drift_cm_per_frame": 2.4e-05,
+            "support_frames": 20
+          }
+        },
+        "Run": {
+          "both_feet_up_timeline": [
+            134,
+            144
+          ],
+          "double_support_timeline": [],
+          "steps_per_minute": 180.0,
+          "l": {
+            "planted_timeline": [
+              126,
+              127,
+              128,
+              129,
+              130,
+              131,
+              132,
+              133,
+              145
+            ],
+            "cm_per_s": 309.0,
+            "max_plant_drift_cm_per_frame": 1.3e-05,
+            "support_frames": 9
+          },
+          "r": {
+            "planted_timeline": [
+              135,
+              136,
+              137,
+              138,
+              139,
+              140,
+              141,
+              142,
+              143
+            ],
+            "cm_per_s": 309.0,
+            "max_plant_drift_cm_per_frame": 1.3e-05,
+            "support_frames": 9
+          }
+        }
+      }
+    },
+    "LOD2": {
+      "body": 1278,
+      "sword": 90,
+      "total": 1368,
+      "floor_cm": {
+        "body": -3.62396240234375e-05,
+        "sword": 2.0950546264648438,
+        "blade": 5.735038757324219
+      },
+      "max_body_bounds_change_cm": [
+        1.142242431640625,
+        1.7219467163085938,
+        4.76837158203125e-06,
+        0.6984481811523438,
+        3.0722122192382812,
+        3.3051910400390625
+      ],
+      "root_offset_cm": 0.0,
+      "bind_height_cm": 184.56130981445312,
+      "wrist_attached_frames": 410,
+      "forearm_to_blade_degrees": [
+        43.52858352661133,
+        79.90133666992188
+      ],
+      "strike_tip_cm": [
+        -9.032608032226562,
+        -179.14724731445312,
+        110.28876495361328
+      ],
+      "contact_frames": {
+        "Grasp": 410,
+        "Grasp.001": 410,
+        "Grasp.002": 410,
+        "Grasp.003": 410,
+        "Palm": 410
+      },
+      "pivot_drift_cm": 1.3481595648128941e-05,
+      "gaits": {
+        "Walk": {
+          "both_feet_up_timeline": [],
+          "double_support_timeline": [
+            62,
+            63,
+            64,
+            77,
+            78,
+            79,
+            80,
+            93
+          ],
+          "steps_per_minute": 112.5,
+          "l": {
+            "planted_timeline": [
+              62,
+              63,
+              64,
+              65,
+              66,
+              67,
+              68,
+              69,
+              70,
+              71,
+              72,
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              93
+            ],
+            "cm_per_s": 133.9,
+            "max_plant_drift_cm_per_frame": 2.4e-05,
+            "support_frames": 20
+          },
+          "r": {
+            "planted_timeline": [
+              62,
+              63,
+              64,
+              77,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ],
+            "cm_per_s": 133.9,
+            "max_plant_drift_cm_per_frame": 2.4e-05,
+            "support_frames": 20
+          }
+        },
+        "Run": {
+          "both_feet_up_timeline": [
+            134,
+            144
+          ],
+          "double_support_timeline": [],
+          "steps_per_minute": 180.0,
+          "l": {
+            "planted_timeline": [
+              126,
+              127,
+              128,
+              129,
+              130,
+              131,
+              132,
+              133,
+              145
+            ],
+            "cm_per_s": 309.0,
+            "max_plant_drift_cm_per_frame": 1.3e-05,
+            "support_frames": 9
+          },
+          "r": {
+            "planted_timeline": [
+              135,
+              136,
+              137,
+              138,
+              139,
+              140,
+              141,
+              142,
+              143
+            ],
+            "cm_per_s": 309.0,
+            "max_plant_drift_cm_per_frame": 1.3e-05,
+            "support_frames": 9
+          }
+        }
+      }
+    },
+    "LOD3": {
+      "body": 538,
+      "sword": 42,
+      "total": 580,
+      "floor_cm": {
+        "body": -3.62396240234375e-05,
+        "sword": 2.6490631103515625,
+        "blade": 6.00811767578125
+      },
+      "max_body_bounds_change_cm": [
+        4.251861572265625,
+        5.9669647216796875,
+        4.76837158203125e-06,
+        3.3255157470703125,
+        4.099264144897461,
+        3.565155029296875
+      ],
+      "root_offset_cm": 0.0,
+      "bind_height_cm": 184.56130981445312,
+      "wrist_attached_frames": 410,
+      "forearm_to_blade_degrees": [
+        43.52858352661133,
+        79.90133666992188
+      ],
+      "strike_tip_cm": [
+        -9.032608032226562,
+        -179.14724731445312,
+        110.28876495361328
+      ],
+      "contact_frames": {
+        "Palm": 410
+      },
+      "pivot_drift_cm": 1.3481595648128941e-05,
+      "gaits": {
+        "Walk": {
+          "both_feet_up_timeline": [],
+          "double_support_timeline": [
+            62,
+            63,
+            64,
+            77,
+            78,
+            79,
+            80,
+            93
+          ],
+          "steps_per_minute": 112.5,
+          "l": {
+            "planted_timeline": [
+              62,
+              63,
+              64,
+              65,
+              66,
+              67,
+              68,
+              69,
+              70,
+              71,
+              72,
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              93
+            ],
+            "cm_per_s": 133.9,
+            "max_plant_drift_cm_per_frame": 2.4e-05,
+            "support_frames": 20
+          },
+          "r": {
+            "planted_timeline": [
+              62,
+              63,
+              64,
+              77,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ],
+            "cm_per_s": 133.9,
+            "max_plant_drift_cm_per_frame": 2.4e-05,
+            "support_frames": 20
+          }
+        },
+        "Run": {
+          "both_feet_up_timeline": [
+            134,
+            144
+          ],
+          "double_support_timeline": [],
+          "steps_per_minute": 180.0,
+          "l": {
+            "planted_timeline": [
+              126,
+              127,
+              128,
+              129,
+              130,
+              131,
+              132,
+              133,
+              145
+            ],
+            "cm_per_s": 309.0,
+            "max_plant_drift_cm_per_frame": 1.3e-05,
+            "support_frames": 9
+          },
+          "r": {
+            "planted_timeline": [
+              135,
+              136,
+              137,
+              138,
+              139,
+              140,
+              141,
+              142,
+              143
+            ],
+            "cm_per_s": 309.0,
+            "max_plant_drift_cm_per_frame": 1.3e-05,
+            "support_frames": 9
+          }
+        }
+      }
+    }
+  },
+  "errors": []
+}

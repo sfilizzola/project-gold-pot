@@ -1,0 +1,89 @@
+{
+  "draft": "01",
+  "units": "cm",
+  "scale": 0.01,
+  "blender": "5.3.1",
+  "parts": 178,
+  "triangles": 9912,
+  "by_layer": {
+    "01  •  Leathers": 676,
+    "02  •  Boots": 1248,
+    "03  •  Cuirass": 890,
+    "04  •  Leaf pauldrons": 1008,
+    "05  •  Leaf skirt": 1004,
+    "06  •  Belt": 274,
+    "07  •  Head": 1242,
+    "08  •  Chestnut": 1100,
+    "09  •  Crown": 698,
+    "10  •  Bracers": 496,
+    "11  •  Hands": 666,
+    "12  •  Sword": 610
+  },
+  "bounds_cm": [
+    [
+      -78.939,
+      44.644
+    ],
+    [
+      -51.586,
+      21.786
+    ],
+    [
+      0.0,
+      184.561
+    ]
+  ],
+  "measurements_cm": {
+    "eyes": 161.898,
+    "chin": 150.766,
+    "head_mesh_top": 174.24,
+    "crest": 184.561,
+    "shoulder_span": 63.888,
+    "belt": 110.715,
+    "knees": 48.158,
+    "right_palm": [
+      -38.821,
+      0.151,
+      86.278
+    ],
+    "blade_floor_clearance": 2.878,
+    "blade_bounds": [
+      [
+        -78.939,
+        -39.286
+      ],
+      [
+        -51.586,
+        -3.603
+      ],
+      [
+        2.878,
+        75.86
+      ]
+    ],
+    "sole_height": 0.0
+  },
+  "weapon_contacts": [
+    "Grasp",
+    "Grasp.001",
+    "Grasp.002",
+    "Grasp.003",
+    "Gripping thumb",
+    "Palm"
+  ],
+  "disconnected": [],
+  "mesh_issues": {},
+  "review_cameras": {
+    "Portrait": 1,
+    "Front": 31,
+    "Profile": 61,
+    "Back": 91,
+    "Face_Front": 121,
+    "Face_Profile": 151,
+    "Hair": 181,
+    "Grip": 211,
+    "Hand": 241,
+    "Follow": 271
+  },
+  "packed_reference": true
+}

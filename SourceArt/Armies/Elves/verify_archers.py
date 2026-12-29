@@ -1,5 +1,6 @@
 """Verify the Elven archer motion scene in Blender 5.3. See Archery.md."""
 import json
+from math import degrees
 from pathlib import Path
 
 import bmesh
@@ -81,7 +82,9 @@ markers = {m.name: m.frame for m in scene.timeline_markers}
 releases = sorted(v for key, v in markers.items() if key.startswith("Release"))
 check(releases == [302, 381] and actions["Shoot"].pose_markers["Release"].frame == 58, "release cues")
 low = {}
-feet = {side: [] for side in foot}
+gait_cycles = {"Walk": (61, 32), "Run": (125, 20)}
+feet = {side: {} for side in foot}
+flexion = {side: {} for side in foot}
 arrow = {}
 samples = {}
 for frame in range(1, scene.frame_end + 1):
@@ -89,9 +92,13 @@ for frame in range(1, scene.frame_end + 1):
     coords = {key: points(obj) for key, obj in objects.items()}
     for key, xyz in coords.items():
         low[key] = min(low.get(key, 1e6), float(xyz[:, 2].min()))
-    for side, indices in foot.items():
-        sole = coords["Body"][indices]
-        feet[side].append((float(sole[:, 2].min()), float(sole[:, 1].mean())))
+    gait = any(start < frame <= start + length for start, length in gait_cycles.values())
+    if gait:
+        for side, indices in foot.items():
+            feet[side][frame] = coords["Body"][indices]
+            hip, knee, ankle = (rig.pose.bones[name + "_" + side].head
+                                for name in ("thigh", "calf", "foot"))
+            flexion[side][frame] = degrees((knee - hip).angle(ankle - knee))
     body_tree = tree("Body")
     bow = tree("Bow")
     string = tree("String")
@@ -99,12 +106,18 @@ for frame in range(1, scene.frame_end + 1):
     def hits(item):
         return {piece[faces["Body"][a, 0]] for a, _ in body_tree.overlap(item)}
 
-    check("Palm.001" in hits(bow), f"bow grip {frame}")
+    grip = hits(bow)
+    string_hits = hits(string)
+    check("Palm.001" in grip, f"bow grip {frame}")
+    if gait:
+        check(not string_hits, f"string during stride {frame}")
+        check(all(p.startswith(("Palm.001", "Finger • curl", "Curled finger", "Thumb.001", "joint"))
+                  for p in grip), f"bow during stride {frame}")
     ends = {objects["String"].vertex_groups[objects["String"].data.vertices[
         int(faces["String"][i, 0])].groups[0].group].name for i, _ in string.overlap(bow)}
     check(ends == {"string_top", "string_base"}, f"string ends {frame}")
     check(not any(p.startswith(("Wrist", "Bracer", "Vambrace", "Sleeve", "Hood", "Visage", "Face"))
-                  for p in hits(string)), f"string clearance {frame}")
+                  for p in string_hits), f"string clearance {frame}")
     if frame in (1, 257, 321, 336, 400):
         check("Quiver" in hits(tree("Arrow")), f"quiver seat {frame}")
     for release in releases:
@@ -132,18 +145,37 @@ for frame in range(1, scene.frame_end + 1):
 
 check(min(low.values()) > -.01, "floor")
 gaits = {}
-for move, start, duration in (("Walk", 61, 32), ("Run", 125, 20)):
-    cycle = range(start + 1, start + duration + 1)
-    flight = [f for f in cycle if all(feet[s][f-1][0] > .01 for s in foot)]
-    check(bool(flight) == (move == "Run"), move + " flight")
-    stats = {"both_feet_up_timeline": flight}
+for move, (start, duration) in gait_cycles.items():
+    # The boundary can belong to the previous NLA action. Wrap within one full repeat.
+    cycle = list(range(start + 1, start + duration + 1))
+    fps = scene.render.fps
+    speed = (130 if move == "Walk" else 300) * (1.066 if path.stem == "High_Archer" else 1)
+    support = {f: sum(int(data[f][:, 2].min() < .01) for data in feet.values()) for f in cycle}
+    flight = [f for f in cycle if support[f] == 0]
+    double = [f for f in cycle if support[f] == 2]
+    check(bool(flight) == (move == "Run") and bool(double) == (move == "Walk"), move + " support")
+    stats = {"both_feet_up_timeline": flight, "double_support_timeline": double,
+             "steps_per_minute": 120 * fps / duration}
     for side, data in feet.items():
-        contact = [f for f in cycle if data[f-1][0] < .01]
-        speeds = [(data[f-1][1] - data[f-2][1]) * scene.render.fps
-                  for f in contact if f > start+1 and f-1 in contact]
-        check(bool(speeds) and min(speeds) > 0 and max(speeds)-min(speeds) < .02,
-              move + " plant " + side)
-        stats[side] = {"planted_timeline": contact, "cm_per_s": round(float(np.median(speeds)), 3)}
+        contact = [f for f in cycle if data[f][:, 2].min() < .01]
+        speeds, drift = [], []
+        for i, f in enumerate(cycle):
+            prev = cycle[i - 1]
+            if prev not in contact or f not in contact:
+                continue
+            # The ankle moves around the heel and toe. Compare only shared contact points.
+            a, b = data[prev], data[f]
+            planted = (a[:, 2] < .01) & (b[:, 2] < .01)
+            check(planted.any(), f"{move} lost pivot {side} {f}")
+            delta = b[planted, :2] - a[planted, :2]
+            speeds.extend(delta[:, 1] * fps)
+            drift.extend(np.linalg.norm(delta - [0, speed / fps], axis=1))
+        check(len(contact) == (20 if move == "Walk" else 9), move + " stance " + side)
+        check(bool(drift) and max(drift) < .001, move + " plant " + side)
+        bend = [flexion[side][f] for f in cycle]
+        stats[side] = {"planted_timeline": contact, "cm_per_s": round(float(np.median(speeds)), 3),
+                       "max_plant_drift_cm_per_frame": round(float(max(drift, default=0)), 6),
+                       "knee_flexion_deg": [round(min(bend), 1), round(max(bend), 1)]}
     gaits[move] = stats
 for release in releases:
     check(abs(30 * (arrow[release].y - arrow[release+1].y) - 3800) < .1, "arrow speed")

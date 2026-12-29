@@ -1,8 +1,8 @@
-# Elven archers · Motion 01
+# Elven archers · Motion 02
 
-[Compare the actions](Previews/Elves_Motion.mp4) · [Watch the shot at 0.4×](Previews/Elves_Shot.mp4) · [Ranger 02](Ranger_02/README.md) · [High Archer](High_Archer/README.md)
+[Compare the walk and run](Previews/Elves_Gait.mp4) · [Compare the actions](Previews/Elves_Motion.mp4) · [Watch the shot at 0.4×](Previews/Elves_Shot.mp4) · [Ranger 02](Ranger_02/README.md) · [High Archer](High_Archer/README.md)
 
-The two Blender masters open on the first shot at frame 245. Press Space to play. Move to frame 301 and step forward once to see the arrow leave. Use the scene selector to switch from **01 Motion** to **02 Silhouette** for the editable static model, packed drawing and original comparison cameras. Use the Motion scene for all rig and animation work. Both motion drafts await visual review.
+The two Blender masters open on the walk at frame 62. Press Space to play. Move to frame 301 and step forward once to see the arrow leave. Use the scene selector to switch from **01 Motion** to **02 Silhouette** for the editable static model, packed drawing and original comparison cameras. Use the Motion scene for all rig and animation work. The owner approved Walk and Run for both units on 2026-12-29. Use the Motion 02 gait reel as the visual baseline.
 
 ## Playback
 
@@ -19,6 +19,16 @@ The review track uses 30 fps. A shared boundary can show the last pose of the pr
 | 424 | Death | 1–47 | Forward fall and hold through frame 485 |
 
 Use **Shoot** for one continuous attack. For an adjustable hold, play **Draw** (1–51), loop **Aim** (1–31) and play **Release** (1–30). Their boundary poses match. The separate Release action fires on local frame 8. Choose a single playback path per shot. Both units use the same timing.
+
+## Walking and running
+
+The [gait reel](Previews/Elves_Gait.mp4) shows both units at 30 fps from the side and near the front. The run starts at 5.33 seconds. Their cadence matches so the steps line up. The High Archer covers 6.6% more ground per stride to account for his longer legs. These are animation reference speeds. Gameplay speed remains unchanged.
+
+* **Walk** uses 32 frames per stride and 112.5 steps per minute. Heel contact to toe-off spans 19 frame intervals (59.4%). The boot rolls over the heel, rests flat, then pivots over the forefoot. The pelvis moves over the supporting leg and the opposite knee bends to clear the ground. Look for both feet touching during each transfer. See the [normal gait cycle](https://pmc.ncbi.nlm.nih.gov/articles/PMC9800936/) and [ankle and foot motion](https://pmc.ncbi.nlm.nih.gov/articles/PMC6602390/).
+* **Run** uses 20 frames per stride and 180 steps per minute. Ground contact spans eight intervals (40%). The chest leans forward, the knee compresses after landing and the heel rises behind the body. The next foot lands after a short flight. The [running speed study](https://pmc.ncbi.nlm.nih.gov/articles/PMC3979434/) informed the support timing. Cadence was chosen to fit a 30 fps loop.
+* **Arms** swing opposite the legs. The shoulders counter the pelvis, with less swing on the bow side to keep the weapon clear. See [coordination of the arms and legs](https://pmc.ncbi.nlm.nih.gov/articles/PMC5071371/). The carry angles and cloak motion are specific to these rigs.
+
+Contact and toe-off markers live in the Walk and Run actions. Both endpoints count as contact samples. The verifier follows the same grounded boot vertices on adjacent frames, including the loop boundary. It subtracts the intended travel and reports residual horizontal movement per frame. This avoids mistaking ankle rotation for foot sliding.
 
 ## Quiver to target
 
@@ -46,10 +56,10 @@ The scene uses centimeters and Z up. The root stays at the origin. Body, bow, st
 
 | Model | Triangles with gear | Walk | Run | Measurements |
 |---|---:|---:|---:|---|
-| Ranger 02 | 9,114 | 75 cm/s | 210 cm/s | [Report](Ranger_02/Ranger_02.motion.json) |
-| High Archer | 13,454 | 79.95 cm/s | 223.86 cm/s | [Report](High_Archer/High_Archer.motion.json) |
+| Ranger 02 | 9,114 | 130 cm/s | 300 cm/s | [Report](Ranger_02/Ranger_02.motion.json) |
+| High Archer | 13,454 | 138.58 cm/s | 319.8 cm/s | [Report](High_Archer/High_Archer.motion.json) |
 
-The speeds come from the planted feet travelling along +Y in each in-place cycle. Match actor travel to these speeds or adjust playback. Both models leave the ground at frames 133–134 and 143–144 in the first run cycle. Each report lists the measured contact frames by foot.
+The speeds come from the planted feet travelling along +Y in each in-place cycle. Match actor travel to these speeds or adjust playback. Both models leave the ground at frames 134 and 144 in the first run cycle. Each report lists the measured contact frames by foot.
 
 Run the [Blender verifier](verify_archers.py) from the project root.
 
@@ -61,4 +71,4 @@ do
 done
 ```
 
-The verifier reopens each file and samples all 485 frames. It checks mesh edges and triangle area in the bind pose, weights, loop endpoints, split-action continuity, floor clearance, planted travel, bow grip, string attachments, selected limb and head clearances, arrow pickup and release, flight and reset. The tests allow intentional contact at the hands, quiver and arrow rest. They do not measure every clothing intersection or subframe transition. Owner motion review, distance meshes, engine import, actor-level foot locking and performance measurements remain open.
+The verifier reopens each file and samples all 485 frames. It checks mesh edges and triangle area in the bind pose, weights, loop endpoints, split-action continuity, floor clearance, planted travel, bow grip, string attachments, selected limb and head clearances, arrow pickup and release, flight and reset. The tests allow intentional contact at the hands, quiver and arrow rest. They do not measure every clothing intersection or subframe transition. Review of the remaining actions, distance meshes, engine import, actor-level foot locking and performance measurements remain open.

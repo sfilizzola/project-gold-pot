@@ -15,9 +15,11 @@ For new models, start with the [individual references](../../docs/images/units) 
 | Orcs and Goblins | [Troll](Orcs_and_Goblins/Troll/Troll.blend) | [Troll](Orcs_and_Goblins/Troll/README.md) | [PNG](../../docs/images/units/orcs-goblins/troll.png) |
 | Orcs and Goblins | [Worg Commander](Orcs_and_Goblins/Worg_Commander/Worg_Commander.blend) | [Worg Commander](Orcs_and_Goblins/Worg_Commander/README.md) | [PNG](../../docs/images/units/orcs-goblins/worg-commander.png) |
 
-## Elven motion drafts
+## Elven studies
 
-[Ranger 02](Elves/Ranger_02/README.md) and the [High Archer](Elves/High_Archer/README.md) have rigged Blender masters and a [shared archery review](Elves/Archery.md). Each file also retains its static silhouette scene. These two units await motion approval and Unreal integration.
+[Woodland Swordsman 01](Elves/Woodland_Swordsman_01/README.md) received visual approval for Draft 01 on 2026-12-29. Use the [turnaround](Elves/Woodland_Swordsman_01/Previews/Woodland_Swordsman_01_Turnaround.png) and [formation](Elves/Woodland_Swordsman_01/Previews/Woodland_Swordsman_01_Formation.png) as the approved baseline. [Motion 02](Elves/Woodland_Swordsman_01/Previews/Woodland_Swordsman_01_Motion.mp4) adds seven actions and four skinned levels. Motion approval and Unreal validation are pending.
+
+[Ranger 02](Elves/Ranger_02/README.md) and the [High Archer](Elves/High_Archer/README.md) have rigged Blender masters and a [shared archery review](Elves/Archery.md). Each file also retains its static silhouette scene. The owner approved the [Motion 02 walk and run cycles](Elves/Previews/Elves_Gait.mp4) for both units on 2026-12-29. Other actions and Unreal integration remain open.
 
 ## Blender review
 

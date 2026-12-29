@@ -1,6 +1,16 @@
 # Current state
 
-Last reviewed 2026-12-28. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+
+## Woodland Swordsman 01 (2026-12-29)
+
+[Draft 01](../SourceArt/Armies/Elves/Woodland_Swordsman_01/README.md) models the first approved Woodland Swordsman drawing. Blender 5.3.1 reopened the master and verified 9,912 triangles including the sword, contact with the right hand and 2.88 cm of blade clearance. Provisional height including the crest is 184.56 cm. The owner approved the silhouette, proportions and colors on 2026-12-29. Scene 02 retains that study.
+
+Scene 01 opens on the [Motion 02](../SourceArt/Armies/Elves/Woodland_Swordsman_01/README.md#motion-02--pending-review) strike. The 23-bone rig has seven actions and four levels with 9,952, 2,954, 1,368 and 580 triangles including the sword. Blender checked floor clearance, grip and planted travel across 410 frames per level. Walk and run use 133.9 and 309 cm/s. Motion 02 corrects the grip and diagonal cut. The hilt clears the wrist at every level. The walk and run retain all previous keyframes outside the right arm, hand and sword. Motion approval is pending. Unreal integration and validation remain open.
+
+## Elven gait review (2026-12-29)
+
+The [High Archer and Ranger 02 comparison](../SourceArt/Armies/Elves/Previews/Elves_Gait.mp4) shows revised Walk and Run actions with heel roll, weight transfer and running flight. Blender 5.3.1 checked all 485 frames per master, including bow clearance and foot contact at the [documented speeds](../SourceArt/Armies/Elves/Archery.md#walking-and-running). The owner approved both units’ in-place Walk and Run actions in Motion 02 on 2026-12-29. Unreal integration and playback remain unverified.
 
 ## Computer opponent (2026-12-28)
 
