@@ -110,6 +110,7 @@ The order each Group holds. Knows nothing of players.
 | File | Holds |
 | --- | --- |
 | `GroupCommandComponent` | Issues and carries out orders. |
+| `GroupEngagement` | Pure Group-level engagement zones and target choice for Defend, Attack and Attack-move. |
 | `GroupOrders` | The order kinds and their names. |
 
 ## Match
