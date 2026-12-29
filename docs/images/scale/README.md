@@ -2,9 +2,11 @@
 
 The owner approved these visual heights on 2026-12-29. Use one front view per squad and the same ground line and scale across armies. Open the full PNG for measurements. See the [art standard](../../../SourceArt/Armies/Army_Art_Standard.md#army-height-sheets) before adding a squad.
 
+[**All armies, shortest to tallest**](all-armies.png)
+
 [**Dwarves**](dwarves.png) · [**Orcs & Goblins**](orcs-goblins.png) · [**Elves**](elves.png) · [**Humans**](humans.png) · [**Undead**](undead.png)
 
-The table drives the renderer. Source names refer to PNGs in each army's turnarounds folder. The two Human sources here are draft front views derived from the angled concepts. Their heights are approved. Their new artwork awaits review.
+The table drives the renderer. Source names refer to PNGs in each army's turnarounds folder. The owner approved all six Human front views derived from the angled concepts. The renderer sorts the combined sheet by height and labels each figure with its army.
 
 Coordinates are pixels from the top left of the original PNG. Left and right bound the front view. Top marks the measured landmark, even when a weapon extends higher. Floor marks the bottom of the feet. Right and floor are exclusive.
 

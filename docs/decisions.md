@@ -2,7 +2,7 @@
 
 ## Army scale (2026-12-29)
 
-The owner approved [30 visual heights](images/scale/README.md), with the 180 cm Human Swordsman as the baseline. Each army keeps one front view per squad on a shared centimeter grid. Update the lineup with every new squad. Modelers use these targets independently of collision capsules.
+The owner approved [30 visual heights](images/scale/README.md), with the 180 cm Human Swordsman as the baseline. Each army keeps one front view per squad on a shared centimeter grid. Update both the army lineup and the combined height comparison with every new squad. Modelers use these targets independently of collision capsules.
 
 ## Balance in settings, with one list of special rules (2026-12-29)
 

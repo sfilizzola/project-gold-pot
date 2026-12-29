@@ -19,14 +19,14 @@ Agents build all models and animations in Blender. Do not bring in generated mes
 
 ## Army height sheets
 
-Use the [height register and five front views](../../docs/images/scale/README.md) for relative scale. The printed heights are visual targets in centimeters. Record body height and headgear separately in the unit review. Unreal collision dimensions serve a separate gameplay purpose.
+Use the [height register and army sheets](../../docs/images/scale/README.md) for relative scale. The printed heights are visual targets in centimeters. Record body height and headgear separately in the unit review. Unreal collision dimensions serve a separate gameplay purpose.
 
-**Every new squad needs a place on its army sheet before modeling starts.** Include the updated sheet in the drawing review. Repeat the update when a squad leaves, its approved height changes or its representative drawing changes.
+**Every new squad needs a place on its army sheet and the [combined lineup](../../docs/images/scale/all-armies.png) before modeling starts.** Include both updated sheets in the drawing review. Repeat the update when a squad leaves, its approved height changes or its representative drawing changes.
 
 1. Agree on the height with the owner. Measure from the common floor to the helmet, crest or head. Include the mount, rider, plume and antlers as one figure. For a creature in its natural stance use the highest body point, including a hunched back or canopy. Exclude weapons and shadows.
 2. Add one row per squad to the register using an approved front view. Variants share the target. Enter the source crop and measurement landmarks in pixels as described there. Mark provisional drawings as drafts.
 3. From the checkout root on macOS run `swift SourceArt/Armies/HeightSheets.swift`. The renderer preserves aspect ratio at 3 pixels per centimeter, with grid lines every 25 cm. Expand the grid for taller units while keeping that scale.
-4. Compare the roster with the sheet. Check every label, all feet at zero, height marks, weapon clearance and neighboring silhouettes. Commit the register, source art and updated army PNG together.
+4. Compare the roster with the sheet. Check every label, all feet at zero, height marks, weapon clearance and neighboring silhouettes. Commit the register, source art and both updated PNGs together. Check the combined lineup from shortest to tallest, including army names.
 
 ## Rules at every stage
 

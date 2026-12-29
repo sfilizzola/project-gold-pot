@@ -59,7 +59,7 @@ Open [units](images/units) for six full-body Blender references per faction, [ro
 
 Within a Group, keep the same weapon type, shield outline and faction colors. Vary faces, hair, headgear, posture and mount markings so each member is recognizable. These differences are cosmetic. The panels show the full complement for comparison. In play, pairs, triangles and squares follow the [formation rules](game-design.md). Keep mount and rider together in mounted references.
 
-Use the [five army height sheets](images/scale/README.md) to compare units across armies. Follow the [update procedure](../SourceArt/Armies/Army_Art_Standard.md#army-height-sheets) whenever a squad joins an army.
+Use the [combined lineup](images/scale/all-armies.png) to compare all units from shortest to tallest or open the [individual army sheets](images/scale/README.md). Follow the [update procedure](../SourceArt/Armies/Army_Art_Standard.md#army-height-sheets) whenever a squad joins an army.
 
 ### Dwarves
 

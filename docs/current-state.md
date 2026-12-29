@@ -4,9 +4,11 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 ## Army height sheets (2026-12-29)
 
-The [five lineups](images/scale/README.md) cover all 30 approved heights. Four armies use existing turnarounds. The six Human front views are drafts derived from angled concepts and await visual approval. The [art standard](../SourceArt/Armies/Army_Art_Standard.md#army-height-sheets) requires an update with every new squad.
+The [five army sheets](images/scale/README.md) and [combined lineup](images/scale/all-armies.png) cover all 30 approved heights. The owner approved all six Human front views. The [art standard](../SourceArt/Armies/Army_Art_Standard.md#army-height-sheets) requires updating both the affected army and the combined image with every new squad.
 
-Checked the roster, height values and rendered sheets. Two renders produced byte-identical 4560 × 1720 PNGs. The editor build with `-DisableAdaptiveUnity` passed. With concurrent Elf gameplay work present, the full suite passed 441 of 442 tests. `SkirmishSandbox.Combat.Field.ElvesShootArrows` observed zero commander arrows. No manual play check.
+The combined PNG measures 18,732 × 1,720 pixels. All 30 rendered height marks matched the register from shortest to tallest. Regenerating the sheets produced identical files. The subsequent full run of `scripts/ue test` passed all 442 tests.
+
+Earlier individual sheet checks covered the roster, heights and repeat rendering of the 4560 × 1720 PNGs. The editor build with `-DisableAdaptiveUnity` passed. With concurrent Elf gameplay work present, that run passed 441 of 442 tests. `SkirmishSandbox.Combat.Field.ElvesShootArrows` observed zero commander arrows. No manual play check.
 
 ## Balance rules (2026-12-29)
 
