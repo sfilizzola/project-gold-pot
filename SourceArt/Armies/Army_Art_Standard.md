@@ -75,11 +75,12 @@ Agents build all models and animations in Blender. Do not bring in generated mes
 - Block in major masses, equipment and negative spaces in plain gray. No detail yet.
 - Use the [High Archer comparisons](Elves/High_Archer/README.md) as the example of drawing and model side by side.
 - Overlay orthographic renders on each drawing at the same scale. Correct width in front, depth in profile and gear placement from behind. Keep cameras fixed while revising the mesh.
+- Measure silhouette intersection over union (IoU) separately for front, profile and rear. Divide the number of pixels inside both silhouettes by the number inside either. Include equipment and preserve gaps. Use the same reference masks, ground line, scale and camera alignment across revisions. Document how the masks were made and report each score with the overlays.
 - Check recognition from behind at the over-shoulder camera height. Keep the primary weapon readable and leave the aiming area clear.
 
 **Show:** half-transparent overlays from the front, side and back, a formation beside existing figures and the follow-camera view.
 
-**Passes when** the owner approves silhouette and proportions. They do not change afterwards without asking.
+**Passes when** front, profile and rear **each reach at least 95% IoU** and the owner approves silhouette and proportions. Compare the unrounded scores to the threshold. A higher score in one view cannot compensate for another. Approved proportions do not change afterwards without asking.
 
 ## 2b. Finished model
 

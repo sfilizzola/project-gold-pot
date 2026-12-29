@@ -1,4 +1,4 @@
-# Dwarven Berserker 01 · Stage 2a draft 01
+# Dwarven Berserker 01 · Stage 2a draft 02
 
 The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match the approved drawing as closely as possible in every view. The [current unit](../README.md) supplies the game contract. Its shape and motion are open to revision.
 
@@ -16,11 +16,21 @@ The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match t
 
 Open the draft and press Space to cycle through the static cameras. Front starts at 1, right profile at 31, rear at 61, three-quarter at 91, formation at 121 and follow at 151. The two flanking figures are static copies from frame 1 of the Warrior master. Follow approximates the lone camera at 15° down and 87° horizontal field of view. The center stays clear. The axe is visible but foreshortened below the fist from behind.
 
-Reopened in Blender 5.3.1. The 37 body and equipment pieces span 149 cm from sole to crest. The blade clears the right boot cuff by at least 2.38 cm along X in this pose. All six markers switched cameras. The 180-frame review reel reopened and the follow shot decoded.
+Reopened in Blender 5.3.1. The 42 body and equipment pieces span 149 cm from sole to crest. The blade clears the right boot cuff by at least 4.46 cm along X in this pose. All six markers switched cameras. The review reel rendered through frame 180.
 
-The overlays use the same scale of 684 pixels per 149 cm, centered at source x 451, 1048 and 1716. Approximate silhouette intersection over union was 93.6% front, 92.3% profile and 91.9% back. This compares the render alpha above 50% to drawing pixels with any channel below 84% brightness through row 700. Shadows affect the estimate. It measures outlines only.
+The overlays use the same scale of 684 pixels per 149 cm, centered at source x 451, 1048 and 1716. Each view must reach 95% silhouette intersection over union (IoU). This compares the render alpha above 50% to drawing pixels with any channel below 84% brightness through row 700. Shadows affect the estimate. It measures outlines only.
 
-The approved low carry puts the blade lower and closer to the shin in profile. The crest has a flatter top, the free fingers are grouped and the leather tabs still have solid ends. Shoulder and elbow masses visibly overlap. Eyes, mouth, tattoos, buckle, studs and color are pending Stage 2b. No rig or Unreal changes.
+### Correction 1 · at least 95% in every view
+
+The owner rejected [draft 01](Previews/Overlay01.png). In [draft 02](Previews/Overlay.png) the arms, waist, hands, thighs and boots follow the drawn contours more closely. The split tabs and buckle now have rough geometry. The hatchet keeps the approved low carry. Height, scale, camera alignment and reference masks stayed fixed. Reopening the saved draft and rendering again gave these results.
+
+| View | Draft 01 | Draft 02 intersection / union in pixels | Draft 02 |
+|---|---:|---:|---:|
+| Front | 93.56% | 194055 / 202730 | 95.72% |
+| Profile | 92.27% | 112244 / 116797 | 96.10% |
+| Rear | 91.94% | 191827 / 201574 | 95.16% |
+
+The approved low carry puts the blade lower and closer to the shin in profile. The crest has a flatter top, the free fingers are grouped and the leather tabs have visible seams. Shoulder and elbow masses visibly overlap. Eyes, mouth, tattoos, buckle relief, studs and color are pending Stage 2b. No rig or Unreal changes.
 
 ## Stage 1 · approved 2026-12-29
 

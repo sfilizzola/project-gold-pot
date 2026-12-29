@@ -4,6 +4,8 @@
 
 The owner chose to restructure the image to 3D to Unreal process as stages with approval gates, with a required animation research step and support for rebuilding existing units ([design](superpowers/specs/2026-12-29-character-art-process-design.md)). Agents keep building everything in Blender; outside generators and ready-made animations were passed over. The rules are in the [army art guide](../SourceArt/Armies/Army_Art_Standard.md).
 
+The owner set a Stage 2a minimum of 95% silhouette intersection over union for each of the front, profile and rear views. Owner approval is still required.
+
 ## Two players on a local network (2026-12-29)
 
 One player hosts and plays, the other joins by address; there is no server program and no match list ([design](superpowers/specs/2026-12-28-multiplayer-network-design.md)). The host decides everything, and a guest is never sent an enemy it does not see.

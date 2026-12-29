@@ -4,7 +4,7 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 ## Dwarf Berserker rebuild (2026-12-29)
 
-The owner approved Stage 1 for turnaround 01. The [Stage 2a gray model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) awaits silhouette and proportion approval. Blender checks confirmed 149 cm height and six review cameras. The live unit is unchanged.
+The owner approved Stage 1 for turnaround 01. The [Stage 2a gray model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md) awaits silhouette and proportion approval. After the owner rejected draft 01, draft 02 met the new 95% minimum in each view. Renders from the reopened 149 cm Blender draft measured 95.72% front, 96.10% profile and 95.16% rear. The live unit is unchanged.
 
 ## Character art guide and export list (2026-12-29)
 
