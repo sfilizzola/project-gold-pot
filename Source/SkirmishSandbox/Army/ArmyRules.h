@@ -121,6 +121,44 @@ struct FArmyFieldRules
     UPROPERTY(EditAnywhere, Category = "Field") int32 ProjectileCmPerSecond = 2500;
 };
 
+// The choices of a special rule: the game's own, with "Any" first.
+UENUM()
+enum class EArmyRuleArmy : uint8 { Any, Dwarves, OrcsAndGoblins, Elves };
+UENUM()
+enum class EArmyRuleRole : uint8 { Any, Guards, Warriors, Archers, Riders, Brute, Commander };
+UENUM()
+enum class EArmyRuleAttack : uint8 { Any, Melee, Shooting };
+UENUM()
+enum class EArmyRuleEffect : uint8 { DamageDealt, DamageTaken, SightPerPoint, RangePerPoint, Speed, RateOfFire, IgnoresSlowGround };
+
+// A row's index is its bit in a 64-bit mask.
+constexpr int32 ArmyMaxSpecialRules = 64;
+constexpr int32 ArmyMinPercent = -90;
+constexpr int32 ArmyMaxPercent = 200;
+constexpr bool ArmyIsDamage(EArmyRuleEffect Effect) { return Effect == EArmyRuleEffect::DamageDealt || Effect == EArmyRuleEffect::DamageTaken; }
+constexpr bool ArmyIsPercent(EArmyRuleEffect Effect) { return ArmyIsDamage(Effect) || Effect == EArmyRuleEffect::Speed || Effect == EArmyRuleEffect::RateOfFire; }
+
+// One advantage or weakness. Army, Role and Unit say who has it; all that are set must match.
+USTRUCT()
+struct FArmySpecialRule
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Special rule") EArmyRuleArmy Army = EArmyRuleArmy::Any;
+    UPROPERTY(EditAnywhere, Category = "Special rule") EArmyRuleRole Role = EArmyRuleRole::Any;
+    // A Unit type id; None is any.
+    UPROPERTY(EditAnywhere, Category = "Special rule") FName Unit;
+    // The enemy's Role. Damage effects only.
+    UPROPERTY(EditAnywhere, Category = "Special rule") EArmyRuleRole Against = EArmyRuleRole::Any;
+    // Damage effects only.
+    UPROPERTY(EditAnywhere, Category = "Special rule") EArmyRuleAttack When = EArmyRuleAttack::Any;
+    UPROPERTY(EditAnywhere, Category = "Special rule") EArmyRuleEffect Effect = EArmyRuleEffect::DamageDealt;
+    // Percent, or centimetres for Sight and Range per point. Not used by Ignores Slow Ground.
+    UPROPERTY(EditAnywhere, Category = "Special rule") int32 Amount = 0;
+    // 0: helps the Group that has it. Above 0: helps other friendly Groups this near instead.
+    UPROPERTY(EditAnywhere, Category = "Special rule") int32 NearbyMetres = 0;
+};
+
 USTRUCT()
 struct SKIRMISHSANDBOX_API FArmyRules
 {
@@ -133,6 +171,7 @@ struct SKIRMISHSANDBOX_API FArmyRules
     UPROPERTY(EditAnywhere, Category = "Rules") FArmySightRules Sight;
     UPROPERTY(EditAnywhere, Category = "Rules") FArmyMatchRules Match;
     UPROPERTY(EditAnywhere, Category = "Rules") FArmyFieldRules Field;
+    UPROPERTY(EditAnywhere, Category = "Rules") TArray<FArmySpecialRule> SpecialRules;
 
     FArmyRules();
 

@@ -53,6 +53,17 @@ namespace
         return List;
     }
 
+    FArmySpecialRule MakeRule(EArmyRuleRole Role, EArmyRuleRole Against, EArmyRuleAttack When, EArmyRuleEffect Effect, int32 Amount)
+    {
+        FArmySpecialRule Rule;
+        Rule.Role = Role;
+        Rule.Against = Against;
+        Rule.When = When;
+        Rule.Effect = Effect;
+        Rule.Amount = Amount;
+        return Rule;
+    }
+
     void CheckUnit(const FArmyUnitType& Unit, const TCHAR* Army, TSet<FName>& Ids, TArray<FString>& Problems)
     {
         const FString Where = FString::Printf(TEXT("%s: %s"), Army, *Unit.Id.ToString());
@@ -82,6 +93,24 @@ FArmyRules::FArmyRules()
         MakeList(ESkirmishArmy::OrcsAndGoblins, Make(TEXT("Commander"), TEXT("Orc Commander"), C, 200, 4, 5, 0, 0, 3, 3, 2)),
         MakeList(ESkirmishArmy::Elves, Make(TEXT("Commander"), TEXT("Elf Commander"), C, 200, 3, 3, 4, 4, 2, 4, 4)),
     };
+
+    using R = EArmyRuleRole;
+    using A = EArmyRuleAttack;
+    using E = EArmyRuleEffect;
+    SpecialRules = {
+        MakeRule(R::Guards, R::Riders, A::Any, E::DamageDealt, 15),
+        MakeRule(R::Riders, R::Guards, A::Any, E::DamageDealt, -15),
+        MakeRule(R::Warriors, R::Guards, A::Any, E::DamageDealt, 15),
+        MakeRule(R::Guards, R::Warriors, A::Any, E::DamageDealt, -15),
+        MakeRule(R::Brute, R::Guards, A::Any, E::DamageDealt, 15),
+        MakeRule(R::Guards, R::Brute, A::Any, E::DamageDealt, -15),
+        MakeRule(R::Archers, R::Warriors, A::Shooting, E::DamageDealt, 15),
+        MakeRule(R::Archers, R::Brute, A::Shooting, E::DamageDealt, 15),
+        MakeRule(R::Archers, R::Any, A::Melee, E::DamageTaken, 15),
+        MakeRule(R::Brute, R::Any, A::Any, E::IgnoresSlowGround, 0),
+        MakeRule(R::Any, R::Any, A::Any, E::SightPerPoint, 30),
+    };
+    SpecialRules.Last().Army = EArmyRuleArmy::Elves;
 }
 
 const FArmyList* FArmyRules::FindList(ESkirmishArmy Army) const
@@ -112,7 +141,7 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
         if (Value < Min || Value > Max) { Problems.Add(FString::Printf(TEXT("%s must be %d to %d."), What, Min, Max)); }
     };
     Within(TEXT("Health per point"), Combat.HealthPerPoint, 1, 10000);
-    Within(TEXT("Damage per point"), Combat.DamagePerPoint, 1, 10000);
+    Within(TEXT("Damage per point"), Combat.DamagePerPoint, 1, 1000);   // so a blow cannot overflow
     // Below 20, so five points of Defense never block everything.
     Within(TEXT("Defense percent per point"), Combat.DefensePercentPerPoint, 0, 19);
     Within(TEXT("Side percent"), Combat.SidePercent, 0, 1000);
@@ -161,6 +190,27 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
         {
             if (!Roles.Contains(static_cast<EArmyRole>(i))) { Problems.Add(FString::Printf(TEXT("%s has a Role with nothing to buy."), Name)); break; }
         }
+    }
+
+    if (SpecialRules.Num() > ArmyMaxSpecialRules) { Problems.Add(FString::Printf(TEXT("There can be at most %d special rules."), ArmyMaxSpecialRules)); }
+    for (int32 Row = 0; Row < SpecialRules.Num(); ++Row)
+    {
+        const FArmySpecialRule& Rule = SpecialRules[Row];
+        const FString Where = FString::Printf(TEXT("Special rule %d"), Row);
+        const bool bKnown = Rule.Unit.IsNone() || Armies.ContainsByPredicate([&Rule](const FArmyList& List)
+        {
+            auto Has = [&Rule](const FArmyUnitType& Unit) { return Unit.Id == Rule.Unit; };
+            return (Rule.Army == EArmyRuleArmy::Any || static_cast<int32>(Rule.Army) == static_cast<int32>(List.Army) + 1)
+                && (List.Units.ContainsByPredicate(Has) || List.Commanders.ContainsByPredicate(Has));
+        });
+        if (!bKnown) { Problems.Add(FString::Printf(TEXT("%s: no Unit type %s."), *Where, *Rule.Unit.ToString())); }
+        if (!ArmyIsDamage(Rule.Effect) && (Rule.Against != EArmyRuleRole::Any || Rule.When != EArmyRuleAttack::Any))
+        {
+            Problems.Add(Where + TEXT(": Against and When are for damage only."));
+        }
+        if (ArmyIsPercent(Rule.Effect)) { Within(*(Where + TEXT(" amount")), Rule.Amount, ArmyMinPercent, ArmyMaxPercent); }
+        else { Within(*(Where + TEXT(" amount")), Rule.Amount, -1000, 1000); }
+        Within(*(Where + TEXT(" nearby metres")), Rule.NearbyMetres, 0, 200);
     }
 
     const bool bValid = Problems.Num() == 0;

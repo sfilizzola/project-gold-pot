@@ -47,6 +47,7 @@ struct FTestNumbers
         Rules.Combat.DamagePerPoint = 10;
         Rules.Sight.SightMetresPerPoint = 10;
         Rules.Sight.RangeMetresPerPoint = 5;
+        Rules.SpecialRules.Reset();
     }
     ~FTestNumbers() { GetMutableDefault<UArmyRulesSettings>()->Rules = Shipped; }
 };

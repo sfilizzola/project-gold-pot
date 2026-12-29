@@ -28,6 +28,7 @@ The rules as data: Armies, Unit types, points, Teams. No world.
 | --- | --- |
 | `ArmyRules` | Unit types, stats, Army names, derived numbers (health, speed, shooting). |
 | `ArmyRulesSettings` | The rules in Project Settings > Army Rules. |
+| `ArmySpecialRules` | Who a special rule counts for, and the total of an effect for a unit. |
 | `ArmyTeam` | One player's Team: buying within the points, random enemy Team. |
 
 ## Map
