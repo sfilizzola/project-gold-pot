@@ -139,6 +139,7 @@ The fight is on a fixed 50 x 50 m course: pines, a ruin wall in front of the mid
 | Enter, or Menu on a gamepad | Start the fight |
 | Tab | Release your unit to act on its own, or take it back. Released, you give it orders like any Group |
 | G | Show Hidden enemies faded and tagged. Only your screen changes: they stay Hidden |
+| U, I, O, P | Range circles: your unit (on at first), enemies, all, off. Cyan is how far it sees on open ground, orange how far its weapon reaches; the enemy's are dashed. Hidden enemies get them too |
 | R | Restart the same fight from the spot you chose |
 
 A panel shows the fight time and the last 12 blows (`12s  Berserkers → Orc Warriors  18  shot, side`). There is no Victory or Defeat screen. The match menu offers Restart test and Back to sandbox setup. The rule that reveals everyone after a quiet spell is off.

@@ -104,7 +104,7 @@ Without `-package` the Mac app comes out with no content in it. Assets loaded by
 | `-SandboxFoeAttacks=` | `yes`, `no` | random |
 | `-SandboxControl=` | `you`, `free` (the unit on its own) | `you` |
 
-A bad value logs a warning naming it and is treated as absent. For screenshots only: `-SandboxFight` starts the fight without Enter and `-SandboxShowHidden` turns on the G view. None of these work in shipping builds. `scripts/ue run` cannot take them, because it always passes `-SandboxTeam=`; use `shot`, or start the game with the flags.
+A bad value logs a warning naming it and is treated as absent. For screenshots only: `-SandboxFight` starts the fight without Enter and `-SandboxShowHidden` turns on the G view, and `-SandboxCircles` shows everyone's range circles. None of these work in shipping builds. `scripts/ue run` cannot take them, because it always passes `-SandboxTeam=`; use `shot`, or start the game with the flags.
 
 The extra arguments of `run` cannot override a built-in flag such as `-SandboxTeam=`: the game reads the first occurrence. Those of `shot` can: `-SandboxTeam=`, `-SandboxShotAfter=`, and `-ResX= -ResY=` also beyond the size of the display.
 

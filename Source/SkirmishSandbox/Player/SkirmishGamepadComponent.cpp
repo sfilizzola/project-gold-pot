@@ -129,7 +129,7 @@ FString USkirmishGamepadComponent::ControlHints(bool bGamepad, bool bSandbox)
         Hints.ReplaceInline(TEXT("   Tab Commander"), TEXT(""));
         return Hints + (bGamepad ? TEXT("\nMenu button start   Tab release / take   G show hidden   R restart")
             : TEXT("\nEnter start   Tab release / take   G show hidden   R restart"))
-            + TEXT("\nRange circles: U mine   I enemies   O all   P off");
+            + TEXT("   Range circles: U mine   I enemies   O all   P off");
     }
     if (bGamepad)
     {

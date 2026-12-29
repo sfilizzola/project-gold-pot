@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Sandbox range circles (2026-12-29)
+
+A sandbox fight draws how far each figure sees (cyan) and strikes (orange) ([design](superpowers/specs/2026-12-29-sandbox-range-circles-design.md), [keys](game-design.md#sandbox)). U shows your unit, I enemies, O all, P none.
+
+Observed: `scripts/ue test` passed 410 tests, two of them new, and the editor build with `-DisableAdaptiveUnity` succeeded. Screenshots at 1024 x 576 showed one solid outline round your Group and dashed ones round two enemy Groups, with no stray lines. The keys were pressed only by a test, not yet by a person. At 16 m a Sight point the view circle of a unit with Sight 4 lies mostly outside the 50 m course.
+
 ## Dwarf Berserker rebuild (2026-12-29)
 
 The owner approved the [Berserker 01 Stage 2b finished model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md), revision 04 at `43c4242`. The 149 cm draft has 9,836 triangles. Silhouette IoU measured 95.48% front, 95.46% profile and 95.05% rear. Stage 3 rigging and bend tests are next. The live unit is unchanged. The [Stage 2b guide](../SourceArt/Armies/Army_Art_Standard.md#required-detail-review) now requires close-ups of facial features, weapons, grips, clothing, armor, markings and small parts before approval.

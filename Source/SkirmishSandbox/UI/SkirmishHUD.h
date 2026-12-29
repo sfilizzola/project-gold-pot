@@ -37,6 +37,8 @@ private:
     void DrawCrosshair();
     void DrawMapSeed();
     void DrawHints();
+    // Unit sandbox: how far each figure sees (cyan) and strikes (orange), one outline a Group; the enemy's dashed.
+    void DrawSandboxCircles(const class APlayerController& Controller);
     // Rings under recipients, a diamond under the controlled group, and follow lines.
     void DrawOrderMarks(const class APlayerController& Controller);
     // What a right click would do, the last notice under it, and the box being dragged.

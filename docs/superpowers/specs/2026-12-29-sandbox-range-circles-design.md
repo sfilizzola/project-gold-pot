@@ -1,6 +1,6 @@
 # Sandbox range circles
 
-Debug circles on the ground showing how far a unit sees and how far its weapon reaches. Unit sandbox only. Approved by the owner on 2026-12-29; not yet built.
+Debug circles on the ground showing how far a unit sees and how far its weapon reaches. Unit sandbox only. Approved by the owner and built on 2026-12-29.
 
 ## What is drawn
 

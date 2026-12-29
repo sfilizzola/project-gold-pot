@@ -152,7 +152,7 @@ The unit sandbox only.
 
 | File | Holds |
 | --- | --- |
-| `SandboxTestComponent` | Starting, restarting and releasing a sandbox fight. |
+| `SandboxTestComponent` | Starting, restarting and releasing a sandbox fight; whose range circles show, and their sizes. |
 | `SandboxUnitTest` | The picks and the roll into one fight. |
 | `SandboxPostsComponent` | Enemy behaviour from a post: rooted, patrol, advance. |
 | `SandboxCombatLog` | The line per blow. |
@@ -164,7 +164,7 @@ What is drawn. Reads state, decides nothing about the game.
 
 | File | Holds |
 | --- | --- |
-| `SkirmishHUD` | Canvas drawing: routes, previews, crosshair. |
+| `SkirmishHUD` | Canvas drawing: routes, previews, crosshair, sandbox range circles. |
 | `SkirmishHudState` | One frame of the game as plain data for the widgets. |
 | `SkirmishHudWidgets` | Match HUD widgets, minimap. |
 | `SkirmishIntelWidgets` | Alert lines, the enemies in view and the fight forecast. |

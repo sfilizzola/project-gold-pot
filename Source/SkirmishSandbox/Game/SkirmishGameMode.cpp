@@ -137,7 +137,8 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
     if (bSandbox)
     {
         Controller->GetSandbox()->StartSandboxTest(Setup);
-        // For screenshots: the fight already begun, or the G view from the first frame.
+        // For screenshots: the fight already begun, or the G view or every range circle from the first frame.
+        if (FParse::Param(FCommandLine::Get(), TEXT("SandboxCircles"))) { Controller->GetSandbox()->ShowCircles(ESandboxCircles::All); }
         if (FParse::Param(FCommandLine::Get(), TEXT("SandboxFight"))) { Controller->GetSandbox()->BeginSandboxFight(); }
         if (FParse::Param(FCommandLine::Get(), TEXT("SandboxShowHidden"))) { Controller->GetSandbox()->ToggleShowHidden(); }
         return;

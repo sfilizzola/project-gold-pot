@@ -64,7 +64,7 @@ ESandboxCircles GetCircles() const;
 TArray<FSandboxCircle> CirclesToDraw() const;   // empty outside a sandbox fight
 ```
 
-- [ ] **Step 1: Write the failing tests** in `UnitFightTests.cpp`. The test world uses 10 m per Sight point, 5 m per Range point and 1.5 m contact. The default unit is Dwarf Berserkers (Sight 4, Range 2) and `Setup` fields Orc Warriors (Sight 2, no Range).
+- [x] **Step 1: Write the failing tests** in `UnitFightTests.cpp`. The test world uses 10 m per Sight point, 5 m per Range point and 1.5 m contact. The default unit is Dwarf Berserkers (Sight 4, Range 2) and `Setup` fields Orc Warriors (Sight 2, no Range).
 
 ```cpp
 UNIT_TEST(FUnitCirclesTest, "Circles")
@@ -156,19 +156,19 @@ bool FUnitCircleOutlineTest::RunTest(const FString&)
 
   Add `#include "Combat/SkirmishFieldQueries.h"` if the test helpers do not bring it in. If the match menu does not close on the second `GamepadMenuPressed`, call `C->GetFlow()->CloseMatchMenu()`.
 
-- [ ] **Step 2: See them fail.** Run `scripts/ue build`. Expected: `BUILD FAIL`, `ESandboxCircles` and the new functions undeclared.
+- [x] **Step 2: See them fail.** Run `scripts/ue build`. Expected: `BUILD FAIL`, `ESandboxCircles` and the new functions undeclared.
 
-- [ ] **Step 3: Implement the component.**
+- [x] **Step 3: Implement the component.**
   - `ShowCircles` returns early unless `IsSandboxTest() && Flow().IsPlaying()`, as `ToggleShowHidden` does. Notices: `Range circles: your unit`, `Range circles: enemies`, `Range circles: all`, `Range circles: off`.
   - `StartSandboxTest` sets `Mine` directly, with no notice, so "Place your unit, then Enter to start" stays. `FieldSandboxTest` and `RestartSandboxTest` do not touch the choice.
   - `CirclesToDraw` walks `GetMembers` of every Group of the chosen sides: side 0 from `Match().GetCommands()`, side 1 from `Match().GetEnemyCommands()`. It does not ask whether an enemy is seen.
   - `SandboxCircleCovered` compares with the other circles of the same `Side` and `Group`, strictly inside. When two circles have the same centre and radius neither covers the other.
 
-- [ ] **Step 4: Bind the keys and add the hint.** `BindKey` cannot carry a value, so bind U, I, O and P in a loop with `FInputKeyBinding` and `GetDelegateForManualSet().BindUObject(Sandbox.Get(), &USandboxTestComponent::ShowCircles, Which)`, as the number keys do. In `ControlHints`, add the line `\nRange circles: U mine   I enemies   O all   P off` to the sandbox hints for both keyboard and gamepad.
+- [x] **Step 4: Bind the keys and add the hint.** `BindKey` cannot carry a value, so bind U, I, O and P in a loop with `FInputKeyBinding` and `GetDelegateForManualSet().BindUObject(Sandbox.Get(), &USandboxTestComponent::ShowCircles, Which)`, as the number keys do. In `ControlHints`, add the line `\nRange circles: U mine   I enemies   O all   P off` to the sandbox hints for both keyboard and gamepad.
 
-- [ ] **Step 5: See them pass.** Run `scripts/ue build && scripts/ue test SkirmishSandbox.Sandbox.Unit.Circle && scripts/ue test --changed`. Expected: `BUILD PASS`, then `TESTS PASS` twice.
+- [x] **Step 5: See them pass.** Run `scripts/ue build && scripts/ue test SkirmishSandbox.Sandbox.Unit.Circle && scripts/ue test --changed`. Expected: `BUILD PASS`, then `TESTS PASS` twice.
 
-- [ ] **Step 6: Commit.** `git add` the four files, then `git commit -m "feat(sandbox): choose view and weapon range circles with U, I, O and P"`.
+- [x] **Step 6: Commit.** `git add` the four files, then `git commit -m "feat(sandbox): choose view and weapon range circles with U, I, O and P"`.
 
 ### Task 2: Draw them
 
@@ -181,14 +181,14 @@ bool FUnitCircleOutlineTest::RunTest(const FString&)
 - Consumes: `CirclesToDraw()`, `SandboxCircleCovered(...)`, `ShowCircles(ESandboxCircles)` from Task 1.
 - Produces: `void ASkirmishHUD::DrawSandboxCircles(const APlayerController& Controller)`, private.
 
-- [ ] **Step 1: Draw.** Call `DrawSandboxCircles(*Controller)` in `DrawHUD` just before `DrawOrderMarks`, so order marks stay on top. For each circle and each kind:
+- [x] **Step 1: Draw.** Call `DrawSandboxCircles(*Controller)` in `DrawHUD` just before `DrawOrderMarks`, so order marks stay on top. For each circle and each kind:
   - Walk 128 equal steps round it. Put each point on the ground with `AGeneratedMap::GroundPoint`, 10 cm up, and `Project` it.
   - Skip a step when either end has `Z <= 0`, when `SandboxCircleCovered` is true for its middle, or, for side 1, when `(Step / 2) % 2 == 1` (the dashes).
   - View `FLinearColor(0.f, 0.9f, 1.f, 0.9f)`, weapon `FLinearColor(1.f, 0.5f, 0.f, 0.9f)`, 2 px at 1080p scaled by `Canvas->SizeY / 1080.f`.
 
-- [ ] **Step 2: Add the screenshot flag.** `-SandboxCircles` calls `ShowCircles(ESandboxCircles::All)`, in the same non-shipping block as `-SandboxShowHidden`. Without it a screenshot can only show your own circles. The spec does not mention this flag.
+- [x] **Step 2: Add the screenshot flag.** `-SandboxCircles` calls `ShowCircles(ESandboxCircles::All)`, in the same non-shipping block as `-SandboxShowHidden`. Without it a screenshot can only show your own circles. The spec does not mention this flag.
 
-- [ ] **Step 3: Build and look.**
+- [x] **Step 3: Build and look.**
 
 ```sh
 scripts/ue build && scripts/ue test --changed
@@ -198,9 +198,9 @@ scripts/ue shot Saved/circles-all.png -SandboxUnit=Dwarves:Berserkers -SandboxFo
 
   Expected: `BUILD PASS` and `TESTS PASS`. First picture: solid circles round your unit only, one outline per kind. Second: dashed enemy circles too. Both: no lines cut across the screen. In the shipped rules the Berserkers' weapon circle is about 16 m and their view circle about 64 m, so the view circle may lie wholly outside the 50 m course and out of the picture. If no cyan shows, take the first shot again with `-SandboxUnit=Dwarves:Guards` (32 m). If `-SandboxTactical` does not act in the sandbox, leave it out and use the normal camera.
 
-- [ ] **Step 4: Update the docs.** The four keys in the sandbox table of `game-design.md`; `-SandboxCircles` beside `-SandboxShowHidden` in `development-workflow.md`; the circles in the `SandboxTestComponent` and `SkirmishHUD` rows of `code-map.md`; the spec's "not yet built"; and what was run and seen in `current-state.md`.
+- [x] **Step 4: Update the docs.** The four keys in the sandbox table of `game-design.md`; `-SandboxCircles` beside `-SandboxShowHidden` in `development-workflow.md`; the circles in the `SandboxTestComponent` and `SkirmishHUD` rows of `code-map.md`; the spec's "not yet built"; and what was run and seen in `current-state.md`.
 
-- [ ] **Step 5: Final checks.** Run the full `scripts/ue test` once, then the grouped build:
+- [x] **Step 5: Final checks.** Run the full `scripts/ue test` once, then the grouped build:
 
 ```sh
 ENGINE_ROOT="/Users/Shared/Epic Games/UE_5.9"
@@ -209,4 +209,4 @@ ENGINE_ROOT="/Users/Shared/Epic Games/UE_5.9"
 
   Expected: `TESTS PASS` and a successful build. Add both results to `current-state.md`.
 
-- [ ] **Step 6: Commit.** `git add` the changed files, then `git commit -m "feat(sandbox): draw view and weapon range circles"`. Ask the owner to press U, I, O and P in a sandbox fight; report that as not done until they have.
+- [x] **Step 6: Commit.** `git add` the changed files, then `git commit -m "feat(sandbox): draw view and weapon range circles"`. Ask the owner to press U, I, O and P in a sandbox fight; report that as not done until they have.

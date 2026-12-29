@@ -46,6 +46,7 @@ void ASkirmishHUD::DrawHUD()
     const bool bArranging = Controller->FindComponentByClass<USkirmishFlowComponent>()->IsArranging();
     if (Controller->FindComponentByClass<USkirmishFlowComponent>()->GetStep() != ESkirmishStep::Match && !bArranging) { return; }   // the menus are widgets
     if (bArranging) { DrawStartArea(); }
+    DrawSandboxCircles(*Controller);
     DrawOrderMarks(*Controller);
     DrawPlacement(*Controller);
     DrawRoutes();
@@ -177,6 +178,35 @@ void ASkirmishHUD::DrawForecastLine()
     {
         const FVector2D A = Start + Way * (double(i) / Dashes), B = Start + Way * ((i + 0.6) / Dashes);
         DrawLine(A.X, A.Y, B.X, B.Y, FLinearColor(0.8f, 0.42f, 0.08f), 3.f * Scale);
+    }
+}
+
+void ASkirmishHUD::DrawSandboxCircles(const APlayerController& Controller)
+{
+    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
+    if (!Map) { return; }
+    const TArray<FSandboxCircle> Circles = Controller.FindComponentByClass<USandboxTestComponent>()->CirclesToDraw();
+    const float Thickness = 2.f * Canvas->SizeY / 1080.f;
+    constexpr int32 Steps = 128;
+    for (int32 Index = 0; Index < Circles.Num(); ++Index)
+    {
+        const FSandboxCircle& Circle = Circles[Index];
+        for (const bool bView : { true, false })
+        {
+            const FLinearColor Color = bView ? FLinearColor(0.f, 0.9f, 1.f, 0.9f) : FLinearColor(1.f, 0.5f, 0.f, 0.9f);
+            const auto At = [&Circle, bView](double Step)
+            {
+                return Circle.At + FVector2D(bView ? Circle.ViewCm : Circle.WeaponCm, 0.0).GetRotated(360.0 * Step / Steps);
+            };
+            for (int32 Step = 0; Step < Steps; ++Step)
+            {
+                const bool bGap = Circle.Side == 1 && (Step / 2) % 2 == 1;   // dashed
+                if (bGap || SandboxCircleCovered(Circles, Index, bView, At(Step + 0.5))) { continue; }
+                const FVector From = Project(Map->GroundPoint(At(Step)) + FVector(0.0, 0.0, 10.0));
+                const FVector To = Project(Map->GroundPoint(At(Step + 1)) + FVector(0.0, 0.0, 10.0));
+                if (From.Z > 0.f && To.Z > 0.f) { DrawLine(From.X, From.Y, To.X, To.Y, Color, Thickness); }
+            }
+        }
     }
 }
 
