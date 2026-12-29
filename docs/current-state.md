@@ -20,7 +20,9 @@ Not checked:
 
 Review fix, same day: the Controlled group's card now reads "In hand" or its Order, with the order icon when it is not in hand, instead of "You". The card was checked by widget tests, not seen on screen.
 
-Known gaps: after `E`/`C`/`V` is armed on the keyboard, a pad order gives its own order and leaves the key's order armed. `Orders/GroupCommandComponent.cpp` and `Player/SkirmishOrderInputComponent.cpp` are both 715 lines and probably need a refactor.
+Final review fixes, same day: an order armed for selected Groups is put away when none are left selected (`X`, `F`, `H` or wiped out), so the click does not go to the Controlled group; a pad order puts away an armed order; the Host tells a Guest whether each Order was given by somebody, so a Guest walking out of a Move that had just become Defend keeps the Host informed; a Defend whose walk is given up guards where it stopped. Observed: `scripts/ue build` passed; `scripts/ue test` 466 listed, 1 failed (`UI.Builder.Facts`, as above), 0 not run; the `-DisableAdaptiveUnity` build succeeded; `scripts/ue net 240` passed with 0.0 Guest corrections a minute, at most 92 cm apart and 5539 bytes/s average (7962 worst). No manual play check.
+
+`Orders/GroupCommandComponent.cpp` (728 lines) and `Player/SkirmishOrderInputComponent.cpp` (720) probably need a refactor.
 
 ## Army Rules saved in config (2026-12-29)
 

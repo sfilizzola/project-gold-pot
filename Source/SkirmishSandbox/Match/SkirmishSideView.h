@@ -21,6 +21,7 @@ struct FSkirmishOwnGroup
     UPROPERTY() bool bHasYaw = false;
     UPROPERTY() float Yaw = 0.f;
     UPROPERTY() int32 Leader = INDEX_NONE;
+    UPROPERTY() bool bExplicit = false;         // somebody gave the order
     // Whom it is ordered onto, or has joined against while following; only while seen.
     UPROPERTY() TObjectPtr<ASkirmishCharacter> Target;
     UPROPERTY() bool bHoldFire = false;

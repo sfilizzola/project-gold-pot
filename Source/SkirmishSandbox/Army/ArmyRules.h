@@ -99,7 +99,7 @@ struct FArmySightRules
     UPROPERTY(EditAnywhere, Category = "Sight") int32 HigherGroundPercent = 25;
     UPROPERTY(EditAnywhere, Category = "Sight") float RevealSeconds = 3.f;
     UPROPERTY(EditAnywhere, Category = "Sight") float MarkerSeconds = 5.f;
-    // The share of its sight or range a Group guards round its post.
+    // The share of a melee Group's sight it guards round its post.
     UPROPERTY(EditAnywhere, Category = "Sight") float GuardZoneFraction = 0.5f;
     // How far past that zone an enemy gets before it is let go.
     UPROPERTY(EditAnywhere, Category = "Sight") float EngageBreakOffCm = 200.f;

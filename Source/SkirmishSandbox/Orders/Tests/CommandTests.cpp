@@ -2149,12 +2149,82 @@ bool FArmedOrderTest::RunTest(const FString&)
     Skirmish.Tick(5);
     Input.SelectReleased();
     TestTrue(TEXT("the Commander is not sent"), Is(C, 0, EGroupOrder::Defend) && Commands->IsControlledInHand());
+    TestFalse(TEXT("and the verb is put away"), Input.IsArmed());
 
     // The controlled group dying passes control, which disarms.
+    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.UpdateOrderPreview();
     TestTrue(TEXT("armed"), Input.IsArmed());
     C->GetSelection()->GetGroupAnchor(0)->Destroy();
     Skirmish.Tick(5);
     TestTrue(TEXT("disarmed with the new group"), C->GetSelection()->GetActiveGroup() == 1 && !Input.IsArmed());
+    return true;
+}
+
+// A verb armed for recipients is put away with them: the next click is not the Controlled group's.
+ORDER_TEST(FArmedLosesRecipientsTest, "Orders.Command.ArmedDisarmsWithoutRecipients")
+bool FArmedLosesRecipientsTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    Skirmish.bFight = false;
+    ASkirmishController* C = Skirmish.Controller;
+    USkirmishOrderInputComponent& Input = *C->GetOrderInput();
+    const UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    const auto CommanderUntouched = [&]() { return Is(C, 0, EGroupOrder::Defend) && Commands->IsControlledInHand(); };
+
+    const TPair<const TCHAR*, TFunction<void()>> Losses[] = {
+        { TEXT("X"), [&]() { Input.StopSelected(); } },
+        { TEXT("F"), [&]() { Input.FollowCommander(); } },
+        { TEXT("H"), [&]() { Input.ToggleHoldFire(); } },
+        { TEXT("wiped out"), [&]()
+            {
+                for (ASkirmishCharacter* Member : C->GetSelection()->GetGroupMembers(1)) { Member->Destroy(); }
+                Skirmish.Tick(5);
+            } },
+    };
+    for (const auto& Loss : Losses)
+    {
+        const FString What = Loss.Key;
+        LookAtFloor(Skirmish);
+        Select(C, { 1 });
+        Input.ArmOrder(EOrderVerb::AttackMove);
+        Loss.Value();
+        Input.UpdateOrderPreview();   // the next frame
+        TestTrue(What + TEXT(": disarmed"), !Input.IsArmed() && C->GetSelection()->GetRecipients().Num() == 0);
+        Input.SelectPressed();
+        Input.SelectReleased();
+        TestTrue(What + TEXT(": the Commander is not sent"), CommanderUntouched());
+    }
+
+    // A pad order ends a verb armed on the keys.
+    LookAtFloor(Skirmish);
+    Input.ArmOrder(EOrderVerb::Defend);
+    Input.PressOrder(EKeys::Gamepad_RightTrigger, EOrderVerb::Smart);
+    Input.ReleaseOrder(EKeys::Gamepad_RightTrigger);
+    TestTrue(TEXT("the pad's order is given"), Is(C, 0, EGroupOrder::Move));
+    TestFalse(TEXT("and the key's verb put away"), Input.IsArmed());
+    return true;
+}
+
+// A Defend whose walk is given up guards where it stopped; a leashed post stays put.
+ORDER_TEST(FDefendStopsShortTest, "Orders.Command.DefendStoppedShortGuardsThere")
+bool FDefendStopsShortTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    Skirmish.bFight = false;
+    ASkirmishController* C = Skirmish.Controller;
+    UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+    const FVector Far = At(C, 1) + FVector(2000.0, 0.0, 0.0);
+    TestTrue(TEXT("sent"), Commands->Issue(1, Order(EGroupOrder::Defend, Far)));
+    const FVector Post = At(C, 2) + FVector(2000.0, 0.0, 0.0);
+    Commands->Stand(2, Post, 0.f, At(C, 2), 300.f);
+    Skirmish.Tick(5);
+    for (const int32 Group : { 1, 2 }) { C->GetSelection()->GetGroupAnchor(Group)->GetMover()->ClearMoveOrder(); }   // as on giving up
+    Skirmish.Tick(2);
+    TestTrue(TEXT("it guards where it stands"), FVector::Dist2D(Commands->GetOrder(1).Goal, At(C, 1)) < 20.0);
+    TestTrue(TEXT("a leashed post stays"), FVector::Dist2D(Commands->GetOrder(2).Goal, Post) < 1.0);
     return true;
 }
 

@@ -107,7 +107,7 @@ public:
     // E, C or V: arms the order for a left click to place. The same key again gives it where each Group stands
     // (V only disarms); another switches. Ignored while an order is held.
     void ArmOrder(EOrderVerb Verb);
-    void Disarm() { ArmedVerb.Reset(); }
+    void Disarm() { ArmedVerb.Reset(); bArmedForRecipients = false; }
     bool IsArmed() const { return ArmedVerb.IsSet(); }
     TOptional<EOrderVerb> GetArmedVerb() const { return ArmedVerb; }
     // Drops the gestures and disarms.
@@ -144,6 +144,7 @@ private:
     EOrderVerb PressVerb = EOrderVerb::Smart;
     bool bForRecipients = false;   // whether there were any when the order button went down
     TOptional<EOrderVerb> ArmedVerb;
+    bool bArmedForRecipients = false;   // armed with recipients: losing them puts the verb away
     FKey HeldOrderKey;
     TOptional<FVector> DragFrom;   // where the pointer was on the destination's plane when the button went down
     TOptional<float> DragYaw;

@@ -9,8 +9,8 @@ enum class EGroupOrder : uint8
 {
     Defend,        // hold the spot and fight from it
     Move,          // go there without attacking, then defend there
-    AttackMove,    // go there, stopping to fight what comes in reach, then defend there
-    AttackTarget,  // fight one enemy until it is gone, then defend where that ended
+    AttackMove,    // go there, stopping to fight what comes in reach, then Attack from there
+    AttackTarget,  // fight one enemy until it is gone, then Attack from where that ended
     Scout,         // go there without attacking; on contact, report and resume the order held before
     Follow,        // trail a leader, shooting from the formation spot
     Attack         // hold the spot aggressively: engage seen enemies in Sight/Range and return

@@ -75,6 +75,7 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     const FSkirmishSideView View = SkirmishExportSide(*Match, 1);
     // As on a machine that has only the figures.
     TestEqual(TEXT("the view's health"), View.Groups[1].Health, DamagedHealth);
+    TestTrue(TEXT("the view says who gave the order"), View.Groups[1].bExplicit && View.Groups[3].bExplicit && !View.Groups[2].bExplicit);
     Mine->SetCharacters({});
     Battle->Reset();
     for (TActorIterator<ASkirmishCharacter> It(Skirmish.World); It; ++It) { It->GetMover()->MirrorRoute(false, {}); It->GetAttack()->MirrorPriorityTarget(nullptr); }
@@ -84,6 +85,7 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     SkirmishApplySide(*Match, 1, View);
 
     TestEqual(TEXT("order"), Mine->GetOrder(1).Kind, EGroupOrder::Move);
+    TestTrue(TEXT("who gave the order"), Mine->HasExplicitOrder(1) && Mine->HasExplicitOrder(3) && !Mine->HasExplicitOrder(2));
     TestEqual(TEXT("yaw"), Mine->GetOrder(1).Yaw.Get(0.f), 90.f);
     TestEqual(TEXT("health"), Mine->GetRoster()->GetHealth(1), DamagedHealth);
     TestTrue(TEXT("hold fire"), Mine->IsHoldingFire(1));
@@ -144,6 +146,46 @@ bool FSideViewInHandTest::RunTest(const FString&)
     TestFalse(TEXT("applied: carried out"), Mine->IsControlledInHand());
     SkirmishApplySide(*Match, 0, Held);
     TestTrue(TEXT("applied: in hand"), Mine->IsControlledInHand());
+    return true;
+}
+
+// The Guest walks out of a Move that, on the Host, has just ended in Defend: there it waits, so the Guest goes on
+// saying it is walking.
+SIDE_VIEW_TEST(FSideViewMoveEndedTest, "SideViewKeepsAGuestReporting")
+bool FSideViewMoveEndedTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    SpawnCodes(Skirmish, TEXT("C1,S1"));
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    UGroupCommandComponent* Mine = Match->GetSideCommands(0);
+    Mine->SetControlled(1);
+    FGroupOrder Move;
+    Move.Kind = EGroupOrder::Move;
+    Move.Goal = Mine->GetRoster()->GetAnchor(1)->GetActorLocation() + FVector(600.0, 0.0, 0.0);
+    TestTrue(TEXT("sent"), Mine->Issue(1, Move));
+    const FSkirmishSideView Moving = SkirmishExportSide(*Match, 0);
+    // The Host: arrived, then told of the input.
+    Mine->GetRoster()->GetAnchor(1)->SetActorLocation(Move.Goal);
+    Skirmish.Tick(5);
+    TestEqual(TEXT("arrived"), Mine->GetOrder(1).Kind, EGroupOrder::Defend);
+    Mine->NotifyControlledMove(Skirmish.World->GetTimeSeconds());
+    const FSkirmishSideView Waiting = SkirmishExportSide(*Match, 0);
+    TestTrue(TEXT("in hand, the Defend waiting"), Waiting.bControlledInHand && Waiting.Groups[1].bExplicit);
+
+    // The Guest, which still saw the Move when the key went down.
+    SkirmishApplySide(*Match, 0, Moving);
+    TArray<FSkirmishRequest> Sent;
+    Mine->Send = [&Sent](const FSkirmishRequest& Request) { Sent.Add(Request); };
+    Mine->NotifyControlledMove(10.0);
+    TestTrue(TEXT("a Move is cancelled"), Sent.Num() == 1 && !Sent[0].bOn && !Mine->HasExplicitOrder(1));
+    SkirmishApplySide(*Match, 0, Waiting);
+    Mine->NotifyControlledMove(10.1);
+    TestTrue(TEXT("still walking is said"), Sent.Num() == 2 && Sent.Last().bOn);
+    Mine->NotifyControlledMove(10.2);
+    TestEqual(TEXT("not every frame"), Sent.Num(), 2);
+    Mine->NotifyControlledMove(10.3);
+    TestTrue(TEXT("and again"), Sent.Num() == 3 && Sent.Last().bOn);
     return true;
 }
 

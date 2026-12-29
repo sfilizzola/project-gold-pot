@@ -647,6 +647,11 @@ void USkirmishOrderInputComponent::ArmOrder(EOrderVerb Verb)
 
 void USkirmishOrderInputComponent::UpdateOrderPreview()
 {
+    // Armed for recipients who are gone, the click would be the Controlled group's instead. A held button stays: its
+    // release is refused and says why.
+    const bool bRecipients = Selection().GetRecipients().Num() > 0;
+    if (bArmedForRecipients && !bRecipients) { Disarm(); }
+    bArmedForRecipients = IsArmed() && bRecipients;
     // A button held on an enemy or a group previews no destination. The Controlled group's is shown only while armed
     // or placing.
     if (!Flow().IsOrdering() || EffectiveRecipients().Num() == 0 || (bOrdering && !IsPlacing())
@@ -711,5 +716,5 @@ void USkirmishOrderInputComponent::ReleaseOrder(FKey Key)
     HeldOrderKey = FKey();
     if (IsPlacing()) { UpdateOrderPreview(); }
     // Refused, it stays armed, so that another spot can be clicked.
-    if (EndOrder() && Key == EKeys::LeftMouseButton) { Disarm(); }
+    if (EndOrder()) { Disarm(); }
 }

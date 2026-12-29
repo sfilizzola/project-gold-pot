@@ -49,6 +49,7 @@ FSkirmishSideView SkirmishExportSide(const USkirmishMatchComponent& Match, int32
         Out.bHasYaw = Order.Yaw.IsSet();
         Out.Yaw = Order.Yaw.Get(0.f);
         Out.Leader = Order.Leader;
+        Out.bExplicit = Commands.HasExplicitOrder(Group);
         Out.bHoldFire = State.bHoldFire;
         Out.Pick = Match.GetBattle()->GetPick(Side, Group);
         ASkirmishCharacter* Target = Order.Target.Get();
@@ -80,6 +81,7 @@ void SkirmishApplySide(USkirmishMatchComponent& Match, int32 Side, const FSkirmi
     const double Now = Match.GetWorld()->GetTimeSeconds();
     Roster.MirrorCount(View.Groups.Num());
     TArray<FGroupOrder> Orders;
+    TArray<bool> Explicit;
     for (int32 Group = 0; Group < View.Groups.Num(); ++Group)
     {
         const FSkirmishOwnGroup& In = View.Groups[Group];
@@ -100,6 +102,7 @@ void SkirmishApplySide(USkirmishMatchComponent& Match, int32 Side, const FSkirmi
         Order.Goal = In.Goal;
         if (In.bHasYaw) { Order.Yaw = In.Yaw; }
         Order.Leader = In.Leader;
+        Explicit.Add(In.bExplicit);
         Order.Target = In.Target.Get();
         if (ASkirmishCharacter* Anchor = Roster.GetAnchor(Group))
         {
@@ -115,7 +118,7 @@ void SkirmishApplySide(USkirmishMatchComponent& Match, int32 Side, const FSkirmi
         Record.Taken = Unpack(In.Taken);
         Match.GetBattle()->Mirror(Side, Group, In.Pick, Record);
     }
-    Commands.Mirror(Orders, View.Controlled, View.bControlledInHand);
+    Commands.Mirror(Orders, View.Controlled, View.bControlledInHand, Explicit);
     TArray<FSkirmishMarker> Markers;
     for (const FSkirmishMarkerView& Marker : View.Markers) { Markers.Add({ Marker.At, Marker.Fade }); }
     Match.GetSight()->Mirror(Side, Markers, View.EverSeen);

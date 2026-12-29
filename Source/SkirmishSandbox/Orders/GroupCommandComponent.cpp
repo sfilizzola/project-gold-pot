@@ -72,10 +72,14 @@ void UGroupCommandComponent::SetCharacters(const TArray<ASkirmishCharacter*>& In
     UpdateFormations();
 }
 
-void UGroupCommandComponent::Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled, bool bInHand)
+void UGroupCommandComponent::Mirror(TConstArrayView<FGroupOrder> Orders, int32 InControlled, bool bInHand, TConstArrayView<bool> Explicit)
 {
     Groups.SetNum(Orders.Num());
-    for (int32 Group = 0; Group < Groups.Num(); ++Group) { Groups[Group].Order = Orders[Group]; }
+    for (int32 Group = 0; Group < Groups.Num(); ++Group)
+    {
+        Groups[Group].Order = Orders[Group];
+        Groups[Group].bExplicitOrder = Explicit.IsValidIndex(Group) && Explicit[Group];
+    }
     Controlled = InControlled;
     bControlledInHand = bInHand;
 }
@@ -382,8 +386,10 @@ void UGroupCommandComponent::NotifyControlledMove(double Now)
     if (Send)
     {
         const bool bGoingOn = bControlledInHand;
-        // In hand for good there is nothing to say. A waiting Order is taken up unless the host goes on hearing of input.
-        if (bGoingOn && (!ResumeOrderAt || Now < *ResumeOrderAt - RepostDelaySeconds + MoveInputSeconds)) { return; }
+        // In hand for good there is nothing to say. A waiting Order is taken up unless the host goes on hearing of input;
+        // one may be known only from its view (a Move that ended in Defend just as it was walked out of).
+        if (bGoingOn && (!HasExplicitOrder(Controlled)
+            || (ResumeOrderAt && Now < *ResumeOrderAt - RepostDelaySeconds + MoveInputSeconds))) { return; }
         if (!bGoingOn && bCancels) { Groups[Controlled].bExplicitOrder = false; }
         else { ResumeOrderAt = Now + RepostDelaySeconds; }
         bControlledInHand = true;
@@ -628,6 +634,13 @@ ASkirmishCharacter* UGroupCommandComponent::TickEngagement(int32 Group, ASkirmis
     if (Lost) { State.UnreachableGroups.Add(Lost->GetGroupId(), Now + UnreachableSeconds); }
     const EGroupOrder Kind = State.Order.Kind;
     const bool bLeashed = Kind == EGroupOrder::Defend && State.LeashAt.IsSet();
+    // Its walk to the post was given up short of it: it guards where it stands. A post it left to fight stays.
+    const USkirmishMoveComponent& Mover = *Anchor.GetMover();
+    if (Kind == EGroupOrder::Defend && !bLeashed && !Mover.HasMoveOrder() && !Mover.Post.IsSet()
+        && FVector::Dist2D(Anchor.GetActorLocation(), State.Order.Goal) > AtGoalCm)
+    {
+        State.Order.Goal = Anchor.GetActorLocation();
+    }
     const TArray<ASkirmishCharacter*> Members = Roster->GetMembers(Group);
     FGroupTargetPick Pick;
     // Walking to its post it takes nobody on; marching to attack it does.
