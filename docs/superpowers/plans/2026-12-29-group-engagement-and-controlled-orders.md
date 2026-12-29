@@ -178,10 +178,10 @@ Expected: FAIL.
 - `Characters/SkirmishCharacter.cpp`:
   - Line 230: set `bMayMove = !Mover->IsFormationMember() && !bTrailing && !bMarching && !bFormingUp` for `bFromSpot` (so formation members NEVER break formation to chase independently on `Defend` or `Attack`; only the anchor moves and formation members follow it in formation while turning to aim).
 - `Orders/GroupCommandComponent`:
-  - In `FGroupState`: track `int32 EngagedEnemyGroup = INDEX_NONE;`.
-  - Add `TickGroupEngagement(int32 Group, ASkirmishCharacter& Anchor)` called each `TickOrders` for `Defend`, `Attack`, and `AttackMove` (when not held, passive, or holding fire):
+  - In `FGroupState`: track `int32 EngagedEnemyGroup = INDEX_NONE;` and a 10 s unreachable skip map (`TMap<int32, double> UnreachableGroups`, reusing `UnreachableSeconds = 10.0`) so if the anchor sets `HasGivenUp()` on a walled-off enemy Group, the Group pivots to another reachable enemy in its zone instead of stalling.
+  - Add `TickGroupEngagement(int32 Group, ASkirmishCharacter& Anchor)` called each `TickOrders` for `Defend` and `Attack` **only when `!Anchor.GetMover()->HasMoveOrder()`** (so a Group marching to a distant `C` post arrives cleanly first), and for `AttackMove` via `HasFight`:
     - Build `FGroupEngageQuery` using `Order.Goal` + `SkirmishFormationOffsets` rotated by `Order.Yaw` for `PostSpots` (or `LeashAt` when set by `Stand`), actual member locations for `CurrentSpots`, and `UArmyRulesSettings::GetRules().Sight`.
-    - Gather all seen enemy Groups from the opposing roster (checking `SkirmishGapCm` and `SkirmishShotBlocked` against all member pairs for `bClearLine`, `bCanStrikeNow`, `bContact`).
+    - Gather all seen living hostile `ASkirmishCharacter`s via `TActorIterator<ASkirmishCharacter>` grouped by `GetGroupId()` (so both match enemy rosters and standalone `SpawnEnemy` test actors work identically), skipping enemy Groups currently inside `UnreachableGroups`, and checking `SkirmishGapCm` and `SkirmishShotBlocked` against all member pairs for `bClearLine`, `bCanStrikeNow`, `bContact`.
     - Call `SkirmishChooseGroupTarget`, pick the nearest enemy figure of the chosen enemy Group as `Target`, and call `SetGroupTarget(Target, bCanStrikeNow, bMayLeavePost)` on every member (`bMayLeavePost = (Order.Kind == EGroupOrder::Attack) || (Order.Kind == EGroupOrder::Defend && (!Anchor.GetReach().bShoots || (State.LeashAt.IsSet() && State.LeashCm > 0.f)))`).
   - Update `HasFight` for `AttackMove` to delegate to `SkirmishChooseGroupTarget` (using Team sight across all Group members instead of `FindSeenEnemy`).
   - Update `Issue`: `EGroupOrder::Attack` clears `bHoldFire` just like `AttackMove` and `AttackTarget`.
@@ -215,6 +215,7 @@ rtk git commit -m "feat(orders): Group-wide engagement, Attack order and opponen
 - Modify: `Source/SkirmishSandbox/Player/SkirmishSelectionComponent.cpp`
 - Modify: `Source/SkirmishSandbox/Game/SkirmishController.h`
 - Modify: `Source/SkirmishSandbox/Game/SkirmishController.cpp`
+- Modify: `Source/SkirmishSandbox/Sandbox/SandboxTestComponent.cpp:175-200`
 - Test: `Source/SkirmishSandbox/Orders/Tests/CommandTests.cpp`
 - Test: `Source/SkirmishSandbox/Orders/Tests/OrderPlayTests.cpp`
 - Test: `Source/SkirmishSandbox/Player/Tests/SwitchPlayTests.cpp`
@@ -265,8 +266,10 @@ Expected: FAIL.
 - `Player/SkirmishSelectionComponent.cpp`:
   - In `PossessSlot`: check `WasHandDriven = Match().GetCommands()->IsControlledInHand()` before calling `SetControlled(GetActiveGroup())`; only convert `Pick` into `AttackTarget` on `Left` when `WasHandDriven` was true.
 - `Game/SkirmishController.cpp`:
-  - In `MoveForward(float Value)` and `MoveRight(float Value)`: when `FMath::Abs(Value) > KINDA_SMALL_NUMBER` and playing (not wheel/menu/arranging/sandbox-released), call `Match->GetSideCommands(Match->GetLocalSide())->NotifyControlledMove(GetWorld()->GetTimeSeconds())` BEFORE `Pawn->AddMovementInput(...)` so movement applies on the same frame!
+  - In `MoveForward(float Value)` and `MoveRight(float Value)`: when `FMath::Abs(Value) > 0.15f` (ignores gamepad thumbstick drift while triggering immediately on WASD) and playing (not wheel/menu/arranging/sandbox-released), call `Match->GetSideCommands(Match->GetLocalSide())->NotifyControlledMove(GetWorld()->GetTimeSeconds())` BEFORE checking `GetPawn()` (so a Guest whose pawn was unpossessed by the Host still triggers take-over!) and before `Pawn->AddMovementInput(...)`.
   - In `StartJump` and `StartCrouch`: also check `Match->GetCommands()->IsControlledInHand()`.
+- `Sandbox/SandboxTestComponent.cpp`:
+  - In `ToggleSandboxControl()`: call `OrderInput().DropAll()` (Task 5) and when taking back control (`!Selection().bReleased`), call `Match().GetCommands()->TakeControlledInHand()` after `SetControlled(0)` so Unit Sandbox `Tab` always returns the unit to manual control.
 
 - [ ] **Step 4: Run tests to verify pass**
 
@@ -336,18 +339,18 @@ Expected: FAIL.
   - Add `TOptional<EOrderVerb> ArmedVerb;` and `EffectiveRecipients()` (returns Recipients if non-empty; else `{ Selection().GetActiveGroup() }` only when `!Flow().IsArranging()` and the active anchor exists).
   - Update `OrderMoveTo`, `OrderFollow`, `OrderPriorityAttack`, `OrderContext`, `StopSelected`, `FollowCommander`, `GatherPlacement`, `DescribeOrder`, `OrderPrompt` to use `EffectiveRecipients()` (with `StopSelected` calling `TakeControlledInHand()` when acting on the Controlled group with no Recipients, and `OrderContext` using `EffectiveRecipients()` instead of the old `PickEnemy` fallback on Right-click).
   - Implement `ArmOrder(EOrderVerb Verb)`:
+    - Ignore if `bOrdering` is currently active (do not fire double-press mid-drag).
     - Refuse with `NotifySelectFirst()` if `EffectiveRecipients().Num() == 0` (e.g., Arranging with no Recipients).
-    - Drop any in-progress box/drag.
+    - Drop any in-progress selection box.
     - If `ArmedVerb == Verb`:
       - `AttackMove`: issue `EGroupOrder::Attack` at each Group's current spot & facing (`ClearRecipients()` if Recipients was non-empty), then `Disarm()`.
       - `Defend`: issue `EGroupOrder::Defend` at each Group's current spot & facing (`ClearRecipients()` if Recipients was non-empty), then `Disarm()`.
       - `Scout`: `Disarm()`.
       - Return.
     - Otherwise set `ArmedVerb = Verb;` and `UpdateOrderPreview()`.
+  - Update `IsPlace(ESkirmishAim Kind, EOrderVerb Verb)`: return `false` when `Verb == EOrderVerb::AttackMove && Kind == ESkirmishAim::Enemy` (so `E` + Left-click on an enemy holds and commits `AttackTarget` on release through the same `BeginOrder`/`EndOrder` path as Right-click, allowing `Esc`/Right-click cancel mid-hold!).
   - Update `SelectPressed()` / `SelectReleased()`:
-    - When `IsArmed()`: ignore normal selection/box/PickEnemy/Arrange-drag; on press, resolve aim under cursor (tactical/arranging) or crosshair (action):
-      - If `*ArmedVerb == EOrderVerb::AttackMove && Aim.Kind == ESkirmishAim::Enemy`: issue `OrderPriorityAttack(Aim.Enemy.Get())`, clear Recipients if valid, and `Disarm()` (no drag needed).
-      - Else: call `BeginOrder(Aim, *ArmedVerb)` with `HeldOrderKey = EKeys::LeftMouseButton`.
+    - When `IsArmed()`: ignore normal selection/box/PickEnemy/Arrange-drag; on press, resolve aim under cursor (tactical/arranging) or crosshair (action) and call `BeginOrder(Aim, *ArmedVerb)` with `HeldOrderKey = EKeys::LeftMouseButton`.
     - On release when `HeldOrderKey == EKeys::LeftMouseButton`: finish `ReleaseOrder(EKeys::LeftMouseButton)`, and `Disarm()` only if `EndOrder()` succeeded (refused spot stays armed!).
   - Update `PressOrder(FKey Key, EOrderVerb Verb)`:
     - If `Key == EKeys::RightMouseButton && IsArmed()`: `Disarm(); return;` (cancels without Smart order or Arrange turn!).
@@ -385,6 +388,7 @@ rtk git commit -m "feat(input): arm-then-click E/C/V, double-press stance and Co
 - Modify: `Source/SkirmishSandbox/Match/SkirmishSideView.cpp:69-121`
 - Modify: `Source/SkirmishSandbox/Orders/GroupCommandComponent.h` / `.cpp` (guest `Send` for `TakeControlledInHand` and `NotifyControlledMove`, `Mirror` taking `bInHand`)
 - Modify: `Source/SkirmishSandbox/Player/SkirmishLinkComponent.h` / `.cpp`
+- Modify: `Source/SkirmishSandbox/Game/SkirmishLaunchOptions.cpp:320-327` (`-SandboxNetAuto` skips `Commands.GetControlled()`)
 - Modify: `Source/SkirmishSandbox/Match/Tests/MatchRequestTests.cpp`
 - Modify: `Source/SkirmishSandbox/Match/Tests/MatchSideViewTests.cpp`
 - Modify: `Source/SkirmishSandbox/Player/Tests/LinkTests.cpp`
@@ -427,6 +431,9 @@ Expected: FAIL.
     - When `Commands.IsControlledInHand()` is `false` (Guest's Controlled group is carrying out an Order): if `PC().GetPawn() == Anchor`, call `PC().UnPossess()` so `UCharacterMovementComponent` runs as server-authoritative `SimulatedProxy` on the Guest without fighting client prediction.
     - When `Commands.IsControlledInHand()` is `true`: if `PC().GetPawn() != Anchor`, call `PC().Possess(Anchor)`.
   - On the Guest (`SkirmishSelectionComponent` / `SkirmishLinkComponent::Follow`): keep `PC().SetViewTarget(Squad[ActiveSlot])` locked on the Controlled anchor whenever unpossessed by the Host.
+- `Game/SkirmishLaunchOptions.cpp`:
+  - In `PlayFighting` (`-SandboxNetAuto`): skip `Group == Commands.GetControlled()` in the periodic `AttackMove` loop (line 322) so `-SandboxNetAuto`'s manual back-and-forth walk of the Guest's Controlled figure isn't overridden by `AttackMove`.
+- Record the Host unpossess/re-possess trade-off (and 1-RTT WASD take-over latency) in `docs/decisions.md` in Task 7.
 
 - [ ] **Step 4: Run tests to verify pass**
 
@@ -484,8 +491,10 @@ Expected: FAIL.
   - `BuildHudState`:
     - Set `View.bInHand = (Group == Selection.GetActiveGroup()) && Commands.IsControlledInHand() && !Selection.IsControlReleased();`.
     - Compute `bHasTargets = OrderInput.EffectiveRecipients().Num() > 0;` -> `State.bOrdersShown = bHasTargets;`.
-    - Set `bAvailable = bHasTargets` for order buttons, except `Order_Follow` is `false` when `EffectiveRecipients` is only the Commander (`Selection.GetCommanderGroup()`).
-    - Light `bCurrent` when all `EffectiveRecipients` share the same explicit Order (not when Controlled group is **in hand**); map `EGroupOrder::Attack` to `Order_AttackMove`.
+    - Set `bAvailable = bHasTargets` for order buttons, except:
+      - `Order_Follow` is `false` when `EffectiveRecipients` is only the Commander (`Selection.GetCommanderGroup()`).
+      - `Order_Stop` (`X`) is `false` when acting on the Controlled group while it is already **in hand** with no paused Defend/Attack order (becomes `true` whenever carrying out or pausing an Order, or when Recipients are selected).
+    - Light `bCurrent` when all `EffectiveRecipients` share the same explicit Order (including while Defend/Attack is paused during WASD steering; none lit when Controlled group is **in hand** with no explicit Order); map `EGroupOrder::Attack` to `Order_AttackMove`.
     - Set `bArmed = true` on `Order_AttackMove` / `Order_Defend` / `Order_Scout` matching `OrderInput.GetArmedVerb()`.
 - `UI/SkirmishHudWidgets.cpp`:
   - In `USkirmishOrderWidget::Show`: highlight frame when `View.bCurrent || View.bArmed`.
