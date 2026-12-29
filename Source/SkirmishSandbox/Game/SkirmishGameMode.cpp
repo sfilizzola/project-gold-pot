@@ -112,6 +112,7 @@ void ASkirmishGameMode::Logout(AController* Exiting)
     USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
     if (Versus && Exiting && Exiting == Guest.Get())
     {
+        if (USkirmishLinkComponent* Link = Exiting->FindComponentByClass<USkirmishLinkComponent>()) { Link->Dismiss(); }
         // Gone already: nobody to kick.
         Guest.Reset();
         Versus->Leave(1);
@@ -148,7 +149,10 @@ void ASkirmishGameMode::RestartPlayer(AController* NewPlayer)
 #endif
     FArmyTeam Team;
     // Against another player the Team is handed in once both are there (FSkirmishLaunchOptions::TickNet).
-    const bool bAgainstPlayer = GetNetMode() == NM_ListenServer || FParse::Param(FCommandLine::Get(), TEXT("SandboxNetAuto"));
+    bool bAgainstPlayer = GetNetMode() == NM_ListenServer;
+#if !UE_BUILD_SHIPPING
+    bAgainstPlayer |= FParse::Param(FCommandLine::Get(), TEXT("SandboxNetAuto"));
+#endif
     if (!bAgainstPlayer && USkirmishFieldComponent::ReadCommandLineTeam(TEXT("SandboxTeam="), Team))
     {
         USkirmishMatchComponent& Match = *Controller->GetMatch();

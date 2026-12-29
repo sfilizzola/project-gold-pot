@@ -336,7 +336,7 @@ void FSkirmishLaunchOptions::TickNet(ASkirmishController& Player)
         Player.GetBuilder()->SetTeam(Team);
         Player.GetBuilder()->BuilderStart();
     }
-    static const bool bAuto = FParse::Param(FCommandLine::Get(), TEXT("SandboxNetAuto"));
+    const bool bAuto = FParse::Param(FCommandLine::Get(), TEXT("SandboxNetAuto"));
     if (!bAuto) { return; }
     static FNetAuto Auto;
     const double Now = Player.GetWorld()->GetRealTimeSeconds();

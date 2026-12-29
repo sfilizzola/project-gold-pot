@@ -88,6 +88,8 @@ private:
     bool IsGuest() const { return !GetOwner()->HasAuthority(); }
     // Phases in which figures stand on the field and orders count.
     bool IsFielded() const;
+    // On the guest: there is a match here to tell of.
+    bool HasField() const;
 
     // On the host, of its guest.
     void Lead(int32 Group);

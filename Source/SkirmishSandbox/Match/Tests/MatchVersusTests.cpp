@@ -7,6 +7,7 @@
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
 #include "Match/SkirmishVersusComponent.h"
+#include "Player/SkirmishLinkComponent.h"
 #include "Sandbox/SandboxTestComponent.h"
 
 #define VERSUS_TEST(Class, Name) ORDER_TEST(Class, "Match." Name)
@@ -180,7 +181,7 @@ bool FVersusGuestPutOutTest::RunTest(const FString&)
     FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
     USkirmishVersusComponent* Versus = VersusOf(Skirmish);
     if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus)) { return false; }
-    APlayerController* Guest = Skirmish.World->SpawnActor<APlayerController>();
+    ASkirmishController* Guest = Skirmish.World->SpawnActor<ASkirmishController>();
     const auto Accept = [&]
     {
         Versus->Join(0);
@@ -193,6 +194,7 @@ bool FVersusGuestPutOutTest::RunTest(const FString&)
 
     TestTrue(TEXT("in again"), Accept());
     Skirmish.GameMode->Logout(Guest);
+    TestEqual(TEXT("nobody to its last words"), Guest->GetLink()->Player, static_cast<int32>(INDEX_NONE));
     TestTrue(TEXT("left"), !Skirmish.GameMode->GetGuest() && Versus->GetPhase() == ESkirmishPhase::Waiting);
 
     TestTrue(TEXT("in a third time"), Accept());

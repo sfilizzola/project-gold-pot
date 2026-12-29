@@ -5,6 +5,7 @@
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Map/GeneratedMap.h"
 #include "Match/SkirmishVersusComponent.h"
+#include "GameFramework/GameStateBase.h"
 #include "Misc/CommandLine.h"
 #include "Player/SkirmishAlertComponent.h"
 #include "Player/SkirmishArrangeComponent.h"
@@ -125,9 +126,13 @@ bool FHostLeadsForTheGuestTest::RunTest(const FString&)
     USkirmishRosterComponent* Theirs = Linked.Theirs();
     if (!TestEqual(TEXT("Groups"), Theirs->GetGroupCount(), 3)) { return false; }
     Linked.Link()->ServerControl(0);
-    TestTrue(TEXT("the Commander"), Linked.Guest->GetPawn() == Theirs->GetAnchor(0));
+    TestEqual(TEXT("noted while arranging"), Linked.Controller->GetMatch()->GetSideCommands(1)->GetControlled(), 0);
+    Linked.TickLink();
+    TestNull(TEXT("but no body to walk out of the start area with"), Linked.Guest->GetPawn());
     Linked.Link()->ServerReady();
     Linked.Versus->Ready(0);
+    Linked.TickLink();
+    TestTrue(TEXT("the Commander"), Linked.Guest->GetPawn() == Theirs->GetAnchor(0));
     Linked.Link()->ServerControl(1);
     ASkirmishCharacter* First = Theirs->GetAnchor(1);
     TestTrue(TEXT("the Guards"), Linked.Guest->GetPawn() == First);
@@ -213,6 +218,49 @@ bool FGuestTakesTheFieldTest::RunTest(const FString&)
     C->GetLink()->Follow();
     TestTrue(TEXT("result"), C->GetFlow()->GetStep() == ESkirmishStep::Result);
     TestTrue(TEXT("side 1 won"), Match->GetOutcome() == ESkirmishOutcome::SecondWins);
+    return true;
+}
+
+LINK_TEST(FLatePlaceTest, "LatePlaceIsNotHeardInTheFight")
+bool FLatePlaceTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    Linked.Field();
+    Linked.SwitchToGuest();
+    USkirmishLinkComponent* Link = Linked.Controller->GetLink();
+    Link->Follow();
+    const ASkirmishCharacter* Anchor = Linked.Theirs()->GetAnchor(1);
+    const FVector2D Stood(Anchor->GetActorLocation());
+    Link->ClientPlaced(1, Stood + FVector2D(100.0, 0.0), 180.f);
+    TestEqual(TEXT("moved while arranging"), FVector2D(Anchor->GetActorLocation()).X, Stood.X + 100.0, 1.0);
+    Linked.Versus->Ready(0);
+    Linked.Versus->Ready(1);
+    Link->Follow();
+    Link->ClientPlaced(1, Stood, 180.f);
+    TestEqual(TEXT("not once they fight"), FVector2D(Anchor->GetActorLocation()).X, Stood.X + 100.0, 1.0);
+    return true;
+}
+
+LINK_TEST(FMatchGoneTest, "GuestOutlivesTheMatch")
+bool FMatchGoneTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    Linked.Field();
+    Linked.SwitchToGuest();
+    Linked.Controller->GetLink()->Follow();
+    // The connection is lost: the match goes before the player does.
+    AGameStateBase* State = Linked.World->GetGameState();
+    Linked.World->SetGameState(nullptr);
+    Linked.Controller->GetLink()->ClientBlow(FSkirmishBlowReport());
+    Linked.Controller->GetLink()->ClientWiped(1, 1);
+    Linked.Controller->GetLink()->ClientSpotted(0);
+    Linked.Controller->GetLink()->ClientSighting(FScoutSighting());
+    Linked.Controller->GetLink()->ClientPlaced(1, FVector2D::ZeroVector, 0.f);
+    static_cast<APlayerController*>(Linked.Controller)->PlayerTick(0.016f);
+    Linked.World->SetGameState(State);
+    TestTrue(TEXT("still here"), Linked.Controller->GetFlow()->IsArranging());
     return true;
 }
 

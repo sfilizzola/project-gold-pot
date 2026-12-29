@@ -111,7 +111,8 @@ void USkirmishLinkComponent::Dismiss()
 void USkirmishLinkComponent::SetSide(int32 InSide)
 {
     Side = InSide;
-    if (!IsFielded()) { Led = INDEX_NONE; }
+    // Figures picked for another match, or for the other side.
+    if (Versus().GetPhase() != ESkirmishPhase::Fighting) { Led = INDEX_NONE; }
 }
 
 void USkirmishLinkComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -131,6 +132,13 @@ void USkirmishLinkComponent::Lead(int32 Group)
 {
     ASkirmishCharacter* Anchor = Match().GetSideCommands(Side)->GetRoster()->GetAnchor(Group);
     if (!Anchor || Anchor == PC().GetPawn()) { return; }
+    // Only noted: a body handed over now could walk out of the start area.
+    if (Versus().GetPhase() == ESkirmishPhase::Arranging)
+    {
+        Led = Group;
+        Match().GetSideCommands(Side)->SetControlled(Group);
+        return;
+    }
     // Not left crouching or jumping by a key still down.
     if (ACharacter* Before = Cast<ACharacter>(PC().GetPawn()))
     {
@@ -180,24 +188,27 @@ void USkirmishLinkComponent::OnSighting(int32 Group, int32 OfSide)
 
 // ---- The guest, told by the host. The match may not have arrived yet, or be gone. ----
 
+bool USkirmishLinkComponent::HasField() const { return bFielded && USkirmishMatchComponent::Find(GetWorld()); }
+
 void USkirmishLinkComponent::ClientPlaced_Implementation(int32 Group, FVector2D Anchor, float Yaw)
 {
-    if (bFielded) { Sibling<USkirmishArrangeComponent>().Settle(Group, Anchor, Yaw); }
+    // One still on its way when the fight began would throw the figures back.
+    if (HasField() && Sibling<USkirmishFlowComponent>().IsArranging()) { Sibling<USkirmishArrangeComponent>().Settle(Group, Anchor, Yaw); }
 }
 
 void USkirmishLinkComponent::ClientBlow_Implementation(const FSkirmishBlowReport& Blow)
 {
-    if (bFielded) { Match().GetBattle()->OnBlow.Broadcast(Blow); }
+    if (HasField()) { Match().GetBattle()->OnBlow.Broadcast(Blow); }
 }
 
 void USkirmishLinkComponent::ClientWiped_Implementation(int32 OfSide, int32 Group)
 {
-    if (bFielded && (OfSide == 0 || OfSide == 1)) { Match().GetSideCommands(OfSide)->GetRoster()->OnWiped.Broadcast(Group); }
+    if (HasField() && (OfSide == 0 || OfSide == 1)) { Match().GetSideCommands(OfSide)->GetRoster()->OnWiped.Broadcast(Group); }
 }
 
 void USkirmishLinkComponent::ClientSighting_Implementation(const FScoutSighting& Sighting)
 {
-    if (!bFielded) { return; }
+    if (!HasField()) { return; }
     FScoutSighting Here = Sighting;
     Here.Time = GetWorld()->GetTimeSeconds();   // the two clocks differ
     Match().GetCommands()->Report(Here);
@@ -205,7 +216,7 @@ void USkirmishLinkComponent::ClientSighting_Implementation(const FScoutSighting&
 
 void USkirmishLinkComponent::ClientSpotted_Implementation(int32 Spotter)
 {
-    if (bFielded) { Match().GetSight()->OnNewEnemy.Broadcast(Side, Spotter); }
+    if (HasField()) { Match().GetSight()->OnNewEnemy.Broadcast(Side, Spotter); }
 }
 
 // ---- The player at this machine ----

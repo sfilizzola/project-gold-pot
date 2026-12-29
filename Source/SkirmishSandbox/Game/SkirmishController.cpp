@@ -67,7 +67,8 @@ void ASkirmishController::ReceivedPlayer()
 
 bool ASkirmishController::BindMatch()
 {
-    if (Match) { return true; }
+    // A guest that loses the connection outlives the match by some frames.
+    if (Match) { return USkirmishMatchComponent::Find(GetWorld()) != nullptr; }
     const ASkirmishGameState* State = GetWorld()->GetGameState<ASkirmishGameState>();
     if (!State || !IsLocalController()) { return false; }
     Match = State->GetMatch();
@@ -205,7 +206,7 @@ void ASkirmishController::SetupInputComponent()
 
 bool ASkirmishController::InputKey(const FInputKeyEventArgs& Params)
 {
-    if (!Match) { return true; }   // a guest that has not been sent the match yet
+    if (!BindMatch()) { return true; }   // a guest that has not been sent the match yet, or lost it
     static const bool bLogInput = FParse::Param(FCommandLine::Get(), TEXT("SandboxLogInput"));
     if (bLogInput && Params.Key.IsGamepadKey())
     {
