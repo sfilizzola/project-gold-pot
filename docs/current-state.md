@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Army height sheets (2026-12-29)
+
+The [five lineups](images/scale/README.md) cover all 30 approved heights. Four armies use existing turnarounds. The six Human front views are drafts derived from angled concepts and await visual approval. The [art standard](../SourceArt/Armies/Army_Art_Standard.md#army-height-sheets) requires an update with every new squad.
+
+Checked the roster, height values and rendered sheets. Two renders produced byte-identical 4560 × 1720 PNGs. The editor build with `-DisableAdaptiveUnity` passed. With concurrent Elf gameplay work present, the full suite passed 441 of 442 tests. `SkirmishSandbox.Combat.Field.ElvesShootArrows` observed zero commander arrows. No manual play check.
+
 ## Balance rules (2026-12-29)
 
 Speed, Range and Sight have new scales, each Unit type has a Rate of fire, and a list of special rules gives strengths, weaknesses and advantages ([rules](game-rules.md#7-combat), [how to change them](game-design.md#changing-the-balance), [design](superpowers/specs/2026-12-29-balance-rules-design.md)).

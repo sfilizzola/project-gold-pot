@@ -1,5 +1,9 @@
 # Project decisions
 
+## Army scale (2026-12-29)
+
+The owner approved [30 visual heights](images/scale/README.md), with the 180 cm Human Swordsman as the baseline. Each army keeps one front view per squad on a shared centimeter grid. Update the lineup with every new squad. Modelers use these targets independently of collision capsules.
+
 ## Balance in settings, with one list of special rules (2026-12-29)
 
 The owner asked to balance units and Armies without recompiling, and for a general system: a new advantage should be a new row, not new code ([design](superpowers/specs/2026-12-29-balance-rules-design.md)).

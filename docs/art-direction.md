@@ -59,6 +59,8 @@ Open [units](images/units) for six full-body Blender references per faction, [ro
 
 Within a Group, keep the same weapon type, shield outline and faction colors. Vary faces, hair, headgear, posture and mount markings so each member is recognizable. These differences are cosmetic. The panels show the full complement for comparison. In play, pairs, triangles and squares follow the [formation rules](game-design.md). Keep mount and rider together in mounted references.
 
+Use the [five army height sheets](images/scale/README.md) to compare units across armies. Follow the [update procedure](../SourceArt/Armies/Army_Art_Standard.md#army-height-sheets) whenever a squad joins an army.
+
 ### Dwarves
 
 The [approved turnaround gallery](images/units/dwarves/turnarounds/README.md) covers all 14 roster members in front, profile and rear views.
@@ -135,7 +137,7 @@ The Sun Guard’s tall rectangular shield and pike distinguish it from the Sword
 
 ### Undead
 
-The [approved Undead turnaround gallery](images/units/undead/turnarounds/README.md) contains 14 sheets. Each shows the front, right profile and back. The sheets establish proportions within each character. Heights across units remain open.
+The [approved Undead turnaround gallery](images/units/undead/turnarounds/README.md) contains 14 sheets. Each shows the front, right profile and back. The sheets establish proportions within each character. Use the [Undead lineup](images/scale/undead.png) for relative heights.
 
 Mint eyes and dark teal cloth connect the ranks. The Crypt Guards stand upright behind coffin-shaped shields beside the crouching Ghouls. The Dread Rider’s exposed horse ribs carry the bone motif through the cavalry. In Blender, check the arrow against the Archer’s thigh and the staff against the robe hem for fused geometry.
 
