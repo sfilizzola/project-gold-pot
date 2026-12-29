@@ -2,11 +2,11 @@
 
 ## Status
 Stage: 2b, finished model for the full rebuild\
-Waiting on you: review the finished likeness, colors and equipment\
+Waiting on you: review the revised face, beard, shoulder markings and hatchet\
 Last approved: Berserker 01 Stage 2a rough shape, revision 02, 2026-12-29\
 Skipped gates: none
 
-The owner requested a full rebuild for the closest possible likeness to [Berserker 01](../../../../docs/images/units/dwarves/turnarounds/berserker-01.png). [Stage 2b review and measurements](Rebuild/README.md) · [Draft](Rebuild/Berserker.blend). The draft contains the first color study. All checks and action timings below describe the current unit.
+The owner requested a full rebuild for the closest possible likeness to [Berserker 01](../../../../docs/images/units/dwarves/turnarounds/berserker-01.png). [Stage 2b review and measurements](Rebuild/README.md) · [Draft](Rebuild/Berserker.blend). The draft contains the second color study. All checks and action timings below describe the current unit.
 
 ## Current master
 

@@ -1,12 +1,36 @@
-# Dwarven Berserker 01 · Stage 2b draft 01
+# Dwarven Berserker 01 · Stage 2b draft 02
 
 The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match the approved drawing as closely as possible in every view. The [current unit](../README.md) supplies the game contract. Its shape and motion are open to revision.
 
 ![Approved front, right side and back](../../../../../docs/images/units/dwarves/turnarounds/berserker-01.png)
 
-## Finished model · awaiting owner approval
+## Stage 2b · correction round 1 awaiting owner approval
 
-[Blender draft](Berserker.blend) · [Reel](Previews/Finish01/Review.mp4) · [Drawing beside model](Previews/Finish01/Comparison.png) · [Plain shading](Previews/Finish01/Plain.png) · [Overlays](Previews/Finish01/Overlay.png)
+[Blender draft](Berserker.blend) · [Reel](Previews/Finish02/Review.mp4) · [Full comparison](Previews/Finish02/Comparison.png) · [Before and after](Previews/Finish02/FullReview.png) · [Plain shading](Previews/Finish02/Plain.png) · [Overlays](Previews/Finish02/Overlay.png)
+
+The owner requested a closer likeness after draft 01. Each close-up below shows the drawing, draft 01 and draft 02 from left to right.
+
+1. [Eyes and brows](Previews/Finish02/FacesReview.png). Recessed the sockets, reduced eye projection and kept the iris visible from the side. The lids are still more angular than drawn.
+2. [Nose and ears](Previews/Finish02/FacesReview.png). Rounded the bridge and tip and shaped the rim around a recessed ear bowl. The ear opening remains rounder in profile.
+3. [Beard and crest](Previews/Finish02/FacesReview.png). Gave the beard a central ridge, narrowed the mouth and cut grooves into the crest. The [three-quarter view](Previews/Finish02/ThreeQuarter.png) shows a sharper chin point and a flatter moustache than the drawing.
+4. [Shoulder bands](Previews/Finish02/ShouldersReview.png). Extended the blue corners onto the front and back. The top strip is thinner and the side has an extra turn.
+5. [Hatchet](Previews/Finish02/HandsReview.png). Reshaped the haft so the gold cap clears the fist in profile. The approved low carry puts the blade below the drawing in profile.
+
+![Revised turnaround](Previews/Finish02/Color.png)
+
+[Formation](Previews/Finish02/Formation.png) · [Follow camera](Previews/Finish02/Follow.png). Camera transforms and framing match draft 01. The torso, hands, cuffs, studs, waist, buckle, tabs, legs, boots and blade retained their vertex positions. The beard, crest, face, shoulders and handle changed locally. The model remains 149 cm tall.
+
+| View | Draft 01 | Draft 02 intersection / union | Draft 02 |
+|---|---:|---:|---:|
+| Front | 95.15% | 192976 / 202792 | 95.16% |
+| Profile | 95.61% | 111744 / 116421 | 95.98% |
+| Rear | 95.14% | 191248 / 201125 | 95.09% |
+
+Reopened the draft in Blender 5.3.1 and rendered all three masks again. The same 95% threshold and alignment apply. IoU measures outlines only. The body has 8,824 triangles and the weapon has 252. All 81 pieces had Color data, closed shells, consistent winding and positive triangle areas and volumes. No loose pieces or self-intersections within individual meshes were found. Separate shells overlap at attachments. The weapon touches only the right hand and clears the boot cuff by 5.31 cm along X in this pose. Rig, animation and Unreal checks remain pending.
+
+## Stage 2b · draft 01 superseded
+
+[Reel](Previews/Finish01/Review.mp4) · [Drawing beside model](Previews/Finish01/Comparison.png) · [Plain shading](Previews/Finish01/Plain.png) · [Overlays](Previews/Finish01/Overlay.png)
 
 ![Color views](Previews/Finish01/Color.png)
 
