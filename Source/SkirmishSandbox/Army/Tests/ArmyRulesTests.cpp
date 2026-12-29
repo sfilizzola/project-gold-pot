@@ -37,14 +37,15 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestEqual(TEXT("higher"), Rules.Combat.HigherGroundPercent, 25);
     TestEqual(TEXT("trees"), Rules.Combat.TreeCoverPercent, 25);
     TestEqual(TEXT("seconds per blow"), Rules.Combat.SecondsPerBlow, 1.f);
-    TestEqual(TEXT("sight scale"), Rules.Sight.SightMetresPerPoint, 16);
-    TestEqual(TEXT("range scale"), Rules.Sight.RangeMetresPerPoint, 8);
+    TestEqual(TEXT("sight scale"), Rules.Sight.SightMetresPerPoint, 6);
+    TestEqual(TEXT("range scale"), Rules.Sight.RangeMetresPerPoint, 5);
     TestEqual(TEXT("tree concealment"), Rules.Sight.TreeConcealPercent, 66);
     TestEqual(TEXT("higher sight"), Rules.Sight.HigherGroundPercent, 25);
     TestEqual(TEXT("reveal"), Rules.Sight.RevealSeconds, 3.f);
     TestEqual(TEXT("marker"), Rules.Sight.MarkerSeconds, 5.f);
     TestEqual(TEXT("quiet reveal"), Rules.Match.QuietRevealSeconds, 300.f);
-    TestEqual(TEXT("speed scale"), Rules.Field.SpeedCmPerPoint, 150);
+    TestTrue(TEXT("speeds"), Rules.Field.SpeedCm == TArray<int32>({ 200, 400, 600, 1000, 1250 }));
+    TestTrue(TEXT("seconds between blows"), Rules.Combat.SecondsBetweenBlows == TArray<float>({ 1.5f, 1.25f, 1.f, .85f, .7f }));
     TestEqual(TEXT("contact"), Rules.Field.ContactCm, 150);
     TestEqual(TEXT("higher"), Rules.Field.HigherGroundCm, 150);
     TestEqual(TEXT("tree near"), Rules.Field.TreeNearCm, 200);
@@ -53,10 +54,15 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     const R Roles[] = { R::Guards, R::Warriors, R::Archers, R::Riders, R::Brute, R::Commander };
     const int32 Figures[] = { 4, 3, 3, 2, 1, 1 };
     for (int32 i = 0; i < ArmyRoleCount; ++i) { TestEqual(TEXT("figures"), ArmyFigures(Roles[i]), Figures[i]); }
-    FArmyStats Speeds;
-    Speeds.Speed = 2; TestEqual(TEXT("speed 2"), ArmySpeedCm(Speeds, Rules.Field), 300);
-    Speeds.Speed = 3; TestEqual(TEXT("speed 3"), ArmySpeedCm(Speeds, Rules.Field), 450);
-    Speeds.Speed = 5; TestEqual(TEXT("speed 5"), ArmySpeedCm(Speeds, Rules.Field), 750);
+    const TMap<FName, int32> Rates = { { "Guards", 2 }, { "EliteGuards", 2 }, { "Warriors", 3 }, { "EliteWarriors", 3 }, { "Archers", 3 }, { "Berserkers", 4 },
+        { "Marksmen", 2 }, { "Pathfinders", 3 }, { "Riders", 3 }, { "EliteRiders", 3 }, { "Brute", 2 }, { "EliteBrute", 2 } };
+    for (const FArmyList& List : Rules.Armies)
+    {
+        for (const FArmyUnitType& Unit : List.Units) { TestEqual(*Unit.Id.ToString(), Unit.Stats.RateOfFire, Rates.FindRef(Unit.Id)); }
+    }
+    TestEqual(TEXT("dwarf commander rate"), Rules.FindCommander(ESkirmishArmy::Dwarves)->Stats.RateOfFire, 2);
+    TestEqual(TEXT("orc commander rate"), Rules.FindCommander(ESkirmishArmy::OrcsAndGoblins)->Stats.RateOfFire, 3);
+    TestEqual(TEXT("elf commander rate"), Rules.FindCommander(ESkirmishArmy::Elves)->Stats.RateOfFire, 4);
     const FArmyUnitType* Berserkers = Rules.FindUnit(ESkirmishArmy::Dwarves, "Berserkers");
     if (TestNotNull(TEXT("berserkers"), Berserkers))
     {
@@ -102,7 +108,14 @@ bool FArmyBadRulesTest::RunTest(const FString&)
     Fails(TEXT("negative reveal"), [](FArmyRules& R) { R.Sight.RevealSeconds = -1.f; });
     Fails(TEXT("negative marker"), [](FArmyRules& R) { R.Sight.MarkerSeconds = -1.f; });
     Fails(TEXT("no quiet time"), [](FArmyRules& R) { R.Match.QuietRevealSeconds = 0.f; });
-    Fails(TEXT("zero SpeedCmPerPoint"), [](FArmyRules& R) { R.Field.SpeedCmPerPoint = 0; });
+    Fails(TEXT("no rate of fire"), [](FArmyRules& R) { R.Armies[0].Units[0].Stats.RateOfFire = 0; });
+    Fails(TEXT("rate of fire over 5"), [](FArmyRules& R) { R.Armies[0].Commanders[0].Stats.RateOfFire = 6; });
+    Fails(TEXT("a speed missing"), [](FArmyRules& R) { R.Field.SpeedCm.Pop(); });
+    Fails(TEXT("a speed too many"), [](FArmyRules& R) { R.Field.SpeedCm.Add(1500); });
+    Fails(TEXT("a speed of zero"), [](FArmyRules& R) { R.Field.SpeedCm[1] = 0; });
+    Fails(TEXT("a blow time missing"), [](FArmyRules& R) { R.Combat.SecondsBetweenBlows.Pop(); });
+    Fails(TEXT("a blow time too many"), [](FArmyRules& R) { R.Combat.SecondsBetweenBlows.Add(.5f); });
+    Fails(TEXT("a blow time of zero"), [](FArmyRules& R) { R.Combat.SecondsBetweenBlows[1] = 0.f; });
     Fails(TEXT("zero ContactCm"), [](FArmyRules& R) { R.Field.ContactCm = 0; });
     Fails(TEXT("zero HigherGroundCm"), [](FArmyRules& R) { R.Field.HigherGroundCm = 0; });
     Fails(TEXT("zero TreeNearCm"), [](FArmyRules& R) { R.Field.TreeNearCm = 0; });

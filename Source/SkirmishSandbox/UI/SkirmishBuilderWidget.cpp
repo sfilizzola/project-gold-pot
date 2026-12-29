@@ -196,7 +196,7 @@ void USkirmishBuilderWidget::ShowDetail()
     const bool bCommander = Selected == CommanderId();
     const FArmyUnitType* Unit = bCommander ? Rules.FindCommander(*ListedArmy) : Rules.FindUnit(*ListedArmy, Selected);
     if (!Unit) { return; }
-    const FSkirmishUnitFacts Facts = UnitFacts(*Unit, Rules);
+    const FSkirmishUnitFacts Facts = UnitFacts(*Unit, *ListedArmy, Rules);
 
     DetailNameText->SetText(BuilderText(Facts.Name));
     DetailRoleText->SetText(BuilderText(RoleDisplayName(Facts.Role)));
@@ -217,10 +217,11 @@ void USkirmishBuilderWidget::ShowDetail()
         : NSLOCTEXT("Builder", "NoShot", "No ranged attack"));
     Lines.Add(FText::Format(NSLOCTEXT("Builder", "Speed", "{0} m/s"), Number(Facts.SpeedMs)));
     Lines.Add(FText::Format(NSLOCTEXT("Builder", "Sight", "{0} m sight"), Number(Facts.SightM)));
-    // Two to a line so the panel fits 720p; the shot keeps its own.
+    const FText Rate = FText::Format(NSLOCTEXT("Builder", "Rate", "{0} s a blow"), Number(Facts.BlowSeconds));
+    // Two to a line so the panel fits 720p.
     const auto Pair = [](const FText& A, const FText& B) { return FText::Format(INVTEXT("{0}  \u00B7  {1}"), A, B); };
     DetailValuesText->SetText(FText::Join(FText::FromString(TEXT("\n")), TArray<FText>{
-        Pair(Lines[0], Lines[1]), Pair(Lines[2], Lines[3]), Lines[4], Pair(Lines[5], Lines[6]) }));
+        Pair(Lines[0], Lines[1]), Pair(Lines[2], Rate), Pair(Lines[3], Lines[4]), Pair(Lines[5], Lines[6]) }));
 }
 
 TArray<TArray<USkirmishButtonWidget*>> USkirmishBuilderWidget::Lines() const

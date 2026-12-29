@@ -1,10 +1,10 @@
 #include "Sight/SkirmishSight.h"
 
-bool SkirmishSpots(const FArmyStats& Observer, const FSkirmishSightContext& Context, const FArmySightRules& Rules)
+bool SkirmishSpots(double SightCm, const FSkirmishSightContext& Context, const FArmySightRules& Rules)
 {
     if (Context.bContact) { return true; }
     return !Context.bBlocked
-        && Context.DistanceCm <= SkirmishSpotCm(Observer, Context.bTrees, Context.bObserverHigher, Rules);
+        && Context.DistanceCm <= SkirmishSpotCm(SightCm, Context.bTrees, Context.bObserverHigher, Rules);
 }
 
 void FSkirmishKnowledge::Update(float DeltaSeconds, bool bSpotted, bool bAttacked, const FVector2D& Position,

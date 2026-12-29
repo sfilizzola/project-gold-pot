@@ -31,15 +31,18 @@ namespace
 
 namespace
 {
-    FSkirmishReach ReachOf(const FArmyUnitType& Unit, const FArmyRules& Rules)
+    FSkirmishReach ReachOf(const FArmyUnitType& Unit, const FArmyWho& Who, const FArmyRules& Rules)
     {
+        const FArmyNumbers Numbers = ArmyNumbersOf(Unit.Stats, Who, Rules);
         FSkirmishReach Reach;
-        Reach.SpeedCmPerSecond = ArmySpeedCm(Unit.Stats, Rules.Field);
+        Reach.SpeedCmPerSecond = Numbers.SpeedCm;
         Reach.bShoots = Unit.Stats.Range > 0 && Unit.Stats.Ranged > 0;
         Reach.bPrefersShooting = SkirmishPrefersShooting(Unit.Stats);
-        Reach.RangeCm = Unit.Stats.Range * Rules.Sight.RangeMetresPerPoint * 100.f;
+        Reach.RangeCm = Numbers.RangeCm;
         Reach.MeleeCm = Rules.Field.ContactCm;
-        Reach.SightCm = SkirmishSpotCm(Unit.Stats, false, false, Rules.Sight);
+        Reach.SightCm = Numbers.SightCm;
+        Reach.BlowSteps = Numbers.BlowSteps;
+        Reach.bIgnoresSlow = Numbers.bIgnoresSlow;
         return Reach;
     }
 }
@@ -59,7 +62,7 @@ ASkirmishCharacter::ASkirmishCharacter()
     // Basic Archers until ApplyUnit says otherwise.
     const FArmyRules Rules;
     if (const FArmyUnitType* Basic = Rules.FindUnit(ESkirmishArmy::OrcsAndGoblins, TEXT("Archers"))) { Unit = *Basic; }
-    Reach = ReachOf(Unit, Rules);
+    Reach = ReachOf(Unit, GetWho(), Rules);
     Mover = CreateDefaultSubobject<USkirmishMoveComponent>(TEXT("Mover"));
     Attack = CreateDefaultSubobject<USkirmishAttackComponent>(TEXT("Attack"));
     Throw = CreateDefaultSubobject<USkirmishThrowComponent>(TEXT("Throw"));
@@ -403,17 +406,29 @@ void ASkirmishCharacter::Fall()
     Destroy();
 }
 
+void ASkirmishCharacter::SetNetIdentity(ESkirmishArmy InArmy, int32 InSpawnIndex)
+{
+    NetArmy = InArmy;
+    SpawnIndex = InSpawnIndex;
+    RefreshReach(UArmyRulesSettings::GetRules());
+}
+
+void ASkirmishCharacter::RefreshReach(const FArmyRules& Rules)
+{
+    Reach = ReachOf(Unit, GetWho(), Rules);
+    Mover->SetSpeed(Reach.SpeedCmPerSecond);
+}
+
 void ASkirmishCharacter::ApplyUnit(const FArmyUnitType& InUnit, const FArmyRules& Rules)
 {
     Unit = InUnit;
     UnitId = Unit.Id;
-    Reach = ReachOf(Unit, Rules);
+    // The stat is the real speed in the arena (cm/s). Crouching is slower, in the same proportion as before (200 of 450).
+    RefreshReach(Rules);
     BodyScale = StandingScale(Unit.Role);
     SetActorScale3D(FVector(ScaleForRole(Unit.Role)));
 
     UCharacterMovementComponent* Movement = GetCharacterMovement();
-    // The stat is the real speed in the arena (cm/s). Crouching is slower, in the same proportion as before (200 of 450).
-    Mover->SetSpeed(Reach.SpeedCmPerSecond);
     // Jump height follows body size (a Medium peaks near 1.3 m): v^2 scales with the scale.
     Movement->JumpZVelocity = 500.f * FMath::Sqrt(BodyScale);
     // Keep the camera framing the same share of the body.

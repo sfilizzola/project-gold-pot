@@ -214,7 +214,7 @@ void USkirmishBattleComponent::Resolve()
         }
         const FArmyStats& Stats = Commands.GetUnit(Mine.Group)->Stats;
         const bool bShoots = !Commands.IsHoldingFire(Mine.Group) && Stats.Range > 0 && Stats.Ranged > 0;
-        const double RangeCm = SkirmishRangeCm(Stats, Rules.Sight);
+        const double RangeCm = Mine.Members[0]->GetReach().RangeCm;
 
         TArray<FSkirmishCandidate> Candidates;
         TArray<TPair<int32, FReach>, TInlineAllocator<16>> Found;

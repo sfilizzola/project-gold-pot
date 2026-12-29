@@ -48,6 +48,8 @@ struct FTestNumbers
         Rules.Sight.SightMetresPerPoint = 10;
         Rules.Sight.RangeMetresPerPoint = 5;
         Rules.SpecialRules.Reset();
+        Rules.Field.SpeedCm = { 150, 300, 450, 600, 750 };
+        Rules.Combat.SecondsBetweenBlows = { 1.f, 1.f, 1.f, 1.f, 1.f };
     }
     ~FTestNumbers() { GetMutableDefault<UArmyRulesSettings>()->Rules = Shipped; }
 };
@@ -179,6 +181,15 @@ inline FArmyUnitType TestUnit(const TCHAR* Id)
 
 // Gives a figure already on the field another Unit type.
 inline void Become(ASkirmishCharacter* Character, const TCHAR* Id) { Character->ApplyUnit(TestUnit(Id), UArmyRulesSettings::GetRules()); }
+
+// Gives every figure its Unit type again, for a test that changes the rules after they are on the field.
+inline void Refit(const FSkirmishTestWorld& Skirmish)
+{
+    for (TActorIterator<ASkirmishCharacter> It(Skirmish.World); It; ++It)
+    {
+        if (IsValid(*It)) { It->ApplyUnit(FArmyUnitType(It->GetUnit()), UArmyRulesSettings::GetRules()); }
+    }
+}
 
 // Every figure of the other side.
 inline TArray<ASkirmishCharacter*> EnemiesIn(const FSkirmishTestWorld& Skirmish)

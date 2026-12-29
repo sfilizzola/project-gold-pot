@@ -19,3 +19,18 @@ SKIRMISHSANDBOX_API int32 ArmyRuleTotal(const FArmyRules& Rules, const FArmyWho&
 SKIRMISHSANDBOX_API bool ArmyIgnoresSlowGround(const FArmyRules& Rules, const FArmyWho& Who);
 // The nearby rules Owner has that reach a friend GapCm away.
 SKIRMISHSANDBOX_API uint64 ArmyHelpFrom(const FArmyRules& Rules, const FArmyWho& Owner, double GapCm);
+
+// Blows are timed in steps of this.
+constexpr double ArmyStepSeconds = 0.05;
+
+struct FArmyNumbers
+{
+    int32 SpeedCm = 0;
+    double RangeCm = 0.0;
+    double SightCm = 0.0;
+    int32 BlowSteps = 20;
+    bool bIgnoresSlow = false;
+};
+
+// A unit's ratings as the game plays them, its special rules included.
+SKIRMISHSANDBOX_API FArmyNumbers ArmyNumbersOf(const FArmyStats& Stats, const FArmyWho& Who, const FArmyRules& Rules);

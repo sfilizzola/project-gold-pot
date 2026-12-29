@@ -144,4 +144,48 @@ bool FSpecialRulesBadRowsTest::RunTest(const FString&)
     return true;
 }
 
+SPECIAL_RULES_TEST(FArmyNumbersTest, "Numbers")
+bool FArmyNumbersTest::RunTest(const FString&)
+{
+    FArmyRules Rules;
+    const auto Rated = [](int32 Rating)
+    {
+        FArmyStats Stats{ 3, 4, Rating, Rating, 3, Rating, Rating };
+        Stats.RateOfFire = Rating;
+        return Stats;
+    };
+    const FArmyWho Warrior = Who(ERole::Warriors);
+    const int32 Speed[] = { 200, 400, 600, 1000, 1250 }, Steps[] = { 30, 25, 20, 17, 14 };
+    for (int32 Rating = 1; Rating <= ArmyMaxStat; ++Rating)
+    {
+        const FArmyNumbers N = ArmyNumbersOf(Rated(Rating), Warrior, Rules);
+        TestEqual(TEXT("speed"), N.SpeedCm, Speed[Rating - 1]);
+        TestEqual(TEXT("steps"), N.BlowSteps, Steps[Rating - 1]);
+        TestEqual(TEXT("range"), N.RangeCm, 500.0 * Rating);
+        TestEqual(TEXT("sight"), N.SightCm, 600.0 * Rating);
+        TestFalse(TEXT("slowed"), N.bIgnoresSlow);
+    }
+    TestEqual(TEXT("elf sight 4"), ArmyNumbersOf(Rated(4), Who(ERole::Warriors, ESkirmishArmy::Elves), Rules).SightCm, 2520.0);
+    TestTrue(TEXT("brutes are not slowed"), ArmyNumbersOf(Rated(3), Who(ERole::Brute), Rules).bIgnoresSlow);
+
+    Rules.SpecialRules = { Rule(EEffect::RateOfFire, 25), Rule(EEffect::Speed, 10), Rule(EEffect::RangePerPoint, 50) };
+    const FArmyNumbers Helped = ArmyNumbersOf(Rated(3), Warrior, Rules);
+    TestEqual(TEXT("+25% rate of fire"), Helped.BlowSteps, 16);
+    TestEqual(TEXT("+10% speed at 3"), Helped.SpeedCm, 660);
+    TestEqual(TEXT("+0.5 m range at 3"), Helped.RangeCm, 1650.0);
+    TestEqual(TEXT("a range rule gives no weapon to a unit without one"), ArmyNumbersOf({ 3, 4, 0, 0, 3, 3, 2 }, Warrior, Rules).RangeCm, 0.0);
+
+    // Bad edits only warn, so they must still play.
+    FArmyRules Short;
+    Short.Field.SpeedCm.Pop();
+    Short.Combat.SecondsBetweenBlows.Pop();
+    TestEqual(TEXT("a short table gives its last speed"), ArmyNumbersOf(Rated(5), Warrior, Short).SpeedCm, 1000);
+    TestEqual(TEXT("and its last time"), ArmyNumbersOf(Rated(5), Warrior, Short).BlowSteps, 17);
+    Short.Field.SpeedCm.Reset();
+    Short.Combat.SecondsBetweenBlows.Reset();
+    TestEqual(TEXT("no speeds"), ArmyNumbersOf(Rated(5), Warrior, Short).SpeedCm, 1);
+    TestEqual(TEXT("no times"), ArmyNumbersOf(Rated(5), Warrior, Short).BlowSteps, 20);
+    return true;
+}
+
 #endif

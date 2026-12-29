@@ -17,6 +17,13 @@ namespace
         if (Rule.NearbyMetres <= 0) { return Fits(Rule, Who); }
         return Row < ArmyMaxSpecialRules && (Who.Help >> Row & 1) != 0;
     }
+
+    // Validation only warns, so a table may be short or empty here.
+    template <typename T>
+    T Rated(const TArray<T>& Table, int32 Rating, T IfEmpty)
+    {
+        return Table.Num() > 0 ? Table[FMath::Clamp(Rating, 1, Table.Num()) - 1] : IfEmpty;
+    }
 }
 
 int32 ArmyRuleTotal(const FArmyRules& Rules, const FArmyWho& Who, EArmyRuleEffect Effect, EArmyRole Against, EArmyRuleAttack Attack)
@@ -52,4 +59,21 @@ uint64 ArmyHelpFrom(const FArmyRules& Rules, const FArmyWho& Owner, double GapCm
         if (Rule.NearbyMetres > 0 && GapCm <= Rule.NearbyMetres * 100.0 && Fits(Rule, Owner)) { Help |= uint64(1) << Row; }
     }
     return Help;
+}
+
+FArmyNumbers ArmyNumbersOf(const FArmyStats& Stats, const FArmyWho& Who, const FArmyRules& Rules)
+{
+    FArmyNumbers Numbers;
+    const double Speed = Rated(Rules.Field.SpeedCm, Stats.Speed, 1) * (100.0 + ArmyRuleTotal(Rules, Who, EArmyRuleEffect::Speed)) / 100.0;
+    Numbers.SpeedCm = FMath::Max(1, FMath::RoundToInt32(Speed));
+    const auto Reach = [&](int32 Rating, int32 MetresPerPoint, EArmyRuleEffect Effect)
+    {
+        return FMath::Max(0.0, Rating * (MetresPerPoint * 100.0 + ArmyRuleTotal(Rules, Who, Effect)));
+    };
+    Numbers.RangeCm = Reach(Stats.Range, Rules.Sight.RangeMetresPerPoint, EArmyRuleEffect::RangePerPoint);
+    Numbers.SightCm = Reach(Stats.Sight, Rules.Sight.SightMetresPerPoint, EArmyRuleEffect::SightPerPoint);
+    const double Seconds = Rated(Rules.Combat.SecondsBetweenBlows, Stats.RateOfFire, 1.f) * 100.0 / (100.0 + ArmyRuleTotal(Rules, Who, EArmyRuleEffect::RateOfFire));
+    Numbers.BlowSteps = FMath::Max(1, FMath::RoundToInt32(Seconds / ArmyStepSeconds));
+    Numbers.bIgnoresSlow = ArmyIgnoresSlowGround(Rules, Who);
+    return Numbers;
 }

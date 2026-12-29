@@ -90,6 +90,7 @@ bool FSidesSightTest::RunTest(const FString&)
     }
     // Short sighted, so that the arena is long enough to hide in; the test world puts the rules back.
     GetMutableDefault<UArmyRulesSettings>()->Rules.Sight.SightMetresPerPoint = 5;
+    Refit(Skirmish);
     Match->GetSight()->bRevealAll = false;
     Match->ResetSight();
     const ASkirmishCharacter* Mine = Match->GetCommands()->GetRoster()->GetAnchor(0);

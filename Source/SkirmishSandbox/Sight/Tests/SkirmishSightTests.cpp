@@ -12,12 +12,7 @@ ARMY_SIGHT_TEST(FArmySpottingTest, "Spotting")
 bool FArmySpottingTest::RunTest(const FString&)
 {
     FArmySightRules R;
-    R.SightMetresPerPoint = 10;   // the distances below are worked with these
-    R.RangeMetresPerPoint = 5;
-    const FArmyStats Archers{ 2, 1, 4, 4, 1, 3, 4 };
-    const FArmyStats Warriors{ 3, 4, 0, 0, 3, 3, 2 };
-    TestEqual(TEXT("archer range"), SkirmishRangeCm(Archers, R), 2000.0);
-    TestEqual(TEXT("melee has none"), SkirmishRangeCm(Warriors, R), 0.0);
+    constexpr double Archers = 4000.0, Warriors = 2000.0;   // how far each sees in the open
     TestEqual(TEXT("open"), SkirmishSpotCm(Archers, false, false, R), 4000.0);
     TestEqual(TEXT("trees"), SkirmishSpotCm(Archers, true, false, R), 1360.0);
     TestEqual(TEXT("higher"), SkirmishSpotCm(Archers, false, true, R), 5000.0);

@@ -29,6 +29,8 @@ struct FArmyStats
     UPROPERTY(EditAnywhere, Category = "Stats") int32 Defense = 0;
     UPROPERTY(EditAnywhere, Category = "Stats") int32 Speed = 1;
     UPROPERTY(EditAnywhere, Category = "Stats") int32 Sight = 0;
+    // How often it strikes or shoots, from 1 to ArmyMaxStat.
+    UPROPERTY(EditAnywhere, Category = "Stats") int32 RateOfFire = 3;
 };
 
 // An entry in an Army's list.
@@ -82,6 +84,8 @@ struct FArmyCombatRules
     UPROPERTY(EditAnywhere, Category = "Combat") int32 TreeCoverPercent = 25;
     // Used when the game adopts these rules.
     UPROPERTY(EditAnywhere, Category = "Combat") float SecondsPerBlow = 1.f;
+    // One for each Rate of fire, from 1 to ArmyMaxStat.
+    UPROPERTY(EditAnywhere, Category = "Combat") TArray<float> SecondsBetweenBlows = { 1.5f, 1.25f, 1.f, .85f, .7f };
 };
 
 // Distances, concealment and how long an enemy stays known.
@@ -90,8 +94,8 @@ struct FArmySightRules
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, Category = "Sight") int32 SightMetresPerPoint = 16;
-    UPROPERTY(EditAnywhere, Category = "Sight") int32 RangeMetresPerPoint = 8;
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 SightMetresPerPoint = 6;
+    UPROPERTY(EditAnywhere, Category = "Sight") int32 RangeMetresPerPoint = 5;
     // Off the spotting distance, for trees around the target or in the way.
     UPROPERTY(EditAnywhere, Category = "Sight") int32 TreeConcealPercent = 66;
     UPROPERTY(EditAnywhere, Category = "Sight") int32 HigherGroundPercent = 25;
@@ -114,7 +118,8 @@ struct FArmyFieldRules
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, Category = "Field") int32 SpeedCmPerPoint = 150;
+    // Cm per second, one for each Speed from 1 to ArmyMaxStat.
+    UPROPERTY(EditAnywhere, Category = "Field") TArray<int32> SpeedCm = { 200, 400, 600, 1000, 1250 };
     UPROPERTY(EditAnywhere, Category = "Field") int32 ContactCm = 150;
     UPROPERTY(EditAnywhere, Category = "Field") int32 HigherGroundCm = 150;
     UPROPERTY(EditAnywhere, Category = "Field") int32 TreeNearCm = 200;
@@ -185,16 +190,12 @@ struct SKIRMISHSANDBOX_API FArmyRules
 
 // How many figures a Group of this Role shows; looks only.
 SKIRMISHSANDBOX_API int32 ArmyFigures(EArmyRole Role);
-SKIRMISHSANDBOX_API int32 ArmySpeedCm(const FArmyStats& Stats, const FArmyFieldRules& Field);
 
 // Stops at Range on an attack order: it has a Range, and Ranged at least Melee.
 SKIRMISHSANDBOX_API bool SkirmishPrefersShooting(const FArmyStats& Stats);
-// How far the observer spots such a target.
-SKIRMISHSANDBOX_API double SkirmishSpotCm(const FArmyStats& Observer, bool bTrees, bool bObserverHigher,
+// How far one that sees SightCm in the open spots such a target.
+SKIRMISHSANDBOX_API double SkirmishSpotCm(double SightCm, bool bTrees, bool bObserverHigher,
     const FArmySightRules& Rules);
-
-// How far the weapon reaches.
-SKIRMISHSANDBOX_API double SkirmishRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules);
 
 // The health pool of a Group.
 SKIRMISHSANDBOX_API int32 SkirmishMaxHealth(const FArmyStats& Stats, const FArmyCombatRules& Rules);

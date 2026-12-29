@@ -15,8 +15,8 @@ struct FSkirmishSightContext
     bool bContact = false;        // close combat
 };
 
-// A Team sees an enemy if any of its Groups spots it.
-SKIRMISHSANDBOX_API bool SkirmishSpots(const FArmyStats& Observer, const FSkirmishSightContext& Context,
+// Whether one that sees SightCm in the open spots it. A Team sees an enemy if any of its Groups does.
+SKIRMISHSANDBOX_API bool SkirmishSpots(double SightCm, const FSkirmishSightContext& Context,
     const FArmySightRules& Rules);
 
 // What one Team knows about one enemy Group. The caller keeps one per enemy and drops it when the Group dies.

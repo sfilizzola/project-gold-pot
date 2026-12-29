@@ -33,6 +33,7 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     MoveGroupTo(Theirs, 2, FVector2D(-1900.0, 600.0));
     // Seen, then lost: a marker.
     GetMutableDefault<UArmyRulesSettings>()->Rules.Sight.SightMetresPerPoint = 5;
+    Refit(Skirmish);
     MoveGroupTo(Theirs, 1, FVector2D(1600.0, -600.0));
     Sight->bRevealAll = false;
     Match->ResetSight();

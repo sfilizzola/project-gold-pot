@@ -11,8 +11,8 @@ struct FSkirmishUnitFacts
     EArmyRole Role = EArmyRole::Guards;
     int32 Cost = 0, Health = 0, DefensePercent = 0;
     int32 Melee = 0, Shot = 0;   // Shot 0: no ranged attack
-    double RangeM = 0, SightM = 0, SpeedMs = 0;
+    double RangeM = 0, SightM = 0, SpeedMs = 0, BlowSeconds = 1.0;
     FString Summary;
 };
 
-SKIRMISHSANDBOX_API FSkirmishUnitFacts UnitFacts(const FArmyUnitType& Unit, const FArmyRules& Rules);
+SKIRMISHSANDBOX_API FSkirmishUnitFacts UnitFacts(const FArmyUnitType& Unit, ESkirmishArmy Army, const FArmyRules& Rules);

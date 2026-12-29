@@ -151,7 +151,7 @@ bool FClientCopyTest::RunTest(const FString&)
     UnitId->SetPropertyValue_InContainer(Copy, TEXT("Guards"));
     Copy->FinishSpawning(FTransform(FVector(0, 900, 98)));
     TestEqual(TEXT("took its Unit type"), Copy->GetUnit().Id, FName(TEXT("Guards")));
-    TestEqual(TEXT("and its speed"), Copy->GetMover()->GetSpeed(), static_cast<float>(ArmySpeedCm(TestUnit(TEXT("Guards")).Stats, UArmyRulesSettings::GetRules().Field)));
+    TestEqual(TEXT("and its speed"), Copy->GetMover()->GetSpeed(), 300.f);
 
     Copy->GetMover()->SetMoveOrder(FVector(1000, 900, 98));
     Copy->Tick(1.f / 60.f);

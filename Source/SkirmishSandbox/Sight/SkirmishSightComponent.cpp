@@ -25,7 +25,7 @@ namespace
     struct FScoutEye
     {
         const ASkirmishCharacter* Viewer;
-        FArmyStats Stats;
+        double SightCm;
         FVector At;
         double FeetZ;
         double RadiusCm;
@@ -38,13 +38,13 @@ namespace
         bool bAny = false;
         for (int32 Group = 0; Group < Viewers.GetGroupCount(); ++Group)
         {
-            const FArmyUnitType* Unit = Viewers.GetUnit(Group);
-            if (!Unit || Viewers.GetHealth(Group) <= 0) { continue; }
-            // Farther than this it spots nothing whatever the ground, so nothing need be traced.
-            const double MostCm = SkirmishSpotCm(Unit->Stats, false, true, Rules.Sight);
+            if (Viewers.GetHealth(Group) <= 0) { continue; }
             bool bThis = false;
             for (const ASkirmishCharacter* Viewer : Viewers.GetMembers(Group))
             {
+                const double SightCm = Viewer->GetReach().SightCm;
+                // Farther than this it spots nothing whatever the ground, so nothing need be traced.
+                const double MostCm = SkirmishSpotCm(SightCm, false, true, Rules.Sight);
                 for (const ASkirmishCharacter* Target : Targets)
                 {
                     FSkirmishSightContext Context;
@@ -57,7 +57,7 @@ namespace
                         Context.bTrees = SkirmishInTrees(Pines, Viewer->GetActorLocation(), Target->GetActorLocation(), Rules.Field.TreeNearCm);
                         Context.bBlocked = SkirmishShotBlocked(World, *Viewer, *Target);
                     }
-                    if (SkirmishSpots(Unit->Stats, Context, Rules.Sight)) { bThis = true; break; }
+                    if (SkirmishSpots(SightCm, Context, Rules.Sight)) { bThis = true; break; }
                 }
                 if (bThis) { break; }
             }
@@ -190,11 +190,10 @@ int32 USkirmishSightComponent::ScoutGround(int32 MaxTraces)
     TArray<FScoutEye> Eyes;
     for (int32 Group = 0; Group < Viewers->GetGroupCount(); ++Group)
     {
-        const FArmyUnitType* Unit = Viewers->GetUnit(Group);
         const TArray<ASkirmishCharacter*> Members = Viewers->GetMembers(Group);
-        if (!Unit || Members.Num() == 0 || Viewers->GetHealth(Group) <= 0) { continue; }
+        if (Members.Num() == 0 || Viewers->GetHealth(Group) <= 0) { continue; }
         const ASkirmishCharacter& Viewer = *Members[0];
-        Eyes.Add({ &Viewer, Unit->Stats, Viewer.GetActorLocation(), SkirmishFeetZ(Viewer), SkirmishBodyRadiusCm(Viewer) });
+        Eyes.Add({ &Viewer, Viewer.GetReach().SightCm, Viewer.GetActorLocation(), SkirmishFeetZ(Viewer), SkirmishBodyRadiusCm(Viewer) });
     }
     if (Eyes.Num() == 0) { return 0; }
 
@@ -208,10 +207,10 @@ int32 USkirmishSightComponent::ScoutGround(int32 MaxTraces)
         Context.bContact = Context.DistanceCm <= Rules.Field.ContactCm;
         if (Context.bContact) { return true; }
         Context.bObserverHigher = Eye.FeetZ - Feet.Z >= Rules.Field.HigherGroundCm;
-        if (!SkirmishSpots(Eye.Stats, Context, Rules.Sight)) { return false; }
+        if (!SkirmishSpots(Eye.SightCm, Context, Rules.Sight)) { return false; }
         // Near enough to be seen even among trees, there is no need to look for any.
         Context.bTrees = true;
-        if (!SkirmishSpots(Eye.Stats, Context, Rules.Sight))
+        if (!SkirmishSpots(Eye.SightCm, Context, Rules.Sight))
         {
             if (!Pines) { Pines = SkirmishGatherPines(World); }
             if (SkirmishInTrees(*Pines, Eye.At, Feet, Rules.Field.TreeNearCm)) { return false; }

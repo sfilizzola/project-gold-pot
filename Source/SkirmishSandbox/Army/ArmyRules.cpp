@@ -3,14 +3,14 @@
 namespace
 {
     FArmyUnitType Make(const TCHAR* Id, const TCHAR* Name, EArmyRole Role, int32 Cost,
-        int32 Health, int32 Melee, int32 Ranged, int32 Range, int32 Defense, int32 Speed, int32 Sight)
+        int32 Health, int32 Melee, int32 Ranged, int32 Range, int32 Defense, int32 Speed, int32 Sight, int32 RateOfFire)
     {
         FArmyUnitType Unit;
         Unit.Id = Id;
         Unit.Name = Name;
         Unit.Role = Role;
         Unit.Cost = Cost;
-        Unit.Stats = { Health, Melee, Ranged, Range, Defense, Speed, Sight };
+        Unit.Stats = { Health, Melee, Ranged, Range, Defense, Speed, Sight, RateOfFire };
         return Unit;
     }
 
@@ -21,17 +21,17 @@ namespace
         FArmyList List;
         List.Army = Army;
         List.Units = {
-            Make(TEXT("Guards"), TEXT("Guards"), R::Guards, 100, 4, 3, 0, 0, 5, 2, 2),
-            Make(TEXT("EliteGuards"), TEXT("Elite Guards"), R::Guards, 200, 5, 4, 0, 0, 5, 2, 2),
-            Make(TEXT("Warriors"), TEXT("Warriors"), R::Warriors, 100, 3, 4, 0, 0, 3, 3, 2),
-            Make(TEXT("EliteWarriors"), TEXT("Elite Warriors"), R::Warriors, 200, 4, 5, 0, 0, 3, 3, 2),
-            Make(TEXT("Archers"), TEXT("Archers"), R::Archers, 100, 2, 1, 4, 4, 1, 3, 4),
-            Make(TEXT("Marksmen"), TEXT("Marksmen"), R::Archers, 200, 2, 1, 5, 5, 1, 3, 2),
-            Make(TEXT("Pathfinders"), TEXT("Pathfinders"), R::Archers, 200, 3, 2, 4, 4, 1, 4, 5),
-            Make(TEXT("Riders"), TEXT("Riders"), R::Riders, 100, 3, 3, 0, 0, 2, 5, 4),
-            Make(TEXT("EliteRiders"), TEXT("Elite Riders"), R::Riders, 200, 4, 4, 0, 0, 2, 5, 4),
-            Make(TEXT("Brute"), TEXT("Brute"), R::Brute, 200, 5, 5, 0, 0, 3, 2, 1),
-            Make(TEXT("EliteBrute"), TEXT("Elite Brute"), R::Brute, 300, 5, 5, 0, 0, 4, 3, 1),
+            Make(TEXT("Guards"), TEXT("Guards"), R::Guards, 100, 4, 3, 0, 0, 5, 2, 2, 2),
+            Make(TEXT("EliteGuards"), TEXT("Elite Guards"), R::Guards, 200, 5, 4, 0, 0, 5, 2, 2, 2),
+            Make(TEXT("Warriors"), TEXT("Warriors"), R::Warriors, 100, 3, 4, 0, 0, 3, 3, 2, 3),
+            Make(TEXT("EliteWarriors"), TEXT("Elite Warriors"), R::Warriors, 200, 4, 5, 0, 0, 3, 3, 2, 3),
+            Make(TEXT("Archers"), TEXT("Archers"), R::Archers, 100, 2, 1, 4, 4, 1, 3, 4, 3),
+            Make(TEXT("Marksmen"), TEXT("Marksmen"), R::Archers, 200, 2, 1, 5, 5, 1, 3, 2, 2),
+            Make(TEXT("Pathfinders"), TEXT("Pathfinders"), R::Archers, 200, 3, 2, 4, 4, 1, 4, 5, 3),
+            Make(TEXT("Riders"), TEXT("Riders"), R::Riders, 100, 3, 3, 0, 0, 2, 5, 4, 3),
+            Make(TEXT("EliteRiders"), TEXT("Elite Riders"), R::Riders, 200, 4, 4, 0, 0, 2, 5, 4, 3),
+            Make(TEXT("Brute"), TEXT("Brute"), R::Brute, 200, 5, 5, 0, 0, 3, 2, 1, 2),
+            Make(TEXT("EliteBrute"), TEXT("Elite Brute"), R::Brute, 300, 5, 5, 0, 0, 4, 3, 1, 2),
         };
         for (FArmyUnitType& Unit : List.Units)
         {
@@ -40,7 +40,7 @@ namespace
                 if (Unit.Id == TEXT("Guards")) { Unit.Name = TEXT("Gate Wardens"); }
                 if (Unit.Id == TEXT("Brute")) { Unit.Name = TEXT("Forge Golem"); }
                 // The Dwarves' Archers throw axes: shorter reach, tougher when reached.
-                if (Unit.Id == TEXT("Archers")) { Unit = Make(TEXT("Berserkers"), TEXT("Berserkers"), R::Archers, 100, 3, 3, 3, 2, 1, 3, 4); }
+                if (Unit.Id == TEXT("Archers")) { Unit = Make(TEXT("Berserkers"), TEXT("Berserkers"), R::Archers, 100, 3, 3, 3, 2, 1, 3, 4, 4); }
             }
             else if (Army == ESkirmishArmy::OrcsAndGoblins)
             {
@@ -82,6 +82,7 @@ namespace
             if (Value < 0 || Value > ArmyMaxStat) { Problems.Add(Where + TEXT(" has a stat outside 0 to 5.")); break; }
         }
         if (S.Health < 1 || S.Speed < 1) { Problems.Add(Where + TEXT(" needs Health and Speed of at least 1.")); }
+        if (S.RateOfFire < 1 || S.RateOfFire > ArmyMaxStat) { Problems.Add(Where + TEXT(" needs a Rate of fire of 1 to 5.")); }
     }
 }
 
@@ -89,9 +90,9 @@ FArmyRules::FArmyRules()
 {
     const EArmyRole C = EArmyRole::Commander;
     Armies = {
-        MakeList(ESkirmishArmy::Dwarves, Make(TEXT("Commander"), TEXT("Dwarf Commander"), C, 300, 5, 4, 2, 2, 5, 2, 3)),
-        MakeList(ESkirmishArmy::OrcsAndGoblins, Make(TEXT("Commander"), TEXT("Orc Commander"), C, 200, 4, 5, 0, 0, 3, 3, 2)),
-        MakeList(ESkirmishArmy::Elves, Make(TEXT("Commander"), TEXT("Elf Commander"), C, 200, 3, 3, 4, 4, 2, 4, 4)),
+        MakeList(ESkirmishArmy::Dwarves, Make(TEXT("Commander"), TEXT("Dwarf Commander"), C, 300, 5, 4, 2, 2, 5, 2, 3, 2)),
+        MakeList(ESkirmishArmy::OrcsAndGoblins, Make(TEXT("Commander"), TEXT("Orc Commander"), C, 200, 4, 5, 0, 0, 3, 3, 2, 3)),
+        MakeList(ESkirmishArmy::Elves, Make(TEXT("Commander"), TEXT("Elf Commander"), C, 200, 3, 3, 4, 4, 2, 4, 4, 4)),
     };
 
     using R = EArmyRuleRole;
@@ -149,6 +150,10 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
     Within(TEXT("Higher ground percent"), Combat.HigherGroundPercent, 0, 1000);
     Within(TEXT("Tree cover percent"), Combat.TreeCoverPercent, 0, 99);
     if (!(Combat.SecondsPerBlow > 0.f)) { Problems.Add(TEXT("Seconds per blow must be above zero.")); }
+    if (Combat.SecondsBetweenBlows.Num() != ArmyMaxStat || Combat.SecondsBetweenBlows.ContainsByPredicate([](float Seconds) { return !(Seconds > 0.f); }))
+    {
+        Problems.Add(TEXT("Seconds between blows needs five values above zero."));
+    }
     Within(TEXT("Sight metres per point"), Sight.SightMetresPerPoint, 1, 1000);
     Within(TEXT("Range metres per point"), Sight.RangeMetresPerPoint, 1, 1000);
     Within(TEXT("Tree concealment percent"), Sight.TreeConcealPercent, 0, 99);
@@ -156,7 +161,8 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
     if (!(Sight.RevealSeconds >= 0.f)) { Problems.Add(TEXT("Reveal seconds cannot be negative.")); }
     if (!(Sight.MarkerSeconds >= 0.f)) { Problems.Add(TEXT("Marker seconds cannot be negative.")); }
     if (!(Match.QuietRevealSeconds > 0.f)) { Problems.Add(TEXT("Quiet reveal seconds must be above zero.")); }
-    Within(TEXT("Speed cm per point"), Field.SpeedCmPerPoint, 1, 10000);
+    if (Field.SpeedCm.Num() != ArmyMaxStat) { Problems.Add(TEXT("Speed needs five values.")); }
+    for (const int32 Speed : Field.SpeedCm) { Within(TEXT("Speed cm"), Speed, 1, 10000); }
     Within(TEXT("Contact cm"), Field.ContactCm, 1, 10000);
     Within(TEXT("Higher ground cm"), Field.HigherGroundCm, 1, 10000);
     Within(TEXT("Tree near cm"), Field.TreeNearCm, 1, 10000);
@@ -230,11 +236,6 @@ int32 ArmyFigures(EArmyRole Role)
     }
 }
 
-int32 ArmySpeedCm(const FArmyStats& Stats, const FArmyFieldRules& Field)
-{
-    return Stats.Speed * Field.SpeedCmPerPoint;
-}
-
 const TCHAR* LexToString(ESkirmishArmy Army)
 {
     switch (Army)
@@ -255,17 +256,11 @@ bool SkirmishPrefersShooting(const FArmyStats& Stats)
     return Stats.Range > 0 && Stats.Ranged >= Stats.Melee;
 }
 
-double SkirmishSpotCm(const FArmyStats& Observer, bool bTrees, bool bObserverHigher, const FArmySightRules& Rules)
+double SkirmishSpotCm(double SightCm, bool bTrees, bool bObserverHigher, const FArmySightRules& Rules)
 {
     const int32 Conceal = bTrees ? Rules.TreeConcealPercent : 0;
     const int32 Higher = bObserverHigher ? Rules.HigherGroundPercent : 0;
-    const int64 Num = int64(Observer.Sight) * Rules.SightMetresPerPoint * 100 * (100 - Conceal) * (100 + Higher);
-    return static_cast<double>(Num) / 10000.0;
-}
-
-double SkirmishRangeCm(const FArmyStats& Stats, const FArmySightRules& Rules)
-{
-    return static_cast<double>(int64(Stats.Range) * Rules.RangeMetresPerPoint * 100);
+    return SightCm * (100 - Conceal) * (100 + Higher) / 10000.0;
 }
 
 int32 SkirmishMaxHealth(const FArmyStats& Stats, const FArmyCombatRules& Rules)

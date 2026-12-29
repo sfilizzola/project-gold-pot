@@ -1,7 +1,8 @@
 #include "UI/SkirmishBuilderDetails.h"
+#include "Army/ArmySpecialRules.h"
 #include "Combat/SkirmishForecast.h"
 
-FSkirmishUnitFacts UnitFacts(const FArmyUnitType& Unit, const FArmyRules& Rules)
+FSkirmishUnitFacts UnitFacts(const FArmyUnitType& Unit, ESkirmishArmy Army, const FArmyRules& Rules)
 {
     const FArmyStats& Stats = Unit.Stats;
     FSkirmishUnitFacts Facts;
@@ -13,9 +14,11 @@ FSkirmishUnitFacts UnitFacts(const FArmyUnitType& Unit, const FArmyRules& Rules)
     Facts.DefensePercent = Stats.Defense * Rules.Combat.DefensePercentPerPoint;
     Facts.Melee = SkirmishBaseDamage(Stats, true, Rules.Combat);
     Facts.Shot = SkirmishBaseDamage(Stats, false, Rules.Combat);
-    Facts.RangeM = SkirmishRangeCm(Stats, Rules.Sight) / 100.0;
-    Facts.SightM = SkirmishSpotCm(Stats, false, false, Rules.Sight) / 100.0;
-    Facts.SpeedMs = ArmySpeedCm(Stats, Rules.Field) / 100.0;
+    const FArmyNumbers Numbers = ArmyNumbersOf(Stats, { Army, Unit.Role, Unit.Id }, Rules);
+    Facts.RangeM = Numbers.RangeCm / 100.0;
+    Facts.SightM = Numbers.SightCm / 100.0;
+    Facts.SpeedMs = Numbers.SpeedCm / 100.0;
+    Facts.BlowSeconds = Numbers.BlowSteps * ArmyStepSeconds;
 
     const FString Speed = FString::SanitizeFloat(Facts.SpeedMs, 0);
     if (Facts.DefensePercent >= 40)

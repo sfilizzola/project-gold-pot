@@ -34,6 +34,7 @@ namespace
             const FMapRules& Rules = UMapGenSettings::GetRules();
             Map->Build(PlanTestCourse(Rules), Rules);
             GetMutableDefault<UArmyRulesSettings>()->Rules.Sight.SightMetresPerPoint = MetresPerPoint;
+            Refit(Skirmish);
             Stand(TestCourseStart());
             Sight = Skirmish.Controller->GetMatch()->GetSight();
             Sight->bRevealAll = false;

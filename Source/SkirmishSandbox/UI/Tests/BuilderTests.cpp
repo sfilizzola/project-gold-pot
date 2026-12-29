@@ -24,7 +24,7 @@ BUILDER_TEST(FBuilderFactsTest, "Facts")
     const auto Facts = [&Rules](const TCHAR* Id, ESkirmishArmy Army = ESkirmishArmy::Dwarves)
     {
         const FArmyUnitType* Unit = Rules.FindUnit(Army, Id);
-        return Unit ? UnitFacts(*Unit, Rules) : FSkirmishUnitFacts();
+        return Unit ? UnitFacts(*Unit, Army, Rules) : FSkirmishUnitFacts();
     };
     const FSkirmishUnitFacts Wardens = Facts(TEXT("Guards"));
     TestEqual(TEXT("name"), Wardens.Name, FString(TEXT("Gate Wardens")));
@@ -33,23 +33,25 @@ BUILDER_TEST(FBuilderFactsTest, "Facts")
     TestEqual(TEXT("defense"), Wardens.DefensePercent, 50);
     TestEqual(TEXT("melee"), Wardens.Melee, 45);
     TestEqual(TEXT("no shot"), Wardens.Shot, 0);
-    TestEqual(TEXT("speed"), Wardens.SpeedMs, 3.0);
-    TestEqual(TEXT("sight"), Wardens.SightM, 32.0);
-    TestEqual(TEXT("a tough one says so"), Wardens.Summary, FString(TEXT("Absorbs 50% of incoming damage and moves at 3 m/s.")));
+    TestEqual(TEXT("speed"), Wardens.SpeedMs, 4.0);
+    TestEqual(TEXT("blows"), Wardens.BlowSeconds, 1.25);
+    TestEqual(TEXT("sight"), Wardens.SightM, 12.0);
+    TestEqual(TEXT("a tough one says so"), Wardens.Summary, FString(TEXT("Absorbs 50% of incoming damage and moves at 4 m/s.")));
     const FSkirmishUnitFacts Marksmen = Facts(TEXT("Marksmen"), ESkirmishArmy::OrcsAndGoblins);
     TestEqual(TEXT("marksmen shot"), Marksmen.Shot, 75);
-    TestEqual(TEXT("marksmen range"), Marksmen.RangeM, 40.0);
-    TestEqual(TEXT("marksmen sight"), Marksmen.SightM, 32.0);
-    TestEqual(TEXT("needs a spotter"), Marksmen.Summary, FString(TEXT("Shoots 40 m but sees 32 m: a spotter helps.")));
+    TestEqual(TEXT("marksmen range"), Marksmen.RangeM, 25.0);
+    TestEqual(TEXT("marksmen sight"), Marksmen.SightM, 12.0);
+    TestEqual(TEXT("needs a spotter"), Marksmen.Summary, FString(TEXT("Shoots 25 m but sees 12 m: a spotter helps.")));
     const FSkirmishUnitFacts Pathfinders = Facts(TEXT("Pathfinders"), ESkirmishArmy::OrcsAndGoblins);
     TestEqual(TEXT("pathfinders shot"), Pathfinders.Shot, 60);
-    TestEqual(TEXT("pathfinders range"), Pathfinders.RangeM, 32.0);
-    TestEqual(TEXT("pathfinders sight"), Pathfinders.SightM, 80.0);
-    TestEqual(TEXT("a plain shot"), Pathfinders.Summary, FString(TEXT("Shoots for 60 at up to 32 m.")));
+    TestEqual(TEXT("pathfinders range"), Pathfinders.RangeM, 20.0);
+    TestEqual(TEXT("pathfinders sight"), Pathfinders.SightM, 30.0);
+    TestEqual(TEXT("a plain shot"), Pathfinders.Summary, FString(TEXT("Shoots for 60 at up to 20 m.")));
     const FSkirmishUnitFacts Berserkers = Facts(TEXT("Berserkers"));
     TestEqual(TEXT("berserkers melee"), Berserkers.Melee, 45);
     TestEqual(TEXT("berserkers shot"), Berserkers.Shot, 45);
-    TestEqual(TEXT("berserkers range"), Berserkers.RangeM, 16.0);
+    TestEqual(TEXT("berserkers range"), Berserkers.RangeM, 10.0);
+    TestEqual(TEXT("berserkers blows"), Berserkers.BlowSeconds, 0.85);
     const FSkirmishUnitFacts Warriors = Facts(TEXT("Warriors"));
     TestTrue(TEXT("up close"), Warriors.Summary.StartsWith(TEXT("Fights up close for ")));
 

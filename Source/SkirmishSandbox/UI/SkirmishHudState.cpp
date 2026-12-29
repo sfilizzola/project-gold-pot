@@ -170,8 +170,8 @@ TOptional<FSkirmishForecastView> BuildForecast(const APlayerController& Controll
     View.MyBlow.bContact = !bIShoot;
     View.MyBlow.bInRange = bIShoot;
     // A shooter stops at its own reach; the other strikes back only if it reaches that far.
-    const double ShotCm = FMath::Min(Gap, SkirmishRangeCm(MyStats, Rules.Sight));
-    const bool bAnswers = !bIShoot || (TheirStats.Range > 0 && TheirStats.Ranged > 0 && SkirmishRangeCm(TheirStats, Rules.Sight) >= ShotCm);
+    const double ShotCm = FMath::Min(Gap, static_cast<double>(A->GetReach().RangeCm));
+    const bool bAnswers = !bIShoot || (TheirStats.Range > 0 && TheirStats.Ranged > 0 && B->GetReach().RangeCm >= ShotCm);
     const bool bTheyStrike = bAnswers && !Foe->GetRoster()->IsPassive(TheirGroup);
     View.TheirBlow.bContact = bTheyStrike && !bIShoot;
     View.TheirBlow.bInRange = bTheyStrike && bIShoot;

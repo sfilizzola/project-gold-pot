@@ -6,7 +6,7 @@
 #include "Characters/SkirmishAttackComponent.h"
 #include "Characters/SkirmishCameraRigComponent.h"
 #include "Characters/SkirmishThrowComponent.h"
-#include "Army/ArmyRules.h"
+#include "Army/ArmySpecialRules.h"
 #include "Map/MapBlocker.h"
 #include "Movement/SkirmishMoveComponent.h"
 #include "SkirmishCharacter.generated.h"
@@ -29,6 +29,9 @@ struct FSkirmishReach
     float MeleeCm = 150.f;
     // How far it spots an enemy in the open: a melee figure goes for any it can see this near.
     float SightCm = 0.f;
+    // Between its blows, in ArmyStepSeconds.
+    int32 BlowSteps = 20;
+    bool bIgnoresSlow = false;
 };
 
 UCLASS()
@@ -43,7 +46,9 @@ public:
     // Its own side always gets it, the other only while it sees it; distance does not count.
     virtual bool IsNetRelevantFor(const AActor* RealViewer, const AActor* ViewTarget, const FVector& SrcLocation) const override;
     // What a guest's copy rebuilds itself from: the Unit type is looked up in this Army; SpawnIndex orders a Group.
-    void SetNetIdentity(ESkirmishArmy InArmy, int32 InSpawnIndex) { NetArmy = InArmy; SpawnIndex = InSpawnIndex; }
+    void SetNetIdentity(ESkirmishArmy InArmy, int32 InSpawnIndex);
+    // Who it is to the special rules.
+    FArmyWho GetWho() const { return { NetArmy, Unit.Role, Unit.Id }; }
     int32 GetSpawnIndex() const { return SpawnIndex; }
     // Drawn on this machine. Not the actor's hidden flag, which would replicate.
     bool IsDrawn() const;
@@ -142,6 +147,8 @@ private:
     UPROPERTY()
     FArmyUnitType Unit;
     FSkirmishReach Reach;
+    // After anything its numbers come from: its Unit type or its Army.
+    void RefreshReach(const FArmyRules& Rules);
     bool bFallen = false;
     bool bGhost = false;
     bool bFaded = false;
