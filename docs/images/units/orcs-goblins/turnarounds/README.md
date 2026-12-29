@@ -1,8 +1,8 @@
 # Orcs & Goblins turnarounds
 
-Draft illustrations for future Blender work. Numbers follow the [roster](../../../rosters/orcs-goblins-roster.png) from left to right within each role. Each mount and rider form one unit.
+The owner approved all 14 sheets on 2026-12-29 for future Blender work. Numbers follow the [roster](../../../rosters/orcs-goblins-roster.png) from left to right within each role. Each mount and rider form one unit.
 
-Compare front, right-facing profile and rear at the feet, belt and eyes. Check grip, equipment depth and hidden details in Blender before committing to geometry. Rear details are proposed. Each sheet has its own scale.
+Compare front, right-facing profile and rear at the feet, belt and eyes. Check grip, equipment depth and hidden details in Blender before committing to geometry. Each sheet has its own scale.
 
 Keep the dark worg distinct from the two tawny wolves. All four Tuskwall shields share the red chevron and ivory tusks.
 

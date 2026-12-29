@@ -4,7 +4,7 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 ## Dwarf and Orc turnaround references
 
-The [Dwarves](images/units/dwarves/turnarounds/README.md) and [Orcs & Goblins](images/units/orcs-goblins/turnarounds/README.md) galleries each contain 14 draft sheets for future remakes. Visual review covered all three views per sheet. File checks confirmed 28 PNGs at 2172 × 724 and verified the gallery links. Owner approval is pending. The existing Blender and Unreal assets are unchanged.
+The [Dwarves](images/units/dwarves/turnarounds/README.md) and [Orcs & Goblins](images/units/orcs-goblins/turnarounds/README.md) galleries each contain 14 sheets for future remakes. Visual review covered all three views per sheet. File checks confirmed 28 PNGs at 2172 × 724 and verified the gallery links. The owner approved all 28 sheets on 2026-12-29. The existing Blender and Unreal assets are unchanged.
 
 ## Woodland Swordsman 01 (2026-12-29)
 

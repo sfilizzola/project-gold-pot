@@ -1,8 +1,8 @@
 # Dwarven turnarounds
 
-Draft illustrations for future Blender work. Numbers follow the [roster](../../../rosters/dwarves-roster.png) from left to right within each role. Each mount and rider form one unit.
+The owner approved all 14 sheets on 2026-12-29 for future Blender work. Numbers follow the [roster](../../../rosters/dwarves-roster.png) from left to right within each role. Each mount and rider form one unit.
 
-Compare front, right-facing profile and rear at the feet, belt and eyes. Check grip, equipment depth and hidden details in Blender before committing to geometry. Rear details are proposed. Each sheet has its own scale.
+Compare front, right-facing profile and rear at the feet, belt and eyes. Check grip, equipment depth and hidden details in Blender before committing to geometry. Each sheet has its own scale.
 
 Use double-headed axes for all four Gate Wardens. The roster still shows the retired spears. Use the front view for shield width and axe shape. Some profiles rotate the gear to show its face, so check thickness separately.
 

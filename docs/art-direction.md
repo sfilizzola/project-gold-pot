@@ -61,7 +61,7 @@ Within a Group, keep the same weapon type, shield outline and faction colors. Va
 
 ### Dwarves
 
-The [draft turnaround gallery](images/units/dwarves/turnarounds/README.md) covers all 14 roster members in front, profile and rear views.
+The [approved turnaround gallery](images/units/dwarves/turnarounds/README.md) covers all 14 roster members in front, profile and rear views.
 
 Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. Dwarves never carry spears. The [Gate Warden](../SourceArt/Armies/Dwarves/Gate_Warden/README.md) carries a double-headed axe and a tall gold-edged shield. The spear in the earlier drawings is obsolete. Use the individual Forge Golem PNG and roster for its iron fists, molten seams and furnace face. The single-figure sheet shows the earlier stone design.
 
@@ -80,7 +80,7 @@ Blue enamel links the Warrior’s shoulder plates to the Berserker’s tattoos. 
 
 ### Orcs & Goblins
 
-The [draft turnaround gallery](images/units/orcs-goblins/turnarounds/README.md) covers all 14 roster members in front, profile and rear views.
+The [approved turnaround gallery](images/units/orcs-goblins/turnarounds/README.md) covers all 14 roster members in front, profile and rear views.
 
 The Goblin Spearman fills the Archer role with thrown spears. A red chevron between ivory tusks repeats across the Guards’ shields. Red headgear and tawny wolves leave the high plume and dark worg distinctive at a distance.
 
