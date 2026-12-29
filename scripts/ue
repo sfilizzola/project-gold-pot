@@ -10,7 +10,7 @@ usage: scripts/ue <command> [args]
   log [n]               errors/warnings from the newest project log
   run [seconds] [args]  launch the game, dump state, report errors
   test [--changed|filter]  run automation tests headlessly
-  net [seconds] [args]  a host and a guest play a match by themselves; judge their logs
+  net [seconds] [--lag] [args]  a host and a guest play a match by themselves; judge their logs
   shot [out.png] [args] screenshot of the running game
   py <script.py>        run Python in a headless editor
   live status|py|shot|dump   talk to the open editor

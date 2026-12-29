@@ -183,7 +183,7 @@ namespace
         bool bRan = false;
     };
 
-    // Group:figures:health, and of one's own whether the other side sees it. "-" for none.
+    // Group:figures:health, of one's own whether the other side sees it, and where its first figure is, in cm. "-" for none.
     FString NetGroups(const USkirmishRosterComponent& Roster, bool bOwn, int32& OutFigures)
     {
         TArray<FString> Parts;
@@ -194,6 +194,8 @@ namespace
             if (Members.IsEmpty()) { continue; }
             FString Part = FString::Printf(TEXT("%d:%d:%d"), Group, Members.Num(), Roster.GetHealth(Group));
             if (bOwn) { Part += Members.ContainsByPredicate([](const ASkirmishCharacter* Member) { return Member->IsSeen(); }) ? TEXT(":1") : TEXT(":0"); }
+            const FVector At = Members[0]->GetActorLocation();
+            Part += FString::Printf(TEXT(":%.0f:%.0f"), At.X, At.Y);
             Parts.Add(Part);
         }
         return Parts.IsEmpty() ? FString(TEXT("-")) : FString::Join(Parts, TEXT(","));
@@ -281,6 +283,13 @@ namespace
                 Auto.bLed = true;
                 UE_LOG(LogTemp, Display, TEXT("SANDBOX_NET led=%.0f"), FVector::Dist2D(Mine->GetActorLocation(), *Auto.LedFrom));
             }
+        }
+        // Then to and fro for as long as the fight lasts: the run counts how often the host puts it back.
+        if (Auto.bLed && Player.GetPawn())
+        {
+            // Back first and never far: it is not to walk into the fight.
+            const double Way = FMath::Fmod(Now - Auto.LedAt - 4.0, 6.0) < 3.0 ? -1.0 : 1.0;
+            Player.GetPawn()->AddMovementInput(FVector(Player.GetMatch()->GetLocalSide() == 0 ? Way : -Way, 0.0, 0.0));
         }
         if (!Player.HasAuthority() && Now - Auto.PhaseAt > NetGiveUpSeconds)
         {

@@ -1,6 +1,8 @@
-# scripts/ue net [seconds] [game args...] — a host and a guest on this machine play a match by themselves; judge their logs.
+# scripts/ue net [seconds] [--lag] [game args...] — a host and a guest on this machine play a match by themselves; judge their logs.
+# --lag: a round trip of 150 ms, and 1% of the packets lost.
 SECONDS_MAX="${1:-240}"
 [ "$#" -gt 0 ] && shift
+if [ "${1:-}" = "--lag" ]; then shift; set -- -PktLag=75 -PktLoss=1 "$@"; fi
 if editor_running; then
   echo "NET REFUSED: an editor or game has this project open; close it first."; exit 3
 fi
@@ -11,7 +13,7 @@ STARTED=()
 launch() {
   local log="$LOG_DIR/net-$1.log" where="$2"; shift 2
   "$EDITOR_APP" "$UPROJECT" "$where" -game -nullrhi -nosound -unattended -nosplash -SandboxNetAuto -SandboxSeed=1 \
-    -SandboxTeam=Elves:Guards,Warriors,Brute -ExecCmds="t.MaxFPS 60" -NSAppSleepDisabled YES -abslog="$log" "$@" >/dev/null 2>&1 &
+    -SandboxTeam=Elves:Guards,Warriors,Brute -ExecCmds="t.MaxFPS 60,p.NetShowCorrections 1" -NSAppSleepDisabled YES -abslog="$log" "$@" >/dev/null 2>&1 &
   PID=$!
   STARTED+=("$PID")
 }

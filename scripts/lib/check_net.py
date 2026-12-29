@@ -5,6 +5,7 @@ Usage: check_net.py <host.log> <guest.log> <kicked.log> <late.log>
 The last two are of joiners the host put out: one whose map differed, one who came during the match.
 Prints NET PASS or NET FAIL: <reasons>, and the host's traffic to the guest. Exit 0 only on pass.
 """
+import math
 import os
 import re
 import sys
@@ -20,15 +21,21 @@ WORST_LIMIT = 40 * 1024
 NEAR_SECONDS = 1.5
 # A guest that walked by hand got at least this far, once the host had corrected it.
 LED_CM = 300
+# More than this and the two machines disagree about how fast the guest's figure goes.
+CORRECTIONS_A_MINUTE = 10
+# How far a figure may be from the way it went on the host between two of its lines: lag and smoothing.
+APART_CM = 300
 
 STAMP_RE = re.compile(r"^\[(\d{4}\.\d\d\.\d\d-\d\d\.\d\d\.\d\d):(\d{3})\]")
 STATE_RE = re.compile(r"SANDBOX_NET phase=(\w+) mine=(\d+) enemy=(\d+) map=(\d+) own=(\S+) theirs=(\S+)")
 RATE_RE = re.compile(r"SANDBOX_NET outBps=(\d+)")
 LED_RE = re.compile(r"SANDBOX_NET led=(\d+)")
+DROPPED_RE = re.compile(r"ignoring server correction")
+CORRECTION_RE = re.compile(r"\*\*\* Client: Error for ")
 
 
 def groups(text):
-    """'0:1:20:1,2:4:12:0' -> {0: (1, 20, 1), 2: (4, 12, 0)}: figures, health and, of its own, whether the other side sees it."""
+    """'0:1:20:1:50:-7' -> {0: (1, 20, 1, 50, -7)}: figures, health, of its own whether the other side sees it, and x and y."""
     out = {}
     for entry in text.split(","):
         if ":" in entry:
@@ -40,17 +47,19 @@ def groups(text):
 def read(path):
     with open(path, encoding="utf-8", errors="replace") as f:
         lines = f.read().splitlines()
-    states, rates = [], []
+    states, rates, corrections = [], [], 0
     for line in lines:
         state, rate = STATE_RE.search(line), RATE_RE.search(line)
         if rate and states and states[-1]["phase"] in ("Arranging", "Fighting"):
             rates.append(int(rate.group(1)))
+        if CORRECTION_RE.search(line) and states and states[-1]["phase"] == "Fighting":
+            corrections += 1
         stamp = STAMP_RE.match(line)
         if state and stamp:
             at = datetime.strptime(stamp.group(1), "%Y.%m.%d-%H.%M.%S").timestamp() + int(stamp.group(2)) / 1000
             states.append({"at": at, "phase": state.group(1), "enemy": int(state.group(3)), "map": state.group(4),
                            "own": groups(state.group(5)), "theirs": groups(state.group(6))})
-    return lines, states, rates
+    return lines, states, rates, corrections
 
 
 def check_sight(host, guest):
@@ -61,7 +70,7 @@ def check_sight(host, guest):
         if state["phase"] != "Fighting":
             continue
         near = [h["own"] for h in host if abs(h["at"] - state["at"]) <= NEAR_SECONDS]
-        for group, (figures, health) in state["theirs"].items():
+        for group, (_, health, *_) in state["theirs"].items():
             told = [own[group] for own in near if group in own]
             # Health only falls, and may do so more than once between two lines. Gone from the host's next: wiped.
             least = min((own[group][1] if group in own else 0 for own in near), default=0)
@@ -79,6 +88,33 @@ def check_sight(host, guest):
     return sorted(problems)
 
 
+def distance(p, a, b):
+    """From point p to the line from a to b."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = dx * dx + dy * dy
+    t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length)) if length else 0
+    return math.dist(p, (a[0] + t * dx, a[1] + t * dy))
+
+
+def check_places(host, guest):
+    """Where the guest has every Group against where the host has it. Prints the worst."""
+    worst, where = 0, ""
+    for state in guest:
+        if state["phase"] != "Fighting":
+            continue
+        near = [h for h in host if h["phase"] == "Fighting" and abs(h["at"] - state["at"]) <= NEAR_SECONDS]
+        for mine, theirs in (("own", "theirs"), ("theirs", "own")):
+            for group, facts in state[mine].items():
+                way = [h[theirs][group][-2:] for h in near if group in h[theirs]]
+                if len(way) < 2:
+                    continue
+                apart = min(distance(facts[-2:], a, b) for a, b in zip(way, way[1:]))
+                if apart > worst:
+                    worst, where = apart, f"{mine} Group {group}"
+    print(f"  farthest apart on the two machines: {worst:.0f} cm")
+    return [f"the guest has {where} {worst:.0f} cm from where the host does"] if worst > APART_CM else []
+
+
 def main(argv):
     if len(argv) != 5:
         print("usage: check_net.py <host.log> <guest.log> <kicked.log> <late.log>", file=sys.stderr)
@@ -89,15 +125,15 @@ def main(argv):
         print(f"NET FAIL: cannot read a log: {e}")
         return 1
     problems = []
-    for name, (lines, states, _) in (("host", host), ("guest", guest)):
+    for name, (lines, states, *_) in (("host", host), ("guest", guest)):
         if not any(s["phase"] == "Fighting" for s in states):
             problems.append(f"{name} never reached Fighting")
         if not any("SANDBOX_MATCH over" in line for line in lines):
             problems.append(f"{name} has no result")
-    for name, (lines, _, _) in (("host", host), ("guest", guest), ("kicked", kicked), ("late", late)):
+    for name, (lines, *_) in (("host", host), ("guest", guest), ("kicked", kicked), ("late", late)):
         if any(CRASH_RE.search(line) for line in lines):
             problems.append(f"{name} has a crash")
-    maps = [{s["map"] for s in states if s["phase"] in ("Arranging", "Fighting")} for _, states, _ in (host, guest)]
+    maps = [{s["map"] for s in states if s["phase"] in ("Arranging", "Fighting")} for _, states, *_ in (host, guest)]
     if maps[0] != maps[1] or len(maps[0]) != 1:
         problems.append(f"maps differ: host {sorted(maps[0])}, guest {sorted(maps[1])}")
     arranging = [s for s in guest[1] if s["phase"] == "Arranging"]
@@ -106,6 +142,9 @@ def main(argv):
     if any(s["enemy"] for s in arranging):
         problems.append("guest has enemy figures while arranging")
     problems += check_sight(host[1], guest[1])
+    problems += check_places(host[1], guest[1])
+    if any(DROPPED_RE.search(line) for line in guest[0]):
+        problems.append("the guest dropped the host's corrections")
     for what in ("order", "place"):
         if not any(f"SANDBOX_NET refused {what}=reverted" in line for line in guest[0]):
             problems.append(f"a refused {what} was not reverted on the guest")
@@ -115,6 +154,13 @@ def main(argv):
         problems.append("a kicked guest was not told why")
     if not any("SANDBOX_NET told: The host is already in a match" in line for line in late[0]):
         problems.append("a joiner turned away was not told why")
+
+    fought = [s["at"] for s in guest[1] if s["phase"] == "Fighting"]
+    if len(fought) > 1:
+        a_minute = guest[3] * 60 / (fought[-1] - fought[0])
+        print(f"  the guest's own figure: {a_minute:.1f} corrections a minute")
+        if a_minute > CORRECTIONS_A_MINUTE:
+            problems.append(f"the guest's figure is pulled back {a_minute:.0f} times a minute")
 
     rates = host[2]
     if rates:

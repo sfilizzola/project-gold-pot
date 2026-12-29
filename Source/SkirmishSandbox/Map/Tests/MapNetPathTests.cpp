@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "TestSupport/MapTestHelpers.h"
+#include "ProceduralMeshComponent.h"
 #include "Sight/SkirmishSightComponent.h"
 
 // Paths in a two-player match: each side walks round only what it sees.
@@ -31,6 +32,26 @@ namespace
     {
         return Map.GetPathfinder(Side).IsOpen(FVector2D(Figure), 40.0, nullptr, 1.0);
     }
+}
+
+// A guest cannot find the host's map by name, so a correction given relative to it is dropped and its figure never put right.
+MAP_PLAY_TEST(FMapIsNoMovingBaseTest, "Map.CorrectionsAreNotRelativeToTheMap")
+bool FMapIsNoMovingBaseTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    AGeneratedMap* Map = SpawnBareMap(Skirmish);
+    if (!TestNotNull(TEXT("map"), Map)) { return false; }
+    Map->Generate(5);
+    int32 Checked = 0;
+    for (const UActorComponent* Component : Map->GetComponents())
+    {
+        const UProceduralMeshComponent* Mesh = Cast<UProceduralMeshComponent>(Component);
+        if (!Mesh || !Mesh->IsCollisionEnabled()) { continue; }
+        ++Checked;
+        TestFalse(*FString::Printf(TEXT("%s counts as moving"), *Mesh->GetName()), Mesh->Mobility == EComponentMobility::Movable);
+    }
+    TestEqual(TEXT("ground, objects and trees"), Checked, 3);
+    return true;
 }
 
 MAP_PLAY_TEST(FMapTwoViewersTest, "Map.TwoViewersEachBlockedByWhatTheySee")

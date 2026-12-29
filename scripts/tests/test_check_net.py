@@ -23,19 +23,19 @@ def host(bps=9000, map_sum=77):
     out = []
     for s in range(1, 20):
         phase = "Arranging" if s < 4 else "Fighting"
-        out.append(line(s, f"phase={phase} mine=9 enemy=9 map={map_sum} own=0:1:20:0,1:4:12:{seen(s)} theirs=1:4:12"))
+        out.append(line(s, f"phase={phase} mine=9 enemy=9 map={map_sum} own=0:1:20:0:0:0,1:4:12:{seen(s)}:{100 * s}:0 theirs=0:1:20:-500:0"))
         out.append(line(s, f"outBps={bps}"))
     out.append("[2026.12.29-10.00.21:000][  1]LogTemp: Display: SANDBOX_MATCH over: victory")
     return out
 
 
-def guest(map_sum=77, arranged_enemies=0, shows=seen, health=12):
+def guest(map_sum=77, arranged_enemies=0, shows=seen, health=12, x=0):
     out = []
     for s in range(1, 20):
         phase = "Arranging" if s < 4 else "Fighting"
         enemy = arranged_enemies if s < 4 else 4 * shows(s)
-        theirs = f"1:4:{health}" if s >= 4 and shows(s) else "-"
-        out.append(line(s, f"phase={phase} mine=9 enemy={enemy} map={map_sum} own=0:1:20:0 theirs={theirs}"))
+        theirs = f"1:4:{health}:{100 * s + x}:0" if s >= 4 and shows(s) else "-"
+        out.append(line(s, f"phase={phase} mine=9 enemy={enemy} map={map_sum} own=0:1:20:0:-500:0 theirs={theirs}"))
     out.append(line(19, "refused order=reverted"))
     out.append(line(19, "refused place=reverted"))
     out.append(line(19, "led=812"))
@@ -105,7 +105,7 @@ class CheckNetTests(unittest.TestCase):
     def test_health_between_two_lines_of_the_host(self):
         falling = [l.replace("1:4:12:", f"1:4:{40 - 2 * i // 2}:") for i, l in enumerate(host())]
         told = [int(l.split("1:4:")[1].split(":")[0]) for l in falling if "own=" in l]
-        between = [l.replace("theirs=1:4:12", f"theirs=1:4:{told[min(i, len(told) - 1)] + 1}") for i, l in enumerate(guest())]
+        between = [l.replace("theirs=1:4:12:", f"theirs=1:4:{told[min(i, len(told) - 1)] + 1}:") for i, l in enumerate(guest())]
         code, out = run(falling, between, KICKED, TOLD)
         self.assertEqual(code, 0, out)
 
@@ -114,6 +114,25 @@ class CheckNetTests(unittest.TestCase):
 
     def test_the_guest_cannot_walk(self):
         self.fails("lead its figure", host(), [l.replace("led=812", "led=20") for l in guest()], KICKED, TOLD)
+
+    def test_corrections_are_counted_while_fighting(self):
+        def corrected(second, times):
+            return [f"[2026.12.29-10.00.{second:02d}:500][  1]LogNetPlayerMovement: Warning: *** Client: Error for Figure_1 at Time=1.000 is 9.000"] * times
+        logs = guest()
+        # One before the fight does not count; two in its 15 s are 8 a minute.
+        code, out = run(host(), logs[:2] + corrected(2, 1) + logs[2:12] + corrected(12, 2) + logs[12:], KICKED, TOLD)
+        self.assertEqual(code, 0, out)
+        self.assertIn("8.0 corrections a minute", out)
+        self.fails("pulled back", host(), logs[:12] + corrected(12, 5) + logs[12:], KICKED, TOLD)
+
+    def test_a_group_is_elsewhere_on_the_guest(self):
+        code, out = run(host(), guest(x=250), KICKED, TOLD)
+        self.assertEqual(code, 0, out)
+        self.fails("from where the host does", host(), guest(x=1000), KICKED, TOLD)
+
+    def test_corrections_that_are_dropped(self):
+        dropped = "[2026.12.29-10.00.12:500][  1]LogNetPlayerMovement: Warning: ClientAdjustPosition_Implementation could not resolve the new relative movement base actor, ignoring server correction!"
+        self.fails("dropped", host(), guest()[:12] + [dropped] + guest()[12:], KICKED, TOLD)
 
     def test_a_guest_put_out_is_told_why(self):
         self.fails("kicked", host(), guest(), [], TOLD)

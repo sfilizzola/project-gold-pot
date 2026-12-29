@@ -50,6 +50,8 @@ AGeneratedMap::AGeneratedMap()
     PrimaryActorTick.bCanEverTick = false;
     USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
     SetRootComponent(Root);
+    // What figures stand on is not a moving base: a guest could not find it by name, and would drop the host's corrections.
+    Root->SetMobility(EComponentMobility::Static);
 
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     BaseMaterial = Material.Object;
@@ -57,6 +59,7 @@ AGeneratedMap::AGeneratedMap()
     const auto AddMesh = [this, Root](const TCHAR* Name, bool bCollide)
     {
         UProceduralMeshComponent* Mesh = CreateDefaultSubobject<UMapMeshComponent>(Name);
+        Mesh->SetMobility(EComponentMobility::Static);
         Mesh->SetupAttachment(Root);
         // Collision must be there as soon as Generate returns: units are spawned on it at once.
         Mesh->bUseAsyncCooking = false;
@@ -278,6 +281,7 @@ void AGeneratedMap::BuildObjects()
     for (const TPair<EMapObjectKind, TArray<FTransform>>& Pair : Instances)
     {
         UInstancedStaticMeshComponent* Component = NewObject<UInstancedStaticMeshComponent>(this);
+        Component->SetMobility(EComponentMobility::Static);
         Component->SetupAttachment(GetRootComponent());
         Component->SetStaticMesh(Models[Pair.Key]);
         Component->SetCollisionProfileName(IsBlockingKind(Pair.Key) ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
