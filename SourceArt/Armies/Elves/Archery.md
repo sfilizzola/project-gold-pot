@@ -2,7 +2,7 @@
 
 [Compare the walk and run](Previews/Elves_Gait.mp4) · [Compare the actions](Previews/Elves_Motion.mp4) · [Watch the shot at 0.4×](Previews/Elves_Shot.mp4) · [Ranger 02](Ranger_02/README.md) · [High Archer](High_Archer/README.md)
 
-The two Blender masters open on the walk at frame 62. Press Space to play. Move to frame 301 and step forward once to see the arrow leave. Use the scene selector to switch from **01 Motion** to **02 Silhouette** for the editable static model, packed drawing and original comparison cameras. Use the Motion scene for all rig and animation work. The owner approved Walk and Run for both units on 2026-12-29. Use the Motion 02 gait reel as the visual baseline.
+The two Blender masters open on the walk at frame 62. Press Space to play. Move to frame 301 and step forward once to see the arrow leave. Use the scene selector to switch from **01 Motion** to **02 Silhouette** for the editable static model, packed drawing and original comparison cameras. Use the Motion scene for all rig and animation work. The owner approved both models and all Motion 02 actions on 2026-12-29. Use the Motion 02 gait reel as the visual baseline.
 
 ## Playback
 
@@ -71,4 +71,4 @@ do
 done
 ```
 
-The verifier reopens each file and samples all 485 frames. It checks mesh edges and triangle area in the bind pose, weights, loop endpoints, split-action continuity, floor clearance, planted travel, bow grip, string attachments, selected limb and head clearances, arrow pickup and release, flight and reset. The tests allow intentional contact at the hands, quiver and arrow rest. They do not measure every clothing intersection or subframe transition. Review of the remaining actions, distance meshes, engine import, actor-level foot locking and performance measurements remain open.
+The verifier reopens each file and samples all 485 frames. It checks mesh edges and triangle area in the bind pose, weights, loop endpoints, split-action continuity, floor clearance, planted travel, bow grip, string attachments, selected limb and head clearances, arrow pickup and release, flight and reset. The tests allow intentional contact at the hands, quiver and arrow rest. They do not measure every clothing intersection or subframe transition. Distance meshes, engine import, actor-level foot locking and performance measurements remain open.

@@ -7,10 +7,38 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 
-from export_armies import ROOT, listed_masters  # noqa: E402
+from export_armies import ROOT, exported_parent, listed_masters  # noqa: E402
 
 
 class ExportArmiesTests(unittest.TestCase):
+    def test_only_named_units(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            warrior = root / "Dwarves/Warrior/Warrior.blend"
+            troll = root / "Orcs_and_Goblins/Troll/Troll.blend"
+            for path in (warrior, troll):
+                path.parent.mkdir(parents=True)
+                path.write_bytes(b"")
+            (root / "units.json").write_text(
+                json.dumps({"Dwarves": {"Warrior": "spine_01"}, "Orcs_and_Goblins": {"Troll": "spine_01"}})
+            )
+            self.assertEqual(listed_masters(root, ["Troll"]), [troll])
+
+    def test_unknown_name_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            warrior = root / "Dwarves/Warrior/Warrior.blend"
+            warrior.parent.mkdir(parents=True)
+            warrior.write_bytes(b"")
+            (root / "units.json").write_text(json.dumps({"Dwarves": {"Warrior": "spine_01"}}))
+            with self.assertRaisesRegex(ValueError, "Trol1"):
+                listed_masters(root, ["Trol1"])
+
+    def test_arrow_hangs_from_the_chest(self):
+        self.assertEqual(exported_parent("arrow", "root"), "spine_02")
+        self.assertEqual(exported_parent("point", "arrow"), "arrow")
+        self.assertEqual(exported_parent("axe_r", "hand_r"), "hand_r")
+
     def test_only_listed_masters_are_exported_and_drafts_are_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

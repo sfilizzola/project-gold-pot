@@ -5,6 +5,7 @@
 The graph: blend by gait, then attacks (the DefaultSlot montages) layered over the upper body. Mounted attacks start at the rider's spine. The biting wolf also uses the attack pose for its head and jaw.
 """
 import json
+import os
 from pathlib import Path
 
 import unreal
@@ -67,6 +68,14 @@ def build(army, unit, spine):
     print("BUILT", path)
 
 
+only = [x.strip() for x in os.environ.get('ARMY_UNITS', '').split(',') if x.strip()]
+if only:
+    known = {unit for units in UNITS.values() for unit in units}
+    unknown = [x for x in only if x not in known]
+    if unknown:
+        raise ValueError(f'Unknown ARMY_UNITS: {", ".join(unknown)}')
+keep = set(only)
 for army, units in UNITS.items():
     for unit, spine in units.items():
-        build(army, unit, spine)
+        if not keep or unit in keep:
+            build(army, unit, spine)

@@ -1,5 +1,11 @@
 # Ranger 02 · Elven Archers
 
+## Status
+Stage: 6, distance versions
+Waiting on you: none
+Last approved: full motion (all animations), 2026-12-29
+Skipped gates: none
+
 ## Motion 02 · 2026-12-29
 
 [Blender master](Ranger_02.blend) · [Full sequence](Previews/Ranger_02_Motion.mp4) · [Slow-motion shot](Previews/Ranger_02_Shot.mp4) · [Motion measurements](Ranger_02.motion.json) · [Shared timeline and checks](../Archery.md)
@@ -10,7 +16,7 @@ The file opens at frame 62 in the Motion scene. Press Space for the [walk and ru
 
 [Neutral](Previews/Ranger_02_Neutral.png) · [Ready](Previews/Ranger_02_Ready.png) · [Walk](Previews/Ranger_02_Step.png) · [Run](Previews/Ranger_02_Sprint.png) · [Pickup](Previews/Ranger_02_Pickup.png) · [Nock](Previews/Ranger_02_Nock.png) · [Release](Previews/Ranger_02_Release.png) · [Follow-through](Previews/Ranger_02_FollowThrough.png) · [Fall](Previews/Ranger_02_Fall.png)
 
-The rig uses 31 bones and 10 actions. The close model has 9,114 triangles including gear. Measured plant speeds are 130 cm/s walking and 300 cm/s running. The Blender verifier passed all 485 frames. The owner approved the Motion 02 Walk and Run actions on 2026-12-29. Review of the remaining actions, distance versions and Unreal validation remain open.
+The rig uses 31 bones and 10 actions. The close model has 9,114 triangles including gear. Measured plant speeds are 130 cm/s walking and 300 cm/s running. The Blender verifier passed all 485 frames. The owner approved the model and all Motion 02 actions on 2026-12-29. Distance versions and Unreal validation remain open.
 
 ## Static study
 

@@ -1,6 +1,12 @@
 # Woodland Swordsman 01 · Elven Warriors
 
-**Draft 01 · 2026-12-29 · Owner approved the silhouette, proportions and colors.** The [Blender master](Woodland_Swordsman_01.blend) contains the approved [01 turnaround](../../../../docs/images/units/elves/turnarounds/woodland-swordsman-01.png). This is the [loose chestnut hair variant](../../../../docs/images/units/elves/turnarounds/woodland-swordsmen.md) with a tall gold crest and a sword in his right hand.
+## Status
+Stage: 7, in Unreal
+Waiting on you: none
+Last approved: full motion (all animations), 2026-12-29
+Skipped gates: none
+
+**Draft 01 · 2026-12-29 · Owner approved the silhouette, proportions, colors and all Motion 02 actions.** The [Blender master](Woodland_Swordsman_01.blend) contains the approved [01 turnaround](../../../../docs/images/units/elves/turnarounds/woodland-swordsman-01.png). This is the [loose chestnut hair variant](../../../../docs/images/units/elves/turnarounds/woodland-swordsmen.md) with a tall gold crest and a sword in his right hand.
 
 ![Front, right profile and rear](Previews/Woodland_Swordsman_01_Turnaround.png)
 
@@ -23,7 +29,7 @@ The drawing appears on the left of each pair. The three body views share a sole 
 
 The approved model retains the broader cheek guards, the depth of the shoulder leaves and the squarer boot toes. The overlapping plates have more visible edges in profile than the painting. The formation uses three copies of this draft beside the High Archer for scale.
 
-## Motion 02 · pending review
+## Motion 02 · approved 2026-12-29
 
 Open scene 01 at frame 266 for the strike. Jump to frame 1 and play through 410 at 30 fps. The [motion reel](Previews/Woodland_Swordsman_01_Motion.mp4) cuts between views. The master keeps a fixed review camera. Each NLA strip references a separate action. The reel cuts directly between actions, so judge the loops inside their strips.
 

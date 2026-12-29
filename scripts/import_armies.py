@@ -1,6 +1,7 @@
 """Import Blender exports in Unreal Editor with scripts/ue py scripts/import_armies.py."""
 from pathlib import Path
 import json
+import os
 import unreal as u
 
 ROOT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / 'SourceArt/Armies'
@@ -87,5 +88,13 @@ def build(path, mat):
 u.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
 print('MODE',u.SystemLibrary.get_console_variable_bool_value('Interchange.FeatureFlags.Import.FBX'))
 mat = material()
-for manifest in sorted(ROOT.glob('*/FBX/*/manifest.json')):
+manifests = sorted(ROOT.glob('*/FBX/*/manifest.json'))
+only = [x.strip() for x in os.environ.get('ARMY_UNITS', '').split(',') if x.strip()]
+if only:
+    known = {m.parent.name for m in manifests}
+    unknown = [x for x in only if x not in known]
+    if unknown:
+        raise ValueError(f'Unknown ARMY_UNITS: {", ".join(unknown)}')
+    manifests = [m for m in manifests if m.parent.name in set(only)]
+for manifest in manifests:
     build(manifest, mat)

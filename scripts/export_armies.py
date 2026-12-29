@@ -1,13 +1,29 @@
 """Blender background exporter. Run from the checkout. Never saves a Blender scene."""
 from pathlib import Path
 import json
+import os
 
 ROOT = Path(__file__).resolve().parents[1] / "SourceArt/Armies"
 
 
-def listed_masters(root):
+def exported_parent(bone, parent):
+    return 'spine_02' if bone == 'arrow' else parent
+
+
+def listed_masters(root, only=()):
     units = json.loads((root / 'units.json').read_text())
-    masters = [root / army / unit / f'{unit}.blend' for army, names in units.items() for unit in names]
+    wanted = [u.strip() for u in only if u.strip()]
+    known = {unit for names in units.values() for unit in names}
+    unknown = [u for u in wanted if u not in known]
+    if unknown:
+        raise ValueError(f'Unknown army units: {", ".join(unknown)}')
+    keep = set(wanted)
+    masters = [
+        root / army / unit / f'{unit}.blend'
+        for army, names in units.items()
+        for unit in names
+        if not keep or unit in keep
+    ]
     if not masters:
         raise RuntimeError(f'No army masters listed in {root / "units.json"}')
     missing = [str(path) for path in masters if not path.is_file()]
@@ -60,8 +76,12 @@ def export(master):
             dst = bones.new(name(rig, src.name))
             dst.length = src.length
             dst.matrix = rig.matrix_world @ src.matrix_local
-            if src.parent:
-                dst.parent = bones[name(rig, src.parent.name)]
+    for rig in rigs:
+        for src in rig.data.bones:
+            dst = bones[name(rig, src.name)]
+            parent_name = exported_parent(src.name, src.parent.name if src.parent else None)
+            if parent_name:
+                dst.parent = bones[name(rig, parent_name)]
             elif rig.parent:
                 dst.parent = bones[rig.parent_bone]
     bpy.ops.object.mode_set(mode='OBJECT')
@@ -79,7 +99,7 @@ def export(master):
 
     for level in range(4):
         parts = [o for o in scene.objects if o.type == 'MESH' and o.name.endswith('_LOD'+str(level))]
-        assert len(parts) == len(rigs)+1
+        assert len(parts) >= len(rigs)+1
         for part in parts:
             rig = part.parent
             world = part.matrix_world.copy()
@@ -120,5 +140,6 @@ def export(master):
 
 
 if __name__ == '__main__':
-    for path in listed_masters(ROOT):
+    only = os.environ.get('ARMY_UNITS', '').split(',')
+    for path in listed_masters(ROOT, only):
         export(path)

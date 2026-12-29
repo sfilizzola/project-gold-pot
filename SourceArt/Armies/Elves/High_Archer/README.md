@@ -1,5 +1,11 @@
 # High Archer · Elven Commander
 
+## Status
+Stage: 6, distance versions
+Waiting on you: none
+Last approved: full motion (all animations), 2026-12-29
+Skipped gates: none
+
 ## Motion 02 · 2026-12-29
 
 [Blender master](High_Archer.blend) · [Full sequence](Previews/High_Archer_Motion.mp4) · [Slow-motion shot](Previews/High_Archer_Shot.mp4) · [Motion measurements](High_Archer.motion.json) · [Shared timeline and checks](../Archery.md)
@@ -10,7 +16,7 @@ The file opens at frame 62 in the Motion scene. Press Space for the [walk and ru
 
 [Neutral](Previews/High_Archer_Neutral.png) · [Ready](Previews/High_Archer_Ready.png) · [Walk](Previews/High_Archer_Step.png) · [Run](Previews/High_Archer_Sprint.png) · [Pickup](Previews/High_Archer_Pickup.png) · [Nock](Previews/High_Archer_Nock.png) · [Release](Previews/High_Archer_Release.png) · [Follow-through](Previews/High_Archer_FollowThrough.png) · [Fall](Previews/High_Archer_Fall.png)
 
-The rig uses 31 bones and 10 actions. The close model has 13,454 triangles including gear. Measured plant speeds are 138.58 cm/s walking and 319.8 cm/s running. The Blender verifier passed all 485 frames. The owner approved the Motion 02 Walk and Run actions on 2026-12-29. Review of the remaining actions, distance versions and Unreal validation remain open.
+The rig uses 31 bones and 10 actions. The close model has 13,454 triangles including gear. Measured plant speeds are 138.58 cm/s walking and 319.8 cm/s running. The Blender verifier passed all 485 frames. The owner approved the model and all Motion 02 actions on 2026-12-29. Distance versions and Unreal validation remain open.
 
 ## Static study
 
