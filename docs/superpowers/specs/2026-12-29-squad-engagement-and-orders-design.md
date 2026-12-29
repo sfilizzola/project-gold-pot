@@ -1,136 +1,166 @@
-# Squad engagement and orders to the controlled squad: design
+# Group engagement and orders to the Controlled group: design
 
-Status: **design approved in outline by the owner (2026-12-29), written spec awaiting review**. Nothing here is built. Lines marked *(call)* were filled in by the agent. "Squad" means a Group.
+Status: **grilled and ready for implementation planning (2026-12-29)**. Nothing here is built. Uses the glossary terms in `CONTEXT.md` (**Group**, **Team**, **Order**, **Controlled group**, **in hand**, **Recipients**, **Order preview**, **Command line**).
 
 ## Intent
 
-- A squad fights as one: if any of its figures can engage, the whole squad does.
-- Defend is disciplined and reacts to a near zone. Attack is aggressive and reacts to all the squad sees.
-- The order keys also command the squad the player controls, the Commander included.
+- A **Group** fights as one: if any of its Characters qualifies, the whole Group engages the same target.
+- **Defend** is disciplined and reacts to a near zone. **Attack** is aggressive and reacts to all the Group sees or reaches.
+- All order inputs also command the **Controlled group** (including the Commander) when **Recipients** is empty.
 
 ## Owner's decisions
 
-| Question | Decision |
+| Topic | Decision |
 | --- | --- |
-| Guard zone of a melee squad | Half its own sight distance |
-| Placing an order | Press E, C or V, then click. Same for selected squads and the controlled one |
-| WASD during an order | Cancels the journey, keeps the stance, which restarts where the squad stops |
-| A defender shot from outside its zone | Holds its ground |
+| Guard zone of a melee Group on Defend | Half its own Sight distance (Army Rules setting, default 0.5) |
+| Attack zone & boundary | `max(Sight, Range)` (covers Marksmen whose Range > Sight), with a +2 m break-off margin; never breaks off while in melee contact |
+| Sight rule for engagement | **Team sight** across Defend, Attack and Attack-move (removes the current discrepancy where Attack-move checks direct line of sight) |
+| Defender shot from outside its zone | Holds its ground |
+| Placing an Order | Press `E`, `C` or `V` to arm, then Left-click (drag to face). Same for Recipients and Controlled group |
+| `E` + Left-click on a visible enemy | **Attack target** (chases and focuses that enemy Group); ground places **Attack-move** |
+| Right-click with no Recipients | Smart Order for the Controlled group (ground = Move, enemy = Attack target, friendly = Follow) |
+| Controlled group: in hand vs Order | **In hand** is its own state, separate from **Defend**; a Group in hand moves only on WASD |
+| Switching control into a Group | Keeps the Group's current **Order** until WASD, `X`, or a new Order; returning to a Group left in hand puts it back in hand |
+| WASD during an Order | Cancels **Move**, **Scout** or **Follow** and puts the Group **in hand**; keeps **Defend** or **Attack** (dropping any Move/Attack-move/Attack-target journey) and re-posts 0.5 s after the last movement input |
+| `X` key | For Recipients: **Defend** where each stands. For Controlled group: stops and puts it **in hand** |
+| HUD & Order preview | Order bar is always shown (for Recipients if selected, else Controlled group). For Controlled group, **Order preview** shows only while armed (`E`/`C`/`V`) or holding Right-click |
+| Arranging phase | Requires **Recipients** (no fallback to Commander); Commander starts the match **in hand** |
 
 ## Approach
 
-One squad decision in the order code, with Attack as a new order kind beside Defend. Rejected: widening each figure's own checks (figures could still split over several enemies), and a stance stored beside the order (order and stance could disagree, the reason stances were dropped on 2026-12-25).
+One Group-level target decision in `Orders/`, with **Attack** as a new `EGroupOrder` value beside **Defend**.
+
+Rejected:
+- Widening each Character's own checks: formation members could still split over several enemies (as `SkirmishCharacter::Tick` allows today on `Defend`, where `bMayMove` is true for formation members).
+- A separate Stance stored beside the Order: brings back the two-layer state that could disagree and was removed on 2026-12-25.
 
 ## Engagement
 
-| Order | Melee squad (no Range) | Squad with Range |
+| Order | Melee Group (Range 0) | Group with Range > 0 |
 | --- | --- | --- |
-| **Defend** | Leaves its spot for an enemy within half its sight distance, then returns | Shoots within weapon range and never leaves its spot |
-| **Attack** (new) | Leaves its spot for an enemy within its full sight distance, then returns | Same distance; a squad that prefers shooting closes only until it can shoot, others walk in |
+| **Defend** | Leaves its post for an enemy inside half its Sight, then returns | Shoots enemies within weapon Range without leaving its post |
+| **Attack** (new) | Leaves its post for an enemy inside its Sight, then returns | Leaves its post for an enemy inside `max(Sight, Range)`, closing until able to shoot (or melee if `Melee > Ranged`), then returns |
 
-- **Zone.** Measured from the squad's post, not from where a chase has taken it: an enemy is inside when any of its figures is within the distance of any of the squad's formation spots. Weapon range is measured from the figures themselves, as the battle does now.
-- **Visible enemies only.** The enemy must be seen by the Team, as now.
-- **One target.** The squad picks one enemy squad and all figures go for it. Order of preference: the ordered or picked enemy, the current target while it still qualifies, the nearest with a clear line, the nearest.
-- **End of a chase.** When the target dies, is lost from sight or leaves the zone, the squad takes another in the zone or returns to its post.
-- **Clear lines.** One figure with a clear shot is enough for the squad to strike at full damage, as now. A figure without a clear line does not visibly shoot.
-- **Hold fire** stops both stances from engaging, as now. An enemy that reaches a squad is still fought.
-- **Attack-move** keeps its distances on the march (weapon range for shooters, sight for melee), but any figure's sighting counts, not only the lead figure's.
-- **How attacks end.** An attack-move and an attack on a named enemy end in Attack, not Defend *(call)*. If the named enemy is lost from sight, the squad attack-moves to where it was last seen *(call)*. Move and Scout still end in Defend.
-- Follow, bodyguards and Scout otherwise keep their behaviour.
-- Both sides use these rules, the computer opponent included.
+- **Zone measurement.** Measured from the Group's post (its expected formation spots at the post), not from where a chase has taken it: an enemy Group is inside when any of its Characters is within the zone distance of any of those spots. Weapon Range is measured between Characters as `SkirmishBattleComponent` already does.
+- **Break-off margin.** Once chasing a target on **Defend** or **Attack**, the Group keeps pursuing until the target dies, becomes **Hidden**, or moves more than `zone + 2 m` from the post — and never breaks off while in melee contact (`bReached`).
+- **Team sight.** Any enemy Group seen by the **Team** (`IsSeen()`) qualifies across **Defend**, **Attack** and **Attack-move**. On **Defend**, ranged Groups still do not move, so they fire only when at least one Character has a clear shot.
+- **One target per Group.** The Group picks one enemy Group and all Characters act on it. Priority order: ordered or picked enemy Group, current target while it still qualifies, nearest with a clear line, nearest.
+- **Moving as one.** The Group's anchor moves to engage while formation members follow in formation (no formation member breaks off to chase a different enemy). If any Character in the Group already has a valid strike (clear shot within Range for a shooter, or melee contact for melee), the anchor stops so the Group strikes immediately rather than walking further.
+- **Clear lines.** One Character with a clear shot is enough for the Group to strike at full damage, as today. Blocked Characters do not visibly shoot.
+- **Hold fire** prevents both **Defend** and **Attack** from engaging on their own; an enemy that reaches the Group is still fought in melee.
+- **Attack-move.** Keeps its distances on the march (weapon Range for shooters, Sight for melee), but checks all Characters of the Group using Team sight rather than only the anchor's direct sight.
+- **How Orders end.**
+  - **Attack-move** and **Attack target** end in **Attack** (replacing the 2026-12-27 decision that made **Defend** use full sight).
+  - If an **Attack target** becomes **Hidden**, the Group switches to **Attack-move** toward its last-seen spot (then ends in **Attack**).
+  - **Move** and **Scout** (on arrival with no contact) still end in **Defend**.
+- **Follow**, Commander bodyguards, **Scout** return, and **Unit sandbox** posts (`Stand` with explicit leash) keep their current behaviour.
+- **Computer opponent.** Uses the same rules. `USkirmishOpponentComponent` must recognize `EGroupOrder::Attack` (not only `Defend`) as a finished `AttackMove` so it does not re-issue orders or stall its route.
 
-This replaces the decision of 2026-12-27 that a melee defender engages at its full sight distance. That behaviour becomes Attack. Because attack orders end in Attack, the fault reported then (melee squads standing idle after an attack order) does not return.
+## Who receives an Order
 
-## Who receives an order
+- When **Recipients** is non-empty: those Groups (and **Recipients** clears after a valid Order, as today).
+- When **Recipients** is empty during a match: the **Controlled group** (including the Commander).
+- While **Arranging**: **Recipients** is required (no fallback to the Commander).
 
-The selected squads. With none selected, the squad the player controls. While arranging, a selection is still required.
-
-| Input | For the controlled squad |
+| Input | For the Controlled group (when Recipients is empty) |
 | --- | --- |
-| E, C, V | Placed as below |
-| Right click | Ground: move there. Enemy: attack it. Friendly squad: follow it *(call)* |
-| X | Stops, and puts the squad back in the player's hands *(call)* |
-| F | Follows the Commander; refused with a notice for the Commander itself *(call)* |
-| H | Hold fire, as now |
+| `E`, `C`, `V` | Arms the order (see below) |
+| Right-click | Smart Order (press, drag to face, release): ground = Move, enemy = Attack target, friendly Group = Follow |
+| Left-click (action view, not armed) | Picks an enemy Group to prioritize without moving the Group (`PickEnemy`), as today |
+| `X` | Stops the Group and puts it **in hand** |
+| `F` | **Follow** the Commander; refused with a notice when controlling the Commander |
+| `H` | Toggles **Hold fire**, as today |
 
-## Placing an order
+## Placing an Order (`E`, `C`, `V`)
 
-1. E, C or V arms the order and shows the existing placement preview.
-2. Left click places it. Dragging before letting go sets the facing.
-3. Right click or Esc cancels, and gives no other order.
+Applies identically to **Recipients** and to the **Controlled group**:
 
-- **Same key again while armed:** E gives Attack and C gives Defend, each squad where it stands. V cancels. There is no time limit.
-- Another of the three keys changes the armed order. Number keys change who receives it.
-- While armed, left click does not pick an enemy, select or start a box.
-- A refused spot shows the reason and stays armed.
-- Switching control or opening the match menu disarms.
-- Right click as an order, and the gamepad buttons, keep press, drag, release *(call)*.
+1. Pressing `E`, `C` or `V` arms the verb and shows the **Order preview** (in both action view and tactical view; toggling tactical view with `Q` keeps it armed).
+2. Left-click places it; holding Left-click and dragging (or turning in action view) sets the facing, and releasing commits.
+   - `E` + Left-click on a visible enemy issues **Attack target** (no drag).
+   - `E` + Left-click on ground (or friendly) issues **Attack-move**.
+   - `C` + Left-click issues **Defend** at that ground.
+   - `V` + Left-click issues **Scout** to that ground.
+3. Right-click or `Esc` disarms without giving any Order.
 
-## Controlled squad: in hand or under orders
+- **Same key pressed again while armed** (no time limit):
+  - `E` gives **Attack** at each Group's current spot.
+  - `C` gives **Defend** at each Group's current spot.
+  - `V` disarms.
+- Another of `E`/`C`/`V` switches the armed verb.
+- Number keys `1`–`7` / `0` change **Recipients** while staying armed; double-tapping a number (switching control) disarms.
+- While armed, Left-click does not pick an enemy, click-select, box-select, or drag a Group during Arranging.
+- A refused placement shows the reason and stays armed.
+- Opening the match menu disarms.
+- Right-click (when unarmed) and gamepad buttons keep press, drag, release.
+
+## Controlled group: in hand or carrying out an Order
 
 | State | Behaviour |
 | --- | --- |
-| **In hand** (start of a match, on taking control, after X) | As today: only WASD moves it. Figures shoot and fight back, but none leaves the formation |
-| **Under orders** (after any order that moves it or sets a stance) | It carries out the order by itself. The camera follows and the player can look around freely |
+| **In hand** (match start on Commander, after `X`, or after WASD interrupts Move/Scout/Follow) | Only WASD moves the Group. Characters shoot or fight back when reached or in Range, but never leave formation to chase. Leaving the Group puts it on unattended **Defend** (or **Attack target** if it had a seen picked enemy, as today); returning to a Group left in hand puts it back **in hand** |
+| **Carrying out an Order** (after any Order given to it, or after switching into a Group that already had an explicit Order) | The Group executes the Order by itself, drawing its **Command line** and destination marker. The camera follows and the player looks freely |
 
-- **WASD** takes over at once. A Move, Scout or Follow in progress becomes Defend; an attack becomes Attack. Half a second after the last movement input *(call)*, the stance restarts with its post where the squad now stands.
-- Jump and crouch do nothing under orders *(call)*.
-- **Leaving a squad under orders** keeps its order *(call)*. Leaving one in hand gives it Defend, or the attack on its picked enemy, as today.
-- **Taking control** still drops the squad's order and puts it in hand, as today.
-- If the lead figure falls, the next one takes up the same state and order.
+- **WASD** takes over immediately:
+  - From **Move**, **Scout** or **Follow**: cancels the Order and puts the Group **in hand**.
+  - From **Defend**: keeps **Defend**, suspends AI movement while moving, and re-posts **Defend** at the Group's new spot 0.5 s after the last movement input.
+  - From **Attack**, **Attack-move** or **Attack target**: drops the journey/target, keeps **Attack**, suspends AI movement while moving, and re-posts **Attack** at the Group's new spot 0.5 s after the last movement input.
+- Jump and crouch are ignored while carrying out an Order.
+- **Switching away** from a Controlled group that has an explicit Order keeps that Order running.
+- **Switching into** a Group keeps its explicit Order until WASD, `X`, or a new Order.
+- If the lead Character falls, the next Character takes up the same state (**in hand** or the current Order).
+
+## HUD and feedback
+
+- **Order bar**: always visible during a match. Shows Recipients when selected, otherwise the Controlled group. Lights the active Order (none lit when **in hand**), highlights an armed `E`/`C`/`V` button, and dims `F` when controlling the Commander with no Recipients.
+- **Order preview**: shown continuously while **Recipients** are selected (as today); for the **Controlled group** (no Recipients), shown only while armed (`E`/`C`/`V`) or holding Right-click on ground.
+- **Group card & world**: shows `Attack` as its own Order state/icon, and draws the **Command line** and destination marker for the Controlled group whenever it has a destination Order.
+- **Key guide & prompts**: updated for armed `E`/`C`/`V` + Left-click, double-press `E`/`C`, and ordering the Controlled group.
 
 ## Where it goes
 
-| Part | Change |
+| Area / File | Change |
 | --- | --- |
-| `Orders/GroupOrders` | New kind `Attack`, added last so existing values keep their numbers |
-| `Orders/GroupCommandComponent` | The zone and target of each squad; accepts orders for the controlled squad; in hand or under orders. It is already over 500 lines, so choosing the squad's target gets its own file in `Orders/` |
-| `Characters/SkirmishAttackComponent` | Goes for the target it is given instead of choosing one |
-| `Player/SkirmishOrderInputComponent` | Arming, confirming, cancelling, same key again |
-| `Player/SkirmishSelectionComponent` | Recipients fall back to the controlled squad; leaving keeps the order |
-| `Game/SkirmishController` | Bindings; movement input takes over |
-| `Match/SkirmishRequests`, `Match/SkirmishSideView` | The new kind, a request for taking over, and the state sent back |
-| `UI/` | Attack state on card, marker and order button; order buttons for the controlled squad; key guide and hints |
+| `Army/ArmyRules` | Add `GuardZoneFraction` (default `0.5f`) and `EngageBreakOffCm` (default `200.f`) in settings |
+| `Orders/GroupOrders` | Add `EGroupOrder::Attack` at the end of the enum |
+| `Orders/GroupEngagement` (new) | Pure Group-level zone check and target selection (keeps `GroupCommandComponent` under 600 lines) |
+| `Orders/GroupCommandComponent` | Drives each Group's target and anchor; supports **in hand** vs explicit Order for the Controlled group (including per-Group explicit-order tracking so returning to an unattended Group left in hand restores **in hand**); handles WASD pause/re-post |
+| `Characters/SkirmishAttackComponent`, `SkirmishCharacter` | Follows the Group-assigned target; formation members no longer break formation on `Defend`; stops anchor once any Character can strike |
+| `Match/SkirmishOpponentComponent` | Treat `EGroupOrder::Attack` as a finished `AttackMove` alongside `Defend` |
+| `Player/SkirmishOrderInputComponent` | Armed `E`/`C`/`V` state machine, Left-click place/drag/enemy-target, double-press `E`/`C`/`V`, Right-click/`Esc` cancel, Controlled-group fallback and preview gating |
+| `Player/SkirmishSelectionComponent` | Keep explicit Orders across control switches; clear/restore **in hand** state |
+| `Game/SkirmishController` | Bind `E`/`C`/`V` press (no release needed), Left-click confirm/drag, WASD takeover notification |
+| `Match/SkirmishRequests`, `Match/SkirmishSideView`, `Player/SkirmishLinkComponent` | Replicate `EGroupOrder::Attack`, hand-driven flag, and Guest take-over (`WASD` / `X`) request |
+| `UI/SkirmishHudState`, `SkirmishHudWidgets`, `SkirmishHUD` | Always-on order bar, armed highlight, `Attack` text/icon, Controlled-group **Command line**, updated key guide |
 
-The sandbox can already leave a possessed figure to act alone (`SetReleased`, `IsHandDriven`). Under orders reuses that. The sandbox's own Tab release stays as it is.
+## Two players (Host / Guest)
 
-The guard zone fraction (0.5) is a field in Army Rules, so it can be tuned without a build.
+In Unreal 5.9, a remote Guest's possessed Character uses client-predicted movement; server-side `AddMovementInput` on a client-possessed Character fights client prediction.
 
-## Two players
+- When a Guest gives an Order to its Controlled group (or switches into a Group already carrying out an Order), the Host validates and applies the Order, unpossesses the Anchor on the Guest's controller (leaving the Guest's camera on it via `SetViewTarget`), and drives the Group on the Host like any other Group.
+- When the Guest presses WASD or `X`, the Guest sends a take-over request; the Host cancels or pauses the Order per the WASD/`X` rules and re-possesses the Anchor so client-predicted movement resumes.
+- If the Guest had **Defend** or **Attack** paused by WASD, 0.5 s after the Guest stops moving the Host re-posts the Order and resumes driving it.
+- Host validation on sides, sight, goals and Arranging stays authoritative.
 
-This is the main risk. The guest's controlled figure uses predicted movement, and today the host refuses orders for a controlled squad. Now:
-
-- The guest asks for the order; the host accepts it for that player's own controlled squad, then walks it.
-- The guest's WASD sends a take-over request. The host stops the order, and the guest's movement counts again.
-- The host's checks on goals, targets and sides apply unchanged.
-
-If host-driven movement of a possessed figure stutters on the guest, report it before working around it.
+If unpossess/re-possess causes any camera snap or stutter on the Guest, report it before working around it.
 
 ## Checks
 
-Automated, first failing and then passing:
+Automated tests (red then green):
+- Melee **Defend** ignores an enemy between half and full Sight, engages inside half Sight, holds through the +2 m margin / melee contact, and returns when cleared.
+- **Attack** engages inside `max(Sight, Range)` (including Marksmen where Range > Sight) and returns.
+- Team sight engages behind an obstacle on Defend, Attack and Attack-move.
+- Only a non-anchor Character is in zone/range: the whole Group engages the same target, formation members do not split, and the anchor stops as soon as any Character can strike.
+- Ranged **Defend** shoots in Range without moving and ignores seen enemies out of Range.
+- Defender shot from outside its zone stays put.
+- **Attack-move** and **Attack target** end in **Attack**; a lost **Attack target** switches to **Attack-move** to last-seen; computer opponent advances past finished Attack-moves.
+- `E`/`C`/`V` arm, Left-click places (drag sets facing), `E` + Left-click on enemy issues **Attack target**, `E` twice gives **Attack** here, `C` twice gives **Defend** here, `V` twice / `Esc` / Right-click cancels.
+- With empty **Recipients** in a match, `E`/`C`/`V`/Right-click/`X`/`F`/`H` act on the Controlled group (including Commander, with `F` refused); in Arranging, empty **Recipients** is refused.
+- Controlled group starts **in hand** (does not charge on WASD stop); switching into a Group with an Order keeps it; switching away keeps explicit Orders; WASD cancels Move/Scout/Follow to **in hand** and re-posts Defend/Attack after 0.5 s; `X` returns Controlled group to **in hand**; losing the anchor preserves state/Order.
+- Two-player Host/Guest: Guest orders its Controlled group, watches it move, takes over with WASD and `X`, and cannot order the Host's Groups.
 
-- Melee Defend ignores an enemy between half and full sight, engages inside half, and returns.
-- Attack engages at full sight and returns.
-- Only a rear figure qualifies: the whole squad engages the same target.
-- Ranged Defend shoots in range, does not move, and ignores a seen enemy out of range.
-- A defender shot from outside its zone stays.
-- Attack-move and attack on an enemy end in Attack.
-- E twice gives Attack in place; E then click gives an attack-move; Esc and right click cancel.
-- With none selected, orders reach the controlled squad and the Commander; with some selected, only those.
-- WASD cancels the journey, keeps the stance and moves its post.
-- Leaving keeps the order; losing the lead figure keeps it.
-- A guest can order its controlled squad and take over again; it cannot order the other side's.
-
-Then the full `scripts/ue test`, a build with `-DisableAdaptiveUnity`, the two-player run, and a manual play check by the owner. Existing tests that expect full-sight Defend, or Defend after an attack, are changed on purpose and listed in the report.
-
-## Out of scope
-
-- A new gamepad scheme.
-- Queued orders.
-- New tactics for the computer opponent. Its attacks now end in Attack, so its matches should be watched for changes in behaviour.
-- Balance changes other than the guard zone.
+Final verification: full `scripts/ue test`, `-DisableAdaptiveUnity` build, two-player run, and manual play check by the owner.
 
 ## Documents to update when built
 
-`game-design.md` (controls and orders), `game-rules.md` (Defend), `architecture.md`, `code-map.md`, `decisions.md` and `current-state.md`.
+`docs/game-design.md`, `docs/game-rules.md`, `docs/architecture.md`, `docs/code-map.md`, `docs/decisions.md`, `docs/current-state.md`.

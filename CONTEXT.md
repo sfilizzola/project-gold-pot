@@ -41,19 +41,33 @@ The number, 1 to 8, that identifies a **Group** for the whole match, through cas
 _Avoid_: Command slot
 
 **Controlled group**:
-The one **Group** the player moves directly.
+The one **Group** the player is riding and can move directly. It is either **in hand** (held directly by the player, moving only when moved) or carrying out an **Order** on its own.
 _Avoid_: Active group, selected group
 
 **Recipients**:
-The **Groups** that will get the player's next **Order**. Giving it empties the set. Never includes the **Controlled group**.
+The **Groups** selected to get the player's next **Order**. Giving it empties the set. Never includes the **Controlled group**; when **Recipients** is empty, an **Order** goes to the **Controlled group** instead.
 _Avoid_: Command group, selected groups
 
 **Order**:
-What a **Group** is doing, from the moment the player gives it until another replaces it. A **Group** has one at a time.
+What a **Group** is doing, from the moment the player gives it until another replaces it. A **Group** has at most one at a time (a **Controlled group** **in hand** has none).
 _Avoid_: Stance, command, mode
+
+**Defend**:
+The **Order** to hold a spot: ranged **Groups** shoot enemies in range without moving; melee **Groups** engage enemies inside their guard zone and return.
+
+**Attack**:
+The **Order** to hold a spot aggressively: the **Group** engages any seen enemy within its own sight distance, closing to weapon range or melee, and returns when none remains.
 
 **Follow**:
 The **Order** to trail a leader: the Commander, or one named **Group**.
+
+**Order preview**:
+The on-ground formation spots, facing and path shown while aiming or dragging an **Order** before it is given.
+_Avoid_: Placement preview, ghosts
+
+**Command line**:
+The line drawn on the field joining a **Group** to its current **Order** destination.
+_Avoid_: Route line, order line
 
 **Tree**:
 A tree on the map, whatever its shape. It stops walking but not shots or sight; it weakens ranged damage through it and makes a **Group** among it **Concealed**.
@@ -102,4 +116,4 @@ _Avoid_: Client
 
 - "Selection" meant both a bought unit and the picking of recipients. It now means only the act of picking **Recipients**.
 - A Commander or other single figure in a match is also a **Group**.
-- "Stance" (lasting) and "Order" (one-off, after which the Stance resumed) are now one idea, **Order**. A **Group** that finishes going somewhere stays there defending.
+- "Stance" (lasting) and "Order" (one-off, after which the Stance resumed) are now one idea, **Order**. A **Group** that finishes a Move or Scout stays on **Defend**; one that finishes an attack order stays on **Attack**.
