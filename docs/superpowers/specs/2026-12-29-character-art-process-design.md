@@ -1,6 +1,6 @@
 # Character art process: image to 3D to Unreal
 
-Design, 2026-12-29. The owner approved it in discussion; the written version awaits review. The [army production guide](../../../SourceArt/Armies/Army_Art_Standard.md) has not been rewritten yet.
+Design, 2026-12-29. Approved by the owner. [Implementation plan](../plans/2026-12-29-character-art-process.md). The [army production guide](../../../SourceArt/Armies/Army_Art_Standard.md) has not been rewritten yet.
 
 ## Why
 
