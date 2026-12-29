@@ -38,6 +38,7 @@ const TCHAR* GroupOrderName(EGroupOrder Kind)
     case EGroupOrder::AttackTarget: return TEXT("ENGAGE");
     case EGroupOrder::Scout: return TEXT("SCOUT");
     case EGroupOrder::Follow: return TEXT("FOLLOW");
+    case EGroupOrder::Attack: return TEXT("ATTACK");
     default: return TEXT("DEFEND");
     }
 }

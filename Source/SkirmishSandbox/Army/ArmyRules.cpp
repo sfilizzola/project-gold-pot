@@ -160,6 +160,8 @@ bool FArmyRules::Validate(TArray<FString>* OutProblems) const
     Within(TEXT("Higher ground sight percent"), Sight.HigherGroundPercent, 0, 1000);
     if (!(Sight.RevealSeconds >= 0.f)) { Problems.Add(TEXT("Reveal seconds cannot be negative.")); }
     if (!(Sight.MarkerSeconds >= 0.f)) { Problems.Add(TEXT("Marker seconds cannot be negative.")); }
+    if (!(Sight.GuardZoneFraction > 0.f && Sight.GuardZoneFraction <= 1.f)) { Problems.Add(TEXT("Guard zone fraction must be above zero and at most one.")); }
+    if (!(Sight.EngageBreakOffCm >= 0.f)) { Problems.Add(TEXT("Engage break off cm cannot be negative.")); }
     if (!(Match.QuietRevealSeconds > 0.f)) { Problems.Add(TEXT("Quiet reveal seconds must be above zero.")); }
     if (Field.SpeedCm.Num() != ArmyMaxStat) { Problems.Add(TEXT("Speed needs five values.")); }
     for (const int32 Speed : Field.SpeedCm) { Within(TEXT("Speed cm"), Speed, 1, 10000); }

@@ -12,7 +12,8 @@ enum class EGroupOrder : uint8
     AttackMove,    // go there, stopping to fight what comes in reach, then defend there
     AttackTarget,  // fight one enemy until it is gone, then defend where that ended
     Scout,         // go there without attacking; on contact, report and resume the order held before
-    Follow         // trail a leader, shooting from the formation spot
+    Follow,        // trail a leader, shooting from the formation spot
+    Attack         // hold the spot aggressively: engage seen enemies in Sight/Range and return
 };
 
 struct FGroupOrder

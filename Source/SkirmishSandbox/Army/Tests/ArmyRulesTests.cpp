@@ -42,6 +42,8 @@ bool FArmyDefaultsTest::RunTest(const FString&)
     TestEqual(TEXT("higher sight"), Rules.Sight.HigherGroundPercent, 25);
     TestEqual(TEXT("reveal"), Rules.Sight.RevealSeconds, 3.f);
     TestEqual(TEXT("marker"), Rules.Sight.MarkerSeconds, 5.f);
+    TestEqual(TEXT("guard zone"), Rules.Sight.GuardZoneFraction, 0.5f);
+    TestEqual(TEXT("break off"), Rules.Sight.EngageBreakOffCm, 200.f);
     TestEqual(TEXT("quiet reveal"), Rules.Match.QuietRevealSeconds, 300.f);
     TestTrue(TEXT("speeds"), Rules.Field.SpeedCm == TArray<int32>({ 200, 400, 600, 1000, 1250 }));
     TestTrue(TEXT("seconds between blows"), Rules.Combat.SecondsBetweenBlows == TArray<float>({ 1.5f, 1.25f, 1.f, .85f, .7f }));
@@ -105,6 +107,9 @@ bool FArmyBadRulesTest::RunTest(const FString&)
     Fails(TEXT("negative sight bonus"), [](FArmyRules& R) { R.Sight.HigherGroundPercent = -1; });
     Fails(TEXT("negative reveal"), [](FArmyRules& R) { R.Sight.RevealSeconds = -1.f; });
     Fails(TEXT("negative marker"), [](FArmyRules& R) { R.Sight.MarkerSeconds = -1.f; });
+    Fails(TEXT("no guard zone"), [](FArmyRules& R) { R.Sight.GuardZoneFraction = 0.f; });
+    Fails(TEXT("guard zone past sight"), [](FArmyRules& R) { R.Sight.GuardZoneFraction = 1.1f; });
+    Fails(TEXT("negative break off"), [](FArmyRules& R) { R.Sight.EngageBreakOffCm = -1.f; });
     Fails(TEXT("no quiet time"), [](FArmyRules& R) { R.Match.QuietRevealSeconds = 0.f; });
     Fails(TEXT("no rate of fire"), [](FArmyRules& R) { R.Armies[0].Units[0].Stats.RateOfFire = 0; });
     Fails(TEXT("rate of fire over 5"), [](FArmyRules& R) { R.Armies[0].Commanders[0].Stats.RateOfFire = 6; });
