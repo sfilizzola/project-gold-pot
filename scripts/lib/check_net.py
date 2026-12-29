@@ -27,7 +27,7 @@ CORRECTIONS_A_MINUTE = 10
 APART_CM = 300
 
 STAMP_RE = re.compile(r"^\[(\d{4}\.\d\d\.\d\d-\d\d\.\d\d\.\d\d):(\d{3})\]")
-STATE_RE = re.compile(r"SANDBOX_NET phase=(\w+) mine=(\d+) enemy=(\d+) map=(\d+) own=(\S+) theirs=(\S+)")
+STATE_RE = re.compile(r"SANDBOX_NET match=(\d+) phase=(\w+) mine=(\d+) enemy=(\d+) map=(\d+) own=(\S+) theirs=(\S+)")
 RATE_RE = re.compile(r"SANDBOX_NET outBps=(\d+)")
 LED_RE = re.compile(r"SANDBOX_NET led=(\d+)")
 DROPPED_RE = re.compile(r"ignoring server correction")
@@ -57,19 +57,21 @@ def read(path):
         stamp = STAMP_RE.match(line)
         if state and stamp:
             at = datetime.strptime(stamp.group(1), "%Y.%m.%d-%H.%M.%S").timestamp() + int(stamp.group(2)) / 1000
-            states.append({"at": at, "phase": state.group(1), "enemy": int(state.group(3)), "map": state.group(4),
-                           "own": groups(state.group(5)), "theirs": groups(state.group(6))})
+            states.append({"at": at, "match": int(state.group(1)), "phase": state.group(2), "enemy": int(state.group(4)), "map": state.group(5),
+                           "own": groups(state.group(6)), "theirs": groups(state.group(7))})
     return lines, states, rates, corrections
 
 
 def check_sight(host, guest):
     """What the guest has of the enemy against what the host says it may see."""
     problems = set()
-    lost, found = set(), set()
+    lost, found, match = set(), set(), 0
     for state in guest:
+        if state["match"] != match:
+            match, lost = state["match"], set()
         if state["phase"] != "Fighting":
             continue
-        near = [h["own"] for h in host if abs(h["at"] - state["at"]) <= NEAR_SECONDS]
+        near = [h["own"] for h in host if h["match"] == state["match"] and abs(h["at"] - state["at"]) <= NEAR_SECONDS]
         for group, (_, health, *_) in state["theirs"].items():
             told = [own[group] for own in near if group in own]
             # Health only falls, and may do so more than once between two lines. Gone from the host's next: wiped.
@@ -80,7 +82,7 @@ def check_sight(host, guest):
                 problems.add(f"the guest's enemy Group {group} has the wrong health")
             if group in lost:
                 found.add(group)
-        ever = {g for s in guest if s["at"] < state["at"] for g in s["theirs"]}
+        ever = {g for s in guest if s["match"] == state["match"] and s["at"] < state["at"] for g in s["theirs"]}
         standing = {g for own in near for g, facts in own.items() if facts[0] > 0}
         lost |= {g for g in ever if g not in state["theirs"] and g in standing}
     if not found:
@@ -102,7 +104,7 @@ def check_places(host, guest):
     for state in guest:
         if state["phase"] != "Fighting":
             continue
-        near = [h for h in host if h["phase"] == "Fighting" and abs(h["at"] - state["at"]) <= NEAR_SECONDS]
+        near = [h for h in host if h["phase"] == "Fighting" and h["match"] == state["match"] and abs(h["at"] - state["at"]) <= NEAR_SECONDS]
         for mine, theirs in (("own", "theirs"), ("theirs", "own")):
             for group, facts in state[mine].items():
                 way = [h[theirs][group][-2:] for h in near if group in h[theirs]]
@@ -113,6 +115,22 @@ def check_places(host, guest):
                     worst, where = apart, f"{mine} Group {group}"
     print(f"  farthest apart on the two machines: {worst:.0f} cm")
     return [f"the guest has {where} {worst:.0f} cm from where the host does"] if worst > APART_CM else []
+
+
+def check_rematch(name, states):
+    """After the first match one from the other ends, and then a new map is agreed on."""
+    def end(match):
+        """The side of the map this machine's Commander is arranged on."""
+        return next((math.copysign(1, s["own"][0][-2]) for s in reversed(states)
+                     if s["match"] == match and s["phase"] == "Arranging" and 0 in s["own"]), None)
+    problems = []
+    if not any(s["match"] == 2 and s["phase"] == "Fighting" for s in states):
+        problems.append(f"{name} never fought the rematch")
+    elif end(1) is None or end(1) == end(2):
+        problems.append(f"{name} did not change ends for the rematch")
+    if not any(s["match"] == 3 and s["phase"] == "Arranging" for s in states):
+        problems.append(f"{name} never came to the match on a new map")
+    return problems
 
 
 def main(argv):
@@ -141,6 +159,7 @@ def main(argv):
         problems.append("guest was never seen arranging")
     if any(s["enemy"] for s in arranging):
         problems.append("guest has enemy figures while arranging")
+    problems += check_rematch("host", host[1]) + check_rematch("guest", guest[1])
     problems += check_sight(host[1], guest[1])
     problems += check_places(host[1], guest[1])
     if any(DROPPED_RE.search(line) for line in guest[0]):
@@ -155,9 +174,10 @@ def main(argv):
     if not any("SANDBOX_NET told: The host is already in a match" in line for line in late[0]):
         problems.append("a joiner turned away was not told why")
 
-    fought = [s["at"] for s in guest[1] if s["phase"] == "Fighting"]
-    if len(fought) > 1:
-        a_minute = guest[3] * 60 / (fought[-1] - fought[0])
+    fought = [[s["at"] for s in guest[1] if s["phase"] == "Fighting" and s["match"] == match] for match in (1, 2)]
+    seconds = sum(at[-1] - at[0] for at in fought if at)
+    if seconds:
+        a_minute = guest[3] * 60 / seconds
         print(f"  the guest's own figure: {a_minute:.1f} corrections a minute")
         if a_minute > CORRECTIONS_A_MINUTE:
             problems.append(f"the guest's figure is pulled back {a_minute:.0f} times a minute")

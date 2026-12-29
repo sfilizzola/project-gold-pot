@@ -6,6 +6,7 @@
 #include "UI/SkirmishIntelWidgets.h"
 #include "UI/SandboxLogWidget.h"
 #include "UI/SkirmishMenuStyle.h"
+#include "UI/SkirmishMatchScreens.h"
 #include "UI/SkirmishMenuWidgets.h"
 #include "UI/SandboxSetupWidget.h"
 #include "Brushes/SlateRoundedBoxBrush.h"

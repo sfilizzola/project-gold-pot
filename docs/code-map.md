@@ -168,6 +168,7 @@ What is drawn. Reads state, decides nothing about the game.
 | `SkirmishHudWidgets` | Match HUD widgets, minimap. |
 | `SkirmishIntelWidgets` | Alert lines, the enemies in view and the fight forecast. |
 | `SkirmishMenuWidgets` | Menu screens, buttons, popup. |
+| `SkirmishMatchScreens` | The screens at either end of a match: arranging, and the result with its rematch vote. |
 | `SkirmishMenuStyle` | Shared colours and sizes. |
 | `SkirmishUnitArt` | Role icons and Unit portrait names, shared by the HUD and the builder. |
 | `SkirmishBuilderWidget` | The team builder screen. |

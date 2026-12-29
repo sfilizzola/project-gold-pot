@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Army/ArmyTeam.h"
+#include "Match/SkirmishRequests.h"
 #include "Components/ActorComponent.h"
 #include "Movement/SkirmishDeploy.h"
 #include "SkirmishArrangeComponent.generated.h"
@@ -78,19 +78,12 @@ private:
     void PlaceArrangeCamera();
     int32 ArrangedUnder(const FVector& Ground) const;
     void KeepLayout();
-    void ApplyLayout();
     FSkirmishFootprint FootprintOf(int32 Group) const;
     TArray<FSkirmishSpot> ArrangedSpots() const;
     void PlaceArranged(int32 Group, const FVector2D& Anchor, float Yaw);
 
-    // Each Group's place in the start area and the way it faces, by Group, and the Team that was laid out so.
-    struct FArrangedSpot
-    {
-        FVector2D Offset = FVector2D::ZeroVector;   // from the area's middle
-        float Yaw = 0.f;
-    };
-    TArray<FArrangedSpot> Layout;
-    FArmyTeam LayoutTeam;
+    // How the last Team was arranged, for the next match.
+    FSkirmishLayout Layout;
     struct FArrangeGesture
     {
         bool bRight = false;

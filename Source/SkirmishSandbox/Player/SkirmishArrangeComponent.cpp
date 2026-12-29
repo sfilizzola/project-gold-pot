@@ -45,7 +45,12 @@ USkirmishViewComponent& USkirmishArrangeComponent::View() const { return *GetOwn
 
 void USkirmishArrangeComponent::Open()
 {
-    ApplyLayout();
+    if (!Flow().IsTwoPlayer()) { SkirmishApplyLayout(Match(), Match().GetLocalSide(), Builder().GetTeam(), Layout); }
+    // The controlled figure faces as the view does.
+    if (const ASkirmishCharacter* Mine = Selection().GetGroupAnchor(Selection().GetActiveGroup()))
+    {
+        PC().SetControlRotation(FRotator(PC().GetControlRotation().Pitch, Mine->GetActorRotation().Yaw, 0.0));
+    }
     Gesture.Reset();
     ShowArrangeView();
     View().SetCursorMode(true);
@@ -308,39 +313,8 @@ void USkirmishArrangeComponent::PanArrange(const FVector2D& Way)
 
 void USkirmishArrangeComponent::KeepLayout()
 {
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    if (!Map) { return; }
-    const FVector2D Middle = Map->GetPlan().StartZones[Match().GetLocalSide()].GetCenter();
-    Layout.Reset();
-    for (int32 Group = 0; Group < Selection().GetGroupCount(); ++Group)
-    {
-        const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
-        if (!Anchor) { return; }
-        Layout.Add({ FVector2D(Anchor->GetActorLocation()) - Middle, static_cast<float>(Anchor->GetActorRotation().Yaw) });
-    }
-    LayoutTeam = Builder().GetTeam();
-}
-
-void USkirmishArrangeComponent::ApplyLayout()
-{
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    if (!Map || Layout.Num() != Selection().GetGroupCount() || LayoutTeam.Army != Builder().GetTeam().Army || LayoutTeam.Units != Builder().GetTeam().Units) { return; }
-    const FBox2D Zone = Map->GetPlan().StartZones[Match().GetLocalSide()];
-    TArray<FSkirmishFootprint> Footprints;
-    TArray<FVector2D> Wanted;
-    for (int32 Group = 0; Group < Layout.Num(); ++Group)
-    {
-        FSkirmishFootprint Footprint = FootprintOf(Group);
-        for (FVector2D& Offset : Footprint.Offsets) { Offset = Offset.GetRotated(Layout[Group].Yaw); }
-        Footprints.Add(Footprint);
-        Wanted.Add(Zone.GetCenter() + Layout[Group].Offset);
-    }
-    const FMapPathfinder& Paths = Map->GetPathfinder(Match().GetLocalSide());
-    // Water was the player's choice where it was, so it is not avoided again.
-    const TArray<FVector2D> Spots = SkirmishStartLayout(Zone, Footprints, Wanted,
-        [&Paths](const FVector2D& P, float Radius) { return Paths.IsOpen(P, Radius, nullptr, 1.0); },
-        [](const FVector2D&) { return false; });
-    for (int32 Group = 0; Group < Spots.Num(); ++Group) { PlaceArranged(Group, Spots[Group], Layout[Group].Yaw); }
+    // Between two players the host keeps both.
+    if (!Flow().IsTwoPlayer()) { Layout = SkirmishLayoutOf(Match(), Match().GetLocalSide(), Builder().GetTeam()); }
 }
 
 void USkirmishArrangeComponent::BeginMatch()

@@ -4,6 +4,7 @@
 #include "Army/ArmyTeam.h"
 #include "Components/ActorComponent.h"
 #include "Match/SkirmishMatch.h"
+#include "Match/SkirmishRequests.h"
 #include "SkirmishVersusComponent.generated.h"
 
 class USkirmishMatchComponent;
@@ -12,6 +13,10 @@ struct FMapPlan;
 // Solo: nobody is waited for. Waiting: the host is open to a guest.
 UENUM()
 enum class ESkirmishPhase : uint8 { Solo, Waiting, Choosing, Arranging, Fighting, Result };
+
+// What a player asks for once a match is over. Swap: the same map and Teams from the other ends.
+UENUM()
+enum class ESkirmishRematch : uint8 { None, Swap, NewMap };
 
 // What the player left behind reads, by the phase the other one left in.
 SKIRMISHSANDBOX_API FString SkirmishLeftText(ESkirmishPhase Was);
@@ -38,6 +43,8 @@ public:
     bool SubmitTeam(int32 Player, const FString& Team);
     void Ready(int32 Player);
     void GiveUp(int32 Player);
+    // Once both have voted: a new map if both want one, else the ends are swapped. A vote may change until then.
+    void VoteRematch(int32 Player, ESkirmishRematch Vote);
     // Ends arranging when its time is up. Now is the host's world time. (UActorComponent has a final Tick.)
     void AdvanceTime(float Now);
     // False if the player's map is not the host's: the match is dropped.
@@ -53,13 +60,19 @@ public:
     int32 SideOf(int32 Player) const { return Sides[Player]; }
     bool HasSubmitted(int32 Player) const { return bSubmitted[Player] != 0; }
     bool IsReady(int32 Player) const { return bReady[Player] != 0; }
+    ESkirmishRematch GetVote(int32 Player) const { return Votes[Player]; }
+    // Counts the times Teams took the field, so that a guest can tell the news of one match from the last one's.
+    int32 GetMatchNumber() const { return MatchNumber; }
     FSimpleMulticastDelegate OnPhaseChanged;
 
 private:
     static bool IsPlayer(int32 Player) { return Player == 0 || Player == 1; }
     void SetPhase(ESkirmishPhase InPhase);
+    // Neither player chooses the map: a new one, and both choose Teams for it.
+    void Choose();
     void Arrange();
     void Fight();
+    void KeepLayouts();
     void Finish(ESkirmishOutcome Result);
     // Forgets the Teams and takes their figures off the field.
     void Clear();
@@ -71,6 +84,8 @@ private:
     TObjectPtr<USkirmishMatchComponent> Match;
     // The host's alone: a Team is never sent to the other player.
     FArmyTeam Teams[2];
+    // As each player last arranged its Team.
+    FSkirmishLayout Layouts[2];
 
     UPROPERTY(ReplicatedUsing = OnRep_Phase)
     ESkirmishPhase Phase = ESkirmishPhase::Solo;
@@ -88,4 +103,8 @@ private:
     uint8 bSubmitted[2];   // Unreal replicates no bool array
     UPROPERTY(Replicated)
     uint8 bReady[2];
+    UPROPERTY(Replicated)
+    ESkirmishRematch Votes[2];
+    UPROPERTY(Replicated)
+    int32 MatchNumber = 0;
 };

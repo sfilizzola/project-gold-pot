@@ -55,7 +55,10 @@ public:
     void OnMatchOver(ESkirmishOutcome Result);
     void GiveUp();
     // From the result: the same Team again, a new enemy and a new map.
+    // Between two players it is a vote for the same again from the other ends.
     void Rematch();
+    // A vote for another map, with Teams chosen again.
+    void NewMap();
     void EnterMainMenu();
     void EnterNewGame();
     // From New game to the team builder; the next match plays the map shown.

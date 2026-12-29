@@ -264,6 +264,39 @@ bool FMatchGoneTest::RunTest(const FString&)
     return true;
 }
 
+LINK_TEST(FGuestRematchTest, "GuestWaitsForTheNextMatchsFigures")
+bool FGuestRematchTest::RunTest(const FString&)
+{
+    FLinkedWorld Linked;
+    if (!TestNotNull(TEXT("world"), Linked.Versus)) { return false; }
+    Linked.Field();
+    Linked.SwitchToGuest();
+    ASkirmishController* C = Linked.Controller;
+    C->GetLink()->Follow();
+    Linked.Versus->GiveUp(0);
+    C->GetLink()->Follow();
+    if (!TestTrue(TEXT("result"), C->GetFlow()->GetStep() == ESkirmishStep::Result)) { return false; }
+    const FSkirmishSideView Old = C->GetLink()->View;
+
+    // The host's rematch, whose news comes in any order: here the phase before the side, the view and the figures.
+    Linked.Versus->VoteRematch(0, ESkirmishRematch::Swap);
+    Linked.Versus->VoteRematch(1, ESkirmishRematch::Swap);
+    Linked.TickLink();
+    const FSkirmishSideView New = Linked.Link()->View;
+    TestEqual(TEXT("a view says which match it is of"), New.MatchNumber, Old.MatchNumber + 1);
+    C->GetLink()->Side = 0;
+    Linked.Tell(Old);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("the last match's view is not taken"), C->GetFlow()->GetStep() == ESkirmishStep::Result);
+    Linked.Tell(New);
+    C->GetLink()->Follow();
+    TestTrue(TEXT("arranging"), C->GetFlow()->IsArranging());
+    TestEqual(TEXT("its Groups"), C->GetSelection()->GetGroupCount(), 3);
+    TestEqual(TEXT("from side 0"), C->GetMatch()->GetLocalSide(), 0);
+    TestEqual(TEXT("looking at the enemy"), FRotator::NormalizeAxis(C->GetControlRotation().Yaw), 0.0, 1.0);
+    return true;
+}
+
 LINK_TEST(FRefusedOrderIsRevertedTest, "RefusedOrderIsReverted")
 bool FRefusedOrderIsRevertedTest::RunTest(const FString&)
 {
@@ -334,7 +367,19 @@ bool FHostScreensTest::RunTest(const FString&)
     C->GetLink()->Follow();
     TestTrue(TEXT("the match is over for both"), Linked.Versus->GetPhase() == ESkirmishPhase::Result && Flow->GetStep() == ESkirmishStep::Result);
     Flow->Rematch();
-    TestTrue(TEXT("a rematch alone would drop the guest"), Linked.Versus->GetPhase() == ESkirmishPhase::Result);
+    TestTrue(TEXT("a rematch waits for the guest's word"), Linked.Versus->GetPhase() == ESkirmishPhase::Result && Linked.Versus->GetVote(0) == ESkirmishRematch::Swap);
+    Linked.Link()->ServerRematch(static_cast<uint8>(ESkirmishRematch::Swap));
+    C->GetLink()->Follow();
+    TestTrue(TEXT("arranging again"), Flow->IsArranging());
+    TestTrue(TEXT("from the other end"), C->GetMatch()->GetLocalSide() == 1 && Linked.Guest->GetViewSide() == 0 && Linked.Link()->Side == 0);
+    TestTrue(TEXT("with its own figures"), C->GetSelection()->GetGroupCount() == 2 && Cast<ASkirmishCharacter>(C->GetPawn()) && Cast<ASkirmishCharacter>(C->GetPawn())->GetSide() == 1);
+    TestEqual(TEXT("looking at the enemy"), FMath::Abs(FRotator::NormalizeAxis(C->GetControlRotation().Yaw)), 180.0, 1.0);
+    Flow->GiveUp();
+    C->GetLink()->Follow();
+    Flow->NewMap();
+    Linked.Link()->ServerRematch(static_cast<uint8>(ESkirmishRematch::NewMap));
+    C->GetLink()->Follow();
+    TestTrue(TEXT("a new map begins with the armies"), Flow->GetStep() == ESkirmishStep::NewGame && Flow->GetPreviewSeed() == Linked.Versus->GetMapSeed());
     Linked.Versus->Leave(1);
     C->GetLink()->Follow();
     TestTrue(TEXT("left alone: the main menu, still open to a guest"), Flow->GetStep() == ESkirmishStep::MainMenu && Linked.Versus->GetPhase() == ESkirmishPhase::Waiting);

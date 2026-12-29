@@ -15,6 +15,7 @@
 #include "Map/MapPlan.h"
 #include "Engine/TargetPoint.h"
 #include "UI/SkirmishHudState.h"
+#include "UI/SkirmishMatchScreens.h"
 #include "UI/SkirmishMenuWidgets.h"
 #include "Camera/CameraActor.h"
 #include "Components/Button.h"

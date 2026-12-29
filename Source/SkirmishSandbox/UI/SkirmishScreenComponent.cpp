@@ -8,6 +8,7 @@
 #include "Sandbox/SandboxTestComponent.h"
 #include "UI/SandboxSetupWidget.h"
 #include "UI/SkirmishBuilderWidget.h"
+#include "UI/SkirmishMatchScreens.h"
 #include "UI/SkirmishMenuWidgets.h"
 
 APlayerController& USkirmishScreenComponent::PC() const { return *CastChecked<APlayerController>(GetOwner()); }

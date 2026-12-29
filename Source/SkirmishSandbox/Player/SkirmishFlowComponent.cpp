@@ -96,8 +96,14 @@ void USkirmishFlowComponent::GiveUp()
 
 void USkirmishFlowComponent::Rematch()
 {
-    // shortcut: no rematch between two players, who would have to agree on it; votes come with the rematch task.
-    if (Step == ESkirmishStep::Result && !IsTwoPlayer()) { StartMatch(); }
+    if (Step != ESkirmishStep::Result) { return; }
+    if (IsTwoPlayer()) { Link().Rematch(ESkirmishRematch::Swap); }
+    else { StartMatch(); }
+}
+
+void USkirmishFlowComponent::NewMap()
+{
+    if (Step == ESkirmishStep::Result && IsTwoPlayer()) { Link().Rematch(ESkirmishRematch::NewMap); }
 }
 
 void USkirmishFlowComponent::EnterMainMenu()

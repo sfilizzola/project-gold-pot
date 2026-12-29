@@ -126,6 +126,7 @@ void USkirmishLinkComponent::TickComponent(float DeltaTime, ELevelTick TickType,
     SinceView = 0.f;
     View = SkirmishExportSide(Match(), Side);
     View.Answered = Answered;
+    View.MatchNumber = Versus().GetMatchNumber();
 }
 
 void USkirmishLinkComponent::Lead(int32 Group)
@@ -154,6 +155,7 @@ void USkirmishLinkComponent::Lead(int32 Group)
 void USkirmishLinkComponent::ServerSubmitTeam_Implementation(const FString& Team) { Versus().SubmitTeam(Player, Team); }
 void USkirmishLinkComponent::ServerReady_Implementation() { Versus().Ready(Player); }
 void USkirmishLinkComponent::ServerGiveUp_Implementation() { Versus().GiveUp(Player); }
+void USkirmishLinkComponent::ServerRematch_Implementation(uint8 Vote) { Versus().VoteRematch(Player, static_cast<ESkirmishRematch>(Vote)); }
 // A wrong map ends the match, and the game mode puts the guest out.
 void USkirmishLinkComponent::ServerMapReady_Implementation(uint32 Checksum) { Versus().CheckMap(Player, Checksum); }
 
@@ -241,6 +243,12 @@ void USkirmishLinkComponent::Setup()
 void USkirmishLinkComponent::SubmitTeam(const FString& Team) { if (IsGuest()) { ServerSubmitTeam(Team); } else { Versus().SubmitTeam(Player, Team); } }
 void USkirmishLinkComponent::GiveUp() { if (IsGuest()) { ServerGiveUp(); } else { Versus().GiveUp(Player); } }
 
+void USkirmishLinkComponent::Rematch(ESkirmishRematch Vote)
+{
+    if (IsGuest()) { ServerRematch(static_cast<uint8>(Vote)); }
+    else { Versus().VoteRematch(Player, Vote); }
+}
+
 void USkirmishLinkComponent::Ready()
 {
     if (!IsGuest())
@@ -296,6 +304,8 @@ void USkirmishLinkComponent::BuildMap()
 
 bool USkirmishLinkComponent::AreFiguresHere() const
 {
+    // The phase, the view and the figures come each on their own.
+    if (View.MatchNumber != Versus().GetMatchNumber()) { return false; }
     const USkirmishRosterComponent& Roster = *Match().GetSideCommands(Side)->GetRoster();
     for (int32 Group = 0; Group < View.Groups.Num(); ++Group)
     {
@@ -324,6 +334,14 @@ void USkirmishLinkComponent::Follow()
     if (IsGuest())
     {
         BuildMap();
+        if (MatchNumber != Versus().GetMatchNumber())
+        {
+            // Another match: nothing of the last one's Groups stays.
+            MatchNumber = Versus().GetMatchNumber();
+            bFielded = false;
+            Placing.Reset();
+            for (const int32 OfSide : { 0, 1 }) { Match().GetSideCommands(OfSide)->SetCharacters({}); }
+        }
         Match().SetLocalSide(Side);
         if (GetWorld()->GetTimeSeconds() - PlacedAt >= PlaceSeconds) { SendPlace(); }
         Match().MirrorFigures();

@@ -6,7 +6,9 @@
 #include "Game/SkirmishGameState.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
+#include "Match/SkirmishRequests.h"
 #include "Match/SkirmishVersusComponent.h"
+#include "Misc/CommandLine.h"
 #include "Player/SkirmishLinkComponent.h"
 #include "Sandbox/SandboxTestComponent.h"
 
@@ -236,6 +238,106 @@ bool FVersusHasNoComputerTest::RunTest(const FString&)
     TestTrue(TEXT("a solo match starts"), Skirmish.Controller->GetFlow()->StartMatch());
     TestTrue(TEXT("against the computer"), Match->GetOpponentSide().IsSet());
     TestTrue(TEXT("and no guest is waited for"), Versus->GetPhase() == ESkirmishPhase::Solo);
+    return true;
+}
+
+VERSUS_TEST(FRematchVotesTest, "RematchVotes")
+bool FRematchVotesTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("arranging"), ToArranging(Skirmish))) { return false; }
+    USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    const int32 Seed = Versus->GetMapSeed();
+    Versus->VoteRematch(0, ESkirmishRematch::Swap);
+    Versus->VoteRematch(1, ESkirmishRematch::Swap);
+    TestTrue(TEXT("no vote before the result"), Versus->GetPhase() == ESkirmishPhase::Arranging && Versus->SideOf(0) == 0);
+    Versus->GiveUp(0);
+
+    Versus->VoteRematch(0, ESkirmishRematch::NewMap);
+    TestTrue(TEXT("one vote waits"), Versus->GetPhase() == ESkirmishPhase::Result && Versus->GetVote(0) == ESkirmishRematch::NewMap);
+    Versus->VoteRematch(1, static_cast<ESkirmishRematch>(9));
+    Versus->VoteRematch(2, ESkirmishRematch::NewMap);
+    Versus->VoteRematch(1, ESkirmishRematch::None);
+    TestTrue(TEXT("nonsense is no vote"), Versus->GetPhase() == ESkirmishPhase::Result && Versus->GetVote(1) == ESkirmishRematch::None);
+    Versus->VoteRematch(1, ESkirmishRematch::Swap);
+    TestTrue(TEXT("one of each swaps, straight to arranging"), Versus->GetPhase() == ESkirmishPhase::Arranging);
+    TestEqual(TEXT("sides exchanged"), Versus->SideOf(0) + 10 * Versus->SideOf(1), 1);
+    TestEqual(TEXT("this machine's too"), Match->GetLocalSide(), 1);
+    TestTrue(TEXT("the same map"), Versus->GetMapSeed() == Seed && AGeneratedMap::Find(Skirmish.World)->GetPlan().Seed == Seed);
+    TestEqual(TEXT("the host's Team on side 1"), Match->GetSideCommands(1)->GetRoster()->GetGroupCount(), 2);
+    TestEqual(TEXT("the guest's on side 0"), Match->GetSideCommands(0)->GetRoster()->GetGroupCount(), 3);
+    TestTrue(TEXT("nothing left of the last one"), !Versus->IsReady(0) && !Versus->IsReady(1) && Versus->GetVote(0) == ESkirmishRematch::None
+        && Versus->GetVote(1) == ESkirmishRematch::None && Versus->GetOutcome() == ESkirmishOutcome::Ongoing);
+    Versus->GiveUp(0);
+    TestTrue(TEXT("the host loses from side 1"), Versus->GetOutcome() == ESkirmishOutcome::FirstWins);
+
+    Versus->VoteRematch(0, ESkirmishRematch::NewMap);
+    Versus->VoteRematch(1, ESkirmishRematch::NewMap);
+    TestTrue(TEXT("both for a new map choose again"), Versus->GetPhase() == ESkirmishPhase::Choosing && !Versus->HasSubmitted(0) && !Versus->HasSubmitted(1));
+    TestTrue(TEXT("on another map"), Versus->GetMapSeed() != Seed && AGeneratedMap::Find(Skirmish.World)->GetPlan().Seed == Versus->GetMapSeed());
+    TestEqual(TEXT("from the same sides"), Versus->SideOf(0), 1);
+
+    Versus->SubmitTeam(0, HostTeam);
+    Versus->SubmitTeam(1, GuestTeam);
+    Versus->GiveUp(1);
+    Versus->VoteRematch(0, ESkirmishRematch::Swap);
+    Versus->Leave(1);
+    TestTrue(TEXT("a leaver ends the wait"), Versus->GetPhase() == ESkirmishPhase::Waiting && Versus->GetVote(0) == ESkirmishRematch::None);
+    TestTrue(TEXT("the next guest starts from side 1"), Versus->SideOf(1) == 1 && Match->GetLocalSide() == 0);
+    return true;
+}
+
+VERSUS_TEST(FSwappedEndsTest, "SwappedEndsKeepTheLayout")
+bool FSwappedEndsTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    // One map, on which the places below are open.
+    const FString Launch = FCommandLine::Get();
+    FCommandLine::Set(*(Launch + TEXT(" -SandboxSeed=5")));
+    const bool bArranging = ToArranging(Skirmish);
+    FCommandLine::Set(*Launch);
+    if (!TestTrue(TEXT("arranging"), bArranging)) { return false; }
+    USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+    USkirmishMatchComponent* Match = Skirmish.Controller->GetMatch();
+    const auto AnchorOf = [&](int32 Player, int32 Group) { return Match->GetSideCommands(Versus->SideOf(Player))->GetRoster()->GetAnchor(Group); };
+    const auto OffsetOf = [&](int32 Player, int32 Group)
+    {
+        return FVector2D(AnchorOf(Player, Group)->GetActorLocation()) - AGeneratedMap::Find(Skirmish.World)->GetPlan().StartZones[Versus->SideOf(Player)].GetCenter();
+    };
+    // The guest's two Groups change places, which one at a time would be refused.
+    const FVector2D First(AnchorOf(1, 1)->GetActorLocation()), Second(AnchorOf(1, 2)->GetActorLocation());
+    SkirmishPlaceGroup(*Match, 1, 1, Second, 160.f);
+    SkirmishPlaceGroup(*Match, 1, 2, First, 180.f);
+    for (const int32 Group : { 1, 2 })
+    {
+        TestEqual(TEXT("allowed there"), static_cast<int32>(SkirmishCheckPlace(*Match, 1, Group, FVector2D(AnchorOf(1, Group)->GetActorLocation()),
+            static_cast<float>(AnchorOf(1, Group)->GetActorRotation().Yaw))), static_cast<int32>(ESkirmishDrop::Ok));
+    }
+    SkirmishPlaceGroup(*Match, 0, 1, FVector2D(AnchorOf(0, 1)->GetActorLocation()) + FVector2D(-150.0, 100.0), 30.f);
+    TArray<FVector2D> Offsets;
+    TArray<double> Yaws;
+    const TPair<int32, int32> All[] = { { 0, 0 }, { 0, 1 }, { 1, 0 }, { 1, 1 }, { 1, 2 } };
+    for (const auto& [Player, Group] : All)
+    {
+        Offsets.Add(OffsetOf(Player, Group));
+        Yaws.Add(AnchorOf(Player, Group)->GetActorRotation().Yaw);
+    }
+    Versus->Ready(0);
+    Versus->Ready(1);
+    Versus->GiveUp(1);
+    Versus->VoteRematch(0, ESkirmishRematch::Swap);
+    Versus->VoteRematch(1, ESkirmishRematch::Swap);
+    if (!TestTrue(TEXT("swapped"), Versus->GetPhase() == ESkirmishPhase::Arranging && Versus->SideOf(0) == 1)) { return false; }
+    for (int32 i = 0; i < UE_ARRAY_COUNT(All); ++i)
+    {
+        const auto& [Player, Group] = All[i];
+        const FString Who = FString::Printf(TEXT("player %d Group %d"), Player, Group);
+        TestTrue(FString::Printf(TEXT("%s stands as seen from the other end: %s, was %s"), *Who, *OffsetOf(Player, Group).ToString(), *Offsets[i].ToString()),
+            OffsetOf(Player, Group).Equals(-Offsets[i], 1.0));
+        TestEqual(Who + TEXT(" faces the other way"), FMath::Abs(FRotator::NormalizeAxis(AnchorOf(Player, Group)->GetActorRotation().Yaw - Yaws[i])), 180.0, 1.0);
+        TestFalse(Who + TEXT(" unseen"), AnchorOf(Player, Group)->IsSeen());
+    }
     return true;
 }
 

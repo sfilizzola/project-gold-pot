@@ -32,20 +32,21 @@ await() {
 }
 
 launch host "SkirmishArena?listen" "$@"; HOST=$PID
-await 90 "SANDBOX_NET phase=Waiting" host "$HOST"
+await 90 "SANDBOX_NET match=0 phase=Waiting" host "$HOST"
 # One whose map is another is put out, and the host waits for the next.
 launch kicked 127.0.0.1 -SandboxNetBadMap "$@"; KICKED=$PID
 await 90 "SANDBOX_NET told: " kicked "$HOST" "$KICKED"
 stop "$KICKED"
 launch guest 127.0.0.1 "$@"; GUEST=$PID
 END=$((SECONDS + SECONDS_MAX))
-if await "$SECONDS_MAX" "SANDBOX_NET phase=Fighting" guest "$HOST" "$GUEST"; then
+if await "$SECONDS_MAX" "SANDBOX_NET match=1 phase=Fighting" guest "$HOST" "$GUEST"; then
   # One more is turned away while they fight.
   launch late 127.0.0.1 "$@"; LATE=$PID
   await 90 "SANDBOX_NET told: " late "$HOST" "$LATE"
   stop "$LATE"
 fi
-for WHO in host guest; do await $((END - SECONDS)) "SANDBOX_MATCH over" "$WHO" "$HOST" "$GUEST"; done
+# Through the first match, the rematch from the other ends, and into the one on a new map.
+for WHO in host guest; do await $((END - SECONDS)) "SANDBOX_NET match=3 phase=Arranging" "$WHO" "$HOST" "$GUEST"; done
 stop_all
 trap - EXIT
 touch "$LOG_DIR"/net-{host,guest,kicked,late}.log

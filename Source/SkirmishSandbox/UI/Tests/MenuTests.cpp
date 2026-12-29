@@ -21,6 +21,8 @@
 #include "UI/SkirmishHudState.h"
 #include "UI/SkirmishHudWidgets.h"
 #include "UI/SkirmishBuilderWidget.h"
+#include "Player/SkirmishLinkComponent.h"
+#include "UI/SkirmishMatchScreens.h"
 #include "UI/SkirmishMenuWidgets.h"
 #include "Components/ProgressBar.h"
 #include "Components/Button.h"
@@ -362,8 +364,37 @@ MENU_TEST(FMenuResultScreenTest, "ResultAssets")
     TestEqual(TEXT("heading"), Screen->HeadingText->GetText().ToString(), FString(TEXT("Defeat")));
     TestEqual(TEXT("first"), Screen->RematchButton->Label->GetText().ToString(), FString(TEXT("Rematch")));
     TestEqual(TEXT("second"), Screen->MainMenuButton->Label->GetText().ToString(), FString(TEXT("Main menu")));
+    TestTrue(TEXT("nothing to vote on alone"), Screen->NewMapButton->GetVisibility() == ESlateVisibility::Collapsed && Screen->NoteText->GetVisibility() == ESlateVisibility::Collapsed);
     Screen->MainMenuButton->Button->OnClicked.Broadcast();
     TestTrue(TEXT("main menu"), C->GetFlow()->GetStep() == ESkirmishStep::MainMenu);
+    return true;
+}
+
+MENU_TEST(FMenuVoteScreenTest, "ResultPutsTheRematchToTheVote")
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(Skirmish.World);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus)) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    Versus->Join(0);
+    Versus->Join(1);
+    Versus->SubmitTeam(0, TEXT("Elves:Guards"));
+    Versus->SubmitTeam(1, TEXT("Dwarves:Guards"));
+    Versus->GiveUp(1);
+    C->GetLink()->Follow();
+    USkirmishResultWidget* Screen = MakeMenuWidget<USkirmishResultWidget>(Skirmish.World, TEXT("WBP_Result"));
+    if (!TestTrue(TEXT("run scripts/ue py scripts/create_hud_assets.py"), Screen && Screen->IsComplete())) { return false; }
+    Screen->SetController(C);
+    TestEqual(TEXT("heading"), Screen->HeadingText->GetText().ToString(), FString(TEXT("Victory")));
+    TestEqual(TEXT("first"), Screen->RematchButton->Label->GetText().ToString(), FString(TEXT("Swap ends")));
+    TestTrue(TEXT("second"), Screen->NewMapButton->GetVisibility() == ESlateVisibility::Visible && Screen->NewMapButton->Label->GetText().ToString() == TEXT("New map"));
+    TestEqual(TEXT("asks"), Screen->NoteText->GetText().ToString(), FString(TEXT("Play again?")));
+    Versus->VoteRematch(1, ESkirmishRematch::NewMap);
+    Screen->SetController(C);
+    TestEqual(TEXT("says what the other wants"), Screen->NoteText->GetText().ToString(), FString(TEXT("The other player wants a new map.")));
+    TestEqual(TEXT("or that it waits"), USkirmishResultWidget::VoteText(ESkirmishRematch::Swap, ESkirmishRematch::None), FString(TEXT("Waiting for the other player.")));
+    Screen->NewMapButton->Button->OnClicked.Broadcast();
+    TestTrue(TEXT("agreed"), Versus->GetPhase() == ESkirmishPhase::Choosing);
     return true;
 }
 

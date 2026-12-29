@@ -12,6 +12,7 @@ class APlayerController;
 class USkirmishMatchComponent;
 class USkirmishVersusComponent;
 enum class ESkirmishPhase : uint8;
+enum class ESkirmishRematch : uint8;
 
 // Why a two-player match ended or never began, kept until a screen says it: a guest is back on a new map by then.
 UCLASS()
@@ -57,6 +58,7 @@ public:
     void SubmitTeam(const FString& Team);
     void Ready();
     void GiveUp();
+    void Rematch(ESkirmishRematch Vote);
     // A guest's: the host possesses the Group's figure for it, or puts a Group there while arranging.
     void Control(int32 Group);
     void Place(int32 Group, const FVector2D& Anchor, float Yaw);
@@ -70,6 +72,7 @@ public:
     UFUNCTION(Server, Reliable) void ServerSubmitTeam(const FString& Team);
     UFUNCTION(Server, Reliable) void ServerReady();
     UFUNCTION(Server, Reliable) void ServerGiveUp();
+    UFUNCTION(Server, Reliable) void ServerRematch(uint8 Vote);
     UFUNCTION(Server, Reliable) void ServerMapReady(uint32 Checksum);
     UFUNCTION(Server, Reliable) void ServerRequest(const FSkirmishRequest& Request);
     UFUNCTION(Server, Reliable) void ServerControl(int32 Group);
@@ -107,6 +110,7 @@ private:
     void TakeField();
     void SendPlace();
     TOptional<int32> BuiltSeed;
+    int32 MatchNumber = 0;
     // What was asked of the host. A view that does not count it all is older than what is shown here.
     int32 Asked = 0;
     bool bViewWaits = false;

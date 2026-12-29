@@ -159,6 +159,8 @@ namespace
     // shortcut: the guest gives up a fight this long. Two melee Groups in reach keep up with each other's drift and may
     // hardly strike for minutes (USkirmishAttackComponent::TickAttack, in solo matches too); drop this once that is mended.
     constexpr double NetGiveUpSeconds = 100.0;
+    // The rematch only has to be fought at all.
+    constexpr double NetRematchSeconds = 15.0;
 
     // The player that -SandboxNetAuto plays, on this machine.
     struct FNetAuto
@@ -169,6 +171,7 @@ namespace
         double LoggedAt = -1.0;
         double OrderedAt = -100.0;
         bool bReady = false;
+        bool bVoted = false;
         // A guest asks for one thing of each kind that the host refuses, shown here until it does.
         TOptional<FVector2D> StoodAt;
         bool bPlaceBack = false;
@@ -208,8 +211,8 @@ namespace
         int32 Mine = 0, Theirs = 0;
         const FString Own = NetGroups(*Match.GetCommands()->GetRoster(), true, Mine);
         const FString Enemy = NetGroups(*Match.GetEnemyCommands()->GetRoster(), false, Theirs);
-        UE_LOG(LogTemp, Display, TEXT("SANDBOX_NET phase=%s mine=%d enemy=%d map=%u own=%s theirs=%s"),
-            *StaticEnum<ESkirmishPhase>()->GetNameStringByValue(static_cast<int64>(Phase)), Mine, Theirs, Map ? SkirmishPlanChecksum(Map->GetPlan()) : 0, *Own, *Enemy);
+        UE_LOG(LogTemp, Display, TEXT("SANDBOX_NET match=%d phase=%s mine=%d enemy=%d map=%u own=%s theirs=%s"),
+            USkirmishVersusComponent::Find(Player.GetWorld())->GetMatchNumber(), *StaticEnum<ESkirmishPhase>()->GetNameStringByValue(static_cast<int64>(Phase)), Mine, Theirs, Map ? SkirmishPlanChecksum(Map->GetPlan()) : 0, *Own, *Enemy);
         const UNetDriver* Driver = Player.GetNetMode() == NM_ListenServer ? Player.GetWorld()->GetNetDriver() : nullptr;
         if (!Driver) { return; }
         for (const UNetConnection* Connection : Driver->ClientConnections)
@@ -251,6 +254,7 @@ namespace
         UGroupCommandComponent& Commands = *Player.GetMatch()->GetCommands();
         const AGeneratedMap* Map = AGeneratedMap::Find(Player.GetWorld());
         if (!Map) { return; }
+        const bool bFirst = USkirmishVersusComponent::Find(Player.GetWorld())->GetMatchNumber() == 1;
         if (!Player.HasAuthority() && !Auto.bOrderBack)
         {
             const int32 Group = Commands.GetControlled() == 1 ? 2 : 1;
@@ -291,7 +295,7 @@ namespace
             const double Way = FMath::Fmod(Now - Auto.LedAt - 4.0, 6.0) < 3.0 ? -1.0 : 1.0;
             Player.GetPawn()->AddMovementInput(FVector(Player.GetMatch()->GetLocalSide() == 0 ? Way : -Way, 0.0, 0.0));
         }
-        if (!Player.HasAuthority() && Now - Auto.PhaseAt > NetGiveUpSeconds)
+        if (!Player.HasAuthority() && Now - Auto.PhaseAt > (bFirst ? NetGiveUpSeconds : NetRematchSeconds))
         {
             Player.GetFlow()->GiveUp();
             return;
@@ -349,6 +353,14 @@ void FSkirmishLaunchOptions::TickNet(ASkirmishController& Player)
     }
     if (Player.GetFlow()->IsArranging() && Phase == ESkirmishPhase::Arranging) { PlayArranging(Auto, Player, Now); }
     if (Player.GetFlow()->IsPlaying() && Phase == ESkirmishPhase::Fighting) { PlayFighting(Auto, Player, Now); }
+    const int32 Number = USkirmishVersusComponent::Find(Player.GetWorld())->GetMatchNumber();
+    // Twice more: from the other ends, then on a new map.
+    if (Phase == ESkirmishPhase::Result && Player.GetFlow()->GetStep() == ESkirmishStep::Result && Now - Auto.PhaseAt > 2.0 && !Auto.bVoted)
+    {
+        Auto.bVoted = true;
+        if (Number == 1) { Player.GetFlow()->Rematch(); }
+        else if (Number == 2) { Player.GetFlow()->NewMap(); }
+    }
     if (Now - Auto.LoggedAt < 1.0) { return; }
     Auto.LoggedAt = Now;
     LogNetState(Player, Phase);

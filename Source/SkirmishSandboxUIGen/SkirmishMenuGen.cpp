@@ -135,7 +135,8 @@ namespace
             CastChecked<UBorder>(Edge->GetChildAt(0))->AddChild(Column);
             Stack(*Column, MenuText(B, TEXT("HeadingText"), TEXT("Victory"), 56.f, Menu::Cream()), Menu::Px(8.f), HAlign_Center);
             Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(12.f));
-            for (const TCHAR* Name : { TEXT("RematchButton"), TEXT("MainMenuButton") })
+            Stack(*Column, MenuText(B, TEXT("NoteText"), TEXT("Play again?"), 20.f, Menu::Muted(), true), Menu::Px(12.f), HAlign_Center);
+            for (const TCHAR* Name : { TEXT("RematchButton"), TEXT("NewMapButton"), TEXT("MainMenuButton") })
             {
                 Stack(*Column, Make<USkirmishButtonWidget>(B, Name, ButtonClass), Menu::Px(4.f));
             }

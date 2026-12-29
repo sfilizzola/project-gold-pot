@@ -45,6 +45,7 @@ USkirmishVersusComponent::USkirmishVersusComponent()
         Armies[Player] = ESkirmishArmy::Dwarves;
         Sides[Player] = Player;
         bSubmitted[Player] = bReady[Player] = false;
+        Votes[Player] = ESkirmishRematch::None;
     }
 }
 
@@ -71,6 +72,8 @@ void USkirmishVersusComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProper
     DOREPLIFETIME(USkirmishVersusComponent, Sides);
     DOREPLIFETIME(USkirmishVersusComponent, bSubmitted);
     DOREPLIFETIME(USkirmishVersusComponent, bReady);
+    DOREPLIFETIME(USkirmishVersusComponent, Votes);
+    DOREPLIFETIME(USkirmishVersusComponent, MatchNumber);
 }
 
 void USkirmishVersusComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -89,11 +92,14 @@ void USkirmishVersusComponent::SetPhase(ESkirmishPhase InPhase)
 void USkirmishVersusComponent::Join(int32 Player)
 {
     if (Player == 0 && Phase == ESkirmishPhase::Solo) { SetPhase(ESkirmishPhase::Waiting); }
-    if (Player != 1 || Phase != ESkirmishPhase::Waiting) { return; }
+    if (Player == 1 && Phase == ESkirmishPhase::Waiting) { Choose(); }
+}
+
+void USkirmishVersusComponent::Choose()
+{
     Clear();
     if (USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld()))
     {
-        // Neither player chooses the map.
         MapSeed = Field->PickSeed();
         if (Field->IsGeneratedMapEnabled())
         {
@@ -110,7 +116,17 @@ void USkirmishVersusComponent::Join(int32 Player)
 void USkirmishVersusComponent::Leave(int32 Player)
 {
     if (!IsPlayer(Player) || Phase == ESkirmishPhase::Solo || (Player == 1 && Phase == ESkirmishPhase::Waiting)) { return; }
-    if (Phase != ESkirmishPhase::Waiting) { Clear(); }
+    if (Phase != ESkirmishPhase::Waiting)
+    {
+        Clear();
+        // The next match is a first one: the host at its own end, and nothing of this guest's kept.
+        for (int32 Each = 0; Each < 2; ++Each)
+        {
+            Sides[Each] = Each;
+            Layouts[Each] = FSkirmishLayout();
+        }
+        Match->SetLocalSide(0);
+    }
     SetPhase(Player == 0 ? ESkirmishPhase::Solo : ESkirmishPhase::Waiting);
 }
 
@@ -121,6 +137,7 @@ void USkirmishVersusComponent::Clear()
         Teams[Player] = FArmyTeam();
         Armies[Player] = ESkirmishArmy::Dwarves;
         bSubmitted[Player] = bReady[Player] = false;
+        Votes[Player] = ESkirmishRematch::None;
     }
     Outcome = static_cast<uint8>(ESkirmishOutcome::Ongoing);
     ArrangeEndsAt = 0.f;
@@ -149,9 +166,16 @@ void USkirmishVersusComponent::Arrange()
 {
     USkirmishFieldComponent* Field = USkirmishFieldComponent::Find(GetWorld());
     if (!Field) { return; }
+    Outcome = static_cast<uint8>(ESkirmishOutcome::Ongoing);
     Match->SetOutcome(ESkirmishOutcome::Ongoing);
     Match->SetOpponent({});
     Match->SetLocalSide(Sides[0]);
+    for (int32 Player = 0; Player < 2; ++Player)
+    {
+        bReady[Player] = false;
+        Votes[Player] = ESkirmishRematch::None;
+    }
+    ++MatchNumber;
     Field->SetNextSeed(MapSeed);
     Field->SpawnTeams(*Match, Teams[0], Teams[1]);
     // Fielded as a stand-in enemy, which stands its ground: the guest's Groups follow their Commander as the host's do.
@@ -165,6 +189,8 @@ void USkirmishVersusComponent::Arrange()
     for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It; ++It) { It->SetSeen(false); }
     // Also takes the hidden out of the paths. Again here: the map may be a new one.
     if (AGeneratedMap* Map = AGeneratedMap::Find(GetWorld())) { Map->SetTwoViewers(true); }
+    // Here and not from the guest's machine: asked for one Group at a time, one could be refused for another yet to move.
+    for (int32 Player = 0; Player < 2; ++Player) { SkirmishApplyLayout(*Match, Sides[Player], Teams[Player], Layouts[Player]); }
     ArrangeEndsAt = GetWorld()->GetTimeSeconds() + ArrangeSeconds;
     SetPhase(ESkirmishPhase::Arranging);
 }
@@ -181,8 +207,14 @@ void USkirmishVersusComponent::AdvanceTime(float Now)
     if (Phase == ESkirmishPhase::Arranging && Now >= ArrangeEndsAt) { Fight(); }
 }
 
+void USkirmishVersusComponent::KeepLayouts()
+{
+    for (int32 Player = 0; Player < 2; ++Player) { Layouts[Player] = SkirmishLayoutOf(*Match, Sides[Player], Teams[Player]); }
+}
+
 void USkirmishVersusComponent::Fight()
 {
+    KeepLayouts();
     for (int32 Side = 0; Side < 2; ++Side) { Match->GetSideCommands(Side)->Release(); }
     // Sight starts now, from nothing.
     Match->ResetSight();
@@ -192,7 +224,22 @@ void USkirmishVersusComponent::Fight()
 void USkirmishVersusComponent::GiveUp(int32 Player)
 {
     if (!IsPlayer(Player) || (Phase != ESkirmishPhase::Arranging && Phase != ESkirmishPhase::Fighting)) { return; }
+    if (Phase == ESkirmishPhase::Arranging) { KeepLayouts(); }
     Finish(Sides[Player] == 0 ? ESkirmishOutcome::SecondWins : ESkirmishOutcome::FirstWins);
+}
+
+void USkirmishVersusComponent::VoteRematch(int32 Player, ESkirmishRematch Vote)
+{
+    if (!IsPlayer(Player) || Phase != ESkirmishPhase::Result || (Vote != ESkirmishRematch::Swap && Vote != ESkirmishRematch::NewMap)) { return; }
+    Votes[Player] = Vote;
+    if (Votes[1 - Player] == ESkirmishRematch::None) { return; }
+    if (Votes[0] == ESkirmishRematch::NewMap && Votes[1] == ESkirmishRematch::NewMap)
+    {
+        Choose();
+        return;
+    }
+    Swap(Sides[0], Sides[1]);
+    Arrange();
 }
 
 void USkirmishVersusComponent::OnMatchOver(ESkirmishOutcome Result)
