@@ -4,6 +4,18 @@
 
 Use AGENTS.md as the shared source of instructions. CLAUDE.md and the Cursor rule point to it. Keep durable decisions in docs/. Give each tool a bounded task and check the diff before merging. When tools work at the same time, coordinate edits to shared files. Avoid simultaneous editing of the same Unreal asset.
 
+## Switching between Windows and macOS
+
+Use a separate Git checkout on each computer with the same Unreal 5.9 release. Install Git LFS and the native C++ tools (Visual Studio Build Tools with MSVC and the Windows SDK, or Xcode). Keep `ENGINE_ROOT` local to each machine. Use forward slashes in Git Bash.
+
+1. Save your work and close Unreal. Check `git status` and share the intended commits and LFS objects through the [branch workflow](#branches-and-worktrees). Local commits stay on that machine until shared. Coordinate edits to maps and other binary assets.
+2. On the other machine, check out the same shared revision, run `git lfs pull` and compare `git rev-parse HEAD`. Leave Binaries, Intermediate, Saved and DerivedDataCache local. Each platform builds its own modules.
+3. Run `scripts/ue play` for the normal main menu or `scripts/ue build` for the editor. On a feature branch, run `scripts/ue test --changed` after closing the game.
+
+## Build on Windows
+
+Run `scripts/ue build` and `scripts/ue test --changed` from Git Bash. The scripts use Unreal 5.9 under `$HOME/Epic Games/UE_5.9` or `C:/Program Files/Epic Games/UE_5.9` and its bundled Python. For a different installation, set `export ENGINE_ROOT="C:/Program Files/Epic Games/UE_5.9"` before running them. Close the editor for this project before building.
+
 ## Build on macOS
 
 The project has used Xcode 27.3 at /Applications/Xcode-27.3.0.app. Epic recommends Xcode 26.1.1 for UE 5.9. Check `xcode-select -p` and `xcodebuild -version` if the toolchain changes or a build fails.

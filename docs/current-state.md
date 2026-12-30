@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-30. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Windows and macOS launch workflow (2026-12-30)
+
+After integrating dev 317d720, the clean Win64 editor rebuild passed with adaptive unity disabled. Git Bash ran `scripts/ue build`, `scripts/ue test --changed` (146 passed, including 98 with warnings) and `scripts/ue play` (WBP_MainMenu logged). The selector left Content/Maps/SkirmishArena.umap for the full run. Simulated Mac tools verified launcher arguments only. A native Mac build and play check remain open.
+
 ## 2026-12-30 — Arena shadows
 
 The floor and walls no longer cast dynamic shadows. Shadow casting is disabled on the 15 editor lineup actors only. The Windows editor build passed with adaptive unity disabled after fixing MSVC name collisions and explicitly disabling pathfinder copies. A fresh headless editor verified all 20 settings and Map Check reported zero errors and warnings. The Windows Map and Characters automation run completed with exit code 0 (56 tests). Manual play was not checked.
