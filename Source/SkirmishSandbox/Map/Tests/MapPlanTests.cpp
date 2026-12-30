@@ -803,6 +803,7 @@ MAP_TEST(FMapDenseWoodsTest, "DenseForestDistribution")
 bool FMapDenseWoodsTest::RunTest(const FString&)
 {
     int32 Least = MAX_int32, Most = 0;
+    int32 Varied = 0, TotalWoods = 0;
     for (int32 Seed = 0; Seed < SeedCount; ++Seed)
     {
         const FMapPlan Plan = PlanMap(Seed, FMapRules());
@@ -840,11 +841,15 @@ bool FMapDenseWoodsTest::RunTest(const FString&)
             Middle |= At.Size() < 4500.;
             if (Visited[Index]) { continue; }
             ++Woods;
+            FBox2D Bounds(ForceInit);
+            int32 Area = 0;
             TArray<int32> Stack{ Index };
             Visited[Index] = true;
             while (!Stack.IsEmpty())
             {
                 const int32 K = Stack.Pop(EAllowShrinking::No);
+                ++Area;
+                Bounds += Plan.CellCentre(K / Side, K % Side);
                 for (int32 Next : { K - Side, K + Side, K - 1, K + 1 })
                 {
                     if (Plan.Flags.IsValidIndex(Next) && !Visited[Next] && (Plan.Flags[Next] & Cell_Forest))
@@ -854,6 +859,11 @@ bool FMapDenseWoodsTest::RunTest(const FString&)
                     }
                 }
             }
+            // A disc fills about 79% of a square. Look for pronounced elongation
+            // or substantial indents, rather than counting a few uneven rim cells.
+            const FVector2D Span = Bounds.GetSize() / Plan.FlagCellCm + FVector2D(1., 1.);
+            ++TotalWoods;
+            if (Span.GetMax() > 1.35 * Span.GetMin() || Area < .65 * Span.X * Span.Y) { ++Varied; }
         }
         Least = FMath::Min(Least, Cells);
         Most = FMath::Max(Most, Cells);
@@ -864,6 +874,8 @@ bool FMapDenseWoodsTest::RunTest(const FString&)
         TestTrue(Id + TEXT("both approaches, flanks and midfield"), Left && Right && Start && End && Middle);
         TestTrue(Id + TEXT("15 to 25 percent"), Cells >= 6000 && Cells <= 10000);
     }
+    AddInfo(FString::Printf(TEXT("%d of %d woods elongated or indented"), Varied, TotalWoods));
+    TestTrue(TEXT("most woods have a distinctly non-circular outline"), Varied * 2 > TotalWoods);
     AddInfo(FString::Printf(TEXT("Forest coverage %d to %d cells"), Least, Most));
     FMapRules Off;
     Off.MinForests = Off.MaxForests = 0;
