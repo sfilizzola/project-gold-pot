@@ -204,7 +204,8 @@ If `dev` gained code or assets since step 4, repeat step 4 before merging. If `g
 Only when the owner asks, from the main folder with the Unreal Editor closed:
 
 1. `git switch staging`, `git merge --ff-only dev`.
-2. Run the full `scripts/ue test`. If it passes, `git push origin staging`. 3. The owner plays the whole game from this folder. Nothing is committed here until it is back on `dev`.
+2. Run the full `scripts/ue test`. If it passes, `git push origin staging`.
+3. The owner plays the whole game from this folder. Nothing is committed here until it is back on `dev`.
 4. If it passes, close the game and the editor, then: `git switch main`, `git merge --ff-only staging`, and run the full `scripts/ue test` again, in case a hotfix or something unusual reached `main`. Only if it passes, `git push origin main`. If it fails, do not push.
 5. `git switch dev`.
 
