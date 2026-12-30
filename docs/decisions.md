@@ -1,5 +1,9 @@
 # Project decisions
 
+## Dense forest cover and Brutes (2026-12-30)
+
+Grow connected woodland around reserved terrain while preserving the intended area. Forests replace overlapping obstacles to keep approaches open. Weighting growth by elevation caused a cross-map movement failure, so elevation does not affect the outline. Brutes keep full speed and ranged protection in forests but gain no tree concealment.
+
 ## Ground orders use flags and temporary routes (2026-12-30)
 
 A player needs a destination reference after the route fades. Keep a flag at the chosen formation centre and draw a short-lived strip on terrain so trees and figures can cover it. Only the flag shows faintly through scenery. Keep this feedback local so another player cannot see orders through these meshes. See the [design](superpowers/specs/2026-12-30-order-ribbon-design.md).
