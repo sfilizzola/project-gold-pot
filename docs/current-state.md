@@ -1,6 +1,11 @@
 # Current state
 
-Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+Last reviewed 2026-12-30. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+
+## 2026-12-30 — Arena shadows
+
+The floor and walls no longer cast dynamic shadows. Shadow casting is disabled on the 15 editor lineup actors only. The Windows editor build passed with adaptive unity disabled after fixing MSVC name collisions and explicitly disabling pathfinder copies. A fresh headless editor verified all 20 settings and Map Check reported zero errors and warnings. The Windows Map and Characters automation run completed with exit code 0 (56 tests). Manual play was not checked.
+
 
 ## Git flow with visible worktrees (2026-12-30)
 

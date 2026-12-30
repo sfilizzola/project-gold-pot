@@ -23,6 +23,7 @@ ASkirmishArena::ASkirmishArena()
         Block->SetRelativeLocation(Location);
         Block->SetRelativeScale3D(Scale);
         Block->SetMobility(EComponentMobility::Movable);
+        Block->bCastDynamicShadow = false;
     };
     AddBlock(TEXT("Floor"), FVector(0, 0, -50), FVector(40, 40, 1));
     AddBlock(TEXT("WallNorth"), FVector(0, 2000, 75), FVector(40, 0.5, 1.5));
