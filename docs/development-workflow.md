@@ -183,16 +183,19 @@ project-gold-pot/            dev (staging only during a release test)
 3. **Build.** Work, commit, build and test inside `worktrees/order-menu`.
 4. **Get ready for approval.** Commit everything, merge the latest `dev` into the branch, then run the full `scripts/ue test` there. Report the result and the full path of the project to open.
 5. **Owner test.** The owner opens `worktrees/order-menu/SkirmishSandbox.uproject` and plays it. Requested changes go on the same branch.
-6. **Approve.** Only after the owner clearly approves, from the main folder with the Unreal Editor closed in the worktree:
+6. **Approve.** Only after the owner clearly approves. First close the Unreal Editor in both folders, and check that nothing among the worktree's ignored files (`Saved/Autosaves`, screenshots, logs) is wanted: removing the folder deletes them. Then, from the main folder:
 
    ```sh
+   git switch dev
    git merge --no-ff feature/order-menu
    git push origin dev
    git worktree remove worktrees/order-menu
    git branch -d feature/order-menu
    ```
 
-If `dev` gained code or assets since step 4, repeat step 4 before merging. Removing a folder also deletes its ignored files, autosaves included. If `git worktree remove` refuses because of uncommitted files, look at them; do not force it.
+If `dev` gained code or assets since step 4, repeat step 4 before merging. If `git worktree remove` or `git branch -d` refuses, stop and tell the owner; do not force it.
+
+**Rejected work** keeps its folder and branch until the owner says to delete them. Then, with the same checks as in step 6, from the main folder run `git worktree remove worktrees/<name>` and `git branch -D <branch>`. This is the only use of `-D`.
 
 ### Releases
 
@@ -200,10 +203,10 @@ Only when the owner asks, from the main folder with the Unreal Editor closed:
 
 1. `git switch staging`, `git merge --ff-only dev`, `git push origin staging`.
 2. The owner plays the whole game from this folder. Nothing is committed here until it is back on `dev`.
-3. If it passes: `git switch main`, `git merge --ff-only staging`, `git push origin main`.
+3. If it passes, close the game and the editor, then: `git switch main`, `git merge --ff-only staging`, `git push origin main`.
 4. `git switch dev`.
 
-If it fails, return to `dev` and fix the problem on a `fix/<name>` branch as above, then update `staging` from `dev` again. A fix also brings along anything else approved in the meantime.
+If it fails, close the game and the editor, return to `dev` and fix the problem on a `fix/<name>` branch as above, then update `staging` from `dev` again. A fix also brings along anything else approved in the meantime.
 
 ## Source control
 
