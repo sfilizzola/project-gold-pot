@@ -89,6 +89,8 @@ bool ASkirmishController::BindMatch()
     Gamepad->OnWheelOpened.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropAll);
     View->OnOverviewZoom.AddUObject(Arranger.Get(), &USkirmishArrangeComponent::ZoomArrange);
     Flow->OnStepChanged.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowScreen);
+    Flow->OnInviteAsks.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowInviteAsk);
+    Flow->OnInviteNote.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowInviteNote);
     Flow->OnLeavingMatch.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
     Match->GetBattle()->OnBlow.AddUObject(Alerts.Get(), &USkirmishAlertComponent::NoteBlow);
     Match->GetSideCommands(0)->GetRoster()->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(0, Group); });
@@ -260,6 +262,7 @@ void ASkirmishController::PlayerTick(float DeltaTime)
 {
     if (!BindMatch()) { return; }
     Link->Follow();
+    Flow->FollowInvite();
     FSkirmishLaunchOptions::TickNet(*this);
     // Before input is processed: a capture this frame brings a jump of the cursor with it.
     const ULocalPlayer* Local = GetLocalPlayer();

@@ -15,6 +15,7 @@
 #include "Player/SkirmishNetwork.h"
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishSteam.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishViewComponent.h"
 #include "TimerManager.h"
@@ -178,14 +179,62 @@ void USkirmishFlowComponent::EnterJoin()
 bool USkirmishFlowComponent::JoinGame(const FString& Address)
 {
     const FString Host = Address.TrimStartAndEnd();
-    USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this);
-    if (!Farewell || !SkirmishIsAddress(Host)) { return false; }
+    if (!USkirmishFarewell::Find(*this) || !SkirmishIsAddress(Host)) { return false; }
     SkirmishKeepAddress(Host);
+    Connect(Host);
+    return true;
+}
+
+void USkirmishFlowComponent::Connect(const FString& Url)
+{
+    USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this);
+    if (!Farewell) { return; }
     USkirmishFarewell::Take(*this);   // nothing from before
     Farewell->bJoining = true;
     GetWorld()->GetTimerManager().SetTimer(Connecting, this, &USkirmishFlowComponent::StopConnecting, ConnectSeconds);
-    GoTo(Host);
-    return true;
+    GoTo(Url);
+}
+
+void USkirmishFlowComponent::FollowInvite()
+{
+    USkirmishSteam* Steam = USkirmishSteam::Find(*this);
+    if (!Steam) { return; }
+    if (!Steam->HasInvite()) { bInviteAsked = false; }
+    else if (!bInviteAsked)
+    {
+        if (IsTwoPlayer())
+        {
+            bInviteAsked = true;
+            OnInviteAsks.Broadcast();
+        }
+        else { Steam->AcceptInvite(); }
+    }
+    FString Url, Why;
+    if (!Steam->TakeInvite(Url, Why)) { return; }
+    if (!Why.IsEmpty())
+    {
+        OnInviteNote.Broadcast(Why);
+        return;
+    }
+    if (IsConnecting())
+    {
+        GEngine->CancelPending(GetWorld());
+        EndConnecting();
+    }
+    if (PC().HasAuthority())
+    {
+        if (USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld())) { Versus->Leave(0); }
+    }
+    Connect(Url);
+}
+
+void USkirmishFlowComponent::AnswerInvite(bool bJoin)
+{
+    bInviteAsked = false;
+    USkirmishSteam* Steam = USkirmishSteam::Find(*this);
+    if (!Steam) { return; }
+    if (bJoin) { Steam->AcceptInvite(); }
+    else { Steam->DeclineInvite(); }
 }
 
 bool USkirmishFlowComponent::IsConnecting() const

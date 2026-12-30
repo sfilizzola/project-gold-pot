@@ -69,6 +69,17 @@ public:
     void EnterJoin();
     // Goes to the host there, and keeps the address. False for what is no address.
     bool JoinGame(const FString& Address);
+    // Travels to a host URL (address, Steam ID or rejoin), without changing the saved typed address.
+    void Connect(const FString& Url);
+    // Acts on an accepted Steam invite or its failure. Called each tick.
+    void FollowInvite();
+    // Answer to OnInviteAsks: true joins the invited match, false declines it.
+    void AnswerInvite(bool bJoin);
+    // Fired once when an invite arrives during a two-player match so the UI can ask first.
+    FSimpleMulticastDelegate OnInviteAsks;
+    // Fired when an invite fails while on a screen, carrying the reason to show.
+    DECLARE_MULTICAST_DELEGATE_OneParam(FOnInviteNote, const FString&);
+    FOnInviteNote OnInviteNote;
     // On its way to a host. Ends in the host's match, or back at the Join screen with the reason.
     bool IsConnecting() const;
     // The host has not answered.
@@ -111,4 +122,5 @@ private:
     // Kept while the player is back in the builder.
     TOptional<FArmyTeam> KeptEnemy;
     FArmyTeam CurrentEnemy;
+    bool bInviteAsked = false;
 };
