@@ -6,7 +6,7 @@ Status: **design approved in conversation, written spec awaiting the owner's rev
 
 The owner finds the lines that appear after an order strange to look at, and wants a planted flag at the destination as a lasting reference (as in Mount & Blade II: Bannerlord). The route becomes a soft band painted on the ground that fades away after 3 seconds, while the flag marks where the Group is headed until it gets there.
 
-Only the visual feedback after an order is given changes. Placing an order and the Order preview stay as they are.
+The visual feedback of an order changes: the Order preview while placing it, and what stays after. The keys and buttons that place it do not. The ribbon is the **Command line** of `CONTEXT.md` and the flag its **Order flag**.
 
 ## Owner's decisions
 
@@ -18,6 +18,7 @@ Only the visual feedback after an order is given changes. Placing an order and t
 | Route rendering | A mesh strip on the terrain |
 | Destination reference | A planted flag at the destination in the Group's colour with its number, staying until the Group arrives |
 | Flag behind scenery | Shows through scenery faintly |
+| While aiming | The flag shows with the figure circles, facing arrow and warnings; the preview's thin path and `OK` label go |
 
 ## Approaches considered
 
@@ -49,7 +50,8 @@ For flag visibility behind trees and hills:
 ### Destination flag
 
 - One flag planted on the ground for each of the player's own Groups that has a ground destination (`Move`, `Attack-move`, `Scout`, and `Defend`/`Attack` while walking to a post or while arranging). Several Groups ordered together get one flag each, at their own spots.
-- Pole planted at the Group's destination (where the ribbon ends), with a cloth pennant in the Group's colour and its number (`C` for the Commander, matching cards and overheads) *(call)*.
+- While an order is being aimed or dragged, the flag stands in the Order preview, one for each Group.
+- Pole planted in the middle of the Group's formation, so that one Group's flag is under the crosshair; the ribbon runs to it. With a cloth pennant in the Group's colour and its number (`C` for the Commander, matching cards and overheads) *(call)*.
 - Stays planted until the Group arrives, is lost, or its order is replaced or cancelled (Stop, Follow, Charge). A new order moves the flag to the new destination.
 - Always readable from far away, and turned so the cloth and number face the camera *(call)*.
 - Drawn in the world; parts covered by terrain, trees, rocks or figures show through faintly.
@@ -59,7 +61,7 @@ For flag visibility behind trees and hills:
 ### Shared rules and unchanged feedback
 
 - Both ribbon and flag work the same in the action view and the tactical view, and for both players of a network match. Each player sees only their own.
-- Unchanged: the plate above an attacked enemy (and a follower's `Helping` target), scout sightings, off-screen arrows, minimap routes and destination markers, the Order preview and its own thin path, the follow line of selected Groups, and the dashed forecast line.
+- Unchanged: the plate above an attacked enemy (and a follower's `Helping` target), scout sightings, off-screen arrows, minimap routes and destination markers, the preview's figure circles, facing arrow and warnings, the follow line of selected Groups, and the dashed forecast line.
 
 ## Where it goes
 
@@ -67,7 +69,7 @@ For flag visibility behind trees and hills:
 | --- | --- |
 | `UI/SkirmishRouteRibbon` (new) | Builds each ground ribbon from the routes in `FSkirmishHudState` and times its fade |
 | `UI/SkirmishOrderFlag` (new) | Plants and updates one destination flag per Group with a ground destination, facing the camera and showing faintly behind scenery |
-| `UI/SkirmishHUD` | Owns and feeds the ribbon and flags; `DrawRoutes` is removed |
+| `UI/SkirmishHUD` | Owns and feeds the ribbon and flags; `DrawRoutes` is removed; `DrawPlacement` loses the thin path and the `OK` label |
 | `UI/SkirmishHudWidgets` | `RefreshPlaces` draws the `WBP_Marker` plate only for `AttackTarget` (plus sightings and `Helping`), leaving ground destinations to the flag |
 | `Player/SkirmishOrderInputComponent` | Says which Groups were just ordered. The plan settles how the HUD hears it |
 | `scripts/create_order_materials.py` (new) | Makes the unlit translucent materials for the ribbon (depth tested) and flag (full in front, faint when behind scenery) |

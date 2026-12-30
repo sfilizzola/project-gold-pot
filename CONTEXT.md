@@ -73,12 +73,16 @@ A toggle on a **Group** that stops it from attacking or chasing enemies without 
 _Avoid_: Ceasefire, stance
 
 **Order preview**:
-The on-ground formation spots, facing and path shown while aiming or dragging an **Order** before it is given.
+The **Order flag**, formation spots and facing shown on the ground while aiming or dragging an **Order** before it is given.
 _Avoid_: Placement preview, ghosts
 
+**Order flag**:
+The flag, bearing a **Group**'s colour and number, that marks where its **Order** takes it: carried by the aim while the **Order** is placed, then planted until the **Group** arrives or gets another **Order**.
+_Avoid_: Destination plate, waypoint, banner
+
 **Command line**:
-The line drawn on the field joining a **Group** to its current **Order** destination.
-_Avoid_: Route line, order line
+The line painted on the ground from a **Group** to where its **Order** takes it, shown for a few seconds after the **Order** is given.
+_Avoid_: Route line, order line, ribbon
 
 **Tree**:
 A tree on the map, whatever its shape. It stops walking but not shots or sight; it weakens ranged damage through it and makes a **Group** among it **Concealed**.
