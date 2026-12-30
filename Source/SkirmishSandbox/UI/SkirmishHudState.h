@@ -16,7 +16,9 @@ struct FScoutedGround;
 enum class ESkirmishPortrait : uint8 { Small, Medium, Large, Commander };
 
 // The buttons of the order bar, from left to right.
-enum ESkirmishOrder : uint8 { Order_Defend, Order_AttackMove, Order_Scout, Order_Follow, Order_Move, Order_Stop, Order_HoldFire, Order_Count };
+enum ESkirmishOrder : uint8 { Order_Move, Order_AttackMove, Order_Scout, Order_Charge, Order_Stop, Order_Follow, Order_HoldFire, Order_Count };
+// Whom the order bar speaks of: the group you control, the selected ones, or an order waiting to be placed.
+enum class ESkirmishOrderBarState : uint8 { Controlled, Selected, Waiting };
 
 // What a Group is doing right now; the first that applies, from the bottom of the list up.
 enum class ESkirmishActivity : uint8 { Order, Moving, UnderAttack, Shooting, Fighting };
@@ -61,7 +63,7 @@ struct FSkirmishOrderView
 {
     bool bAvailable = false;
     bool bCurrent = false;
-    bool bArmed = false;   // E, C or V waits for the left button to place it
+    bool bArmed = false;   // T, E or V waits to be placed
 };
 
 // Where a scout met the enemy, or where one was lost from view.
@@ -110,6 +112,8 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
 
     TArray<FSkirmishGroupView> Groups;
     FSkirmishOrderView Orders[Order_Count];
+    ESkirmishOrderBarState OrderBarState = ESkirmishOrderBarState::Controlled;
+    FString OrderBarTitle;       // the line above the buttons
     bool bOrdersShown = false;   // an order would reach somebody: the recipients, else the Controlled group
     bool bSandbox = false;       // the sandbox test course, which keeps its combat log where the enemy list goes
     TArray<FSkirmishFallenView> Fallen;

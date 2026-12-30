@@ -100,15 +100,15 @@ bool SkirmishGen::HudAssets(FString& Report)
     UWidgetBlueprint* Order = FindOrCreate(TEXT("WBP_OrderButton"), USkirmishOrderWidget::StaticClass(), [](UWidgetBlueprint& B)
     {
         UBorder* Edge = FramedPanel(B);
-        B.WidgetTree->RootWidget = Sized(B, TEXT("ButtonSize"), 98.f, 158.f, Edge);
+        B.WidgetTree->RootWidget = Sized(B, TEXT("ButtonSize"), 120.f, 158.f, Edge);
         UBorder* Frame = Panel(B, TEXT("Frame"), Dark, 4.f);
         Edge->AddChild(Frame);
         UVerticalBox* Box = Make<UVerticalBox>(B, TEXT("Box"));
         Frame->AddChild(Box);
         UImage* Icon = Make<UImage>(B, TEXT("Icon"));
         Box->AddChildToVerticalBox(Sized(B, TEXT("IconSize"), 80.f, 80.f, Icon))->SetHorizontalAlignment(HAlign_Center);
-        Box->AddChildToVerticalBox(Text(B, TEXT("KeyText"), TEXT("C"), 16))->SetHorizontalAlignment(HAlign_Center);
-        Box->AddChildToVerticalBox(Text(B, TEXT("NameText"), TEXT("Defend"), 14))->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Text(B, TEXT("KeyText"), TEXT("T"), 16))->SetHorizontalAlignment(HAlign_Center);
+        Box->AddChildToVerticalBox(Text(B, TEXT("NameText"), TEXT("Move"), 14))->SetHorizontalAlignment(HAlign_Center);
     }, Report);
 
     UWidgetBlueprint* Overhead = FindOrCreate(TEXT("WBP_Overhead"), USkirmishOverheadWidget::StaticClass(), [BarsClass](UWidgetBlueprint& B)
@@ -252,14 +252,27 @@ bool SkirmishGen::HudAssets(FString& Report)
             CanvasSlot->SetAutoSize(true);
         };
         Pin(Make<UVerticalBox>(B, TEXT("Roster")), FVector2D(0, 0), FVector2D(24, 24));
-        UHorizontalBox* Orders = Make<UHorizontalBox>(B, TEXT("OrderBar"));
-        for (const TCHAR* Name : { TEXT("DefendOrder"), TEXT("AttackOrder"), TEXT("ScoutOrder"), TEXT("FollowOrder"),
-            TEXT("MoveOrder"), TEXT("StopOrder"), TEXT("HoldFireOrder") })
+        // The order bar: who the order is for, over the buttons in the order of the keys table.
+        UVerticalBox* Bar = Make<UVerticalBox>(B, TEXT("OrderBar"));
+        UBorder* TitleBar = Panel(B, TEXT("OrderTitleBar"), Menu::Bronze(), 2.f);
+        UBorder* TitleBack = Panel(B, TEXT("OrderTitleBack"), Menu::Iron(), 0.f);
+        TitleBack->SetPadding(FMargin(10.f, 4.f));
+        TitleBar->AddChild(TitleBack);
+        UTextBlock* Title = Text(B, TEXT("OrderTitleText"), TEXT("ORDERS FOR: ALL GROUPS"), 14);
+        // A long line ends in dots rather than widening the bar.
+        Title->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+        Title->SetClipping(EWidgetClipping::ClipToBounds);
+        TitleBack->AddChild(Title);
+        Stack(*Bar, TitleBar, 6.f);
+        UHorizontalBox* Orders = Make<UHorizontalBox>(B, TEXT("OrderButtons"));
+        for (const TCHAR* Name : { TEXT("MoveOrder"), TEXT("AttackOrder"), TEXT("ScoutOrder"), TEXT("ChargeOrder"),
+            TEXT("StopOrder"), TEXT("FollowOrder"), TEXT("HoldFireOrder") })
         {
             Orders->AddChildToHorizontalBox(Make<USkirmishOrderWidget>(B, Name, OrderClass))->SetPadding(FMargin(5.f, 0.f));
         }
+        Stack(*Bar, Orders, 0.f, HAlign_Right);
         // Bottom right, clear of the Commander in the middle and whole on a narrow screen; above the "K keys" label.
-        Pin(Orders, FVector2D(1, 1), FVector2D(-24, -40));
+        Pin(Bar, FVector2D(1, 1), FVector2D(-24, -40));
         Pin(Make<USkirmishMinimapWidget>(B, TEXT("Minimap"), MinimapClass), FVector2D(0, 1), FVector2D(24, -24));
         // Under the key guide, the list under the map seed, the forecast clear of the sandbox log.
         Pin(Make<UVerticalBox>(B, TEXT("Alerts")), FVector2D(0.5, 0), FVector2D(0, 156));

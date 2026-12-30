@@ -145,8 +145,8 @@ FString USkirmishGamepadComponent::ControlHints(bool bGamepad, bool bSandbox)
             TEXT("D-pad left stop / in hand   Y follow me   B cancel");
     }
     return TEXT("1-7 select (twice to control)   Shift+1-7 add / remove   0 all groups   Esc cancel / clear / menu\n")
-        TEXT("Right click move / attack / follow (hold and drag to face)   Left click an enemy to target it\n")
-        TEXT("E attack (click to place, EE here)   C defend (CC here)   V scout   X stop / in hand\n")
+        TEXT("Right click move / attack / follow (hold and drag to face)   Left click place a waiting order\n")
+        TEXT("T move   E attack-move   V scout (same key or click to place)   C charge   X stop / in hand\n")
         TEXT("F follow me   H hold fire on / off   Tab Commander   Z look at alert   K keys on / off\n")
         TEXT("Q tactical view (hold to peek; click or drag to select)   Wheel zoom   Middle click recentre");
 }

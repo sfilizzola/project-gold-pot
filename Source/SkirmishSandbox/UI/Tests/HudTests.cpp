@@ -60,7 +60,7 @@ bool FSkirmishHudStateTest::RunTest(const FString&)
     for (int32 i = 0; i < Order_HoldFire; ++i) { TestFalse(TEXT("nothing selected: no order is current"), State.Orders[i].bCurrent); }
     Skirmish.Controller->GetOrderInput()->ToggleHoldFire();
     State = BuildHudState(*Skirmish.Controller);
-    TestTrue(TEXT("but its hold fire is"), State.Orders[Order_HoldFire].bCurrent && !State.Orders[Order_Defend].bCurrent);
+    TestTrue(TEXT("but its hold fire is"), State.Orders[Order_HoldFire].bCurrent && !State.Orders[Order_Charge].bCurrent);
     Skirmish.Controller->GetOrderInput()->ToggleHoldFire();
     TestFalse(TEXT("follow needs another group"), State.Orders[Order_Follow].bAvailable);
 
@@ -72,7 +72,11 @@ bool FSkirmishHudStateTest::RunTest(const FString&)
     TestTrue(TEXT("attack is current"), State.Orders[Order_AttackMove].bCurrent);
     Skirmish.Controller->GetOrderInput()->StopSelected();
     Skirmish.Controller->GetSelection()->ToggleCommandGroup(1);
-    TestTrue(TEXT("a selected group's defend is"), BuildHudState(*Skirmish.Controller).Orders[Order_Defend].bCurrent);
+    State = BuildHudState(*Skirmish.Controller);
+    for (int32 i = 0; i < Order_HoldFire; ++i) { TestFalse(TEXT("Defend lights no button"), State.Orders[i].bCurrent); }
+    Skirmish.Controller->GetOrderInput()->ChargeSelected();
+    Skirmish.Controller->GetSelection()->ToggleCommandGroup(1);
+    TestTrue(TEXT("a selected group's charge is"), BuildHudState(*Skirmish.Controller).Orders[Order_Charge].bCurrent);
     return true;
 }
 
@@ -89,20 +93,28 @@ bool FSkirmishHudWidgetTest::RunTest(const FString&)
     if (!TestNotNull(TEXT("WBP_Hud"), Class)) { return false; }
     USkirmishHudWidget* Hud = CreateWidget<USkirmishHudWidget>(Skirmish.World, Class);
     if (!TestNotNull(TEXT("widget"), Hud)) { return false; }
-    if (!TestTrue(TEXT("bindings"), Hud->Roster && Hud->DefendOrder && Hud->AttackOrder
+    if (!TestTrue(TEXT("bindings"), Hud->Roster && Hud->ChargeOrder && Hud->AttackOrder && Hud->OrderTitleBar && Hud->OrderTitleText
         && Hud->ScoutOrder && Hud->FollowOrder && Hud->MoveOrder && Hud->StopOrder && Hud->HoldFireOrder && Hud->MarkerClass && Hud->Minimap && Hud->OverheadLayer && Hud->CardClass && Hud->OverheadClass)) { return false; }
 
     Hud->Refresh(BuildHudState(*Skirmish.Controller), *Skirmish.Controller);
-    // The order buttons name the keys that work.
-    TestEqual(TEXT("Defend key"), Hud->DefendOrder->KeyText->GetText().ToString(), FString(TEXT("C")));
-    TestEqual(TEXT("Scout key"), Hud->ScoutOrder->KeyText->GetText().ToString(), FString(TEXT("V")));
-    TestEqual(TEXT("Stop key"), Hud->StopOrder->KeyText->GetText().ToString(), FString(TEXT("X")));
-    TestEqual(TEXT("Hold fire key"), Hud->HoldFireOrder->KeyText->GetText().ToString(), FString(TEXT("H")));
-    TestTrue(TEXT("every order has its icon"), Hud->ScoutOrder->Icon->GetVisibility() != ESlateVisibility::Hidden
-        && Hud->StopOrder->Icon->GetVisibility() != ESlateVisibility::Hidden && Hud->HoldFireOrder->Icon->GetVisibility() != ESlateVisibility::Hidden);
-    TestEqual(TEXT("Attack key"), Hud->AttackOrder->KeyText->GetText().ToString(), FString(TEXT("E")));
-    TestEqual(TEXT("Follow key"), Hud->FollowOrder->KeyText->GetText().ToString(), FString(TEXT("F")));
-    TestEqual(TEXT("Move key"), Hud->MoveOrder->KeyText->GetText().ToString(), FString(TEXT("R-click")));
+    // Seven buttons, left to right as the keys table has them, each naming the key that works.
+    USkirmishOrderWidget* const Ribbon[] = { Hud->MoveOrder, Hud->AttackOrder, Hud->ScoutOrder, Hud->ChargeOrder, Hud->StopOrder, Hud->FollowOrder, Hud->HoldFireOrder };
+    const TCHAR* const RibbonKeys[] = { TEXT("T"), TEXT("E"), TEXT("V"), TEXT("C"), TEXT("X"), TEXT("F"), TEXT("H") };
+    const TCHAR* const PadKeys[] = { TEXT("-"), TEXT("D-up"), TEXT("-"), TEXT("-"), TEXT("D-left"), TEXT("Y"), TEXT("-") };
+    const TCHAR* const RibbonNames[] = { TEXT("Move"), TEXT("Attack-move"), TEXT("Scout"), TEXT("Charge"), TEXT("Stop"), TEXT("Follow"), TEXT("Hold fire") };
+    const UPanelWidget* Row = Hud->ChargeOrder->GetParent();
+    if (!TestEqual(TEXT("seven in the row"), Row->GetChildrenCount(), 7)) { return false; }
+    for (int32 i = 0; i < 7; ++i)
+    {
+        TestTrue(TEXT("in order"), Row->GetChildAt(i) == Ribbon[i]);
+        TestEqual(TEXT("key"), Ribbon[i]->KeyText->GetText().ToString(), FString(RibbonKeys[i]));
+        TestEqual(TEXT("name"), Ribbon[i]->NameText->GetText().ToString(), FString(RibbonNames[i]));
+        TestNotNull(TEXT("icon"), Ribbon[i]->Icon->GetBrush().GetResourceObject());
+    }
+    FSkirmishHudState Pad = BuildHudState(*Skirmish.Controller);
+    Pad.bGamepad = true;
+    Hud->Refresh(Pad, *Skirmish.Controller);
+    for (int32 i = 0; i < 7; ++i) { TestEqual(TEXT("pad key"), Ribbon[i]->KeyText->GetText().ToString(), FString(PadKeys[i])); }
     TestEqual(TEXT("eight cards"), Hud->Roster->GetChildrenCount(), 8);
     const auto CardAt = [Hud](int32 i) { return Cast<USkirmishCardWidget>(Hud->Roster->GetChildAt(i)); };
     USkirmishCardWidget* First = CardAt(0);
@@ -341,13 +353,27 @@ bool FHudDeclutterTest::RunTest(const FString&)
     TestTrue(TEXT("nothing chosen and firing: no orders"), Gone(Hud->OrderBar));
     Show(false, true);
     TestFalse(TEXT("holding fire shows"), Gone(Hud->OrderBar) || Gone(Hud->HoldFireOrder));
-    TestTrue(TEXT("alone"), Gone(Hud->DefendOrder) && Gone(Hud->MoveOrder) && Gone(Hud->StopOrder));
+    TestTrue(TEXT("alone"), Gone(Hud->ChargeOrder) && Gone(Hud->MoveOrder) && Gone(Hud->StopOrder) && Gone(Hud->OrderTitleBar));
     Show(true, false);
-    TestFalse(TEXT("with recipients, all of them"), Gone(Hud->OrderBar) || Gone(Hud->DefendOrder) || Gone(Hud->StopOrder) || Gone(Hud->HoldFireOrder));
+    TestFalse(TEXT("with recipients, all of them"), Gone(Hud->OrderBar) || Gone(Hud->ChargeOrder) || Gone(Hud->StopOrder) || Gone(Hud->HoldFireOrder) || Gone(Hud->OrderTitleBar));
+    // Selected groups brighten the bar over your own group's.
+    State.Orders[Order_Move] = { true, false, false };
+    State.OrderBarState = ESkirmishOrderBarState::Controlled;
+    State.OrderBarTitle = TEXT("ORDERS FOR: YOUR GROUP (Orc Commander)");
+    Show(true, false);
+    TestEqual(TEXT("the title"), Hud->OrderTitleText->GetText().ToString(), State.OrderBarTitle);
+    const float Plain = Hud->MoveOrder->GetRenderOpacity();
+    State.OrderBarState = ESkirmishOrderBarState::Selected;
+    Show(true, false);
+    TestTrue(TEXT("brighter"), Hud->MoveOrder->GetRenderOpacity() > Plain
+        && Hud->MoveOrder->Frame->GetBrushColor().Equals(Hud->MoveOrder->SelectedFrameColor));
+    // A waiting order stands out and the rest step back.
+    State.OrderBarState = ESkirmishOrderBarState::Waiting;
     State.Orders[Order_AttackMove] = { true, false, true };
     Show(true, false);
-    TestTrue(TEXT("an armed order is lit"), Hud->AttackOrder->Frame->GetBrushColor().Equals(Hud->AttackOrder->CurrentColor));
-    TestFalse(TEXT("and no other"), Hud->DefendOrder->Frame->GetBrushColor().Equals(Hud->DefendOrder->CurrentColor));
+    TestTrue(TEXT("the waiting one"), Hud->AttackOrder->Frame->GetBrushColor().Equals(Hud->AttackOrder->ArmedColor)
+        && Hud->AttackOrder->GetRenderOpacity() == 1.f);
+    TestTrue(TEXT("the others dimmed"), Hud->ChargeOrder->GetRenderOpacity() < 0.5f && Hud->MoveOrder->GetRenderOpacity() < 0.5f);
 
     const auto Labelled = [&](const TCHAR* Label)
     {
