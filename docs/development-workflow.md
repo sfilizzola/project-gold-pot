@@ -51,7 +51,7 @@ Unreal's adaptive build compiles files with uncommitted changes one by one and g
 
 #### Choosing tests
 
-Tests are named `SkirmishSandbox.<Area>.…`. Daily work, on a feature branch or on `dev`, runs `scripts/ue test --changed`: only the areas of the files that differ from where the branch left `dev`, committed or not. It prints why it chose them. On `dev` itself that means the uncommitted files. The full suite runs only for a release, on `staging`.
+Tests are named `SkirmishSandbox.<Area>.…`. Daily work, on a feature branch or on `dev`, runs `scripts/ue test --changed`: only the areas of the files that differ from where the branch left `dev`, committed or not. It prints why it chose them. On `dev` itself that means the uncommitted files. The full suite runs only for a release: on `staging`, and again on `main`.
 
 The table of areas is in `scripts/lib/select_tests.py`; documents and `scripts/` run nothing. A file that belongs to no area (`Config/`, `Content/`, `TestSupport/`) runs no tests and is listed as `left for the full run`. So is the effect of a change on areas the table does not link: `Army` runs only its own tests, though everything uses it. Such a break shows on `staging`. To check one sooner, run that area by name: `scripts/ue test SkirmishSandbox.UI`.
 
@@ -204,9 +204,8 @@ If `dev` gained code or assets since step 4, repeat step 4 before merging. If `g
 Only when the owner asks, from the main folder with the Unreal Editor closed:
 
 1. `git switch staging`, `git merge --ff-only dev`.
-2. Run the full `scripts/ue test`. If it passes, `git push origin staging`. This is the only place the full suite runs; `main` then gets exactly the tested commit.
-3. The owner plays the whole game from this folder. Nothing is committed here until it is back on `dev`.
-4. If it passes, close the game and the editor, then: `git switch main`, `git merge --ff-only staging`, `git push origin main`.
+2. Run the full `scripts/ue test`. If it passes, `git push origin staging`. 3. The owner plays the whole game from this folder. Nothing is committed here until it is back on `dev`.
+4. If it passes, close the game and the editor, then: `git switch main`, `git merge --ff-only staging`, and run the full `scripts/ue test` again, in case a hotfix or something unusual reached `main`. Only if it passes, `git push origin main`. If it fails, do not push.
 5. `git switch dev`.
 
 If the tests or the play test fail, close the game and the editor, return to `dev` and fix the problem on a `fix/<name>` branch as above, then update `staging` from `dev` again. A fix also brings along anything else approved in the meantime.

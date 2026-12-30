@@ -69,9 +69,9 @@ A rejected feature is not merged. Its folder and branch are deleted only when th
 Only when the owner asks, from the main folder with the Unreal Editor closed:
 
 1. `git switch staging`, then `git merge --ff-only dev`.
-2. Run the full `scripts/ue test`, then push `staging`. The full suite runs only here.
+2. Run the full `scripts/ue test`, then push `staging`.
 3. The owner plays the whole game from this folder. No planning is committed here until it is back on `dev`.
-4. If it passes: `git switch main`, then `git merge --ff-only staging`, then push `main`.
+4. If it passes: `git switch main`, then `git merge --ff-only staging`, then run the full `scripts/ue test` again (a hotfix or something unusual may have reached `main`), then push `main` only if it passes. The full suite runs only in these two places.
 5. `git switch dev`.
 
 If it fails, return to `dev` and fix the problem as a normal `fix/<name>` branch. After approval it goes to `dev`, and `staging` is updated from `dev` again. No commit is made directly on `staging` or `main`, so both can always move forward without a merge. The cost is that a fix also brings along anything else approved in the meantime.
