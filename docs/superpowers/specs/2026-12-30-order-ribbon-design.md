@@ -87,14 +87,14 @@ For the flag behind trees and hills:
 | `UI/SkirmishHUD` | Owns and feeds lines and flags; `DrawRoutes` is removed; `DrawPlacement` loses the thin path and the `OK` label |
 | `UI/SkirmishHudWidgets` | `RefreshPlaces` draws the plate only for an attack on one enemy, sightings and `Helping` |
 | `Player/SkirmishOrderInputComponent` | No preview from selection alone; says which Groups were just ordered |
-| `Orders/`, `Match/` | Keep track of the spot the player chose through the changes of order, also for a guest. Today's "somebody gave this order" flag is not enough, as Stop sets it too |
+| `Player/SkirmishGivenOrdersComponent` (new) | Remembers when this player ordered each Group and which spots they chose. Local to each machine, so `Orders/` and `Match/` do not change |
 | `scripts/create_order_materials.py` (new) | Unlit see-through materials for the line (depth tested) and flag (full in front, faint behind scenery) |
 
 The plan settles how the HUD hears of a new order. Without its material an element is not drawn and a warning is logged. On the flat arena both sit on the floor.
 
 ## Order of work
 
-Build after `feature/order-menu` is merged into `dev` *(call)*: both change the order input component, and `T` for Move comes from that branch.
+`feature/order-menu` is merged into `dev`, so this can be built now: see the [implementation plan](../plans/2026-12-30-order-flag.md).
 
 ## Checks
 
