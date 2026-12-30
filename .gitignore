@@ -17,6 +17,8 @@ Saved/
 *.xcuserstate
 xcuserdata/
 *.log
+# Fixtures of the script tests
+!scripts/tests/fixtures/*.log
 .DS_Store
 # Local credentials and tool settings
 .env
