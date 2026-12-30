@@ -91,7 +91,7 @@ bool FBadRequestsTest::RunTest(const FString&)
     Request.Kind = 200;
     Refused(TEXT("unknown kind"), Request);
     Request = OrderFor(1, EGroupOrder::Move);
-    Request.Order = 7;
+    Request.Order = static_cast<uint8>(EGroupOrder::Charge) + 1;
     Refused(TEXT("unknown order"), Request);
 
     Request = OrderFor(1, EGroupOrder::AttackTarget);
@@ -203,6 +203,8 @@ bool FRequestNoMapTest::RunTest(const FString&)
     FSkirmishRequest Follow = OrderFor(1, EGroupOrder::Follow);
     Follow.Leader = 0;
     TestTrue(TEXT("an order with no goal"), SkirmishApplyRequest(Match, 0, Follow, false));
+    TestTrue(TEXT("nor does a charge have one"), SkirmishApplyRequest(Match, 0, OrderFor(1, EGroupOrder::Charge), false));
+    TestTrue(TEXT("charging"), Match.GetSideCommands(0)->GetOrder(1).Kind == EGroupOrder::Charge);
     return true;
 }
 
@@ -237,6 +239,14 @@ bool FGuestOrderTest::RunTest(const FString&)
     TestTrue(TEXT("held here"), Mine->IsHoldingFire(1));
     if (!TestEqual(TEXT("both sent"), Sent.Num(), 2)) { return false; }
     TestTrue(TEXT("hold fire"), Sent[1].Kind == static_cast<uint8>(ESkirmishRequest::HoldFire) && Sent[1].Group == 1 && Sent[1].bOn);
+    TArray<FSkirmishRequest> Charges;
+    Mine->Send = [&Charges](const FSkirmishRequest& Request) { Charges.Add(Request); };
+    FGroupOrder Charge;
+    Charge.Kind = EGroupOrder::Charge;
+    Mine->Issue(1, Charge);
+    TestTrue(TEXT("a charge is sent as one"), Charges.Num() == 1 && Charges[0].Kind == static_cast<uint8>(ESkirmishRequest::Order)
+        && Charges[0].Order == static_cast<uint8>(EGroupOrder::Charge));
+    Mine->Send = Record;
 
     // Taking the host's view sends nothing back.
     Mine->Mirror({ FGroupOrder(), FGroupOrder() }, 0);

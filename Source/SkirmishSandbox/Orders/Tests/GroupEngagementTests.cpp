@@ -76,6 +76,18 @@ bool FGroupEngagementZonesTest::RunTest(const FString&)
     TestEqual(TEXT("attack zone takes the sight"), Choose(Charge, { Enemy(0, 1500.f) }), 0);
     TestEqual(TEXT("past sight"), Choose(Charge, { Enemy(0, 1700.f) }), (int32)INDEX_NONE);
 
+    // A charge has no zone: measured from where the Group is, the nearest enemy anywhere, seen or not through cover.
+    FGroupEngageQuery Charging = Melee;
+    Charging.Order = EGroupOrder::Charge;
+    Charging.PostSpots = { { FVector2D(-50000., 0.), 0.f } };
+    TestEqual(TEXT("charge zone"), SkirmishGroupZoneCm(Charging), TNumericLimits<float>::Max());
+    TestEqual(TEXT("far beyond sight"), Choose(Charging, { Enemy(0, 10000.f) }), 0);
+    TestEqual(TEXT("the nearer over a clear line"), Choose(Charging, { Enemy(1, 1200.f, true), Enemy(2, 400.f) }), 2);
+    Charging.CurrentGroup = 2;
+    TestEqual(TEXT("keeps its target"), Choose(Charging, { Enemy(1, 400.f), Enemy(2, 1200.f) }), 2);
+    TestEqual(TEXT("contact beats the kept one"), Choose(Charging, { Enemy(1, 400.f, false, false, true), Enemy(2, 1200.f) }), 1);
+    TestEqual(TEXT("both in contact: the kept one"), Choose(Charging, { Enemy(1, 40.f, false, false, true), Enemy(2, 50.f, false, false, true) }), 2);
+
     FGroupEngageQuery March = Marksmen;
     March.Order = EGroupOrder::AttackMove;
     March.PostSpots = { { FVector2D(-5000., 0.), 0.f } };

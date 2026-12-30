@@ -22,7 +22,7 @@ struct FGroupEngageEnemy
 
 struct FGroupEngageQuery
 {
-    EGroupOrder Order = EGroupOrder::Defend;    // Defend, Attack or AttackMove
+    EGroupOrder Order = EGroupOrder::Defend;    // Defend, Attack, AttackMove or Charge
     bool bShoots = false;
     float SightCm = 0.f;
     float RangeCm = 0.f;

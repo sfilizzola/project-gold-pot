@@ -64,7 +64,8 @@ FGroupTargetPick SkirmishFindGroupTarget(TConstArrayView<ASkirmishCharacter*> Me
                 const bool bByHand = Gap <= Member->GetReach().MeleeCm;
                 const bool bByShot = Member->GetReach().bShoots && Gap <= Member->GetReach().RangeCm;
                 // Traced only while the answer can still change something.
-                const bool bNews = !Group.bClearLine || (bByHand && !InHand.Contains(Group.Group)) || ((bByHand || bByShot) && !Group.bCanStrikeNow);
+                // A charge does not rank by line, so it traces only for one it can reach.
+                const bool bNews = (!Group.bClearLine && Query.Order != EGroupOrder::Charge) || (bByHand && !InHand.Contains(Group.Group)) || ((bByHand || bByShot) && !Group.bCanStrikeNow);
                 if (!bNews || SkirmishShotBlocked(World, *Member, *Enemy)) { continue; }
                 Group.bClearLine = true;
                 Group.bCanStrikeNow |= bByHand || bByShot;

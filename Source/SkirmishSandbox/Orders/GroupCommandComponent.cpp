@@ -34,6 +34,7 @@ const TCHAR* GroupOrderName(EGroupOrder Kind)
     case EGroupOrder::Scout: return TEXT("SCOUT");
     case EGroupOrder::Follow: return TEXT("FOLLOW");
     case EGroupOrder::Attack: return TEXT("ATTACK");
+    case EGroupOrder::Charge: return TEXT("CHARGE");
     default: return TEXT("DEFEND");
     }
 }
@@ -197,7 +198,8 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order, bool b
         Groups[Group].Spotted.Reset();
     }
     // Told to attack, it attacks.
-    if (Order.Kind == EGroupOrder::Attack || Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget) { Roster->At(Group).bHoldFire = false; }
+    if (Order.Kind == EGroupOrder::Attack || Order.Kind == EGroupOrder::AttackMove || Order.Kind == EGroupOrder::AttackTarget
+        || Order.Kind == EGroupOrder::Charge) { Roster->At(Group).bHoldFire = false; }
     Groups[Group].Order = Order;
     Groups[Group].bDefault = false;
     Groups[Group].bExplicitOrder = bExplicit;
@@ -274,10 +276,11 @@ void UGroupCommandComponent::ApplyFire(int32 Group)
     const EGroupOrder Kind = State.Order.Kind;
     const EFireRule Rule = Roster->At(Group).bHoldFire || bHeld ? EFireRule::None
         : Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack || Kind == EGroupOrder::Follow ? EFireRule::FromSpot
-        : Kind == EGroupOrder::AttackMove || Kind == EGroupOrder::AttackTarget ? EFireRule::Seek : EFireRule::None;
+        : Kind == EGroupOrder::AttackMove || Kind == EGroupOrder::AttackTarget || Kind == EGroupOrder::Charge ? EFireRule::Seek : EFireRule::None;
     const ASkirmishCharacter* ByHand = IsInHand(Group) ? Roster->GetAnchor(Group) : nullptr;
     // On these the Group picks the enemy (TickEngagement); in hand, or on another order, each figure picks its own.
-    const bool bByGroup = !ByHand && (Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack || Kind == EGroupOrder::AttackMove);
+    const bool bByGroup = !ByHand && (Kind == EGroupOrder::Defend || Kind == EGroupOrder::Attack
+        || Kind == EGroupOrder::AttackMove || Kind == EGroupOrder::Charge);
     for (ASkirmishCharacter* Member : Roster->GetMembers(Group))
     {
         Member->GetAttack()->SetFireRule(Member == ByHand || Roster->IsPassive(Group) ? EFireRule::None : Rule);
@@ -382,7 +385,7 @@ void UGroupCommandComponent::NotifyControlledMove(double Now)
     ASkirmishCharacter* Anchor = Roster->GetAnchor(Controlled);
     if (!Anchor || !Groups.IsValidIndex(Controlled)) { return; }
     const EGroupOrder Kind = Groups[Controlled].Order.Kind;
-    const bool bCancels = Kind == EGroupOrder::Move || Kind == EGroupOrder::Scout || Kind == EGroupOrder::Follow;
+    const bool bCancels = Kind == EGroupOrder::Move || Kind == EGroupOrder::Scout || Kind == EGroupOrder::Follow || Kind == EGroupOrder::Charge;
     if (Send)
     {
         const bool bGoingOn = bControlledInHand;
@@ -516,6 +519,7 @@ void UGroupCommandComponent::TickOrders(float DeltaSeconds)
             break;
         case EGroupOrder::Defend:
         case EGroupOrder::Attack:
+        case EGroupOrder::Charge:
             TickEngagement(Group, *Anchor);
             break;
         case EGroupOrder::AttackMove:
@@ -620,7 +624,8 @@ void UGroupCommandComponent::TickScout(int32 Group, const ASkirmishCharacter& An
     }
     const FGroupOrder Before = Groups[Group].Before;
     const bool bHeldFire = Roster->At(Group).bHoldFire;
-    if (!Issue(Group, Before)) { DefendHere(Group); }
+    // A charge is not taken up again: it would run straight back into what was just reported.
+    if (Before.Kind == EGroupOrder::Charge || !Issue(Group, Before)) { DefendHere(Group); }
     // Going back to an attack is not being told to attack.
     SetHoldFire(Group, bHeldFire);
 }
@@ -657,7 +662,7 @@ ASkirmishCharacter* UGroupCommandComponent::TickEngagement(int32 Group, ASkirmis
     }
     State.EngagedEnemyGroup = Pick.Target ? Pick.Target->GetGroupId() : INDEX_NONE;
     // A shooter never leaves a defended post, nor does anyone on a leash of nothing.
-    const bool bMayLeavePost = Kind == EGroupOrder::Attack
+    const bool bMayLeavePost = Kind == EGroupOrder::Attack || Kind == EGroupOrder::Charge
         || (Kind == EGroupOrder::Defend && !Anchor.GetReach().bShoots && (!bLeashed || State.LeashCm > 0.f));
     for (ASkirmishCharacter* Member : Members)
     {

@@ -19,14 +19,14 @@ namespace
 
     bool ApplyOrder(const USkirmishMatchComponent& Match, int32 Side, const FSkirmishRequest& Request, bool bArranging)
     {
-        if (Request.Order > static_cast<uint8>(EGroupOrder::Attack) || Request.Goal.ContainsNaN()
+        if (Request.Order > static_cast<uint8>(EGroupOrder::Charge) || Request.Goal.ContainsNaN()
             || (Request.bHasYaw && !FMath::IsFinite(Request.Yaw))) { return false; }
         // Arranging, the controlled Group is placed by hand.
         if (bArranging && Request.Group == Match.GetSideCommands(Side)->GetControlled()) { return false; }
         FGroupOrder Order;
         Order.Kind = static_cast<EGroupOrder>(Request.Order);
         Order.Goal = Request.Goal;
-        if (Order.Kind != EGroupOrder::Follow && Order.Kind != EGroupOrder::AttackTarget)
+        if (Order.Kind != EGroupOrder::Follow && Order.Kind != EGroupOrder::AttackTarget && Order.Kind != EGroupOrder::Charge)
         {
             // With no map there is no edge to clamp to, so no goal is taken.
             const AGeneratedMap* Map = AGeneratedMap::Find(Match.GetWorld());

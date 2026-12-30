@@ -23,6 +23,7 @@
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/InputSettings.h"
 #include "Movement/SkirmishFormation.h"
+#include "UI/SkirmishHudState.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 
 namespace
@@ -2301,6 +2302,135 @@ bool FControlledFallbackTest::RunTest(const FString&)
     Select(C, { 1 });
     Input.FollowCommander();
     TestTrue(TEXT("F for the recipient"), Follows(C, 1, 0) && OwnKept());
+    return true;
+}
+
+ORDER_TEST(FChargeOrderTest, "Orders.Command.Charge")
+bool FChargeOrderTest::RunTest(const FString&)
+{
+    const auto Gap = [](const FVector& A, const AActor* B) { return FVector::Dist2D(A, B->GetActorLocation()); };
+    // A melee Group goes from enemy to enemy at any distance and stays where it ends.
+    {
+        FSkirmishTestWorld Skirmish;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,S1")))) { return false; }
+        Skirmish.bFight = false;
+        ASkirmishController* C = Skirmish.Controller;
+        UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+        const FVector Start = At(C, 1);
+        ASkirmishCharacter* First = SpawnEnemy(Skirmish, FVector2D(Start.X + 2500.f, Start.Y + 600.f));
+        ASkirmishCharacter* Second = SpawnEnemy(Skirmish, FVector2D(Start.X + 2500.f, Start.Y + 1800.f));
+        TestTrue(TEXT("beyond its sight"), Gap(Start, First) > C->GetSelection()->GetGroupAnchor(1)->GetReach().SightCm);
+        Commands->SetHoldFire(1, true);
+        TestTrue(TEXT("charges"), Commands->Issue(1, Order(EGroupOrder::Charge)));
+        TestFalse(TEXT("hold fire off"), Commands->IsHoldingFire(1));
+        TestEqual(TEXT("named"), FString(GroupOrderName(EGroupOrder::Charge)), FString(TEXT("CHARGE")));
+
+        const FSkirmishGroupView View = BuildHudState(*C).Groups[1];
+        TestTrue(TEXT("no destination or route"), !View.Destination.IsSet() && View.Route.Num() == 0);
+        TestEqual(TEXT("card says so"), ActivityText(View), FString(TEXT("Charge")));
+        TestEqual(TEXT("attack icon"), FString(OrderIconName(View.Order)), FString(TEXT("T_Order_Attack")));
+
+        Skirmish.Tick(90);
+        TestTrue(TEXT("at the nearer"), Gap(At(C, 1), First) < Gap(Start, First) - 200.0);
+        First->Destroy();
+        const double WasFromSecond = Gap(At(C, 1), Second);
+        Skirmish.Tick(60);
+        TestTrue(TEXT("then the next"), Gap(At(C, 1), Second) < WasFromSecond - 100.0);
+        Second->Destroy();
+        Skirmish.Tick(30);
+        const FVector Ended = At(C, 1);
+        Skirmish.Tick(180);
+        TestTrue(TEXT("stands with none seen"), FVector::Dist2D(At(C, 1), Ended) < 50.0 && FVector::Dist2D(Ended, Start) > 300.0);
+        TestTrue(TEXT("still charging"), Is(C, 1, EGroupOrder::Charge));
+        ASkirmishCharacter* Third = SpawnEnemy(Skirmish, FVector2D(Start));
+        const double WasFromThird = Gap(At(C, 1), Third);
+        Skirmish.Tick(60);
+        TestTrue(TEXT("sets off again"), Gap(At(C, 1), Third) < WasFromThird - 100.0);
+
+        // Holding fire stops it on the spot; free to fire, it goes on.
+        Third->Destroy();
+        ASkirmishCharacter* Far = SpawnEnemy(Skirmish, FVector2D(Start.X - 100.f, Start.Y + 2400.f));
+        Skirmish.Tick(30);
+        Commands->SetHoldFire(1, true);
+        Skirmish.Tick(30);
+        const FVector Held = At(C, 1);
+        Skirmish.Tick(90);
+        TestTrue(TEXT("holding, it stands"), FVector::Dist2D(At(C, 1), Held) < 30.0 && Is(C, 1, EGroupOrder::Charge));
+        Commands->SetHoldFire(1, false);
+        const double WasFromFar = Gap(At(C, 1), Far);
+        Skirmish.Tick(60);
+        TestTrue(TEXT("free, it goes on"), Gap(At(C, 1), Far) < WasFromFar - 100.0);
+
+        // One that reaches it on the way becomes its target.
+        ASkirmishCharacter* Anchor = C->GetSelection()->GetGroupAnchor(1);
+        ASkirmishCharacter* Between = SpawnEnemy(Skirmish, FVector2D(At(C, 1)) + FVector2D(90.0, 0.0));
+        Skirmish.Tick(2);
+        TestTrue(TEXT("turns on the one in contact"), Anchor->GetAttack()->GetAttackTarget() == Between);
+        Between->Destroy();
+        Skirmish.Tick(2);
+        TestTrue(TEXT("then goes on"), Anchor->GetAttack()->GetAttackTarget() == Far);
+    }
+    // Shooters stop in range.
+    {
+        FSkirmishTestWorld Skirmish;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1")))) { return false; }
+        ASkirmishController* C = Skirmish.Controller;
+        const FVector Start = At(C, 1);
+        ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(Start.X + 2500.f, Start.Y + 1800.f));
+        C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Charge));
+        const ASkirmishCharacter* Archer = C->GetSelection()->GetGroupAnchor(1);
+        for (int32 i = 0; i < 900 && !WasAttacked(Skirmish, Enemy); ++i) { Run(Skirmish, 1); }
+        TestTrue(TEXT("shoots"), WasAttacked(Skirmish, Enemy));
+        TestTrue(TEXT("from range"), IsValid(Enemy) && Gap(At(C, 1), Enemy) > 300.0 && Gap(At(C, 1), Enemy) < Archer->GetReach().RangeCm + 100.0);
+    }
+    // The Controlled group, scouting out of a charge, and what still ends in Attack.
+    {
+        FSkirmishTestWorld Skirmish;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,S1")))) { return false; }
+        Skirmish.bFight = false;
+        ASkirmishController* C = Skirmish.Controller;
+        UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
+
+        TestTrue(TEXT("controlled charges"), Commands->Issue(0, Order(EGroupOrder::Charge)) && !Commands->IsControlledInHand());
+        Commands->NotifyControlledMove(Skirmish.World->GetTimeSeconds());
+        TestTrue(TEXT("movement cancels it"), Commands->IsControlledInHand() && !Is(C, 0, EGroupOrder::Charge));
+        Skirmish.Tick(90);
+        TestTrue(TEXT("for good"), Commands->IsControlledInHand() && !Is(C, 0, EGroupOrder::Charge));
+        Commands->Issue(0, Order(EGroupOrder::Charge));
+        C->GetSelection()->SelectGroup(1);
+        TestTrue(TEXT("left, it charges on"), Is(C, 0, EGroupOrder::Charge));
+        C->GetSelection()->SelectGroup(0);
+        TestTrue(TEXT("back, still charging"), Is(C, 0, EGroupOrder::Charge) && !Commands->IsControlledInHand());
+
+        const FGroupOrder Ahead = Order(EGroupOrder::Scout, At(C, 1) + FVector(2000.0, 0.0, 0.0));
+        Commands->Issue(1, Order(EGroupOrder::Charge));
+        Commands->Issue(1, Ahead);
+        Skirmish.Tick(30);
+        Commands->Issue(1, Ahead);
+        Commands->GetRoster()->DamageGroup(1, 1);
+        Skirmish.Tick(1);
+        TestTrue(TEXT("contact ends the charge too"), Is(C, 1, EGroupOrder::Defend));
+        TestTrue(TEXT("where it is"), FVector::Dist2D(Commands->GetOrder(1).Goal, At(C, 1)) < 100.0);
+
+        Commands->Issue(1, Order(EGroupOrder::AttackMove, At(C, 1) + FVector(300.0, 0.0, 0.0)));
+        for (int32 i = 0; i < 600 && Is(C, 1, EGroupOrder::AttackMove); ++i) { Skirmish.Tick(1); }
+        TestTrue(TEXT("an attack-move still ends in Attack"), Is(C, 1, EGroupOrder::Attack));
+    }
+    return true;
+}
+
+ORDER_TEST(FChargeArrangedTest, "Orders.Command.ChargeArranging")
+bool FChargeArrangedTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(true);
+    if (!TestTrue(TEXT("arranging"), OpenArranging(Skirmish, TEXT("C1,S1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Charge));
+    // A charge has no spot of its own: the Group still takes its room where it stands.
+    C->GetSelection()->SelectGroup(0);
+    C->GetSelection()->ToggleCommandGroup(2);
+    C->GetOrderInput()->OrderMoveTo(At(C, 1));
+    TestTrue(TEXT("nobody is put on top of it"), FVector::Dist2D(C->GetMatch()->GetCommands()->GetOrder(2).Goal, At(C, 1)) > 100.0);
     return true;
 }
 

@@ -71,6 +71,10 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     const FSkirmishHudState Before = BuildHudState(*C);
     const uint8 Seen = Sight->GetEverSeen(1);
 
+    // A charge crosses over too.
+    Mine->Issue(3, FGroupOrder{ EGroupOrder::Charge });
+    const FSkirmishSideView Charging = SkirmishExportSide(*Match, 1);
+    Mine->Issue(3, Post);
     const FSkirmishSideView View = SkirmishExportSide(*Match, 1);
     // As on a machine that has only the figures.
     TestEqual(TEXT("the view's health"), View.Groups[1].Health, DamagedHealth);
@@ -81,6 +85,8 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     Match->MirrorFigures();
     Match->ResetSight();
     TestEqual(TEXT("marker forgotten"), Sight->GetMarkers(1).Num(), 0);
+    SkirmishApplySide(*Match, 1, Charging);
+    TestTrue(TEXT("charge"), Mine->GetOrder(3).Kind == EGroupOrder::Charge);
     SkirmishApplySide(*Match, 1, View);
 
     TestEqual(TEXT("order"), Mine->GetOrder(1).Kind, EGroupOrder::Move);

@@ -442,7 +442,7 @@ void USkirmishOrderInputComponent::GatherPlacement(TArray<FPlacementGroup>& OutG
         {
             // While arranging, a Group with an order elsewhere takes its room there, not where it stands.
             const FGroupOrder& Held = Match().GetCommands()->GetOrder(Group);
-            const FVector Away = Flow().IsArranging() && Held.Kind != EGroupOrder::Follow && Held.Kind != EGroupOrder::AttackTarget
+            const FVector Away = Flow().IsArranging() && Held.Kind != EGroupOrder::Follow && Held.Kind != EGroupOrder::AttackTarget && Held.Kind != EGroupOrder::Charge
                 ? Held.Goal - Anchor->GetActorLocation() : FVector::ZeroVector;
             for (const ASkirmishCharacter* Member : Members)
             {
