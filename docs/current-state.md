@@ -6,6 +6,8 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 `scripts/ue test --changed` now runs only the areas a branch touched since it left `dev`, never the full suite, and the log fixtures of the script tests are tracked. Rules and steps are in the [workflow](development-workflow.md#branches-and-worktrees).
 
+Merged into `dev` on 2026-12-30 after the owner's approval; old branches and worktree entries removed, `staging` created from `main` and pushed. `UI.Builder.Facts` must be fixed before the first release, which needs the full suite to pass.
+
 Observed in `worktrees/git-flow`, before the merge:
 - 760 LFS files downloaded, none left as a pointer.
 - `scripts/ue build` passed; `scripts/ue run` passed with 9 figures.

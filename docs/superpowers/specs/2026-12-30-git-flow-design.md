@@ -1,6 +1,6 @@
 # Git flow: main, staging, dev and visible worktrees
 
-Status: design, waiting for the owner's review. Nothing here is set up yet.
+Status: approved by the owner and set up on 2026-12-30.
 
 ## Goal
 
