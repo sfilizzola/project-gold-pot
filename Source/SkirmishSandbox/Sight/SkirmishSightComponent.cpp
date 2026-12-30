@@ -54,7 +54,8 @@ namespace
                     {
                         if (Context.DistanceCm > MostCm) { continue; }
                         Context.bObserverHigher = SkirmishFeetZ(*Viewer) - SkirmishFeetZ(*Target) >= Rules.Field.HigherGroundCm;
-                        Context.bTrees = SkirmishInTrees(Pines, Viewer->GetActorLocation(), Target->GetActorLocation(), Rules.Field.TreeNearCm);
+                        Context.bTrees = Target->GetWho().Role != EArmyRole::Brute &&
+                            SkirmishInTrees(Pines, Viewer->GetActorLocation(), Target->GetActorLocation(), Rules.Field.TreeNearCm);
                         Context.bBlocked = SkirmishShotBlocked(World, *Viewer, *Target);
                     }
                     if (SkirmishSpots(SightCm, Context, Rules.Sight)) { bThis = true; break; }

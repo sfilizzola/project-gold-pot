@@ -264,6 +264,19 @@ bool FMoveFromFollowTest::RunTest(const FString&)
         TArray<FVector> Goals;
         for (int32 Group = 0; Group < 8; ++Group) { Goals.Add(C->GetMatch()->GetCommands()->GetOrder(Group).Goal); }
         Skirmish.Tick(1500);
+        // A final stretch through dense forest is at half speed. Allow one more
+        // second only while an anchor is still walking through it to a forest goal.
+        const FMapPlan& Plan = AGeneratedMap::Find(Skirmish.World)->GetPlan();
+        for (int32 Group = 1; Group < 8; ++Group)
+        {
+            const ASkirmishCharacter* Anchor = C->GetSelection()->GetGroupAnchor(Group);
+            if (Anchor->GetMover()->HasMoveOrder() && (Plan.FlagsAt(FVector2D(Goals[Group])) & Cell_Forest) &&
+                (Plan.FlagsAt(FVector2D(Anchor->GetActorLocation())) & Cell_Forest))
+            {
+                Skirmish.Tick(60);
+                break;
+            }
+        }
         for (int32 Group = 1; Group < 8; ++Group)
         {
             const double Short = FVector::Dist2D(C->GetSelection()->GetGroupAnchor(Group)->GetActorLocation(), Goals[Group]);

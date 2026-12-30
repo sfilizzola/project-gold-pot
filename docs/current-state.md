@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-30. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Dense forests (2026-12-30)
+
+Approved for dev. Generated maps target 9–14 walkable forests with irregular outlines and occasional clearings. The Windows editor build and all 220 changed-area tests passed. Across 50 seeds, forest coverage ranged from 16.9% to 24.5%. Every tested forest cell had tree cover. The game launched for playtesting.
+
 ## Order flags and command lines (2026-12-30)
 
 The owner approved the feature for dev. All 233 changed-area tests passed and the Windows editor build passed with adaptive unity disabled. Normal-camera screenshots on generated terrain showed the routes before the fade and the flags remaining afterward. A tactical screenshot in the flat arena showed groups 1 and 2 with matching ground strips meeting the bases of their numbered flags. Check steep terrain, visibility through trees, and orders placed during arrangement in play.

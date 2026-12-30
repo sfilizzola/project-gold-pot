@@ -220,6 +220,9 @@ FMapPlan PlanMap(int32 Seed, const FMapRules& Rules)
         // A retry starts over from a seed derived from the first, so the result stays repeatable.
         FRandomStream Stream(Attempt == 0 ? Seed : static_cast<int32>(HashCombine(static_cast<uint32>(Seed), static_cast<uint32>(Attempt))));
         MapLayers::PlanTerrain(Plan, Rules, Stream);
+        // Keep tree density and cosmetic variations independent of the obstacle rolls.
+        FRandomStream ForestStream(Stream.GetCurrentSeed());
+        MapLayers::PlanForests(Plan, Rules, ForestStream);
         MapLayers::PlanObjects(Plan, Rules, Stream);
         if (IsFullyConnected(Plan) && IsStartAreaUsable(Plan, 0) && IsStartAreaUsable(Plan, 1)) { return Plan; }
         if (Attempt == MaxRetries)

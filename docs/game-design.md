@@ -91,7 +91,7 @@ Ordered groups stand in a line abreast in their left-to-right order, a second ro
 Each match is played on a 200 x 200 m map: rolling hills, ponds or a river, dirt road, boulders, pines, ruins, fences, brush and rubble. The first match after New game uses the map previewed there; later matches get a new one. The seed is shown top right. Your Team starts at one end, the enemy Team at the other.
 
 - Hills can be walked up everywhere. They hide units and block shots. Attacking from 1.5 m or more above the target does more damage.
-- Water, brush, rubble and forest halve walking speed, the controlled unit's too. A Brute is slowed by water only. A group moves at its slowest member's speed.
+- Water, brush, rubble and forest halve walking speed, the controlled unit's too. A Brute is slowed by water only. Trees never conceal a Brute, but still provide ranged cover. A group moves at its slowest member's speed.
 - Boulders, pines, ruin walls, arch pillars and fences block movement. Units ordered or following walk round them. A pine on the line of a shot, or close to the target, cuts its damage but does not stop it.
 - Units fire only at what they can see. A blocked Group that may move goes until it can see; blocked figures hold fire in formation.
 - Fences block sight and shots only up to their own 120 cm height.
