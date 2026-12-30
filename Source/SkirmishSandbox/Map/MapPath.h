@@ -20,6 +20,8 @@ public:
 
     // Copies what it needs, so it does not depend on Plan afterwards. For a unit that ignores slow ground only water is slow.
     FMapPathfinder(const FMapPlan& Plan, float SlowSpeedFactor, bool bIgnoresSlow = false);
+    FMapPathfinder(const FMapPathfinder&) = delete;
+    FMapPathfinder& operator=(const FMapPathfinder&) = delete;
 
     // Replaces all blocks. The plan's grids are kept; what depends on the blocks is redone when next asked for.
     void SetBlocks(TArray<FMapFootprint> InBlocks);

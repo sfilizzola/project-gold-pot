@@ -400,16 +400,16 @@ void ASkirmishCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHei
     GetMesh()->SetRelativeScale3D(GetDefault<ACharacter>(GetClass())->GetMesh()->GetRelativeScale3D());
 }
 
-float ASkirmishCharacter::StandingScale(EArmyRole Role) const
+float ASkirmishCharacter::StandingScale(EArmyRole InRole) const
 {
     const ASkirmishCharacter* Defaults = GetClass()->GetDefaultObject<ASkirmishCharacter>();
-    return Defaults->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() * ScaleForRole(Role) / 96.f;
+    return Defaults->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() * ScaleForRole(InRole) / 96.f;
 }
 
-float ASkirmishCharacter::ScaleForRole(EArmyRole Role) const
+float ASkirmishCharacter::ScaleForRole(EArmyRole InRole) const
 {
     // Only the placeholder is scaled: it has no model of its own for the Brute.
-    return bPlaceholder && Role == EArmyRole::Brute ? 1.5f : 1.f;
+    return bPlaceholder && InRole == EArmyRole::Brute ? 1.5f : 1.f;
 }
 
 void ASkirmishCharacter::Fall()
