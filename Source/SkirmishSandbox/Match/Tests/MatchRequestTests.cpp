@@ -38,8 +38,8 @@ namespace
             for (int32 Group = 0; Group < Commands.GetRoster()->GetGroupCount(); ++Group)
             {
                 const FGroupOrder& Order = Commands.GetOrder(Group);
-                Out += FString::Printf(TEXT("|%d %s %d %d %d %d"), static_cast<int32>(Order.Kind), *Order.Goal.ToString(), Order.Leader,
-                    Order.Target.IsValid(), Commands.IsHoldingFire(Group), Match.GetBattle()->GetPick(Side, Group));
+                Out += FString::Printf(TEXT("|%d %s %d %d %d"), static_cast<int32>(Order.Kind), *Order.Goal.ToString(), Order.Leader,
+                    Order.Target.IsValid(), Commands.IsHoldingFire(Group));
             }
         }
         return Out;
@@ -91,7 +91,7 @@ bool FBadRequestsTest::RunTest(const FString&)
     Request.Kind = 200;
     Refused(TEXT("unknown kind"), Request);
     Request = OrderFor(1, EGroupOrder::Move);
-    Request.Order = 7;
+    Request.Order = static_cast<uint8>(EGroupOrder::Charge) + 1;
     Refused(TEXT("unknown order"), Request);
 
     Request = OrderFor(1, EGroupOrder::AttackTarget);
@@ -119,15 +119,6 @@ bool FBadRequestsTest::RunTest(const FString&)
     Refused(TEXT("yaw not a number"), Request);
 
     Refused(TEXT("hold fire on a wiped Group"), Of(ESkirmishRequest::HoldFire, 3));
-    Request = Of(ESkirmishRequest::Pick, 1);
-    Request.EnemyGroup = 99;
-    Refused(TEXT("pick past the end"), Request);
-    Request.EnemyGroup = -7;
-    Refused(TEXT("pick negative"), Request);
-    Request.EnemyGroup = 1;
-    for (ASkirmishCharacter* Figure : Theirs->GetRoster()->GetMembers(1)) { Figure->SetSeen(false); }
-    Refused(TEXT("pick unseen"), Request);
-
     Request = Of(ESkirmishRequest::Place, 1);
     Request.Goal = FVector(0.0, 0.0, 0.0);
     Refused(TEXT("outside the start area"), Request);
@@ -143,14 +134,6 @@ bool FBadRequestsTest::RunTest(const FString&)
 
     // The legal ones.
     for (ASkirmishCharacter* Figure : Theirs->GetRoster()->GetMembers(1)) { Figure->SetSeen(true); }
-    Request = Of(ESkirmishRequest::Pick, 1);
-    Request.EnemyGroup = 1;
-    TestTrue(TEXT("pick"), SkirmishApplyRequest(Match, 1, Request, false));
-    TestEqual(TEXT("picked"), Match.GetBattle()->GetPick(1, 1), 1);
-    Request.EnemyGroup = INDEX_NONE;
-    TestTrue(TEXT("pick cleared"), SkirmishApplyRequest(Match, 1, Request, false));
-    TestEqual(TEXT("cleared"), Match.GetBattle()->GetPick(1, 1), static_cast<int32>(INDEX_NONE));
-
     Request = Of(ESkirmishRequest::HoldFire, 1);
     Request.bOn = true;
     TestTrue(TEXT("hold fire"), SkirmishApplyRequest(Match, 1, Request, false));
@@ -220,6 +203,8 @@ bool FRequestNoMapTest::RunTest(const FString&)
     FSkirmishRequest Follow = OrderFor(1, EGroupOrder::Follow);
     Follow.Leader = 0;
     TestTrue(TEXT("an order with no goal"), SkirmishApplyRequest(Match, 0, Follow, false));
+    TestTrue(TEXT("nor does a charge have one"), SkirmishApplyRequest(Match, 0, OrderFor(1, EGroupOrder::Charge), false));
+    TestTrue(TEXT("charging"), Match.GetSideCommands(0)->GetOrder(1).Kind == EGroupOrder::Charge);
     return true;
 }
 
@@ -238,7 +223,6 @@ bool FGuestOrderTest::RunTest(const FString&)
     TArray<FSkirmishRequest> Sent;
     const auto Record = [&Sent](const FSkirmishRequest& Request) { Sent.Add(Request); };
     Mine->Send = Record;
-    Match.GetBattle()->Send = Record;
 
     FGroupOrder Move;
     Move.Kind = EGroupOrder::AttackMove;
@@ -252,29 +236,34 @@ bool FGuestOrderTest::RunTest(const FString&)
     for (const ASkirmishCharacter* Figure : Mine->GetRoster()->GetMembers(1)) { TestFalse(TEXT("nobody sets off"), Figure->GetMover()->HasMoveOrder()); }
 
     Mine->SetHoldFire(1, true);
-    Match.GetBattle()->Pick(0, 1, 0);
     TestTrue(TEXT("held here"), Mine->IsHoldingFire(1));
-    TestEqual(TEXT("picked here"), Match.GetBattle()->GetPick(0, 1), 0);
-    if (!TestEqual(TEXT("both sent"), Sent.Num(), 3)) { return false; }
+    if (!TestEqual(TEXT("both sent"), Sent.Num(), 2)) { return false; }
     TestTrue(TEXT("hold fire"), Sent[1].Kind == static_cast<uint8>(ESkirmishRequest::HoldFire) && Sent[1].Group == 1 && Sent[1].bOn);
-    TestTrue(TEXT("pick"), Sent[2].Kind == static_cast<uint8>(ESkirmishRequest::Pick) && Sent[2].Group == 1 && Sent[2].EnemyGroup == 0);
+    TArray<FSkirmishRequest> Charges;
+    Mine->Send = [&Charges](const FSkirmishRequest& Request) { Charges.Add(Request); };
+    FGroupOrder Charge;
+    Charge.Kind = EGroupOrder::Charge;
+    Mine->Issue(1, Charge);
+    TestTrue(TEXT("a charge is sent as one"), Charges.Num() == 1 && Charges[0].Kind == static_cast<uint8>(ESkirmishRequest::Order)
+        && Charges[0].Order == static_cast<uint8>(EGroupOrder::Charge));
+    Mine->Send = Record;
 
     // Taking the host's view sends nothing back.
     Mine->Mirror({ FGroupOrder(), FGroupOrder() }, 0);
-    Match.GetBattle()->Mirror(0, 1, INDEX_NONE, FSkirmishBattleRecord());
-    TestEqual(TEXT("mirroring is silent"), Sent.Num(), 3);
+    Match.GetBattle()->Mirror(0, 1, FSkirmishBattleRecord());
+    TestEqual(TEXT("mirroring is silent"), Sent.Num(), 2);
 
     // Nor is a new army's default "follow the Commander" the player's order.
     TArray<ASkirmishCharacter*> Army = Mine->GetRoster()->GetMembers(0);
     Army.Append(Mine->GetRoster()->GetMembers(1));
     Mine->SetCharacters(Army);
     TestEqual(TEXT("following"), Mine->GetOrder(1).Kind, EGroupOrder::Follow);
-    TestEqual(TEXT("a new army is silent"), Sent.Num(), 3);
+    TestEqual(TEXT("a new army is silent"), Sent.Num(), 2);
     Mine->Issue(1, Move);
-    TestEqual(TEXT("the player's next order is sent"), Sent.Num(), 4);
+    TestEqual(TEXT("the player's next order is sent"), Sent.Num(), 3);
     TestTrue(TEXT("as one somebody gave"), Sent.Last().bExplicit);
 
-    // Nor does the host take for given what nobody gave here (a picked enemy, on switching away).
+    // Nor does the host take for given what nobody gave here (an order passed on unattended).
     Mine->Issue(1, Move, false);
     TestFalse(TEXT("nobody's order is sent as such"), Sent.Last().bExplicit);
     UGroupCommandComponent* Theirs = Match.GetSideCommands(1);
@@ -356,7 +345,7 @@ bool FGuestTakeOverTest::RunTest(const FString&)
     FGroupOrder Move = Defend;
     Move.Kind = EGroupOrder::Move;
 
-    Mine->NotifyControlledMove(10.0);
+    Mine->NotifyControlledMove(5.0);
     TestEqual(TEXT("walking a Group in hand is not news"), Sent.Num(), 0);
 
     Mine->Issue(1, Defend);

@@ -76,6 +76,18 @@ bool FGroupEngagementZonesTest::RunTest(const FString&)
     TestEqual(TEXT("attack zone takes the sight"), Choose(Charge, { Enemy(0, 1500.f) }), 0);
     TestEqual(TEXT("past sight"), Choose(Charge, { Enemy(0, 1700.f) }), (int32)INDEX_NONE);
 
+    // A charge has no zone: measured from where the Group is, the nearest enemy anywhere, seen or not through cover.
+    FGroupEngageQuery Charging = Melee;
+    Charging.Order = EGroupOrder::Charge;
+    Charging.PostSpots = { { FVector2D(-50000., 0.), 0.f } };
+    TestEqual(TEXT("charge zone"), SkirmishGroupZoneCm(Charging), TNumericLimits<float>::Max());
+    TestEqual(TEXT("far beyond sight"), Choose(Charging, { Enemy(0, 10000.f) }), 0);
+    TestEqual(TEXT("the nearer over a clear line"), Choose(Charging, { Enemy(1, 1200.f, true), Enemy(2, 400.f) }), 2);
+    Charging.CurrentGroup = 2;
+    TestEqual(TEXT("keeps its target"), Choose(Charging, { Enemy(1, 400.f), Enemy(2, 1200.f) }), 2);
+    TestEqual(TEXT("contact beats the kept one"), Choose(Charging, { Enemy(1, 400.f, false, false, true), Enemy(2, 1200.f) }), 1);
+    TestEqual(TEXT("both in contact: the kept one"), Choose(Charging, { Enemy(1, 40.f, false, false, true), Enemy(2, 50.f, false, false, true) }), 2);
+
     FGroupEngageQuery March = Marksmen;
     March.Order = EGroupOrder::AttackMove;
     March.PostSpots = { { FVector2D(-5000., 0.), 0.f } };
@@ -93,20 +105,16 @@ bool FGroupEngagementZonesTest::RunTest(const FString&)
     TestEqual(TEXT("leash overrides half sight"), Choose(Leashed, { Enemy(0, 750.f) }), 0);
 
     FGroupEngageQuery Order = Melee;
-    Order.PreferredGroup = 1;
     Order.CurrentGroup = 2;
     TArray<FGroupEngageEnemy> Seen = { Enemy(4, 100.f), Enemy(3, 200.f, true), Enemy(2, 300.f), Enemy(1, 400.f) };
-    TestEqual(TEXT("preferred first"), Choose(Order, Seen), 1);
-    Order.PreferredGroup = INDEX_NONE;
-    TestEqual(TEXT("then current"), Choose(Order, Seen), 2);
+    TestEqual(TEXT("current first"), Choose(Order, Seen), 2);
     Order.CurrentGroup = INDEX_NONE;
     TestEqual(TEXT("then nearest clear line"), Choose(Order, Seen), 3);
     Seen[1].bClearLine = false;
     TestEqual(TEXT("then nearest"), Choose(Order, Seen), 4);
 
-    Order.PreferredGroup = 1;
-    Order.CurrentGroup = 2;
-    TestEqual(TEXT("out-of-zone preferred falls through"), Choose(Order, { Enemy(1, 900.f), Enemy(2, 300.f) }), 2);
+    Order.CurrentGroup = 1;
+    TestEqual(TEXT("out-of-zone current falls through"), Choose(Order, { Enemy(1, 1100.f), Enemy(2, 300.f) }), 2);
 
     bStrike = false;
     Choose(Wide, { FGroupEngageEnemy{ 3, Flank.Figures, true, true } });

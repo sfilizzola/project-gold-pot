@@ -112,7 +112,7 @@ void ASkirmishController::BeginPlay()
 {
     Super::BeginPlay();
 #if PLATFORM_MAC
-    // Crouch is held Ctrl, and Unreal takes Ctrl + left click on a Mac for a right click: an order instead of an attack.
+    // Crouch is held Ctrl, and Unreal takes Ctrl + left click on a Mac for a right click: the quick order instead of what a left click does.
     if (MacApplication) { MacApplication->SetIsRightClickEmulationEnabled(false); }
 #endif
 }
@@ -157,17 +157,21 @@ void ASkirmishController::SetupInputComponent()
     }
     InputComponent->BindKey(EKeys::Tab, IE_Pressed, Selection.Get(), &USkirmishSelectionComponent::TakeCommander);
     // Team builder: click the buttons, or Enter starts the match and Backspace removes the last character.
-    // In a match: Esc cancels, clears or opens the menu; the left button attacks, and selects in tactical view.
+    // In a match: Esc cancels, clears or opens the menu; the left button places a waiting order, and selects in tactical view.
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::SelectPressed);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, OrderInput.Get(), &USkirmishOrderInputComponent::SelectReleased);
-    // E, C and V arm an order for the left button to place.
-    const TPair<FKey, EOrderVerb> Armed[] = { { EKeys::E, EOrderVerb::AttackMove }, { EKeys::C, EOrderVerb::Defend }, { EKeys::V, EOrderVerb::Scout } };
+    // T, E and V leave an order waiting, to be placed by the same key or the left button.
+    const TPair<FKey, EOrderVerb> Armed[] = { { EKeys::T, EOrderVerb::Move }, { EKeys::E, EOrderVerb::AttackMove }, { EKeys::V, EOrderVerb::Scout } };
     for (const TPair<FKey, EOrderVerb>& Order : Armed)
     {
         FInputKeyBinding Press(FInputChord(Order.Key), IE_Pressed);
-        Press.KeyDelegate.GetDelegateForManualSet().BindUObject(OrderInput.Get(), &USkirmishOrderInputComponent::ArmOrder, Order.Value);
+        Press.KeyDelegate.GetDelegateForManualSet().BindUObject(OrderInput.Get(), &USkirmishOrderInputComponent::ArmOrder, Order.Key, Order.Value);
         InputComponent->KeyBindings.Add(Press);
+        FInputKeyBinding Release(FInputChord(Order.Key), IE_Released);
+        Release.KeyDelegate.GetDelegateForManualSet().BindUObject(OrderInput.Get(), &USkirmishOrderInputComponent::ReleaseOrder, Order.Key);
+        InputComponent->KeyBindings.Add(Release);
     }
+    InputComponent->BindKey(EKeys::C, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::ChargeSelected);
     // Placed orders: press, drag, release. The pad's trigger does the same from HandleGamepadKey.
     const TPair<FKey, EOrderVerb> Placed[] = { { EKeys::RightMouseButton, EOrderVerb::Smart },
         { EKeys::Gamepad_FaceButton_Left, EOrderVerb::Smart }, { EKeys::Gamepad_DPad_Up, EOrderVerb::AttackMove } };

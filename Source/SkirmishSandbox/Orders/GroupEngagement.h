@@ -22,14 +22,13 @@ struct FGroupEngageEnemy
 
 struct FGroupEngageQuery
 {
-    EGroupOrder Order = EGroupOrder::Defend;    // Defend, Attack or AttackMove
+    EGroupOrder Order = EGroupOrder::Defend;    // Defend, Attack, AttackMove or Charge
     bool bShoots = false;
     float SightCm = 0.f;
     float RangeCm = 0.f;
     float GuardFraction = 0.5f;
     float BreakOffCm = 200.f;
     TOptional<float> LeashCm;                   // replaces the melee Defend zone when set
-    int32 PreferredGroup = INDEX_NONE;
     int32 CurrentGroup = INDEX_NONE;
     TArray<FGroupEngageFigure> PostSpots;       // the formation at the post, or at the leash centre
     TArray<FGroupEngageFigure> CurrentSpots;    // where the members stand

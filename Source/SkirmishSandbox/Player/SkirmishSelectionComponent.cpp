@@ -1,6 +1,5 @@
 #include "Player/SkirmishSelectionComponent.h"
 #include "Characters/SkirmishCharacter.h"
-#include "Combat/SkirmishBattleComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Match/SkirmishMatchComponent.h"
 #include "Orders/GroupCommandComponent.h"
@@ -122,26 +121,7 @@ void USkirmishSelectionComponent::PossessSlot(int32 Slot)
         if (ASkirmishCharacter* Anchor = Squad[Slot]) { Anchor->SetReleased(true); }
         return;
     }
-    const int32 Left = Match().GetCommands()->GetControlled();
-    // Asked before letting go. A Group whose order only waits out movement input still has it.
-    const bool bHandLed = !Match().GetCommands()->HasExplicitOrder(Left);
     Match().GetSideCommands(Match().GetLocalSide())->SetControlled(GetActiveGroup());
-    // A group the player leaves with no order carries on attacking the enemy it was set on.
-    const int32 Pick = Match().GetBattle()->GetPick(Match().GetLocalSide(), Left);
-    if (bHandLed && Left != GetActiveGroup() && Pick != INDEX_NONE)
-    {
-        FGroupOrder Order;
-        Order.Kind = EGroupOrder::AttackTarget;
-        Order.Target = Match().GetEnemyCommands()->GetRoster()->GetAnchor(Pick);
-        // Not if it cannot be seen: that order would only walk the group off to where it was.
-        // The pick is kept, to strike it when it is seen again.
-        if (Order.Target.IsValid() && Order.Target->IsSeen())
-        {
-            // Not explicit: coming back to the Group finds it in hand.
-            Match().GetSideCommands(Match().GetLocalSide())->Issue(Left, Order, false);
-            Match().GetBattle()->Pick(Match().GetLocalSide(), Left, INDEX_NONE);
-        }
-    }
     if (Squad[Slot]) { Squad[Slot]->UnCrouch(); }   // the player starts standing; Ctrl crouches again
 }
 

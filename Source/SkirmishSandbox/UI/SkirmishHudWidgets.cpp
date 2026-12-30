@@ -194,23 +194,29 @@ void USkirmishCardWidget::ShowFace(ESkirmishArmy Army, FName Unit, ESkirmishPort
     SetOptionalTexture(*Portrait, TEXT("Portraits"), Face);
 }
 
-void USkirmishOrderWidget::Show(ESkirmishOrder Order, const FSkirmishOrderView& View, bool bGamepad)
+void USkirmishOrderWidget::Show(ESkirmishOrder Order, const FSkirmishOrderView& View, ESkirmishOrderBarState BarState, bool bGamepad)
 {
-    static const TCHAR* Keys[] = { TEXT("C"), TEXT("E"), TEXT("V"), TEXT("F"), TEXT("R-click"), TEXT("X"), TEXT("H") };
+    static const TCHAR* Keys[] = { TEXT("T"), TEXT("E"), TEXT("V"), TEXT("C"), TEXT("X"), TEXT("F"), TEXT("H") };
     // A dash where the pad has no button yet.
-    static const TCHAR* Buttons[] = { TEXT("-"), TEXT("D-up"), TEXT("-"), TEXT("Y"), TEXT("X"), TEXT("D-left"), TEXT("-") };
+    static const TCHAR* Buttons[] = { TEXT("-"), TEXT("D-up"), TEXT("-"), TEXT("-"), TEXT("D-left"), TEXT("Y"), TEXT("-") };
     static_assert(UE_ARRAY_COUNT(Keys) == Order_Count && UE_ARRAY_COUNT(Buttons) == Order_Count);
     KeyText->SetText(FText::FromString(bGamepad ? Buttons[Order] : Keys[Order]));
     if (!bSetUp)
     {
         bSetUp = true;
-        static const TCHAR* Names[] = { TEXT("Defend"), TEXT("Attack"), TEXT("Scout"), TEXT("Follow"), TEXT("Move"), TEXT("Stop"), TEXT("Hold fire") };
-        static_assert(UE_ARRAY_COUNT(Names) == Order_Count);
+        static const TCHAR* Names[] = { TEXT("Move"), TEXT("Attack-move"), TEXT("Scout"), TEXT("Charge"), TEXT("Stop"), TEXT("Follow"), TEXT("Hold fire") };
+        // Charge has no art of its own yet: it shares the attack icon, as on a unit card.
+        static const TCHAR* Icons[] = { TEXT("Move"), TEXT("Attack"), TEXT("Scout"), TEXT("Attack"), TEXT("Stop"), TEXT("Follow"), TEXT("HoldFire") };
+        static_assert(UE_ARRAY_COUNT(Names) == Order_Count && UE_ARRAY_COUNT(Icons) == Order_Count);
         NameText->SetText(FText::FromString(Names[Order]));
-        SetOptionalTexture(*Icon, TEXT("Icons"), TEXT("T_Order_") + FString(Names[Order]).Replace(TEXT("Hold fire"), TEXT("HoldFire")));
+        SetOptionalTexture(*Icon, TEXT("Icons"), FString(TEXT("T_Order_")) + Icons[Order]);
     }
-    Frame->SetBrushColor(View.bCurrent || View.bArmed ? CurrentColor : FrameColor);
-    SetRenderOpacity(View.bAvailable ? 1.f : 0.55f);
+    const bool bWaiting = BarState == ESkirmishOrderBarState::Waiting;
+    const bool bSelected = BarState == ESkirmishOrderBarState::Selected;
+    Frame->SetBrushColor(bWaiting ? (View.bArmed ? ArmedColor : FrameColor)
+        : View.bCurrent ? CurrentColor : bSelected ? SelectedFrameColor : FrameColor);
+    SetRenderOpacity(bWaiting ? (View.bArmed ? 1.f : 0.35f)
+        : bSelected ? (View.bAvailable ? 1.f : 0.55f) : (View.bAvailable ? 0.85f : 0.45f));
 }
 
 void USkirmishOverheadWidget::ShowSide(bool bEnemy, EArmyRole Role)
@@ -423,12 +429,18 @@ void USkirmishHudWidget::Refresh(const FSkirmishHudState& State, APlayerControll
         if (Rows[i].Get<1>()) { Cards[i]->Show(*Rows[i].Get<1>(), State.Army); }
         else { Cards[i]->ShowFallen(*Rows[i].Get<2>(), State.Army); }
     }
-    USkirmishOrderWidget* Orders[Order_Count] = { DefendOrder, AttackOrder, ScoutOrder, FollowOrder, MoveOrder, StopOrder, HoldFireOrder };
+    USkirmishOrderWidget* Orders[Order_Count] = { MoveOrder, AttackOrder, ScoutOrder, ChargeOrder, StopOrder, FollowOrder, HoldFireOrder };
     for (int32 Order = 0; Order < Order_Count; ++Order)
     {
-        Orders[Order]->Show(static_cast<ESkirmishOrder>(Order), State.Orders[Order], State.bGamepad);
+        Orders[Order]->Show(static_cast<ESkirmishOrder>(Order), State.Orders[Order], State.OrderBarState, State.bGamepad);
         Orders[Order]->SetVisibility(ShownIf(State.bOrdersShown || Order == Order_HoldFire));
     }
+    const bool bOwn = State.OrderBarState == ESkirmishOrderBarState::Controlled;
+    OrderTitleText->SetText(FText::FromString(State.OrderBarTitle));
+    OrderTitleText->SetColorAndOpacity(FSlateColor(bOwn ? SkirmishMenuStyle::Muted()
+        : State.OrderBarState == ESkirmishOrderBarState::Selected ? SkirmishMenuStyle::Cream() : SkirmishMenuStyle::Gold()));
+    OrderTitleBar->SetBrushColor(bOwn ? SkirmishMenuStyle::Bronze() : SkirmishMenuStyle::Gold());
+    OrderTitleBar->SetVisibility(ShownIf(State.bOrdersShown));
     // With nobody to order, only a lit Hold fire is worth the room.
     OrderBar->SetVisibility(ShownIf(State.bOrdersShown || State.Orders[Order_HoldFire].bCurrent));
     Minimap->Refresh(State);

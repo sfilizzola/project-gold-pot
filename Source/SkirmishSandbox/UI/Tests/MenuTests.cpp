@@ -531,12 +531,12 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
 
     // Whatever was being done is dropped.
     C->GetSelection()->SelectAllForCommand();
-    C->GetOrderInput()->ArmOrder(EOrderVerb::Defend);
+    C->GetOrderInput()->ArmOrder(EKeys::T, EOrderVerb::Move);
     C->GetOrderInput()->BeginOrder(Ground);
     C->GetFlow()->OpenMatchMenu();
     TestFalse(TEXT("a gesture is dropped"), C->GetOrderInput()->IsPlacing() || C->GetOrderInput()->EndOrder());
     TestFalse(TEXT("and disarmed"), C->GetOrderInput()->IsArmed());
-    C->GetOrderInput()->ArmOrder(EOrderVerb::Defend);
+    C->GetOrderInput()->ArmOrder(EKeys::T, EOrderVerb::Move);
     TestFalse(TEXT("nothing arms behind the menu"), C->GetOrderInput()->IsArmed());
     C->GetFlow()->CloseMatchMenu();
     C->GetSelection()->ClickRecipient(INDEX_NONE, false);
@@ -639,7 +639,7 @@ MENU_TEST(FMenuMatchScreenTest, "MatchMenuAssets")
     const FString Keys = Menu->LeftKeysText->GetText().ToString() + TEXT("\n") + Menu->RightKeysText->GetText().ToString();
     TArray<FString> Lines;
     Keys.ParseIntoArrayLines(Lines);
-    for (const TCHAR* Key : { TEXT("1-7"), TEXT("Shift + 1-7"), TEXT("0 (zero)"), TEXT("Right click"), TEXT("E"), TEXT("C"), TEXT("X"), TEXT("V"),
+    for (const TCHAR* Key : { TEXT("1-7"), TEXT("Shift + 1-7"), TEXT("0 (zero)"), TEXT("Right click"), TEXT("T"), TEXT("E"), TEXT("C"), TEXT("X"), TEXT("V"),
         TEXT("F"), TEXT("H"), TEXT("Left click"), TEXT("Q"), TEXT("Tab"), TEXT("Esc") })
     {
         TestTrue(FString::Printf(TEXT("lists %s"), Key), Lines.Contains(Key));
@@ -649,6 +649,8 @@ MENU_TEST(FMenuMatchScreenTest, "MatchMenuAssets")
         TArray<FString> Rows;
         return Block->GetText().ToString().ParseIntoArrayLines(Rows, false);
     };
+    TestFalse(TEXT("no click targets an enemy"), Menu->LeftActionsText->GetText().ToString().Contains(TEXT("Target an enemy")));
+    TestTrue(TEXT("C charges"), Menu->RightActionsText->GetText().ToString().Contains(TEXT("Charge")));
     TestEqual(TEXT("each key has its line"), Count(Menu->LeftKeysText), Count(Menu->LeftActionsText));
     TestEqual(TEXT("on both sides"), Count(Menu->RightKeysText), Count(Menu->RightActionsText));
     Menu->HandleBack();

@@ -10,6 +10,19 @@ Decided with the owner ([design](superpowers/specs/2026-12-30-git-flow-design.md
 
 Rejected: pull requests (the owner prefers a local merge), a second clone (needs push and pull between copies), hidden worktrees such as `.claude/worktrees/` (the owner could not follow them) and one shared folder with rules only.
 
+## The order bar is the order menu, and Charge is its own order (2026-12-30)
+
+The owner asked to move toward Mount & Blade II: Bannerlord ([design](superpowers/specs/2026-12-30-order-menu-design.md)).
+
+- Seven orders, one letter each, no submenus: `T` Move, `E` Attack-move, `V` Scout, `C` Charge, `X` Stop, `F` Follow, `H` Hold fire. A placed order is confirmed by the same letter or a left click. Placing Defend and the double press are gone.
+- Charge is apart from Attack, which stays as the state an attack-move ends in (hold a spot and return). If those ended in a charge, every attack-move would become a hunt and the computer opponent's march would change.
+- Hold fire is a toggle, not an order: it keeps the selection.
+- A charging Group sent to scout defends where it is on contact; it never charges again by itself.
+- A charge with no enemy seen waits, with a notice. An enemy that reaches a charging Group becomes its target.
+- Picking an enemy without sending the Group is removed (`PickEnemy`, the battle's picked and preferred enemy, the guest's `Pick` request). This replaces the pick on right click in the 2026-12-27 rules.
+- Every given order ends in `USkirmishSelectionComponent::OnOrderIssued`, so a later timed selection changes one function.
+- A movement direction already held when an order reaches the Group in hand does not interrupt it; only one pressed afterwards does. Without this, pressing `C` on the run did nothing. It covers every order, not only Charge. The owner has not confirmed it.
+
 ## A Group fights as one, and orders reach the Controlled group (2026-12-29)
 
 One enemy Group is chosen per Group; Defend reacts to a near zone, the new Attack order to all the Group sees or reaches; `E`/`C`/`V` arm an order placed with the left button; with no recipients an order goes to the Controlled group, which is either in hand or carrying out an Order. The owner's choices and the rejected alternatives are in the [design](superpowers/specs/2026-12-29-squad-engagement-and-orders-design.md). Attack-move and Attack target now end in Attack, replacing the full-sight Defend of 2026-12-27.

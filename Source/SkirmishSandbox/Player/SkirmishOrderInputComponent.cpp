@@ -1,6 +1,5 @@
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Characters/SkirmishCharacter.h"
-#include "Combat/SkirmishBattleComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -30,7 +29,6 @@ namespace
         switch (Verb)
         {
         case EOrderVerb::AttackMove: return EGroupOrder::AttackMove;
-        case EOrderVerb::Defend: return EGroupOrder::Defend;
         case EOrderVerb::Scout: return EGroupOrder::Scout;
         default: return EGroupOrder::Move;
         }
@@ -171,7 +169,8 @@ bool USkirmishOrderInputComponent::OrderFollow(int32 Leader)
 
 void USkirmishOrderInputComponent::StopSelected()
 {
-    if (!Flow().IsOrdering()) { return; }
+    if (!Flow().IsOrdering() || bOrdering) { return; }
+    Disarm();
     const TArray<int32> Recipients = EffectiveRecipients();
     if (Recipients.Num() == 0)
     {
@@ -190,12 +189,40 @@ void USkirmishOrderInputComponent::StopSelected()
         Order.Goal = Selection().GetGroupAnchor(Group)->GetActorLocation();
         Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order);
     }
-    Selection().ClearRecipients();
+    Selection().OnOrderIssued();
+}
+
+void USkirmishOrderInputComponent::ChargeSelected()
+{
+    if (!Flow().IsOrdering() || bOrdering) { return; }
+    Disarm();
+    const TArray<int32> Recipients = EffectiveRecipients();
+    if (Recipients.Num() == 0)
+    {
+        Notices().NotifySelectFirst();
+        return;
+    }
+    FGroupOrder Order;
+    Order.Kind = EGroupOrder::Charge;
+    const TArray<int32> Held = Holding(*Match().GetCommands(), Recipients);
+    bool bAny = false;
+    for (const int32 Group : Recipients) { bAny |= Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
+    Notices().NotifyReleased(Held);
+    if (!bAny) { return; }
+    bool bSeesOne = false;
+    for (TActorIterator<ASkirmishCharacter> It(GetWorld()); It && !bSeesOne; ++It)
+    {
+        bSeesOne = !It->IsDead() && It->GetSide() != Match().GetLocalSide() && It->IsSeen();
+    }
+    // Arranging, nobody is in sight yet: nothing to say.
+    if (!bSeesOne && !Flow().IsArranging()) { Notices().Notify(*(Selection().GroupLabels(Recipients) + TEXT(": no enemy in sight"))); }
+    Selection().OnOrderIssued();
 }
 
 void USkirmishOrderInputComponent::FollowCommander()
 {
-    if (!Flow().IsOrdering()) { return; }
+    if (!Flow().IsOrdering() || bOrdering) { return; }
+    Disarm();
     const TArray<int32> Recipients = EffectiveRecipients();
     if (Recipients.Num() == 0)
     {
@@ -213,20 +240,20 @@ void USkirmishOrderInputComponent::FollowCommander()
     bool bAny = false;
     // Refused for the Commander itself, which so keeps whatever it was doing.
     for (const int32 Group : Recipients) { bAny |= Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
-    if (bAny) { Selection().ClearRecipients(); }
+    if (bAny) { Selection().OnOrderIssued(); }
     else { Notices().Notify(TEXT("The Commander cannot follow itself")); }
 }
 
 void USkirmishOrderInputComponent::ToggleHoldFire()
 {
-    if (!Flow().IsOrdering()) { return; }
+    if (!Flow().IsOrdering() || bOrdering) { return; }
+    Disarm();
     TArray<int32> Groups = Selection().GetRecipients();
     if (Groups.Num() == 0 && Selection().GetGroupAnchor(Selection().GetActiveGroup())) { Groups.Add(Selection().GetActiveGroup()); }
     if (Groups.Num() == 0) { return; }
     const bool bHold = Groups.ContainsByPredicate([this](int32 Group) { return !Match().GetCommands()->IsHoldingFire(Group); });
     for (const int32 Group : Groups) { Match().GetSideCommands(Match().GetLocalSide())->SetHoldFire(Group, bHold); }
     Notices().Notify(*(Selection().GroupLabels(Groups) + (bHold ? TEXT(": holding fire") : TEXT(": free to fire"))));
-    Selection().ClearRecipients();
 }
 
 bool USkirmishOrderInputComponent::OrderPriorityAttack(ASkirmishCharacter* Enemy)
@@ -246,16 +273,6 @@ bool USkirmishOrderInputComponent::OrderPriorityAttack(ASkirmishCharacter* Enemy
     if (!bAny) { Notices().Notify(TEXT("These groups cannot attack")); }
     Notices().NotifyReleased(Held);
     return bAny;
-}
-
-bool USkirmishOrderInputComponent::PickEnemy(const ASkirmishCharacter* Enemy)
-{
-    const int32 Group = Selection().GetActiveGroup();
-    const int32 Target = IsValid(Enemy) && !Enemy->IsDead() ? Match().GetEnemyCommands()->GetRoster()->GroupIndexOf(Enemy) : INDEX_NONE;
-    if (!Selection().GetGroupAnchor(Group) || Target == INDEX_NONE || !HasSight(*Enemy)) { return false; }
-    Match().GetBattle()->Pick(Match().GetLocalSide(), Group, Target);
-    Notices().Notify(*(Selection().GroupLabels(TArray<int32>{ Group }) + TEXT(": attacking that enemy")));
-    return true;
 }
 
 bool USkirmishOrderInputComponent::OrderContext(const FSkirmishAim& Aim)
@@ -288,7 +305,6 @@ FString USkirmishOrderInputComponent::DescribeOrder(const FSkirmishAim& Aim, boo
         switch (Verb)
         {
         case EOrderVerb::AttackMove: return FString::Printf(TEXT("Attack-move %s here"), *Who);
-        case EOrderVerb::Defend: return FString::Printf(TEXT("%s defend here"), *Who);
         case EOrderVerb::Scout: return FString::Printf(TEXT("%s scout here"), *Who);
         default: return FString::Printf(TEXT("Move %s here"), *Who);
         }
@@ -323,14 +339,14 @@ FString USkirmishOrderInputComponent::OrderPrompt(bool& bValid) const
     const EOrderVerb Verb = Pressed ? PressVerb : ArmedVerb.Get(EOrderVerb::Smart);
     if (IsPlacing())
     {
-        static const TCHAR* Verbs[] = { TEXT("move"), TEXT("attack-move"), TEXT("defend"), TEXT("scout") };
+        static const TCHAR* Verbs[] = { TEXT("move"), TEXT("move"), TEXT("attack-move"), TEXT("scout") };
         bValid = true;
         return FString::Printf(TEXT("Release to %s; drag to face"), Verbs[static_cast<int32>(Verb)]);
     }
     FString Text = DescribeOrder(Pressed ? *Pressed : ResolveAim(Start, Direction), bValid, Verb);
     if (!Pressed && IsArmed() && bValid)
     {
-        Text += Verb == EOrderVerb::Scout ? TEXT(". Click to place") : TEXT(". Click to place; press again for here");
+        Text += FString::Printf(TEXT(". %s or click to place"), Verb == EOrderVerb::Move ? TEXT("T") : Verb == EOrderVerb::Scout ? TEXT("V") : TEXT("E"));
     }
     return Text;
 }
@@ -369,15 +385,8 @@ void USkirmishOrderInputComponent::SelectPressed()
         return;
     }
     if (!Flow().IsPlaying()) { return; }
-    // In the action view the click is on whatever the crosshair is on.
-    if (!View().IsTacticalView())
-    {
-        FVector Start, Direction;
-        if (!GetAimRay(Start, Direction)) { return; }
-        const FSkirmishAim Aim = ResolveAim(Start, Direction);
-        if (Aim.Kind == ESkirmishAim::Enemy) { PickEnemy(Aim.Enemy.Get()); }
-        return;
-    }
+    // In the action view there is nothing to select.
+    if (!View().IsTacticalView()) { return; }
     bSelecting = true;
     SelectStart = LeftPressedAt;
 }
@@ -412,11 +421,8 @@ void USkirmishOrderInputComponent::FinishSelection()
     FVector Start, Direction;
     if (!PC().DeprojectScreenPositionToWorld(LeftReleasedAt.X, LeftReleasedAt.Y, Start, Direction)) { return; }
     const FSkirmishAim Aim = ResolveAim(Start, Direction);
-    if (Aim.Kind == ESkirmishAim::Enemy)
-    {
-        PickEnemy(Aim.Enemy.Get());
-        return;
-    }
+    // A click on an enemy leaves the selection as it is.
+    if (Aim.Kind == ESkirmishAim::Enemy) { return; }
     Selection().ClickRecipient(Aim.Kind == ESkirmishAim::Friendly ? Aim.Group : INDEX_NONE, bShift);
 }
 
@@ -463,7 +469,7 @@ void USkirmishOrderInputComponent::GatherPlacement(TArray<FPlacementGroup>& OutG
         {
             // While arranging, a Group with an order elsewhere takes its room there, not where it stands.
             const FGroupOrder& Held = Match().GetCommands()->GetOrder(Group);
-            const FVector Away = Flow().IsArranging() && Held.Kind != EGroupOrder::Follow && Held.Kind != EGroupOrder::AttackTarget
+            const FVector Away = Flow().IsArranging() && Held.Kind != EGroupOrder::Follow && Held.Kind != EGroupOrder::AttackTarget && Held.Kind != EGroupOrder::Charge
                 ? Held.Goal - Anchor->GetActorLocation() : FVector::ZeroVector;
             for (const ASkirmishCharacter* Member : Members)
             {
@@ -605,43 +611,26 @@ bool USkirmishOrderInputComponent::EndOrder()
     const bool bGiven = PressAim.Kind == ESkirmishAim::Ground
         ? OrderMoveTo(PressAim.Point, DragYaw, OrderFor(PressVerb)) > 0 : OrderContext(PressAim);
     // A refused order keeps the selection, so that it can be tried again.
-    if (bGiven) { Selection().ClearRecipients(); }
+    if (bGiven) { Selection().OnOrderIssued(); }
     return bGiven;
 }
 
-void USkirmishOrderInputComponent::ArmOrder(EOrderVerb Verb)
+void USkirmishOrderInputComponent::ArmOrder(FKey Key, EOrderVerb Verb)
 {
     // Nor while a Group is being dragged about; a selection box is simply dropped.
     if (!Flow().IsOrdering() || bOrdering || (Arranger().HasGesture() && !bSelecting)) { return; }
-    const TArray<int32> Groups = EffectiveRecipients();
-    if (Groups.Num() == 0)
+    if (EffectiveRecipients().Num() == 0)
     {
         Notices().NotifySelectFirst();
         return;
     }
     bSelecting = false;
-    if (ArmedVerb != Verb)
+    if (ArmedVerb == Verb)
     {
-        ArmedVerb = Verb;
-        UpdateOrderPreview();
+        PressOrder(Key, Verb);
         return;
     }
-    Disarm();
-    if (Verb != EOrderVerb::Scout)
-    {
-        const TArray<int32> Held = Holding(*Match().GetCommands(), Groups);
-        for (const int32 Group : Groups)
-        {
-            const ASkirmishCharacter* Anchor = Selection().GetGroupAnchor(Group);
-            FGroupOrder Order;
-            Order.Kind = Verb == EOrderVerb::Defend ? EGroupOrder::Defend : EGroupOrder::Attack;
-            Order.Goal = Anchor->GetActorLocation();
-            Order.Yaw = static_cast<float>(Anchor->GetActorRotation().Yaw);
-            Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order);
-        }
-        Notices().NotifyReleased(Held);
-        Selection().ClearRecipients();
-    }
+    ArmedVerb = Verb;
     UpdateOrderPreview();
 }
 

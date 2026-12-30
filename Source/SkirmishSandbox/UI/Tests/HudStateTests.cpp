@@ -106,23 +106,22 @@ bool FHudOrderBarTest::RunTest(const FString&)
         TestTrue(TEXT("in hand: none lit"), Marked(State, &FSkirmishOrderView::bCurrent) == None);
         TestFalse(TEXT("the Commander follows nobody"), State.Orders[Order_Follow].bAvailable);
         TestFalse(TEXT("already in hand: no X"), State.Orders[Order_Stop].bAvailable);
-        TestTrue(TEXT("the others can be given"), State.Orders[Order_Defend].bAvailable && State.Orders[Order_AttackMove].bAvailable
+        TestTrue(TEXT("the others can be given"), State.Orders[Order_Charge].bAvailable && State.Orders[Order_AttackMove].bAvailable
             && State.Orders[Order_Scout].bAvailable && State.Orders[Order_Move].bAvailable);
         TestTrue(TEXT("only the Controlled group is in hand"), State.Groups[0].bInHand && !State.Groups[1].bInHand);
         TestEqual(TEXT("and says so"), ActivityText(State.Groups[0]), FString(TEXT("In hand")));
 
-        const TPair<EOrderVerb, int32> Verbs[] = { { EOrderVerb::AttackMove, Order_AttackMove }, { EOrderVerb::Defend, Order_Defend }, { EOrderVerb::Scout, Order_Scout } };
+        const TPair<EOrderVerb, int32> Verbs[] = { { EOrderVerb::AttackMove, Order_AttackMove }, { EOrderVerb::Move, Order_Move }, { EOrderVerb::Scout, Order_Scout } };
         for (const TPair<EOrderVerb, int32>& Verb : Verbs)
         {
-            Input.ArmOrder(Verb.Key);   // another key switches
+            Input.ArmOrder(EKeys::T, Verb.Key);   // another verb switches
             TestTrue(TEXT("armed lights its button alone"), Marked(BuildHudState(*C), &FSkirmishOrderView::bArmed) == TArray<int32>{ Verb.Value });
         }
         Input.Disarm();
         TestTrue(TEXT("disarmed"), Marked(BuildHudState(*C), &FSkirmishOrderView::bArmed) == None);
 
-        // E, E: Attack where it stands.
-        Input.ArmOrder(EOrderVerb::AttackMove);
-        Input.ArmOrder(EOrderVerb::AttackMove);
+        // Attack where it stands.
+        Commands.Issue(0, FGroupOrder{ EGroupOrder::Attack, C->GetSelection()->GetGroupAnchor(0)->GetActorLocation() });
         Skirmish.Tick(2);
         State = BuildHudState(*C);
         TestTrue(TEXT("Attack lights E"), Marked(State, &FSkirmishOrderView::bCurrent) == Attack);
@@ -169,6 +168,89 @@ bool FHudOrderBarTest::RunTest(const FString&)
     TestFalse(TEXT("arranging needs recipients"), BuildHudState(*Placing.Controller).bOrdersShown);
     Placing.Controller->GetSelection()->ToggleCommandGroup(1);
     TestTrue(TEXT("and has orders for them"), BuildHudState(*Placing.Controller).bOrdersShown);
+    return true;
+}
+
+// The line above the buttons says who the next order is for, or how to place the one that waits.
+ORDER_TEST(FHudOrderTitleTest, "UI.Hud.OrderTitle")
+bool FHudOrderTitleTest::RunTest(const FString&)
+{
+    const auto Lit = [](const FSkirmishHudState& State, bool FSkirmishOrderView::* Mark)
+    {
+        TArray<int32> Out;
+        for (int32 i = 0; i < Order_HoldFire; ++i) { if (State.Orders[i].*Mark) { Out.Add(i); } }
+        return Out;
+    };
+    {
+        FSkirmishTestWorld Skirmish;
+        if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,S1,M1")))) { return false; }
+        Skirmish.bFight = false;
+        ASkirmishController* C = Skirmish.Controller;
+        USkirmishOrderInputComponent& Input = *C->GetOrderInput();
+        UGroupCommandComponent& Commands = *C->GetMatch()->GetCommands();
+        const auto Title = [C]() { return BuildHudState(*C).OrderBarTitle; };
+        const auto Is = [C](ESkirmishOrderBarState Want) { return BuildHudState(*C).OrderBarState == Want; };
+        const FString Commander = BuildHudState(*C).Groups[0].Name;
+        const FString First = BuildHudState(*C).Groups[1].Name;
+
+        TestTrue(TEXT("nobody selected: controlled"), Is(ESkirmishOrderBarState::Controlled));
+        TestEqual(TEXT("your group by name"), Title(), FString::Printf(TEXT("ORDERS FOR: YOUR GROUP (%s)"), *Commander));
+        C->GetSelection()->ToggleCommandGroup(1);
+        TestTrue(TEXT("one selected"), Is(ESkirmishOrderBarState::Selected));
+        TestEqual(TEXT("number and name"), Title(), TEXT("ORDERS FOR: 1 ") + First);
+        C->GetSelection()->ToggleCommandGroup(2);
+        TestEqual(TEXT("several by number"), Title(), FString(TEXT("ORDERS FOR: 1, 2")));
+        C->GetSelection()->SelectAllForCommand();
+        TestEqual(TEXT("all of them"), Title(), FString(TEXT("ORDERS FOR: ALL GROUPS")));
+
+        const struct { EOrderVerb Verb; FKey Key; int32 Order; const TCHAR* Word; const TCHAR* Letter; } Waiting[] = {
+            { EOrderVerb::Move, EKeys::T, Order_Move, TEXT("MOVE"), TEXT("T") },
+            { EOrderVerb::AttackMove, EKeys::E, Order_AttackMove, TEXT("ATTACK-MOVE"), TEXT("E") },
+            { EOrderVerb::Scout, EKeys::V, Order_Scout, TEXT("SCOUT"), TEXT("V") } };
+        for (const bool bSelected : { false, true })
+        {
+            C->GetSelection()->ClearRecipients();
+            if (bSelected) { C->GetSelection()->ToggleCommandGroup(1); }
+            const FString Who = bSelected ? TEXT("1 ") + First : FString(TEXT("YOUR GROUP"));
+            for (const auto& Each : Waiting)
+            {
+                Input.ArmOrder(Each.Key, Each.Verb);
+                const FSkirmishHudState State = BuildHudState(*C);
+                TestTrue(TEXT("waiting"), State.OrderBarState == ESkirmishOrderBarState::Waiting);
+                TestEqual(TEXT("how to place it"), State.OrderBarTitle, FString::Printf(
+                    TEXT("%s %s:  %s or left click = place   hold = turn   right click = cancel"), Each.Word, *Who, Each.Letter));
+                TestTrue(TEXT("its button alone waits"), Lit(State, &FSkirmishOrderView::bArmed) == TArray<int32>{ Each.Order });
+            }
+            Input.Disarm();
+        }
+
+        const struct { EGroupOrder Kind; TArray<int32> Lit; } Buttons[] = {
+            { EGroupOrder::Defend, {} }, { EGroupOrder::Move, { Order_Move } }, { EGroupOrder::AttackMove, { Order_AttackMove } },
+            { EGroupOrder::Attack, { Order_AttackMove } }, { EGroupOrder::Charge, { Order_Charge } },
+            { EGroupOrder::Scout, { Order_Scout } }, { EGroupOrder::Follow, { Order_Follow } } };
+        for (const auto& Button : Buttons)
+        {
+            FGroupOrder Order;
+            Order.Kind = Button.Kind;
+            Order.Goal = At(C, 1) + FVector(1500.0, 0.0, 0.0);
+            Order.Leader = 0;
+            TestTrue(TEXT("given"), Commands.Issue(1, Order));
+            TestTrue(FString(TEXT("lit for ")) + GroupOrderName(Button.Kind), Lit(BuildHudState(*C), &FSkirmishOrderView::bCurrent) == Button.Lit);
+        }
+        ASkirmishCharacter* Enemy = SpawnEnemy(Skirmish, FVector2D(3000.0, 0.0));
+        FGroupOrder Target;
+        Target.Kind = EGroupOrder::AttackTarget;
+        Target.Target = Enemy;
+        TestTrue(TEXT("given"), Commands.Issue(1, Target));
+        TestTrue(TEXT("lit for one enemy"), Lit(BuildHudState(*C), &FSkirmishOrderView::bCurrent) == TArray<int32>{ Order_AttackMove });
+    }
+    // With one Group to select, it is named: not "all of them".
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->GetSelection()->ToggleCommandGroup(1);
+    const FSkirmishHudState State = BuildHudState(*C);
+    TestEqual(TEXT("the only one"), State.OrderBarTitle, TEXT("ORDERS FOR: 1 ") + State.Groups[1].Name);
     return true;
 }
 

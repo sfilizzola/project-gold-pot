@@ -50,7 +50,8 @@ const TCHAR* OrderIconName(EGroupOrder Order)
     case EGroupOrder::Move: return TEXT("T_Order_Move");
     case EGroupOrder::AttackMove:
     case EGroupOrder::AttackTarget:
-    case EGroupOrder::Attack: return TEXT("T_Order_Attack");
+    case EGroupOrder::Attack:
+    case EGroupOrder::Charge: return TEXT("T_Order_Attack");
     case EGroupOrder::Scout: return TEXT("T_Order_Scout");
     case EGroupOrder::Follow: return TEXT("T_Order_Follow");
     default: return TEXT("T_Order_Defend");
@@ -64,6 +65,7 @@ namespace
     {
         switch (Order.Kind)
         {
+        case EGroupOrder::Charge:
         case EGroupOrder::Follow: return {};
         case EGroupOrder::AttackTarget: return Order.Target.IsValid() ? Order.Target->GetActorLocation() : TOptional<FVector>();
         // While arranging nobody is walking yet, so a post elsewhere is known by its distance.
@@ -86,7 +88,8 @@ FString ActivityText(const FSkirmishGroupView& Group)
     case ESkirmishActivity::Moving: Text = TEXT("Moving"); break;
     default:
     {
-        static const TCHAR* Orders[] = { TEXT("Defend"), TEXT("Move"), TEXT("Attack-move"), TEXT("Attack"), TEXT("Scout"), TEXT("Follow"), TEXT("Attack") };
+        static const TCHAR* Orders[] = { TEXT("Defend"), TEXT("Move"), TEXT("Attack-move"), TEXT("Attack"), TEXT("Scout"), TEXT("Follow"), TEXT("Attack"), TEXT("Charge") };
+        static_assert(UE_ARRAY_COUNT(Orders) == static_cast<int32>(EGroupOrder::Charge) + 1);
         Text = Group.bInHand ? TEXT("In hand") : Orders[static_cast<int32>(Group.Order)];
     }
     }
@@ -305,15 +308,45 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         && !Targets.ContainsByPredicate([&](int32 Group) { return Commands.GetOrder(Group).Kind != Commands.GetOrder(Targets[0]).Kind; }))
     {
         const EGroupOrder Shared = Commands.GetOrder(Targets[0]).Kind;
-        const ESkirmishOrder Current = Shared == EGroupOrder::Defend ? Order_Defend
-            : Shared == EGroupOrder::Move ? Order_Move
-            : Shared == EGroupOrder::Scout ? Order_Scout
-            : Shared == EGroupOrder::Follow ? Order_Follow : Order_AttackMove;
-        State.Orders[Current].bCurrent = true;
+        // Defend lights none: no button gives it by name.
+        switch (Shared)
+        {
+        case EGroupOrder::Move: State.Orders[Order_Move].bCurrent = true; break;
+        case EGroupOrder::AttackMove:
+        case EGroupOrder::AttackTarget:
+        case EGroupOrder::Attack: State.Orders[Order_AttackMove].bCurrent = true; break;
+        case EGroupOrder::Scout: State.Orders[Order_Scout].bCurrent = true; break;
+        case EGroupOrder::Charge: State.Orders[Order_Charge].bCurrent = true; break;
+        case EGroupOrder::Follow: State.Orders[Order_Follow].bCurrent = true; break;
+        case EGroupOrder::Defend: break;
+        }
     }
+
+    // The line above the buttons.
+    const TArray<int32> Recipients = Selection.GetRecipients();
+    const auto NameOf = [&Selection](int32 Group)
+    {
+        const ASkirmishCharacter* Anchor = Selection.GetGroupAnchor(Group);
+        return Anchor ? Anchor->GetUnit().Name : FString();
+    };
+    int32 Selectable = 0;
+    for (int32 Group = 0; Group < Selection.GetGroupCount(); ++Group)
+    {
+        Selectable += Group != Selection.HandGroup() && Group != Selection.ShieldedGroup() && Selection.GetGroupAnchor(Group) ? 1 : 0;
+    }
+    const FString Who = Recipients.Num() == 0 ? FString(TEXT("YOUR GROUP"))
+        : Recipients.Num() == 1 ? Selection.GroupLabel(Recipients[0]) + TEXT(" ") + NameOf(Recipients[0])
+        : Recipients.Num() == Selectable ? FString(TEXT("ALL GROUPS")) : Selection.GroupLabels(Recipients);
+    State.OrderBarState = Recipients.Num() > 0 ? ESkirmishOrderBarState::Selected : ESkirmishOrderBarState::Controlled;
+    State.OrderBarTitle = TEXT("ORDERS FOR: ") + Who;
+    if (Recipients.Num() == 0) { State.OrderBarTitle += FString::Printf(TEXT(" (%s)"), *NameOf(Selection.GetActiveGroup())); }
     if (const TOptional<EOrderVerb> Verb = OrderInput.GetArmedVerb())
     {
-        State.Orders[*Verb == EOrderVerb::AttackMove ? Order_AttackMove : *Verb == EOrderVerb::Defend ? Order_Defend : Order_Scout].bArmed = true;
+        const bool bMove = *Verb == EOrderVerb::Move, bAttack = *Verb == EOrderVerb::AttackMove;
+        State.Orders[bMove ? Order_Move : bAttack ? Order_AttackMove : Order_Scout].bArmed = true;
+        State.OrderBarState = ESkirmishOrderBarState::Waiting;
+        State.OrderBarTitle = FString::Printf(TEXT("%s %s:  %s or left click = place   hold = turn   right click = cancel"),
+            bMove ? TEXT("MOVE") : bAttack ? TEXT("ATTACK-MOVE") : TEXT("SCOUT"), *Who, bMove ? TEXT("T") : bAttack ? TEXT("E") : TEXT("V"));
     }
     const double Now = Controller.GetWorld()->GetTimeSeconds();
     for (const FScoutSighting& Sighting : Commands.GetSightings())
