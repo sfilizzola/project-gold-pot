@@ -1,5 +1,9 @@
 # Project decisions
 
+## The full test suite runs only for a release (2026-12-30)
+
+The owner's choice: daily work runs only the tests of the areas a branch touched, found by comparing with `dev`; the full suite runs on `staging`. This replaces the full run at the end of each feature. The cost is that a break in an area the table does not link, or from a `Config/` or `Content/` change, shows only at the release ([how tests are chosen](development-workflow.md#choosing-tests)).
+
 ## Git flow with visible worktrees (2026-12-30)
 
 Decided with the owner ([design](superpowers/specs/2026-12-30-git-flow-design.md)): `main` for releases, `staging` for the release under test, `dev` for approved features and plans. Each feature, fix or art piece gets its own branch in `worktrees/<name>`, so art, code and planning can run at once, and is merged locally into `dev` only after the owner approves. [How to work with it](development-workflow.md#branches-and-worktrees). This replaces the ban on worktrees.

@@ -51,11 +51,13 @@ Unreal's adaptive build compiles files with uncommitted changes one by one and g
 
 #### Choosing tests
 
-Tests are named `SkirmishSandbox.<Area>.…`. `scripts/ue test --changed` runs the areas of the files that differ from the last tested state that passed, committed or not, and prints why it chose them. The table is in `scripts/lib/select_tests.py`; a file it does not know runs everything, and documents and `scripts/` run nothing.
+Tests are named `SkirmishSandbox.<Area>.…`. Daily work, on a feature branch or on `dev`, runs `scripts/ue test --changed`: only the areas of the files that differ from where the branch left `dev`, committed or not. It prints why it chose them. On `dev` itself that means the uncommitted files. The full suite runs only for a release, on `staging`.
 
-Full and `--changed` runs build first. A passing one records a snapshot of what it tested under `refs/worktree/ue/last-passed`, separately in each clone and worktree; a failing one drops the record, so a later narrow pass cannot hide the failure. With no record, `--changed` runs everything. A run with a filter neither builds nor touches the record.
+The table of areas is in `scripts/lib/select_tests.py`; documents and `scripts/` run nothing. A file that belongs to no area (`Config/`, `Content/`, `TestSupport/`) runs no tests and is listed as `left for the full run`. So is the effect of a change on areas the table does not link: `Army` runs only its own tests, though everything uses it. Such a break shows on `staging`. To check one sooner, run that area by name: `scripts/ue test SkirmishSandbox.UI`.
 
-The full suite runs in `UE_TEST_SHARDS` editors at once (default 3), with one more listing the tests; it fails if a listed test did not run. `--changed` uses one editor unless it selects everything. A failed run keeps its logs in `Saved/AgentLogs/failed/`. The scripts have their own tests: `bash scripts/tests/selftest.sh`.
+Full and `--changed` runs build first; a run with a filter does not.
+
+The full suite runs in `UE_TEST_SHARDS` editors at once (default 3), with one more listing the tests; it fails if a listed test did not run. `--changed` uses one editor. A failed run keeps its logs in `Saved/AgentLogs/failed/`. The scripts have their own tests: `bash scripts/tests/selftest.sh`.
 
 Live commands talk to a small bridge that starts with the editor (Content/Python/init_unreal.py and agent_bridge.py). It listens on 127.0.0.1 only, on a random port, and requires a random token stored in `Saved/AgentLogs/bridge.json`. Anything running as your user can read that file, so the bridge is local code execution. Restart the editor once after pulling it. Unreal's built-in Python remote execution was not used: on macOS it only works if the editor listens on all network interfaces, which would expose the editor to your network. Script self-tests: `bash scripts/tests/selftest.sh`. One of them fails today: `shot: ready log + valid png passes`, because check_shot.py expects 8 characters and its fixture log has 4.
 
@@ -181,7 +183,7 @@ project-gold-pot/            dev (staging only during a release test)
    ```
 
 3. **Build.** Work, commit, build and test inside `worktrees/order-menu`.
-4. **Get ready for approval.** Commit everything, merge the latest `dev` into the branch, then run the full `scripts/ue test` there. Report the result and the full path of the project to open.
+4. **Get ready for approval.** Commit everything, merge the latest `dev` into the branch, then run `scripts/ue test --changed` there. Report the result, any file left for the full run and the full path of the project to open.
 5. **Owner test.** The owner opens `worktrees/order-menu/SkirmishSandbox.uproject` and plays it. Requested changes go on the same branch.
 6. **Approve.** Only after the owner clearly approves. First close the Unreal Editor in both folders, and check that nothing among the worktree's ignored files (`Saved/Autosaves`, screenshots, logs) is wanted: removing the folder deletes them. Then, from the main folder:
 
@@ -201,12 +203,13 @@ If `dev` gained code or assets since step 4, repeat step 4 before merging. If `g
 
 Only when the owner asks, from the main folder with the Unreal Editor closed:
 
-1. `git switch staging`, `git merge --ff-only dev`, `git push origin staging`.
-2. The owner plays the whole game from this folder. Nothing is committed here until it is back on `dev`.
-3. If it passes, close the game and the editor, then: `git switch main`, `git merge --ff-only staging`, `git push origin main`.
-4. `git switch dev`.
+1. `git switch staging`, `git merge --ff-only dev`.
+2. Run the full `scripts/ue test`. If it passes, `git push origin staging`. This is the only place the full suite runs; `main` then gets exactly the tested commit.
+3. The owner plays the whole game from this folder. Nothing is committed here until it is back on `dev`.
+4. If it passes, close the game and the editor, then: `git switch main`, `git merge --ff-only staging`, `git push origin main`.
+5. `git switch dev`.
 
-If it fails, close the game and the editor, return to `dev` and fix the problem on a `fix/<name>` branch as above, then update `staging` from `dev` again. A fix also brings along anything else approved in the meantime.
+If the tests or the play test fail, close the game and the editor, return to `dev` and fix the problem on a `fix/<name>` branch as above, then update `staging` from `dev` again. A fix also brings along anything else approved in the meantime.
 
 ## Source control
 

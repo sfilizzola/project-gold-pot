@@ -4,12 +4,13 @@ Last reviewed 2026-12-29. Each verification entry below says what was observed o
 
 ## Git flow with visible worktrees (2026-12-30)
 
-`scripts/ue test` now keeps its last passed record per worktree, and the log fixtures of the script tests are tracked. Rules and steps are in the [workflow](development-workflow.md#branches-and-worktrees).
+`scripts/ue test --changed` now runs only the areas a branch touched since it left `dev`, never the full suite, and the log fixtures of the script tests are tracked. Rules and steps are in the [workflow](development-workflow.md#branches-and-worktrees).
 
 Observed in `worktrees/git-flow`, before the merge:
 - 760 LFS files downloaded, none left as a pointer.
 - `scripts/ue build` passed; `scripts/ue run` passed with 9 figures.
 - `scripts/ue test`: first run 466 listed, 3 failed, two of them on `CachedAssetRegistry` file errors in the new folder; second run 1 failed (`UI.Builder.Facts`, which already fails on `dev`).
+- With a temporary edit in `Sight`, `scripts/ue test --changed` built and ran only the 32 `Sight` tests; all passed.
 - With the worktree present, the main folder's `git status` was clean and `scripts/ue build` passed.
 - `python3 scripts/tests/test_select_tests.py` passed; `bash scripts/tests/selftest.sh` had only the known `shot` failure.
 

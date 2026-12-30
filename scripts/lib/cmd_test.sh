@@ -1,13 +1,11 @@
 # scripts/ue test [--changed|filter] — run automation tests headlessly and judge the reports.
-# No argument runs everything, --changed the areas changed since the last pass, a filter just that.
+# No argument runs everything, --changed the areas changed since the branch left dev, a filter just that.
 # The include check runs first, in every mode, without an editor.
-# A full or --changed run builds first; a failed one makes the next --changed run everything.
-# Everything is split over UE_TEST_SHARDS editors (default 3).
+# A full or --changed run builds first. Everything is split over UE_TEST_SHARDS editors (default 3).
 if editor_running; then
   echo "TESTS REFUSED: an editor has this project open; close it first."; exit 3
 fi
 cd "$PROJECT_DIR" || exit 2
-SELECT="$LIB_DIR/select_tests.py"
 SHARD="$LIB_DIR/shard_tests.py"
 python3 "$LIB_DIR/check_boundaries.py" "$PROJECT_DIR" || exit 1
 
@@ -53,26 +51,17 @@ run_everything() {
 }
 
 FILTER="${1:-}"
-TESTED=""   # the snapshot to record on a pass; a filtered run records nothing
-if [ -z "$FILTER" ] || [ "$FILTER" = "--changed" ]; then
-  # Taken before the run, so that a file edited while the tests run is picked up next time.
-  TESTED="$(python3 "$SELECT" snapshot)" || exit 2
-fi
+if [ -z "$FILTER" ] || [ "$FILTER" = "--changed" ]; then BUILD=1; else BUILD=; fi
 if [ "$FILTER" = "--changed" ]; then
-  FILTER="$(python3 "$SELECT" changed "$(git rev-parse -q --verify refs/worktree/ue/last-passed)")" || exit 2
-  case "$FILTER" in
-    NONE) python3 "$SELECT" record "$TESTED"; echo "TESTS PASS: nothing to run"; exit 0 ;;
-    ALL) FILTER=""; echo "running: everything" ;;
-    *) echo "running: $FILTER" ;;
-  esac
+  REASONS="$LOG_DIR/changed.txt"
+  FILTER="$(python3 "$LIB_DIR/select_tests.py" 2> "$REASONS")" || { cat "$REASONS"; exit 2; }
+  cat "$REASONS"
+  if [ "$FILTER" = "NONE" ]; then
+    # A file of no area can still break the build.
+    if grep -q "left for the full run" "$REASONS"; then build_project || exit 1; fi
+    echo "TESTS PASS: nothing to run"; exit 0
+  fi
+  echo "running: $FILTER"
 fi
-# What is recorded as tested must be what was built.
-if [ -n "$TESTED" ]; then build_project || exit 1; fi
+if [ -n "$BUILD" ]; then build_project || exit 1; fi
 if [ -n "$FILTER" ]; then run_filtered "$FILTER"; else run_everything; fi
-RC=$?
-if [ -n "$TESTED" ]; then
-  if [ "$RC" -eq 0 ]; then python3 "$SELECT" record "$TESTED"
-  # Forget the record, so that a later narrow pass cannot hide this failure: the next --changed runs everything.
-  else git update-ref -d refs/worktree/ue/last-passed; fi
-fi
-exit "$RC"

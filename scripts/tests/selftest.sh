@@ -86,9 +86,9 @@ if pgrep -f "[U]nrealEditor.*SkirmishSandbox.uproject" >/dev/null; then echo "sk
   [ "$SECONDS" -le 15 ] || { echo "FAIL: live status took ${SECONDS}s (must not hang)"; FAILS=$((FAILS+1)); }
 fi
 
-# scripts/ue test: which tests run, and when the record of a passed run moves. A fake editor writes the report.
+# scripts/ue test: which tests run. A fake editor writes the report.
 REPO="$(mktemp -d)"
-( cd "$REPO" && git init -q && git config user.email t@example.com && git config user.name t &&
+( cd "$REPO" && git init -q -b dev && git config user.email t@example.com && git config user.name t &&
   echo 'Saved/' > .gitignore && git add -A && git commit -qm first )
 STUBS="$(mktemp -d)"
 cat > "$STUBS/editor" <<'STUB'
@@ -107,7 +107,6 @@ if [ -n "$list" ]; then
     printf "LogAutomationCommandLine: Display: \t'SkirmishSandbox.%s'\n" "$n"
   done > "$log"
 fi
-[ -z "${STUB_WRITES:-}" ] || echo edited > "$STUB_WRITES"
 STUB
 chmod +x "$STUBS/editor"
 ue_test() { # fixture args...
@@ -119,53 +118,40 @@ ue_test() { # fixture args...
     build_project() { echo build >> "$STUB_CALLS"; return "${STUB_BUILD_RC:-0}"; }
     shift 3; source "$LIB_DIR/cmd_test.sh"' _ "$LIB" "$REPO" "$STUBS/editor" "$@" 2>&1); rc=$?
 }
-record() { git -C "$REPO" rev-parse -q --verify refs/worktree/ue/last-passed || echo none; }
 same() { [ "$2" = "$3" ]; check "$1" 0 $?; }
 
-ue_test test_report_fail.json
-same "test: a failing run leaves no record" none "$(record)"
 ue_test test_report_pass.json Some.Filter
 check "test: a filter is passed through" 0 $rc "RunTests Some.Filter;" "$(cat "$STUBS/calls")"
-same "test: a filtered pass leaves no record" none "$(record)"
-ue_test test_report_pass.json --changed
-check "test: with no record, --changed runs everything" 0 $rc "Automation List;" "$(cat "$STUBS/calls")"
-first="$(record)"; [ "$first" != none ]; check "test: a passing run records what it tested" 0 $?
 mkdir -p "$REPO/docs"; echo x > "$REPO/docs/x.md"
 ue_test test_report_pass.json --changed
 check "test: only documents changed runs nothing" 0 $rc "nothing to run" "$out"
 [ ! -s "$STUBS/calls" ]; check "test: nothing to run starts no editor" 0 $?
-mkdir -p "$REPO/Source/SkirmishSandbox/Sight" "$REPO/Source/SkirmishSandbox/Map"; echo x > "$REPO/Source/SkirmishSandbox/Sight/SkirmishSight.cpp"
-before="$(record)"
+mkdir -p "$REPO/Config"; echo x > "$REPO/Config/DefaultGame.ini"
+ue_test test_report_pass.json --changed
+check "test: a file of no area is named as left for the full run" 0 $rc "DefaultGame.ini: left for the full run" "$out"
+same "test: and it only builds" build "$(cat "$STUBS/calls")"
+mkdir -p "$REPO/Source/SkirmishSandbox/Sight"; echo x > "$REPO/Source/SkirmishSandbox/Sight/SkirmishSight.cpp"
 ue_test test_report_fail.json --changed
 check "test: a changed area runs its filter" 1 $rc "RunTests ^SkirmishSandbox.Sight.;" "$(cat "$STUBS/calls")"
-same "test: a failing run drops the record" none "$(record)"
-rm "$REPO/Source/SkirmishSandbox/Sight/SkirmishSight.cpp"
 ue_test test_report_pass.json --changed
-check "test: after a failure --changed runs everything, so it is not forgotten" 0 $rc "Automation List;" "$(cat "$STUBS/calls")"
-check "test: a full run builds first" 0 $rc "^build" "$(head -1 "$STUBS/calls")"
-before="$(record)"; echo z > "$REPO/Source/SkirmishSandbox/Sight/SkirmishSight.cpp"
+check "test: after a failure --changed still runs only its areas" 0 $rc "RunTests ^SkirmishSandbox.Sight.;" "$(cat "$STUBS/calls")"
+same "test: and never lists the full suite" 0 "$(grep -c 'Automation List' "$STUBS/calls")"
 STUB_BUILD_RC=1 ue_test test_report_pass.json --changed
 check "test: a failed build runs no tests" 1 $rc "^build$" "$(cat "$STUBS/calls")"
 same "test: a failed build starts no editor" 1 "$(wc -l < "$STUBS/calls" | tr -d ' ')"
-same "test: a failed build leaves the record" "$before" "$(record)"
-STUB_WRITES="$REPO/Source/SkirmishSandbox/Map/MapPlan.cpp" ue_test test_report_pass.json
+ue_test test_report_pass.json
 check "test: with no argument everything runs" 0 $rc "Automation List;" "$(cat "$STUBS/calls")"
-ue_test test_report_pass.json --changed
-check "test: a file edited during a run is picked up next time" 0 $rc "MapPlan.cpp: Map Movement" "$out"
+check "test: a full run builds first" 0 $rc "^build" "$(head -1 "$STUBS/calls")"
 UE_TEST_SHARDS=2 ue_test test_report_pass.json
 same "test: a full run starts one editor per shard and one to list" 3 "$(grep -c Automation "$STUBS/calls")"
-echo y > "$REPO/docs/x.md"
 STUB_EXTRA=Map.Forgotten ue_test test_report_pass.json
 check "test: a listed test that no editor ran fails the run" 1 $rc "NOT RUN  SkirmishSandbox.Map.Forgotten" "$out"
-same "test: and drops the record" none "$(record)"
 [ -f "$REPO/Saved/AgentLogs/failed/list.log" ]; check "test: a failed run keeps its logs" 0 $?
-before="$(record)"
 mkdir -p "$REPO/Source/SkirmishSandbox/Combat" "$REPO/Source/SkirmishSandbox/Player"
 echo '#include "Player/C.h"' > "$REPO/Source/SkirmishSandbox/Combat/A.cpp"; : > "$REPO/Source/SkirmishSandbox/Player/C.h"
 ue_test test_report_pass.json
 check "test: a new boundary violation fails the run" 1 $rc "NEW    Combat/A.cpp -> Player/C.h" "$out"
 [ ! -s "$STUBS/calls" ]; check "test: and starts no editor" 0 $?
-same "test: and leaves the record alone" "$before" "$(record)"
 rm -rf "$REPO" "$STUBS"
 
 [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

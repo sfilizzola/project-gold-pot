@@ -17,7 +17,7 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 ## New features and other new code
 
 - Use the `/ponytail:ponytail` skill for every code change, new code and rewrites alike: the smallest change that fully does the job. A tool without the skill follows that same aim.
-- While working, run `scripts/ue build && scripts/ue test --changed` after each step. Run the full `scripts/ue test` once, as the last step of each feature (a small fix included), before reporting it finished.
+- While working, run `scripts/ue build && scripts/ue test --changed` after each step. It runs only the areas the branch touched, and that is enough to report a feature finished. Never run the full `scripts/ue test` on a feature branch or on `dev`; it belongs to a release, on `staging`. Name in your report any file it left for the full run.
 - Try to keep each source file under 600 lines (tests aside). When a file you touched is over, tell the owner in your report that it probably needs a refactor. It is a warning, not a failure: do not split a file only to get under.
 - Follow the area layout. Put code in the area [the code map](docs/code-map.md) gives its job, its tests in `<Area>/Tests/` named `SkirmishSandbox.<Area>.…`, and include project headers as `"Area/File.h"`.
 - One class, one job. A new job gets its own component or class; do not add it to the controller, the character or another class because it is handy.
@@ -39,7 +39,7 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 - Each such branch is built in its own folder: `git worktree add worktrees/<name> -b <type>/<name> dev`, then `git -C worktrees/<name> lfs pull`. Never create a worktree anywhere else; do not use `EnterWorktree`, `isolation: "worktree"` or `superpowers:using-git-worktrees`, which hide them.
 - Run every command for a branch, `scripts/ue` included, inside its worktree. Commit finished work there without asking.
 - One agent per folder, at most two worktrees, and never the same Unreal asset edited in two of them.
-- To ask for approval: commit everything, merge the latest `dev` into the branch, run the full `scripts/ue test`, and give the owner the full path of the `.uproject` to open.
+- To ask for approval: commit everything, merge the latest `dev` into the branch, run `scripts/ue test --changed`, and give the owner the full path of the `.uproject` to open.
 - Merge into `dev` only after the owner clearly approves, following [the workflow](docs/development-workflow.md#branches-and-worktrees). A rejected branch and its folder stay until the owner says to delete them.
 - `staging` and `main` change only when the owner asks for a release. Never commit on them directly.
 - Push only `main`, `staging` and `dev`. Never force: if a cleanup command refuses, stop and tell the owner. `git branch -D` is only for a rejected branch the owner asked to delete. Never run `git clean -ffdx` in the main folder.
