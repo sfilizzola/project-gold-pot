@@ -111,18 +111,17 @@ bool FHudOrderBarTest::RunTest(const FString&)
         TestTrue(TEXT("only the Controlled group is in hand"), State.Groups[0].bInHand && !State.Groups[1].bInHand);
         TestEqual(TEXT("and says so"), ActivityText(State.Groups[0]), FString(TEXT("In hand")));
 
-        const TPair<EOrderVerb, int32> Verbs[] = { { EOrderVerb::AttackMove, Order_AttackMove }, { EOrderVerb::Defend, Order_Defend }, { EOrderVerb::Scout, Order_Scout } };
+        const TPair<EOrderVerb, int32> Verbs[] = { { EOrderVerb::AttackMove, Order_AttackMove }, { EOrderVerb::Move, Order_Move }, { EOrderVerb::Scout, Order_Scout } };
         for (const TPair<EOrderVerb, int32>& Verb : Verbs)
         {
-            Input.ArmOrder(Verb.Key);   // another key switches
+            Input.ArmOrder(EKeys::T, Verb.Key);   // another verb switches
             TestTrue(TEXT("armed lights its button alone"), Marked(BuildHudState(*C), &FSkirmishOrderView::bArmed) == TArray<int32>{ Verb.Value });
         }
         Input.Disarm();
         TestTrue(TEXT("disarmed"), Marked(BuildHudState(*C), &FSkirmishOrderView::bArmed) == None);
 
-        // E, E: Attack where it stands.
-        Input.ArmOrder(EOrderVerb::AttackMove);
-        Input.ArmOrder(EOrderVerb::AttackMove);
+        // Attack where it stands.
+        Commands.Issue(0, FGroupOrder{ EGroupOrder::Attack, C->GetSelection()->GetGroupAnchor(0)->GetActorLocation() });
         Skirmish.Tick(2);
         State = BuildHudState(*C);
         TestTrue(TEXT("Attack lights E"), Marked(State, &FSkirmishOrderView::bCurrent) == Attack);

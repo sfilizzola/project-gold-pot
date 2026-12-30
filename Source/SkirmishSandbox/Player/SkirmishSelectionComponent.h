@@ -66,6 +66,8 @@ public:
     bool IsInCommandGroup(int32 Group) const { return Group >= 0 && Group < 32 && (CommandMask & (1u << Group)) != 0; }
     bool HasSelection() const { return CommandMask != 0; }
     void ClearRecipients() { CommandMask = 0; }
+    // Every order that was given ends here. Keeping the selection for a while instead would change only this.
+    void OnOrderIssued() { ClearRecipients(); }
     void ToggleCommandGroup(int32 Group);
     // Selects every group except the controlled one and the Commander (0, the pad and launch flags).
     void SelectAllForCommand();

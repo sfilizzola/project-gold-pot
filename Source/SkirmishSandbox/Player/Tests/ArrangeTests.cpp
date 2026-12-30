@@ -359,7 +359,7 @@ bool FArrangeArmedTest::RunTest(const FString&)
     const FVector2D Middle = AGeneratedMap::Find(Skirmish.World)->GetPlan().StartZones[0].GetCenter();
     const FVector Ground = AGeneratedMap::Find(Skirmish.World)->GroundPoint(Middle);
 
-    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.ArmOrder(EKeys::E, EOrderVerb::AttackMove);
     TestFalse(TEXT("nothing to arm for"), Input.IsArmed());
     TestEqual(TEXT("and says so"), C->GetNotices()->GetNotice(), C->GetGamepad()->SelectHint());
     TestEqual(TEXT("nobody"), Input.EffectiveRecipients().Num(), 0);
@@ -373,7 +373,7 @@ bool FArrangeArmedTest::RunTest(const FString&)
     // A controller aims with the screen centre, which needs no mouse: the test world has none.
     C->GetGamepad()->NoteInput(EKeys::Gamepad_LeftX, IE_Axis, 0.9f);
     C->PlayerCameraManager->UpdateCamera(0.1f);
-    Input.ArmOrder(EOrderVerb::AttackMove);
+    Input.ArmOrder(EKeys::E, EOrderVerb::AttackMove);
     Input.SelectPressed();
     TestFalse(TEXT("no Group is dragged"), C->GetArrange()->HasGesture());
     TestTrue(TEXT("an order is placed"), Input.IsPlacing());

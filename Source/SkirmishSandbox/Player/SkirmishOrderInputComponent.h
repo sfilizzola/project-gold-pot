@@ -20,7 +20,7 @@ class USkirmishViewComponent;
 enum class ESkirmishAim : uint8 { None, Ground, Friendly, Enemy };
 
 // The verb of an order placed with press, drag and release. Smart picks by what was aimed at.
-enum class EOrderVerb : uint8 { Smart, AttackMove, Defend, Scout };
+enum class EOrderVerb : uint8 { Smart, Move, AttackMove, Scout };
 
 struct FSkirmishAim
 {
@@ -39,8 +39,11 @@ class SKIRMISHSANDBOX_API USkirmishOrderInputComponent : public UActorComponent
 
 public:
     // Without recipients, the orders below reach the Controlled group (EffectiveRecipients).
+    // C, X, F and H are ignored while an order is held, and put away one that waits.
     // X: the recipients defend where each stands; the Controlled group is back in hand.
     void StopSelected();
+    // C: the recipients go after the nearest enemy the team sees.
+    void ChargeSelected();
     // F: the recipients follow the Commander, who is never stopped or redirected by it.
     void FollowCommander();
     // H: the recipients, else the controlled group. If any of them fires at will, all hold; else all fire.
@@ -102,9 +105,9 @@ public:
     bool IsGesturing() const { return bOrdering || bSelecting; }
     // Drops a box or a placed order without giving it. An armed order stays armed.
     void DropGestures() { bSelecting = false; bOrdering = false; HeldOrderKey = FKey(); }
-    // E, C or V: arms the order for a left click to place. The same key again gives it where each Group stands
-    // (V only disarms); another switches. Ignored while an order is held.
-    void ArmOrder(EOrderVerb Verb);
+    // T, E or V: the first press leaves the order waiting for the left button to place. The same key again places it
+    // as the button would (press, drag, release); another switches. Ignored while an order is held.
+    void ArmOrder(FKey Key, EOrderVerb Verb);
     void Disarm() { ArmedVerb.Reset(); bArmedForRecipients = false; }
     bool IsArmed() const { return ArmedVerb.IsSet(); }
     TOptional<EOrderVerb> GetArmedVerb() const { return ArmedVerb; }

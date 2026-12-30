@@ -316,7 +316,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
     }
     if (const TOptional<EOrderVerb> Verb = OrderInput.GetArmedVerb())
     {
-        State.Orders[*Verb == EOrderVerb::AttackMove ? Order_AttackMove : *Verb == EOrderVerb::Defend ? Order_Defend : Order_Scout].bArmed = true;
+        State.Orders[*Verb == EOrderVerb::AttackMove ? Order_AttackMove : *Verb == EOrderVerb::Move ? Order_Move : Order_Scout].bArmed = true;
     }
     const double Now = Controller.GetWorld()->GetTimeSeconds();
     for (const FScoutSighting& Sighting : Commands.GetSightings())

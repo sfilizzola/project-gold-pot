@@ -531,12 +531,12 @@ MENU_TEST(FMenuMatchTest, "MatchMenu")
 
     // Whatever was being done is dropped.
     C->GetSelection()->SelectAllForCommand();
-    C->GetOrderInput()->ArmOrder(EOrderVerb::Defend);
+    C->GetOrderInput()->ArmOrder(EKeys::T, EOrderVerb::Move);
     C->GetOrderInput()->BeginOrder(Ground);
     C->GetFlow()->OpenMatchMenu();
     TestFalse(TEXT("a gesture is dropped"), C->GetOrderInput()->IsPlacing() || C->GetOrderInput()->EndOrder());
     TestFalse(TEXT("and disarmed"), C->GetOrderInput()->IsArmed());
-    C->GetOrderInput()->ArmOrder(EOrderVerb::Defend);
+    C->GetOrderInput()->ArmOrder(EKeys::T, EOrderVerb::Move);
     TestFalse(TEXT("nothing arms behind the menu"), C->GetOrderInput()->IsArmed());
     C->GetFlow()->CloseMatchMenu();
     C->GetSelection()->ClickRecipient(INDEX_NONE, false);
