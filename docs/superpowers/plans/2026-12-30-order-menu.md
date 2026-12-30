@@ -16,7 +16,7 @@
 - No new source files are required; if any are added, update `docs/code-map.md`.
 - Every test lives in `<Area>/Tests/` named `SkirmishSandbox.<Area>.*`.
 - Run `scripts/ue build && scripts/ue test --changed` after each task; run full `scripts/ue test`, `-DisableAdaptiveUnity` build, and `scripts/ue net 240` in Task 5.
-- Work directly on `dev` (or a branch merged into `dev`); never use git worktrees; never push to or merge into `main`.
+- Work on `feature/order-menu` in `worktrees/order-menu` and merge into `dev` only after the owner approves (see `AGENTS.md`, Git).
 - Exact order bar titles from the spec:
   - Controlled (nothing selected): `ORDERS FOR: YOUR GROUP (<name>)`
   - Selected (one Group): `ORDERS FOR: <number> <name>`; several: `ORDERS FOR: <labels>`; all selectable (when > 1 selectable): `ORDERS FOR: ALL GROUPS`
