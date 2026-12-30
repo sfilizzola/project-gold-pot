@@ -799,6 +799,78 @@ bool FMapPathIsOpenTest::RunTest(const FString&)
     return true;
 }
 
+MAP_TEST(FMapDenseWoodsTest, "DenseForestDistribution")
+bool FMapDenseWoodsTest::RunTest(const FString&)
+{
+    int32 Least = MAX_int32, Most = 0;
+    for (int32 Seed = 0; Seed < SeedCount; ++Seed)
+    {
+        const FMapPlan Plan = PlanMap(Seed, FMapRules());
+        const int32 Side = Plan.FlagSide();
+        TBitArray<> Covered(false, Plan.Flags.Num());
+        // A tree within this distance of the centre hides even the far corner of a 1 m cell.
+        for (const FMapObject& Tree : Plan.Objects)
+        {
+            if (Tree.Kind != EMapObjectKind::ForestTree) { continue; }
+            const double Reach = 200. + Tree.Size.X * .5 - Plan.FlagCellCm * .707107;
+            const int32 X = FMath::FloorToInt32((Tree.Position.X + Plan.SizeCm * .5) / Plan.FlagCellCm);
+            const int32 Y = FMath::FloorToInt32((Tree.Position.Y + Plan.SizeCm * .5) / Plan.FlagCellCm);
+            for (int32 I = X - 3; I <= X + 3; ++I)
+            {
+                for (int32 J = Y - 3; J <= Y + 3; ++J)
+                {
+                    if (FVector2D::Distance(Tree.Position, Plan.CellCentre(I, J)) <= Reach) { Covered[I * Side + J] = true; }
+                }
+            }
+        }
+        TBitArray<> Visited(false, Plan.Flags.Num());
+        int32 Cells = 0, Missing = 0, Invalid = 0, Woods = 0;
+        bool Left = false, Right = false, Start = false, End = false, Middle = false;
+        for (int32 Index = 0; Index < Plan.Flags.Num(); ++Index)
+        {
+            if (!(Plan.Flags[Index] & Cell_Forest)) { continue; }
+            ++Cells;
+            Missing += !Covered[Index];
+            Invalid += Plan.Flags[Index] != (Cell_Forest | Cell_Slow);
+            const FVector2D At = Plan.CellCentre(Index / Side, Index % Side);
+            Left |= At.Y < -4500.;
+            Right |= At.Y > 4500.;
+            Start |= At.X < -5000. && FMath::Abs(At.Y) < 4500.;
+            End |= At.X > 5000. && FMath::Abs(At.Y) < 4500.;
+            Middle |= At.Size() < 4500.;
+            if (Visited[Index]) { continue; }
+            ++Woods;
+            TArray<int32> Stack{ Index };
+            Visited[Index] = true;
+            while (!Stack.IsEmpty())
+            {
+                const int32 K = Stack.Pop(EAllowShrinking::No);
+                for (int32 Next : { K - Side, K + Side, K - 1, K + 1 })
+                {
+                    if (Plan.Flags.IsValidIndex(Next) && !Visited[Next] && (Plan.Flags[Next] & Cell_Forest))
+                    {
+                        Stack.Add(Next);
+                        Visited[Next] = true;
+                    }
+                }
+            }
+        }
+        Least = FMath::Min(Least, Cells);
+        Most = FMath::Max(Most, Cells);
+        const FString Id = FString::Printf(TEXT("seed %d (%d forests, %d cells) "), Seed, Woods, Cells);
+        TestTrue(Id + TEXT("9 to 14 separate forests"), Woods >= 9 && Woods <= 14);
+        TestEqual(Id + TEXT("uncovered cells"), Missing, 0);
+        TestEqual(Id + TEXT("reserved or blocked cells"), Invalid, 0);
+        TestTrue(Id + TEXT("both approaches, flanks and midfield"), Left && Right && Start && End && Middle);
+        TestTrue(Id + TEXT("15 to 25 percent"), Cells >= 6000 && Cells <= 10000);
+    }
+    AddInfo(FString::Printf(TEXT("Forest coverage %d to %d cells"), Least, Most));
+    FMapRules Off;
+    Off.MinForests = Off.MaxForests = 0;
+    TestFalse(TEXT("forests disabled"), HasFlag(PlanMap(0, Off), Cell_Forest));
+    return true;
+}
+
 MAP_TEST(FMapForestKindsTest, "ForestKindsAndRules")
 bool FMapForestKindsTest::RunTest(const FString&)
 {
@@ -817,8 +889,8 @@ bool FMapForestKindsTest::RunTest(const FString&)
     TestFalse(TEXT("FallenLog is not a slow patch"), IsSlowingKind(EMapObjectKind::FallenLog));
 
     const FMapRules Defaults;
-    TestEqual(TEXT("default MinForests"), Defaults.MinForests, 3);
-    TestEqual(TEXT("default MaxForests"), Defaults.MaxForests, 5);
+    TestEqual(TEXT("default MinForests"), Defaults.MinForests, 9);
+    TestEqual(TEXT("default MaxForests"), Defaults.MaxForests, 14);
     TestTrue(TEXT("default rules valid"), Defaults.Validate());
 
     FMapRules Zero;

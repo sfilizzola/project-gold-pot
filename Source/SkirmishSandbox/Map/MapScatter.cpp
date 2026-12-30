@@ -78,6 +78,23 @@ namespace
             PlanGroves(Pines, Target);
             PlanBoulders(Left - Pines - Fences, Target);
             PlanFences(Fences, Target);
+
+            // Forests replace obstacles. Re-rolling them elsewhere crowds the open approaches
+            // and changes the rest of the layout for the same map seed.
+            Plan.Objects.RemoveAll([this](const FMapObject& Object)
+            {
+                if (!IsBlockingKind(Object.Kind)) { return false; }
+                for (const FMapFootprint& Print : MapFootprints(Object))
+                {
+                    if (!CellsFree(Print, Cell_Forest, true))
+                    {
+                        Torches.Remove(Object.Position);
+                        return true;
+                    }
+                }
+                MapLayers::StampCells(Plan, Object);
+                return false;
+            });
             PlanSlowPatches();
             PlanSmall();
         }
@@ -190,7 +207,6 @@ namespace
             {
                 const int32 i = Placed.Add({ Print, Owner });
                 ForEachBucket(Print.Centre, BoundsOf(Print), [i](TArray<int32>& Bucket) { Bucket.Add(i); });
-                ForEachBlockedCell(Plan, Print, [this](int32 Index) { Plan.Flags[Index] |= Cell_Blocked; });
             }
             return true;
         }

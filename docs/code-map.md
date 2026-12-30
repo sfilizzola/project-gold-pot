@@ -40,6 +40,7 @@ The generated battlefield and paths over it.
 | `MapPlan` | A map as plain data, `PlanMap`, footprints, cell flags. |
 | `MapLayers` | The planner's layers, in order (private). |
 | `MapTerrain` | Layers: start zones, route, hills, road, water. |
+| `MapForest` | Places walkable dense forests before blockers. |
 | `MapScatter` | Layers: blockers, slow patches, decoration. |
 | `MapPath` | `FMapPathfinder`: A*, clearance, open ground (`IsOpen`, `NearestOpen`). |
 | `MapShapes` | Turns a plan into triangles. |
