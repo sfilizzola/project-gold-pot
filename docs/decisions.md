@@ -1,5 +1,15 @@
 # Project decisions
 
+## The full test suite runs only for a release (2026-12-30)
+
+The owner's choice: daily work runs only the tests of the areas a branch touched, found by comparing with `dev`; the full suite runs on `staging` and again on `main` before the push, in case a hotfix or something unusual reached it. This replaces the full run at the end of each feature. The cost is that a break in an area the table does not link, or from a `Config/` or `Content/` change, shows only at the release ([how tests are chosen](development-workflow.md#choosing-tests)).
+
+## Git flow with visible worktrees (2026-12-30)
+
+Decided with the owner ([design](superpowers/specs/2026-12-30-git-flow-design.md)): `main` for releases, `staging` for the release under test, `dev` for approved features and plans. Each feature, fix or art piece gets its own branch in `worktrees/<name>`, so art, code and planning can run at once, and is merged locally into `dev` only after the owner approves. [How to work with it](development-workflow.md#branches-and-worktrees). This replaces the ban on worktrees.
+
+Rejected: pull requests (the owner prefers a local merge), a second clone (needs push and pull between copies), hidden worktrees such as `.claude/worktrees/` (the owner could not follow them) and one shared folder with rules only.
+
 ## A Group fights as one, and orders reach the Controlled group (2026-12-29)
 
 One enemy Group is chosen per Group; Defend reacts to a near zone, the new Attack order to all the Group sees or reaches; `E`/`C`/`V` arm an order placed with the left button; with no recipients an order goes to the Controlled group, which is either in hand or carrying out an Order. The owner's choices and the rejected alternatives are in the [design](superpowers/specs/2026-12-29-squad-engagement-and-orders-design.md). Attack-move and Attack target now end in Attack, replacing the full-sight Defend of 2026-12-27.

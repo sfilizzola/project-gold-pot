@@ -49,7 +49,7 @@ project-gold-pot/            dev (staging only during a release test)
    ```
 
 3. **Build.** The agent works, commits, builds and tests inside `worktrees/order-menu`.
-4. **Get ready for approval.** Commit everything, merge the latest `dev` into the branch, then run the full `scripts/ue test` there. The agent reports the result and the path of the project to open.
+4. **Get ready for approval.** Commit everything, merge the latest `dev` into the branch, then run `scripts/ue test --changed` there. The agent reports the result, any file left for the full run and the path of the project to open.
 5. **Owner test.** The owner opens `worktrees/order-menu/SkirmishSandbox.uproject` and plays it. Requested changes go on the same branch.
 6. **Approve.** Only after the owner clearly approves, from the main folder with the Unreal Editor closed there:
 
@@ -68,10 +68,11 @@ A rejected feature is not merged. Its folder and branch are deleted only when th
 
 Only when the owner asks, from the main folder with the Unreal Editor closed:
 
-1. `git switch staging`, then `git merge --ff-only dev`, then push `staging`.
-2. The owner plays the whole game from this folder. No planning is committed here until it is back on `dev`.
-3. If it passes: `git switch main`, then `git merge --ff-only staging`, then push `main`.
-4. `git switch dev`.
+1. `git switch staging`, then `git merge --ff-only dev`.
+2. Run the full `scripts/ue test`, then push `staging`.
+3. The owner plays the whole game from this folder. No planning is committed here until it is back on `dev`.
+4. If it passes: `git switch main`, then `git merge --ff-only staging`, then run the full `scripts/ue test` again (a hotfix or something unusual may have reached `main`), then push `main` only if it passes. The full suite runs only in these two places.
+5. `git switch dev`.
 
 If it fails, return to `dev` and fix the problem as a normal `fix/<name>` branch. After approval it goes to `dev`, and `staging` is updated from `dev` again. No commit is made directly on `staging` or `main`, so both can always move forward without a merge. The cost is that a fix also brings along anything else approved in the meantime.
 
@@ -83,7 +84,7 @@ If it fails, return to `dev` and fix the problem as a normal `fix/<name>` branch
 4. **`staging`:** create it from `main` and push it. The first release then moves both forward.
 5. **`AGENTS.md`:** replace the Git and Git workflow sections with these rules. This removes "merge into `dev` without asking", the ban on worktrees and permission to work directly on `dev`. `main` and `staging` change only when the owner asks for a release.
 6. **`docs/development-workflow.md`:** replace "Do not use git worktrees" with the commands above.
-7. **Test record:** `scripts/ue test --changed` remembers the last passing state in `refs/ue/last-passed`, which all worktrees would share. Rename it to `refs/worktree/ue/last-passed`, which git keeps separately for each folder, and update its tests and the workflow page.
+7. **Tests in daily work** (changed at the owner's request on 2026-12-30): `scripts/ue test --changed` compares with where the branch left `dev` and never runs the full suite. The stored record of the last passing run, which all worktrees would have shared, is removed.
 8. **Records:** add the decision to `docs/decisions.md` and the status to `docs/current-state.md`.
 
 `"bgIsolation": "none"` stays in `.claude/settings.json`; it is there so that background agents do not get their own hidden worktrees.

@@ -1,0 +1,2 @@
+LogInit: Display: Starting game.
+LogWindows: Error: appError called: Fatal error: [File:Foo.cpp] [Line: 3] boom

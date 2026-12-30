@@ -2,7 +2,7 @@
 
 ## Working with AI tools
 
-Use AGENTS.md as the shared source of instructions. CLAUDE.md and the Cursor rule point to it. Keep durable decisions in docs/. Give each tool a bounded task and check the diff before merging. Do not use git worktrees (see AGENTS.md). When tools work at the same time, coordinate edits to shared files. Avoid simultaneous editing of the same Unreal asset.
+Use AGENTS.md as the shared source of instructions. CLAUDE.md and the Cursor rule point to it. Keep durable decisions in docs/. Give each tool a bounded task and check the diff before merging. When tools work at the same time, coordinate edits to shared files. Avoid simultaneous editing of the same Unreal asset.
 
 ## Build on macOS
 
@@ -51,11 +51,13 @@ Unreal's adaptive build compiles files with uncommitted changes one by one and g
 
 #### Choosing tests
 
-Tests are named `SkirmishSandbox.<Area>.…`. `scripts/ue test --changed` runs the areas of the files that differ from the last tested state that passed, committed or not, and prints why it chose them. The table is in `scripts/lib/select_tests.py`; a file it does not know runs everything, and documents and `scripts/` run nothing.
+Tests are named `SkirmishSandbox.<Area>.…`. Daily work, on a feature branch or on `dev`, runs `scripts/ue test --changed`: only the areas of the files that differ from where the branch left `dev`, committed or not. It prints why it chose them. On `dev` itself that means the uncommitted files. The full suite runs only for a release: on `staging`, and again on `main`.
 
-Full and `--changed` runs build first. A passing one records a snapshot of what it tested under `refs/ue/last-passed`, separately in each clone; a failing one drops the record, so a later narrow pass cannot hide the failure. With no record, `--changed` runs everything. A run with a filter neither builds nor touches the record.
+The table of areas is in `scripts/lib/select_tests.py`; documents and `scripts/` run nothing. A file that belongs to no area (`Config/`, `Content/`, `TestSupport/`) runs no tests and is listed as `left for the full run`. So is the effect of a change on areas the table does not link: `Army` runs only its own tests, though everything uses it. Such a break shows on `staging`. To check one sooner, run that area by name: `scripts/ue test SkirmishSandbox.UI`.
 
-The full suite runs in `UE_TEST_SHARDS` editors at once (default 3), with one more listing the tests; it fails if a listed test did not run. `--changed` uses one editor unless it selects everything. A failed run keeps its logs in `Saved/AgentLogs/failed/`. The scripts have their own tests: `bash scripts/tests/selftest.sh`.
+Full and `--changed` runs build first; a run with a filter does not.
+
+The full suite runs in `UE_TEST_SHARDS` editors at once (default 3), with one more listing the tests; it fails if a listed test did not run. `--changed` uses one editor. A failed run keeps its logs in `Saved/AgentLogs/failed/`. The scripts have their own tests: `bash scripts/tests/selftest.sh`.
 
 Live commands talk to a small bridge that starts with the editor (Content/Python/init_unreal.py and agent_bridge.py). It listens on 127.0.0.1 only, on a random port, and requires a random token stored in `Saved/AgentLogs/bridge.json`. Anything running as your user can read that file, so the bridge is local code execution. Restart the editor once after pulling it. Unreal's built-in Python remote execution was not used: on macOS it only works if the editor listens on all network interfaces, which would expose the editor to your network. Script self-tests: `bash scripts/tests/selftest.sh`. One of them fails today: `shot: ready log + valid png passes`, because check_shot.py expects 8 characters and its fixture log has 4.
 
@@ -143,6 +145,71 @@ On a generated map (the default), also check: the seed shows top right and chang
 10. HUD: a card per group on the left with its order and distance, the controlled group larger bottom-left, blue and red dots on the minimap, bars over your groups and over enemy Groups within 60 m. A group off the screen gets an arrow. A scout that sees an enemy raises a notice and a marker.
 11. Fight to a Victory or a Defeat, try Rematch, then Give up from the match menu.
 12. Quit the game and report any errors or unexpected behaviour.
+
+## Branches and worktrees
+
+Three permanent branches. Nobody builds features in them.
+
+| Branch | Holds | Changes when |
+| --- | --- | --- |
+| `main` | Released versions | A release passed the owner's play test on `staging` |
+| `staging` | The release being tested | The owner asks for a release |
+| `dev` | Approved features and all plans | A plan is written, or the owner approves a feature |
+
+Every feature, fix or art piece has its own branch from the latest `dev` (`feature/<name>`, `fix/<name>`, `art/<name>`) in its own worktree: an extra folder of the same repository.
+
+```
+project-gold-pot/            dev (staging only during a release test)
+  worktrees/
+    order-menu/              feature/order-menu
+    elf-rider/               art/elf-rider
+```
+
+- Worktrees live only in `worktrees/<name>`. A folder exists only while its work does; keep at most two, as each needs about 2 GB once built.
+- Commits are shared between all folders at once. `git worktree list` shows each folder and its branch.
+- One agent per folder. Two folders must not edit the same Unreal asset.
+- Never run `git clean -ffdx` in the main folder; it would delete the worktrees and their uncommitted work.
+- A new folder has no `.claude/settings.local.json`, so tools may ask for permissions again.
+- The first `scripts/ue test` in a new folder can fail a few tests with `CachedAssetRegistry` file errors. Run it again.
+
+### A feature from start to finish
+
+1. **Plan.** In the main folder, write the design and plan and commit them to `dev`.
+2. **Start.** From the main folder:
+
+   ```sh
+   git worktree add worktrees/order-menu -b feature/order-menu dev
+   git -C worktrees/order-menu lfs pull
+   ```
+
+3. **Build.** Work, commit, build and test inside `worktrees/order-menu`.
+4. **Get ready for approval.** Commit everything, merge the latest `dev` into the branch, then run `scripts/ue test --changed` there. Report the result, any file left for the full run and the full path of the project to open.
+5. **Owner test.** The owner opens `worktrees/order-menu/SkirmishSandbox.uproject` and plays it. Requested changes go on the same branch.
+6. **Approve.** Only after the owner clearly approves. First close the Unreal Editor in both folders, and check that nothing among the worktree's ignored files (`Saved/Autosaves`, screenshots, logs) is wanted: removing the folder deletes them. Then, from the main folder:
+
+   ```sh
+   git switch dev
+   git merge --no-ff feature/order-menu
+   git push origin dev
+   git worktree remove worktrees/order-menu
+   git branch -d feature/order-menu
+   ```
+
+If `dev` gained code or assets since step 4, repeat step 4 before merging. If `git worktree remove` or `git branch -d` refuses, stop and tell the owner; do not force it.
+
+**Rejected work** keeps its folder and branch until the owner says to delete them. Then, with the same checks as in step 6, from the main folder run `git worktree remove worktrees/<name>` and `git branch -D <branch>`. This is the only use of `-D`.
+
+### Releases
+
+Only when the owner asks, from the main folder with the Unreal Editor closed:
+
+1. `git switch staging`, `git merge --ff-only dev`.
+2. Run the full `scripts/ue test`. If it passes, `git push origin staging`.
+3. The owner plays the whole game from this folder. Nothing is committed here until it is back on `dev`.
+4. If it passes, close the game and the editor, then: `git switch main`, `git merge --ff-only staging`, and run the full `scripts/ue test` again, in case a hotfix or something unusual reached `main`. Only if it passes, `git push origin main`. If it fails, do not push.
+5. `git switch dev`.
+
+If the tests or the play test fail, close the game and the editor, return to `dev` and fix the problem on a `fix/<name>` branch as above, then update `staging` from `dev` again. A fix also brings along anything else approved in the meantime.
 
 ## Source control
 

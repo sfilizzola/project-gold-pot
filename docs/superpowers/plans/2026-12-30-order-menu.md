@@ -15,8 +15,8 @@
 - Follow area include layering (`Combat` < `Orders` < `Match` < `Player` < `Sandbox` < `UI` < `Game`); `scripts/lib/boundary_baseline.txt` stays empty.
 - No new source files are required; if any are added, update `docs/code-map.md`.
 - Every test lives in `<Area>/Tests/` named `SkirmishSandbox.<Area>.*`.
-- Run `scripts/ue build && scripts/ue test --changed` after each task; run full `scripts/ue test`, `-DisableAdaptiveUnity` build, and `scripts/ue net 240` in Task 5.
-- Work directly on `dev` (or a branch merged into `dev`); never use git worktrees; never push to or merge into `main`.
+- Run `scripts/ue build && scripts/ue test --changed` after each task; run the `-DisableAdaptiveUnity` build, and `scripts/ue net 240` in Task 5.
+- Work on `feature/order-menu` in `worktrees/order-menu` and merge into `dev` only after the owner approves (see `AGENTS.md`, Git).
 - Exact order bar titles from the spec:
   - Controlled (nothing selected): `ORDERS FOR: YOUR GROUP (<name>)`
   - Selected (one Group): `ORDERS FOR: <number> <name>`; several: `ORDERS FOR: <labels>`; all selectable (when > 1 selectable): `ORDERS FOR: ALL GROUPS`
@@ -405,10 +405,10 @@ rtk git add -A && rtk git commit -m "feat(ui): seven-order Bannerlord bar with t
 - Modify: `docs/decisions.md` (record the Bannerlord-style order menu, Charge, and PickEnemy removal decision)
 - Modify: `docs/current-state.md` (record observed build, test, unity build, net run, screenshot results, and flag that owner manual play check is still pending)
 
-- [ ] **Step 1: Run full automation test suite**
+- [ ] **Step 1: Run the tests of the touched areas**
 
-Run: `scripts/ue test`
-Expected: `TESTS PASS` (0 failed, 0 not run; boundary and code-map checks pass).
+Run: `scripts/ue test --changed`
+Expected: `TESTS PASS` (boundary and code-map checks pass).
 
 - [ ] **Step 2: Run non-adaptive unity build**
 
@@ -428,10 +428,10 @@ Expected: passes with 0 unseen enemies on guest and no errors.
 
 Update `CONTEXT.md`, `docs/game-design.md`, `docs/architecture.md`, `docs/decisions.md`, and `docs/current-state.md` with the implemented behaviour and exact observed verification results. Explicitly record that the owner's manual play check (one match from the main menu testing all seven orders on both Recipients and the Controlled group) has not been run yet.
 
-- [ ] **Step 5: Commit docs and verify clean `dev` working tree**
+- [ ] **Step 5: Commit docs and verify a clean working tree**
 
 ```bash
 rtk git add CONTEXT.md docs/ && rtk git commit -m "docs: update design, architecture, decisions and state for order menu"
 rtk git status --short --branch
 ```
-Expected: clean working tree on `dev`, ready for the owner's manual play check.
+Expected: clean working tree on `feature/order-menu`, ready for the owner's manual play check.

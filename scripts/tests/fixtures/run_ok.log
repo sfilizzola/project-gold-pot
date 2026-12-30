@@ -1,0 +1,4 @@
+LogInit: Display: Starting game.
+[2026.12.15-10.00.02:001][  5]LogSkirmish: Display: SANDBOX_DUMP_BEGIN
+[2026.12.15-10.00.02:001][  5]LogSkirmish: Display: {"activeSlot":0,"arena":{"sizeMeters":[20,20]},"characters":[{"slot":0,"location":[-350,-250,110],"yaw":0,"speed":0,"possessed":true},{"slot":1,"location":[-350,250,110],"yaw":0,"speed":0,"possessed":false},{"slot":2,"location":[150,-250,110],"yaw":0,"speed":0,"possessed":false},{"slot":3,"location":[150,250,110],"yaw":0,"speed":0,"possessed":false}]}
+[2026.12.15-10.00.02:001][  5]LogSkirmish: Display: SANDBOX_DUMP_END

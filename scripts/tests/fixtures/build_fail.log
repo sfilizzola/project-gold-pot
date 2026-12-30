@@ -1,0 +1,4 @@
+Building SkirmishSandboxEditor...
+[1/3] Compile [Apple] SkirmishCharacter.cpp
+/Users/x/Source/SkirmishSandbox/Private/SkirmishCharacter.cpp:10:5: error: use of undeclared identifier 'Foo'
+ERROR: UnrealBuildTool failed

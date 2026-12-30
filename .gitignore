@@ -1,3 +1,6 @@
+# One folder per branch in progress
+/worktrees/
+
 # Unreal generated files
 Binaries/
 /Build/
@@ -17,6 +20,8 @@ Saved/
 *.xcuserstate
 xcuserdata/
 *.log
+# Fixtures of the script tests
+!scripts/tests/fixtures/*.log
 .DS_Store
 # Local credentials and tool settings
 .env

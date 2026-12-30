@@ -2,6 +2,20 @@
 
 Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Git flow with visible worktrees (2026-12-30)
+
+`scripts/ue test --changed` now runs only the areas a branch touched since it left `dev`, never the full suite, and the log fixtures of the script tests are tracked. Rules and steps are in the [workflow](development-workflow.md#branches-and-worktrees).
+
+Observed in `worktrees/git-flow`, before the merge:
+- 760 LFS files downloaded, none left as a pointer.
+- `scripts/ue build` passed; `scripts/ue run` passed with 9 figures.
+- `scripts/ue test`: first run 466 listed, 3 failed, two of them on `CachedAssetRegistry` file errors in the new folder; second run 1 failed (`UI.Builder.Facts`, which already fails on `dev`).
+- With a temporary edit in `Sight`, `scripts/ue test --changed` built and ran only the 32 `Sight` tests; all passed.
+- With the worktree present, the main folder's `git status` was clean and `scripts/ue build` passed.
+- `python3 scripts/tests/test_select_tests.py` passed; `bash scripts/tests/selftest.sh` had only the known `shot` failure.
+
+Not checked: the owner has not opened the worktree's project in the editor. No release has gone through `staging`.
+
 ## Group engagement and orders to the Controlled group (2026-12-29)
 
 Built from the [design](superpowers/specs/2026-12-29-squad-engagement-and-orders-design.md): a Group engages one enemy as one, the new Attack order, `E`/`C`/`V` armed and placed with the left button, orders to the Controlled group when nobody is selected (in hand, or carrying out an Order), the same for a two-player Guest, and the order bar, armed highlight and key guides to match. The behaviour is in [game design](game-design.md).
