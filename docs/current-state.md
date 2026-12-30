@@ -1,6 +1,20 @@
 # Current state
 
-Last reviewed 2026-12-29. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+Last reviewed 2026-12-30. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+
+## Order menu and Charge (2026-12-30, `feature/order-menu`, not merged)
+
+Built from the [design](superpowers/specs/2026-12-30-order-menu-design.md): the order bar is the menu (`T` `E` `V` `C` `X` `F` `H`) with a title line, `T`/`E`/`V` are placed by the same key or a left click, `C` is the new Charge order, Hold fire keeps the selection, and picking an enemy without sending the Group is gone. The behaviour is in [game design](game-design.md).
+
+Observed:
+- `scripts/ue test --changed`: 359 tests, 1 failed, 0 not completed. The failure is `UI.Builder.Facts`, which already fails on `dev`. Boundaries: 0 violations.
+- The `-DisableAdaptiveUnity` build succeeded.
+- `scripts/ue net 240`: passed; 0.0 Guest corrections a minute, at most 66 cm apart, host to guest 4329 bytes/s average and 8213 worst.
+- One `scripts/ue shot` at 1280 x 720: seven buttons with their letters, the title over them, `X` and `F` greyed with nothing selected, clear of the minimap and the screen edges.
+
+Not checked:
+- No manual play check. The owner needs one match from the main menu, giving each of the seven orders both to a selected Group and to the Group in hand.
+- The Selected and Waiting looks of the bar were checked by tests, not seen.
 
 ## Git flow with visible worktrees (2026-12-30)
 

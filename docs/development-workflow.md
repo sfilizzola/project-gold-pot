@@ -137,10 +137,10 @@ On a generated map (the default), also check: the seed shows top right and chang
 2. Check that your Groups show the right number of figures, that Dwarf Berserkers use their own model and that the Brute is larger. You control the Commander and the other Groups follow.
 3. Move with WASD and look with the mouse. Check that the legs alternate and the arms swing while moving, then rest when stopped. Space jumps, held Left Ctrl crouches, the wheel zooms and middle click recentres.
 4. Press 1, then X: group 1 stops and defends. Press 1, then F: it follows the Commander again. Press 1 twice quickly to control it; Tab returns to the Commander. The HUD slot changes and the group you left stays put.
-5. Select groups with 1-3, Shift+number or 0, then try E (attack-move), C (defend there) and V (scout), dragging to set the facing. The selection clears after each. With nothing selected, an order says to select a group first.
+5. Select groups with 1-3, Shift+number or 0, then try T (move), E (attack-move) and V (scout), placing each with the same key or a left click and dragging to set the facing, and C (charge). The selection clears after each and the title over the order buttons follows it. With nothing selected, the same orders go to the group you control.
 6. Select a group, aim at the ground and right click. It walks there, and a plate and route show the destination. Select it again and press X mid-walk: it stops.
-7. Press H with a group selected: "Hold fire" shows on its card and over it. Select it again and give it E: hold fire ends and a notice says so.
-8. Walk up to an enemy and left click it: your Group strikes it at its own rate (the builder shows the seconds) while it stands still.
+7. Press H with a group selected: "Hold fire" shows on its card and over it, and the group stays selected. Give it E: hold fire ends and a notice says so.
+8. Walk up to an enemy and stand still: your Group strikes it at its own rate (the builder shows the seconds).
 9. Tap Q: the tactical view stays until the next tap; hold it and it ends when you let go. Click and box-select groups there. Press Esc with nothing selected: the menu opens and the groups carry on. Try Controls, Resume, and both ways out with Cancel.
 10. HUD: a card per group on the left with its order and distance, the controlled group larger bottom-left, blue and red dots on the minimap, bars over your groups and over enemy Groups within 60 m. A group off the screen gets an arrow. A scout that sees an enemy raises a notice and a marker.
 11. Fight to a Victory or a Defeat, try Rematch, then Give up from the match menu.

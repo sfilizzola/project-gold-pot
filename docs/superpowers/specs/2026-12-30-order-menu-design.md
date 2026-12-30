@@ -1,6 +1,6 @@
 # Order menu in the direction of Bannerlord: design
 
-Status: **design approved in conversation, written spec awaiting the owner's review (2026-12-30)**. Nothing here is built. It replaces the input parts of [Group engagement and orders to the Controlled group](2026-12-29-squad-engagement-and-orders-design.md) where they differ; its engagement rules stand. Uses the glossary terms in `CONTEXT.md`. Lines marked *(call)* were filled in by the agent and not confirmed by the owner.
+Status: **built on `feature/order-menu` (2026-12-30), awaiting the owner's manual play check**. It replaces the input parts of [Group engagement and orders to the Controlled group](2026-12-29-squad-engagement-and-orders-design.md) where they differ; its engagement rules stand. Uses the glossary terms in `CONTEXT.md`. Lines marked *(call)* were filled in by the agent and not confirmed by the owner.
 
 ## Intent
 

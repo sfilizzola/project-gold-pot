@@ -30,7 +30,7 @@ Square icons, 256x256, transparent background. One bold symbol each, filling abo
 | `T_Order_Defend.png` | Defend (C) | A round dwarven shield seen from the front, iron rim and central boss. |
 | `T_Order_Attack.png` | Attack-move (E), attack | Two crossed battle axes with angular blades, edges outward. |
 | `T_Order_Follow.png` | Follow (F) | A war banner on a pole with two boot prints or chevrons trailing it. |
-| `T_Order_Move.png` | Move (right click) | A planted flag with a downward arrow marking the destination. |
+| `T_Order_Move.png` | Move (T, or right click) | A planted flag with a downward arrow marking the destination. |
 | `T_Order_Scout.png` | Scout (V) | An open eye. |
 | `T_Order_Stop.png` | Stop (X) | An octagon with two bars. |
 | `T_Order_HoldFire.png` | Hold fire (H) | An arrow struck through in red. |
