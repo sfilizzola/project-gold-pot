@@ -1,8 +1,18 @@
-# scripts/ue net [seconds] [--lag] [game args...] — a host and a guest on this machine play a match by themselves; judge their logs.
+# scripts/ue net [seconds] [--lag] [--drop] [game args...] — a host and a guest on this machine play a match by themselves; judge their logs.
 # --lag: a round trip of 150 ms, and 1% of the packets lost.
+# --drop: kill the guest mid-fight, wait for the host to pause, and relaunch a second guest with -SandboxNetRejoin.
 SECONDS_MAX="${1:-240}"
 [ "$#" -gt 0 ] && shift
-if [ "${1:-}" = "--lag" ]; then shift; set -- -PktLag=75 -PktLoss=1 "$@"; fi
+DROP=""
+EXTRA=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --lag) shift; EXTRA+=(-PktLag=75 -PktLoss=1) ;;
+    --drop) shift; DROP=1 ;;
+    *) break ;;
+  esac
+done
+set -- "${EXTRA[@]}" "$@"
 if editor_running; then
   echo "NET REFUSED: an editor or game has this project open; close it first."; exit 3
 fi
@@ -45,12 +55,31 @@ if await "$SECONDS_MAX" "SANDBOX_NET match=1 phase=Fighting" guest "$HOST" "$GUE
   await 90 "SANDBOX_NET told: " late "$HOST" "$LATE"
   stop "$LATE"
 fi
+ACTIVE_GUEST=guest
+ACTIVE_PID="$GUEST"
+if [ -n "$DROP" ]; then
+  # Let the first guest run its fighting checks and save its rejoin URL, then kill it without warning.
+  await $((END - SECONDS)) "SANDBOX_NET led=" guest "$HOST" "$GUEST"
+  kill -9 "$GUEST" 2>/dev/null; wait "$GUEST" 2>/dev/null
+  # Wait for the host to notice the drop and pause the match.
+  await 30 "SANDBOX_NET paused=1" host "$HOST"
+  # A second process starts at the main menu and clicks Rejoin using the saved URL.
+  launch rejoin SkirmishArena -SandboxNetRejoin "$@"; REJOIN=$PID
+  ACTIVE_GUEST=rejoin
+  ACTIVE_PID="$REJOIN"
+  await 60 "SANDBOX_NET paused=0" host "$HOST" "$REJOIN"
+fi
 # Through the first match, the rematch from the other ends, and into the one on a new map.
-for WHO in host guest; do await $((END - SECONDS)) "SANDBOX_NET match=3 phase=Arranging" "$WHO" "$HOST" "$GUEST"; done
+for WHO in host "$ACTIVE_GUEST"; do await $((END - SECONDS)) "SANDBOX_NET match=3 phase=Arranging" "$WHO" "$HOST" "$ACTIVE_PID"; done
 stop_all
 trap - EXIT
 touch "$LOG_DIR"/net-{host,guest,kicked,late}.log
-python3 "$LIB_DIR/check_net.py" "$LOG_DIR"/net-{host,guest,kicked,late}.log
+if [ -n "$DROP" ]; then
+  touch "$LOG_DIR/net-rejoin.log"
+  python3 "$LIB_DIR/check_net.py" --drop "$LOG_DIR"/net-{host,guest,kicked,late,rejoin}.log
+else
+  python3 "$LIB_DIR/check_net.py" "$LOG_DIR"/net-{host,guest,kicked,late}.log
+fi
 RC=$?
 echo "(full logs: $LOG_DIR/net-*.log)"
 exit "$RC"

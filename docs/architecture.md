@@ -169,7 +169,8 @@ The host runs the whole match in a listen server and plays one side; the guest d
 | USkirmishLinkComponent | On each controller, so only that player's machine receives it. Carries requests to the host and the player's private view back, and moves the screens with the phases. |
 | SkirmishSideView | The private view: one side's Groups, orders, markers and sightings. Sent up to ten times a second. |
 | SkirmishRequests | Checks every request on the host before it is carried out. |
-| SkirmishNetwork | Addresses, and the reason a match ended or never began, which has to survive the map reload that follows. |
+| SkirmishNetwork | Addresses, the 60 s rejoin URL kept in `GameUserSettings.ini`, and the reason a match ended or never began, which has to survive the map reload that follows. |
+| USkirmishSteam | Game-instance subsystem (`Player/SkirmishSteam.*`). Opens and closes a 2-slot invite-only Steam lobby while hosting, opens the Steam invite overlay, asks before following a Steam invite while in a match, forces Steam Datagram Relay (no peer-to-peer IP disclosure), and stays inert when Steam is absent or `-nosteam` is passed. |
 
 What goes to whom:
 
@@ -177,8 +178,10 @@ What goes to whom:
 - The view goes to its own player. The phase and the enemy's Army go to both.
 - The map is not sent: both build it from the seed, and the host puts out a guest whose checksum differs.
 - The guest's controlled figure uses Unreal's predicted movement. Everything else it does is a request; a refused one comes back with the next view.
+- When Steam is running, traffic uses `SteamSocketsNetDriver` through Valve's relay (`IpNetDriver` is the fallback when Steam is absent or `-nosteam` is passed).
+- If a guest disconnects without choosing to leave during Arranging or Fighting, the host pauses the match for up to 60 s, holds the guest's slot with a per-match `?Rejoin=` token, and runs a 3 s countdown to resume once the guest returns and passes the map checksum.
 
-The view counts the requests it answers, so an old one never undoes a newer click, and carries the match number, so news of the last match is dropped. Tests: `Match/Tests/`, `Player/Tests/LinkTests.cpp`, `UI/Tests/NetMenuTests.cpp`, and [the two-player run](development-workflow.md#two-player-run).
+The view counts the requests it answers, so an old one never undoes a newer click, and carries the match number, so news of the last match is dropped. Tests: `Match/Tests/`, `Player/Tests/LinkTests.cpp`, `Player/Tests/SteamTests.cpp`, `UI/Tests/NetMenuTests.cpp`, and [the two-player run](development-workflow.md#two-player-run).
 
 ### Unit sandbox
 
@@ -195,7 +198,7 @@ The view counts the requests it answers, so an old one never undoes a newer clic
 
 ## Boundaries
 
-One machine plays one side against the computer, or two machines on a local network play each other ([two players](#two-players)). Play over the internet without a private network, and lists of open matches, are later stages of [the multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md).
+One machine plays one side against the computer, or two machines play each other over Steam (invite-only lobby via Steam Datagram Relay) or directly by IP on a local network ([two players](#two-players)). Lists of open matches and matchmaking are later stages of [the multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md).
 
 Use C++ for reusable gameplay behavior. Introduce Blueprints when designer tuning or authored presentation becomes useful. Keep theme-specific assets separate from gameplay logic.
 

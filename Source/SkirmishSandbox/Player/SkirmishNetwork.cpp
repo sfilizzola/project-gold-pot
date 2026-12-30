@@ -11,6 +11,9 @@ namespace
 {
     const TCHAR* const AddressSection = TEXT("SkirmishSandbox.Network");
     const TCHAR* const AddressKey = TEXT("LastAddress");
+    const TCHAR* const RejoinUrlKey = TEXT("RejoinUrl");
+    const TCHAR* const RejoinAtKey = TEXT("RejoinAt");
+    constexpr double RejoinWindowSeconds = 60.0;
 }
 
 TArray<FString> SkirmishLocalAddresses()
@@ -52,6 +55,31 @@ bool SkirmishIsAddress(const FString& Text)
 }
 
 FString SkirmishUnreachableText() { return TEXT("Could not reach the host."); }
+FString SkirmishCutOffText() { return TEXT("Connection to the host was lost."); }
+
+void SkirmishKeepRejoin(const FString& Url, double SavedUnix)
+{
+    GConfig->SetString(AddressSection, RejoinUrlKey, *Url, GGameUserSettingsIni);
+    GConfig->SetDouble(AddressSection, RejoinAtKey, SavedUnix, GGameUserSettingsIni);
+    GConfig->Flush(false, GGameUserSettingsIni);
+}
+
+FString SkirmishRejoinUrl(double NowUnix)
+{
+    FString Url;
+    double Saved = 0.0;
+    if (!GConfig->GetString(AddressSection, RejoinUrlKey, Url, GGameUserSettingsIni) || Url.IsEmpty()) { return FString(); }
+    if (!GConfig->GetDouble(AddressSection, RejoinAtKey, Saved, GGameUserSettingsIni)) { return FString(); }
+    const double Age = NowUnix - Saved;
+    return Age >= 0.0 && Age < RejoinWindowSeconds ? Url : FString();
+}
+
+void SkirmishForgetRejoin()
+{
+    GConfig->SetString(AddressSection, RejoinUrlKey, TEXT(""), GGameUserSettingsIni);
+    GConfig->SetDouble(AddressSection, RejoinAtKey, 0.0, GGameUserSettingsIni);
+    GConfig->Flush(false, GGameUserSettingsIni);
+}
 
 void USkirmishFarewell::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -63,11 +91,24 @@ void USkirmishFarewell::Initialize(FSubsystemCollectionBase& Collection)
         if (!World)
         {
             if (Type == ENetworkFailure::OutdatedClient || Type == ENetworkFailure::OutdatedServer) { Tell(*this, TEXT("The host has another version of the game.")); }
-            else if (Type == ENetworkFailure::PendingConnectionFailure) { Tell(*this, Error == SkirmishTurnedAwayText() ? Error : SkirmishUnreachableText()); }
+            else if (Type == ENetworkFailure::PendingConnectionFailure)
+            {
+                const bool bKnown = Error == SkirmishTurnedAwayText() || Error == TEXT("That match is no longer there.");
+                Tell(*this, bKnown ? Error : SkirmishUnreachableText());
+            }
             return;
         }
         const USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(World);
-        if (Versus && World == GetGameInstance()->GetWorld() && World->GetNetMode() == NM_Client) { Tell(*this, SkirmishLeftText(Versus->GetPhase())); }
+        if (Versus && World == GetGameInstance()->GetWorld() && World->GetNetMode() == NM_Client)
+        {
+            const ESkirmishPhase Phase = Versus->GetPhase();
+            if (Phase == ESkirmishPhase::Arranging || Phase == ESkirmishPhase::Fighting) { Tell(*this, SkirmishCutOffText()); }
+            else
+            {
+                SkirmishForgetRejoin();
+                Tell(*this, SkirmishLeftText(Phase));
+            }
+        }
     });
 }
 

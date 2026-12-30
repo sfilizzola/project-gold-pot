@@ -55,6 +55,7 @@ bool USkirmishFlowComponent::StartMatch()
     if (!Field) { return false; }
     // A solo match: no guest is waited for any more.
     if (USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld())) { Versus->Leave(0); }
+    if (USkirmishSteam* Steam = USkirmishSteam::Find(*this)) { Steam->Close(); }
     Step = ESkirmishStep::Arrange;
     Match().SetOutcome(ESkirmishOutcome::Ongoing);
     OnStepChanged.Broadcast();
@@ -123,11 +124,13 @@ void USkirmishFlowComponent::EnterMainMenu()
         // Leaving ends the match for the other player too.
         if (!PC().HasAuthority())
         {
+            Link().SayGoodbye();
             GetWorld()->GetGameInstance()->ReturnToMainMenu();
             return;
         }
         USkirmishVersusComponent::Find(GetWorld())->Leave(0);
     }
+    if (USkirmishSteam* Steam = USkirmishSteam::Find(*this)) { Steam->Close(); }
     KeptEnemy.Reset();
     OpenMenu(ESkirmishStep::MainMenu);
 }
@@ -150,7 +153,17 @@ void USkirmishFlowComponent::EnterFirstMenu()
 {
     if (IsConnecting())
     {
+        USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this);
+        const bool bRejoin = Farewell && Farewell->bRejoining;
+        if (Farewell) { Farewell->bRejoining = false; }
         USkirmishFarewell::Tell(*this, SkirmishUnreachableText());   // if nothing better was said
+        if (bRejoin)
+        {
+            SkirmishForgetRejoin();
+            EndConnecting();
+            EnterMainMenu();
+            return;
+        }
         EnterJoin();
     }
     else if (GetWorld()->GetNetMode() == NM_ListenServer) { EnterHostWait(); }
@@ -168,7 +181,11 @@ void USkirmishFlowComponent::HostGame()
     GoTo(UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName()) + TEXT("?listen"));
 }
 
-void USkirmishFlowComponent::EnterHostWait() { OpenMenu(ESkirmishStep::HostWait); }
+void USkirmishFlowComponent::EnterHostWait()
+{
+    if (USkirmishSteam* Steam = USkirmishSteam::Find(*this); Steam && Steam->IsAvailable()) { Steam->Open(); }
+    OpenMenu(ESkirmishStep::HostWait);
+}
 
 void USkirmishFlowComponent::EnterJoin()
 {
@@ -182,6 +199,16 @@ bool USkirmishFlowComponent::JoinGame(const FString& Address)
     if (!USkirmishFarewell::Find(*this) || !SkirmishIsAddress(Host)) { return false; }
     SkirmishKeepAddress(Host);
     Connect(Host);
+    return true;
+}
+
+bool USkirmishFlowComponent::RejoinGame()
+{
+    USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this);
+    const FString Url = SkirmishRejoinUrl(static_cast<double>(FDateTime::UtcNow().ToUnixTimestamp()));
+    if (!Farewell || Url.IsEmpty()) { return false; }
+    Farewell->bRejoining = true;
+    Connect(Url);
     return true;
 }
 
@@ -225,6 +252,7 @@ void USkirmishFlowComponent::FollowInvite()
     {
         if (USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld())) { Versus->Leave(0); }
     }
+    else if (IsTwoPlayer()) { Link().SayGoodbye(); }
     Connect(Url);
 }
 
@@ -247,7 +275,17 @@ void USkirmishFlowComponent::StopConnecting()
 {
     if (!IsConnecting()) { return; }
     GEngine->CancelPending(GetWorld());
+    USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this);
+    const bool bRejoin = Farewell && Farewell->bRejoining;
+    if (Farewell) { Farewell->bRejoining = false; }
     USkirmishFarewell::Tell(*this, SkirmishUnreachableText());
+    if (bRejoin)
+    {
+        SkirmishForgetRejoin();
+        EndConnecting();
+        EnterMainMenu();
+        return;
+    }
     EnterJoin();
 }
 
@@ -260,12 +298,17 @@ void USkirmishFlowComponent::CancelNetwork()
     }
     // The port stays open, but whoever comes is turned away.
     if (USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld())) { Versus->Leave(0); }
+    if (USkirmishSteam* Steam = USkirmishSteam::Find(*this)) { Steam->Close(); }
     EnterMainMenu();
 }
 
 void USkirmishFlowComponent::EndConnecting()
 {
-    if (USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this)) { Farewell->bJoining = false; }
+    if (USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this))
+    {
+        Farewell->bJoining = false;
+        Farewell->bRejoining = false;
+    }
     GetWorld()->GetTimerManager().ClearTimer(Connecting);
 }
 

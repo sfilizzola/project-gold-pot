@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "TestSupport/SkirmishOrderTestHelpers.h"
+#include "Game/SkirmishGameMode.h"
 #include "Game/SkirmishGameState.h"
 #include "Map/GeneratedMap.h"
 #include "Map/MapPath.h"
@@ -405,6 +406,198 @@ bool FVersusLeftTextTest::RunTest(const FString&)
 {
     TestEqual(TEXT("before a result"), SkirmishLeftText(ESkirmishPhase::Fighting), FString(TEXT("The other player left. No result.")));
     TestEqual(TEXT("after one"), SkirmishLeftText(ESkirmishPhase::Result), FString(TEXT("The other player left.")));
+    return true;
+}
+
+VERSUS_TEST(FDropPausesThenEndsTest, "DropPausesThenEnds")
+bool FDropPausesThenEndsTest::RunTest(const FString&)
+{
+    for (const bool bFight : { false, true })
+    {
+        FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+        USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+        if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus)) { return false; }
+        Versus->Join(0);
+        Versus->Join(1);
+        TestFalse(TEXT("token issued"), Versus->GetRejoinToken().IsEmpty());
+        Versus->SubmitTeam(0, TEXT("Elves:Guards"));
+        Versus->SubmitTeam(1, TEXT("Dwarves:Guards"));
+        if (bFight)
+        {
+            Versus->Ready(0);
+            Versus->Ready(1);
+        }
+        const ESkirmishPhase Before = Versus->GetPhase();
+        Versus->Drop(100.0);
+        TestTrue(TEXT("paused and away"), Skirmish.World->IsPaused() && Versus->IsAway() && Versus->GetPhase() == Before);
+        TestEqual(TEXT("60 s deadline"), Versus->GetAwayUntil(), 160.0);
+        Versus->Drop(130.0);
+        TestEqual(TEXT("no second minute"), Versus->GetAwayUntil(), 160.0);
+        Versus->AdvanceAway(159.9);
+        TestTrue(TEXT("still waiting"), Skirmish.World->IsPaused() && Versus->IsAway() && Versus->GetPhase() == Before);
+        Versus->AdvanceAway(160.0);
+        TestTrue(TEXT("ended, no result"), Versus->GetPhase() == ESkirmishPhase::Waiting
+            && !Skirmish.World->IsPaused() && !Versus->IsAway()
+            && Versus->GetOutcome() == ESkirmishOutcome::Ongoing
+            && Versus->GetRejoinToken().IsEmpty());
+    }
+    return true;
+}
+
+VERSUS_TEST(FDropOutsideMatchIsLeavingTest, "DropOutsideAMatchIsLeaving")
+bool FDropOutsideMatchIsLeavingTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus)) { return false; }
+
+    Versus->Join(0);
+    Versus->Join(1);   // Choosing
+    Versus->Drop(10.0);
+    TestTrue(TEXT("choosing ends at once"), Versus->GetPhase() == ESkirmishPhase::Waiting && !Versus->IsAway() && !Skirmish.World->IsPaused());
+
+    Versus->Join(1);
+    Versus->SubmitTeam(0, TEXT("Elves:Guards"));
+    Versus->SubmitTeam(1, TEXT("Dwarves:Guards"));
+    Versus->GiveUp(0);   // Result
+    Versus->Drop(20.0);
+    TestTrue(TEXT("result ends at once"), Versus->GetPhase() == ESkirmishPhase::Waiting && !Versus->IsAway() && !Skirmish.World->IsPaused());
+    return true;
+}
+
+VERSUS_TEST(FWhileAwayTest, "WhileAway")
+bool FWhileAwayTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus)) { return false; }
+    Versus->Join(0);
+    Versus->Join(1);
+    Versus->SubmitTeam(0, TEXT("Elves:Guards"));
+    Versus->SubmitTeam(1, TEXT("Dwarves:Guards"));
+    Versus->Ready(1);   // guest already ready
+    Versus->Drop(100.0);
+
+    UGroupCommandComponent* Commands = Skirmish.Controller->GetMatch()->GetSideCommands(0);
+    FGroupOrder Move;
+    Move.Kind = EGroupOrder::Move;
+    Move.Goal = FVector(0, 0, 98);
+    TestFalse(TEXT("orders ignored while paused"), Commands->Issue(1, Move));
+    Commands->SetHoldFire(1, true);
+    TestFalse(TEXT("hold fire ignored while paused"), Commands->GetRoster()->At(1).bHoldFire);
+
+    Versus->Ready(0);
+    TestTrue(TEXT("ready ignored"), Versus->GetPhase() == ESkirmishPhase::Arranging && !Versus->IsReady(0));
+    Versus->GiveUp(0);
+    TestTrue(TEXT("give up ignored"), Versus->GetPhase() == ESkirmishPhase::Arranging && Versus->GetOutcome() == ESkirmishOutcome::Ongoing);
+
+    Versus->Leave(0);
+    TestTrue(TEXT("leave ends and unpauses"), Versus->GetPhase() == ESkirmishPhase::Solo && !Versus->IsAway() && !Skirmish.World->IsPaused());
+    return true;
+}
+
+VERSUS_TEST(FReturnResumesTest, "ReturnResumes")
+bool FReturnResumesTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus)) { return false; }
+    const auto RightSum = [&] { return SkirmishPlanChecksum(AGeneratedMap::Find(Skirmish.World)->GetPlan()); };
+
+    // Arranging resumes immediately.
+    Versus->Join(0);
+    Versus->Join(1);
+    Versus->SubmitTeam(0, TEXT("Elves:Guards"));
+    Versus->SubmitTeam(1, TEXT("Dwarves:Guards"));
+    Versus->Drop(100.0);
+    TestTrue(TEXT("arranging check passes"), Versus->CheckMap(1, RightSum()));
+    TestTrue(TEXT("arranging resumes at once"), !Versus->IsAway() && !Skirmish.World->IsPaused() && Versus->GetResumeIn() == 0);
+
+    // Fighting resumes after 3 s; a drop during the count stops it and keeps the first deadline.
+    Versus->Ready(0);
+    Versus->Ready(1);
+    Versus->Drop(100.0);
+    TestTrue(TEXT("fighting check passes"), Versus->CheckMap(1, RightSum()));
+    TestTrue(TEXT("still paused with 3 s"), Skirmish.World->IsPaused() && !Versus->IsAway() && Versus->GetResumeIn() == 3);
+    Versus->AdvanceAway(140.0);
+    TestTrue(TEXT("count started"), Skirmish.World->IsPaused() && Versus->GetResumeIn() == 3);
+    Versus->Drop(141.0);
+    TestTrue(TEXT("drop stops count"), Skirmish.World->IsPaused() && Versus->IsAway() && Versus->GetResumeIn() == 0);
+    TestEqual(TEXT("first deadline kept"), Versus->GetAwayUntil(), 160.0);
+
+    // Return again and let the countdown finish even past the 60 s mark.
+    TestTrue(TEXT("returns again"), Versus->CheckMap(1, RightSum()));
+    Versus->AdvanceAway(159.0);
+    TestTrue(TEXT("count survives 60 s"), Skirmish.World->IsPaused() && Versus->GetResumeIn() == 3);
+    Versus->AdvanceAway(161.9);
+    TestTrue(TEXT("still paused at 2.9 s"), Skirmish.World->IsPaused() && Versus->GetResumeIn() == 1);
+    Versus->AdvanceAway(162.0);
+    TestTrue(TEXT("plays on at 3.0 s"), !Skirmish.World->IsPaused() && !Versus->IsAway() && Versus->GetResumeIn() == 0);
+
+    // A wrong sum ends it, unpaused.
+    Versus->Drop(200.0);
+    TestFalse(TEXT("wrong map sum"), Versus->CheckMap(1, RightSum() + 1));
+    TestTrue(TEXT("ended unpaused"), Versus->GetPhase() == ESkirmishPhase::Waiting && !Versus->IsAway() && !Skirmish.World->IsPaused());
+    return true;
+}
+
+VERSUS_TEST(FRejoinGateTest, "RejoinGate")
+bool FRejoinGateTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    USkirmishVersusComponent* Versus = VersusOf(Skirmish);
+    ASkirmishGameMode* Mode = Skirmish.World->GetAuthGameMode<ASkirmishGameMode>();
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady() && Versus && Mode)) { return false; }
+
+    Versus->Join(0);
+    ASkirmishController* Guest1 = Skirmish.World->SpawnActor<ASkirmishController>();
+    Mode->AcceptGuest(Guest1);
+    const FString Token = Versus->GetRejoinToken();
+    TestFalse(TEXT("token issued"), Token.IsEmpty());
+    Versus->SubmitTeam(0, TEXT("Elves:Guards"));
+    Versus->SubmitTeam(1, TEXT("Dwarves:Guards"));
+    Versus->Ready(0);
+    Versus->Ready(1);
+
+    // Possess a guest figure so we verify PawnLeavingGame does not destroy it on drop.
+    ASkirmishCharacter* GuestCommander = Skirmish.Controller->GetMatch()->GetSideCommands(1)->GetRoster()->GetAnchor(0);
+    if (!TestNotNull(TEXT("guest commander"), GuestCommander)) { return false; }
+    Guest1->Possess(GuestCommander);
+
+    // Drop (Logout without ServerLeaving): pauses, keeps the pawn alive.
+    Mode->Logout(Guest1);
+    Guest1->PawnLeavingGame();
+    TestTrue(TEXT("drop paused"), Versus->IsAway() && Skirmish.World->IsPaused() && Versus->GetPhase() == ESkirmishPhase::Fighting);
+    TestTrue(TEXT("guest pawn survived"), IsValid(GuestCommander) && !GuestCommander->IsActorBeingDestroyed());
+    TestNull(TEXT("and unpossessed"), Guest1->GetPawn());
+
+    // PreLogin gate while away.
+    const auto TryPreLogin = [&](const FString& Options)
+    {
+        FString Err;
+        Mode->PreLogin(Options, TEXT("127.0.0.1"), FUniqueNetIdRepl(), Err);
+        return Err;
+    };
+    TestFalse(TEXT("no token refused"), TryPreLogin(TEXT("")).IsEmpty());
+    TestFalse(TEXT("wrong token refused"), TryPreLogin(TEXT("?Rejoin=wrong")).IsEmpty());
+    TestTrue(TEXT("right token allowed"), TryPreLogin(TEXT("?Rejoin=") + Token).IsEmpty());
+
+    // Returning guest is accepted without resetting the match.
+    ASkirmishController* Guest2 = Skirmish.World->SpawnActor<ASkirmishController>();
+    Mode->InitNewPlayer(Guest2, FUniqueNetIdRepl(), TEXT("?Rejoin=") + Token, TEXT(""));
+    Mode->AcceptGuest(Guest2);
+    TestTrue(TEXT("guest restored"), Mode->GetGuest() == Guest2 && Versus->GetPhase() == ESkirmishPhase::Fighting);
+    TestEqual(TEXT("view side restored"), Guest2->GetViewSide(), Versus->SideOf(1));
+    TestEqual(TEXT("link side restored"), Guest2->GetLink()->Side, Versus->SideOf(1));
+
+    // Intentional Leave (ServerLeaving before Logout): ends immediately, unpaused.
+    Guest2->GetLink()->ServerLeaving();
+    Mode->Logout(Guest2);
+    TestTrue(TEXT("leave ends at once"), Versus->GetPhase() == ESkirmishPhase::Waiting && !Versus->IsAway() && !Skirmish.World->IsPaused());
+    // Old token refused once the match is gone, even though host is Waiting again.
+    TestFalse(TEXT("old token refused after end"), TryPreLogin(TEXT("?Rejoin=") + Token).IsEmpty());
+    // A fresh guest (no Rejoin option) is allowed while Waiting.
+    TestTrue(TEXT("fresh guest allowed while waiting"), TryPreLogin(TEXT("")).IsEmpty());
     return true;
 }
 

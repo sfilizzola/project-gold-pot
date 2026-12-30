@@ -5,6 +5,10 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "GameFramework/WorldSettings.h"
+#include "Kismet/GameplayStatics.h"
 #include "Map/GeneratedMap.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "Match/SkirmishMatchComponent.h"
@@ -14,6 +18,8 @@
 namespace
 {
     constexpr float ArrangeSeconds = 90.f;
+    constexpr double AwaySeconds = 60.0;
+    constexpr double ResumeSeconds = 3.0;
 }
 
 FString SkirmishLeftText(ESkirmishPhase Was)
@@ -51,6 +57,7 @@ FString SkirmishRulesDifferText() { return TEXT("The two games have different ba
 USkirmishVersusComponent::USkirmishVersusComponent()
 {
     PrimaryComponentTick.bCanEverTick = true;
+    PrimaryComponentTick.bTickEvenWhenPaused = true;
     SetIsReplicatedByDefault(true);
     for (int32 Player = 0; Player < 2; ++Player)
     {
@@ -86,12 +93,24 @@ void USkirmishVersusComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProper
     DOREPLIFETIME(USkirmishVersusComponent, bReady);
     DOREPLIFETIME(USkirmishVersusComponent, Votes);
     DOREPLIFETIME(USkirmishVersusComponent, MatchNumber);
+    DOREPLIFETIME(USkirmishVersusComponent, bAway);
+    DOREPLIFETIME(USkirmishVersusComponent, ResumeIn);
 }
 
 void USkirmishVersusComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
     Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-    if (GetOwner()->HasAuthority()) { AdvanceTime(GetWorld()->GetTimeSeconds()); }
+    if (!GetOwner()->HasAuthority()) { return; }
+    AdvanceTime(GetWorld()->GetTimeSeconds());
+    AdvanceAway(GetWorld()->GetRealTimeSeconds());
+    // World time stands still while paused, so the net driver would stop resending actors to a returning guest.
+    if (GetWorld()->IsPaused() && (bAway || ResumeIn > 0))
+    {
+        for (FActorIterator It(GetWorld()); It; ++It)
+        {
+            if (It->GetIsReplicated()) { It->ForceNetUpdate(); }
+        }
+    }
 }
 
 void USkirmishVersusComponent::SetPhase(ESkirmishPhase InPhase)
@@ -105,7 +124,11 @@ void USkirmishVersusComponent::Join(int32 Player)
 {
     Refusal.Reset();
     if (Player == 0 && Phase == ESkirmishPhase::Solo) { SetPhase(ESkirmishPhase::Waiting); }
-    if (Player == 1 && Phase == ESkirmishPhase::Waiting) { Choose(); }
+    if (Player == 1 && Phase == ESkirmishPhase::Waiting)
+    {
+        RejoinToken = FGuid::NewGuid().ToString(EGuidFormats::Digits);
+        Choose();
+    }
 }
 
 void USkirmishVersusComponent::Choose()
@@ -129,6 +152,8 @@ void USkirmishVersusComponent::Choose()
 void USkirmishVersusComponent::Leave(int32 Player)
 {
     if (!IsPlayer(Player) || Phase == ESkirmishPhase::Solo || (Player == 1 && Phase == ESkirmishPhase::Waiting)) { return; }
+    ClearAway();
+    RejoinToken.Reset();
     if (Phase != ESkirmishPhase::Waiting)
     {
         Clear();
@@ -141,6 +166,36 @@ void USkirmishVersusComponent::Leave(int32 Player)
         Match->SetLocalSide(0);
     }
     SetPhase(Player == 0 ? ESkirmishPhase::Solo : ESkirmishPhase::Waiting);
+}
+
+void USkirmishVersusComponent::ClearAway()
+{
+    bAway = false;
+    bCountdownPending = false;
+    AwayUntil = 0.0;
+    ResumeAt = 0.0;
+    ResumeIn = 0;
+    SetPaused(false);
+}
+
+void USkirmishVersusComponent::SetPaused(bool bPause)
+{
+    UWorld* World = GetWorld();
+    if (!World) { return; }
+    UGameplayStatics::SetGamePaused(World, bPause);
+    if (World->IsPaused() == bPause) { return; }
+    // Test worlds without a local player still have WorldSettings.
+    AWorldSettings* Settings = World->GetWorldSettings();
+    if (!Settings) { return; }
+    if (!bPause)
+    {
+        Settings->SetPauserPlayerState(nullptr);
+        return;
+    }
+    APlayerController* PC = World->GetFirstPlayerController();
+    APlayerState* Pauser = PC ? PC->PlayerState.Get() : nullptr;
+    if (!Pauser) { Pauser = World->SpawnActor<APlayerState>(); }
+    Settings->SetPauserPlayerState(Pauser);
 }
 
 void USkirmishVersusComponent::Clear()
@@ -215,14 +270,14 @@ void USkirmishVersusComponent::Arrange()
 
 void USkirmishVersusComponent::Ready(int32 Player)
 {
-    if (!IsPlayer(Player) || Phase != ESkirmishPhase::Arranging) { return; }
+    if (!IsPlayer(Player) || Phase != ESkirmishPhase::Arranging || bAway || ResumeIn > 0) { return; }
     bReady[Player] = true;
     if (bReady[0] && bReady[1]) { Fight(); }
 }
 
 void USkirmishVersusComponent::AdvanceTime(float Now)
 {
-    if (Phase == ESkirmishPhase::Arranging && Now >= ArrangeEndsAt) { Fight(); }
+    if (Phase == ESkirmishPhase::Arranging && !bAway && ResumeIn == 0 && Now >= ArrangeEndsAt) { Fight(); }
 }
 
 void USkirmishVersusComponent::KeepLayouts()
@@ -241,7 +296,7 @@ void USkirmishVersusComponent::Fight()
 
 void USkirmishVersusComponent::GiveUp(int32 Player)
 {
-    if (!IsPlayer(Player) || (Phase != ESkirmishPhase::Arranging && Phase != ESkirmishPhase::Fighting)) { return; }
+    if (!IsPlayer(Player) || (Phase != ESkirmishPhase::Arranging && Phase != ESkirmishPhase::Fighting) || bAway || ResumeIn > 0) { return; }
     if (Phase == ESkirmishPhase::Arranging) { KeepLayouts(); }
     Finish(Sides[Player] == 0 ? ESkirmishOutcome::SecondWins : ESkirmishOutcome::FirstWins);
 }
@@ -273,11 +328,62 @@ void USkirmishVersusComponent::Finish(ESkirmishOutcome Result)
     SetPhase(ESkirmishPhase::Result);
 }
 
+void USkirmishVersusComponent::Drop(double RealNow)
+{
+    if (Phase == ESkirmishPhase::Solo || Phase == ESkirmishPhase::Waiting) { return; }
+    if (Phase != ESkirmishPhase::Arranging && Phase != ESkirmishPhase::Fighting)
+    {
+        Leave(1);
+        return;
+    }
+    const bool bFirstDrop = !bAway && ResumeIn == 0;
+    bAway = true;
+    bCountdownPending = false;
+    ResumeAt = 0.0;
+    ResumeIn = 0;
+    if (bFirstDrop) { AwayUntil = RealNow + AwaySeconds; }
+    SetPaused(true);
+}
+
+void USkirmishVersusComponent::AdvanceAway(double RealNow)
+{
+    if (ResumeIn > 0)
+    {
+        if (bCountdownPending)
+        {
+            bCountdownPending = false;
+            ResumeAt = RealNow + ResumeSeconds;
+        }
+        const double Left = ResumeAt - RealNow;
+        if (Left <= 0.0)
+        {
+            ClearAway();
+        }
+        else { ResumeIn = FMath::Clamp(FMath::CeilToInt(Left), 1, 3); }
+        return;
+    }
+    if (bAway && RealNow >= AwayUntil) { Leave(1); }
+}
+
 bool USkirmishVersusComponent::CheckMap(int32 Player, uint32 Checksum)
 {
     if (!IsPlaying(Player)) { return false; }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    if (Map && SkirmishPlanChecksum(Map->GetPlan()) == Checksum) { return true; }
+    if (Map && SkirmishPlanChecksum(Map->GetPlan()) == Checksum)
+    {
+        if (Player == 1 && bAway)
+        {
+            if (Phase == ESkirmishPhase::Arranging) { ClearAway(); }
+            else if (Phase == ESkirmishPhase::Fighting)
+            {
+                bAway = false;
+                ResumeIn = 3;
+                bCountdownPending = true;
+                ResumeAt = 0.0;
+            }
+        }
+        return true;
+    }
     Leave(1);
     return false;
 }

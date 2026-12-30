@@ -113,6 +113,7 @@ public:
     virtual void Tell(const FString& Why) override;
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> RejoinButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> NewGameButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> HostButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> JoinButton;

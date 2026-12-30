@@ -170,6 +170,7 @@ namespace
         double PhaseAt = 0.0;       // when this phase was first seen here
         double LoggedAt = -1.0;
         double OrderedAt = -100.0;
+        bool bPaused = false;
         bool bReady = false;
         bool bVoted = false;
         // A guest asks for one thing of each kind that the host refuses, shown here until it does.
@@ -273,6 +274,12 @@ namespace
             }
             return;
         }
+        if (!Player.HasAuthority() && !Auto.bLed && bFirst && FParse::Param(FCommandLine::Get(), TEXT("SandboxNetRejoin")))
+        {
+            // The first guest already walked forward 3 s before dropping; pace from where the figure stands.
+            Auto.bLed = true;
+            Auto.LedAt = Now - 4.0;
+        }
         if (const APawn* Mine = Player.HasAuthority() || Auto.bLed ? nullptr : Player.GetPawn())
         {
             if (!Auto.LedFrom)
@@ -295,7 +302,9 @@ namespace
             const double Way = FMath::Fmod(Now - Auto.LedAt - 4.0, 6.0) < 3.0 ? -1.0 : 1.0;
             Player.GetPawn()->AddMovementInput(FVector(Player.GetMatch()->GetLocalSide() == 0 ? Way : -Way, 0.0, 0.0));
         }
-        if (!Player.HasAuthority() && Now - Auto.PhaseAt > (bFirst ? NetGiveUpSeconds : NetRematchSeconds))
+        const double Limit = !bFirst ? NetRematchSeconds
+            : FParse::Param(FCommandLine::Get(), TEXT("SandboxNetRejoin")) ? NetGiveUpSeconds - 10.0 : NetGiveUpSeconds;
+        if (!Player.HasAuthority() && Now - Auto.PhaseAt > Limit)
         {
             Player.GetFlow()->GiveUp();
             return;
@@ -333,6 +342,16 @@ namespace
 void FSkirmishLaunchOptions::TickNet(ASkirmishController& Player)
 {
 #if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(), TEXT("SandboxNetRejoin")) && Player.GetFlow()->GetStep() == ESkirmishStep::MainMenu && !Player.GetFlow()->IsConnecting())
+    {
+        static bool bRejoinRequested = false;
+        if (!bRejoinRequested)
+        {
+            bRejoinRequested = true;
+            Player.GetFlow()->RejoinGame();
+        }
+        return;
+    }
     const ESkirmishPhase Phase = USkirmishVersusComponent::Find(Player.GetWorld())->GetPhase();
     FArmyTeam Team;
     if (Phase == ESkirmishPhase::Choosing && Player.GetFlow()->GetStep() == ESkirmishStep::NewGame
@@ -348,13 +367,22 @@ void FSkirmishLaunchOptions::TickNet(ASkirmishController& Player)
     const double Now = Player.GetWorld()->GetRealTimeSeconds();
     if (Auto.Player != &Player || Auto.Phase != Phase)
     {
+        const bool bWasPaused = Auto.Player == &Player && Auto.bPaused;
         Auto = FNetAuto();
         Auto.Player = &Player;
         Auto.Phase = Phase;
         Auto.PhaseAt = Now;
+        Auto.bPaused = bWasPaused;
     }
-    if (Player.GetFlow()->IsArranging() && Phase == ESkirmishPhase::Arranging) { PlayArranging(Auto, Player, Now); }
-    if (Player.GetFlow()->IsPlaying() && Phase == ESkirmishPhase::Fighting) { PlayFighting(Auto, Player, Now); }
+    const bool bPaused = Player.GetWorld()->IsPaused();
+    if (Player.HasAuthority() && bPaused != Auto.bPaused)
+    {
+        Auto.bPaused = bPaused;
+        if (!bPaused) { Auto.bRunning = false; Auto.bRan = false; }
+        UE_LOG(LogTemp, Display, TEXT("SANDBOX_NET paused=%d"), bPaused ? 1 : 0);
+    }
+    if (!bPaused && Player.GetFlow()->IsArranging() && Phase == ESkirmishPhase::Arranging) { PlayArranging(Auto, Player, Now); }
+    if (!bPaused && Player.GetFlow()->IsPlaying() && Phase == ESkirmishPhase::Fighting) { PlayFighting(Auto, Player, Now); }
     const int32 Number = USkirmishVersusComponent::Find(Player.GetWorld())->GetMatchNumber();
     // Twice more: from the other ends, then on a new map.
     if (Phase == ESkirmishPhase::Result && Player.GetFlow()->GetStep() == ESkirmishStep::Result && Now - Auto.PhaseAt > 2.0 && !Auto.bVoted)
@@ -364,6 +392,7 @@ void FSkirmishLaunchOptions::TickNet(ASkirmishController& Player)
         else if (Number == 2) { Player.GetFlow()->NewMap(); }
     }
     if (Now - Auto.LoggedAt < 1.0) { return; }
+    if (!Player.HasAuthority() && Player.GetLink()->Player == INDEX_NONE) { return; }
     Auto.LoggedAt = Now;
     LogNetState(Player, Phase);
 #endif

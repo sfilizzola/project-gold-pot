@@ -12,6 +12,11 @@ SKIRMISHSANDBOX_API void SkirmishKeepAddress(const FString& Address);
 // An address or a name with a dot in it, and perhaps a port. The engine takes anything else for a map to open.
 SKIRMISHSANDBOX_API bool SkirmishIsAddress(const FString& Text);
 SKIRMISHSANDBOX_API FString SkirmishUnreachableText();
+SKIRMISHSANDBOX_API FString SkirmishCutOffText();
+// The match a dropped guest may return to, kept for 60 s across a crash or disconnect.
+SKIRMISHSANDBOX_API void SkirmishKeepRejoin(const FString& Url, double SavedUnix);
+SKIRMISHSANDBOX_API FString SkirmishRejoinUrl(double NowUnix);
+SKIRMISHSANDBOX_API void SkirmishForgetRejoin();
 
 // Why a two-player match ended or never began, kept until a screen says it, and whether this machine is on its way to a
 // host: the engine loads the main map again after either.
@@ -30,6 +35,7 @@ public:
     static FString Take(const UObject& Context);
 
     bool bJoining = false;
+    bool bRejoining = false;
 
 private:
     FString Text;

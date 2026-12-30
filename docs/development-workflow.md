@@ -44,7 +44,7 @@ If the editor asks to rebuild the module, allow it. Use the Play button and clic
 | `scripts/ue build` | Builds SkirmishSandboxEditor. Prints errors only, then `BUILD PASS` or `BUILD FAIL`. | closed |
 | `scripts/ue run [seconds]` | Launches the game, waits for the state dump, reports errors and character positions. | closed |
 | `scripts/ue test [--changed\|filter]` | Runs the automation tests headlessly: all of them, those of the changed areas, or a filter ([details](#choosing-tests)). | closed |
-| `scripts/ue net [seconds] [--lag] [game args]` | Starts a host and a guest that play three matches by themselves, plus two joiners who must be turned away, and judges their logs: same map, no unseen enemy on the guest, results, traffic ([details](#two-player-run)). | closed |
+| `scripts/ue net [seconds] [--lag] [--drop] [game args]` | Starts a host and a guest that play three matches by themselves, plus two joiners who must be turned away, and judges their logs: same map, no unseen enemy on the guest, results, traffic; `--drop` kills the guest mid-fight and verifies pause, rejoin and resume ([details](#two-player-run)). | closed |
 | `scripts/ue shot [out.png]` | Launches the game and saves a screenshot, HUD widgets included. | closed |
 | `scripts/ue py <script.py>` | Runs a Python script in a headless editor and prints its output. | closed |
 | `scripts/ue log [n]` | Shows errors and warnings from the newest project log. | either |
@@ -79,13 +79,15 @@ Live commands talk to a small bridge that starts with the editor (Content/Python
 
 ### Two-player run
 
-`scripts/ue net 240` runs four games without a window or sound and stops only those. `--lag` adds a 150 ms round trip and loses 1% of the packets. Any other argument goes to all of them. With `-SandboxTeam=` the Team is handed in as soon as both are there.
+`scripts/ue net 240` runs four games without a window or sound (with `-nosteam` so local tests always use `IpNetDriver`) and stops only those. `--lag` adds a 150 ms round trip and loses 1% of the packets. `--drop` kills the first guest mid-fight (`kill -9`), waits for the host to pause, launches a second guest with `-SandboxNetRejoin` to click Rejoin from the main menu, and verifies the match resumes with every figure kept. Any other argument goes to all of them. With `-SandboxTeam=` the Team is handed in as soon as both are there.
 
 `-SandboxNetAuto` plays by itself: ready at once, then every Group attack-moves to the other start area. The guest first asks for a place and an order that the host refuses, and walks its own figure. One Group of the host's withdraws from the first meeting until it is out of sight, so that the guest loses it and finds it again. The guest gives up after 100 s of fighting. Then both vote to swap ends, and after that for a new map; the run ends as the third match is arranged. It logs a `SANDBOX_NET` line each second, and on the host the bytes sent to the guest. `-SandboxNetBadMap` makes a guest report a wrong map. `scripts/lib/check_net.py` says what is judged.
 
 ### Hosting and joining by hand
 
-From the main menu: Host shows this machine's address, and the other player types it under Join. Two copies on one machine use `127.0.0.1`. Without the menu:
+With Steam running, Host opens an invite-only Steam lobby with an **Invite friend** button and routes traffic through Valve's Steam Datagram Relay (no IP addresses are shared). Accepting an invite joins directly, or asks first if you are already in a match. If a guest drops during Arranging or Fighting, the host pauses for up to 60 s and the guest's main menu offers **Rejoin match**.
+
+Without Steam (or with `-nosteam`), Host shows this machine's address and the other player types it under Join. Two copies on one machine use `127.0.0.1`. Without the menu:
 
 ```sh
 UnrealEditor <project> SkirmishArena?listen -game -log

@@ -3,9 +3,12 @@
 #include "Army/ArmyRules.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "Player/SkirmishArrangeComponent.h"
+#include "Match/SkirmishVersusComponent.h"
 #include "Player/SkirmishTeamBuilderComponent.h"
 #include "Player/SkirmishFlowComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
+#include "Player/SkirmishLinkComponent.h"
+#include "Player/SkirmishNetwork.h"
 #include "UI/SkirmishMenuStyle.h"
 #include "GameFramework/PlayerController.h"
 #include "Army/ArmyRulesSettings.h"
@@ -86,7 +89,8 @@ bool USkirmishPopupWidget::IsComplete() const
 
 bool USkirmishMainMenuWidget::IsComplete() const
 {
-    return TitleText && Whole(NewGameButton) && Whole(HostButton) && Whole(JoinButton) && Whole(SandboxButton) && Whole(SettingsButton) && Whole(ExitButton) && Popup && Popup->IsComplete();
+    return TitleText && Whole(RejoinButton) && Whole(NewGameButton) && Whole(HostButton) && Whole(JoinButton)
+        && Whole(SandboxButton) && Whole(SettingsButton) && Whole(ExitButton) && Popup && Popup->IsComplete();
 }
 
 bool USkirmishNewGameWidget::IsComplete() const
@@ -220,7 +224,15 @@ bool USkirmishMainMenuWidget::Initialize()
     if (bFirst && IsComplete())
     {
         TitleText->SetText(Words(SkirmishMenuStyle::GameTitle));
-        NewGameButton->Setup(Words(TEXT("New game")), ESkirmishButtonKind::Primary);
+        const bool bCanRejoin = !SkirmishRejoinUrl(static_cast<double>(FDateTime::UtcNow().ToUnixTimestamp())).IsEmpty();
+        RejoinButton->Setup(Words(TEXT("Rejoin match")), ESkirmishButtonKind::Primary);
+        RejoinButton->SetVisibility(bCanRejoin ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+        RejoinButton->OnPressed.BindWeakLambda(this, [this]()
+        {
+            APlayerController* Controller = GetOwningPlayer() ? GetOwningPlayer() : (GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr);
+            if (Controller) { Controller->FindComponentByClass<USkirmishFlowComponent>()->RejoinGame(); }
+        });
+        NewGameButton->Setup(Words(TEXT("New game")), bCanRejoin ? ESkirmishButtonKind::Normal : ESkirmishButtonKind::Primary);
         HostButton->Setup(Words(TEXT("Host")), ESkirmishButtonKind::Normal);
         JoinButton->Setup(Words(TEXT("Join")), ESkirmishButtonKind::Normal);
         HostButton->OnPressed.BindWeakLambda(this, [this]()
@@ -291,7 +303,8 @@ void USkirmishMainMenuWidget::HandleBack()
 
 USkirmishButtonWidget* USkirmishMainMenuWidget::DefaultFocus() const
 {
-    return Popup->IsOpen() ? Popup->CancelButton.Get() : NewGameButton.Get();
+    return Popup->IsOpen() ? Popup->CancelButton.Get()
+        : RejoinButton->GetVisibility() == ESlateVisibility::Visible ? RejoinButton.Get() : NewGameButton.Get();
 }
 
 bool USkirmishNewGameWidget::Initialize()
@@ -412,10 +425,14 @@ void USkirmishMatchMenuWidget::SetController(APlayerController* InController)
 {
     Controller = InController;
     const bool bSandbox = IsSandbox();
-    NoteText->SetText(Words(bSandbox ? TEXT("The test goes on.") : TEXT("The battle goes on.")));
+    const bool bTwoPlayer = Controller.IsValid() && Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer();
+    const USkirmishVersusComponent* Versus = bTwoPlayer ? USkirmishVersusComponent::Find(Controller->GetWorld()) : nullptr;
+    const bool bPausedWait = Versus && (Versus->IsAway() || Versus->GetResumeIn() > 0);
+    NoteText->SetText(Words(bPausedWait ? TEXT("The battle is paused.") : bSandbox ? TEXT("The test goes on.") : TEXT("The battle goes on.")));
     GiveUpButton->Setup(Words(bSandbox ? TEXT("Restart test") : TEXT("Give up")), ESkirmishButtonKind::Normal);
-    BuilderButton->Setup(Words(bSandbox ? TEXT("Back to sandbox setup") : TEXT("Back to team builder")), ESkirmishButtonKind::Normal);
-    if (Controller.IsValid() && Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer()) { BuilderButton->SetVisibility(ESlateVisibility::Collapsed); }
+    GiveUpButton->Button->SetIsEnabled(!bPausedWait);
+    BuilderButton->Setup(Words(bTwoPlayer ? TEXT("Leave match") : bSandbox ? TEXT("Back to sandbox setup") : TEXT("Back to team builder")), ESkirmishButtonKind::Normal);
+    BuilderButton->SetVisibility(ESlateVisibility::Visible);
 }
 
 bool USkirmishMatchMenuWidget::IsSandbox() const
@@ -487,15 +504,27 @@ void USkirmishMatchMenuWidget::Ask(EAsk What, USkirmishButtonWidget* From)
     if (What == EAsk::Exit) { Popup->Open(Words(TEXT("Quit game?")), Words(TEXT("The match ends and you return to the desktop.")), Words(TEXT("Cancel")), Words(TEXT("Quit game"))); }
     else if (What == EAsk::GiveUp) { Popup->Open(Words(TEXT("Give up?")), Words(TEXT("The enemy wins this match.")), Words(TEXT("Cancel")), Words(TEXT("Give up"))); }
     else if (IsSandbox()) { Popup->Open(Words(TEXT("Leave the test?")), Words(TEXT("The test ends. Your picks are kept.")), Words(TEXT("Cancel")), Words(TEXT("Leave test"))); }
+    else if (Controller.IsValid() && Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer())
+    {
+        Popup->Open(Words(TEXT("Leave the match?")), Words(TEXT("The match ends with no result.")), Words(TEXT("Cancel")), Words(TEXT("Leave match")));
+    }
     else { Popup->Open(Words(TEXT("Leave the match?")), Words(TEXT("The match ends. Your team is kept in the team builder.")), Words(TEXT("Cancel")), Words(TEXT("Leave match"))); }
 }
 
 void USkirmishMatchMenuWidget::Confirmed()
 {
-    if (Asked == EAsk::Exit) { UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); }
+    if (Asked == EAsk::Exit)
+    {
+        if (Controller.IsValid() && Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer() && !Controller->HasAuthority())
+        {
+            Controller->FindComponentByClass<USkirmishLinkComponent>()->SayGoodbye();
+        }
+        UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
+    }
     else if (!Controller.IsValid()) { return; }
     else if (Asked == EAsk::GiveUp) { Controller->FindComponentByClass<USkirmishFlowComponent>()->GiveUp(); }
     else if (IsSandbox()) { Controller->FindComponentByClass<USandboxTestComponent>()->EnterSandboxSetup(); }
+    else if (Controller->FindComponentByClass<USkirmishFlowComponent>()->IsTwoPlayer()) { Controller->FindComponentByClass<USkirmishFlowComponent>()->EnterMainMenu(); }
     else { Controller->FindComponentByClass<USkirmishTeamBuilderComponent>()->ReturnToTeamBuilder(); }
 }
 

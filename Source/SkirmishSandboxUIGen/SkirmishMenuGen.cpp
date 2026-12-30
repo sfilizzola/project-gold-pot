@@ -209,6 +209,7 @@ namespace
             Stack(*Column, MenuText(B, TEXT("AddressLabel"), TEXT("Your address"), 22.f, Menu::Cream()), Menu::Px(4.f));
             Stack(*Column, MenuText(B, TEXT("AddressText"), TEXT("192.168.1.20"), 26.f, Menu::Gold(), true), Menu::Px(8.f));
             Stack(*Column, Wrapped(TEXT("HelpText"), 18.f), Menu::Px(16.f));
+            Stack(*Column, Make<USkirmishButtonWidget>(B, TEXT("InviteButton"), ButtonClass), Menu::Px(12.f));
             Stack(*Column, Make<USkirmishButtonWidget>(B, TEXT("CancelButton"), ButtonClass), 0.f);
         }, Report) != nullptr;
     }
@@ -392,20 +393,22 @@ namespace
             Stack(*Column, Title, Menu::Px(8.f));
             Stack(*Column, Rule(B, TEXT("Divider")), Menu::Px(12.f));
             UVerticalBox* Actions = Make<UVerticalBox>(B, TEXT("Actions"));
-            for (const TCHAR* Name : { TEXT("NewGameButton"), TEXT("SandboxButton"), TEXT("SettingsButton"), TEXT("ExitButton") })
+            Stack(*Actions, Make<USkirmishButtonWidget>(B, TEXT("RejoinButton"), ButtonClass), Menu::Px(4.f));
+            Stack(*Actions, Make<USkirmishButtonWidget>(B, TEXT("NewGameButton"), ButtonClass), Menu::Px(4.f));
+            // Side by side: one more full row would not fit a 720-line screen when Rejoin is shown.
+            UHorizontalBox* Pair = Make<UHorizontalBox>(B, TEXT("TwoPlayer"));
+            for (const TCHAR* Each : { TEXT("HostButton"), TEXT("JoinButton") })
             {
-                if (FCString::Strcmp(Name, TEXT("SandboxButton")) == 0)
-                {
-                    // Side by side: one more line would not fit a 720-line screen.
-                    UHorizontalBox* Pair = Make<UHorizontalBox>(B, TEXT("TwoPlayer"));
-                    for (const TCHAR* Each : { TEXT("HostButton"), TEXT("JoinButton") })
-                    {
-                        Pair->AddChildToHorizontalBox(Make<USkirmishButtonWidget>(B, Each, ButtonClass))->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-                    }
-                    Stack(*Actions, Pair, Menu::Px(4.f));
-                }
-                Stack(*Actions, Make<USkirmishButtonWidget>(B, Name, ButtonClass), Menu::Px(4.f));
+                Pair->AddChildToHorizontalBox(Make<USkirmishButtonWidget>(B, Each, ButtonClass))->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
             }
+            Stack(*Actions, Pair, Menu::Px(4.f));
+            Stack(*Actions, Make<USkirmishButtonWidget>(B, TEXT("SandboxButton"), ButtonClass), Menu::Px(4.f));
+            UHorizontalBox* Bottom = Make<UHorizontalBox>(B, TEXT("BottomRow"));
+            for (const TCHAR* Each : { TEXT("SettingsButton"), TEXT("ExitButton") })
+            {
+                Bottom->AddChildToHorizontalBox(Make<USkirmishButtonWidget>(B, Each, ButtonClass))->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+            }
+            Stack(*Actions, Bottom, Menu::Px(4.f));
             Stack(*Column, Actions, 0.f);
             UCanvasPanelSlot* PopupSlot = Root->AddChildToCanvas(Make<USkirmishPopupWidget>(B, TEXT("Popup"), PopupClass));
             PopupSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));

@@ -24,12 +24,14 @@ public:
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> AddressLabel;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> AddressText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HelpText;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> InviteButton;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishButtonWidget> CancelButton;
 
 protected:
-    virtual USkirmishButtonWidget* DefaultFocus() const override { return CancelButton; }
+    virtual USkirmishButtonWidget* DefaultFocus() const override;
 
 private:
+    void Invite();
     TWeakObjectPtr<APlayerController> Controller;
 };
 

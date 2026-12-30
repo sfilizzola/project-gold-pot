@@ -9,6 +9,7 @@
 #include "Match/SkirmishFieldComponent.h"
 #include "Match/SkirmishVersusComponent.h"
 #include "GameFramework/GameSession.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Game/SkirmishController.h"
@@ -48,8 +49,30 @@ void ASkirmishGameMode::BeginPlay()
 void ASkirmishGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
 {
     Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
+    if (!ErrorMessage.IsEmpty()) { return; }
     const USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
-    if (ErrorMessage.IsEmpty() && (!Versus || Versus->GetPhase() != ESkirmishPhase::Waiting)) { ErrorMessage = SkirmishTurnedAwayText(); }
+    if (!Versus) { ErrorMessage = SkirmishTurnedAwayText(); return; }
+    const FString Token = UGameplayStatics::ParseOption(Options, TEXT("Rejoin"));
+    if (!Token.IsEmpty())
+    {
+        const bool bMatch = Versus->IsAway()
+            && (Versus->GetPhase() == ESkirmishPhase::Arranging || Versus->GetPhase() == ESkirmishPhase::Fighting)
+            && !Versus->GetRejoinToken().IsEmpty()
+            && Token == Versus->GetRejoinToken();
+        if (!bMatch)
+        {
+            ErrorMessage = (Versus->GetPhase() == ESkirmishPhase::Waiting || Versus->GetPhase() == ESkirmishPhase::Solo)
+                ? FString(TEXT("That match is no longer there.")) : SkirmishTurnedAwayText();
+        }
+        return;
+    }
+    if (Versus->GetPhase() != ESkirmishPhase::Waiting) { ErrorMessage = SkirmishTurnedAwayText(); }
+}
+
+FString ASkirmishGameMode::InitNewPlayer(APlayerController* NewPlayerController, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal)
+{
+    if (NewPlayerController) { PendingRejoin.Add(NewPlayerController, UGameplayStatics::ParseOption(Options, TEXT("Rejoin"))); }
+    return Super::InitNewPlayer(NewPlayerController, UniqueId, Options, Portal);
 }
 
 void ASkirmishGameMode::PostLogin(APlayerController* NewPlayer)
@@ -66,15 +89,39 @@ void ASkirmishGameMode::PostLogin(APlayerController* NewPlayer)
 
 void ASkirmishGameMode::AcceptGuest(APlayerController* Player)
 {
+    FString Token;
+    PendingRejoin.RemoveAndCopyValue(Player, Token);
     USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
-    if (Versus && Versus->GetPhase() == ESkirmishPhase::Waiting)
+    if (Versus && Token.IsEmpty() && Versus->GetPhase() == ESkirmishPhase::Waiting)
     {
         Guest = Player;
-        if (USkirmishLinkComponent* Link = Player->FindComponentByClass<USkirmishLinkComponent>()) { Link->Welcome(); }
+        USkirmishLinkComponent* Link = Player->FindComponentByClass<USkirmishLinkComponent>();
+        if (Link) { Link->Welcome(); }
         Versus->Join(1);
+        if (Link) { Link->ClientRejoinToken(Versus->GetRejoinToken()); }
+        return;
     }
-    // Two can pass PreLogin before either has joined.
-    else if (GameSession) { GameSession->KickPlayer(Player, FText::FromString(SkirmishTurnedAwayText())); }
+    const bool bReturning = Versus && !Token.IsEmpty() && Versus->IsAway()
+        && (Versus->GetPhase() == ESkirmishPhase::Arranging || Versus->GetPhase() == ESkirmishPhase::Fighting)
+        && !Versus->GetRejoinToken().IsEmpty() && Token == Versus->GetRejoinToken();
+    if (bReturning)
+    {
+        Guest = Player;
+        if (ASkirmishController* Controller = Cast<ASkirmishController>(Player)) { Controller->SetViewSide(Versus->SideOf(1)); }
+        if (USkirmishLinkComponent* Link = Player->FindComponentByClass<USkirmishLinkComponent>())
+        {
+            Link->Welcome();
+            Link->SetSide(Versus->SideOf(1));
+            Link->ClientRejoinToken(Versus->GetRejoinToken());
+        }
+        return;
+    }
+    // Two can pass PreLogin before either has joined, or the 60 s ended in between.
+    if (GameSession)
+    {
+        const FString Why = Token.IsEmpty() ? SkirmishTurnedAwayText() : FString(TEXT("That match is no longer there."));
+        GameSession->KickPlayer(Player, FText::FromString(Why));
+    }
 }
 
 void ASkirmishGameMode::OnVersusPhaseChanged()
@@ -105,13 +152,17 @@ void ASkirmishGameMode::OnVersusPhaseChanged()
 
 void ASkirmishGameMode::Logout(AController* Exiting)
 {
+    if (APlayerController* PC = Cast<APlayerController>(Exiting)) { PendingRejoin.Remove(PC); }
     USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld());
     if (Versus && Exiting && Exiting == Guest.Get())
     {
-        if (USkirmishLinkComponent* Link = Exiting->FindComponentByClass<USkirmishLinkComponent>()) { Link->Dismiss(); }
+        USkirmishLinkComponent* Link = Exiting->FindComponentByClass<USkirmishLinkComponent>();
+        const bool bLeaving = Link && Link->IsLeaving();
+        if (Link) { Link->Dismiss(); }
         // Gone already: nobody to kick.
         Guest.Reset();
-        Versus->Leave(1);
+        if (bLeaving) { Versus->Leave(1); }
+        else { Versus->Drop(GetWorld()->GetRealTimeSeconds()); }
     }
     Super::Logout(Exiting);
 }

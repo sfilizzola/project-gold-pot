@@ -69,6 +69,8 @@ public:
     void EnterJoin();
     // Goes to the host there, and keeps the address. False for what is no address.
     bool JoinGame(const FString& Address);
+    // Returns to the match this guest dropped from, if still within 60 s.
+    bool RejoinGame();
     // Travels to a host URL (address, Steam ID or rejoin), without changing the saved typed address.
     void Connect(const FString& Url);
     // Acts on an accepted Steam invite or its failure. Called each tick.

@@ -9,6 +9,7 @@
 #include "Match/SkirmishVersusComponent.h"
 #include "Player/SkirmishLinkComponent.h"
 #include "Player/SkirmishNetwork.h"
+#include "Player/SkirmishSteam.h"
 #include "UI/SkirmishBuilderWidget.h"
 #include "UI/SkirmishMatchScreens.h"
 #include "UI/SkirmishNetMenuWidgets.h"
@@ -179,6 +180,87 @@ bool FNetNoticesTest::RunTest(const FString&)
     // The guest finds itself at its main menu.
     Main->Tell(Why);
     TestTrue(TEXT("a guest too"), Main->Popup->IsOpen() && Said(Main->Popup->Message) == TEXT("The other player left. No result."));
+    return true;
+}
+
+ORDER_TEST(FSteamMenusTest, "UI.SteamMenus")
+bool FSteamMenusTest::RunTest(const FString&)
+{
+    FNetWorld Net;
+    if (!TestNotNull(TEXT("world"), Net.Controller)) { return false; }
+    ASkirmishController* C = Net.Controller;
+    USkirmishSteam* Steam = USkirmishSteam::Find(*C);
+    USkirmishHostWaitWidget* Host = NetScreen<USkirmishHostWaitWidget>(Net.World, TEXT("WBP_HostWait"));
+    USkirmishJoinWidget* Join = NetScreen<USkirmishJoinWidget>(Net.World, TEXT("WBP_Join"));
+    if (!TestTrue(TEXT("screens"), Steam && Host && Join)) { return false; }
+
+    Steam->Pretend = true;
+    Host->SetController(C);
+    TestEqual(TEXT("Steam host: invite shown"), Host->InviteButton->GetVisibility(), ESlateVisibility::Visible);
+    TestEqual(TEXT("Steam host: address label hidden"), Host->AddressLabel->GetVisibility(), ESlateVisibility::Collapsed);
+    TestEqual(TEXT("Steam host: address hidden"), Host->AddressText->GetVisibility(), ESlateVisibility::Collapsed);
+    TestEqual(TEXT("Steam host: help"), Said(Host->HelpText), FString(TEXT("Invite a friend from Steam.")));
+
+    Join->SetController(C);
+    TestEqual(TEXT("Steam join: box hidden"), Join->AddressBox->GetVisibility(), ESlateVisibility::Collapsed);
+    TestEqual(TEXT("Steam join: button hidden"), Join->JoinButton->GetVisibility(), ESlateVisibility::Collapsed);
+    TestEqual(TEXT("Steam join: note"), Said(Join->NoteText), FString(TEXT("Ask your friend to invite you, then accept the invite in Steam.")));
+
+    Steam->Pretend = false;
+    Host->SetController(C);
+    TestEqual(TEXT("IP host: invite hidden"), Host->InviteButton->GetVisibility(), ESlateVisibility::Collapsed);
+    TestEqual(TEXT("IP host: address label shown"), Host->AddressLabel->GetVisibility(), ESlateVisibility::Visible);
+    TestEqual(TEXT("IP host: address shown"), Host->AddressText->GetVisibility(), ESlateVisibility::Visible);
+    TestTrue(TEXT("IP host: help names Steam absent"), Said(Host->HelpText).StartsWith(TEXT("Steam is not running.")));
+
+    Join->SetController(C);
+    TestEqual(TEXT("IP join: box shown"), Join->AddressBox->GetVisibility(), ESlateVisibility::Visible);
+    TestEqual(TEXT("IP join: button shown"), Join->JoinButton->GetVisibility(), ESlateVisibility::Visible);
+    TestTrue(TEXT("IP join: note names Steam absent"), Said(Join->NoteText).StartsWith(TEXT("Steam is not running.")));
+    return true;
+}
+
+ORDER_TEST(FRejoinTest, "UI.Rejoin")
+bool FRejoinTest::RunTest(const FString&)
+{
+    FNetWorld Net;
+    if (!TestNotNull(TEXT("world"), Net.Controller)) { return false; }
+    ASkirmishController* C = Net.Controller;
+    USkirmishFlowComponent* Flow = C->GetFlow();
+    const FString BeforeAddr = SkirmishLastAddress();
+    ON_SCOPE_EXIT
+    {
+        SkirmishForgetRejoin();
+        SkirmishKeepAddress(BeforeAddr);
+    };
+
+    const double Now = static_cast<double>(FDateTime::UtcNow().ToUnixTimestamp());
+    // Older than 60 s: collapsed.
+    SkirmishKeepRejoin(TEXT("10.1.2.3:7777?Rejoin=abc"), Now - 61.0);
+    TestTrue(TEXT("expired url is empty"), SkirmishRejoinUrl(Now).IsEmpty());
+    USkirmishMainMenuWidget* OldMain = NetScreen<USkirmishMainMenuWidget>(Net.World, TEXT("WBP_MainMenu"));
+    if (!TestNotNull(TEXT("main menu"), OldMain)) { return false; }
+    TestEqual(TEXT("expired: Rejoin hidden"), OldMain->RejoinButton->GetVisibility(), ESlateVisibility::Collapsed);
+
+    // Within 60 s: visible, clicking travels without changing LastAddress.
+    SkirmishKeepRejoin(TEXT("10.1.2.3:7777?Rejoin=abc"), Now);
+    TestEqual(TEXT("fresh url kept"), SkirmishRejoinUrl(Now), FString(TEXT("10.1.2.3:7777?Rejoin=abc")));
+    USkirmishMainMenuWidget* Main = NetScreen<USkirmishMainMenuWidget>(Net.World, TEXT("WBP_MainMenu"));
+    if (!TestNotNull(TEXT("main menu"), Main)) { return false; }
+    TestEqual(TEXT("fresh: Rejoin shown"), Main->RejoinButton->GetVisibility(), ESlateVisibility::Visible);
+    Main->RejoinButton->Button->OnClicked.Broadcast();
+    TestTrue(TEXT("connecting to rejoin url"), Flow->IsConnecting() && Net.Travels.Num() == 1 && Net.Travels[0] == TEXT("10.1.2.3:7777?Rejoin=abc"));
+    TestEqual(TEXT("last typed address untouched"), SkirmishLastAddress(), BeforeAddr);
+
+    // Refused when the match is already gone: back at main menu, button gone, error shown.
+    Net.Refuse(ENetworkFailure::PendingConnectionFailure, TEXT("That match is no longer there."));
+    TestTrue(TEXT("back at main menu"), Flow->GetStep() == ESkirmishStep::MainMenu && !Flow->IsConnecting());
+    TestTrue(TEXT("rejoin forgotten"), SkirmishRejoinUrl(Now).IsEmpty());
+    USkirmishMainMenuWidget* After = NetScreen<USkirmishMainMenuWidget>(Net.World, TEXT("WBP_MainMenu"));
+    if (!TestNotNull(TEXT("main menu after"), After)) { return false; }
+    TestEqual(TEXT("button gone"), After->RejoinButton->GetVisibility(), ESlateVisibility::Collapsed);
+    After->Tell(USkirmishFarewell::Take(*C));
+    TestTrue(TEXT("error shown"), After->Popup->IsOpen() && Said(After->Popup->Message) == TEXT("That match is no longer there."));
     return true;
 }
 
