@@ -119,7 +119,7 @@ ue_test() { # fixture args...
     build_project() { echo build >> "$STUB_CALLS"; return "${STUB_BUILD_RC:-0}"; }
     shift 3; source "$LIB_DIR/cmd_test.sh"' _ "$LIB" "$REPO" "$STUBS/editor" "$@" 2>&1); rc=$?
 }
-record() { git -C "$REPO" rev-parse -q --verify refs/ue/last-passed || echo none; }
+record() { git -C "$REPO" rev-parse -q --verify refs/worktree/ue/last-passed || echo none; }
 same() { [ "$2" = "$3" ]; check "$1" 0 $?; }
 
 ue_test test_report_fail.json

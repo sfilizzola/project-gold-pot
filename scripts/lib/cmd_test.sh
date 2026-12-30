@@ -59,7 +59,7 @@ if [ -z "$FILTER" ] || [ "$FILTER" = "--changed" ]; then
   TESTED="$(python3 "$SELECT" snapshot)" || exit 2
 fi
 if [ "$FILTER" = "--changed" ]; then
-  FILTER="$(python3 "$SELECT" changed "$(git rev-parse -q --verify refs/ue/last-passed)")" || exit 2
+  FILTER="$(python3 "$SELECT" changed "$(git rev-parse -q --verify refs/worktree/ue/last-passed)")" || exit 2
   case "$FILTER" in
     NONE) python3 "$SELECT" record "$TESTED"; echo "TESTS PASS: nothing to run"; exit 0 ;;
     ALL) FILTER=""; echo "running: everything" ;;
@@ -73,6 +73,6 @@ RC=$?
 if [ -n "$TESTED" ]; then
   if [ "$RC" -eq 0 ]; then python3 "$SELECT" record "$TESTED"
   # Forget the record, so that a later narrow pass cannot hide this failure: the next --changed runs everything.
-  else git update-ref -d refs/ue/last-passed; fi
+  else git update-ref -d refs/worktree/ue/last-passed; fi
 fi
 exit "$RC"

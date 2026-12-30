@@ -117,8 +117,16 @@ class SnapshotTests(unittest.TestCase):
     def test_recorded_snapshot_means_nothing_left(self):
         tree = self.command("snapshot")
         self.command("record", tree)
-        self.assertEqual(self.git("rev-parse", "refs/ue/last-passed").strip(), tree)
+        self.assertEqual(self.git("rev-parse", "refs/worktree/ue/last-passed").strip(), tree)
         self.assertEqual(self.command("changed", tree), "NONE")
+
+    def test_each_worktree_keeps_its_own_record(self):
+        self.command("record", self.command("snapshot"))
+        other = os.path.join(self.repo, "other")
+        self.git("worktree", "add", "-q", "-b", "other", other)
+        seen = subprocess.run(["git", "-C", other, "rev-parse", "-q", "--verify", "refs/worktree/ue/last-passed"])
+        self.assertNotEqual(seen.returncode, 0)
+        self.assertTrue(self.git("rev-parse", "refs/worktree/ue/last-passed").strip())
 
 
 if __name__ == "__main__":

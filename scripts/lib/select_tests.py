@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-REF = "refs/ue/last-passed"
+REF = "refs/worktree/ue/last-passed"
 AREAS = ("Army", "Map", "Characters", "Movement", "Combat", "Sight", "Orders", "Match", "Player", "UI", "Sandbox")
 
 MODULE = "Source/SkirmishSandbox/"
