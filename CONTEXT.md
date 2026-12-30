@@ -77,7 +77,7 @@ The **Order flag**, formation spots and facing shown on the ground while aiming 
 _Avoid_: Placement preview, ghosts
 
 **Order flag**:
-The flag, bearing a **Group**'s colour and number, that marks where its **Order** takes it: carried by the aim while the **Order** is placed, then planted until the **Group** arrives or gets another **Order**.
+The flag, bearing a **Group**'s colour and number, that marks the spot of its **Order**: carried by the aim while the **Order** is placed, then shown whenever the **Group** is away from that spot, for as long as it keeps the **Order**.
 _Avoid_: Destination plate, waypoint, banner
 
 **Command line**:
