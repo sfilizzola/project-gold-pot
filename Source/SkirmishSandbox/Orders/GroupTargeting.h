@@ -14,6 +14,6 @@ struct FGroupTargetPick
 };
 
 // Query comes with Order, LeashCm and CurrentGroup set; the rest is read off Members, the anchor first, and the field.
-// Post and PostYaw: where the formation stands on its order. SkippedGroups are left alone.
+// Post and PostYaw: where the formation stands on its order. SkippedGroups are left alone, but for one a charge is in contact with.
 FGroupTargetPick SkirmishFindGroupTarget(TConstArrayView<ASkirmishCharacter*> Members, FGroupEngageQuery Query,
     const FVector& Post, float PostYaw, TConstArrayView<int32> SkippedGroups);

@@ -37,8 +37,8 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | ASkirmishGameState | Creates and owns the match: both rosters and Order components, battle, sight and match. It belongs to no player. |
 | USkirmishViewComponent | Action framing, tactical view and cursor, zoom, recentre and the switch transition. |
 | USkirmishGamepadComponent | The device in use, the trigger order, the selection wheel and the hint text. |
-| USkirmishSelectionComponent | The player's Groups, who is selected, and possession, handing control on after losses. |
-| USkirmishOrderInputComponent | Aim resolution and placed orders: armed `E`/`C`/`V` placed with the left button, and press, drag, release for the right button and pad. `EffectiveRecipients` says who the next order reaches: the recipients, else in a match the Controlled group. |
+| USkirmishSelectionComponent | The player's Groups, who is selected, and possession, handing control on after losses. Every given order ends in `OnOrderIssued`, which clears the recipients. |
+| USkirmishOrderInputComponent | Aim resolution and placed orders: `T`/`E`/`V` armed by the first press and placed by the same key or the left button, `C` charge at once, and press, drag, release for the right button and pad. `EffectiveRecipients` says who the next order reaches: the recipients, else in a match the Controlled group. |
 | USkirmishArrangeComponent | Arranging the Groups before a match. |
 | USkirmishTeamBuilderComponent | The player's Team in the team builder. |
 | USkirmishFlowComponent | The step (`ESkirmishStep`), the match menu, result, rematch and map preview. |
@@ -47,7 +47,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | USkirmishMatchComponent | On the game state. One match: both sides' Orders, sight and battle, the Teams on the field, the outcome and the local side. |
 | USkirmishOpponentComponent | On the game state. The computer opponent: twice a second it reads what its side sees and gives that side's Groups ordinary Orders. No chance of its own. `SkirmishOrderOfMarch` decides who leads. |
 | USkirmishRosterComponent | A side's Groups and their health. |
-| UGroupCommandComponent | The one order each Group has (`FGroupOrder`): issues it, carries it out through the Group's anchor and fire rules, ends it in Defend or Attack, picks the one enemy a Group on Defend, Attack or Attack-move engages (`Orders/GroupEngagement`), keeps the Controlled group's in-hand state apart from its Order, and keeps formations. Knows nothing of input or players. |
+| UGroupCommandComponent | The one order each Group has (`FGroupOrder`): issues it, carries it out through the Group's anchor and fire rules, ends it in Defend or Attack, picks the one enemy a Group on Defend, Attack, Attack-move or Charge engages (`Orders/GroupEngagement`, which gives a Charge a zone without limit, measured from where the Group is), keeps the Controlled group's in-hand state apart from its Order, and keeps formations. Knows nothing of input or players. |
 | USkirmishBattleComponent | The fighting between the two sides: whom each Group strikes, contact, cover, and each Group's own wait between blows, counted in steps of 0.05 s. |
 | USkirmishNearbyRulesComponent | On the game state. Four times a second, on the host: which nearby special rules help each Group. The figures replicate it. |
 | ArmySpecialRules | Pure functions: which rows of the special rules count for a unit, their total, and its ratings as numbers. Everything that uses a rating asks here; nothing else tests for a Role or an Army to give a bonus. |
@@ -69,7 +69,7 @@ Sides are absolute, 0 and 1, in rosters, battle, sight and figures. Side 0 start
 
 ### Match HUD (UMG)
 
-`BuildHudState` (UI/SkirmishHudState.h) reads the controller into plain data each frame: a view per Group (name, order, activity, edge, health, hold fire, under fire, distance, destination and route), the lost Groups, the named enemies in view, the alerts, the fight forecast for the aimed enemy (`Combat/SkirmishForecast`), the state of the seven order buttons (for `EffectiveRecipients`: offered, lit, armed), the scout sightings of the last 5 s and the last-seen markers. The classes in UI/SkirmishHudWidgets.h and UI/SkirmishIntelWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets. `USkirmishAlertComponent` on the controller decides what is worth an alert.
+`BuildHudState` (UI/SkirmishHudState.h) reads the controller into plain data each frame: a view per Group (name, order, activity, edge, health, hold fire, under fire, distance, destination and route), the lost Groups, the named enemies in view, the alerts, the fight forecast for the aimed enemy (`Combat/SkirmishForecast`), the order bar (for `EffectiveRecipients`: its title, whether nothing is selected, Groups are or an order waits, and per button offered, lit, armed), the scout sightings of the last 5 s and the last-seen markers. The classes in UI/SkirmishHudWidgets.h and UI/SkirmishIntelWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets. `USkirmishAlertComponent` on the controller decides what is worth an alert.
 
 | Asset (Content/UI) | C++ base | Shows |
 | --- | --- | --- |

@@ -63,23 +63,17 @@ public:
     void Advance(float DeltaSeconds);
     // One blow from every Group that can strike now, waiting or not. Their waits do not change.
     void Resolve();
-    // Whom its player wants this Group to strike. INDEX_NONE clears.
-    void Pick(int32 Side, int32 Group, int32 EnemyGroup);
-    // Set on a guest: Pick records here and sends it to the host.
-    TFunction<void(const FSkirmishRequest&)> Send;
-    int32 GetPick(int32 Side, int32 Group) const;
     // Whom the Group struck last, INDEX_NONE for nobody. Sides are 0 and 1.
     int32 GetTarget(int32 Side, int32 Group) const;
     // Defaults for an unknown Group.
     FSkirmishBattleRecord GetRecord(int32 Side, int32 Group) const;
-    // Without authority: the host's pick and record of one Group.
-    void Mirror(int32 Side, int32 Group, int32 Pick, const FSkirmishBattleRecord& Record);
+    // Without authority: the host's record of one Group.
+    void Mirror(int32 Side, int32 Group, const FSkirmishBattleRecord& Record);
 
 private:
     struct FGroupFight
     {
         FSkirmishEngagement Engagement;
-        int32 Pick = INDEX_NONE;
         int32 Last = INDEX_NONE;
         FSkirmishBattleRecord Record;
         // The step from which it may strike again.

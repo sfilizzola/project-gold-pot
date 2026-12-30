@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "UI/SkirmishHudState.h"
+#include "UI/SkirmishMenuStyle.h"
 #include "SkirmishHudWidgets.generated.h"
 
 class UBorder;
@@ -79,7 +80,7 @@ class SKIRMISHSANDBOX_API USkirmishOrderWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
-    void Show(ESkirmishOrder Order, const FSkirmishOrderView& View, bool bGamepad = false);
+    void Show(ESkirmishOrder Order, const FSkirmishOrderView& View, ESkirmishOrderBarState BarState, bool bGamepad = false);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> Frame;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> KeyText;
@@ -88,6 +89,8 @@ public:
 
     UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor FrameColor = FLinearColor(0.012f, 0.01f, 0.008f, 0.85f);
     UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor CurrentColor = FLinearColor(0.45f, 0.26f, 0.03f, 0.95f);
+    UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor SelectedFrameColor = SkirmishMenuStyle::Raised();   // while Groups are selected
+    UPROPERTY(EditAnywhere, Category = "HUD") FLinearColor ArmedColor = SkirmishMenuStyle::Gold();             // the order waiting
 
 private:
     bool bSetUp = false;
@@ -201,7 +204,9 @@ public:
     void Refresh(const FSkirmishHudState& State, APlayerController& Player);
 
     UPROPERTY(meta = (BindWidget)) TObjectPtr<UVerticalBox> Roster;
-    UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> DefendOrder;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> ChargeOrder;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> OrderTitleBar;
+    UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> OrderTitleText;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> AttackOrder;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> FollowOrder;
     UPROPERTY(meta = (BindWidget)) TObjectPtr<USkirmishOrderWidget> MoveOrder;
@@ -222,7 +227,7 @@ public:
     // Groups further than this from the unit you control get a tag without bars; their cards have the rest.
     UPROPERTY(EditAnywhere, Category = "HUD", meta = (ClampMin = 0)) float GroupBarRangeM = 40.f;
     // Arrows to groups off the screen keep this far from its edges, clear of the cards, hints and order bar.
-    UPROPERTY(EditAnywhere, Category = "HUD") FMargin ArrowInset = FMargin(420.f, 190.f, 340.f, 200.f);
+    UPROPERTY(EditAnywhere, Category = "HUD") FMargin ArrowInset = FMargin(420.f, 190.f, 340.f, 240.f);
     // Enemy blocks further than this from the camera get no overhead bar.
     UPROPERTY(EditAnywhere, Category = "HUD", meta = (ClampMin = 0)) float EnemyBarRangeCm = 6000.f;
 

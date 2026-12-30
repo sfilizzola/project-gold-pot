@@ -99,7 +99,7 @@ bool FGamepadCancelTest::RunTest(const FString&)
     TestFalse(TEXT("placement dropped"), C->GetOrderInput()->IsPlacing());
     TestEqual(TEXT("recipients kept"), C->GetSelection()->GetRecipients().Num(), 3);
     TestFalse(TEXT("B then crouches as usual"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true));
-    C->GetOrderInput()->ArmOrder(EOrderVerb::Scout);
+    C->GetOrderInput()->ArmOrder(EKeys::V, EOrderVerb::Scout);
     TestTrue(TEXT("B is used up by an armed order"), C->GetGamepad()->HandleGamepadKey(EKeys::Gamepad_FaceButton_Right, true));
     TestFalse(TEXT("disarmed with nothing held"), C->GetOrderInput()->IsArmed());
     TestEqual(TEXT("and the recipients are still kept"), C->GetSelection()->GetRecipients().Num(), 3);
@@ -193,7 +193,7 @@ bool FWheelDropsOrderTest::RunTest(const FString&)
     C->GetGamepad()->ToggleWheel();
     TestFalse(TEXT("placement dropped"), C->GetOrderInput()->IsPlacing());
     C->GetGamepad()->ToggleWheel();
-    C->GetOrderInput()->ArmOrder(EOrderVerb::Scout);
+    C->GetOrderInput()->ArmOrder(EKeys::V, EOrderVerb::Scout);
     TestTrue(TEXT("armed"), C->GetOrderInput()->IsArmed());
     C->GetGamepad()->ToggleWheel();
     TestFalse(TEXT("the wheel disarms"), C->GetOrderInput()->IsArmed());

@@ -45,20 +45,8 @@ bool FSidesSecondTest::RunTest(const FString&)
     return true;
 }
 
-SIDES_TEST(FSidesPickTest, "PickIsPerSide")
-bool FSidesPickTest::RunTest(const FString&)
-{
-    FSkirmishTestWorld Skirmish;
-    PlayAsSecond(Skirmish);
-    USkirmishBattleComponent* Battle = Skirmish.Controller->GetMatch()->GetBattle();
-    Battle->Pick(1, 1, 2);
-    TestEqual(TEXT("side 1's pick"), Battle->GetPick(1, 1), 2);
-    TestEqual(TEXT("side 0 untouched"), Battle->GetPick(0, 1), static_cast<int32>(INDEX_NONE));
-    return true;
-}
-
-// Review focus: a target picked by click from side 1 is the one struck.
-SIDES_TEST(FSidesClickTest, "ClickedTargetFromSideOneIsStruck")
+// Review focus: a target ordered by click from side 1 is the one struck.
+SIDES_TEST(FSidesClickTest, "OrderedTargetFromSideOneIsStruck")
 bool FSidesClickTest::RunTest(const FString&)
 {
     FSkirmishTestWorld Skirmish;
@@ -66,12 +54,17 @@ bool FSidesClickTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     USkirmishMatchComponent* Match = C->GetMatch();
     MoveGroupTo(Match->GetCommands(), 2, FVector2D(0.0, 0.0));
-    // The other Group is nearer, so only a pick sends the blow past it.
+    // The other Group is nearer, so only the order sends the blow past it.
     MoveGroupTo(Match->GetEnemyCommands(), 1, FVector2D(-300.0, -200.0));
     MoveGroupTo(Match->GetEnemyCommands(), 2, FVector2D(-600.0, 200.0));
     C->GetSelection()->SelectGroup(2);
-    TestTrue(TEXT("picked"), C->GetOrderInput()->PickEnemy(Match->GetEnemyCommands()->GetRoster()->GetAnchor(2)));
-    TestEqual(TEXT("picked for side 1"), Match->GetBattle()->GetPick(1, 2), 2);
+    ASkirmishCharacter* Target = Match->GetEnemyCommands()->GetRoster()->GetAnchor(2);
+    Target->SetSeen(true);
+    FSkirmishAim Aim;
+    Aim.Kind = ESkirmishAim::Enemy;
+    Aim.Enemy = Target;
+    Aim.Point = Target->GetActorLocation();
+    TestTrue(TEXT("ordered"), C->GetOrderInput()->OrderContext(Aim));
     Match->GetBattle()->Resolve();
     TestEqual(TEXT("struck"), Match->GetBattle()->GetTarget(1, 2), 2);
     return true;

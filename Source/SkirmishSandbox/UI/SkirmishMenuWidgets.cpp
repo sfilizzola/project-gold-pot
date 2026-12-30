@@ -33,7 +33,7 @@ namespace
     const FControlLine KeysYou[] = {
         { TEXT("W A S D"), TEXT("Move") },
         { TEXT("Mouse"), TEXT("Look and aim") },
-        { TEXT("Left click"), TEXT("Target an enemy") },
+        { TEXT("Left click"), TEXT("Place a waiting order") },
         { TEXT("Space"), TEXT("Jump") },
         { TEXT("Left Ctrl"), TEXT("Crouch") },
         { TEXT("Tab"), TEXT("Back to the Commander") },
@@ -47,9 +47,10 @@ namespace
         { TEXT("Shift + 1-7"), TEXT("Add or remove a group") },
         { TEXT("0 (zero)"), TEXT("Select all groups") },
         { TEXT("Right click"), TEXT("Move, attack or follow") },
-        { TEXT("E"), TEXT("Attack, then click; twice: here") },
-        { TEXT("C"), TEXT("Defend, then click; twice: here") },
-        { TEXT("V"), TEXT("Scout, then click") },
+        { TEXT("T"), TEXT("Move, then T or click") },
+        { TEXT("E"), TEXT("Attack-move, then E or click") },
+        { TEXT("V"), TEXT("Scout, then V or click") },
+        { TEXT("C"), TEXT("Charge the nearest enemy") },
         { TEXT("X"), TEXT("Stop; yours goes in hand") },
         { TEXT("F"), TEXT("Follow the Commander") },
         { TEXT("H"), TEXT("Hold fire on or off") },
@@ -454,7 +455,7 @@ void USkirmishMatchMenuWidget::ShowControls(bool bShow)
         }
         ControlsNoteText->SetText(Words(bGamepad
             ? TEXT("Hold RT, X or D-pad up and aim to set which way the groups face.")
-            : TEXT("Hold right click, E, C or V and drag to set which way the groups face.")));
+            : TEXT("Hold right click or the placing key and drag to set which way the groups face.")));
     }
     MenuPanel->SetVisibility(bShow ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
     ControlsPanel->SetVisibility(bShow ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);

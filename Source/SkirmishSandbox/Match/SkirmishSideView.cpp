@@ -51,7 +51,6 @@ FSkirmishSideView SkirmishExportSide(const USkirmishMatchComponent& Match, int32
         Out.Leader = Order.Leader;
         Out.bExplicit = Commands.HasExplicitOrder(Group);
         Out.bHoldFire = State.bHoldFire;
-        Out.Pick = Match.GetBattle()->GetPick(Side, Group);
         ASkirmishCharacter* Target = Order.Target.Get();
         if (const ASkirmishCharacter* Anchor = Roster.GetAnchor(Group))
         {
@@ -116,7 +115,7 @@ void SkirmishApplySide(USkirmishMatchComponent& Match, int32 Side, const FSkirmi
         Record.TakenAt = Now - In.TakenAge;
         Record.Dealt = Unpack(In.Dealt);
         Record.Taken = Unpack(In.Taken);
-        Match.GetBattle()->Mirror(Side, Group, In.Pick, Record);
+        Match.GetBattle()->Mirror(Side, Group, Record);
     }
     Commands.Mirror(Orders, View.Controlled, View.bControlledInHand, Explicit);
     TArray<FSkirmishMarker> Markers;
