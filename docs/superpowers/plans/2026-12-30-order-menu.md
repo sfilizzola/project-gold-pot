@@ -137,6 +137,7 @@ rtk git add -A && rtk git commit -m "refactor(orders,combat): remove left-click 
      - Enemy at `10000.f` (far beyond `SightCm`) qualifies and is chosen.
      - Nearer enemy without `bClearLine` (`400.f`, `bClearLine = false`) beats a farther enemy with `bClearLine` (`1200.f`, `bClearLine = true`).
      - `CurrentGroup` still wins while seen (`1200.f`, `CurrentGroup = 2` beats `400.f`).
+     - An enemy with `bContact` beats a `CurrentGroup` that is not in contact; with both in contact `CurrentGroup` wins.
 
 2. In `Source/SkirmishSandbox/Orders/Tests/CommandTests.cpp`, add `ORDER_TEST(FChargeOrderTest, "Orders.Command.Charge")`:
    - Melee Group with Team sight (a second friendly Group spots an enemy > 2x Sight away): `Issue(1, Charge)` switches `bHoldFire` off, walks toward that far enemy, and once it is destroyed moves on to a second seen enemy; once none is seen it stands where it ended and does NOT walk back to where it started; when a new enemy becomes seen it sets off again.
@@ -145,6 +146,8 @@ rtk git add -A && rtk git commit -m "refactor(orders,combat): remove left-click 
    - Controlled group on `Charge`: `NotifyControlledMove` cancels `Charge` and puts the Group `in hand` (does not resume after `RepostDelaySeconds`); switching control away keeps `Charge` running; switching into a charging Group keeps `Charge` until movement input.
    - **Review Focus #2 (HUD safety):** `BuildHudState(*C)` for a charging Group reports `Destination.IsSet() == false`, `Route.Num() == 0`, `ActivityText == "Charge"`, and `OrderIconName == "T_Order_Attack"`.
    - `AttackMove` still ends in `EGroupOrder::Attack` (not `Charge`).
+   - An enemy that walks into a charging Group on its way to a farther one becomes its target; once that one is destroyed it goes on to the nearest left.
+   - A charging Group sent to `Scout` stops attacking; on contact (first to see an enemy, or hit), also after a second `Scout` order, it is on `Defend` where it is, not `Charge`. Scouts sent from other orders still go back to them.
 
 3. In `Source/SkirmishSandbox/Match/Tests/MatchRequestTests.cpp` and `MatchSideViewTests.cpp` and `Player/Tests/LinkTests.cpp`:
    - `SkirmishApplyRequest` accepts `EGroupOrder::Charge` (even without a goal) and refuses `static_cast<uint8>(EGroupOrder::Charge) + 1`.
@@ -162,7 +165,7 @@ Expected: FAIL (`EGroupOrder::Charge` does not exist).
 2. `Orders/GroupEngagement.cpp`:
    - In `SkirmishGroupZoneCm`: `if (Query.Order == EGroupOrder::Charge) { return TNumericLimits<float>::Max(); }`.
    - In `SkirmishEngageGapCm`: measure `bFromHere` for `AttackMove`, `Charge`, or ranged `Defend`; if `Query.Order == EGroupOrder::Charge`, return `Gap` directly (avoiding `Max() + BreakOff`).
-   - In `SkirmishChooseGroupTarget`: for `Charge`, rank `Enemy.Group == Query.CurrentGroup ? 0 : 1`; for other orders keep `Enemy.Group == Query.CurrentGroup ? 0 : Enemy.bClearLine ? 1 : 2`.
+   - In `SkirmishChooseGroupTarget`: for `Charge`, rank `(Enemy.bContact ? 0 : 2) + (Enemy.Group == Query.CurrentGroup ? 0 : 1)`; for other orders keep `Enemy.Group == Query.CurrentGroup ? 0 : Enemy.bClearLine ? 1 : 2`.
 3. `Orders/GroupTargeting.cpp`: gate the `!Group.bClearLine` trace on `Query.Order != EGroupOrder::Charge` so Charge only traces when a member is in melee/shot reach.
 4. `Orders/GroupCommandComponent.cpp`:
    - `GroupOrderName`: `case EGroupOrder::Charge: return TEXT("CHARGE");`.
@@ -171,6 +174,7 @@ Expected: FAIL (`EGroupOrder::Charge` does not exist).
    - `NotifyControlledMove`: include `Kind == EGroupOrder::Charge` in `bCancels`.
    - `TickOrders`: add `case EGroupOrder::Charge:` alongside `Defend`/`Attack` calling `TickEngagement(Group, *Anchor)`.
    - `TickEngagement`: include `Kind == EGroupOrder::Charge` in `bMayLeavePost`.
+   - `TickScout`: a `Before` of `Charge` is not taken up again: `if (Before.Kind == EGroupOrder::Charge || !Issue(Group, Before)) { DefendHere(Group); }`.
 5. `Match/SkirmishRequests.cpp`: raise upper bound check in `ApplyOrder` to `static_cast<uint8>(EGroupOrder::Charge)` and exclude `EGroupOrder::Charge` from the map-clamping `Order.Goal` block alongside `Follow` and `AttackTarget`.
 6. `UI/SkirmishHudState.cpp`:
    - `OrderIconName`: map `EGroupOrder::Charge` to `TEXT("T_Order_Attack")`.
@@ -224,7 +228,9 @@ In `Source/SkirmishSandbox/Orders/Tests/CommandTests.cpp`:
   - Refused spot keeps the verb waiting and keeps Recipients.
   - **Review Focus #3:** pressing the armed letter a second time while aimed at sky/wall (`ESkirmishAim::None`) leaves `IsGesturing() == false` and `IsArmed() == true`; pressing right click or `Esc` while holding the second press of `E`, then releasing `E`, gives no order and disarms.
   - **Review Focus #4:** with nothing selected (Controlled group) and `E` waiting, pressing `C` (`ChargeSelected`), `X` (`StopSelected`, even when already in hand), `F` (`FollowCommander`, even when refused for the Commander), or `H` (`ToggleHoldFire`) puts away `E` (`!IsArmed()`); pressing `C`/`X`/`F`/`H` while holding a drag (`bOrdering == true`) is ignored.
+  - `H` (`ToggleHoldFire`) toggles Hold fire **without** clearing Recipients (so `1` -> `H` -> `T` works in one flow; update any existing test that assumed `H` cleared selection).
   - `C` gives `EGroupOrder::Charge` to Recipients (clearing selection) or with none to the Controlled group, and releases Hold fire with a notice.
+  - `C` while the Team sees no enemy still gives the order and notices `<labels>: no enemy in sight` (this replaces the hold-fire notice); with any enemy seen, or while Arranging, there is no such notice.
   - Remove old double-press "Defend here" / "Attack here" / "`V V` disarms" assertions and update existing tests referencing `EOrderVerb::Defend` to use `EOrderVerb::Move` or `ChargeSelected`.
 
 In `Source/SkirmishSandbox/Player/Tests/ArrangeTests.cpp`:
@@ -254,8 +260,9 @@ Expected: FAIL (`EOrderVerb::Move` / `ChargeSelected` / `ArmOrder(FKey, EOrderVe
      - Return if `!Flow().IsOrdering() || bOrdering`.
      - `Disarm()`.
      - Check `Recipients = EffectiveRecipients()`; if empty, `Notices().NotifySelectFirst()`, return.
-     - Capture `Held = Holding(...)`, issue `FGroupOrder{ .Kind = EGroupOrder::Charge }` to each Recipient, `Notices().NotifyReleased(Held)`, call `Selection().OnOrderIssued()` if any succeeded.
-   - In `StopSelected()`, `FollowCommander()`, `ToggleHoldFire()`: return if `!Flow().IsOrdering() || bOrdering`; call `Disarm()`; replace `Selection().ClearRecipients()` with `Selection().OnOrderIssued()` on success.
+     - Capture `Held = Holding(...)`, issue `FGroupOrder{ .Kind = EGroupOrder::Charge }` to each Recipient, `Notices().NotifyReleased(Held)`; if any succeeded, not Arranging, and no living figure of the other side `IsSeen()`, `Notify` `<GroupLabels>: no enemy in sight`; call `Selection().OnOrderIssued()` if any succeeded.
+   - In `StopSelected()` and `FollowCommander()`: return if `!Flow().IsOrdering() || bOrdering`; call `Disarm()`; replace `Selection().ClearRecipients()` with `Selection().OnOrderIssued()` on success.
+   - In `ToggleHoldFire()`: return if `!Flow().IsOrdering() || bOrdering`; call `Disarm()`; remove `Selection().ClearRecipients()` (Hold fire is a toggle, not a replacing Order, so Recipients stay selected).
    - In `EndOrder()`: replace `Selection().ClearRecipients()` with `Selection().OnOrderIssued()` when `bGiven`.
    - In `GatherPlacement`: exclude `EGroupOrder::Charge` from the Arranging `Away` calculation (`Held.Kind != EGroupOrder::Follow && Held.Kind != EGroupOrder::AttackTarget && Held.Kind != EGroupOrder::Charge`).
    - In `OrderPrompt`: update `Verbs[]` for `{ Smart, Move, AttackMove, Scout }` and waiting prompt suffix to `FString::Printf(TEXT(". %s or click to place"), Key)` where `Key` is `T`/`E`/`V`.
@@ -399,7 +406,7 @@ rtk git add -A && rtk git commit -m "feat(ui): seven-order Bannerlord bar with t
 ### Task 5: Full verification and documentation handoff
 
 **Files:**
-- Modify: `CONTEXT.md` (add **Charge** glossary entry, update **Recipients** / **Order** if needed)
+- Modify: `CONTEXT.md` only if the build changes a term (**Charge**, **Scout** and **Hold fire** are already there)
 - Modify: `docs/game-design.md` (update Controls table, Placing an order, Order buttons, Arranging keys)
 - Modify: `docs/architecture.md` (update `USkirmishOrderInputComponent`, `UGroupCommandComponent`, `WBP_Hud` / `WBP_OrderButton`, `BuildHudState`)
 - Modify: `docs/decisions.md` (record the Bannerlord-style order menu, Charge, and PickEnemy removal decision)

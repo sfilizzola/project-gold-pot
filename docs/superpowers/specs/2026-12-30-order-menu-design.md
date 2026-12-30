@@ -61,6 +61,8 @@ An order goes to the Recipients, or with none to the Controlled group. While arr
 
 What else puts a waiting order away stays as it is: losing the Recipients it was for, taking control of another Group, a gamepad order and the match menu. Changing Recipients with the number keys, and `Q`, keep it waiting.
 
+**Hold fire is a toggle, not an order.** `H` keeps the Recipients selected.
+
 **Clearing the selection.** Every successful order ends in one function on `USkirmishSelectionComponent`, which clears the Recipients at once. No order clears them itself. A later timed version changes that function only. No timer or setting is built now. Clearing for other reasons (`Esc`, a new match, a control change) stays separate.
 
 ## Mouse
@@ -78,13 +80,13 @@ Marking an enemy for the Controlled group without sending it is gone. The code t
 
 A new value at the end of `EGroupOrder`, apart from `Attack`. `Attack` stays as the state an Attack-move or an attack on one enemy ends in: hold a spot, fight what is in its zone, return. If those ended in a charge, every Attack-move would become a hunt, and the computer opponent's march would change.
 
-- The Group goes for the nearest enemy Group its Team can see, at any distance. It keeps that target until it is destroyed, Hidden or cannot be reached, then takes the next nearest.
+- The Group goes for the nearest enemy Group its Team can see, at any distance. It keeps that target until it is destroyed, Hidden or cannot be reached, then takes the next nearest. An enemy that reaches the Group in melee takes over as its target, so a charge can be intercepted.
 - It has no post and does not walk back.
 - A Group that prefers shooting stops once it can shoot; the others go in to melee. The whole Group acts on one target, as on the other orders.
-- With no enemy seen it stands where it is, and sets off again when one is seen. It does not search for Hidden enemies.
+- With no enemy seen it stands where it is, and sets off again when one is seen. It does not search for Hidden enemies. Ordering it while the Team sees no enemy shows `<who>: no enemy in sight`.
 - An enemy it finds no way to is left alone for 10 s, as on the other orders.
 - Giving it switches Hold fire off. Switching Hold fire on afterwards makes it stand *(call)*.
-- It lasts until another order replaces it.
+- It lasts until another order replaces it. A charging Group sent to Scout does not go back to charging on contact: it defends where it is.
 - For the Controlled group, movement keys cancel it and put the Group in hand, as they do Move, Scout and Follow. Resuming it after 0.5 s, as Attack does, would run off with the player.
 - Switching control away leaves it running. Switching into a charging Group keeps it until the player moves.
 - The computer opponent does not use it.

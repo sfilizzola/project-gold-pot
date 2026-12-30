@@ -61,6 +61,17 @@ The **Order** to hold a spot aggressively: the **Group** engages any seen enemy 
 **Follow**:
 The **Order** to trail a leader: the Commander, or one named **Group**.
 
+**Charge**:
+The **Order** to go after the nearest enemy **Group** the **Team** can see, then the next, at any distance and with no spot to return to, turning on any that reaches it.
+_Avoid_: Calling an attack-move a charge
+
+**Scout**:
+The **Order** to go to a spot without attacking. On first seeing an enemy or being hit, the **Group** takes up its earlier **Order** again, except after a **Charge**: it then **Defends** where it is.
+
+**Hold fire**:
+A toggle on a **Group** that stops it from attacking or chasing enemies without replacing its **Order**.
+_Avoid_: Ceasefire, stance
+
 **Order preview**:
 The on-ground formation spots, facing and path shown while aiming or dragging an **Order** before it is given.
 _Avoid_: Placement preview, ghosts
