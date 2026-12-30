@@ -12,7 +12,7 @@ STARTED=()
 # launch <log name> <map or address> [args...]: PID is the one started.
 launch() {
   local log="$LOG_DIR/net-$1.log" where="$2"; shift 2
-  "$EDITOR_APP" "$UPROJECT" "$where" -game -nullrhi -nosound -unattended -nosplash -SandboxNetAuto -SandboxSeed=1 \
+  "$EDITOR_APP" "$UPROJECT" "$where" -game -nosteam -nullrhi -nosound -unattended -nosplash -SandboxNetAuto -SandboxSeed=1 \
     -SandboxTeam=Elves:Guards,Warriors,Brute -ExecCmds="t.MaxFPS 60,p.NetShowCorrections 1" -NSAppSleepDisabled YES -abslog="$log" "$@" >/dev/null 2>&1 &
   PID=$!
   STARTED+=("$PID")
