@@ -97,6 +97,7 @@ public:
     const FPlacement* GetPreview() const { return bHasPreview ? &Preview : nullptr; }
     void DropPreview() { bHasPreview = false; }
     // Keeps the drag and the preview up with the pointer; PlayerTick does this each frame.
+    bool WantsPreview() const;
     void UpdateOrderPreview();
 
     // Where a mouse button went down or up: by the time the binding runs, the cursor may have moved on.
@@ -122,6 +123,7 @@ public:
     void FinishSelection();
 
 private:
+    bool IssueNonPlacement(int32 Group, const FGroupOrder& Order);
     APlayerController& PC() const;
     class USkirmishArrangeComponent& Arranger() const;
     USkirmishFlowComponent& Flow() const;

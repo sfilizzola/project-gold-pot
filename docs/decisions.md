@@ -1,5 +1,9 @@
 # Project decisions
 
+## Ground orders use flags and temporary routes (2026-12-30)
+
+A player needs a destination reference after the route fades. Keep a flag at the chosen formation centre and draw a short-lived strip on terrain so trees and figures can cover it. Only the flag shows faintly through scenery. Keep this feedback local so another player cannot see orders through these meshes. See the [design](superpowers/specs/2026-12-30-order-ribbon-design.md).
+
 ## The full test suite runs only for a release (2026-12-30)
 
 The owner's choice: daily work runs only the tests of the areas a branch touched, found by comparing with `dev`; the full suite runs on `staging` and again on `main` before the push, in case a hotfix or something unusual reached it. This replaces the full run at the end of each feature. The cost is that a break in an area the table does not link, or from a `Config/` or `Content/` change, shows only at the release ([how tests are chosen](development-workflow.md#choosing-tests)).
@@ -518,4 +522,3 @@ Calls made while building, for the owner to revisit:
 - The forecast sits lower than planned so that a full enemy list does not cover it.
 - The controlled Group's card reads "You" rather than what it is doing.
 - Enemies over heads show their name and a bar, no longer health numbers.
-
