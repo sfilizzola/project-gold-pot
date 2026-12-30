@@ -156,12 +156,11 @@ bool FSightNoShotTest::RunTest(const FString&)
     return true;
 }
 
-SIGHT_PLAY_TEST(FSightCannotPickTest, "CannotPickOrOrderUnseen")
+SIGHT_PLAY_TEST(FSightCannotPickTest, "CannotOrderUnseen")
 bool FSightCannotPickTest::RunTest(const FString&)
 {
     SIGHT_PLAY_SETUP({ { TEXT("Warriors"), { -1500, 0 } }, { TEXT("Warriors"), { -1500, 600 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });
     ASkirmishCharacter* Enemy = Them->GetRoster()->GetAnchor(0);
-    TestFalse(TEXT("cannot be picked"), C->GetOrderInput()->PickEnemy(Enemy));
     const FSkirmishAim Aim = C->GetOrderInput()->ResolveAim(Enemy->GetActorLocation() + FVector(0, 0, 800), FVector(0, 0, -1));
     TestTrue(TEXT("the crosshair finds only ground"), Aim.Kind == ESkirmishAim::Ground);
     C->GetSelection()->SelectAllForCommand();
@@ -188,22 +187,6 @@ bool FSightOrderEndsTest::RunTest(const FString&)
     TestTrue(TEXT("the attack is over"), Us->GetOrder(1).Kind == EGroupOrder::Attack);
     const FVector At = Us->GetRoster()->GetAnchor(1)->GetActorLocation();
     TestTrue(FString::Printf(TEXT("at the last-seen spot (%s)"), *At.ToString()), FVector::Dist2D(At, FVector(500, 0, 0)) < 200.0);
-    return true;
-}
-
-SIGHT_PLAY_TEST(FSightPickKeptTest, "PickIsRemembered")
-bool FSightPickKeptTest::RunTest(const FString&)
-{
-    SIGHT_PLAY_SETUP({ { TEXT("Archers"), { -1500, 0 } } }, { { TEXT("Warriors"), { -1500, 900 }, -90.f }, { TEXT("Warriors"), { 0, 0 }, 180.f } });
-    TestTrue(TEXT("picked"), C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(1)));
-    AActor* Tree = Pine(Skirmish.World, { 0, 0 });
-    Sight->Refresh(0.f);
-    Battle->Resolve();
-    TestEqual(TEXT("not while hidden"), Lost(Them, 1), 0);
-    Tree->Destroy();
-    Sight->Refresh(0.f);
-    Battle->Resolve();
-    TestTrue(TEXT("again once seen"), Lost(Them, 1) > 0);
     return true;
 }
 
@@ -382,25 +365,6 @@ bool FSightAttackMoveTest::RunTest(const FString&)
     Skirmish.Tick(120);
     TestFalse(TEXT("hidden"), Them->GetRoster()->GetAnchor(0)->IsSeen());
     TestTrue(TEXT("marches on"), FVector::Dist2D(Us->GetRoster()->GetAnchor(1)->GetActorLocation(), Halt) > 200.0);
-    return true;
-}
-
-SIGHT_PLAY_TEST(FSightPickSwitchTest, "PickOutlivesSwitching")
-bool FSightPickSwitchTest::RunTest(const FString&)
-{
-    SIGHT_PLAY_SETUP({ { TEXT("Archers"), { -1500, 0 } }, { TEXT("Warriors"), { 0, 1500 } } },
-        { { TEXT("Warriors"), { -1500, 1500 }, -90.f }, { TEXT("Warriors"), { 0, 0 }, 180.f } });
-    C->GetSelection()->SelectGroup(0);
-    TestTrue(TEXT("picked"), C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(0)));
-    AActor* Tree = Pine(Skirmish.World, { -1500, 1500 });
-    MoveTo(Us->GetRoster()->GetAnchor(1), { -1500, -1500 });
-    Sight->Refresh(0.f);
-    TestFalse(TEXT("hidden"), Them->GetRoster()->GetAnchor(0)->IsSeen());
-    C->GetSelection()->SelectGroup(1);
-    Tree->Destroy();
-    Sight->Refresh(0.f);
-    Battle->Resolve();
-    TestTrue(TEXT("still its choice"), Lost(Them, 0) > 0 && Lost(Them, 1) == 0);
     return true;
 }
 

@@ -125,27 +125,9 @@ USkirmishBattleComponent::FGroupFight& USkirmishBattleComponent::FightOf(int32 S
     return Fights[Side][Group];
 }
 
-void USkirmishBattleComponent::Pick(int32 Side, int32 Group, int32 EnemyGroup)
-{
-    if (Group < 0) { return; }
-    FightOf(Side, Group).Pick = EnemyGroup;
-    if (!Send) { return; }
-    FSkirmishRequest Request;
-    Request.Kind = static_cast<uint8>(ESkirmishRequest::Pick);
-    Request.Group = Group;
-    Request.EnemyGroup = EnemyGroup;
-    Send(Request);
-}
-
-int32 USkirmishBattleComponent::GetPick(int32 Side, int32 Group) const
-{
-    return Fights[Side].IsValidIndex(Group) ? Fights[Side][Group].Pick : INDEX_NONE;
-}
-
-void USkirmishBattleComponent::Mirror(int32 Side, int32 Group, int32 InPick, const FSkirmishBattleRecord& Record)
+void USkirmishBattleComponent::Mirror(int32 Side, int32 Group, const FSkirmishBattleRecord& Record)
 {
     FGroupFight& Fight = FightOf(Side, Group);
-    Fight.Pick = InPick;
     Fight.Record = Record;
 }
 
@@ -245,10 +227,10 @@ void USkirmishBattleComponent::ResolveStep(TOptional<int64> Step, int64 FrameEnd
             Found.Emplace(j, Reach);
         }
 
-        // An order on an enemy outranks what was clicked earlier.
+        // The enemy an order is on comes first.
         const ASkirmishCharacter* Sought = Commands.GetSoughtTarget(Mine.Group);
         const int32 SoughtGroup = Sought ? Sides[1 - Mine.Side]->GroupIndexOf(Sought) : INDEX_NONE;
-        Fight.Engagement.Picked = SoughtGroup != INDEX_NONE ? SoughtGroup : Fight.Pick;
+        Fight.Engagement.Picked = SoughtGroup;
         const int32 Chosen = SkirmishChooseTarget(Fight.Engagement, Candidates);
         for (int32 k = 0; k < Candidates.Num(); ++k)
         {

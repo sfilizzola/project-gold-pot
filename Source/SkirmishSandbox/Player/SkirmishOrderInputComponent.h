@@ -45,8 +45,6 @@ public:
     void FollowCommander();
     // H: the recipients, else the controlled group. If any of them fires at will, all hold; else all fire.
     void ToggleHoldFire();
-    // Has the Controlled group strike this enemy. False, changing nothing, if it cannot be picked.
-    bool PickEnemy(const ASkirmishCharacter* Enemy);
     // What the ray finds first: a friendly group, an enemy a friendly unit can see, or ground.
     FSkirmishAim ResolveAim(const FVector& Start, const FVector& Direction) const;
     // What the ray hits past friends, enemies nobody sees left out.

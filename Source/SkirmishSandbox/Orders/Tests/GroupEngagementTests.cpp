@@ -93,20 +93,16 @@ bool FGroupEngagementZonesTest::RunTest(const FString&)
     TestEqual(TEXT("leash overrides half sight"), Choose(Leashed, { Enemy(0, 750.f) }), 0);
 
     FGroupEngageQuery Order = Melee;
-    Order.PreferredGroup = 1;
     Order.CurrentGroup = 2;
     TArray<FGroupEngageEnemy> Seen = { Enemy(4, 100.f), Enemy(3, 200.f, true), Enemy(2, 300.f), Enemy(1, 400.f) };
-    TestEqual(TEXT("preferred first"), Choose(Order, Seen), 1);
-    Order.PreferredGroup = INDEX_NONE;
-    TestEqual(TEXT("then current"), Choose(Order, Seen), 2);
+    TestEqual(TEXT("current first"), Choose(Order, Seen), 2);
     Order.CurrentGroup = INDEX_NONE;
     TestEqual(TEXT("then nearest clear line"), Choose(Order, Seen), 3);
     Seen[1].bClearLine = false;
     TestEqual(TEXT("then nearest"), Choose(Order, Seen), 4);
 
-    Order.PreferredGroup = 1;
-    Order.CurrentGroup = 2;
-    TestEqual(TEXT("out-of-zone preferred falls through"), Choose(Order, { Enemy(1, 900.f), Enemy(2, 300.f) }), 2);
+    Order.CurrentGroup = 1;
+    TestEqual(TEXT("out-of-zone current falls through"), Choose(Order, { Enemy(1, 1100.f), Enemy(2, 300.f) }), 2);
 
     bStrike = false;
     Choose(Wide, { FGroupEngageEnemy{ 3, Flank.Figures, true, true } });

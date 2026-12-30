@@ -52,7 +52,6 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     Move.Yaw = 90.f;
     TestTrue(TEXT("issued"), Mine->Issue(1, Move));
     Mine->SetHoldFire(1, true);
-    Battle->Pick(1, 1, 2);
     // A route with corners, a defender on its way to its post and a follower helping against a seen enemy.
     const TArray<FVector2D> Corners = { FVector2D(1200.0, -300.0), FVector2D(800.0, 200.0) };
     Mine->GetRoster()->GetAnchor(1)->GetMover()->MirrorRoute(true, Corners);
@@ -89,7 +88,6 @@ bool FSideViewRoundTripTest::RunTest(const FString&)
     TestEqual(TEXT("yaw"), Mine->GetOrder(1).Yaw.Get(0.f), 90.f);
     TestEqual(TEXT("health"), Mine->GetRoster()->GetHealth(1), DamagedHealth);
     TestTrue(TEXT("hold fire"), Mine->IsHoldingFire(1));
-    TestEqual(TEXT("pick"), Battle->GetPick(1, 1), 2);
     TestEqual(TEXT("dealt to"), Battle->GetRecord(1, 2).DealtTo, Record.DealtTo);
     TestEqual(TEXT("dealt at"), Battle->GetRecord(1, 2).DealtAt, Record.DealtAt, 0.01);
     TestTrue(TEXT("dealt in contact"), Battle->GetRecord(1, 2).Dealt.bContact == Record.Dealt.bContact && Battle->GetRecord(1, 2).Dealt.Side == Record.Dealt.Side);

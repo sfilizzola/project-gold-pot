@@ -1,7 +1,6 @@
 #include "Match/SkirmishRequests.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Characters/SkirmishRosterComponent.h"
-#include "Combat/SkirmishBattleComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Map/GeneratedMap.h"
@@ -59,18 +58,6 @@ namespace
         return true;
     }
 
-    bool ApplyPick(const USkirmishMatchComponent& Match, int32 Side, const FSkirmishRequest& Request)
-    {
-        if (Request.EnemyGroup != INDEX_NONE)
-        {
-            const USkirmishRosterComponent& Enemy = *Match.GetSideCommands(1 - Side)->GetRoster();
-            if (!IsStanding(Enemy, Request.EnemyGroup)
-                || !Enemy.GetMembers(Request.EnemyGroup).ContainsByPredicate([](const ASkirmishCharacter* Figure) { return Figure->IsSeen(); })) { return false; }
-        }
-        Match.GetBattle()->Pick(Side, Request.Group, Request.EnemyGroup);
-        return true;
-    }
-
     bool ApplyPlace(const USkirmishMatchComponent& Match, int32 Side, const FSkirmishRequest& Request)
     {
         if (Request.Goal.ContainsNaN() || (Request.bHasYaw && !FMath::IsFinite(Request.Yaw))) { return false; }
@@ -91,7 +78,6 @@ bool SkirmishApplyRequest(USkirmishMatchComponent& Match, int32 Side, const FSki
     case ESkirmishRequest::TakeHand:
     case ESkirmishRequest::MoveInput: return ApplyTakeover(Match, Side, Request, bArranging);
     case ESkirmishRequest::HoldFire: Match.GetSideCommands(Side)->SetHoldFire(Request.Group, Request.bOn); return true;
-    case ESkirmishRequest::Pick: return ApplyPick(Match, Side, Request);
     case ESkirmishRequest::Place: return bArranging && ApplyPlace(Match, Side, Request);
     default: return false;
     }

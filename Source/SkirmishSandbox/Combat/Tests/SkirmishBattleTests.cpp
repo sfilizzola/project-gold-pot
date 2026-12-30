@@ -5,6 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "TestSupport/SkirmishOrderTestHelpers.h"
+#include "Player/SkirmishNoticeComponent.h"
 #include "Combat/SkirmishBattleComponent.h"
 #include "Combat/SkirmishFieldQueries.h"
 #include "Map/GeneratedMap.h"
@@ -138,18 +139,25 @@ bool FBattleCornerTest::RunTest(const FString&)
     return true;
 }
 
-BATTLE_TEST(FBattlePickTest, "PickedEnemyWhenInReach")
+BATTLE_TEST(FBattlePickTest, "OrderedEnemyWhenInReach")
 bool FBattlePickTest::RunTest(const FString&)
 {
     BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } },
         { { TEXT("Warriors"), { 130, 0 }, 180.f }, { TEXT("Warriors"), { 0, 130 }, -90.f }, { TEXT("Warriors"), { 2000, 0 }, 180.f } });
-    TestTrue(TEXT("picked"), C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(1)));
+    const auto Attack = [C, Them](int32 Group)
+    {
+        FGroupOrder Order;
+        Order.Kind = EGroupOrder::AttackTarget;
+        Order.Target = Them->GetRoster()->GetAnchor(Group);
+        return C->GetMatch()->GetCommands()->Issue(0, Order);
+    };
+    TestTrue(TEXT("ordered"), Attack(1));
     Battle->Resolve();
-    TestEqual(TEXT("the pick"), Lost(Them, 1), 28);
+    TestEqual(TEXT("the ordered one"), Lost(Them, 1), 28);
     TestEqual(TEXT("not the nearer to its front"), Lost(Them, 0), 0);
-    C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(2));
+    Attack(2);
     Battle->Resolve();
-    TestEqual(TEXT("others while the pick is out of reach"), Lost(Them, 0) + Lost(Them, 1), 56);
+    TestEqual(TEXT("others while the ordered one is out of reach"), Lost(Them, 0) + Lost(Them, 1), 56);
     return true;
 }
 
@@ -202,18 +210,6 @@ bool FBattleMoveOnTest::RunTest(const FString&)
     return true;
 }
 
-BATTLE_TEST(FBattleLeftPickTest, "LeftGroupGoesOnAttackingItsPick")
-bool FBattleLeftPickTest::RunTest(const FString&)
-{
-    BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } }, { TEXT("Warriors"), { -600, 600 } } },
-        { { TEXT("Warriors"), { 900, 0 }, 180.f } });
-    TestTrue(TEXT("picked"), C->GetOrderInput()->PickEnemy(Them->GetRoster()->GetAnchor(0)));
-    C->GetSelection()->SelectSlot(1);
-    TestEqual(TEXT("control moved"), C->GetSelection()->GetActiveGroup(), 1);
-    TestTrue(TEXT("left to attack it"), Us->GetOrder(0).Kind == EGroupOrder::AttackTarget && Us->GetOrder(0).Target == Them->GetRoster()->GetAnchor(0));
-    return true;
-}
-
 namespace
 {
     // Turns the view so that the crosshair is on At.
@@ -231,7 +227,22 @@ namespace
     }
 }
 
-BATTLE_TEST(FBattleClickTest, "ClickingAnEnemyPicksIt")
+BATTLE_TEST(FBattleLeftPickTest, "LeftGroupDefendsWhereItIs")
+bool FBattleLeftPickTest::RunTest(const FString&)
+{
+    BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } }, { TEXT("Warriors"), { -600, 600 } } },
+        { { TEXT("Warriors"), { 900, 0 }, 180.f } });
+    C->GetMatch()->GetCommands()->SetHoldFire(0, true);
+    Face(Skirmish, Them->GetRoster()->GetAnchor(0)->GetActorLocation());
+    C->GetOrderInput()->SelectPressed();
+    C->GetOrderInput()->SelectReleased();
+    C->GetSelection()->SelectSlot(1);
+    TestEqual(TEXT("control moved"), C->GetSelection()->GetActiveGroup(), 1);
+    TestTrue(TEXT("left where it was, not sent at the enemy"), Us->GetOrder(0).Kind == EGroupOrder::Defend && !Us->HasExplicitOrder(0));
+    return true;
+}
+
+BATTLE_TEST(FBattleClickTest, "OnlyTheOrderButtonAttacks")
 bool FBattleClickTest::RunTest(const FString&)
 {
     // Hold fire, so that neither side moves or dies while the view turns.
@@ -240,7 +251,8 @@ bool FBattleClickTest::RunTest(const FString&)
         Face(Skirmish, Them->GetRoster()->GetAnchor(0)->GetActorLocation());
         C->GetOrderInput()->SelectPressed();
         C->GetOrderInput()->SelectReleased();
-        TestEqual(TEXT("left click in the action view"), Battle->GetPick(0, 0), 0);
+        TestTrue(TEXT("left click in the action view does nothing"), C->GetNotices()->GetNotice().IsEmpty()
+            && C->GetMatch()->GetCommands()->IsControlledInHand() && Us->GetOrder(0).Kind == EGroupOrder::Defend);
     }
     {
         BATTLE_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Warriors"), { 900, 0 }, 180.f } });

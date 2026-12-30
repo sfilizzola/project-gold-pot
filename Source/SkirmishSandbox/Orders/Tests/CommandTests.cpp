@@ -1679,29 +1679,6 @@ bool FGroupAsOneTest::RunTest(const FString&)
     return true;
 }
 
-ORDER_TEST(FPickedEnemyFirstTest, "Orders.Command.PickedEnemyFirst")
-bool FPickedEnemyFirstTest::RunTest(const FString&)
-{
-    FSkirmishTestWorld Skirmish;
-    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,L1")))) { return false; }
-    Skirmish.bFight = false;
-    ASkirmishController* C = Skirmish.Controller;
-    ASkirmishCharacter* Brute = C->GetSelection()->GetGroupAnchor(1);
-    const FVector Spot = Brute->GetActorLocation();
-    const double Sight = Brute->GetReach().SightCm;
-    ASkirmishCharacter* Near = SpawnEnemy(Skirmish, FVector2D(Spot) + FVector2D(1000.0, 0.0));
-    ASkirmishCharacter* Far = SpawnEnemy(Skirmish, FVector2D(Spot) + FVector2D(0.0, 1000.0));
-    StandAtGap(Near, Brute, Spot, 0.5 * Sight);
-    StandAtGap(Far, Brute, Spot, 0.8 * Sight, FVector::RightVector);
-    TestTrue(TEXT("attack"), C->GetMatch()->GetCommands()->Issue(1, Order(EGroupOrder::Attack, Spot)));
-    Skirmish.Tick(2);
-    TestTrue(TEXT("the nearer one first"), Brute->GetAttack()->GetAttackTarget() == Near);
-    C->GetMatch()->GetBattle()->Pick(0, 1, C->GetMatch()->GetEnemyCommands()->GetRoster()->GroupIndexOf(Far));
-    Skirmish.Tick(2);
-    TestTrue(TEXT("the picked one over it"), Brute->GetAttack()->GetAttackTarget() == Far);
-    return true;
-}
-
 ORDER_TEST(FTeamSightTest, "Orders.Command.TeamSightAcrossOrders")
 bool FTeamSightTest::RunTest(const FString&)
 {

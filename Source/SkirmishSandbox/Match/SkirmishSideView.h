@@ -25,7 +25,6 @@ struct FSkirmishOwnGroup
     // Whom it is ordered onto, or has joined against while following; only while seen.
     UPROPERTY() TObjectPtr<ASkirmishCharacter> Target;
     UPROPERTY() bool bHoldFire = false;
-    UPROPERTY() int32 Pick = INDEX_NONE;
     UPROPERTY() bool bMoving = false;           // under a move order
     UPROPERTY() TArray<FVector2D> Corners;
     // The battle record. Ages in seconds, not times: the two machines' clocks differ.

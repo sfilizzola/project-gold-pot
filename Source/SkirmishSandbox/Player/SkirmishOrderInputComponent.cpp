@@ -1,6 +1,5 @@
 #include "Player/SkirmishOrderInputComponent.h"
 #include "Characters/SkirmishCharacter.h"
-#include "Combat/SkirmishBattleComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -248,16 +247,6 @@ bool USkirmishOrderInputComponent::OrderPriorityAttack(ASkirmishCharacter* Enemy
     return bAny;
 }
 
-bool USkirmishOrderInputComponent::PickEnemy(const ASkirmishCharacter* Enemy)
-{
-    const int32 Group = Selection().GetActiveGroup();
-    const int32 Target = IsValid(Enemy) && !Enemy->IsDead() ? Match().GetEnemyCommands()->GetRoster()->GroupIndexOf(Enemy) : INDEX_NONE;
-    if (!Selection().GetGroupAnchor(Group) || Target == INDEX_NONE || !HasSight(*Enemy)) { return false; }
-    Match().GetBattle()->Pick(Match().GetLocalSide(), Group, Target);
-    Notices().Notify(*(Selection().GroupLabels(TArray<int32>{ Group }) + TEXT(": attacking that enemy")));
-    return true;
-}
-
 bool USkirmishOrderInputComponent::OrderContext(const FSkirmishAim& Aim)
 {
     if ((Flow().Step != ESkirmishStep::Match && !Flow().IsArranging()) || Aim.Kind == ESkirmishAim::None) { return false; }
@@ -369,15 +358,8 @@ void USkirmishOrderInputComponent::SelectPressed()
         return;
     }
     if (!Flow().IsPlaying()) { return; }
-    // In the action view the click is on whatever the crosshair is on.
-    if (!View().IsTacticalView())
-    {
-        FVector Start, Direction;
-        if (!GetAimRay(Start, Direction)) { return; }
-        const FSkirmishAim Aim = ResolveAim(Start, Direction);
-        if (Aim.Kind == ESkirmishAim::Enemy) { PickEnemy(Aim.Enemy.Get()); }
-        return;
-    }
+    // In the action view there is nothing to select.
+    if (!View().IsTacticalView()) { return; }
     bSelecting = true;
     SelectStart = LeftPressedAt;
 }
@@ -412,11 +394,8 @@ void USkirmishOrderInputComponent::FinishSelection()
     FVector Start, Direction;
     if (!PC().DeprojectScreenPositionToWorld(LeftReleasedAt.X, LeftReleasedAt.Y, Start, Direction)) { return; }
     const FSkirmishAim Aim = ResolveAim(Start, Direction);
-    if (Aim.Kind == ESkirmishAim::Enemy)
-    {
-        PickEnemy(Aim.Enemy.Get());
-        return;
-    }
+    // A click on an enemy leaves the selection as it is.
+    if (Aim.Kind == ESkirmishAim::Enemy) { return; }
     Selection().ClickRecipient(Aim.Kind == ESkirmishAim::Friendly ? Aim.Group : INDEX_NONE, bShift);
 }
 

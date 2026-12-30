@@ -392,7 +392,11 @@ bool FUnitShowHiddenTest::RunTest(const FString&)
     C->GetSandbox()->ToggleShowHidden();
     TestTrue(TEXT("showing"), C->GetSandbox()->IsShowingHidden());
     for (const ASkirmishCharacter* Foe : Foes) { TestTrue(TEXT("drawn faded, still Hidden"), Foe->IsDrawn() && !Foe->IsSeen() && Faded(*Foe)); }
-    TestFalse(TEXT("cannot be picked"), C->GetOrderInput()->PickEnemy(Foes[0]));
+    FSkirmishAim AtHidden;
+    AtHidden.Kind = ESkirmishAim::Enemy;
+    AtHidden.Enemy = Foes[0];
+    AtHidden.Point = Foes[0]->GetActorLocation();
+    TestFalse(TEXT("cannot be ordered against"), C->GetOrderInput()->OrderContext(AtHidden));
     const int32 Health = C->GetMatch()->GetEnemyCommands()->GetRoster()->GetHealth(0);
     Skirmish.Tick(180);
     TestEqual(TEXT("cannot be hurt"), C->GetMatch()->GetEnemyCommands()->GetRoster()->GetHealth(0), Health);

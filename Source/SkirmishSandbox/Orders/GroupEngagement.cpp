@@ -49,7 +49,7 @@ int32 SkirmishChooseGroupTarget(const FGroupEngageQuery& Query, TConstArrayView<
     {
         const TOptional<float> Gap = SkirmishEngageGapCm(Query, Enemy);
         if (!Gap || (bRangedDefend && !Enemy.bCanStrikeNow)) { continue; }
-        const int32 Rank = Enemy.Group == Query.PreferredGroup ? 0 : Enemy.Group == Query.CurrentGroup ? 1 : Enemy.bClearLine ? 2 : 3;
+        const int32 Rank = Enemy.Group == Query.CurrentGroup ? 0 : Enemy.bClearLine ? 1 : 2;
         if (Rank < ChosenRank || (Rank == ChosenRank && *Gap < ChosenGap))
         {
             Chosen = &Enemy;

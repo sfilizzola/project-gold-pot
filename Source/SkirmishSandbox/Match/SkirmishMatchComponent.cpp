@@ -28,16 +28,6 @@ void USkirmishMatchComponent::Setup(UGroupCommandComponent* First, UGroupCommand
     Battle = InBattle;
     Nearby = InNearby;
     Sight = InSight;
-    // The enemy Group a side has picked is the one its Group engages first.
-    for (int32 Side = 0; Side < 2; ++Side)
-    {
-        SideCommands[Side]->PreferredEnemy = [this, Side](int32 Group)
-        {
-            const int32 Pick = Battle->GetPick(Side, Group);
-            const ASkirmishCharacter* Foe = SideCommands[1 - Side]->GetRoster()->GetAnchor(Pick);
-            return Foe ? Foe->GetGroupId() : INDEX_NONE;
-        };
-    }
     Battle->OnStruck.AddUObject(this, &USkirmishMatchComponent::OnStruck);
     Sight->OnSpotted.AddWeakLambda(this, [this](int32 Side, int32 Group, const FVector& At)
     {

@@ -649,7 +649,6 @@ ASkirmishCharacter* UGroupCommandComponent::TickEngagement(int32 Group, ASkirmis
         FGroupEngageQuery Query;
         Query.Order = Kind;
         Query.CurrentGroup = State.EngagedEnemyGroup;
-        Query.PreferredGroup = PreferredEnemy ? PreferredEnemy(Group) : INDEX_NONE;
         if (bLeashed) { Query.LeashCm = State.LeashCm; }
         TArray<int32> Skipped;
         for (const TPair<int32, double>& Each : State.UnreachableGroups) { if (Now < Each.Value) { Skipped.Add(Each.Key); } }

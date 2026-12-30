@@ -218,7 +218,6 @@ void USkirmishLinkComponent::Setup()
         WeakThis->ServerRequest(Request);
     };
     for (const int32 OfSide : { 0, 1 }) { Match().GetSideCommands(OfSide)->Send = Ask; }
-    Match().GetBattle()->Send = Ask;
 }
 
 void USkirmishLinkComponent::SubmitTeam(const FString& Team) { if (IsGuest()) { ServerSubmitTeam(Team); } else { Versus().SubmitTeam(Player, Team); } }
