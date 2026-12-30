@@ -69,7 +69,6 @@ namespace
         const int32 Side = Plan.FlagSide();
         const double Half = Plan.SizeCm * .5;
         const double Unit = Wood.Radius - 60.;
-        const double Elevation = Plan.HeightAt(Wood.Centre);
         struct FSite
         {
             double Cost;
@@ -109,9 +108,7 @@ namespace
                 Cost = FMath::Min(Cost, FVector2D::Distance(D, Lobe.At) - Lobe.Width);
             }
             const double Ripple = .09 * FMath::Sin(9. * D.X + Angle) * FMath::Sin(8. * D.Y - Angle);
-            // Favour the same hillside contour without excluding higher ground.
-            const double Hill = FMath::Min(.18, FMath::Abs(Plan.HeightAt(At) - Elevation) / Unit);
-            Frontier.HeapPush(FSite{ Cost + Ripple + Hill, K });
+            Frontier.HeapPush(FSite{ Cost + Ripple, K });
         };
         Offer(FMath::FloorToInt32((Wood.Centre.X + Half) / Plan.FlagCellCm),
             FMath::FloorToInt32((Wood.Centre.Y + Half) / Plan.FlagCellCm));
