@@ -13,11 +13,11 @@ USkirmishCameraRigComponent::USkirmishCameraRigComponent()
     ProbeSize = 12.f;
 }
 
-void USkirmishCameraRigComponent::SetCameraFraming(float ArmLength, const FVector& FocusOffset, const FVector& SocketOffset, bool bLag, float FieldOfView)
+void USkirmishCameraRigComponent::SetCameraFraming(float ArmLength, const FVector& FocusOffset, const FVector& InSocketOffset, bool bLag, float FieldOfView)
 {
     TargetArmLength = ArmLength;
     TargetOffset = FocusOffset;
-    this->SocketOffset = SocketOffset;
+    SocketOffset = InSocketOffset;
     bEnableCameraLag = bLag;
     if (Camera) { Camera->SetFieldOfView(FieldOfView); }
 }

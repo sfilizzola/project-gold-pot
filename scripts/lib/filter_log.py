@@ -7,8 +7,8 @@ Exit 0 only when there are no errors and no crash markers. Unreadable input is a
 import re
 import sys
 
-ERROR_RE = re.compile(r": Error:|\berror:")
-WARNING_RE = re.compile(r": Warning:|\bwarning:")
+ERROR_RE = re.compile(r": Error:|\berror(?: [A-Z]+\d+)?:")
+WARNING_RE = re.compile(r": Warning:|\bwarning(?: [A-Z]+\d+)?:")
 CRASH_RE = re.compile(r"Fatal error|Assertion failed|Unhandled Exception|=== Critical error")
 
 

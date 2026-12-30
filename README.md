@@ -4,11 +4,14 @@ A gameplay-first Unreal Engine 5.9 prototype for a small third-person squad skir
 
 ## First run
 
-1. Build the editor target using the macOS command in [the development guide](docs/development-workflow.md).
-2. Open `SkirmishSandbox.uproject` in Unreal Editor.
-3. Press Play and click the viewport. Use WASD and the mouse to move and look. Press 1–4 to switch characters or Tab to cycle.
+Use Unreal Engine 5.9, the platform's C++ toolchain and Git LFS. From the project root in macOS Terminal or Windows Git Bash, run
 
-The runtime arena and characters are created during Play. For an editor view, open Content/Maps/SkirmishPreview.umap in the Content Browser. Use Entry for the current Play test to avoid duplicate actors.
+```sh
+git lfs pull
+scripts/ue play
+```
+
+This builds the editor target locally and starts the game at the main menu. To work in Unreal Editor, run `scripts/ue build` and open `SkirmishSandbox.uproject`. See [the development guide](docs/development-workflow.md) for engine paths and switching computers.
 
 ## Project guide
 

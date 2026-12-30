@@ -7,6 +7,7 @@ usage() {
   cat <<'USAGE'
 usage: scripts/ue <command> [args]
   build                 build the editor target (refuses if the editor is open)
+  play                  build and start the game at the main menu
   log [n]               errors/warnings from the newest project log
   run [seconds] [args]  launch the game, dump state, report errors
   test [--changed|filter]  run automation tests headlessly
@@ -19,6 +20,10 @@ USAGE
 
 CMD="${1:-help}"; shift || true
 case "$CMD" in
+  play)
+    ( source "$LIB_DIR/cmd_build.sh" ) || exit $?
+    exec "$EDITOR_APP" "$UPROJECT" -game
+    ;;
   help|-h|--help) usage; exit 0 ;;
 esac
 SCRIPT="$HERE/lib/cmd_$CMD.sh"

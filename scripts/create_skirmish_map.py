@@ -59,6 +59,7 @@ def place_lineup():
             actor = place(unreal.SkeletalMeshActor, f"{title.title()} {model.replace('_', ' ')}", (x, y, 0), 90)
             body = actor.skeletal_mesh_component
             body.set_skeletal_mesh_asset(mesh)
+            body.set_cast_shadow(False)
             body.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
             body.override_animation_data(idle, True, True, 0.0, 1.0)
             body.set_update_animation_in_editor(True)

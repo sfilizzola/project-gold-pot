@@ -157,7 +157,7 @@ Slow ground: `AGeneratedMap::SpeedFactorAt` gives the `SlowSpeedFactor` rule in 
 
 Non-shipping debug support lives in SkirmishDebug.cpp: the `Sandbox.Dump` console command, and the `-SandboxDumpAfter` and `-SandboxShotAfter` launch flags (read in `Game/SkirmishLaunchOptions.cpp`). Automation tests are under the `Tests/` folder of each area under Source/SkirmishSandbox. See [development workflow](development-workflow.md#agent-verification-tools).
 
-Input mappings live in Config/DefaultInput.ini. The engine entry map is a minimal starting world. The generated map exists only during play; it removes the arena placed in SkirmishArena.umap. The preview level contains separate editor actors and is not yet integrated with runtime spawning.
+Input mappings live in Config/DefaultInput.ini. The engine entry map is a minimal starting world. The generated map exists only during play; it removes the arena placed in SkirmishArena.umap. The arena floor and walls receive shadows but do not cast dynamic shadows. The editor lineup casts no shadows because its meshes lack physics assets. The preview level contains separate editor actors and is not yet integrated with runtime spawning.
 
 ### Two players
 

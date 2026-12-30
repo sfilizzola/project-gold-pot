@@ -1,11 +1,11 @@
 # scripts/ue build — build the editor target; print errors only.
 if editor_running; then
-  echo "BUILD REFUSED: an Unreal editor has this project open. Save work and quit it first (Mac C++ rebuilds need the editor closed)."
+  echo "BUILD REFUSED: an Unreal editor has this project open. Save work and quit it first."
   exit 3
 fi
 LOG="$LOG_DIR/build.log"
-"$ENGINE_ROOT/Engine/Build/BatchFiles/Mac/Build.sh" SkirmishSandboxEditor Mac Development \
-  -project="$UPROJECT" -WaitMutex >"$LOG" 2>&1
+"$BUILD_TOOL" SkirmishSandboxEditor "$PLATFORM" Development \
+  -project="$UPROJECT" -WaitMutex -DisableAdaptiveUnity >"$LOG" 2>&1
 RC=$?
 filter_log "$LOG"
 FRC=$?
