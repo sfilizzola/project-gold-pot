@@ -6,7 +6,7 @@
 
 **Goal:** Two Steam accounts on two home networks play a match through an invite, over Steam's relay, and a guest who drops can get back in.
 
-**Architecture:** The match, replication and screens stay as stage 2 built them. Steam only replaces how the two machines find each other (a friends-only lobby) and how packets travel (`SteamSocketsNetDriver`); without Steam the game keeps Host and Join by IP address. A dropped guest pauses the host's world and comes back with a token the host gave it.
+**Architecture:** The match, replication and screens stay as stage 2 built them. Steam only replaces how the two machines find each other (an invite-only lobby) and how packets travel (`SteamSocketsNetDriver`); without Steam the game keeps Host and Join by IP address. A dropped guest pauses the host's world and comes back with a token the host gave it.
 
 **Tech Stack:** Unreal 5.9 C++, `SteamSockets` and `OnlineSubsystemSteam` engine plugins, Steamworks 1.64, automation tests through `scripts/ue`.
 
@@ -28,23 +28,26 @@
 
 "Run the area" means `scripts/ue build && scripts/ue test --changed`.
 
-## Choices for the owner to check
+## Agreed with the owner (2026-12-30)
 
-None of these is in the spec. Change any before the task that builds it.
+The spec leaves these open. Drop and Leave are defined in [CONTEXT.md](../../../CONTEXT.md).
 
 | Choice | Task |
 | --- | --- |
 | With Steam running, Host and Join by address are replaced by invites. Without Steam they work as now. | 4 |
-| A friend can also join from the Steam friends list, without an invite (a friends-only lobby). | 3 |
+| Only friends the host invited can join; the first to accept gets the seat. | 3 |
+| Accepting an invite asks first in a two-player match (from army choice to result), and joins at once anywhere else. | 3 |
 | Only arranging and fighting pause for a dropped guest. In army choice, builder and result a drop counts as leaving. | 5 |
-| While waiting, the host cannot give orders, press Ready or give up, but can leave. | 5 |
-| A drop is noticed after 10 s of silence. | 1 |
+| While waiting, the host can only open the match menu and leave: no camera, orders, Ready or giving up. | 5, 6 |
+| Each drop gets a fresh 60 s; dropping again before play has resumed does not restart it. | 5 |
+| A fight resumes after a 3 s countdown both players see; arranging resumes at once. | 5, 6 |
+| A drop is noticed after 10 s of silence, to be tuned after play. | 1 |
 | Closing the game counts as a drop. The match menu's Leave and Exit count as leaving. | 6 |
-| The dropped guest gets back with a Rejoin button on its main menu. | 7 |
+| The dropped guest gets back with a Rejoin button on its main menu, after a crash or a lost connection alike. | 7 |
 
 ## Review Focus
 
-- An invite accepted while this player hosts, plays solo or is in another match: that one is left first and its other player told. Task 3.
+- An invite accepted while this player hosts, plays solo or is in another match: a two-player match asks first, then is left and its other player told; Cancel changes nothing. Task 3.
 - Any way out of a waiting match (time up, host leaves, guest returns): the world is never left paused. Task 5.
 - A guest that restarts before the host has noticed the drop, or drops again while returning: one guest, and the 60 s are not restarted. Task 6.
 - A packaged game started without Steam: the address screens, saying Steam is not running. Task 4.
@@ -124,25 +127,28 @@ SteamNetworkingUtils()->SetGlobalConfigValueInt32(k_ESteamNetworkingConfig_P2P_T
 - [ ] **Step 4: Run the area.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat: relay-only Steam networking`.
 
-### Task 3: A friends-only lobby and accepted invites
+### Task 3: An invite-only lobby and accepted invites
 
-**Files:** Modify `Player/SkirmishSteam.{h,cpp}`, `Player/SkirmishFlowComponent.{h,cpp}`, `Game/SkirmishController.cpp` (`PlayerTick` calls `Flow->FollowInvite()`). Test `Player/Tests/SteamTests.cpp`.
+**Files:** Modify `Player/SkirmishSteam.{h,cpp}`, `Player/SkirmishFlowComponent.{h,cpp}`, `UI/SkirmishScreenComponent.{h,cpp}`, `Game/SkirmishController.cpp` (`PlayerTick` calls `Flow->FollowInvite()`). Test `Player/Tests/SteamTests.cpp`.
 
 **Interfaces:**
-- Produces on `USkirmishSteam`: `void Open()` (host: create the lobby), `void Invite()` (the overlay's invite dialog), `void Close()` (destroy the session, hosted or joined), `void Receive(bool bWasSuccessful, const FOnlineSessionSearchResult& Result)` (bound to `OnSessionUserInviteAccepted`), `bool TakeInvite(FString& OutUrl, FString& OutWhy)` (once; exactly one of the two is set), public `TOptional<FString> PendingUrl, PendingWhy` behind it.
-- Produces: `FOnlineSessionSettings SkirmishLobbySettings()`; `void USkirmishFlowComponent::FollowInvite()`; `void USkirmishFlowComponent::Connect(const FString& Url)` (the tail of `JoinGame`: joining flag, 15 s timer, travel; `JoinGame` alone saves the typed address).
+- Produces on `USkirmishSteam`: `void Open()` (host: create the lobby), `void Invite()` (the overlay's invite dialog), `void Close()` (destroy the session, hosted or joined), `void Receive(bool bWasSuccessful, const FOnlineSessionSearchResult& Result)` (bound to `OnSessionUserInviteAccepted`; holds a valid result, touching no session), `bool HasInvite() const`, `void AcceptInvite()` (leaves the old session, joins the new, then sets the Url), `void DeclineInvite()`, `bool TakeInvite(FString& OutUrl, FString& OutWhy)` (once; exactly one of the two is set), public `TOptional<FString> PendingUrl, PendingWhy` behind it.
+- Produces: `FOnlineSessionSettings SkirmishLobbySettings()`; `void USkirmishFlowComponent::FollowInvite()`; `void USkirmishFlowComponent::AnswerInvite(bool bJoin)`; `FSimpleMulticastDelegate OnInviteAsks` on the flow; `void USkirmishFlowComponent::Connect(const FString& Url)` (the tail of `JoinGame`: joining flag, 15 s timer, travel; `JoinGame` alone saves the typed address).
 
 - [ ] **Step 1: Failing tests**
 
 ```cpp
-// Player.LobbyIsForFriends
+// Player.LobbyIsInviteOnly
 const FOnlineSessionSettings S = SkirmishLobbySettings();
 TestTrue(TEXT("a Steam lobby"), S.bUsesPresence && S.bUseLobbiesIfAvailable && S.bShouldAdvertise);
-TestTrue(TEXT("friends only"), S.bAllowJoinViaPresenceFriendsOnly && S.bAllowInvites && !S.bIsLANMatch);
+TestTrue(TEXT("invited only"), S.bAllowInvites && !S.bAllowJoinViaPresence && !S.bAllowJoinViaPresenceFriendsOnly && !S.bIsLANMatch);
 TestEqual(TEXT("two players"), S.NumPublicConnections, 2);
 // Player.InviteThatCannotBeJoined
 Steam->Receive(false, FOnlineSessionSearchResult());   // Why == "That match is no longer there."
 Steam->Receive(true, FOnlineSessionSearchResult());    // Why == "The host has another version of the game."
+// Player.InviteAsksFirst: with a held invite, FollowInvite() in a two-player match (each phase from Choosing to
+// Result) fires OnInviteAsks once and leaves the phase alone; AnswerInvite(false) -> HasInvite() is false, same phase;
+// AnswerInvite(true) accepts. In a solo match and in the menus it accepts without asking.
 // Player.InviteLeavesWhatIsOn: from a solo match, from hosting with a guest, and from the main menu,
 // with a pending Url "steam.123:7777" and FollowInvite()
 TestEqual(TEXT("travels"), Travels.Last(), FString(TEXT("steam.123:7777")));
@@ -151,7 +157,7 @@ TestEqual(TEXT("typed address kept"), SkirmishLastAddress(), Before);
 ```
 
 - [ ] **Step 2: Run the area.** Expected: compile failure.
-- [ ] **Step 3: Implement.** Use the session interface of `STEAM_SUBSYSTEM` with `NAME_GameSession`. A valid result: destroy any session, `JoinSession`, then `GetResolvedConnectString` is the pending Url. The delegate is bound in `Initialize`, which also picks up `+connect_lobby` from the command line. `FollowInvite` with a Why shows it on the current screen; with a Url it leaves the match as `CancelNetwork` does (a guest returns by travelling) and calls `Connect`.
+- [ ] **Step 3: Implement.** Use the session interface of `STEAM_SUBSYSTEM` with `NAME_GameSession`. `AcceptInvite`: destroy any session, `JoinSession`, then `GetResolvedConnectString` is the pending Url. The delegate is bound in `Initialize`, which also picks up `+connect_lobby` from the command line. `FollowInvite` with a Why shows it on the current screen; with a Url it leaves the match as `CancelNetwork` does (a guest returns by travelling) and calls `Connect`. To ask, the screen component puts `WBP_MenuPopup` over the current screen: "Join your friend?", "This match ends with no result.", Cancel and Join. In a fight or while arranging it opens the match menu first, for the cursor.
 - [ ] **Step 4: Run the area.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat: Steam lobby and invites`.
 
@@ -172,14 +178,14 @@ TestEqual(TEXT("typed address kept"), SkirmishLastAddress(), Before);
 - [ ] **Step 2: Run the area.** Expected: FAIL, `InviteButton` missing.
 - [ ] **Step 3: Implement.** Follow `docs/menu-style.md`. Hosting with Steam calls `Open()` on reaching the waiting screen; `CancelNetwork`, `EnterMainMenu` and `StartMatch` call `Close()`. Regenerate the widgets with `scripts/ue py scripts/create_hud_assets.py`.
 - [ ] **Step 4: Run the area, `scripts/ue net 240`, and look at a `scripts/ue shot` of both screens.** Expected: PASS. Commit `feat: invite a friend from the host screen`.
-- [ ] **Step 5: First real Steam check, with the owner.** Two Windows PCs, two Steam accounts, a Development package (`scripts/package_windows.bat`) running on both before the invite. Expected: the invite joins, both logs show `SANDBOX_STEAM connected relayed=1`, the net driver is `SteamSocketsNetDriver`, and a match finishes. Then set `ProjectVersion=0.3.1` in one package only and invite: "another version". Record what differs from "Unverified until real Steam". **`relayed=0` or no connection: stop, debug (superpowers:systematic-debugging) and tell the owner before going on.** Tasks 5-8 need no Steam and may be built while waiting.
+- [ ] **Step 5: First real Steam check, with the owner.** The owner's Windows PC and a friend's, at their own homes, with two Steam accounts that are friends and a Development package (`scripts/package_windows.bat`) running on both before the invite. Expected: the invite joins, both logs show `SANDBOX_STEAM connected relayed=1`, the net driver is `SteamSocketsNetDriver`, and a match finishes. A friend who was not invited has no working Join Game in the friends list. Then set `ProjectVersion=0.3.1` in one package only and invite: "another version". Record what differs from "Unverified until real Steam". **`relayed=0` or no connection: stop, debug (superpowers:systematic-debugging) and tell the owner before going on.** Tasks 5-8 need no Steam and may be built while waiting.
 
 ### Task 5: The host waits for a dropped guest
 
 **Files:** Modify `Match/SkirmishVersusComponent.{h,cpp}`, `Orders/GroupCommandComponent.cpp`. Test `Match/Tests/MatchVersusTests.cpp`.
 
 **Interfaces:**
-- Produces: `void Drop(double RealNow)`; `void AdvanceAway(double RealNow)`; `bool IsAway() const`; `double GetAwayUntil() const`; `const FString& GetRejoinToken() const` (made in `Join(1)`, empty once the match is gone).
+- Produces: `void Drop(double RealNow)`; `void AdvanceAway(double RealNow)`; `bool IsAway() const`; `double GetAwayUntil() const`; `int32 GetResumeIn() const` (replicated: whole seconds of countdown left, 0 for none); `const FString& GetRejoinToken() const` (made in `Join(1)`, empty once the match is gone).
 
 - [ ] **Step 1: Failing tests**
 
@@ -195,11 +201,13 @@ TestEqual(TEXT("no result"), Versus->GetOutcome(), ESkirmishOutcome::Ongoing);
 // Match.DropOutsideAMatchIsLeaving: Choosing and Result go to Waiting at once, never paused.
 // Match.WhileAway: Issue and SetHoldFire change nothing; Ready(0) and GiveUp(0) are ignored (even with the guest
 // already ready); Leave(0) ends it, unpaused.
-// Match.ReturnResumes: away, then CheckMap(1, right sum) -> not away, not paused; a wrong sum -> Waiting, not paused.
+// Match.ReturnResumes: away, then CheckMap(1, right sum). Arranging: not away, not paused, at once. Fighting: still
+// paused with GetResumeIn() == 3; AdvanceAway(140.0) starts the count, 142.9 is still paused, 143.0 plays on.
+// A drop during the count stops it and keeps the first deadline. A wrong sum -> Waiting, not paused.
 ```
 
 - [ ] **Step 2: Run the area.** Expected: compile failure.
-- [ ] **Step 3: Implement.** Pause with `UGameplayStatics::SetGamePaused`: it stops movement, blows, sight and the arranging countdown together. `bTickEvenWhenPaused` on the component; its tick passes `GetRealTimeSeconds()` to `AdvanceAway`. While away it calls `ForceNetUpdate()` on every replicated actor each tick, because a paused world's time stands still and a returning guest would otherwise never be sent some of them. `UGroupCommandComponent::Issue` and `SetHoldFire` do nothing in a paused world.
+- [ ] **Step 3: Implement.** Pause with `UGameplayStatics::SetGamePaused`: it stops movement, blows, sight and the arranging countdown together. `bTickEvenWhenPaused` on the component; its tick passes `GetRealTimeSeconds()` to `AdvanceAway`. The 60 s cannot run out during the countdown. While away it calls `ForceNetUpdate()` on every replicated actor each tick, because a paused world's time stands still and a returning guest would otherwise never be sent some of them. `UGroupCommandComponent::Issue` and `SetHoldFire` do nothing in a paused world.
 - [ ] **Step 4: Run the area.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat: pause for a dropped guest`.
 
@@ -222,7 +230,7 @@ TestTrue(TEXT("its figure lives"), IsValid(GuestFigure));
 Second->GetLink()->bReturning = true;  GameMode->AcceptGuest(Second);
 TestTrue(TEXT("same side"), Second->GetLink()->Player == 1 && Second->GetLink()->Side == Versus->SideOf(1));
 TestEqual(TEXT("same phase"), Versus->GetPhase(), ESkirmishPhase::Fighting);
-// ...CheckRules and CheckMap -> resumed.
+// ...CheckRules and CheckMap -> the countdown.
 // Returning while the first is still connected: the first is kicked, the second is the guest, one deadline.
 // bLeaving = true, then Logout -> Waiting at once, not paused.
 TestEqual(TEXT("banner"), SkirmishAwayText(47), FString(TEXT("The other player dropped. Waiting 47 s.")));
@@ -234,7 +242,7 @@ TestEqual(TEXT("banner"), SkirmishAwayText(47), FString(TEXT("The other player d
   - `AcceptGuest` with `bReturning`: drop and kick any old guest first, then `Welcome`, `SetViewSide`, `SetSide` (no phase change will do it). Every accepted guest is sent `ClientRejoinToken`; the client ignores it on an authority.
   - `Logout`: `bLeaving` leaves, anything else calls `Drop`.
   - Controller: `bShouldPerformFullTickWhenPaused = true`; override `PawnLeavingGame` to `UnPossess` (the engine's destroys the figure); `bExecuteWhenPaused` on the Escape and gamepad menu keys only.
-  - While away the host sees `SkirmishAwayText` through `USkirmishNoticeComponent` in a match and in the arranging note.
+  - While away the host sees `SkirmishAwayText` through `USkirmishNoticeComponent` in a match and in the arranging note. During the countdown both players see "Resuming in 3" (2, 1) through the notice.
 - [ ] **Step 4: Run the area.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat: only the dropped guest gets back in`.
 

@@ -127,6 +127,14 @@ _Avoid_: Server
 The player who joins the **Host**'s match.
 _Avoid_: Client
 
+**Drop**:
+A player's disappearance from a two-player match without choosing to go: a lost connection, a crash or a closed window. A **Guest** who drops may return for a short while.
+_Avoid_: Leave, quit, disconnect
+
+**Leave**:
+A player's choice, made in a menu, to go from a two-player match. It ends the match with no result, and there is no way back in.
+_Avoid_: Drop, quit; giving up (that is a loss)
+
 ## Flagged ambiguities
 
 - "Selection" meant both a bought unit and the picking of recipients. It now means only the act of picking **Recipients**.
