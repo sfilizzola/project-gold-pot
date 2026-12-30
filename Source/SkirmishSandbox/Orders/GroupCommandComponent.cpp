@@ -208,6 +208,7 @@ bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order, bool b
     {
         bControlledInHand = false;
         ResumeOrderAt.Reset();
+        bOrderedWhileMoving = GetWorld()->GetTimeSeconds() - LastMoveInput < MoveInputSeconds;
     }
     if (Send)
     {
@@ -384,6 +385,11 @@ void UGroupCommandComponent::NotifyControlledMove(double Now)
 {
     ASkirmishCharacter* Anchor = Roster->GetAnchor(Controlled);
     if (!Anchor || !Groups.IsValidIndex(Controlled)) { return; }
+    // A direction already held when an order was given does not answer it: it takes letting go and pressing again.
+    const bool bStillHeld = Now - LastMoveInput < MoveInputSeconds;
+    LastMoveInput = Now;
+    if (bOrderedWhileMoving && bStillHeld) { return; }
+    bOrderedWhileMoving = false;
     const EGroupOrder Kind = Groups[Controlled].Order.Kind;
     const bool bCancels = Kind == EGroupOrder::Move || Kind == EGroupOrder::Scout || Kind == EGroupOrder::Follow || Kind == EGroupOrder::Charge;
     if (Send)

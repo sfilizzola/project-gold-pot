@@ -27,7 +27,7 @@ Square icons, 256x256, transparent background. One bold symbol each, filling abo
 | File | Order (key) | Description |
 | --- | --- | --- |
 | `T_Order_Idle.png` | none | Unused since Idle was removed. An axe resting head-down. |
-| `T_Order_Defend.png` | Defend (C) | A round dwarven shield seen from the front, iron rim and central boss. |
+| `T_Order_Defend.png` | Defend (cards only) | A round dwarven shield seen from the front, iron rim and central boss. |
 | `T_Order_Attack.png` | Attack-move (E), attack | Two crossed battle axes with angular blades, edges outward. |
 | `T_Order_Follow.png` | Follow (F) | A war banner on a pole with two boot prints or chevrons trailing it. |
 | `T_Order_Move.png` | Move (T, or right click) | A planted flag with a downward arrow marking the destination. |

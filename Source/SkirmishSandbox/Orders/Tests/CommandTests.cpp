@@ -16,6 +16,7 @@
 #include "Engine/TargetPoint.h"
 #include "Characters/SkirmishProjectile.h"
 #include "Map/GeneratedMap.h"
+#include "Orders/GroupTargeting.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Map/MapPath.h"
 #include "Components/InputComponent.h"
@@ -1988,7 +1989,7 @@ namespace
     }
 }
 
-// E, C or V arms; a left click places; the same key again gives it where each Group stands.
+// T, E or V leaves an order waiting; a left click or the same key places it.
 ORDER_TEST(FArmedOrderTest, "Orders.Command.ArmedOrderFlow")
 bool FArmedOrderTest::RunTest(const FString&)
 {
@@ -2424,6 +2425,17 @@ bool FChargeOrderTest::RunTest(const FString&)
         Between->Destroy();
         Skirmish.Tick(2);
         TestTrue(TEXT("then goes on"), Anchor->GetAttack()->GetAttackTarget() == Far);
+
+        // One given up as unreachable is still turned on once it reaches the Group, and left alone until then.
+        ASkirmishCharacter* GivenUp = SpawnEnemy(Skirmish, FVector2D(At(C, 1)) + FVector2D(90.0, 0.0));
+        GivenUp->SetGroupId(7);
+        Far->SetGroupId(8);
+        FGroupEngageQuery Query;
+        Query.Order = EGroupOrder::Charge;
+        const TArray<ASkirmishCharacter*> Members = Commands->GetRoster()->GetMembers(1);
+        TestTrue(TEXT("given up, but in contact"), SkirmishFindGroupTarget(Members, Query, At(C, 1), 0.f, { 7 }).Target == GivenUp);
+        GivenUp->Destroy();
+        TestNull(TEXT("given up and away"), SkirmishFindGroupTarget(Members, Query, At(C, 1), 0.f, { 8 }).Target);
     }
     // Shooters stop in range.
     {
@@ -2456,6 +2468,17 @@ bool FChargeOrderTest::RunTest(const FString&)
         TestTrue(TEXT("left, it charges on"), Is(C, 0, EGroupOrder::Charge));
         C->GetSelection()->SelectGroup(0);
         TestTrue(TEXT("back, still charging"), Is(C, 0, EGroupOrder::Charge) && !Commands->IsControlledInHand());
+
+        // A direction already held when the order is given does not cancel it: only one pressed after does.
+        const double Walking = Skirmish.World->GetTimeSeconds();
+        Commands->NotifyControlledMove(Walking);
+        Commands->Issue(0, Order(EGroupOrder::Charge));
+        Commands->NotifyControlledMove(Walking + 0.05);
+        Commands->NotifyControlledMove(Walking + 0.10);
+        TestTrue(TEXT("held through the order"), Is(C, 0, EGroupOrder::Charge) && !Commands->IsControlledInHand());
+        Commands->NotifyControlledMove(Walking + 0.5);
+        TestTrue(TEXT("pressed again, it cancels"), Commands->IsControlledInHand() && !Is(C, 0, EGroupOrder::Charge));
+        Commands->Issue(0, Order(EGroupOrder::Charge));
 
         const FGroupOrder Ahead = Order(EGroupOrder::Scout, At(C, 1) + FVector(2000.0, 0.0, 0.0));
         Commands->Issue(1, Order(EGroupOrder::Charge));

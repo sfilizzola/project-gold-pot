@@ -9,7 +9,7 @@ class ASkirmishCharacter;
 enum class ESkirmishRequest : uint8 { Order, HoldFire, Place, TakeHand, MoveInput };
 
 // A change one player asks the host for. It comes from the other machine: every field is checked (see
-// Match/SkirmishRequests.h). Declared here because the command and battle components send it.
+// Match/SkirmishRequests.h). Declared here because the command component sends it.
 USTRUCT()
 struct FSkirmishRequest
 {

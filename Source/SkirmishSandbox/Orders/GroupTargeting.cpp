@@ -35,7 +35,9 @@ FGroupTargetPick SkirmishFindGroupTarget(TConstArrayView<ASkirmishCharacter*> Me
         ASkirmishCharacter* Enemy = *It;
         if (!IsValid(Enemy) || Enemy->IsDead() || !Anchor.IsHostileTo(*Enemy) || !Enemy->IsSeen()) { continue; }
         const int32 Id = Enemy->GetGroupId();
-        if (SkippedGroups.Contains(Id)) { continue; }
+        // One given up as unreachable stays out, unless it has reached a charge, which turns on it.
+        if (SkippedGroups.Contains(Id) && !(Query.Order == EGroupOrder::Charge && Members.ContainsByPredicate([World, Enemy](const ASkirmishCharacter* Member)
+            { return SkirmishGapCm(*Member, *Enemy) <= Member->GetReach().MeleeCm && !SkirmishShotBlocked(World, *Member, *Enemy); }))) { continue; }
         int32 At = Enemies.IndexOfByPredicate([Id](const FGroupEngageEnemy& Each) { return Each.Group == Id; });
         if (At == INDEX_NONE)
         {

@@ -345,7 +345,7 @@ bool FGuestTakeOverTest::RunTest(const FString&)
     FGroupOrder Move = Defend;
     Move.Kind = EGroupOrder::Move;
 
-    Mine->NotifyControlledMove(10.0);
+    Mine->NotifyControlledMove(5.0);
     TestEqual(TEXT("walking a Group in hand is not news"), Sent.Num(), 0);
 
     Mine->Issue(1, Defend);

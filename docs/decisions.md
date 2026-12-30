@@ -21,6 +21,7 @@ The owner asked to move toward Mount & Blade II: Bannerlord ([design](superpower
 - A charge with no enemy seen waits, with a notice. An enemy that reaches a charging Group becomes its target.
 - Picking an enemy without sending the Group is removed (`PickEnemy`, the battle's picked and preferred enemy, the guest's `Pick` request). This replaces the pick on right click in the 2026-12-27 rules.
 - Every given order ends in `USkirmishSelectionComponent::OnOrderIssued`, so a later timed selection changes one function.
+- A movement direction already held when an order reaches the Group in hand does not interrupt it; only one pressed afterwards does. Without this, pressing `C` on the run did nothing. It covers every order, not only Charge. The owner has not confirmed it.
 
 ## A Group fights as one, and orders reach the Controlled group (2026-12-29)
 

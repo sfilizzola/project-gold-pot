@@ -112,7 +112,7 @@ void ASkirmishController::BeginPlay()
 {
     Super::BeginPlay();
 #if PLATFORM_MAC
-    // Crouch is held Ctrl, and Unreal takes Ctrl + left click on a Mac for a right click: an order instead of an attack.
+    // Crouch is held Ctrl, and Unreal takes Ctrl + left click on a Mac for a right click: the quick order instead of what a left click does.
     if (MacApplication) { MacApplication->SetIsRightClickEmulationEnabled(false); }
 #endif
 }
@@ -157,7 +157,7 @@ void ASkirmishController::SetupInputComponent()
     }
     InputComponent->BindKey(EKeys::Tab, IE_Pressed, Selection.Get(), &USkirmishSelectionComponent::TakeCommander);
     // Team builder: click the buttons, or Enter starts the match and Backspace removes the last character.
-    // In a match: Esc cancels, clears or opens the menu; the left button attacks, and selects in tactical view.
+    // In a match: Esc cancels, clears or opens the menu; the left button places a waiting order, and selects in tactical view.
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, OrderInput.Get(), &USkirmishOrderInputComponent::SelectPressed);
     InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, OrderInput.Get(), &USkirmishOrderInputComponent::SelectReleased);
     // T, E and V leave an order waiting, to be placed by the same key or the left button.
