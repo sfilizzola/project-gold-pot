@@ -2,9 +2,11 @@
 
 Last reviewed 2026-12-30. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
-## Order menu and Charge (2026-12-30, `feature/order-menu`, not merged)
+## Order menu and Charge (2026-12-30)
 
 Built from the [design](superpowers/specs/2026-12-30-order-menu-design.md): the order bar is the menu (`T` `E` `V` `C` `X` `F` `H`) with a title line, `T`/`E`/`V` are placed by the same key or a left click, `C` is the new Charge order, Hold fire keeps the selection, and picking an enemy without sending the Group is gone. The behaviour is in [game design](game-design.md).
+
+Merged into `dev` on 2026-12-30 after the owner played it with `-SandboxStand` and approved it.
 
 Observed:
 - `scripts/ue test --changed`: 359 tests, 1 failed, 0 not completed. The failure is `UI.Builder.Facts`, which already fails on `dev`. Boundaries: 0 violations.
@@ -15,7 +17,7 @@ Observed:
 Final review fixes, same day: a charge turns on an enemy it had given up as unreachable once that enemy reaches it, and a direction already held when an order is given no longer cancels it (let go and press again). Both tests failed first. Observed: `scripts/ue test --changed` 359 tests, 1 failed (`UI.Builder.Facts`, as above); the `-DisableAdaptiveUnity` build succeeded; `scripts/ue net 240` passed with 0.0 Guest corrections a minute, at most 127 cm apart and 6235 bytes/s average (8335 worst). A held key on a Guest or a gamepad stick was not tried by hand.
 
 Not checked:
-- No manual play check. The owner needs one match from the main menu, giving each of the seven orders both to a selected Group and to the Group in hand.
+- The owner did not report which orders were tried. No match against the computer opponent was played by hand.
 - The Selected and Waiting looks of the bar were checked by tests, not seen.
 
 ## Git flow with visible worktrees (2026-12-30)
