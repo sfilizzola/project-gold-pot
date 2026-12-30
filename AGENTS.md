@@ -34,13 +34,15 @@ Start with [the project wiki](docs/index.md) and [current state](docs/current-st
 
 ## Git
 
-- Always commit finished work and merge it into `dev` without asking, so the user can see it in the editor. Never push to or merge into `main`.
-
-## Git workflow
-
-- Never use git worktrees: no `EnterWorktree`, no `isolation: "worktree"` on agents, no `superpowers:using-git-worktrees`.
-- Work directly in the main checkout, either on `dev` or on a branch created from it (`git switch -c <name> dev`). Merge back into `dev`.
-
+- Permanent branches: `main` (released), `staging` (the release under test) and `dev` (approved features and plans). Never build a feature or a fix in any of them.
+- Designs, plans and documents that belong to no feature in progress are committed directly to `dev`. Everything else, small fixes included, gets a branch from the latest `dev`: `feature/<name>`, `fix/<name>` or `art/<name>`.
+- Each such branch is built in its own folder: `git worktree add worktrees/<name> -b feature/<name> dev`, then `git -C worktrees/<name> lfs pull`. Never create a worktree anywhere else; do not use `EnterWorktree` or `isolation: "worktree"`, which hide them.
+- Run every command for a branch, `scripts/ue` included, inside its worktree. Commit finished work there without asking.
+- One agent per folder, at most two worktrees, and never the same Unreal asset edited in two of them.
+- To ask for approval: commit everything, merge the latest `dev` into the branch, run the full `scripts/ue test`, and give the owner the full path of the `.uproject` to open.
+- Merge into `dev` only after the owner clearly approves, following [the workflow](docs/development-workflow.md#branches-and-worktrees). A rejected branch and its folder stay until the owner says to delete them.
+- `staging` and `main` change only when the owner asks for a release. Never commit on them directly.
+- Push only `main`, `staging` and `dev`. Never force, and never run `git clean -ffdx` in the main folder.
 
 ## Handoff
 

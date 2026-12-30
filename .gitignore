@@ -1,3 +1,6 @@
+# One folder per branch in progress
+/worktrees/
+
 # Unreal generated files
 Binaries/
 /Build/

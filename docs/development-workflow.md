@@ -2,7 +2,7 @@
 
 ## Working with AI tools
 
-Use AGENTS.md as the shared source of instructions. CLAUDE.md and the Cursor rule point to it. Keep durable decisions in docs/. Give each tool a bounded task and check the diff before merging. Do not use git worktrees (see AGENTS.md). When tools work at the same time, coordinate edits to shared files. Avoid simultaneous editing of the same Unreal asset.
+Use AGENTS.md as the shared source of instructions. CLAUDE.md and the Cursor rule point to it. Keep durable decisions in docs/. Give each tool a bounded task and check the diff before merging. When tools work at the same time, coordinate edits to shared files. Avoid simultaneous editing of the same Unreal asset.
 
 ## Build on macOS
 
@@ -143,6 +143,67 @@ On a generated map (the default), also check: the seed shows top right and chang
 10. HUD: a card per group on the left with its order and distance, the controlled group larger bottom-left, blue and red dots on the minimap, bars over your groups and over enemy Groups within 60 m. A group off the screen gets an arrow. A scout that sees an enemy raises a notice and a marker.
 11. Fight to a Victory or a Defeat, try Rematch, then Give up from the match menu.
 12. Quit the game and report any errors or unexpected behaviour.
+
+## Branches and worktrees
+
+Three permanent branches. Nobody builds features in them.
+
+| Branch | Holds | Changes when |
+| --- | --- | --- |
+| `main` | Released versions | A release passed the owner's play test on `staging` |
+| `staging` | The release being tested | The owner asks for a release |
+| `dev` | Approved features and all plans | A plan is written, or the owner approves a feature |
+
+Every feature, fix or art piece has its own branch from the latest `dev` (`feature/<name>`, `fix/<name>`, `art/<name>`) in its own worktree: an extra folder of the same repository.
+
+```
+project-gold-pot/            dev (staging only during a release test)
+  worktrees/
+    order-menu/              feature/order-menu
+    elf-rider/               art/elf-rider
+```
+
+- Worktrees live only in `worktrees/<name>`. A folder exists only while its work does; keep at most two, as each needs about 2 GB once built.
+- Commits are shared between all folders at once. `git worktree list` shows each folder and its branch.
+- One agent per folder. Two folders must not edit the same Unreal asset.
+- Never run `git clean -ffdx` in the main folder; it would delete the worktrees and their uncommitted work.
+- A new folder has no `.claude/settings.local.json`, so tools may ask for permissions again.
+- The first `scripts/ue test` in a new folder can fail a few tests with `CachedAssetRegistry` file errors. Run it again.
+
+### A feature from start to finish
+
+1. **Plan.** In the main folder, write the design and plan and commit them to `dev`.
+2. **Start.** From the main folder:
+
+   ```sh
+   git worktree add worktrees/order-menu -b feature/order-menu dev
+   git -C worktrees/order-menu lfs pull
+   ```
+
+3. **Build.** Work, commit, build and test inside `worktrees/order-menu`.
+4. **Get ready for approval.** Commit everything, merge the latest `dev` into the branch, then run the full `scripts/ue test` there. Report the result and the full path of the project to open.
+5. **Owner test.** The owner opens `worktrees/order-menu/SkirmishSandbox.uproject` and plays it. Requested changes go on the same branch.
+6. **Approve.** Only after the owner clearly approves, from the main folder with the Unreal Editor closed in the worktree:
+
+   ```sh
+   git merge --no-ff feature/order-menu
+   git push origin dev
+   git worktree remove worktrees/order-menu
+   git branch -d feature/order-menu
+   ```
+
+If `dev` gained code or assets since step 4, repeat step 4 before merging. Removing a folder also deletes its ignored files, autosaves included. If `git worktree remove` refuses because of uncommitted files, look at them; do not force it.
+
+### Releases
+
+Only when the owner asks, from the main folder with the Unreal Editor closed:
+
+1. `git switch staging`, `git merge --ff-only dev`, `git push origin staging`.
+2. The owner plays the whole game from this folder. Nothing is committed here until it is back on `dev`.
+3. If it passes: `git switch main`, `git merge --ff-only staging`, `git push origin main`.
+4. `git switch dev`.
+
+If it fails, return to `dev` and fix the problem on a `fix/<name>` branch as above, then update `staging` from `dev` again. A fix also brings along anything else approved in the meantime.
 
 ## Source control
 
