@@ -138,6 +138,7 @@ What the human does, each a component on the controller.
 | `SkirmishLinkComponent` | A two-player match between the machines: a player's requests to the host, what the host tells it, the screens by phase. |
 | `SkirmishNetwork` | This machine's addresses and the last one joined. `USkirmishFarewell`: why a two-player match ended or never began. |
 | `SkirmishSelectionComponent` | Controlled Group, numbers, recipients, possession. |
+| `SkirmishGivenOrdersComponent` | Local order times and destinations. |
 | `SkirmishOrderInputComponent` | Aim, selection box, press-drag-release, order preview. |
 | `SkirmishViewComponent` | Camera, tactical view, cursor, zoom. |
 | `SkirmishCamera` | Camera settings and framing maths. |
@@ -168,7 +169,9 @@ What is drawn. Reads state, decides nothing about the game.
 
 | File | Holds |
 | --- | --- |
-| `SkirmishHUD` | Canvas drawing: routes, previews, crosshair, sandbox range circles. |
+| `SkirmishRouteRibbon` | Ground-following route strips and shared mesh data. |
+| `SkirmishOrderFlag` | Camera-facing numbered order flags. |
+| `SkirmishHUD` | Hosts order meshes. Canvas drawing: previews, crosshair, sandbox range circles. |
 | `SkirmishHudState` | One frame of the game as plain data for the widgets. |
 | `SkirmishHudWidgets` | Match HUD widgets, minimap. |
 | `SkirmishIntelWidgets` | Alert lines, the enemies in view and the fight forecast. |

@@ -1,4 +1,5 @@
 #include "Player/SkirmishOrderInputComponent.h"
+#include "Player/SkirmishGivenOrdersComponent.h"
 #include "Characters/SkirmishCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -163,7 +164,7 @@ bool USkirmishOrderInputComponent::OrderFollow(int32 Leader)
     FGroupOrder Order;
     Order.Kind = EGroupOrder::Follow;
     Order.Leader = Leader;
-    for (const int32 Group : Followers) { Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
+    for (const int32 Group : Followers) { IssueNonPlacement(Group, Order); }
     return true;
 }
 
@@ -181,13 +182,14 @@ void USkirmishOrderInputComponent::StopSelected()
     if (Selection().GetRecipients().Num() == 0 && !Selection().IsControlReleased())
     {
         Match().GetSideCommands(Match().GetLocalSide())->TakeControlledInHand();
+        GetOwner()->FindComponentByClass<USkirmishGivenOrdersComponent>()->Left(Recipients[0]);
         return;
     }
     for (const int32 Group : Recipients)
     {
         FGroupOrder Order;
         Order.Goal = Selection().GetGroupAnchor(Group)->GetActorLocation();
-        Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order);
+        IssueNonPlacement(Group, Order);
     }
     Selection().OnOrderIssued();
 }
@@ -206,7 +208,7 @@ void USkirmishOrderInputComponent::ChargeSelected()
     Order.Kind = EGroupOrder::Charge;
     const TArray<int32> Held = Holding(*Match().GetCommands(), Recipients);
     bool bAny = false;
-    for (const int32 Group : Recipients) { bAny |= Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
+    for (const int32 Group : Recipients) { bAny |= IssueNonPlacement(Group, Order); }
     Notices().NotifyReleased(Held);
     if (!bAny) { return; }
     bool bSeesOne = false;
@@ -239,7 +241,7 @@ void USkirmishOrderInputComponent::FollowCommander()
     }
     bool bAny = false;
     // Refused for the Commander itself, which so keeps whatever it was doing.
-    for (const int32 Group : Recipients) { bAny |= Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
+    for (const int32 Group : Recipients) { bAny |= IssueNonPlacement(Group, Order); }
     if (bAny) { Selection().OnOrderIssued(); }
     else { Notices().Notify(TEXT("The Commander cannot follow itself")); }
 }
@@ -269,7 +271,7 @@ bool USkirmishOrderInputComponent::OrderPriorityAttack(ASkirmishCharacter* Enemy
     Order.Target = Enemy;
     const TArray<int32> Recipients = EffectiveRecipients();
     const TArray<int32> Held = Holding(*Match().GetCommands(), Recipients);
-    for (const int32 Group : Recipients) { bAny |= Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order); }
+    for (const int32 Group : Recipients) { bAny |= IssueNonPlacement(Group, Order); }
     if (!bAny) { Notices().Notify(TEXT("These groups cannot attack")); }
     Notices().NotifyReleased(Held);
     return bAny;
@@ -537,16 +539,22 @@ int32 USkirmishOrderInputComponent::OrderMoveTo(const FVector& Goal, TOptional<f
     }
     const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
     const TArray<int32> Held = Holding(*Match().GetCommands(), EffectiveRecipients());
+    int32 Accepted = 0;
     for (const FPlacedGroup& Group : Planned.Groups)
     {
         FGroupOrder Order;
         Order.Kind = Kind;
         Order.Goal = Map ? Map->GroundPoint(Group.Anchor) : FVector(Group.Anchor, Goal.Z);
         Order.Yaw = Group.Yaw;
-        Match().GetSideCommands(Match().GetLocalSide())->Issue(Group.Group, Order);
+        if (!Match().GetSideCommands(Match().GetLocalSide())->Issue(Group.Group, Order)) { continue; }
+        ++Accepted;
+        FVector2D Centre = FVector2D::ZeroVector;
+        for (const FVector2D& P : Group.Members) { Centre += P / Group.Members.Num(); }
+        GetOwner()->FindComponentByClass<USkirmishGivenOrdersComponent>()->Went(Group.Group, Kind, Group.Anchor,
+            Map ? Map->GroundPoint(Centre) : FVector(Centre, 0.));
     }
     Notices().NotifyReleased(Held);
-    return Planned.Groups.Num();
+    return Accepted;
 }
 
 void USkirmishOrderInputComponent::BeginOrder(const FSkirmishAim& Aim, EOrderVerb Verb)
@@ -643,13 +651,12 @@ void USkirmishOrderInputComponent::UpdateOrderPreview()
     bArmedForRecipients = IsArmed() && bRecipients;
     // A button held on an enemy or a group previews no destination. The Controlled group's is shown only while armed
     // or placing.
-    if (!Flow().IsOrdering() || EffectiveRecipients().Num() == 0 || (bOrdering && !IsPlacing())
-        || (Selection().GetRecipients().Num() == 0 && !IsArmed() && !IsPlacing()))
+    if (!WantsPreview())
     {
         bHasPreview = false;
         return;
     }
-    FVector Start, Direction;
+    FVector Start = FVector::ZeroVector, Direction = FVector::ZeroVector;
     // Without a player there is no pointer to follow.
     const bool bRay = PC().GetLocalPlayer() && GetAimRay(Start, Direction);
     if (IsPlacing())
@@ -706,4 +713,18 @@ void USkirmishOrderInputComponent::ReleaseOrder(FKey Key)
     if (IsPlacing()) { UpdateOrderPreview(); }
     // Refused, it stays armed, so that another spot can be clicked.
     if (EndOrder()) { Disarm(); }
+}
+
+bool USkirmishOrderInputComponent::WantsPreview() const
+{
+    return Flow().IsOrdering() && EffectiveRecipients().Num() > 0 && (bOrdering ? IsPlacing() : IsArmed());
+}
+
+bool USkirmishOrderInputComponent::IssueNonPlacement(int32 Group, const FGroupOrder& Order)
+{
+    if (!Match().GetSideCommands(Match().GetLocalSide())->Issue(Group, Order)) { return false; }
+    auto* Given = GetOwner()->FindComponentByClass<USkirmishGivenOrdersComponent>();
+    if (Order.Kind == EGroupOrder::AttackTarget) { Given->Aimed(Group); }
+    else { Given->Left(Group); }
+    return true;
 }

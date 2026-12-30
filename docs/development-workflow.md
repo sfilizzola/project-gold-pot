@@ -244,3 +244,7 @@ bash scripts/initialize_git.sh
 ```
 
 The script initializes `main`, commits the project and creates `dev` at the same commit. It does not configure a remote. The locally generated Android File Server section is omitted from the committed version of DefaultEngine.ini to keep its token out of Git. The original working file is preserved and will show as modified. Review it before future commits and keep that section out of Git.
+
+## Rebuild order materials
+
+Close the editor and run `scripts/ue build` followed by `scripts/ue py scripts/create_order_materials.py`. Check for both saved assets in `Content/UI/Materials`. Run `scripts/ue test SkirmishSandbox.UI.OrderMarks`. In play, check that terrain covers the line and dims the flag in both camera views.

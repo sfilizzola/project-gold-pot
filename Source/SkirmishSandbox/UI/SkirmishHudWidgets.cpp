@@ -557,9 +557,8 @@ void USkirmishHudWidget::RefreshPlaces(const FSkirmishHudState& State, APlayerCo
             Attacks.Order = EGroupOrder::AttackTarget;
             Stand(*Group.Helping + FVector(0.f, 0.f, OverEnemyCm), [&Attacks](USkirmishMarkerWidget& Widget) { Widget.ShowGroup(Attacks, TOptional<float>()); });
         }
-        if (!Group.Destination.IsSet()) { continue; }
-        // Else just off the ground, where the route ends.
-        const float Lift = Group.Order == EGroupOrder::AttackTarget ? OverEnemyCm : 20.f;
+        if (!NeedsDestinationPlate(Group)) { continue; }
+        const float Lift = OverEnemyCm;
         Stand(*Group.Destination + FVector(0.f, 0.f, Lift), [&Group](USkirmishMarkerWidget& Widget) { Widget.ShowGroup(Group, TOptional<float>()); });
     }
 }

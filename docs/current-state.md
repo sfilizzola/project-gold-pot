@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-30. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Order flags and command lines (2026-12-30)
+
+The owner approved the feature for dev. All 233 changed-area tests passed and the Windows editor build passed with adaptive unity disabled. Normal-camera screenshots on generated terrain showed the routes before the fade and the flags remaining afterward. A tactical screenshot in the flat arena showed groups 1 and 2 with matching ground strips meeting the bases of their numbered flags. Check steep terrain, visibility through trees, and orders placed during arrangement in play.
+
 ## Windows and macOS launch workflow (2026-12-30)
 
 After integrating dev 317d720, the clean Win64 editor rebuild passed with adaptive unity disabled. Git Bash ran `scripts/ue build`, `scripts/ue test --changed` (146 passed, including 98 with warnings) and `scripts/ue play` (WBP_MainMenu logged). The selector left Content/Maps/SkirmishArena.umap for the full run. Simulated Mac tools verified launcher arguments only. A native Mac build and play check remain open.
@@ -808,7 +812,7 @@ Seen or found in review, and left as they are.
 - The controls are commander-first: 1-7 select groups, a double tap takes control, Tab returns to the Commander, and each group holds one order. See [current controls](game-design.md#controls-implemented).
 - Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed. The same script generates A_Stickman_Melee (right arm winds up overhead and chops, 0.6 s), A_Stickman_Shoot (both arms point forward with a recoil kick, 0.5 s) and A_Stickman_Defend (forearms folded up in a guard, looping). The dummy picks the sequence in `UpdateAnimation`: an attack in progress (played once when the hit lands or the shot leaves), then walk, then the guard for an AI dummy on Defend, then idle. The state dump reports each dummy's `anim`; `-SandboxDefend` puts the AI groups on Defend, and `-SandboxAttack` sends them attack-moving.
 - Space jumps and hold Left Ctrl crouches (capsule shrinks, mesh squashes).
-- The HUD shows group cards, order buttons, a minimap, destination plates and routes, off-screen arrows, scout sightings, a crosshair and key hints.
+- The HUD shows group cards, order buttons, a minimap, enemy target plates, numbered flags and fading command lines, off-screen arrows, scout sightings, a crosshair and key hints.
 - The default and editor startup map is Content/Maps/SandboxArena.umap. It holds a placed SandboxArena actor (floor, walls, sun, sky light) and four SandboxDummy actors with Slot 0–3, all visible in the editor viewport. With `-SandboxFlatArena` play uses the placed arena; a match replaces the placed dummies with the team.
 - An older editor preview level exists at Content/Maps/SandboxPreview.umap.
 - scripts/create_sandbox_preview.py can create the preview through Unreal's Python plugin when the level does not already exist. It does not overwrite an existing level.
