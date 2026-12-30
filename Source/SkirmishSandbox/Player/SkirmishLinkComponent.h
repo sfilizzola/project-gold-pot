@@ -31,6 +31,9 @@ public:
     void Welcome();
     void Dismiss();
     void SetSide(int32 InSide);
+    bool IsLeaving() const { return bLeaving; }
+    // On the guest: tell the host this is an intentional leave, not a drop, before disconnecting.
+    void SayGoodbye();
 
     // For the player at this machine, once there is a match.
     void Setup();
@@ -59,6 +62,8 @@ public:
     UFUNCTION(Server, Reliable) void ServerMapReady(uint32 Checksum, uint32 RulesChecksum);
     UFUNCTION(Server, Reliable) void ServerRequest(const FSkirmishRequest& Request);
     UFUNCTION(Server, Reliable) void ServerControl(int32 Group);
+    UFUNCTION(Server, Reliable) void ServerLeaving();
+    UFUNCTION(Client, Reliable) void ClientRejoinToken(const FString& Token);
     // Where the Group now stands, moved or refused.
     UFUNCTION(Client, Reliable) void ClientPlaced(int32 Group, FVector2D Anchor, float Yaw);
     UFUNCTION(Client, Reliable) void ClientBlow(const FSkirmishBlowReport& Blow);
@@ -81,6 +86,7 @@ private:
     bool HasField() const;
 
     // On the host, of its guest.
+    void ExportView();
     void Lead(int32 Group);
     void OnBlow(const FSkirmishBlowReport& Blow);
     void OnWiped(int32 Group, int32 OfSide);
@@ -89,9 +95,11 @@ private:
     int32 Led = INDEX_NONE;
     int32 Answered = 0;
     float SinceView = 0.f;
+    bool bLeaving = false;
 
     // On the guest.
     void BuildMap();
+    void KeepRejoin(bool bForce);
     bool AreFiguresHere() const;
     void TakeField();
     void SendPlace();
@@ -102,6 +110,8 @@ private:
     bool bViewWaits = false;
     TOptional<FSkirmishRequest> Placing;
     double PlacedAt = 0.0;
+    FString RejoinUrl;
+    double RejoinKeptAt = 0.0;
 
     // On either machine.
     bool bFielded = false;

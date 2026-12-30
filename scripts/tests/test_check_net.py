@@ -149,6 +149,54 @@ class CheckNetTests(unittest.TestCase):
         self.fails("kicked", host(), guest(), [], TOLD)
         self.fails("turned away", host(), guest(), KICKED, [])
 
+    def test_drop_and_rejoin(self):
+        h = host()
+        h = h[:6] + [line(6, "paused=1"), line(8, "paused=0")] + h[6:]
+        g = guest()
+        first, back = g[:6], g[6:]
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for i, lines in enumerate((h, first, KICKED, TOLD, back)):
+                paths.append(os.path.join(folder, f"{i}.log"))
+                with open(paths[-1], "w", encoding="utf-8") as f:
+                    f.write("\n".join(lines))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["check_net.py", "--drop", *paths])
+            self.assertEqual(code, 0, out.getvalue())
+            self.assertIn("NET PASS", out.getvalue())
+
+    def test_drop_requires_pause_resume_and_kept_figures(self):
+        h_no_pause = host()
+        g = guest()
+        first, back = g[:6], g[6:]
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for i, lines in enumerate((h_no_pause, first, KICKED, TOLD, back)):
+                paths.append(os.path.join(folder, f"{i}.log"))
+                with open(paths[-1], "w", encoding="utf-8") as f:
+                    f.write("\n".join(lines))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["check_net.py", "--drop", *paths])
+            self.assertEqual(code, 1, out.getvalue())
+            self.assertIn("pause", out.getvalue())
+
+        # Host lost a figure while paused.
+        h_lost = host()
+        h_lost = h_lost[:6] + [line(6, "paused=1"), line(8, "paused=0")] + [h_lost[6].replace("enemy=9", "enemy=8")] + h_lost[7:]
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for i, lines in enumerate((h_lost, first, KICKED, TOLD, back)):
+                paths.append(os.path.join(folder, f"{i}.log"))
+                with open(paths[-1], "w", encoding="utf-8") as f:
+                    f.write("\n".join(lines))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["check_net.py", "--drop", *paths])
+            self.assertEqual(code, 1, out.getvalue())
+            self.assertIn("figure", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

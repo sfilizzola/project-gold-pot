@@ -21,7 +21,7 @@ esac
 RES_ARGS=(-ResX=1280 -ResY=720)
 case " $* " in *" -ResX="*) RES_ARGS=(-ForceRes) ;; esac   # larger than this display too
 # The game reads the first occurrence of a flag, so the caller's go first and win.
-"$EDITOR_APP" "$UPROJECT" -game "$@" -windowed ${RES_ARGS[@]+"${RES_ARGS[@]}"} -log -unattended -nosplash \
+"$EDITOR_APP" "$UPROJECT" -game -nosteam "$@" -windowed ${RES_ARGS[@]+"${RES_ARGS[@]}"} -log -unattended -nosplash \
   ${TEAM_ARGS[@]+"${TEAM_ARGS[@]}"} -SandboxShotAfter=5 -abslog="$LOG" >/dev/null 2>&1 &
 PID=$!
 FOUND=""

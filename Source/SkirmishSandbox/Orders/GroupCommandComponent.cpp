@@ -167,6 +167,7 @@ bool UGroupCommandComponent::CanFollow(int32 Group, int32 Leader) const
 
 bool UGroupCommandComponent::Issue(int32 Group, const FGroupOrder& Order, bool bExplicit)
 {
+    if (GetWorld() && GetWorld()->IsPaused()) { return false; }
     const ASkirmishCharacter* Anchor = Roster->GetAnchor(Group);
     // A guest may have its figures before the host's first view has sized the orders. Held, the controlled group is
     // placed by hand.
@@ -440,6 +441,7 @@ void UGroupCommandComponent::Repost(int32 Group)
 
 void UGroupCommandComponent::SetHoldFire(int32 Group, bool bHold)
 {
+    if (GetWorld() && GetWorld()->IsPaused()) { return; }
     if (!Groups.IsValidIndex(Group) || Roster->At(Group).bHoldFire == bHold) { return; }
     Roster->At(Group).bHoldFire = bHold;
     if (Send)

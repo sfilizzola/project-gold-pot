@@ -3,6 +3,8 @@
 #include "Characters/SkirmishRosterComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/NetConnection.h"
+#include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Map/GeneratedMap.h"
@@ -30,6 +32,7 @@ namespace
 USkirmishLinkComponent::USkirmishLinkComponent()
 {
     PrimaryComponentTick.bCanEverTick = true;
+    PrimaryComponentTick.bTickEvenWhenPaused = true;
     SetIsReplicatedByDefault(true);
     Shown = ESkirmishPhase::Solo;
 }
@@ -48,7 +51,8 @@ USkirmishVersusComponent& USkirmishLinkComponent::Versus() const { return *USkir
 
 bool USkirmishLinkComponent::IsFielded() const
 {
-    return Versus().GetPhase() == ESkirmishPhase::Arranging || Versus().GetPhase() == ESkirmishPhase::Fighting;
+    const USkirmishVersusComponent* V = USkirmishVersusComponent::Find(GetWorld());
+    return V && (V->GetPhase() == ESkirmishPhase::Arranging || V->GetPhase() == ESkirmishPhase::Fighting);
 }
 
 // ---- The host, for its guest ----
@@ -57,6 +61,7 @@ void USkirmishLinkComponent::Welcome()
 {
     Dismiss();
     Player = 1;
+    bLeaving = false;
     Match().GetBattle()->OnBlow.AddUObject(this, &USkirmishLinkComponent::OnBlow);
     Match().GetSight()->OnNewEnemy.AddUObject(this, &USkirmishLinkComponent::OnNewEnemy);
     for (const int32 OfSide : { 0, 1 })
@@ -83,6 +88,14 @@ void USkirmishLinkComponent::SetSide(int32 InSide)
     Side = InSide;
     // Figures picked for another match, or for the other side.
     if (Versus().GetPhase() != ESkirmishPhase::Fighting) { Led = INDEX_NONE; }
+    if (!IsGuest() && Player == 1 && IsFielded()) { ExportView(); }
+}
+
+void USkirmishLinkComponent::ExportView()
+{
+    View = SkirmishExportSide(Match(), Side);
+    View.Answered = Answered;
+    View.MatchNumber = Versus().GetMatchNumber();
 }
 
 void USkirmishLinkComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -92,11 +105,9 @@ void USkirmishLinkComponent::TickComponent(float DeltaTime, ELevelTick TickType,
     // Its own machine picks another Group when this one is gone; within the Group the next figure takes over here.
     if (IsFielded() && Led != INDEX_NONE) { Lead(Led); }
     SinceView += DeltaTime;
-    if (SinceView < ViewSeconds) { return; }
+    if (!GetWorld()->IsPaused() && SinceView < ViewSeconds) { return; }
     SinceView = 0.f;
-    View = SkirmishExportSide(Match(), Side);
-    View.Answered = Answered;
-    View.MatchNumber = Versus().GetMatchNumber();
+    ExportView();
 }
 
 void USkirmishLinkComponent::Lead(int32 Group)
@@ -142,6 +153,39 @@ void USkirmishLinkComponent::ServerControl_Implementation(int32 Group)
 {
     ++Answered;
     if (Player == 1 && IsFielded()) { Lead(Group); }
+}
+
+void USkirmishLinkComponent::ServerLeaving_Implementation()
+{
+    if (Player == 1) { bLeaving = true; }
+}
+
+void USkirmishLinkComponent::SayGoodbye()
+{
+    if (!IsGuest()) { return; }
+    RejoinUrl.Reset();
+    SkirmishForgetRejoin();
+    ServerLeaving();
+    if (UNetConnection* Conn = PC().GetNetConnection()) { Conn->FlushNet(true); }
+}
+
+void USkirmishLinkComponent::ClientRejoinToken_Implementation(const FString& Token)
+{
+    if (Token.IsEmpty() || !GetWorld()) { return; }
+    const UNetDriver* Driver = GetWorld()->GetNetDriver();
+    const FURL& Url = Driver && Driver->ServerConnection ? Driver->ServerConnection->URL : GetWorld()->URL;
+    if (Url.Host.IsEmpty()) { return; }
+    RejoinUrl = FString::Printf(TEXT("%s:%d?Rejoin=%s"), *Url.Host, Url.Port, *Token);
+    if (IsFielded()) { KeepRejoin(true); }
+}
+
+void USkirmishLinkComponent::KeepRejoin(bool bForce)
+{
+    if (RejoinUrl.IsEmpty()) { return; }
+    const double Now = static_cast<double>(FDateTime::UtcNow().ToUnixTimestamp());
+    if (!bForce && Now - RejoinKeptAt < 10.0) { return; }
+    RejoinKeptAt = Now;
+    SkirmishKeepRejoin(RejoinUrl, Now);
 }
 
 void USkirmishLinkComponent::ServerRequest_Implementation(const FSkirmishRequest& Request)
@@ -210,7 +254,11 @@ void USkirmishLinkComponent::Setup()
         return;
     }
     // Arrived: what goes wrong from here is not a failed join.
-    if (USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this)) { Farewell->bJoining = false; }
+    if (USkirmishFarewell* Farewell = USkirmishFarewell::Find(*this))
+    {
+        Farewell->bJoining = false;
+        Farewell->bRejoining = false;
+    }
     const auto Ask = [WeakThis = TWeakObjectPtr<USkirmishLinkComponent>(this)](const FSkirmishRequest& Request)
     {
         if (!WeakThis.IsValid()) { return; }
@@ -316,7 +364,10 @@ void USkirmishLinkComponent::Follow()
     const ESkirmishPhase Phase = Versus().GetPhase();
     if (IsGuest())
     {
+        // Wait until the host's Player/Side replication arrives so LocalSide and figures are not inverted on rejoin.
+        if (Player == INDEX_NONE) { return; }
         BuildMap();
+        if (IsFielded()) { KeepRejoin(false); }
         if (MatchNumber != Versus().GetMatchNumber())
         {
             // Another match: nothing of the last one's Groups stays.
@@ -365,9 +416,16 @@ void USkirmishLinkComponent::Follow()
         bFielded = false;
         Flow.EnterNewGame();
         break;
-    case ESkirmishPhase::Arranging: Arrange.EnterArranging(); break;
-    case ESkirmishPhase::Fighting: Arrange.EnterMatch(); break;
+    case ESkirmishPhase::Arranging:
+        if (IsGuest()) { KeepRejoin(true); }
+        Arrange.EnterArranging();
+        break;
+    case ESkirmishPhase::Fighting:
+        if (IsGuest()) { KeepRejoin(true); }
+        Arrange.EnterMatch();
+        break;
     case ESkirmishPhase::Result:
+        if (IsGuest()) { SkirmishForgetRejoin(); }
         Arrange.ForgetGesture();
         if (Flow.GetStep() != ESkirmishStep::Result) { Flow.EndMatch(Versus().GetOutcome()); }
         break;

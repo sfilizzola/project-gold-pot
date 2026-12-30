@@ -59,6 +59,13 @@ public:
     bool CheckMap(int32 Player, uint32 Checksum);
     // The same for its balance rules. Ask this first: other rules are the reason to give.
     bool CheckRules(int32 Player, uint32 Checksum);
+    // A guest lost its connection: pauses Arranging/Fighting for up to 60 s; elsewhere leaves at once.
+    void Drop(double RealNow);
+    void AdvanceAway(double RealNow);
+    bool IsAway() const { return bAway; }
+    double GetAwayUntil() const { return AwayUntil; }
+    int32 GetResumeIn() const { return ResumeIn; }
+    const FString& GetRejoinToken() const { return RejoinToken; }
     // Why the last guest was put out, if there is more to say than that it left. Forgotten when the next one joins.
     const FString& GetRefusal() const { return Refusal; }
 
@@ -90,6 +97,8 @@ private:
     void Finish(ESkirmishOutcome Result);
     // Forgets the Teams and takes their figures off the field.
     void Clear();
+    void ClearAway();
+    void SetPaused(bool bPause);
     void OnMatchOver(ESkirmishOutcome Result);
     UFUNCTION()
     void OnRep_Phase() { OnPhaseChanged.Broadcast(); }
@@ -99,6 +108,10 @@ private:
     // The host's alone: a Team is never sent to the other player.
     FArmyTeam Teams[2];
     FString Refusal;
+    FString RejoinToken;
+    double AwayUntil = 0.0;
+    double ResumeAt = 0.0;
+    bool bCountdownPending = false;
     // As each player last arranged its Team.
     FSkirmishLayout Layouts[2];
 
@@ -122,4 +135,8 @@ private:
     ESkirmishRematch Votes[2];
     UPROPERTY(Replicated)
     int32 MatchNumber = 0;
+    UPROPERTY(Replicated)
+    bool bAway = false;
+    UPROPERTY(Replicated)
+    int32 ResumeIn = 0;
 };

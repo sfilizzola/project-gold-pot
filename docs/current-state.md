@@ -2,6 +2,30 @@
 
 Last reviewed 2026-12-30. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Steam multiplayer and guest rejoin (2026-12-30)
+
+Built on `feature/steam` from the [plan](superpowers/plans/2026-12-30-multiplayer-stage3-steam.md) and [multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md):
+- Enabled `OnlineSubsystemSteam` and `SteamSockets` with `SteamSocketsNetDriver` primary and `IpNetDriver` fallback (`Config/DefaultEngine.ini`, `ProjectVersion=0.3.0` in `Config/DefaultGame.ini`, AppID 480 for testing).
+- Added `USkirmishSteam` (`Player/SkirmishSteam.*`) for invite-only 2-slot Steam lobbies, the Steam invite overlay, relay-only connections (ICE disabled so IP addresses are not shared), and invite prompts while in a match. Local `scripts/ue` test commands pass `-nosteam` so they keep using `IpNetDriver`.
+- Updated Host Wait (`WBP_HostWait`) with an **Invite friend** button and Steam/IP fallback copy, and Main Menu (`WBP_MainMenu`) with a **Rejoin match** button shown when a rejoin URL under 60 s is stored in `GameUserSettings.ini`.
+- Added mid-match guest drop handling (`USkirmishVersusComponent::Drop`/`AdvanceAway`, per-match `?Rejoin=` token in `ASkirmishGameMode::PreLogin`/`AcceptGuest`, 60 s host pause with countdown notice, 3 s resume countdown after map checksum, intentional leave via `ServerLeaving`).
+- Added `scripts/ue net --drop` (`cmd_net.sh`, `check_net.py`, `-SandboxNetRejoin`) to test hard-killing the guest mid-fight, host pause, rejoin from the main menu, kept figures, and resumed play.
+
+The owner approved the merge into `dev` on 2026-12-30 to play test it on Windows. Nobody has played it yet, and it has not been built on Windows.
+
+Observed on macOS in `worktrees/steam`:
+- `scripts/ue build` passed (0 errors, 0 warnings); `-DisableAdaptiveUnity` build succeeded.
+- `scripts/ue test --changed`: 303 tests run, 302 passed, 1 failed (`UI.Builder.Facts`, pre-existing on `dev`), 0 not completed. `BOUNDARIES PASS: 0 known violations`. Files left for the full run: `Config/DefaultEngine.ini`, `Config/DefaultGame.ini`, `Content/UI/WBP_HostWait.uasset`, `Content/UI/WBP_MainMenu.uasset`, `SkirmishSandbox.uproject`, `Source/SkirmishSandbox/SkirmishSandbox.Build.cs`.
+- `python3 -m unittest scripts/tests/test_check_net.py`: 20/20 passed.
+- `scripts/ue net 240`: `NET PASS` (83 cm max separation, 2.6 corrections/min, 4,824 B/s avg, 8,454 worst).
+- `scripts/ue net 240 --lag`: `NET PASS` (222 cm max separation, 3.1 corrections/min, 5,439 B/s avg, 8,468 worst).
+- `scripts/ue net 300 --drop`: `NET PASS` (host paused on `kill -9`, kept all figures, resumed on rejoin; 51 cm max separation, 0.0 corrections/min, 5,243 B/s avg, 8,325 worst).
+- Screenshots inspected: `WBP_HostWait`, `WBP_Join`, `WBP_MainMenu` at 1280×720.
+
+Not checked:
+- Live Steam play test on Windows between two Steam friends (Host -> Invite friend -> Accept invite -> check `SANDBOX_STEAM connected relayed=1`, drop/rejoin over Steam, invite while in solo match).
+- `Orders/GroupCommandComponent.cpp` (740 lines) is over 600 lines and probably needs a refactor.
+
 ## Windows and macOS launch workflow (2026-12-30)
 
 After integrating dev 317d720, the clean Win64 editor rebuild passed with adaptive unity disabled. Git Bash ran `scripts/ue build`, `scripts/ue test --changed` (146 passed, including 98 with warnings) and `scripts/ue play` (WBP_MainMenu logged). The selector left Content/Maps/SkirmishArena.umap for the full run. Simulated Mac tools verified launcher arguments only. A native Mac build and play check remain open.

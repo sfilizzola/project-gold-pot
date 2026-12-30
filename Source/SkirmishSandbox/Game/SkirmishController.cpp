@@ -44,6 +44,7 @@
 
 ASkirmishController::ASkirmishController()
 {
+    bShouldPerformFullTickWhenPaused = true;
     Posts = CreateDefaultSubobject<USandboxPostsComponent>(TEXT("Posts"));
     Flow = CreateDefaultSubobject<USkirmishFlowComponent>(TEXT("Flow"));
     View = CreateDefaultSubobject<USkirmishViewComponent>(TEXT("View"));
@@ -89,6 +90,8 @@ bool ASkirmishController::BindMatch()
     Gamepad->OnWheelOpened.AddUObject(OrderInput.Get(), &USkirmishOrderInputComponent::DropAll);
     View->OnOverviewZoom.AddUObject(Arranger.Get(), &USkirmishArrangeComponent::ZoomArrange);
     Flow->OnStepChanged.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowScreen);
+    Flow->OnInviteAsks.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowInviteAsk);
+    Flow->OnInviteNote.AddUObject(Screens.Get(), &USkirmishScreenComponent::ShowInviteNote);
     Flow->OnLeavingMatch.AddUObject(Sandbox.Get(), &USandboxTestComponent::EndSandboxTest);
     Match->GetBattle()->OnBlow.AddUObject(Alerts.Get(), &USkirmishAlertComponent::NoteBlow);
     Match->GetSideCommands(0)->GetRoster()->OnWiped.AddWeakLambda(this, [this](int32 Group) { Alerts->NoteWiped(0, Group); });
@@ -105,6 +108,7 @@ void ASkirmishController::AutoManageActiveCameraTarget(AActor* SuggestedTarget)
 
 void ASkirmishController::ClientWasKicked_Implementation(const FText& KickReason)
 {
+    SkirmishForgetRejoin();
     USkirmishFarewell::Tell(*this, KickReason.ToString());
 }
 
@@ -200,12 +204,12 @@ void ASkirmishController::SetupInputComponent()
     }
     InputComponent->BindKey(EKeys::Z, IE_Pressed, Alerts.Get(), &USkirmishAlertComponent::LookAtLatest);
     InputComponent->BindKey(EKeys::K, IE_Pressed, this, &ASkirmishController::KeysPressed);
-    InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASkirmishController::CancelPressed);
+    InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASkirmishController::CancelPressed).bExecuteWhenPaused = true;
     InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASkirmishController::BuilderStartPressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, Sandbox.Get(), &USandboxTestComponent::RestartSandboxTest);
     InputComponent->BindKey(EKeys::BackSpace, IE_Pressed, Builder.Get(), &USkirmishTeamBuilderComponent::BuilderRemoveLast);
     // Gamepad Menu (Start): starts the match from the builder, opens the menu in a match. One handler, so a single press never does both.
-    InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ASkirmishController::GamepadMenuPressed);
+    InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ASkirmishController::GamepadMenuPressed).bExecuteWhenPaused = true;
 
     if (FParse::Param(FCommandLine::Get(), TEXT("SandboxLogInput")) && PlayerInput)
     {
@@ -227,6 +231,9 @@ void ASkirmishController::SetupInputComponent()
 bool ASkirmishController::InputKey(const FInputKeyEventArgs& Params)
 {
     if (!BindMatch()) { return true; }   // a guest that has not been sent the match yet, or lost it
+    // While paused waiting for a dropped guest (or counting down), only the match menu keys act.
+    if (GetWorld()->IsPaused() && !Flow->bMatchMenu
+        && Params.Key != EKeys::Escape && Params.Key != EKeys::Gamepad_Special_Right) { return true; }
     static const bool bLogInput = FParse::Param(FCommandLine::Get(), TEXT("SandboxLogInput"));
     if (bLogInput && Params.Key.IsGamepadKey())
     {
@@ -260,7 +267,13 @@ void ASkirmishController::PlayerTick(float DeltaTime)
 {
     if (!BindMatch()) { return; }
     Link->Follow();
+    Flow->FollowInvite();
     FSkirmishLaunchOptions::TickNet(*this);
+    if (GetWorld()->IsPaused())
+    {
+        Super::PlayerTick(DeltaTime);
+        return;
+    }
     // Before input is processed: a capture this frame brings a jump of the cursor with it.
     const ULocalPlayer* Local = GetLocalPlayer();
     const FViewport* Viewport = Local && Local->ViewportClient ? Local->ViewportClient->Viewport : nullptr;

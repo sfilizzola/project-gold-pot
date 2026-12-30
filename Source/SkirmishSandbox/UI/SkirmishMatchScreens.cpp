@@ -61,6 +61,14 @@ void USkirmishArrangeWidget::ShowNote()
 {
     const USkirmishVersusComponent* Versus = Controller.IsValid() ? USkirmishVersusComponent::Find(Controller->GetWorld()) : nullptr;
     if (!Versus || Versus->GetPhase() != ESkirmishPhase::Arranging) { return; }
+    if (Versus->IsAway())
+    {
+        const int32 Left = FMath::Max(0, FMath::CeilToInt(Versus->GetAwayUntil() - Controller->GetWorld()->GetRealTimeSeconds()));
+        NoteText->SetText(FText::FromString(FString::Printf(TEXT("Connection lost — waiting for the other player... (%d s)"), Left)));
+        StartButton->Button->SetIsEnabled(false);
+        return;
+    }
+    StartButton->Button->SetIsEnabled(true);
     const int32 Me = Controller->FindComponentByClass<USkirmishLinkComponent>()->GetSeat();
     const double Now = Controller->GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
     NoteText->SetText(FText::FromString(NoteFor(static_cast<float>(Versus->GetArrangeEndsAt() - Now), Versus->IsReady(Me), Versus->IsReady(1 - Me))));

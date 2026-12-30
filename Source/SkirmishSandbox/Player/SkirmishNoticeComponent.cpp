@@ -1,6 +1,7 @@
 #include "Player/SkirmishNoticeComponent.h"
 #include "Engine/World.h"
 #include "Match/SkirmishMatchComponent.h"
+#include "Match/SkirmishVersusComponent.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Player/SkirmishGamepadComponent.h"
 #include "Player/SkirmishSelectionComponent.h"
@@ -42,5 +43,17 @@ void USkirmishNoticeComponent::NotifyReleased(const TArray<int32>& Held)
 
 FString USkirmishNoticeComponent::GetNotice() const
 {
+    if (const USkirmishVersusComponent* Versus = USkirmishVersusComponent::Find(GetWorld()))
+    {
+        if (Versus->IsAway())
+        {
+            const int32 Left = FMath::Max(0, FMath::CeilToInt(Versus->GetAwayUntil() - GetWorld()->GetRealTimeSeconds()));
+            return FString::Printf(TEXT("Connection lost — waiting for the other player... (%d s)"), Left);
+        }
+        if (Versus->GetResumeIn() > 0)
+        {
+            return FString::Printf(TEXT("Resuming in %d"), Versus->GetResumeIn());
+        }
+    }
     return GetWorld() && GetWorld()->GetTimeSeconds() < Until ? Notice : FString();
 }
