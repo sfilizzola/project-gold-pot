@@ -174,4 +174,18 @@ bool FClientCopyTest::RunTest(const FString&)
     return true;
 }
 
+NET_FIGURE_TEST(FSteamDriverConfigTest, "SteamDriverIsSetUpLikeIp")
+bool FSteamDriverConfigTest::RunTest(const FString&)
+{
+    for (const TCHAR* Path : { TEXT("/Script/OnlineSubsystemUtils.IpNetDriver"), TEXT("/Script/SteamSockets.SteamSocketsNetDriver") })
+    {
+        UClass* DriverClass = LoadClass<UNetDriver>(nullptr, Path);
+        if (!TestNotNull(Path, DriverClass)) { return false; }
+        const UNetDriver* Default = DriverClass->GetDefaultObject<UNetDriver>();
+        TestEqual(FString::Printf(TEXT("%s RelevantTimeout"), Path), Default->RelevantTimeout, 0.2f);
+        TestEqual(FString::Printf(TEXT("%s ConnectionTimeout"), Path), Default->ConnectionTimeout, 10.f);
+    }
+    return true;
+}
+
 #endif

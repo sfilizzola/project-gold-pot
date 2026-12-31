@@ -17,8 +17,9 @@ public:
     ASkirmishGameMode();
     virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
     virtual void RestartPlayer(AController* NewPlayer) override;
-    // Turns a guest away unless the host is waiting for one.
+    // Turns a guest away unless the host is waiting for one, or the dropped guest returns with its token.
     virtual void PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage) override;
+    virtual FString InitNewPlayer(APlayerController* NewPlayerController, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal = TEXT("")) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
     virtual void Logout(AController* Exiting) override;
     // Takes a remote player in as the guest, or turns it away. PostLogin calls this.
@@ -38,5 +39,6 @@ private:
     void OnVersusPhaseChanged();
     // The one whose leaving ends the two-player match.
     TWeakObjectPtr<APlayerController> Guest;
+    TMap<TWeakObjectPtr<APlayerController>, FString> PendingRejoin;
     ESkirmishPhase LastPhase = ESkirmishPhase::Solo;
 };

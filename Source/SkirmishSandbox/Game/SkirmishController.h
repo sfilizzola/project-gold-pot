@@ -54,6 +54,8 @@ public:
     virtual void ReceivedPlayer() override;
     // Between two players the view is set where the figure is picked: a pawn handed over late must not take it.
     virtual void AutoManageActiveCameraTarget(AActor* SuggestedTarget) override;
+    // A dropped guest's possessed figure stays on the field instead of being destroyed.
+    virtual void PawnLeavingGame() override { UnPossess(); }
     virtual void ClientWasKicked_Implementation(const FText& KickReason) override;
     void KeysPressed();
     // Esc: drops a gesture in progress, else clears the recipients, else opens the match menu.

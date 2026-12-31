@@ -6,7 +6,7 @@ if editor_running; then
 fi
 LOG="$LOG_DIR/run.log"
 rm -f "$LOG" "$LOG_DIR/state.json"
-"$EDITOR_APP" "$UPROJECT" -game -windowed -ResX=1280 -ResY=720 -log -unattended -nosplash \
+"$EDITOR_APP" "$UPROJECT" -game -nosteam -windowed -ResX=1280 -ResY=720 -log -unattended -nosplash \
   -SandboxTeam=Elves:Guards,Warriors,Brute -SandboxDumpAfter=3 -abslog="$LOG" "$@" >/dev/null 2>&1 &
 PID=$!
 DEADLINE=$((SECONDS + SECONDS_MAX))

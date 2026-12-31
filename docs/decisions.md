@@ -8,6 +8,16 @@ Grow connected woodland around reserved terrain while preserving the intended ar
 
 A player needs a destination reference after the route fades. Keep a flag at the chosen formation centre and draw a short-lived strip on terrain so trees and figures can cover it. Only the flag shows faintly through scenery. Keep this feedback local so another player cannot see orders through these meshes. See the [design](superpowers/specs/2026-12-30-order-ribbon-design.md).
 
+## Playing over Steam, and a guest who drops (2026-12-30)
+
+Agreed with the owner, not built yet ([plan](superpowers/plans/2026-12-30-multiplayer-stage3-steam.md#agreed-with-the-owner-2026-12-30)).
+
+- With Steam running a guest joins by invite only; joining by address remains only without Steam. The host's network driver can listen on one of the two, and one way in keeps addresses private.
+- Only invited friends can join. Open to all friends, anyone could take the single seat before the one invited.
+- Closing the window is a drop, not leaving: it looks like a crash to the host, and an accidental close can be undone.
+- A drop pauses arranging and fighting only, for a fresh 60 s each time. Meanwhile the host can only leave, so that nobody returns to a prepared attack. A fight resumes after a 3 s countdown.
+- Rejected: automatic reconnecting (a Rejoin button covers a crash too) and one 60 s allowance for the whole match (it punishes a bad connection).
+
 ## The full test suite runs only for a release (2026-12-30)
 
 The owner's choice: daily work runs only the tests of the areas a branch touched, found by comparing with `dev`; the full suite runs on `staging` and again on `main` before the push, in case a hotfix or something unusual reached it. This replaces the full run at the end of each feature. The cost is that a break in an area the table does not link, or from a `Config/` or `Content/` change, shows only at the release ([how tests are chosen](development-workflow.md#choosing-tests)).

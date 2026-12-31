@@ -138,6 +138,7 @@ What the human does, each a component on the controller.
 | --- | --- |
 | `SkirmishLinkComponent` | A two-player match between the machines: a player's requests to the host, what the host tells it, the screens by phase. |
 | `SkirmishNetwork` | This machine's addresses and the last one joined. `USkirmishFarewell`: why a two-player match ended or never began. |
+| `SkirmishSteam` | Steam availability, relay-only setup, invite-only lobby and accepted invites. |
 | `SkirmishSelectionComponent` | Controlled Group, numbers, recipients, possession. |
 | `SkirmishGivenOrdersComponent` | Local order times and destinations. |
 | `SkirmishOrderInputComponent` | Aim, selection box, press-drag-release, order preview. |

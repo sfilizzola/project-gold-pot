@@ -77,6 +77,62 @@ void USkirmishScreenComponent::ShowScreen()
     UE_LOG(LogTemp, Display, TEXT("SANDBOX_MENU %s"), Asset);
 }
 
+USkirmishPopupWidget* USkirmishScreenComponent::OpenOverlayPopup()
+{
+    CloseOverlayPopup();
+    if (!PC().GetLocalPlayer()) { return nullptr; }
+    USkirmishFlowComponent& Flow = *GetOwner()->FindComponentByClass<USkirmishFlowComponent>();
+    if (Flow.IsPlaying() || (Flow.IsArranging() && !Flow.bMatchMenu)) { Flow.OpenMatchMenu(); }
+    UClass* Class = LoadClass<USkirmishPopupWidget>(nullptr, TEXT("/Game/UI/WBP_MenuPopup.WBP_MenuPopup_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    InvitePopup = Class ? CreateWidget<USkirmishPopupWidget>(&PC(), Class) : nullptr;
+    if (!InvitePopup || !InvitePopup->IsComplete())
+    {
+        InvitePopup = nullptr;
+        return nullptr;
+    }
+    InvitePopup->AddToViewport(20);
+    return InvitePopup;
+}
+
+void USkirmishScreenComponent::CloseOverlayPopup()
+{
+    if (!InvitePopup) { return; }
+    InvitePopup->RemoveFromParent();
+    InvitePopup = nullptr;
+}
+
+void USkirmishScreenComponent::ShowInviteAsk()
+{
+    USkirmishPopupWidget* Popup = OpenOverlayPopup();
+    if (!Popup) { return; }
+    Popup->OnConfirm.BindWeakLambda(this, [this]()
+    {
+        CloseOverlayPopup();
+        GetOwner()->FindComponentByClass<USkirmishFlowComponent>()->AnswerInvite(true);
+    });
+    Popup->OnClosed.BindWeakLambda(this, [this]()
+    {
+        CloseOverlayPopup();
+        GetOwner()->FindComponentByClass<USkirmishFlowComponent>()->AnswerInvite(false);
+    });
+    Popup->Open(FText::FromString(TEXT("Join your friend?")), FText::FromString(TEXT("This match ends with no result.")),
+        FText::FromString(TEXT("Cancel")), FText::FromString(TEXT("Join")));
+}
+
+void USkirmishScreenComponent::ShowInviteNote(const FString& Why)
+{
+    const USkirmishFlowComponent& Flow = *GetOwner()->FindComponentByClass<USkirmishFlowComponent>();
+    if (MenuScreen && (Flow.Step == ESkirmishStep::MainMenu || Flow.Step == ESkirmishStep::HostWait || Flow.Step == ESkirmishStep::Join))
+    {
+        MenuScreen->Tell(Why);
+        return;
+    }
+    USkirmishPopupWidget* Popup = OpenOverlayPopup();
+    if (!Popup) { return; }
+    Popup->OnClosed.BindUObject(this, &USkirmishScreenComponent::CloseOverlayPopup);
+    Popup->Open(FText::FromString(TEXT("Two-player match")), FText::FromString(Why), FText::FromString(TEXT("Back")), FText::GetEmpty());
+}
+
 void USkirmishScreenComponent::OpenMenuForShot(const FString& Name)
 {
     USkirmishFlowComponent& Flow = *GetOwner()->FindComponentByClass<USkirmishFlowComponent>();

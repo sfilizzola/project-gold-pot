@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Judge a two-player match from the logs of its processes (scripts/ue net).
 
-Usage: check_net.py <host.log> <guest.log> <kicked.log> <late.log>
-The last two are of joiners the host put out: one whose map differed, one who came during the match.
+Usage: check_net.py [--drop] <host.log> <guest.log> <kicked.log> <late.log> [<rejoin.log>]
+The last two (before an optional rejoin log) are of joiners the host put out: one whose map differed, one who came during the match.
 Prints NET PASS or NET FAIL: <reasons>, and the host's traffic to the guest. Exit 0 only on pass.
 """
 import math
@@ -30,6 +30,7 @@ STAMP_RE = re.compile(r"^\[(\d{4}\.\d\d\.\d\d-\d\d\.\d\d\.\d\d):(\d{3})\]")
 STATE_RE = re.compile(r"SANDBOX_NET match=(\d+) phase=(\w+) mine=(\d+) enemy=(\d+) map=(\d+) own=(\S+) theirs=(\S+)")
 RATE_RE = re.compile(r"SANDBOX_NET outBps=(\d+)")
 LED_RE = re.compile(r"SANDBOX_NET led=(\d+)")
+PAUSED_RE = re.compile(r"SANDBOX_NET paused=([01])")
 DROPPED_RE = re.compile(r"ignoring server correction")
 CORRECTION_RE = re.compile(r"\*\*\* Client: Error for ")
 
@@ -133,16 +134,51 @@ def check_rematch(name, states):
     return problems
 
 
+def check_drop(host, back):
+    """The host paused when the guest dropped, kept every figure, and resumed when the second guest came back."""
+    problems = []
+    last, before, resumed, after = None, None, False, None
+    for line in host[0]:
+        if m := STATE_RE.search(line):
+            counts = (int(m.group(3)), int(m.group(4)))
+            if resumed and after is None:
+                after = counts
+            last = counts
+        elif p := PAUSED_RE.search(line):
+            if p.group(1) == "1" and before is None:
+                before = last
+            elif p.group(1) == "0" and before is not None:
+                resumed = True
+    if before is None or not resumed:
+        problems.append("the host did not pause and resume when the guest dropped")
+    elif after is not None and after != before:
+        problems.append(f"the host did not keep every figure while paused: before {before}, after {after}")
+    if not any(s["match"] == 1 and s["phase"] == "Fighting" for s in back[1]):
+        problems.append("the returning guest did not rejoin Match 1")
+    if not any("SANDBOX_MATCH over" in line for line in back[0]):
+        problems.append("the returning guest did not finish the match")
+    return problems
+
+
 def main(argv):
-    if len(argv) != 5:
-        print("usage: check_net.py <host.log> <guest.log> <kicked.log> <late.log>", file=sys.stderr)
+    args = argv[1:]
+    drop = bool(args) and args[0] == "--drop"
+    if drop:
+        args = args[1:]
+    if len(args) != (5 if drop else 4):
+        print("usage: check_net.py [--drop] <host.log> <guest.log> <kicked.log> <late.log> [<rejoin.log>]", file=sys.stderr)
         return 2
     try:
-        host, guest, kicked, late = (read(path) for path in argv[1:])
+        logs = [read(path) for path in args]
     except OSError as e:
         print(f"NET FAIL: cannot read a log: {e}")
         return 1
+    host, first, kicked, late = logs[:4]
+    back = logs[4] if drop else None
+    guest = (first[0] + back[0], first[1] + back[1], first[2] + back[2], first[3] + back[3]) if drop else first
     problems = []
+    if drop:
+        problems += check_drop(host, back)
     for name, (lines, states, *_) in (("host", host), ("guest", guest)):
         if not any(s["phase"] == "Fighting" for s in states):
             problems.append(f"{name} never reached Fighting")
