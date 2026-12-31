@@ -2,6 +2,12 @@
 
 Last reviewed 2026-12-30. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Battle Orc baseline for Army Production V2 (2026-12-31)
+
+On branch `art/army-v2`. The owner approved the baseline on 2026-12-31. The [Battle Orc rebuild](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md) is the pilot for a more faithful drawing-to-model process. A new Blender script, `SourceArt/Armies/review.py`, renders a unit from fixed cameras beside its drawing and measures the outline match. The current Orc scores 81.21% front, 80.34% profile and 80.69% rear against the 95% minimum. Blender 5.3.1 ran the script twice with identical output, and `verify_orc.py` passed on a temporary copy. The master, FBX files and Unreal assets are unchanged. Unreal was not opened.
+
+`SourceArt/Armies/reference.py` turns positions read off a drawing into a [measured specification](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#drawing-specification) and reports where the views disagree. The Orc specification, its must-match features and the answers to those conflicts were approved on 2026-12-31. No modeling has started.
+
 ## Steam multiplayer and guest rejoin (2026-12-30)
 
 Built on `feature/steam` from the [plan](superpowers/plans/2026-12-30-multiplayer-stage3-steam.md) and [multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md):

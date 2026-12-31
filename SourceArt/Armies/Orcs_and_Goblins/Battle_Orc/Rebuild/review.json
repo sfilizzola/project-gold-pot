@@ -1,0 +1,19 @@
+{
+  "drawing": "docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png",
+  "height_cm": 202,
+  "top_row": 44,
+  "floor_row": 706,
+  "center_columns": {"front": 446.5, "profile": 1038.5, "rear": 1723},
+  "weapon": "Battleaxe",
+  "fbx": "SourceArt/Armies/Orcs_and_Goblins/FBX/Battle_Orc",
+  "unreal": "Content/Characters/Armies/Orcs_and_Goblins/Battle_Orc",
+  "pose": {
+    "weapon_bone": "axe_r",
+    "shaft": [0.234, 0, 0.972],
+    "edge": [-0.7, -0.7, 0],
+    "grip_r": [-68.5, -52.8, 118],
+    "elbow_r": [-0.5, 0.3, -1],
+    "wrist_l": [58, -4, 82],
+    "elbow_l": [1, 0.3, 0]
+  }
+}

@@ -1,0 +1,2181 @@
+{
+ "version": 1,
+ "drawing": "docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png",
+ "drawing_sha256": "cfde120846d43369f8323adbaeb32b27eda0a28f76de21a01872782c876e73e3",
+ "cm_per_pixel": 0.30514,
+ "axes": "cm. x: character left. forward: facing direction. height: above the floor. Origin between the boots.",
+ "height_cm": 202,
+ "landmarks": {
+  "crown": {
+   "id": "L1",
+   "status": "observed",
+   "views": {
+    "front": [
+     449,
+     44
+    ],
+    "profile": [
+     1045,
+     31
+    ],
+    "rear": [
+     1720,
+     44
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 0.8,
+     "height": 202.0
+    },
+    "profile": {
+     "forward": 2.0,
+     "height": 206.0
+    },
+    "rear": {
+     "x": 0.9,
+     "height": 202.0
+    }
+   },
+   "height_ratio": {
+    "front": 1.0,
+    "profile": 1.02,
+    "rear": 1.0
+   }
+  },
+  "ear tip right": {
+   "id": "L2",
+   "status": "observed",
+   "views": {
+    "front": [
+     350,
+     88
+    ],
+    "profile": [
+     1010,
+     85
+    ],
+    "rear": [
+     1817,
+     88
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": -29.4,
+     "height": 188.6
+    },
+    "profile": {
+     "forward": -8.7,
+     "height": 189.5
+    },
+    "rear": {
+     "x": -28.7,
+     "height": 188.6
+    }
+   },
+   "height_ratio": {
+    "front": 0.934,
+    "profile": 0.938,
+    "rear": 0.934
+   }
+  },
+  "ear tip left": {
+   "id": "L3",
+   "status": "observed",
+   "views": {
+    "front": [
+     541,
+     88
+    ],
+    "rear": [
+     1625,
+     88
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 28.8,
+     "height": 188.6
+    },
+    "rear": {
+     "x": 29.9,
+     "height": 188.6
+    }
+   },
+   "height_ratio": {
+    "front": 0.934,
+    "rear": 0.934
+   }
+  },
+  "eye right": {
+   "id": "L4",
+   "status": "observed",
+   "views": {
+    "front": [
+     423,
+     108
+    ],
+    "profile": [
+     1117,
+     102
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": -7.2,
+     "height": 182.5
+    },
+    "profile": {
+     "forward": 24.0,
+     "height": 184.3
+    }
+   },
+   "height_ratio": {
+    "front": 0.903,
+    "profile": 0.912
+   }
+  },
+  "eye left": {
+   "id": "L5",
+   "status": "observed",
+   "views": {
+    "front": [
+     477,
+     108
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 9.3,
+     "height": 182.5
+    }
+   },
+   "height_ratio": {
+    "front": 0.903
+   }
+  },
+  "nose tip": {
+   "id": "L6",
+   "status": "observed",
+   "views": {
+    "front": [
+     451,
+     124
+    ],
+    "profile": [
+     1149,
+     127
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 1.4,
+     "height": 177.6
+    },
+    "profile": {
+     "forward": 33.7,
+     "height": 176.7
+    }
+   },
+   "height_ratio": {
+    "front": 0.879,
+    "profile": 0.875
+   }
+  },
+  "chin": {
+   "id": "L7",
+   "status": "observed",
+   "views": {
+    "front": [
+     449,
+     230
+    ],
+    "profile": [
+     1125,
+     220
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 0.8,
+     "height": 145.2
+    },
+    "profile": {
+     "forward": 26.4,
+     "height": 148.3
+    }
+   },
+   "height_ratio": {
+    "front": 0.719,
+    "profile": 0.734
+   }
+  },
+  "shoulder right, outer": {
+   "id": "L8",
+   "status": "observed",
+   "views": {
+    "front": [
+     287,
+     246
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": -48.7,
+     "height": 140.4
+    }
+   },
+   "height_ratio": {
+    "front": 0.695
+   }
+  },
+  "shoulder right, center": {
+   "id": "L9",
+   "status": "inferred",
+   "views": {
+    "profile": [
+     1007,
+     225
+    ]
+   },
+   "cm": {
+    "profile": {
+     "forward": -9.6,
+     "height": 146.8
+    }
+   },
+   "height_ratio": {
+    "profile": 0.727
+   }
+  },
+  "back, furthest point": {
+   "id": "L10",
+   "status": "observed",
+   "views": {
+    "profile": [
+     935,
+     240
+    ]
+   },
+   "cm": {
+    "profile": {
+     "forward": -31.6,
+     "height": 142.2
+    }
+   },
+   "height_ratio": {
+    "profile": 0.704
+   }
+  },
+  "chest, furthest point": {
+   "id": "L11",
+   "status": "observed",
+   "views": {
+    "profile": [
+     1125,
+     275
+    ]
+   },
+   "cm": {
+    "profile": {
+     "forward": 26.4,
+     "height": 131.5
+    }
+   },
+   "height_ratio": {
+    "profile": 0.651
+   }
+  },
+  "elbow right": {
+   "id": "L12",
+   "status": "inferred",
+   "views": {
+    "front": [
+     313,
+     346
+    ],
+    "profile": [
+     1010,
+     345
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": -40.7,
+     "height": 109.8
+    },
+    "profile": {
+     "forward": -8.7,
+     "height": 110.2
+    }
+   },
+   "height_ratio": {
+    "front": 0.544,
+    "profile": 0.546
+   }
+  },
+  "elbow left": {
+   "id": "L13",
+   "status": "inferred",
+   "views": {
+    "front": [
+     650,
+     331
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 62.1,
+     "height": 114.4
+    }
+   },
+   "height_ratio": {
+    "front": 0.566
+   }
+  },
+  "fist center right": {
+   "id": "L14",
+   "status": "ambiguous",
+   "views": {
+    "front": [
+     227,
+     320
+    ],
+    "profile": [
+     1197,
+     301
+    ],
+    "rear": [
+     1953,
+     321
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": -67.0,
+     "height": 117.8
+    },
+    "profile": {
+     "forward": 48.4,
+     "height": 123.6
+    },
+    "rear": {
+     "x": -70.2,
+     "height": 117.5
+    }
+   },
+   "height_ratio": {
+    "front": 0.583,
+    "profile": 0.612,
+    "rear": 0.582
+   }
+  },
+  "fist center left": {
+   "id": "L15",
+   "status": "observed",
+   "views": {
+    "front": [
+     646,
+     472
+    ],
+    "rear": [
+     1519,
+     480
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 60.9,
+     "height": 71.4
+    },
+    "rear": {
+     "x": 62.2,
+     "height": 69.0
+    }
+   },
+   "height_ratio": {
+    "front": 0.353,
+    "rear": 0.342
+   }
+  },
+  "belt, top center": {
+   "id": "L16",
+   "status": "observed",
+   "views": {
+    "front": [
+     447,
+     346
+    ],
+    "profile": [
+     1040,
+     347
+    ],
+    "rear": [
+     1720,
+     345
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 0.2,
+     "height": 109.8
+    },
+    "profile": {
+     "forward": 0.5,
+     "height": 109.5
+    },
+    "rear": {
+     "x": 0.9,
+     "height": 110.2
+    }
+   },
+   "height_ratio": {
+    "front": 0.544,
+    "profile": 0.542,
+    "rear": 0.546
+   }
+  },
+  "knee right": {
+   "id": "L17",
+   "status": "inferred",
+   "views": {
+    "front": [
+     345,
+     540
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": -31.0,
+     "height": 50.7
+    }
+   },
+   "height_ratio": {
+    "front": 0.251
+   }
+  },
+  "knee left": {
+   "id": "L18",
+   "status": "inferred",
+   "views": {
+    "front": [
+     548,
+     540
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 31.0,
+     "height": 50.7
+    }
+   },
+   "height_ratio": {
+    "front": 0.251
+   }
+  },
+  "ankle right": {
+   "id": "L19",
+   "status": "inferred",
+   "views": {
+    "front": [
+     337,
+     625
+    ],
+    "profile": [
+     1013,
+     625
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": -33.4,
+     "height": 24.7
+    },
+    "profile": {
+     "forward": -7.8,
+     "height": 24.7
+    }
+   },
+   "height_ratio": {
+    "front": 0.122,
+    "profile": 0.122
+   }
+  },
+  "ankle left": {
+   "id": "L20",
+   "status": "inferred",
+   "views": {
+    "front": [
+     555,
+     625
+    ]
+   },
+   "cm": {
+    "front": {
+     "x": 33.1,
+     "height": 24.7
+    }
+   },
+   "height_ratio": {
+    "front": 0.122
+   }
+  },
+  "toe": {
+   "id": "L21",
+   "status": "observed",
+   "views": {
+    "profile": [
+     1132,
+     690
+    ]
+   },
+   "cm": {
+    "profile": {
+     "forward": 28.5,
+     "height": 4.9
+    }
+   },
+   "height_ratio": {
+    "profile": 0.024
+   }
+  },
+  "heel": {
+   "id": "L22",
+   "status": "observed",
+   "views": {
+    "profile": [
+     946,
+     690
+    ]
+   },
+   "cm": {
+    "profile": {
+     "forward": -28.2,
+     "height": 4.9
+    }
+   },
+   "height_ratio": {
+    "profile": 0.024
+   }
+  }
+ },
+ "sections": {
+  "cranium": {
+   "id": "S1",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     60,
+     390,
+     510
+    ],
+    "profile": [
+     47,
+     980,
+     1140
+    ],
+    "rear": [
+     60,
+     1660,
+     1780
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 24.7,
+     "height": 197.1,
+     "height_ratio": 0.122,
+     "edges_px": [
+      408,
+      489
+     ]
+    },
+    "profile": {
+     "depth": 30.2,
+     "height": 201.1,
+     "height_ratio": 0.15,
+     "edges_px": [
+      1013,
+      1112
+     ]
+    },
+    "rear": {
+     "width": 25.9,
+     "height": 197.1,
+     "height_ratio": 0.128,
+     "edges_px": [
+      1678,
+      1763
+     ]
+    }
+   }
+  },
+  "head at the brow, without ears": {
+   "id": "S2",
+   "status": "observed",
+   "edges": "read",
+   "views": {
+    "front": [
+     97,
+     394,
+     503
+    ],
+    "profile": [
+     93,
+     981,
+     1143
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 33.3,
+     "height": 185.8,
+     "height_ratio": 0.165,
+     "edges_px": [
+      394,
+      503
+     ]
+    },
+    "profile": {
+     "depth": 49.4,
+     "height": 187.0,
+     "height_ratio": 0.245,
+     "edges_px": [
+      981,
+      1143
+     ]
+    }
+   }
+  },
+  "jaw": {
+   "id": "S3",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     160,
+     375,
+     520
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 40.6,
+     "height": 166.6,
+     "height_ratio": 0.201,
+     "edges_px": [
+      382,
+      515
+     ]
+    }
+   }
+  },
+  "shoulders with pauldron": {
+   "id": "S4",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     240,
+     275,
+     670
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 112.9,
+     "height": 142.2,
+     "height_ratio": 0.559,
+     "edges_px": [
+      288,
+      658
+     ]
+    }
+   }
+  },
+  "chest between the arms": {
+   "id": "S5",
+   "status": "observed",
+   "edges": "read",
+   "views": {
+    "front": [
+     250,
+     349,
+     549
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 61.0,
+     "height": 139.1,
+     "height_ratio": 0.302,
+     "edges_px": [
+      349,
+      549
+     ]
+    }
+   }
+  },
+  "chest, back to front": {
+   "id": "S6",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "profile": [
+     240,
+     920,
+     1150
+    ]
+   },
+   "cm": {
+    "profile": {
+     "depth": 54.9,
+     "height": 142.2,
+     "height_ratio": 0.272,
+     "edges_px": [
+      935,
+      1115
+     ]
+    }
+   }
+  },
+  "waist": {
+   "id": "S7",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     340,
+     345,
+     560
+    ],
+    "rear": [
+     340,
+     1615,
+     1825
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 53.1,
+     "height": 111.7,
+     "height_ratio": 0.263,
+     "edges_px": [
+      360,
+      534
+     ]
+    },
+    "rear": {
+     "width": 52.8,
+     "height": 111.7,
+     "height_ratio": 0.261,
+     "edges_px": [
+      1635,
+      1808
+     ]
+    }
+   }
+  },
+  "belt": {
+   "id": "S8",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     370,
+     330,
+     565
+    ],
+    "profile": [
+     380,
+     940,
+     1150
+    ],
+    "rear": [
+     370,
+     1600,
+     1840
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 61.9,
+     "height": 102.5,
+     "height_ratio": 0.307,
+     "edges_px": [
+      345,
+      548
+     ]
+    },
+    "profile": {
+     "depth": 52.5,
+     "height": 99.5,
+     "height_ratio": 0.26,
+     "edges_px": [
+      955,
+      1127
+     ]
+    },
+    "rear": {
+     "width": 61.6,
+     "height": 102.5,
+     "height_ratio": 0.305,
+     "edges_px": [
+      1620,
+      1822
+     ]
+    }
+   }
+  },
+  "skirt hem": {
+   "id": "S9",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     455,
+     295,
+     590
+    ],
+    "rear": [
+     455,
+     1575,
+     1875
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 82.1,
+     "height": 76.6,
+     "height_ratio": 0.406,
+     "edges_px": [
+      312,
+      581
+     ]
+    },
+    "rear": {
+     "width": 82.1,
+     "height": 76.6,
+     "height_ratio": 0.406,
+     "edges_px": [
+      1588,
+      1857
+     ]
+    }
+   }
+  },
+  "skirt hem, back to front": {
+   "id": "S10",
+   "status": "observed",
+   "edges": "read",
+   "views": {
+    "profile": [
+     452,
+     938,
+     1108
+    ]
+   },
+   "cm": {
+    "profile": {
+     "depth": 51.9,
+     "height": 77.5,
+     "height_ratio": 0.257,
+     "edges_px": [
+      938,
+      1108
+     ]
+    }
+   }
+  },
+  "thigh right": {
+   "id": "S11",
+   "status": "observed",
+   "edges": "read",
+   "views": {
+    "front": [
+     500,
+     307,
+     400
+    ],
+    "profile": [
+     500,
+     955,
+     1092
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 28.4,
+     "height": 62.9,
+     "height_ratio": 0.14,
+     "edges_px": [
+      307,
+      400
+     ]
+    },
+    "profile": {
+     "depth": 41.8,
+     "height": 62.9,
+     "height_ratio": 0.207,
+     "edges_px": [
+      955,
+      1092
+     ]
+    }
+   }
+  },
+  "boot cuff right": {
+   "id": "S12",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     575,
+     260,
+     440
+    ],
+    "profile": [
+     575,
+     930,
+     1110
+    ],
+    "rear": [
+     575,
+     1735,
+     1905
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 40.6,
+     "height": 40.0,
+     "height_ratio": 0.201,
+     "edges_px": [
+      277,
+      410
+     ]
+    },
+    "profile": {
+     "depth": 43.3,
+     "height": 40.0,
+     "height_ratio": 0.215,
+     "edges_px": [
+      944,
+      1086
+     ]
+    },
+    "rear": {
+     "width": 40.0,
+     "height": 40.0,
+     "height_ratio": 0.198,
+     "edges_px": [
+      1760,
+      1891
+     ]
+    }
+   }
+  },
+  "boot shaft right": {
+   "id": "S13",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     620,
+     260,
+     440
+    ],
+    "profile": [
+     620,
+     930,
+     1110
+    ],
+    "rear": [
+     620,
+     1735,
+     1905
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 33.3,
+     "height": 26.2,
+     "height_ratio": 0.165,
+     "edges_px": [
+      283,
+      392
+     ]
+    },
+    "profile": {
+     "depth": 35.1,
+     "height": 26.2,
+     "height_ratio": 0.174,
+     "edges_px": [
+      956,
+      1071
+     ]
+    },
+    "rear": {
+     "width": 32.3,
+     "height": 26.2,
+     "height_ratio": 0.16,
+     "edges_px": [
+      1779,
+      1885
+     ]
+    }
+   }
+  },
+  "boot foot right": {
+   "id": "S14",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     680,
+     235,
+     440
+    ],
+    "profile": [
+     680,
+     930,
+     1150
+    ],
+    "rear": [
+     680,
+     1735,
+     1935
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 43.9,
+     "height": 7.9,
+     "height_ratio": 0.218,
+     "edges_px": [
+      252,
+      396
+     ]
+    },
+    "profile": {
+     "depth": 55.8,
+     "height": 7.9,
+     "height_ratio": 0.276,
+     "edges_px": [
+      947,
+      1130
+     ]
+    },
+    "rear": {
+     "width": 43.3,
+     "height": 7.9,
+     "height_ratio": 0.215,
+     "edges_px": [
+      1776,
+      1918
+     ]
+    }
+   }
+  },
+  "stance, outside of the boots": {
+   "id": "S15",
+   "status": "observed",
+   "edges": "outline",
+   "views": {
+    "front": [
+     680,
+     235,
+     660
+    ],
+    "rear": [
+     680,
+     1510,
+     1935
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 119.0,
+     "height": 7.9,
+     "height_ratio": 0.589,
+     "edges_px": [
+      252,
+      642
+     ]
+    },
+    "rear": {
+     "width": 118.7,
+     "height": 7.9,
+     "height_ratio": 0.588,
+     "edges_px": [
+      1529,
+      1918
+     ]
+    }
+   }
+  },
+  "gap between the boots": {
+   "id": "S16",
+   "status": "observed",
+   "edges": "read",
+   "views": {
+    "front": [
+     680,
+     396,
+     498
+    ],
+    "rear": [
+     680,
+     1671,
+     1776
+    ]
+   },
+   "cm": {
+    "front": {
+     "width": 31.1,
+     "height": 7.9,
+     "height_ratio": 0.154,
+     "edges_px": [
+      396,
+      498
+     ]
+    },
+    "rear": {
+     "width": 32.0,
+     "height": 7.9,
+     "height_ratio": 0.159,
+     "edges_px": [
+      1671,
+      1776
+     ]
+    }
+   }
+  }
+ },
+ "equipment": {
+  "axe head": {
+   "id": "E1",
+   "status": "ambiguous",
+   "count": 1,
+   "bone": "axe_r",
+   "material": "dark iron, pale beveled edge, two studs on each face of the socket",
+   "views": {
+    "front": [
+     136,
+     18,
+     333,
+     221
+    ],
+    "profile": [
+     1167,
+     23,
+     1315,
+     217
+    ],
+    "rear": [
+     1837,
+     18,
+     2029,
+     221
+    ]
+   },
+   "color_at": [
+    "profile",
+    1220,
+    90,
+    1260,
+    140
+   ],
+   "cm": {
+    "front": {
+     "width": 60.1,
+     "tall": 61.9,
+     "center": {
+      "x": -64.7,
+      "height": 179.0
+     }
+    },
+    "profile": {
+     "depth": 45.2,
+     "tall": 59.2,
+     "center": {
+      "forward": 61.8,
+      "height": 178.8
+     }
+    },
+    "rear": {
+     "width": 58.6,
+     "tall": 61.9,
+     "center": {
+      "x": -64.1,
+      "height": 179.0
+     }
+    }
+   },
+   "drawn_color": "#6e5950"
+  },
+  "axe edge bevel": {
+   "id": "E2",
+   "status": "observed",
+   "count": 1,
+   "bone": "axe_r",
+   "material": "pale steel",
+   "views": {
+    "profile": [
+     1171,
+     23,
+     1315,
+     217
+    ]
+   },
+   "color_at": [
+    "profile",
+    1290,
+    100,
+    1304,
+    140
+   ],
+   "cm": {
+    "profile": {
+     "depth": 43.9,
+     "tall": 59.2,
+     "center": {
+      "forward": 62.4,
+      "height": 178.8
+     }
+    }
+   },
+   "drawn_color": "#c7aca4"
+  },
+  "axe handle": {
+   "id": "E3",
+   "status": "ambiguous",
+   "count": 1,
+   "bone": "axe_r",
+   "material": "plain brown wood, no wrapping",
+   "views": {
+    "front": [
+     186,
+     208,
+     270,
+     410
+    ],
+    "profile": [
+     1180,
+     200,
+     1215,
+     379
+    ]
+   },
+   "color_at": [
+    "profile",
+    1184,
+    205,
+    1211,
+    245
+   ],
+   "cm": {
+    "front": {
+     "width": 25.6,
+     "tall": 61.6,
+     "center": {
+      "x": -66.7,
+      "height": 121.1
+     }
+    },
+    "profile": {
+     "depth": 10.7,
+     "tall": 54.6,
+     "center": {
+      "forward": 48.5,
+      "height": 127.1
+     }
+    }
+   },
+   "drawn_color": "#853f1d"
+  },
+  "axe pommel": {
+   "id": "E4",
+   "status": "ambiguous",
+   "count": 1,
+   "bone": "axe_r",
+   "material": "pale steel, faceted",
+   "views": {
+    "front": [
+     171,
+     406,
+     230,
+     457
+    ],
+    "profile": [
+     1171,
+     378,
+     1224,
+     422
+    ],
+    "rear": [
+     1936,
+     406,
+     1995,
+     458
+    ]
+   },
+   "color_at": [
+    "profile",
+    1185,
+    388,
+    1212,
+    408
+   ],
+   "cm": {
+    "front": {
+     "width": 18.0,
+     "tall": 15.6,
+     "center": {
+      "x": -75.1,
+      "height": 83.8
+     }
+    },
+    "profile": {
+     "depth": 16.2,
+     "tall": 13.4,
+     "center": {
+      "forward": 48.5,
+      "height": 93.4
+     }
+    },
+    "rear": {
+     "width": 18.0,
+     "tall": 15.9,
+     "center": {
+      "x": -74.0,
+      "height": 83.6
+     }
+    }
+   },
+   "drawn_color": "#a37e6a"
+  },
+  "pauldron": {
+   "id": "E5",
+   "status": "observed",
+   "count": 1,
+   "bone": "clavicle_l",
+   "material": "dark iron plate, pale angled rim, three large spikes and one small stud visible from each side",
+   "views": {
+    "front": [
+     508,
+     136,
+     671,
+     292
+    ],
+    "rear": [
+     1499,
+     136,
+     1664,
+     292
+    ]
+   },
+   "color_at": [
+    "front",
+    590,
+    170,
+    625,
+    195
+   ],
+   "cm": {
+    "front": {
+     "width": 49.7,
+     "tall": 47.6,
+     "center": {
+      "x": 43.6,
+      "height": 150.1
+     }
+    },
+    "rear": {
+     "width": 50.3,
+     "tall": 47.6,
+     "center": {
+      "x": 43.2,
+      "height": 150.1
+     }
+    }
+   },
+   "drawn_color": "#7f6860"
+  },
+  "back strap": {
+   "id": "E6",
+   "status": "ambiguous",
+   "count": 1,
+   "bone": "spine_02",
+   "material": "brown leather, one pale stud below the pauldron",
+   "views": {
+    "rear": [
+     1637,
+     223,
+     1813,
+     346
+    ]
+   },
+   "color_at": [
+    "rear",
+    1715,
+    275,
+    1735,
+    290
+   ],
+   "cm": {
+    "rear": {
+     "width": 53.7,
+     "tall": 37.5,
+     "center": {
+      "x": -0.6,
+      "height": 128.6
+     }
+    }
+   },
+   "drawn_color": "#59331a"
+  },
+  "arm band right": {
+   "id": "E7",
+   "status": "observed",
+   "count": 1,
+   "bone": "lowerarm_r",
+   "material": "red cloth",
+   "views": {
+    "front": [
+     264,
+     270,
+     320,
+     372
+    ],
+    "profile": [
+     995,
+     273,
+     1072,
+     380
+    ]
+   },
+   "color_at": [
+    "profile",
+    1000,
+    320,
+    1022,
+    345
+   ],
+   "cm": {
+    "front": {
+     "width": 17.1,
+     "tall": 31.1,
+     "center": {
+      "x": -47.1,
+      "height": 117.5
+     }
+    },
+    "profile": {
+     "depth": 23.5,
+     "tall": 32.6,
+     "center": {
+      "forward": -1.5,
+      "height": 115.8
+     }
+    }
+   },
+   "drawn_color": "#902818"
+  },
+  "arm band left": {
+   "id": "E8",
+   "status": "observed",
+   "count": 1,
+   "bone": "lowerarm_l",
+   "material": "red cloth",
+   "views": {
+    "front": [
+     576,
+     326,
+     695,
+     398
+    ],
+    "rear": [
+     1475,
+     324,
+     1596,
+     400
+    ]
+   },
+   "color_at": [
+    "front",
+    620,
+    340,
+    660,
+    350
+   ],
+   "cm": {
+    "front": {
+     "width": 36.3,
+     "tall": 22.0,
+     "center": {
+      "x": 57.7,
+      "height": 105.0
+     }
+    },
+    "rear": {
+     "width": 36.9,
+     "tall": 23.2,
+     "center": {
+      "x": 57.2,
+      "height": 105.0
+     }
+    }
+   },
+   "drawn_color": "#d14830"
+  },
+  "bracer right": {
+   "id": "E9",
+   "status": "observed",
+   "count": 1,
+   "bone": "lowerarm_r",
+   "material": "brown leather in stepped rings, one pale stud",
+   "views": {
+    "profile": [
+     1052,
+     273,
+     1169,
+     379
+    ]
+   },
+   "color_at": [
+    "profile",
+    1095,
+    325,
+    1130,
+    345
+   ],
+   "cm": {
+    "profile": {
+     "depth": 35.7,
+     "tall": 32.3,
+     "center": {
+      "forward": 22.0,
+      "height": 116.0
+     }
+    }
+   },
+   "drawn_color": "#4a2b16"
+  },
+  "bracer left": {
+   "id": "E10",
+   "status": "observed",
+   "count": 1,
+   "bone": "lowerarm_l",
+   "material": "brown leather in stepped rings, no stud visible",
+   "views": {
+    "front": [
+     586,
+     358,
+     705,
+     441
+    ],
+    "rear": [
+     1463,
+     360,
+     1576,
+     452
+    ]
+   },
+   "color_at": [
+    "front",
+    620,
+    370,
+    670,
+    385
+   ],
+   "cm": {
+    "front": {
+     "width": 36.3,
+     "tall": 25.3,
+     "center": {
+      "x": 60.7,
+      "height": 93.5
+     }
+    },
+    "rear": {
+     "width": 34.5,
+     "tall": 28.1,
+     "center": {
+      "x": 62.1,
+      "height": 91.5
+     }
+    }
+   },
+   "drawn_color": "#8d5330"
+  },
+  "belt": {
+   "id": "E11",
+   "status": "observed",
+   "count": 1,
+   "bone": "pelvis",
+   "material": "brown leather, one small punched hole on each side of the buckle",
+   "views": {
+    "front": [
+     344,
+     346,
+     549,
+     400
+    ],
+    "profile": [
+     955,
+     347,
+     1127,
+     402
+    ],
+    "rear": [
+     1618,
+     345,
+     1823,
+     400
+    ]
+   },
+   "color_at": [
+    "rear",
+    1660,
+    360,
+    1780,
+    385
+   ],
+   "cm": {
+    "front": {
+     "width": 62.6,
+     "tall": 16.5,
+     "center": {
+      "x": 0.0,
+      "height": 101.6
+     }
+    },
+    "profile": {
+     "depth": 52.5,
+     "tall": 16.8,
+     "center": {
+      "forward": 0.8,
+      "height": 101.2
+     }
+    },
+    "rear": {
+     "width": 62.6,
+     "tall": 16.8,
+     "center": {
+      "x": 0.8,
+      "height": 101.8
+     }
+    }
+   },
+   "drawn_color": "#724224"
+  },
+  "buckle": {
+   "id": "E12",
+   "status": "observed",
+   "count": 1,
+   "bone": "pelvis",
+   "material": "pale bronze square frame with one prong",
+   "views": {
+    "front": [
+     409,
+     346,
+     491,
+     417
+    ]
+   },
+   "color_at": [
+    "front",
+    415,
+    405,
+    485,
+    413
+   ],
+   "cm": {
+    "front": {
+     "width": 25.0,
+     "tall": 21.7,
+     "center": {
+      "x": 1.1,
+      "height": 99.0
+     }
+    }
+   },
+   "drawn_color": "#9e6f4a"
+  },
+  "skirt": {
+   "id": "E13",
+   "status": "observed",
+   "count": 1,
+   "bone": "pelvis",
+   "material": "brown leather, flared, two broad overlapping panels on each side at the front, smooth sides and back",
+   "views": {
+    "front": [
+     311,
+     399,
+     581,
+     476
+    ],
+    "profile": [
+     938,
+     400,
+     1108,
+     471
+    ],
+    "rear": [
+     1587,
+     399,
+     1857,
+     474
+    ]
+   },
+   "color_at": [
+    "profile",
+    980,
+    410,
+    1050,
+    440
+   ],
+   "cm": {
+    "front": {
+     "width": 82.4,
+     "tall": 23.5,
+     "center": {
+      "x": -0.2,
+      "height": 81.9
+     }
+    },
+    "profile": {
+     "depth": 51.9,
+     "tall": 21.7,
+     "center": {
+      "forward": -4.7,
+      "height": 82.5
+     }
+    },
+    "rear": {
+     "width": 82.4,
+     "tall": 22.9,
+     "center": {
+      "x": 0.3,
+      "height": 82.2
+     }
+    }
+   },
+   "drawn_color": "#6b3e20"
+  },
+  "front cloth": {
+   "id": "E14",
+   "status": "observed",
+   "count": 1,
+   "bone": "pelvis",
+   "material": "red cloth, long center point with a short point on each side",
+   "views": {
+    "front": [
+     401,
+     413,
+     500,
+     563
+    ],
+    "profile": [
+     1104,
+     402,
+     1133,
+     558
+    ]
+   },
+   "color_at": [
+    "front",
+    425,
+    450,
+    475,
+    490
+   ],
+   "cm": {
+    "front": {
+     "width": 30.2,
+     "tall": 45.8,
+     "center": {
+      "x": 1.2,
+      "height": 66.5
+     }
+    },
+    "profile": {
+     "depth": 8.8,
+     "tall": 47.6,
+     "center": {
+      "forward": 24.4,
+      "height": 69.0
+     }
+    }
+   },
+   "drawn_color": "#b93925"
+  },
+  "rear cloth": {
+   "id": "E15",
+   "status": "ambiguous",
+   "count": 1,
+   "bone": "pelvis",
+   "material": "red cloth, same shape as the front",
+   "views": {
+    "rear": [
+     1673,
+     400,
+     1770,
+     564
+    ]
+   },
+   "color_at": [
+    "rear",
+    1695,
+    450,
+    1750,
+    490
+   ],
+   "cm": {
+    "rear": {
+     "width": 29.6,
+     "tall": 50.0,
+     "center": {
+      "x": 0.5,
+      "height": 68.4
+     }
+    }
+   },
+   "drawn_color": "#c33c27"
+  },
+  "boot right": {
+   "id": "E16",
+   "status": "observed",
+   "count": 1,
+   "bone": "foot_r",
+   "material": "brown leather, thick cuff, blunt toe",
+   "views": {
+    "front": [
+     250,
+     537,
+     410,
+     704
+    ],
+    "profile": [
+     943,
+     541,
+     1133,
+     704
+    ],
+    "rear": [
+     1759,
+     537,
+     1919,
+     704
+    ]
+   },
+   "color_at": [
+    "front",
+    270,
+    665,
+    330,
+    690
+   ],
+   "cm": {
+    "front": {
+     "width": 48.8,
+     "tall": 51.0,
+     "center": {
+      "x": -35.5,
+      "height": 26.1
+     }
+    },
+    "profile": {
+     "depth": 58.0,
+     "tall": 49.7,
+     "center": {
+      "forward": -0.2,
+      "height": 25.5
+     }
+    },
+    "rear": {
+     "width": 48.8,
+     "tall": 51.0,
+     "center": {
+      "x": -35.4,
+      "height": 26.1
+     }
+    }
+   },
+   "drawn_color": "#774426"
+  },
+  "boot left": {
+   "id": "E17",
+   "status": "observed",
+   "count": 1,
+   "bone": "foot_l",
+   "material": "brown leather, thick cuff, blunt toe",
+   "views": {
+    "front": [
+     483,
+     537,
+     643,
+     704
+    ],
+    "rear": [
+     1527,
+     537,
+     1684,
+     704
+    ]
+   },
+   "color_at": [
+    "front",
+    560,
+    665,
+    620,
+    690
+   ],
+   "cm": {
+    "front": {
+     "width": 48.8,
+     "tall": 51.0,
+     "center": {
+      "x": 35.5,
+      "height": 26.1
+     }
+    },
+    "rear": {
+     "width": 47.9,
+     "tall": 51.0,
+     "center": {
+      "x": 35.9,
+      "height": 26.1
+     }
+    }
+   },
+   "drawn_color": "#764326"
+  },
+  "skin": {
+   "id": "E18",
+   "status": "observed",
+   "count": 1,
+   "bone": "all",
+   "material": "olive green, broad facets",
+   "views": {
+    "front": [
+     349,
+     230,
+     549,
+     347
+    ]
+   },
+   "color_at": [
+    "front",
+    380,
+    255,
+    520,
+    330
+   ],
+   "cm": {
+    "front": {
+     "width": 61.0,
+     "tall": 35.7,
+     "center": {
+      "x": 0.8,
+      "height": 127.4
+     }
+    }
+   },
+   "drawn_color": "#a28c16"
+  },
+  "ears": {
+   "id": "E19",
+   "status": "observed",
+   "count": 2,
+   "bone": "head",
+   "material": "yellow inside, olive behind",
+   "views": {
+    "front": [
+     350,
+     88,
+     541,
+     147
+    ],
+    "rear": [
+     1625,
+     88,
+     1817,
+     147
+    ]
+   },
+   "color_at": [
+    "front",
+    362,
+    100,
+    375,
+    115
+   ],
+   "cm": {
+    "front": {
+     "width": 58.3,
+     "tall": 18.0,
+     "center": {
+      "x": -0.3,
+      "height": 179.6
+     }
+    },
+    "rear": {
+     "width": 58.6,
+     "tall": 18.0,
+     "center": {
+      "x": 0.6,
+      "height": 179.6
+     }
+    }
+   },
+   "drawn_color": "#865d01"
+  },
+  "eyes": {
+   "id": "E20",
+   "status": "observed",
+   "count": 2,
+   "bone": "head",
+   "material": "bright yellow, no dark pupil, under a heavy brow",
+   "views": {
+    "front": [
+     412,
+     102,
+     487,
+     116
+    ]
+   },
+   "color_at": [
+    "front",
+    419,
+    105,
+    427,
+    112
+   ],
+   "cm": {
+    "front": {
+     "width": 22.9,
+     "tall": 4.3,
+     "center": {
+      "x": 0.9,
+      "height": 182.2
+     }
+    }
+   },
+   "drawn_color": "#f8d814"
+  },
+  "open mouth": {
+   "id": "E21",
+   "status": "observed",
+   "count": 1,
+   "bone": "head",
+   "material": "near black inside, red tongue, two large lower tusks, two upper fangs, two small lower fangs and a short row of teeth",
+   "views": {
+    "front": [
+     402,
+     139,
+     500,
+     202
+    ]
+   },
+   "color_at": [
+    "front",
+    435,
+    155,
+    465,
+    168
+   ],
+   "cm": {
+    "front": {
+     "width": 29.9,
+     "tall": 19.2,
+     "center": {
+      "x": 1.4,
+      "height": 163.4
+     }
+    }
+   },
+   "drawn_color": "#180b01"
+  }
+ },
+ "conflicts": [
+  {
+   "item": "landmarks: crown",
+   "axis": "height",
+   "gap_cm": 4.0,
+   "views": {
+    "front": 202.0,
+    "profile": 206.0,
+    "rear": 202.0
+   }
+  },
+  {
+   "item": "landmarks: chin",
+   "axis": "height",
+   "gap_cm": 3.1,
+   "views": {
+    "front": 145.2,
+    "profile": 148.3
+   }
+  },
+  {
+   "item": "landmarks: fist center right",
+   "axis": "x",
+   "gap_cm": 3.2,
+   "views": {
+    "front": -67.0,
+    "rear": -70.2
+   }
+  },
+  {
+   "item": "landmarks: fist center right",
+   "axis": "height",
+   "gap_cm": 6.1,
+   "views": {
+    "front": 117.8,
+    "profile": 123.6,
+    "rear": 117.5
+   }
+  },
+  {
+   "item": "landmarks: fist center left",
+   "axis": "height",
+   "gap_cm": 2.4,
+   "views": {
+    "front": 71.4,
+    "rear": 69.0
+   }
+  },
+  {
+   "item": "equipment: axe handle",
+   "axis": "height",
+   "gap_cm": 6.0,
+   "views": {
+    "front": 121.1,
+    "profile": 127.1
+   }
+  },
+  {
+   "item": "equipment: axe pommel",
+   "axis": "height",
+   "gap_cm": 9.8,
+   "views": {
+    "front": 83.8,
+    "profile": 93.4,
+    "rear": 83.6
+   }
+  },
+  {
+   "item": "equipment: front cloth",
+   "axis": "height",
+   "gap_cm": 2.5,
+   "views": {
+    "front": 66.5,
+    "profile": 69.0
+   }
+  }
+ ]
+}
