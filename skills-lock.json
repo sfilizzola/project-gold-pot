@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "blender-image-to-3d": {
+      "commit": "f5a1a73aad4a75911185df76dcafd60b1a506c6d",
+      "computedHash": "94d6669dc51759e540a5d7a0a2924a0a9b2f5dd893d0876bd9c38389f32f9a22",
+      "skillPath": "skills/blender-image-to-3d/SKILL.md",
+      "source": "majidmanzarpour/blender-game-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
