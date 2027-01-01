@@ -1,8 +1,8 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 5, full motion, approved "for now"
-Waiting on you: nothing; next is stage 6, distance versions
+Stage: 6, distance versions, passed (agent gate)
+Waiting on you: nothing; next is stage 7, in Unreal
 Last approved: full motion, 2027-01-01, "for now", with the open points under Full motion. Baseline: commit `6c2de60`
 Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
 
@@ -104,6 +104,21 @@ python3 Draft/videos.py <frames folder> <video folder>
 Changed from the approved key poses: the hips drop a little where a leg could not reach the floor, and the arrow is hidden from Shoot 58 to 76, as the game hides it.
 
 Open points: the fingers open as one piece; foot slide is measured, velocity across the loop seam is not; nothing is tried in Unreal.
+
+## Distance versions
+
+`Draft/lods.py` (run by `review.py`) collapses LOD0 into LOD1–3, keeping the sole points, and checks every action at every level. [Comparison](Draft/Previews/lods.png): three poses per level, then the same at 200, 100 and 50 px frame height. These sizes are a proposal; switching distances are chosen in Unreal.
+
+| Level | Body | Bow | String | Arrow | Total | Range |
+|---|---:|---:|---:|---:|---:|---|
+| LOD0 | 7,648 | 746 | 308 | 198 | 8,900 | 6,000–10,000 |
+| LOD1 | 2,200 | 240 | 80 | 80 | 2,600 | 2,000–3,000 |
+| LOD2 | 900 | 120 | 48 | 40 | 1,108 | 800–1,400 |
+| LOD3 | 400 | 110 | 40 | 24 | 574 | 300–600 |
+
+At every level ([lods.checks.json](Draft/lods.checks.json)): walk support and run airtime as at LOD0, planted slide under 0.25 cm a frame, lowest point within 0.1 cm under the floor, and the only crossing is the accepted one at Shoot 33–35 or 34–35.
+
+Seen up close: the mint eyes are gone from LOD2; LOD3 has gaps in the limbs and loose bow tips. Mesh watertightness was not checked.
 
 ## References
 

@@ -1,0 +1,200 @@
+{
+  "LOD0": {
+    "triangles": {
+      "SK_Skeleton_Archer_03": 7648,
+      "Bow": 746,
+      "String": 308,
+      "Arrow": 198
+    },
+    "total": 8900,
+    "Death": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Guard": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Hit": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Idle": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Run": {
+      "lowest_cm": 0.03,
+      "crossings": {},
+      "slide_cm_per_frame": 0.01,
+      "airborne_frames": [
+        10,
+        20
+      ]
+    },
+    "Shoot": {
+      "lowest_cm": 0.16,
+      "crossings": {
+        "String lowerarm_r": [
+          33,
+          34,
+          35
+        ]
+      }
+    },
+    "Walk": {
+      "lowest_cm": -0.05,
+      "crossings": {},
+      "slide_cm_per_frame": 0.24,
+      "airborne_frames": []
+    }
+  },
+  "LOD1": {
+    "triangles": {
+      "SK_Skeleton_Archer_03": 2200,
+      "Bow": 240,
+      "String": 80,
+      "Arrow": 80
+    },
+    "total": 2600,
+    "Death": {
+      "lowest_cm": 0.27,
+      "crossings": {}
+    },
+    "Guard": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Hit": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Idle": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Run": {
+      "lowest_cm": 0.03,
+      "crossings": {},
+      "slide_cm_per_frame": 0.01,
+      "airborne_frames": [
+        10,
+        20
+      ]
+    },
+    "Shoot": {
+      "lowest_cm": 0.16,
+      "crossings": {
+        "String lowerarm_r": [
+          33,
+          34,
+          35
+        ]
+      }
+    },
+    "Walk": {
+      "lowest_cm": -0.05,
+      "crossings": {},
+      "slide_cm_per_frame": 0.24,
+      "airborne_frames": []
+    }
+  },
+  "LOD2": {
+    "triangles": {
+      "SK_Skeleton_Archer_03": 900,
+      "Bow": 120,
+      "String": 48,
+      "Arrow": 40
+    },
+    "total": 1108,
+    "Death": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Guard": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Hit": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Idle": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Run": {
+      "lowest_cm": 0.03,
+      "crossings": {},
+      "slide_cm_per_frame": 0.01,
+      "airborne_frames": [
+        10,
+        20
+      ]
+    },
+    "Shoot": {
+      "lowest_cm": 0.16,
+      "crossings": {
+        "String lowerarm_r": [
+          34,
+          35
+        ]
+      }
+    },
+    "Walk": {
+      "lowest_cm": -0.05,
+      "crossings": {},
+      "slide_cm_per_frame": 0.24,
+      "airborne_frames": []
+    }
+  },
+  "LOD3": {
+    "triangles": {
+      "SK_Skeleton_Archer_03": 400,
+      "Bow": 110,
+      "String": 40,
+      "Arrow": 24
+    },
+    "total": 574,
+    "Death": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Guard": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Hit": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Idle": {
+      "lowest_cm": 0.3,
+      "crossings": {}
+    },
+    "Run": {
+      "lowest_cm": 0.03,
+      "crossings": {},
+      "slide_cm_per_frame": 0.01,
+      "airborne_frames": [
+        10,
+        20
+      ]
+    },
+    "Shoot": {
+      "lowest_cm": 0.16,
+      "crossings": {
+        "String lowerarm_r": [
+          34,
+          35
+        ]
+      }
+    },
+    "Walk": {
+      "lowest_cm": -0.05,
+      "crossings": {},
+      "slide_cm_per_frame": 0.24,
+      "airborne_frames": []
+    }
+  }
+}

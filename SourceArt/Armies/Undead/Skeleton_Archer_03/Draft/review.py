@@ -103,6 +103,26 @@ for action, keys in json.load(open(f"{RAW}/keys.json")).items():
                     who = "Ranger 02" if len(rows) == 2 and r == 0 else "Skeleton"
                     draw.text((i * w + 10, r * h + 8), f"{who} - {action} {keys[i][0]} ({keys[i][1]})", fill=(0, 0, 0), font_size=22)
             sheet.save(name)
+print("\n".join(l for l in blender(BLEND, "--python", os.path.join(HERE, "lods.py"), "--", RAW).splitlines() if l.startswith("LOD")))
+# every level at close size, then at smaller screen heights (pixels of the 230 cm frame)
+rows = []
+for height in (560, 200, 100, 50):
+    rows.append(Image.new("RGB", (4 * 3 * 510, 560), (225, 225, 225)))
+    for level in range(4):
+        for i in range(3):
+            im = on_white(f"{RAW}/lod{level}_{i}.png", (225, 225, 225))
+            im = im.resize((round(500 * height / 560), height), Image.LANCZOS)
+            rows[-1].paste(im, ((level * 3 + i) * 510, 0))
+    rows[-1] = rows[-1].crop((0, 0, rows[-1].width, height + 10))
+sheet = Image.new("RGB", (rows[0].width, sum(r.height for r in rows) + 40), (225, 225, 225))
+draw = ImageDraw.Draw(sheet)
+for level in range(4):
+    draw.text((level * 1530 + 10, 5), f"LOD{level}", fill=(0, 0, 0), font_size=30)
+y = 40
+for r in rows:
+    sheet.paste(r, (0, y))
+    y += r.height
+sheet.save(os.path.join(OUT, "lods.png"))
 for pose in ("neutral", "crouch", "overhead", "twist", "draw"):
     strip([on_white(f"{RAW}/{pose}_{v}.png", (225, 225, 225)) for v in "abc"], f"bend_{pose}.png")
 for n in ("follow", "formation"):
