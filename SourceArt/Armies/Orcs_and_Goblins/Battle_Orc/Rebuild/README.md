@@ -3,7 +3,7 @@
 ## Status
 Stage: 1, drawing, passed. The rough shape has not started.
 Waiting on you: nothing
-Last approved: validation checks with a provisional 4 cm limit, 2026-12-31
+Last approved: agent skills and a straight axe, 2026-12-31
 Skipped gates: none
 
 The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum per view and may change anything in the current model to get closer to the drawing. The [current unit](../README.md) stays in the game, unchanged.
@@ -42,6 +42,9 @@ The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodl
 | Right fist and pommel sit higher in profile, while the axe head stays level | 6 cm / 10 cm | Treat the fist height as pose and raise the arm to the drawn height only when scoring the profile. Use the profile's shorter handle. |
 | The rear view has a red cloth. The profile shows none behind the legs. | whole piece | Keep it, hanging close to the legs. |
 | The strap is visible only from behind | hidden ends | Start it under the pauldron and tuck it into the belt at the right hip. Keep the front bare. |
+| The axe head leans about 27° in front and the handle about 13°. The profile shows them in line. | about 14° | Build the axe straight and lean the whole axe about 20° when scoring the front and rear, halfway between the two. **Owner decided 2026-12-31.** |
+
+The axe angle was found on 2026-12-31 by an agent testing the modeling skill, after the other answers were approved. The script compares positions, not angles, so it did not report it. Turning only the drawn head in the front view gives a best possible front IoU of 96.0% if it follows the handle and 97.9% at the halfway lean, before the cost of the shorter handle. The rear was not estimated.
 
 The tool also reports the left fist and front cloth. Those are not real conflicts: the bracer and buckle hide the top of each in one view.
 
@@ -79,7 +82,7 @@ In the third row gray is shared, red is missing from the model and blue is extra
 | Hue | 12 degrees | 12 / 3 / 3 / 0 |
 | Parts that are not in the specification | none | 0 / 1 / 0 / 0 |
 
-[Full report](Checks/report.json). The outline scores are 81.21% front, 82.06% profile and 80.69% rear. The profile was 80.34% in the baseline. The gain comes only from raising the arm to the drawn height in that view, as approved.
+[Full report](Checks/report.json). The outline scores are 80.06% front, 82.06% profile and 79.50% rear. The baseline was 81.21%, 80.34% and 80.69%. The model is the same. Only the approved pose changed: the arm is raised in profile, and the axe leans 20° in front and rear.
 
 The outline score is always measured at the real size and place. `iou_if_rescaled` in the report first matches the height and center, and is information only.
 
@@ -90,7 +93,8 @@ The outline score is always measured at the real size and place. `iou_if_rescale
 | Damage | Lowest outline IoU | Caught by |
 |---|---:|---|
 | None | 100% | nothing failed, as it should |
-| Shoulders 8 cm wider on each side | 91.8% | outline, shoulder width |
+| None, parts found by name | 100% | nothing failed, as it should |
+| Shoulders 8 cm wider on each side | 91.6% | outline, shoulder width |
 | 5% taller | 88.8% | outline, crown and chin height |
 | Left hand 12 cm lower | 98.6% | fist position |
 | Boots 40% longer | 97.5% | boot length, toe |
@@ -104,9 +108,9 @@ Seven of the nine mistakes keep the outline above 95%, so the outline score alon
 
 ### What the checks cannot tell
 
-- Parts are found by bone and color, because the current mesh is joined. Four entries are blocked for that reason: outer shoulder, brow width without ears, axe edge and ears. A rebuilt model with named parts can fill these in.
+- Parts are found by bone and color, because the current mesh is joined. Four entries are blocked for that reason: outer shoulder, brow width without ears, axe edge and ears. A model built with `SourceArt/Armies/shapes.py` names its parts, and the checks can then find them by name.
 - Equipment boxes cover only what is visible, so a neighbor that hides part of an item changes its size.
-- An outline width follows the shape past the drawn window. When two parts touch, such as a fist and the skirt, it includes both. The check fails correctly but the centimeters are too large.
+- An outline width follows the shape past the drawn window. When two parts touch, such as a fist and the skirt, it includes both. The centimeters are then too large. At the boot cuff height the current Orc shows bare leg, so that width describes the wrong part. Use the equipment sizes for those items.
 - A thin strip of floor shadow beside the boots still counts as drawing.
 - The face, facets and overall appeal still need a person to look.
 - `follow.png` imitates the game camera in Blender. It is not an Unreal capture.

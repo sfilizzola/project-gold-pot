@@ -14,7 +14,7 @@
   "unreal": "Content/Characters/Armies/Orcs_and_Goblins/Battle_Orc",
   "pose": {
     "weapon_bone": "axe_r",
-    "shaft": [0.234, 0, 0.972],
+    "shaft": [0.342, 0, 0.94],
     "edge": [-0.7, -0.7, 0],
     "grip_r": [-68.5, -52.8, 118],
     "elbow_r": [-0.5, 0.3, -1],
@@ -22,7 +22,7 @@
     "elbow_l": [1, 0.3, 0]
   },
   "pose_by_view": {
-    "profile": {"grip_r": [-68.5, -52.8, 123.6]}
+    "profile": {"shaft": [0.234, 0, 0.972], "grip_r": [-68.5, -52.8, 123.6]}
   },
   "limits": {
     "iou": 0.95,

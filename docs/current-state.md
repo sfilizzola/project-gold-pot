@@ -10,6 +10,8 @@ On branch `art/army-v2`. The owner approved the baseline on 2026-12-31. The [Bat
 
 `review.py` now also checks landmarks, widths, equipment, hue and unexpected parts, and `SourceArt/Armies/review_test.py` proves it by damaging copies in memory. All nine deliberate mistakes were caught and the untouched copy had no failures (Blender 5.3.1, 2026-12-31). The current Orc has 67 failed, 50 passed, 7 not applicable and 4 blocked [checks](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#validation-checks). The owner approved the checks on 2026-12-31, with the limits provisional until the quality gates are set.
 
+Three project skills in `.claude/skills/` cover [reading the drawing](../.claude/skills/character-reference-analysis/SKILL.md), [modeling](../.claude/skills/character-modeling/SKILL.md) and [checking against the drawing](../.claude/skills/reference-validation/SKILL.md). `SourceArt/Armies/shapes.py` builds named, closed pieces and passes its own test. On 2026-12-31 two fresh agents were given ordinary requests and pointed at this branch. Both found the skills through AGENTS.md and finished their trial. Automatic listing of the skills in a new session has not been tested. The owner approved the skills on 2026-12-31.
+
 ## Steam multiplayer and guest rejoin (2026-12-30)
 
 Built on `feature/steam` from the [plan](superpowers/plans/2026-12-30-multiplayer-stage3-steam.md) and [multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md):

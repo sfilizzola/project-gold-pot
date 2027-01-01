@@ -13,6 +13,19 @@
   }
  },
  {
+  "damage": "untouched copy, parts found by name",
+  "caught": true,
+  "must_fail": [],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [],
+  "iou": {
+   "front": 1.0,
+   "profile": 1.0,
+   "rear": 1.0
+  }
+ },
+ {
   "damage": "shoulders 8 cm wider on each side",
   "caught": true,
   "must_fail": [
@@ -47,9 +60,9 @@
    "equipment: skirt, front"
   ],
   "iou": {
-   "front": 0.918,
+   "front": 0.9161,
    "profile": 0.9859,
-   "rear": 0.918
+   "rear": 0.9161
   }
  },
  {
@@ -110,9 +123,9 @@
    "equipment: open mouth, profile"
   ],
   "iou": {
-   "front": 0.8974,
+   "front": 0.8982,
    "profile": 0.8882,
-   "rear": 0.8974
+   "rear": 0.8982
   }
  },
  {
@@ -130,9 +143,9 @@
    "sections: skirt hem, rear"
   ],
   "iou": {
-   "front": 0.9863,
+   "front": 0.9862,
    "profile": 1.0,
-   "rear": 0.9863
+   "rear": 0.9862
   }
  },
  {
@@ -191,9 +204,9 @@
    "equipment: pauldron, rear"
   ],
   "iou": {
-   "front": 0.9855,
+   "front": 0.9854,
    "profile": 0.9941,
-   "rear": 0.9855
+   "rear": 0.9854
   }
  },
  {

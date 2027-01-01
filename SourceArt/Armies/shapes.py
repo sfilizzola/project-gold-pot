@@ -1,0 +1,98 @@
+"""Build named, closed, flat-colored pieces for a unit. Import from a modeling script that runs in Blender.
+
+    sys.path.insert(0, 'SourceArt/Armies'); from shapes import loft, oval, plate, strap
+
+Every piece is a separate object with its bone as a vertex group, the Color attribute the game uses and its name on each face.
+The name survives joining, so review.py can find the part with {"pieces": ["buckle"]}. Units are cm, Z up, facing -Y.
+Run this file on its own to test it: Blender -b --factory-startup --python-exit-code 1 -P SourceArt/Armies/shapes.py
+"""
+from math import copysign, cos, pi, sin
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+
+def oval(center, width, depth, sides=10, square=0.):
+    """A level ring. square 0 is an ellipse; .6 is close to a box with cut corners."""
+    x, y, z = center
+    power = 1 - square
+    ring = [(2 * pi * (i + .5) / sides) for i in range(sides)]
+    return [(x + width / 2 * copysign(abs(cos(a)) ** power, cos(a)), y + depth / 2 * copysign(abs(sin(a)) ** power, sin(a)), z) for a in ring]
+
+
+def loft(name, bone, color, rings, metallic=0., closed=False):
+    """Skin a list of rings with equal point counts. closed joins the last ring to the first, for belts and bands."""
+    count = len(rings[0])
+    assert all(len(r) == count for r in rings), 'every ring needs the same number of points'
+    mesh = bmesh.new()
+    rows = [[mesh.verts.new(p) for p in ring] for ring in rings]
+    for a, b in zip(rows, rows[1:] + rows[:1] if closed else rows[1:]):
+        for i in range(count):
+            mesh.faces.new((a[i], a[(i + 1) % count], b[(i + 1) % count], b[i]))
+    if not closed:
+        mesh.faces.new(rows[0])
+        mesh.faces.new(rows[-1])
+    bmesh.ops.triangulate(mesh, faces=mesh.faces[:])
+    bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces[:])
+    if mesh.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(mesh, faces=mesh.faces[:])
+    data = bpy.data.meshes.new(name)
+    mesh.to_mesh(data)
+    mesh.free()
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.vertex_groups.new(name=bone).add(range(len(data.vertices)), 1, 'REPLACE')
+    colors = data.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
+    for corner in colors.data:
+        corner.color_srgb = (*(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)), metallic)
+    names = data.attributes.new('piece', 'STRING', 'FACE')
+    for face in names.data:
+        face.value = name.encode()
+    return obj
+
+
+def plate(name, bone, color, outline, normal, thickness, bevel=.8, metallic=0.):
+    """A blade, buckle or armor plate from its traced outline. bevel below 1 shrinks both faces toward the middle for a sharp rim."""
+    points = [Vector(p) for p in outline]
+    middle, side = sum(points, Vector()) / len(points), Vector(normal).normalized() * thickness / 2
+    inner = [middle + (p - middle) * bevel for p in points]
+    return loft(name, bone, color, [[p - side for p in inner], points, [p + side for p in inner]], metallic)
+
+
+def strap(name, bone, color, path, width, thickness, onto, closed=False):
+    """A strap, belt or trim that lies on another object. Give enough path points to follow its curves."""
+    hits = [onto.closest_point_on_mesh(Vector(p)) for p in path]
+    spots, normals, rings = [h[1] for h in hits], [h[2] for h in hits], []
+    for i, (spot, up) in enumerate(zip(spots, normals)):
+        after = spots[(i + 1) % len(spots)] if closed or i + 1 < len(spots) else spot
+        before = spots[i - 1] if closed or i else spot
+        across = (after - before).cross(up).normalized() * width / 2
+        low, high = spot - up * thickness * .3, spot + up * thickness
+        rings.append([low - across, low + across, high + across, high - across])
+    return loft(name, bone, color, rings, closed=closed)
+
+
+def problems(obj):
+    """Open edges, inside-out surfaces and empty triangles."""
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    found = [text for text, bad in (('open edge', any(len(e.link_faces) != 2 for e in mesh.edges)), ('inside out', mesh.calc_volume(signed=True) <= 0),
+                                    ('empty triangle', any(f.calc_area() < 1e-4 for f in mesh.faces))) if bad]
+    mesh.free()
+    return found
+
+
+if __name__ == '__main__':
+    chest = loft('chest', 'spine_02', '#849414', [oval((0, 0, z), w, d, 12, .3) for z, w, d in ((95, 50, 40), (120, 61, 52), (150, 70, 55), (165, 40, 40))])
+    blade = plate('blade', 'axe_r', '#c0b2a6', [(0, 0, 0), (30, 0, 12), (42, 0, 40), (20, 0, 58), (12, 0, 34)], (0, 1, 0), 5, metallic=1)
+    band = strap('strap', 'spine_02', '#67351e', [(35 - 7 * i, 40, 158 - 6 * i) for i in range(11)], 7, 1.5, chest)
+    belt = strap('belt', 'pelvis', '#502c22', [(40 * cos(a * pi / 8), 40 * sin(a * pi / 8), 105) for a in range(16)], 8, 2, chest, closed=True)
+    for piece in (chest, blade, band, belt):
+        assert not problems(piece), (piece.name, problems(piece))
+        assert {bytes(f.value) for f in piece.data.attributes['piece'].data} == {piece.name.encode()}
+        assert piece.vertex_groups and piece.data.color_attributes['Color'].domain == 'CORNER'
+    size = blade.dimensions
+    assert abs(size.x - 42) < .01 and abs(size.y - 5) < .01 and abs(size.z - 58) < .01, 'a plate keeps its traced outline'
+    assert max(v.co.y for v in band.data.vertices) > max(v.co.y for v in chest.data.vertices), 'the strap lies outside the chest'
+    print('SHAPES OK')

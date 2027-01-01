@@ -13,6 +13,7 @@ import bmesh
 import bpy
 import numpy as np
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from review import Unit, digest, drawn, judge
 
@@ -78,10 +79,21 @@ def arm(side):
     return [f'{b}_{side}' for b in ('clavicle', 'upperarm', 'lowerarm', 'hand')]
 
 
+def named(config, meshes):
+    """Name every part as shapes.py does and find them by name alone, as on a rebuilt model."""
+    for obj in meshes:
+        names = obj.data.attributes.new('piece', 'STRING', 'FACE')
+        for part in PARTS:
+            for i in np.flatnonzero(faces(obj, part)):
+                names.data[i].value = part.encode()
+    config['parts'] = {part: {'pieces': [part]} for part in config['parts']}
+
+
 # name: (damage, checks that must fail, checks that must still pass)
 STEADY = ['sections: boot foot right, front', 'landmarks: ankle right, front', 'equipment: boot left, rear']
 CONTROLS = {
     'untouched copy': (lambda config, meshes: None, [], STEADY),
+    'untouched copy, parts found by name': (named, [], STEADY),
     'shoulders 8 cm wider on each side': (both(shift(arm('l'), (8, 0, 0)), shift(arm('r'), (-8, 0, 0))),
                                           ['sections: shoulders with pauldron, front', 'outline: front'], STEADY + ['landmarks: crown, front']),
     'height 5% taller': (taller, ['landmarks: crown, front', 'landmarks: chin, front', 'outline: front'], ['sections: boot foot right, front']),

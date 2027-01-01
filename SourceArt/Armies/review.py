@@ -204,22 +204,26 @@ class Unit:
             self.parts[name] = {n: self.pick(n, rule) & ~taken[n] for n in taken}
             for n, chosen in self.parts[name].items():
                 taken[n] |= chosen
-        self.unexpected = sorted({f"{f['bone'][i]} {f['color'][i]}" for n, f in self.faces.items() for i in np.flatnonzero(~taken[n])})
+        self.unexpected = sorted({f['piece'][i] or f"{f['bone'][i]} {f['color'][i]}" for n, f in self.faces.items() for i in np.flatnonzero(~taken[n])})
         self._prepare()
 
     def _faces(self, obj):
-        """Bone, stored color and rest position of each face: the only identity left in a joined mesh."""
+        """Bone, stored color, rest position and, on models built with shapes.py, the piece name of each face."""
         colors, bones, coords = obj.data.color_attributes['Color'].data, [], self.rest[obj.name][0]
         for face in obj.data.polygons:
             votes = Counter(max(obj.data.vertices[v].groups, key=lambda g: g.weight).group for v in face.vertices)
             bones.append(obj.vertex_groups[votes.most_common(1)[0][0]].name)
         shades = ['#' + ''.join(f'{round(float(c) * 255):02x}' for c in srgb(colors[f.loop_start].color[:3])) for f in obj.data.polygons]
-        return {'bone': np.array(bones), 'color': np.array(shades), 'verts': [list(f.vertices) for f in obj.data.polygons],
+        names = obj.data.attributes.get('piece')
+        names = [n.decode() if isinstance(n, bytes) else n for n in (a.value for a in names.data)] if names else [''] * len(bones)
+        return {'piece': np.array(names), 'bone': np.array(bones), 'color': np.array(shades), 'verts': [list(f.vertices) for f in obj.data.polygons],
                 'center': np.array([coords[list(f.vertices)].mean(0) for f in obj.data.polygons])}
 
     def pick(self, name, rule):
         faces = self.faces[name]
         chosen = np.isin(faces['bone'], rule['bones']) if 'bones' in rule else np.ones(len(faces['bone']), bool)
+        if 'pieces' in rule:
+            chosen &= np.isin(faces['piece'], rule['pieces'])
         if 'colors' in rule:
             chosen &= np.isin(faces['color'], rule['colors'])
         for axis, letter in enumerate('xyz'):

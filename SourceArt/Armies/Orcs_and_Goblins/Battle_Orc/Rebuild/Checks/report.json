@@ -11,12 +11,12 @@
    "check": "outline",
    "item": "front",
    "state": "fail",
-   "iou": 0.8121,
+   "iou": 0.8006,
    "limit": 0.95,
-   "intersection_px": 822893,
-   "union_px": 1013277,
-   "iou_if_rescaled": 0.7655,
-   "largest_gap_cm": 21.1
+   "intersection_px": 813837,
+   "union_px": 1016558,
+   "iou_if_rescaled": 0.7593,
+   "largest_gap_cm": 18.0
   },
   {
    "check": "outline",
@@ -33,11 +33,11 @@
    "check": "outline",
    "item": "rear",
    "state": "fail",
-   "iou": 0.8069,
+   "iou": 0.795,
    "limit": 0.95,
-   "intersection_px": 818677,
-   "union_px": 1014629,
-   "iou_if_rescaled": 0.7625,
+   "intersection_px": 809390,
+   "union_px": 1018142,
+   "iou_if_rescaled": 0.7552,
    "largest_gap_cm": 21.7
   },
   {
@@ -230,8 +230,8 @@
    "item": "fist center right, front",
    "state": "pass",
    "error_cm": {
-    "x": -2.3,
-    "height": 0.2
+    "x": -2.4,
+    "height": 0.1
    }
   },
   {
@@ -248,8 +248,8 @@
    "item": "fist center right, rear",
    "state": "pass",
    "error_cm": {
-    "x": 0.9,
-    "height": 0.5
+    "x": 0.8,
+    "height": 0.4
    }
   },
   {
@@ -432,7 +432,7 @@
    "item": "shoulders with pauldron, front",
    "state": "fail",
    "error_cm": {
-    "width": 23.2
+    "width": 20.4
    },
    "over_limit": [
     "width"
@@ -697,10 +697,10 @@
    "item": "axe head, front",
    "state": "fail",
    "error_cm": {
-    "width": -6.9,
-    "tall": -14.1,
-    "x": -4.0,
-    "height": -6.5
+    "width": -4.7,
+    "tall": -13.4,
+    "x": 1.3,
+    "height": -8.4
    },
    "over_limit": [
     "width",
@@ -727,15 +727,13 @@
    "item": "axe head, rear",
    "state": "fail",
    "error_cm": {
-    "width": -5.4,
-    "tall": -14.6,
-    "x": -4.6,
+    "width": -3.2,
+    "tall": -17.7,
+    "x": 0.7,
     "height": -6.3
    },
    "over_limit": [
-    "width",
     "tall",
-    "x",
     "height"
    ]
   },
@@ -750,8 +748,8 @@
    "item": "axe handle, front",
    "state": "pass",
    "error_cm": {
-    "width": -2.0,
-    "x": -0.5
+    "width": 3.7,
+    "x": 0.0
    }
   },
   {
@@ -770,9 +768,9 @@
    "item": "axe pommel, front",
    "state": "pass",
    "error_cm": {
-    "width": -1.5,
-    "tall": -2.5,
-    "x": 0.2
+    "width": -1.4,
+    "tall": -1.9,
+    "x": -2.8
    }
   },
   {
@@ -791,9 +789,9 @@
    "item": "axe pommel, rear",
    "state": "pass",
    "error_cm": {
-    "width": -1.5,
-    "tall": -2.8,
-    "x": -0.9
+    "width": -1.4,
+    "tall": -2.2,
+    "x": -3.9
    }
   },
   {
@@ -839,10 +837,10 @@
    "item": "arm band right, front",
    "state": "fail",
    "error_cm": {
-    "width": 10.1,
-    "tall": 3.4,
-    "x": -6.5,
-    "height": -5.5
+    "width": 12.3,
+    "tall": 3.1,
+    "x": -7.7,
+    "height": -5.8
    },
    "over_limit": [
     "width",
