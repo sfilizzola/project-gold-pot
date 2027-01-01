@@ -28,10 +28,18 @@ private:
     bool bTriedLogWidget = false;
     void ShowLogWidget(const class APlayerController& Controller);
     FSkirmishHudState State;   // of this frame
-    // The way of each group to where it is bound, along the ground. The plates at the end are widgets.
     // The edge of the area the Team may be arranged in, following the ground.
     void DrawStartArea();
-    void DrawRoutes();
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    void UpdateOrderMeshes();
+    UPROPERTY(Transient)
+    TObjectPtr<AActor> OrderHost;
+    UPROPERTY(Transient)
+    TObjectPtr<class USkirmishRouteRibbon> Ribbon;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<class USkirmishOrderFlag>> OrderFlags;
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInterface> FlagMaterial;
     // A dashed line between the two Groups the forecast is about.
     void DrawForecastLine();
     void DrawCrosshair();

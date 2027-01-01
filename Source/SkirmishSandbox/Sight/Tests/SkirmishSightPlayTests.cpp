@@ -86,6 +86,50 @@ bool FSightTreeTest::RunTest(const FString&)
     return true;
 }
 
+SIGHT_PLAY_TEST(FSightBruteTreesTest, "BrutesInTrees")
+bool FSightBruteTreesTest::RunTest(const FString&)
+{
+    SIGHT_PLAY_SETUP({ { TEXT("Warriors"), { 0, 0 } } }, { { TEXT("Brute"), { 1000, 0 }, 180.f } });
+    Pine(Skirmish.World, { 1000, 0 });
+    Sight->Refresh(0.f);
+    const ASkirmishCharacter* Brute = Them->GetRoster()->GetAnchor(0);
+    TestTrue(TEXT("trees do not hide a Brute at 10 m"), Brute->IsSeen());
+    TestTrue(TEXT("tested a Brute"), Brute->GetWho().Role == EArmyRole::Brute);
+    return true;
+}
+
+SIGHT_PLAY_TEST(FSightBruteCardTest, "BruteCardInTrees")
+bool FSightBruteCardTest::RunTest(const FString&)
+{
+    SIGHT_PLAY_SETUP({ { TEXT("Brute"), { 0, 0 } } }, { { TEXT("Warriors"), { 1000, 0 }, 180.f } });
+    Pine(Skirmish.World, { 0, 0 });
+    Sight->Refresh(0.f);
+    TestFalse(TEXT("no concealment on the Brute card"), BuildHudState(*C).Groups[0].bConcealed);
+    return true;
+}
+
+SIGHT_PLAY_TEST(FSightGeneratedForestTest, "GeneratedForest")
+bool FSightGeneratedForestTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish(/*bGenerated=*/ true);
+    if (!TestTrue(TEXT("world"), Skirmish.IsReady())) { return false; }
+    USkirmishFieldComponent::Find(Skirmish.World)->SetNextSeed(7);
+    SpawnCodes(Skirmish, TEXT("C1,M1"));
+    const AGeneratedMap* Map = AGeneratedMap::Find(Skirmish.World);
+    if (!TestNotNull(TEXT("map"), Map)) { return false; }
+    const FMapPlan& Plan = Map->GetPlan();
+    const FMapObject* Log = Plan.Objects.FindByPredicate([](const FMapObject& Item) { return Item.Kind == EMapObjectKind::FallenLog; });
+    if (!TestNotNull(TEXT("log inside a forest"), Log)) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    ASkirmishCharacter* Unit = C->GetMatch()->GetCommands()->GetRoster()->GetAnchor(0);
+    const FVector At(Log->Position, Plan.HeightAt(Log->Position) + 100.);
+    Unit->SetActorLocation(At);
+    TestTrue(TEXT("forest conceals the commander"), BuildHudState(*C).Groups[0].bConcealed);
+    TestEqual(TEXT("forest speed"), Map->SpeedFactorAt(At, false), .5f);
+    TestEqual(TEXT("Brute speed"), Map->SpeedFactorAt(At, true), 1.f);
+    return true;
+}
+
 SIGHT_PLAY_TEST(FSightAttackTest, "AttackReveals")
 bool FSightAttackTest::RunTest(const FString&)
 {

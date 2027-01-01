@@ -40,6 +40,7 @@ The generated battlefield and paths over it.
 | `MapPlan` | A map as plain data, `PlanMap`, footprints, cell flags. |
 | `MapLayers` | The planner's layers, in order (private). |
 | `MapTerrain` | Layers: start zones, route, hills, road, water. |
+| `MapForest` | Places walkable dense forests before blockers. |
 | `MapScatter` | Layers: blockers, slow patches, decoration. |
 | `MapPath` | `FMapPathfinder`: A*, clearance, open ground (`IsOpen`, `NearestOpen`). |
 | `MapShapes` | Turns a plan into triangles. |
@@ -139,6 +140,7 @@ What the human does, each a component on the controller.
 | `SkirmishNetwork` | This machine's addresses and the last one joined. `USkirmishFarewell`: why a two-player match ended or never began. |
 | `SkirmishSteam` | Steam availability, relay-only setup, invite-only lobby and accepted invites. |
 | `SkirmishSelectionComponent` | Controlled Group, numbers, recipients, possession. |
+| `SkirmishGivenOrdersComponent` | Local order times and destinations. |
 | `SkirmishOrderInputComponent` | Aim, selection box, press-drag-release, order preview. |
 | `SkirmishViewComponent` | Camera, tactical view, cursor, zoom. |
 | `SkirmishCamera` | Camera settings and framing maths. |
@@ -169,7 +171,9 @@ What is drawn. Reads state, decides nothing about the game.
 
 | File | Holds |
 | --- | --- |
-| `SkirmishHUD` | Canvas drawing: routes, previews, crosshair, sandbox range circles. |
+| `SkirmishRouteRibbon` | Ground-following route strips and shared mesh data. |
+| `SkirmishOrderFlag` | Camera-facing numbered order flags. |
+| `SkirmishHUD` | Hosts order meshes. Canvas drawing: previews, crosshair, sandbox range circles. |
 | `SkirmishHudState` | One frame of the game as plain data for the widgets. |
 | `SkirmishHudWidgets` | Match HUD widgets, minimap. |
 | `SkirmishIntelWidgets` | Alert lines, the enemies in view and the fight forecast. |

@@ -1,4 +1,6 @@
 #include "UI/SkirmishHUD.h"
+#include "UI/SkirmishOrderFlag.h"
+#include "Materials/MaterialInterface.h"
 #include "Match/SkirmishMatchComponent.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "UI/SkirmishScreenComponent.h"
@@ -49,7 +51,7 @@ void ASkirmishHUD::DrawHUD()
     DrawSandboxCircles(*Controller);
     DrawOrderMarks(*Controller);
     DrawPlacement(*Controller);
-    DrawRoutes();
+    UpdateOrderMeshes();
     DrawForecastLine();
     DrawOrderPrompt(*Controller);
     // The arranging screen says what its own mouse does, and has no crosshair.
@@ -109,6 +111,7 @@ void ASkirmishHUD::ShowHudWidget(const APlayerController& Controller)
         else { UE_LOG(LogTemp, Warning, TEXT("SANDBOX_HUD /Game/UI/WBP_Hud is missing: run scripts/ue py scripts/create_hud_assets.py")); }
     }
     const bool bShow = Controller.FindComponentByClass<USkirmishFlowComponent>()->GetStep() == ESkirmishStep::Match || Controller.FindComponentByClass<USkirmishFlowComponent>()->IsArranging();
+    if (OrderHost) { OrderHost->SetActorHiddenInGame(!bShow); }
     if (bShow) { State = BuildHudState(Controller); }
     if (!HudWidget) { return; }
     HudWidget->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
@@ -137,32 +140,52 @@ void ASkirmishHUD::DrawStartArea()
     }
 }
 
-void ASkirmishHUD::DrawRoutes()
+void ASkirmishHUD::EndPlay(const EEndPlayReason::Type Reason)
 {
-    const AGeneratedMap* Map = AGeneratedMap::Find(GetWorld());
-    const float Scale = Canvas->SizeY / 1080.f;
-    constexpr double StepCm = 400.0;
-    for (const FSkirmishGroupView& Group : State.Groups)
+    if (IsValid(OrderHost)) { OrderHost->Destroy(); }
+    Super::EndPlay(Reason);
+}
+
+void ASkirmishHUD::UpdateOrderMeshes()
+{
+    const auto Setup = [](UProceduralMeshComponent* Mesh, UMaterialInterface* Material)
     {
-        FVector Last = FVector::ZeroVector;
-        for (int32 Leg = 0; Leg + 1 < Group.Route.Num(); ++Leg)
+        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->SetCanEverAffectNavigation(false);
+        Mesh->SetCastShadow(false);
+        Mesh->SetMaterial(0, Material);
+        Mesh->RegisterComponent();
+    };
+    if (!OrderHost)
+    {
+        OrderHost = GetWorld()->SpawnActor<AActor>();
+        if (!OrderHost) { return; }
+        Ribbon = NewObject<USkirmishRouteRibbon>(OrderHost);
+        OrderHost->SetRootComponent(Ribbon);
+        auto* LineMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/UI/Materials/M_OrderLine.M_OrderLine"));
+        FlagMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/UI/Materials/M_OrderFlag.M_OrderFlag"));
+        if (!LineMaterial || !FlagMaterial)
         {
-            // In short steps, so that it follows the hills and only what is behind the camera is left out.
-            const FVector From = Group.Route[Leg], To = Group.Route[Leg + 1];
-            const int32 Steps = FMath::Max(1, FMath::CeilToInt32(FVector::Dist2D(From, To) / StepCm));
-            for (int32 i = Leg == 0 ? 0 : 1; i <= Steps; ++i)
-            {
-                FVector At = FMath::Lerp(From, To, static_cast<double>(i) / Steps);
-                At.Z = Map ? Map->GroundPoint(FVector2D(At)).Z + 10.0 : 10.0;
-                const FVector Now = Project(At);
-                if (Last.Z > 0.f && Now.Z > 0.f)
-                {
-                    DrawLine(Last.X, Last.Y, Now.X, Now.Y, FLinearColor(0.f, 0.f, 0.f, 0.5f), 6.f * Scale);
-                    DrawLine(Last.X, Last.Y, Now.X, Now.Y, Group.Color, 3.f * Scale);
-                }
-                Last = Now;
-            }
+            UE_LOG(LogTemp, Warning, TEXT("Missing order material. Run scripts/ue py scripts/create_order_materials.py"));
         }
+        Setup(Ribbon, LineMaterial);
+    }
+    Ribbon->Show(State.Groups, AGeneratedMap::Find(GetWorld()));
+    FVector Eye;
+    FRotator Look;
+    GetOwningPlayerController()->GetPlayerViewPoint(Eye, Look);
+    while (OrderFlags.Num() < State.Flags.Num())
+    {
+        auto* Flag = NewObject<USkirmishOrderFlag>(OrderHost);
+        Flag->SetupAttachment(Ribbon);
+        Setup(Flag, FlagMaterial);
+        OrderFlags.Add(Flag);
+    }
+    for (int32 I = 0; I < OrderFlags.Num(); ++I)
+    {
+        const bool bActive = State.Flags.IsValidIndex(I);
+        OrderFlags[I]->SetVisibility(bActive);
+        if (bActive) { OrderFlags[I]->Plant(State.Flags[I], Eye, Look); }
     }
 }
 
@@ -324,21 +347,12 @@ void ASkirmishHUD::DrawPlacement(const APlayerController& Controller)
         Line(Middle + Ahead * 60.f, Tip, Color, 3.f);
         Line(Tip, Tip - Ahead.GetRotated(30.f) * 70.f, Color, 3.f);
         Line(Tip, Tip - Ahead.GetRotated(-30.f) * 70.f, Color, 3.f);
-        // The way there, from where the anchor is.
-        if (const ASkirmishCharacter* Anchor = Controller.FindComponentByClass<USkirmishSelectionComponent>()->GetGroupAnchor(Group.Group))
-        {
-            FVector2D Last(Anchor->GetActorLocation());
-            for (const FVector2D& Point : Group.Route)
-            {
-                Line(Last, Point, FLinearColor(Color.R, Color.G, Color.B, 0.35f), 1.f);
-                Last = Point;
-            }
-        }
+        if (Group.State == EPlacementState::Valid) { continue; }
         const FVector Label = Project(Ground(Middle));
         if (Label.Z > 0.f)
         {
             const TCHAR* Mark = bBlocked ? TEXT("X blocked") : Group.State == EPlacementState::Adjusted ? TEXT("! moved")
-                : Group.State == EPlacementState::Penalty ? TEXT("! slow ground") : TEXT("OK");
+                : TEXT("! slow ground");
             DrawText(FString::Printf(TEXT("%s  %s"), *Controller.FindComponentByClass<USkirmishSelectionComponent>()->GroupLabel(Group.Group), Mark), Color, Label.X - 16.f, Label.Y - 8.f, GEngine->GetSmallFont());
         }
     }

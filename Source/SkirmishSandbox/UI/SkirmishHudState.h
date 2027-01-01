@@ -25,6 +25,8 @@ enum class ESkirmishActivity : uint8 { Order, Moving, UnderAttack, Shooting, Fig
 // What helps or hurts it right now.
 enum class ESkirmishEdge : uint8 { None, AttackedBehind, Flanked, AttackingBehind, Flanking, HighGround, InCover };
 
+struct FSkirmishFlagView { int32 Number = 0; FLinearColor Color = FLinearColor::White; FVector At = FVector::ZeroVector; };
+
 struct FSkirmishGroupView
 {
     FString Name;
@@ -46,6 +48,8 @@ struct FSkirmishGroupView
     bool bInHand = false;       // the Controlled group, moved by hand
     float DistanceM = 0.f;      // from the unit the player controls
     TOptional<FVector> Destination;   // of the current order, on the ground; unset when it goes nowhere
+    float LineAlpha = 0.f;
+    TOptional<FVector> Flag;
     TArray<FVector> Route;      // from its anchor to the destination, both included; empty without one or while it waits
     TOptional<FVector> Helping;   // the enemy a follower attacks along with the Commander
     bool bActive = false;
@@ -110,6 +114,9 @@ struct SKIRMISHSANDBOX_API FSkirmishHudState
     static constexpr float UnderFireSeconds = 3.f;
     static constexpr float SightingSeconds = 5.f;
 
+    static constexpr float LineSeconds = 3.f;
+    static constexpr float LineFadeSeconds = 0.5f;
+    TArray<FSkirmishFlagView> Flags;
     TArray<FSkirmishGroupView> Groups;
     FSkirmishOrderView Orders[Order_Count];
     ESkirmishOrderBarState OrderBarState = ESkirmishOrderBarState::Controlled;
@@ -157,3 +164,5 @@ SKIRMISHSANDBOX_API FVector2D PlaceClear(TConstArrayView<FBox2D> Taken, const FV
 SKIRMISHSANDBOX_API TArray<FColor> MinimapPixels(const FMapPlan& Plan, int32 Side);
 // That picture with a light gray over the ground nobody has seen.
 SKIRMISHSANDBOX_API TArray<FColor> GrayUnseen(const TArray<FColor>& Pixels, int32 Side, const FScoutedGround& Ground);
+
+SKIRMISHSANDBOX_API bool NeedsDestinationPlate(const FSkirmishGroupView& Group);   // only an attack on one enemy
