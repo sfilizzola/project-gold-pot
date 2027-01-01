@@ -1,9 +1,9 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 5, full motion
-Waiting on you: approve the motion
-Last approved: key poses with the Elf shot timing, 2027-01-01. Baseline: the `keys_*` sheets in commit `47ee680`. Before that: finished model, "for now", with the differences listed below (commit `ccc9b6f`)
+Stage: 5, full motion, approved "for now"
+Waiting on you: nothing; next is stage 6, distance versions
+Last approved: full motion, 2027-01-01, "for now", with the open points under Full motion. Baseline: commit `6c2de60`
 Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
 
 Draft. Built as a trial of the `blender-image-to-3d` skill, inside the [army art standard](../../Army_Art_Standard.md).

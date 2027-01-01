@@ -546,3 +546,7 @@ The owner passed the finished model "for now" the same day. The differences in t
 ## 2027-01-01: Skeleton Archer 03 key poses
 
 The owner approved the key poses and chose the Elf archers' shot timing (80 frames, release at frame 58) over a shorter one, so the existing arrow hide and fire frames in Unreal apply.
+
+## 2027-01-01: Skeleton Archer 03 motion
+
+The owner passed the full motion "for now". Known at approval: the string crosses the drawing forearm at Shoot frames 33 to 35, and the fingers open as one stiff piece.
