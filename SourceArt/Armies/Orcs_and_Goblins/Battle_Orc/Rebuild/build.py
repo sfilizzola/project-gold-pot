@@ -27,6 +27,7 @@ LEATHER, TRIM, CLOTH, WOOD = '#77482a', '#8d5836', '#c03a26', '#8a4320'
 IRON, STEEL, BRONZE = '#74605a', '#c7aca4', '#b28a62'
 EYE, TOOTH, DARK, TONGUE, SOCKET, HOLE = '#f8d814', '#efc184', '#1a0b04', '#9c2a1e', '#5f420b', '#3b2012'
 METAL = {IRON: 1., STEEL: 1., BRONZE: 1.}
+BLADE_METAL = .3  # a large flat blade of full metal mirrors the dark ground in Unreal and looks black
 UP = Vector((0, 0, 1))
 
 
@@ -148,8 +149,8 @@ OUTER, INNER = ([(f + (f - 48) * .016, h + max(0, h - 160) * .02) for f, h in li
 face = INNER + [b for _, b in BACK]
 depth = [.3] + [THICK] * 7 + [.3] + [THICK] * len(BACK)  # both ends of the crescent close to a point
 weapon = [
-    solid('axe head', 'axe_r', IRON, [[traced(*p, -t) for p, t in zip(face, depth)], [traced(*p) for p in INNER + [a for a, _ in BACK]], [traced(*p, t) for p, t in zip(face, depth)]]),
-    solid('axe edge bevel', 'axe_r', STEEL, [[traced(*i, -t), traced(*o), traced(*i, t)] for i, o, t in zip(INNER, OUTER, [.4] + [THICK + .1] * 7 + [.4])]),
+    loft('axe head', 'axe_r', IRON, [[traced(*p, -t) for p, t in zip(face, depth)], [traced(*p) for p in INNER + [a for a, _ in BACK]], [traced(*p, t) for p, t in zip(face, depth)]], BLADE_METAL),
+    loft('axe edge bevel', 'axe_r', STEEL, [[traced(*i, -t), traced(*o), traced(*i, t)] for i, o, t in zip(INNER, OUTER, [.4] + [THICK + .1] * 7 + [.4])], BLADE_METAL),
     bar('axe socket', IRON, [(31, 19, 11, .4), (34, 23.5, 15, .4), (58, 23.5, 15, .4), (62, 18.5, 11, .4)]),
     bar('axe handle', WOOD, [(-28, 10.5, 10.5, 0), (33, 10.5, 10.5, 0)]),
     bar('axe pommel', STEEL, [(-39.3, 12, 12, 0), (-36.5, 16, 16, 0), (-28.5, 16, 16, 0), (-26, 12, 12, 0)]),

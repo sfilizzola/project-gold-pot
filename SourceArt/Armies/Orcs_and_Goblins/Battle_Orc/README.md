@@ -2,7 +2,7 @@
 
 ## Status
 Stage: 7, in Unreal, approved. In the game on `art/army-v2`, not yet in `dev`
-Waiting on you: merge into `dev`
+Waiting on you: approve the lighter blade
 Last approved: in the game, 2027-01-01
 Skipped gates: none
 

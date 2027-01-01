@@ -2,7 +2,7 @@
 
 ## Status
 Stage: 7, in Unreal, approved. In the game on `art/army-v2`, not yet in `dev`
-Waiting on you: merge into `dev`
+Waiting on you: approve the lighter blade
 Last approved: in the game, 2027-01-01
 Skipped gates: none
 
@@ -284,12 +284,20 @@ An agent without history compared both with the drawing. Verdict: replace the fo
 | Point | Finding |
 |---|---|
 | The former Orc stands out more at 15 m | True. Its pale blade and bright green contrast with the ground. The new colors come from the drawing. |
-| The blade is nearly black in Unreal | True. The stored color matches the drawing, but full metal reflects little in a plain scene. A lighter or less metallic blade would fix it. |
+| The blade is nearly black in Unreal | Changed afterwards, see [Blade](#blade). |
 | The mouth is narrower, its inside grayish, and the buckle brownish | Small, open. |
 | An opening at the right bracer | Not a gap. Checked in the [close views](Bend_Test/elbow.png) and by the mesh check. |
 | Death sinks 7.7 cm into the floor | The loincloth, which has no bones. The body sinks at most 0.9 cm. |
 
-**Recommendation:** keep the new Orc and the new workflow. The one change worth making is a lighter blade.
+**Recommendation:** keep the new Orc and the new workflow.
+
+### Blade
+
+![Full metal on the left, 30% metal on the right, in the test project](Unreal/blade.png)
+
+The owner asked for a lighter blade on 2027-01-01. Full metal mirrors its surroundings, so a large flat blade took the color of the dark ground. The blade and its edge are now 30% metal with the same drawn colors. Lighter paint was tried too and left out, because it moves away from the drawing. The pauldron, studs, socket and pommel are still full metal.
+
+Blender rebuilt the model through `build.py`, `animate.py` and `distance.py`. Points, faces, weights, colors, skeleton and every frame are identical to the approved model at all four levels; only the blade's metal value differs. The stage 6 gate is ready and the Unreal checks pass again. **Awaiting the owner's approval.**
 
 ## Validation checks
 
