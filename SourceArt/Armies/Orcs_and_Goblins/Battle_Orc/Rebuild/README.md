@@ -1,9 +1,9 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 5, full motion, in progress
+Stage: 6, distance versions, in progress
 Waiting on you: nothing
-Last approved: key poses, 2027-01-01
+Last approved: full motion, 2027-01-01
 Skipped gates: none
 
 The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [current unit](../README.md) stays in the game, unchanged.
@@ -173,11 +173,29 @@ Approved by the owner on 2027-01-01, who chose to design all seven actions again
 
 In all 21 poses the targets are in reach, the axe touches only the hand, and the deepest point below the floor is 1 cm, a boot while falling. From behind, the body hides the axe in the follow-through.
 
-Still open for the next stages:
+## Full motion
 
-- The seven actions in the file were made for the old joints. Measured on every second frame, soles sink 2 to 7 cm into the floor and, in Death, part of the action floats. The axe does not touch the body in any of them.
-- In the swing the pauldron rim comes close to the jaw.
-- There are no distance versions yet, and Unreal was not opened.
+Approved by the owner on 2027-01-01. [Film](Motion/Battle_Orc.mp4): front, side and behind, at real and half speed. Strips: [chop](Motion/chop.png), [run and walk](Motion/gaits.png), [death](Motion/death.png). [Measurements](Motion/motion.json). In Blender, play the timeline of `Battle_Orc.blend`; markers show where each action starts.
+
+| Action | Frames at 30 fps | Notes |
+|---|---:|---|
+| Idle | 61, loop | breathing |
+| Walk | 33, loop | 100 cm/s. The game does not play it: a moving figure always runs |
+| Run | 21, loop | 189 cm/s, the speed the game expects. Both boots leave the floor twice |
+| Guard | 61, loop | small shift of weight |
+| Chop | 33, as before | windup by 9, held to 12, hit at 15, lowest at 17, held to 21 |
+| Hit | 19 | recoil at 5 |
+| Death | 51 | knees at 21, lands at 38, still from 45 |
+
+[`animate.py`](../../../animate.py) moves the body between the poses in [keys.json](keys.json) and checks every frame: planted boots slide at most 0.01 cm per frame, the axe touches only the right hand, the body never sinks more than 0.9 cm into the floor and the loops close. The loincloth has no bones, so it sinks up to 8 cm into the floor in the fall and boots can cross it. The mesh, weights and skeleton are the approved ones, compared by checksum.
+
+Changes to approved key poses, made for the motion: the passing boot in the run is 12 cm up, not 20; the chop plants its right boot, with less twist in the windup so the pauldron clears the jaw; in the last death pose the body lies on the floor instead of resting on its head.
+
+An agent without history reviewed the motion three times and asked for fixes twice, in the run, the chop and the death. Its last verdict: all seven pass. It worked from still frames.
+
+`build.py` starts from the old master, so after running it, run `animate.py` with `--save` again.
+
+Still open for the next stages: distance versions, and everything in Unreal, including blends between actions and the real camera.
 
 ## Validation checks
 

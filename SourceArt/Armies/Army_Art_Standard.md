@@ -182,6 +182,8 @@ Fix the differences you can see before showing the model. **Passes when** the de
 - **Extremes.** Inspect a frame before and after each extreme. Watch the blade, both hands, beard, shoulders, skirt, knees and heels. Check weapon clearance, floor penetration, hovering, sliding, silhouettes and recovery into idle.
 - **Two-handed weapons.** Solve both arms from a shared shaft and two grip points. Check reach before baking, measure secondary grip drift over the locked interval and test the approach and release visually. Document which hands may contact the weapon for each clip.
 
+[`animate.py`](animate.py) moves a unit between its key poses, rolls planted boots without slipping and fails on sliding, sinking, a weapon in the body or an open loop. It does not check armor and the free hand against the body: look at those.
+
 Run automated checks again after editing.
 
 **Show:** every action beside its reference, from the side and from the game camera, at real and slow speed. Show the animation list from stage 4 checked against the actions in the Blender file.

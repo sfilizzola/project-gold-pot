@@ -79,7 +79,7 @@
     "lowest": "boot foot right",
     "soles_cm": {
       "r": 0.0,
-      "l": 20.0
+      "l": 16.0
     },
     "axe_meets": []
   },
@@ -87,11 +87,11 @@
     "frame": 5,
     "out_of_reach_cm": {},
     "shaft_to_forearm_degrees": 79,
-    "lowest_cm": 0.0,
+    "lowest_cm": -0.0,
     "lowest": "boot foot right",
     "soles_cm": {
-      "r": 0.0,
-      "l": 20.0
+      "r": -0.0,
+      "l": 12.0
     },
     "axe_meets": []
   },
@@ -102,7 +102,7 @@
     "lowest_cm": 0.0,
     "lowest": "boot foot left",
     "soles_cm": {
-      "r": 20.0,
+      "r": 16.0,
       "l": 0.0
     },
     "axe_meets": []
@@ -114,7 +114,7 @@
     "lowest_cm": -0.0,
     "lowest": "boot foot left",
     "soles_cm": {
-      "r": 20.0,
+      "r": 12.0,
       "l": -0.0
     },
     "axe_meets": []
@@ -132,19 +132,19 @@
     "axe_meets": []
   },
   "Chop: windup": {
-    "frame": 13,
+    "frame": 9,
     "out_of_reach_cm": {},
     "shaft_to_forearm_degrees": 101,
     "lowest_cm": -0.0,
-    "lowest": "boot foot left",
+    "lowest": "boot toe right",
     "soles_cm": {
-      "r": 0.0,
+      "r": -0.0,
       "l": -0.0
     },
     "axe_meets": []
   },
   "Chop: hit": {
-    "frame": 18,
+    "frame": 15,
     "out_of_reach_cm": {},
     "shaft_to_forearm_degrees": 87,
     "lowest_cm": -0.0,
@@ -156,26 +156,26 @@
     "axe_meets": []
   },
   "Chop: follow-through": {
-    "frame": 22,
+    "frame": 17,
     "out_of_reach_cm": {},
     "shaft_to_forearm_degrees": 101,
     "lowest_cm": -0.0,
     "lowest": "boot foot left",
     "soles_cm": {
-      "r": 0.1,
+      "r": 0.0,
       "l": -0.0
     },
     "axe_meets": []
   },
   "Chop: recovery": {
-    "frame": 32,
+    "frame": 27,
     "out_of_reach_cm": {},
     "shaft_to_forearm_degrees": 81,
-    "lowest_cm": -0.0,
-    "lowest": "boot toe left",
+    "lowest_cm": 0.0,
+    "lowest": "boot toe right",
     "soles_cm": {
       "r": 0.0,
-      "l": -0.0
+      "l": 3.0
     },
     "axe_meets": []
   },
@@ -204,50 +204,50 @@
     "axe_meets": []
   },
   "Death: struck": {
-    "frame": 7,
+    "frame": 9,
     "out_of_reach_cm": {},
     "shaft_to_forearm_degrees": 76,
     "lowest_cm": -0.0,
     "lowest": "boot toe left",
     "soles_cm": {
-      "r": -0.0,
+      "r": 0.0,
       "l": -0.0
     },
     "axe_meets": []
   },
   "Death: on his knees": {
-    "frame": 18,
+    "frame": 21,
     "out_of_reach_cm": {},
     "shaft_to_forearm_degrees": 76,
-    "lowest_cm": -0.3,
+    "lowest_cm": 1.0,
     "lowest": "boot shaft left",
     "soles_cm": {
-      "r": 0.0,
-      "l": 0.0
+      "r": 1.2,
+      "l": 1.2
     },
     "axe_meets": []
   },
   "Death: falling": {
-    "frame": 25,
+    "frame": 31,
     "out_of_reach_cm": {},
     "shaft_to_forearm_degrees": 99,
-    "lowest_cm": -1.0,
+    "lowest_cm": 0.3,
     "lowest": "boot shaft left",
     "soles_cm": {
-      "r": 0.0,
-      "l": 0.0
+      "r": 1.2,
+      "l": 1.2
     },
     "axe_meets": []
   },
   "Death: on the ground": {
-    "frame": 33,
+    "frame": 45,
     "out_of_reach_cm": {},
     "shaft_to_forearm_degrees": 100,
-    "lowest_cm": -0.0,
-    "lowest": "head",
+    "lowest_cm": 0.0,
+    "lowest": "axe edge bevel",
     "soles_cm": {
-      "r": 18.5,
-      "l": 20.2
+      "r": 15.4,
+      "l": 14.6
     },
     "axe_meets": []
   }

@@ -6,7 +6,7 @@ Every triple is (toward the left hand, forward, up) in cm, or (lean forward, til
   hips   move from rest, then angles        chest, head   angles
   feet   ankle move from rest (up is clearance under the sole), heel raise, toes out; 'free' measures the ankle from the hip instead
   axe    grip from the shoulder, shaft, elbow hint (the edge leads along the forearm)        left   wrist from the shoulder, elbow hint
-  raise  collarbone lift right, left        ground   set the lowest point of the body on the floor
+  raise  collarbone lift right, left        ground   set the lowest point of the body, cloth aside, on the floor
 """
 import json
 import sys
@@ -97,14 +97,17 @@ class Body:
         wrist, elbow = map(scene, key['left'])
         misses['left hand'] = reach(self.rig, 'l', bones['upperarm_l'].head + wrist, elbow)
         if key.get('ground'):
-            root = bones['root']
-            turn(root, Matrix.Identity(3), root.head - Vector((0, 0, self.measure()['lowest_cm'])))
+            self.ground()
         return {k: round(v, 1) for k, v in misses.items() if v > .5}
+
+    def ground(self, share=1):
+        root = self.rig.pose.bones['root']
+        turn(root, Matrix.Identity(3), root.head - Vector((0, 0, self.measure()['lowest_cm'] * share)))
 
     def measure(self):
         found = pieces(self.objects, self.names)
         weapon = [n for n in found if n.startswith('axe')]
-        low = {n: min(p.z for p in found[n][1]) for n in found}
+        low = {n: min(p.z for p in found[n][1]) for n in found if 'cloth' not in n}  # cloth folds on the floor, it cannot carry the body
         hits = sorted({m for n in weapon for m in found if m not in weapon and found[m][0] not in ('hand_r', 'axe_r') and found[n][2].overlap(found[m][2])})
         soles = {s: round(min(low[n] for n in low if found[n][0] == f'foot_{s}'), 1) for s in 'rl'}
         arm, hand, grip = (self.rig.pose.bones[n] for n in ('lowerarm_r', 'hand_r', 'axe_r'))
@@ -146,6 +149,8 @@ def main(keys_path, config_path, out, *only):
             continue
         rows = {v: [] for v in VIEWS}
         for name, key in poses.items():
+            if not {'hips', 'chest', 'head', 'feet', 'axe', 'left'} <= key.keys():
+                continue  # the clip's timing, or a key between the approved poses
             missed = body.pose(key)
             report[f'{action}: {name}'] = found = {'frame': key['frame'], 'out_of_reach_cm': missed, **body.measure()}
             print('KEY', action, '|', name, json.dumps(found))
