@@ -540,3 +540,5 @@ Calls made while building, for the owner to revisit:
 ## 2027-01-01: Skeleton Archer 03 rough shape
 
 The owner approved the silhouette and proportions. The front and profile drawings rule; the rear drawing does not mirror them, so its 95% overlap gate is waived for this unit.
+
+The owner passed the finished model "for now" the same day. The differences in the unit README (jaw line, brows, straight fingers, faint bands) are accepted and may be revisited.

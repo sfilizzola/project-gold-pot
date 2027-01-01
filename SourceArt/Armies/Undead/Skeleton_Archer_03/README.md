@@ -1,9 +1,9 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 2b, finished model
-Waiting on you: approve the finished likeness, colors and equipment
-Last approved: rough shape, 2027-01-01 (silhouette and proportions; front and profile drawings rule)
+Stage: 2b, finished model, passed
+Waiting on you: nothing; next is stage 3, rig and bend test
+Last approved: finished model, 2027-01-01, "for now", with the differences listed below. Baseline: the renders in commit `ccc9b6f`
 Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
 
 Draft. Built as a trial of the `blender-image-to-3d` skill, inside the [army art standard](../../Army_Art_Standard.md).
