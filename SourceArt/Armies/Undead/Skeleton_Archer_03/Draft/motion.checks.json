@@ -1,0 +1,100 @@
+{
+  "Idle": {
+    "frames": 61,
+    "lowest_cm": 0.3,
+    "fastest_bone_turn_deg_per_frame": 1.0,
+    "loop_gap": 0.0,
+    "bow_crossings": {},
+    "string_crossings": {},
+    "arrow_crossings": {}
+  },
+  "Walk": {
+    "frames": 33,
+    "lowest_cm": -0.05,
+    "fastest_bone_turn_deg_per_frame": 25.5,
+    "loop_gap": 0.0,
+    "bow_crossings": {},
+    "string_crossings": {},
+    "arrow_crossings": {}
+  },
+  "Walk feet": {
+    "r": {
+      "planted_intervals": 19,
+      "cm_per_s": 124.1,
+      "slide_cm_per_frame": 0.0
+    },
+    "l": {
+      "planted_intervals": 19,
+      "cm_per_s": 124.6,
+      "slide_cm_per_frame": 0.24
+    },
+    "airborne_frames": []
+  },
+  "Run": {
+    "frames": 21,
+    "lowest_cm": 0.03,
+    "fastest_bone_turn_deg_per_frame": 24.1,
+    "loop_gap": 0.0,
+    "bow_crossings": {},
+    "string_crossings": {},
+    "arrow_crossings": {}
+  },
+  "Run feet": {
+    "r": {
+      "planted_intervals": 8,
+      "cm_per_s": 292.4,
+      "slide_cm_per_frame": 0.0
+    },
+    "l": {
+      "planted_intervals": 8,
+      "cm_per_s": 293.1,
+      "slide_cm_per_frame": 0.01
+    },
+    "airborne_frames": [
+      10,
+      20
+    ]
+  },
+  "Guard": {
+    "frames": 61,
+    "lowest_cm": 0.3,
+    "fastest_bone_turn_deg_per_frame": 0.3,
+    "loop_gap": 0.0,
+    "bow_crossings": {},
+    "string_crossings": {},
+    "arrow_crossings": {}
+  },
+  "Hit": {
+    "frames": 22,
+    "lowest_cm": 0.3,
+    "fastest_bone_turn_deg_per_frame": 42.7,
+    "loop_gap": 0.0,
+    "bow_crossings": {},
+    "string_crossings": {},
+    "arrow_crossings": {}
+  },
+  "Death": {
+    "frames": 47,
+    "lowest_cm": 0.3,
+    "fastest_bone_turn_deg_per_frame": 16.3,
+    "loop_gap": 90.0486,
+    "bow_crossings": {},
+    "string_crossings": {},
+    "arrow_crossings": {}
+  },
+  "Shoot": {
+    "frames": 80,
+    "lowest_cm": 0.16,
+    "fastest_bone_turn_deg_per_frame": 44.1,
+    "loop_gap": 0.0,
+    "bow_crossings": {},
+    "string_crossings": {
+      "lowerarm_r": [
+        33,
+        34,
+        35
+      ]
+    },
+    "arrow_crossings": {}
+  }
+}

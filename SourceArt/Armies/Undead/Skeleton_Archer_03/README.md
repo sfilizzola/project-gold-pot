@@ -1,9 +1,9 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 4, research and key poses, approved
-Waiting on you: nothing; next is stage 5, full motion
-Last approved: key poses with the Elf shot timing, 2027-01-01. Baseline: the `keys_*` sheets. Before that: finished model, "for now", with the differences listed below (commit `ccc9b6f`)
+Stage: 5, full motion
+Waiting on you: approve the motion
+Last approved: key poses with the Elf shot timing, 2027-01-01. Baseline: the `keys_*` sheets in commit `47ee680`. Before that: finished model, "for now", with the differences listed below (commit `ccc9b6f`)
 Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
 
 Draft. Built as a trial of the `blender-image-to-3d` skill, inside the [army art standard](../../Army_Art_Standard.md).
@@ -66,7 +66,7 @@ Open points: the tops of the thigh bones show as flat ends beside the pelvis fro
 
 ## Key poses
 
-Every animation this unit needs: idle, walk, run, guard, hit, death and the shot (draw, aim and release, in one `Shoot` action). `Draft/keys.py` writes the poses as actions holding key frames only, following Ranger 02. Research: [bow](../../Research/Bow.md), [movement](../../Research/Movement.md).
+Every animation this unit needs: idle, walk, run, guard, hit, death and the shot (draw, aim and release, in one `Shoot` action). `Draft/keys.py` follows Ranger 02. Research: [bow](../../Research/Bow.md), [movement](../../Research/Movement.md).
 
 | Action | Key frames at 30 fps | Poses |
 |---|---|---|
@@ -83,7 +83,27 @@ Approved by the owner, 2027-01-01:
 - The right hand keeps an arrow, point down, outside the shot, as drawn.
 - The movement is the Ranger's, with no separate undead manner.
 
-Open points: the run poses between steps keep a foot on the floor; the fingers do not open on release. Measured values are in [keys.checks.json](Draft/keys.checks.json). Its one crossing, `spine_02` at Shoot 65, is the arrow's point inside the quiver.
+Measured values at the key poses are in [keys.checks.json](Draft/keys.checks.json).
+
+## Full motion
+
+All seven actions are in the master as `A_Skeleton_Archer_03_<Action>` at 30 fps: Idle 61 frames, Walk 33, Run 21, Guard 61, Hit 22, Death 47, Shoot 80. Videos beside Ranger 02, side and game angle, real speed and 0.4×:
+
+```sh
+MOTION=<frames folder> python3 Draft/review.py
+python3 Draft/videos.py <frames folder> <video folder>
+```
+
+| Check ([motion.checks.json](Draft/motion.checks.json)) | Result |
+|---|---|
+| Walk | 124 cm/s (Elves 130), no frame with both feet off the floor, planted slide under 0.25 cm a frame |
+| Run | 293 cm/s (Elves 300), both feet off the floor at frames 10 and 20, planted slide under 0.02 cm a frame |
+| Loops | first and last poses match; Death does not loop |
+| Bow, string, arrow against the body | one crossing: the string through the drawing forearm at Shoot 33–35 |
+
+Changed from the approved key poses: the hips drop a little where a leg could not reach the floor, and the arrow is hidden from Shoot 58 to 76, as the game hides it.
+
+Open points: the fingers open as one piece; foot slide is measured, velocity across the loop seam is not; nothing is tried in Unreal.
 
 ## References
 
