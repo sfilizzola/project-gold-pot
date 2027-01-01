@@ -2,7 +2,9 @@
 
 Notes for stage 4, [research and key poses](../Army_Art_Standard.md#4-research-and-key-poses). Keep one file per weapon type here, such as `Sword.md` or `Bow.md`, so the next unit with that weapon can reuse it. Put shared walks and runs in `Movement.md`.
 
-Save links and notes only. Do not save other people's videos or animation files in the project.
+Save links and notes only. Notes so far: [bow](Bow.md), [movement](Movement.md).
+
+Do not save other people's videos or animation files in the project.
 
 Look in this order, cheapest to use first:
 

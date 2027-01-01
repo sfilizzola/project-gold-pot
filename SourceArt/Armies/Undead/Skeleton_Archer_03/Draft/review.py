@@ -84,6 +84,25 @@ for name, (v, box, k) in crops.items():
 gray, light = (225, 225, 225), lambda n: on_white(f"{RAW}/{n}.png", (225, 225, 225))
 strip([light(f"color_turn{i}") for i in range(4)], "turnaround.png")
 strip([light("color_head"), light("color_weapon0"), light("color_weapon1")], "detail_angles.png")
+refs = os.environ.get("REF_SHEETS", f"{TMP}/refs")   # reference frames are never committed
+os.makedirs(refs, exist_ok=True)
+print("\n".join(l for l in blender(BLEND, "--python", os.path.join(HERE, "keys.py"), "--", refs).splitlines() if l.startswith("KEY")))
+for action, keys in json.load(open(f"{RAW}/keys.json")).items():
+    for view in ("side", "game"):
+        for folder, stem, name in ((RAW, "key", f"{OUT}/keys_{action}_{view}.png"),
+                                   (None, None, f"{refs}/compare_{action}_{view}.png")):
+            rows = [[on_white(f"{RAW}/key_{action}_{i}_{view}.png", (225, 225, 225)) for i in range(len(keys))]]
+            if folder is None:
+                rows.insert(0, [on_white(f"{refs}/ref_{action}_{i}_{view}.png", (205, 215, 225)) for i in range(len(keys))])
+            w, h = rows[0][0].size
+            sheet = Image.new("RGB", (w * len(keys), h * len(rows)), "white")
+            draw = ImageDraw.Draw(sheet)
+            for r, row in enumerate(rows):
+                for i, im in enumerate(row):
+                    sheet.paste(im, (i * w, r * h))
+                    who = "Ranger 02" if len(rows) == 2 and r == 0 else "Skeleton"
+                    draw.text((i * w + 10, r * h + 8), f"{who} - {action} {keys[i][0]} ({keys[i][1]})", fill=(0, 0, 0), font_size=22)
+            sheet.save(name)
 for pose in ("neutral", "crouch", "overhead", "twist", "draw"):
     strip([on_white(f"{RAW}/{pose}_{v}.png", (225, 225, 225)) for v in "abc"], f"bend_{pose}.png")
 for n in ("follow", "formation"):

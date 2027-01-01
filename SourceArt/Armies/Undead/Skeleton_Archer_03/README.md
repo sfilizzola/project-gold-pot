@@ -1,8 +1,8 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 3, rig and bend test, passed (agent gate)
-Waiting on you: nothing; next is stage 4, research and key poses
+Stage: 4, research and key poses
+Waiting on you: approve the key poses and the shot timing
 Last approved: finished model, 2027-01-01, "for now", with the differences listed below. Baseline: the renders in commit `ccc9b6f`
 Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
 
@@ -63,6 +63,27 @@ Every part follows one bone. Only the spine, cloth, shoulder bar and bow blend, 
 Measured values are in [bend.checks.json](Draft/bend.checks.json). The crossing check covers the bow, string and arrow against the body, not body parts against each other. In the crouch the lowest point is 0.55 cm under the floor.
 
 Open points: the tops of the thigh bones show as flat ends beside the pelvis from angled views (as in the approved model); the fingers are one rigid piece per hand; the cloth follows one bone and will need care in the run.
+
+## Key poses
+
+Every animation this unit needs: idle, walk, run, guard, hit, death and the shot (draw, aim and release, in one `Shoot` action). `Draft/keys.py` writes the poses as actions holding key frames only, following Ranger 02. Research: [bow](../../Research/Bow.md), [movement](../../Research/Movement.md).
+
+| Action | Key frames at 30 fps | Poses |
+|---|---|---|
+| Idle | 1, 31 | [side](Draft/Previews/keys_Idle_side.png), [game angle](Draft/Previews/keys_Idle_game.png) |
+| Walk | 1, 9, 17, 25 | [side](Draft/Previews/keys_Walk_side.png), [game angle](Draft/Previews/keys_Walk_game.png) |
+| Run | 1, 9, 11, 19 | [side](Draft/Previews/keys_Run_side.png), [game angle](Draft/Previews/keys_Run_game.png) |
+| Guard | 1, 31 | [side](Draft/Previews/keys_Guard_side.png), [game angle](Draft/Previews/keys_Guard_game.png) |
+| Hit | 1, 6, 13 | [side](Draft/Previews/keys_Hit_side.png), [game angle](Draft/Previews/keys_Hit_game.png) |
+| Death | 8, 18, 28, 47 | [side](Draft/Previews/keys_Death_side.png), [game angle](Draft/Previews/keys_Death_game.png) |
+| Shoot | ready 1, nock 15, anchor 29, release 37, reach 52, ready 66 | [side](Draft/Previews/keys_Shoot_side.png), [game angle](Draft/Previews/keys_Shoot_game.png) |
+
+Choices to approve:
+- The right hand keeps an arrow, point down, outside the shot, as drawn.
+- The shot is shorter than the Elves': 66 frames against 80, release at 37 against 58. Unreal currently hides and fires the arrow on the Elf frame numbers, so this timing needs a code change at stage 7.
+- The movement is the Ranger's, with no separate undead manner.
+
+Open points: the run poses between steps keep a foot on the floor; the fingers do not open on release. Measured values are in [keys.checks.json](Draft/keys.checks.json). Its one crossing, `spine_02` at Shoot 52, is the arrow's point inside the quiver.
 
 ## References
 

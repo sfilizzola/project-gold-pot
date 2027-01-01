@@ -1,82 +1,15 @@
 """Stage 3 bend test: four stress poses, checked and rendered from three sides. Poses are not saved.
 Blender --background Skeleton_Archer_03.blend --python bend.py"""
-import bpy, json, math, os
+import bpy, json, math, os, sys
 from mathutils import Matrix, Vector
-from mathutils.bvhtree import BVHTree
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from posing import *
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "Previews", "raw")
 scene = bpy.context.scene
-rig = bpy.data.objects["SK_Skeleton_Archer_03"]
-meshes = {n: bpy.data.objects[n + "_LOD0"] for n in ("SK_Skeleton_Archer_03", "Bow", "String", "Arrow")}
-PB, DB = rig.pose.bones, rig.data.bones
-rest_head = {b.name: b.head_local.copy() for b in DB}
-rest_tail = {b.name: b.tail_local.copy() for b in DB}
-
-
-def update():
-    bpy.context.view_layer.update()
-
-
-def turn(name, rotation):
-    """Rotate a bone about its own head by a rotation given in world axes."""
-    update()
-    pb = PB[name]
-    at = Matrix.Translation(pb.head)
-    pb.matrix = at @ rotation.to_matrix().to_4x4() @ at.inverted() @ pb.matrix
-    update()
-
-
-def aim(name, direction):
-    update()
-    turn(name, (PB[name].tail - PB[name].head).rotation_difference(Vector(direction)))
-
-
-def reach(upper, lower, target, pole):
-    """Two-bone solve: put the end of `lower` on `target`, bending towards `pole`."""
-    update()
-    start, target = PB[upper].head.copy(), Vector(target)
-    a, b = DB[upper].length, DB[lower].length
-    line = target - start
-    d = min(line.length, a + b - .01)
-    along = line.normalized()
-    side = (Vector(pole) - along * Vector(pole).dot(along)).normalized()
-    x = (a*a - b*b + d*d) / (2*d)
-    joint = start + along * x + side * math.sqrt(max(0, a*a - x*x))
-    aim(upper, joint - start)
-    aim(lower, start + along * d - PB[lower].head)
-
-
-def carried(bone, point):
-    """Where a rest-pose point attached to `bone` is now."""
-    update()
-    return PB[bone].matrix @ DB[bone].matrix_local.inverted() @ point
-
-
-def stretch(name, head, tail):
-    """Lay a bone from head to tail, lengthening it along its own axis."""
-    update()
-    rest = DB[name].matrix_local
-    swing = (rest_tail[name] - rest_head[name]).rotation_difference(tail - head).to_matrix().to_4x4()
-    pb = PB[name]
-    pb.matrix = Matrix.Translation(head) @ swing @ rest.to_3x3().to_4x4()
-    pb.scale.y = (tail - head).length / DB[name].length
-    update()
-
-
-def restring(nock=None):
-    """Keep the string on the limb tips, and on `nock` when drawn."""
-    tips = {s: carried("limb_" + s, rest_tail["string_" + s]) for s in ("top", "base")}
-    nock = nock or carried("bow_l", rest_head["string_top"])
-    for s, tip in tips.items():
-        stretch("string_" + s, nock, tip)
-    return tips
-
-
-def hold_arrow():
-    """The loose arrow stays in the right fist."""
-    update()
-    stretch("arrow", carried("hand_r", rest_head["arrow"]), carried("hand_r", rest_tail["arrow"]))
 
 
 def neutral():
@@ -118,11 +51,6 @@ def draw():
         turn(bone, Matrix.Rotation(math.radians(angle), 3, "Z").to_quaternion())
     update()
     # turn the wrist until the bow stands upright with the string towards the face
-    def frame(grip, top, base, nock):
-        up = (top - base).normalized()
-        back = nock - grip
-        back = (back - up * back.dot(up)).normalized()
-        return Matrix((back.cross(up), back, up)).transposed()
     # the grip goes straight ahead of the chin, a little to the draw side, so the string clears the skull
     update()
     anchor = PB["head"].head + Vector((-13, -6, 1))
@@ -130,7 +58,7 @@ def draw():
     wrist = goal.copy()
     for _ in range(4):      # turning the wrist moves the grip, so close in on it
         reach("upperarm_l", "lowerarm_l", wrist, (1, 0, -.4))
-        now = frame(carried("bow_l", rest_head["bow_l"]), carried("limb_top", rest_tail["string_top"]),
+        now = bow_frame(carried("bow_l", rest_head["bow_l"]), carried("limb_top", rest_tail["string_top"]),
                     carried("limb_base", rest_tail["string_base"]), carried("bow_l", rest_head["string_top"]))
         want = Matrix((Vector((0, 1, 0)).cross(Vector((0, 0, 1))), Vector((0, 1, 0)), Vector((0, 0, 1)))).transposed()
         turn("hand_l", (want @ now.inverted()).to_quaternion())
@@ -144,27 +72,6 @@ def draw():
     aim("hand_r", nock - PB["hand_r"].head)
     restring(nock)
     stretch("arrow", nock, nock + Vector((0, -1, 0)) * DB["arrow"].length)
-
-
-def posed():
-    """World-space vertices and faces of every mesh, and each vertex's main bone."""
-    update()
-    dg = bpy.context.evaluated_depsgraph_get()
-    out = {}
-    for name, o in meshes.items():
-        me = o.evaluated_get(dg).data
-        bones = [o.vertex_groups[max(v.groups, key=lambda g: g.weight).group].name for v in o.data.vertices]
-        out[name] = ([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons], bones)
-    return out
-
-
-def crossings(shape, prop, allowed):
-    """Bones whose body parts the prop passes through, other than those meant to hold it."""
-    body, faces, bones = shape["SK_Skeleton_Archer_03"]
-    verts, prop_faces, _ = shape[prop]
-    keep = [f for f in faces if bones[f[0]] not in allowed]
-    hits = BVHTree.FromPolygons(verts, prop_faces).overlap(BVHTree.FromPolygons(body, keep))
-    return sorted({bones[keep[j][0]] for _, j in hits})
 
 
 scene.render.engine = "BLENDER_WORKBENCH"
@@ -182,9 +89,7 @@ cam.data.clip_end = 10000
 
 report = {}
 for pose in (neutral, crouch, overhead, twist, draw):
-    for pb in PB:
-        pb.matrix_basis.identity()
-    update()
+    reset()
     pose()
     shape = posed()
     name = pose.__name__
