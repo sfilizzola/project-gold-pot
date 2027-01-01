@@ -39,6 +39,24 @@ def loft(name, bone, color, rings, metallic=0., closed=False):
     if not closed:
         mesh.faces.new(rows[0])
         mesh.faces.new(rows[-1])
+    return finish(name, bone, color, mesh, metallic)
+
+
+def facets(name, bone, color, points, faces=None, metallic=0.):
+    """A piece from its own corners, for planes traced one by one. faces lists point numbers; without it the piece is the convex hull."""
+    mesh = bmesh.new()
+    corners = [mesh.verts.new(p) for p in points]
+    if faces:
+        for face in faces:
+            mesh.faces.new([corners[i] for i in face])
+    else:
+        hull = bmesh.ops.convex_hull(mesh, input=corners)
+        bmesh.ops.delete(mesh, geom=list({v for v in hull['geom_interior'] + hull['geom_unused'] if isinstance(v, bmesh.types.BMVert)}), context='VERTS')
+    return finish(name, bone, color, mesh, metallic)
+
+
+def finish(name, bone, color, mesh, metallic):
+    mesh.normal_update()  # without directions, triangulating fills the notches of an outline
     bmesh.ops.triangulate(mesh, faces=mesh.faces[:])
     bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces[:])
     if mesh.calc_volume(signed=True) < 0:
@@ -100,4 +118,9 @@ if __name__ == '__main__':
     size = blade.dimensions
     assert abs(size.x - 42) < .01 and abs(size.y - 5) < .01 and abs(size.z - 58) < .01, 'a plate keeps its traced outline'
     assert max(v.co.y for v in band.data.vertices) > max(v.co.y for v in chest.data.vertices), 'the strap lies outside the chest'
+    gem = facets('gem', 'pelvis', '#c03a26', [(0, 0, 0), (9, 0, 0), (0, 9, 0), (0, 0, 9), (1, 1, 1)])
+    assert not problems(gem) and len(gem.data.vertices) == 4, 'a hull drops the points inside it'
+    fork = loft('fork', 'pelvis', '#c03a26', [[(x, y, z) for x, z in ((0, 0), (5, 20), (10, 0), (15, 20), (20, 0), (20, 40), (0, 40))] for y in (0, 2)])
+    area = sum(f.area for f in fork.data.polygons if abs(f.normal.y) > .9) / 2
+    assert abs(area - 600) < .01, 'notches stay open'
     print('SHAPES OK')

@@ -34,31 +34,31 @@
     "hue_degrees": 12
   },
   "accepted": {
-    "landmarks: elbow right, front": "Owner, 2026-12-31: equal arms, although the drawn right arm is longer",
-    "landmarks: elbow right, profile": "Owner, 2026-12-31: equal arms, although the drawn right arm is longer"
+    "landmarks: elbow right, front": "Owner, 2027-01-01: equal arms, although the drawn right arm is longer",
+    "landmarks: elbow right, profile": "Owner, 2027-01-01: equal arms, although the drawn right arm is longer"
   },
   "parts": {
     "axe handle": {"pieces": ["axe handle"]},
     "axe pommel": {"pieces": ["axe pommel"]},
     "arm band right": {"pieces": ["arm band right"]},
     "arm band left": {"pieces": ["arm band left"]},
-    "bracer right": {"pieces": ["bracer right"]},
-    "bracer left": {"pieces": ["bracer left"]},
-    "belt": {"pieces": ["belt"]},
-    "buckle": {"pieces": ["buckle"]},
-    "skirt": {"pieces": ["skirt"]},
+    "bracer right": {"pieces": ["bracer right", "bracer ring back right", "bracer ring front right", "bracer stud right"]},
+    "bracer left": {"pieces": ["bracer left", "bracer ring left"]},
+    "belt": {"pieces": ["belt", "belt hole right", "belt hole left"]},
+    "buckle": {"pieces": ["buckle", "buckle prong", "buckle peg"]},
+    "skirt": {"pieces": ["skirt", "skirt panel right 1", "skirt panel right 2", "skirt panel left 1", "skirt panel left 2"]},
     "front cloth": {"pieces": ["front cloth"]},
     "rear cloth": {"pieces": ["rear cloth"]},
-    "back strap": {"pieces": ["back strap"]},
-    "axe head": {"pieces": ["axe head", "axe socket"]},
+    "back strap": {"pieces": ["back strap", "strap patch", "strap stud"]},
+    "axe head": {"pieces": ["axe head", "axe socket", "axe stud"], "with": ["axe edge bevel"]},
     "axe edge bevel": {"pieces": ["axe edge bevel"]},
-    "pauldron": {"pieces": ["pauldron", "pauldron spike top", "pauldron spike side", "pauldron spike front"]},
-    "boot right": {"pieces": ["boot right", "boot shaft right", "boot foot right"]},
-    "boot left": {"pieces": ["boot left", "boot shaft left", "boot foot left"]},
+    "pauldron": {"pieces": ["pauldron", "pauldron rim", "pauldron spike top", "pauldron spike side", "pauldron spike front", "pauldron spike back", "pauldron stud front", "pauldron stud back"]},
+    "boot right": {"pieces": ["boot right", "boot shaft right", "boot foot right", "boot toe right"]},
+    "boot left": {"pieces": ["boot left", "boot shaft left", "boot foot left", "boot toe left"]},
     "ears": {"pieces": ["ear right", "ear left"]},
     "eyes": {"pieces": ["eye right", "eye left"]},
-    "open mouth": {"pieces": ["open mouth"]},
-    "skin": {"pieces": ["torso", "head", "upper arm right", "upper arm left", "forearm right", "forearm left", "hand right", "hand left", "thigh right", "thigh left"]}
+    "open mouth": {"pieces": ["open mouth", "mouth depth", "tongue", "tusk right", "tusk left", "fang right", "fang left", "small fang right", "small fang left", "upper teeth right", "upper teeth left", "lower teeth right", "lower teeth left"]},
+    "skin": {"pieces": ["torso", "neck", "head", "eye socket", "upper arm right", "biceps right", "upper arm left", "forearm right", "wrist right", "forearm left", "hand right", "hand left", "thigh right", "thigh left", "nose", "brow right", "brow left", "nostril right", "nostril left", "finger right 1", "finger right 2", "finger right 3", "finger right 4", "finger left 1", "finger left 2", "finger left 3", "finger left 4", "thumb right", "thumb left"]}
   },
   "points": {
     "crown": {"pieces": ["head"], "at": "top"},
@@ -73,14 +73,14 @@
     "chest, furthest point": {"pieces": ["torso"], "at": "front"},
     "elbow right": {"joint": "lowerarm_r"},
     "elbow left": {"joint": "lowerarm_l"},
-    "fist center right": {"pieces": ["hand right"], "at": "center"},
-    "fist center left": {"pieces": ["hand left"], "at": "center"},
+    "fist center right": {"pieces": ["hand right", "finger right 1", "finger right 2", "finger right 3", "finger right 4"], "at": "center"},
+    "fist center left": {"pieces": ["hand left", "finger left 1", "finger left 2", "finger left 3", "finger left 4"], "at": "center"},
     "belt, top center": {"pieces": ["belt"], "at": "top"},
     "knee right": {"joint": "calf_r"},
     "knee left": {"joint": "calf_l"},
     "ankle right": {"joint": "foot_r"},
     "ankle left": {"joint": "foot_l"},
-    "toe": {"pieces": ["boot foot right"], "at": "front"},
+    "toe": {"pieces": ["boot toe right"], "at": "front"},
     "heel": {"pieces": ["boot foot right"], "at": "back"},
     "shoulder right, outer": {"pieces": ["upper arm right"], "at": "right"}
   },
@@ -88,6 +88,6 @@
     "chest between the arms": {"pieces": ["torso"]},
     "skirt hem, back to front": {"pieces": ["skirt"]},
     "thigh right": {"pieces": ["thigh right"]},
-    "head at the brow, without ears": {"pieces": ["head"]}
+    "head at the brow, without ears": {"pieces": ["head", "brow right", "brow left"]}
   }
 }

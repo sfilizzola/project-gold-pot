@@ -21,7 +21,7 @@ Start from the [Battle Orc file](../../../SourceArt/Armies/Orcs_and_Goblins/Batt
 
 ## Finding parts
 
-On a model built with `shapes.py`, use the name: `{"pieces": ["buckle"]}`. On older joined models combine `bones`, `colors` and ranges `x`, `y`, `z` measured in the rest pose. A face belongs to the first rule that matches it, so put small items before large ones. At most 26 parts.
+On a model built with `shapes.py`, use the name: `{"pieces": ["buckle"]}`. On older joined models combine `bones`, `colors` and ranges `x`, `y`, `z` measured in the rest pose. A face belongs to the first rule that matches it, so put small items before large ones. At most 26 parts. Add `"with": ["other part"]` when the drawn box of a part also covers a neighbor, such as an axe head and its separately colored edge.
 
 A face that no rule matches is reported as an unexpected part. Either it does not belong on the model or a rule is missing.
 

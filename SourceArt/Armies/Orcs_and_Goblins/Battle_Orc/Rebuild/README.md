@@ -1,9 +1,9 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 2b, finished model, started
+Stage: 3, joints and weights, in progress
 Waiting on you: nothing
-Last approved: rough shape, 2026-12-31
+Last approved: finished model, 2027-01-01
 Skipped gates: none
 
 The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [current unit](../README.md) stays in the game, unchanged.
@@ -46,7 +46,7 @@ The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodl
 
 The axe angle was found on 2026-12-31 by an agent testing the modeling skill, after the other answers were approved. The script compares positions, not angles, so it did not report it. Turning only the drawn head in the front view gives a best possible front IoU of 96.0% if it follows the handle and 97.9% at the halfway lean, before the cost of the shorter handle. The rear was not estimated.
 
-**Correction, same day:** that estimate turned the flat drawing and was wrong for a real axe. On the rough shape, leaning 13.5° like the handle scored 91.5% front and 91.0% rear. Leaning 20° scored 89.5% and 89.0%, because the head swings too far out and down. The axe is straight either way. **Owner decided 13.5° on 2026-12-31.**
+**Correction, 2027-01-01:** that estimate turned the flat drawing and was wrong for a real axe. On the rough shape, leaning 13.5° like the handle scored 91.5% front and 91.0% rear. Leaning 20° scored 89.5% and 89.0%, because the head swings too far out and down. The axe is straight either way. **Owner decided 13.5° on 2027-01-01.**
 
 The tool also reports the left fist and front cloth. Those are not real conflicts: the bracer and buckle hide the top of each in one view.
 
@@ -60,12 +60,9 @@ These choices limit the best possible profile score. Applying them to the drawin
 
 The shorter handle also limits the front and rear, to roughly 97–99% depending on where the hand holds it. The profile has only about 2 points to spare above the 95% minimum.
 
-### Low-poly simplifications (approved 2026-12-31)
+### Low-poly simplifications
 
-- Group the small teeth into short rows. Keep the tusks and fangs separate.
-- Show muscles as broad planes, as drawn.
-- Close the left fist as one block with finger creases.
-- Color the belt holes instead of cutting them.
+None. The owner replaced the list of 2026-12-31 with the [facet rule](../../../Army_Art_Standard.md#rebuild-the-drawing-facet-by-facet) on 2027-01-01. Small teeth, the left fist and the belt holes are modeled as drawn, and muscles are broad planes because they are drawn that way.
 
 ## Rough shape
 
@@ -73,7 +70,7 @@ The shorter handle also limits the front and rear, to roughly 97–99% depending
 
 ![Current Orc, rough shape and Woodland Swordsman 01, all in Idle](Rough_Shape/lineup_front.png)
 
-`build.py` opens the master, builds gray pieces from the measurements and saves [Battle_Orc.blend](Battle_Orc.blend) in this folder. It never saves the master. The file has LOD0 only, 2,882 triangles.
+This is the record of the gray stage: LOD0 only, 2,882 triangles. `build.py` and [Battle_Orc.blend](Battle_Orc.blend) have since moved on to the [finished model](#finished-model).
 
 | View | Current Orc | Rough shape | Minimum |
 |---|---:|---:|---:|
@@ -81,9 +78,9 @@ The shorter handle also limits the front and rear, to roughly 97–99% depending
 | Profile | 82.06% | 95.28% | 95% |
 | Rear | 79.50% | 92.03% | 92% |
 
-The current Orc was scored with the 20° lean and the rough shape with 13.5°. The rough shape gate is **ready**, with the right elbow accepted by the owner. The owner approved the shape on 2026-12-31. Every width and depth that applies passes. [Report](Rough_Shape/report.json), [gate](Rough_Shape/gate_2a.json).
+The current Orc was scored with the 20° lean and the rough shape with 13.5°. The rough shape gate is **ready**, with the right elbow accepted by the owner. The owner approved the shape on 2027-01-01. Every width and depth that applies passes. [Report](Rough_Shape/report.json), [gate](Rough_Shape/gate_2a.json).
 
-Two conflicts in the drawing, answered by the owner on 2026-12-31:
+Two conflicts in the drawing, answered by the owner on 2027-01-01:
 
 1. **Axe size.** The axe is drawn about 6 cm taller and wider at the back in front and rear than in profile. No tested axe reached 95% in every view, so the model follows the profile and the front and rear minimum is 92%. Trial scores, before the last small corrections:
 
@@ -96,6 +93,58 @@ Two conflicts in the drawing, answered by the owner on 2026-12-31:
 2. **Right arm.** From elbow to fist the right arm is drawn about 63 cm long and the left 43 to 47 cm. Both are built 50 cm long, as the owner chose. The right elbow is therefore 15 cm further forward than drawn and 5 cm further out.
 
 The skeleton copy keeps its bone names, but shoulders, arms, hips, knees and ankles moved to fit the drawing. Idle was looked at on one frame only. The other actions have not been checked on the new joints.
+
+## Finished model
+
+![Drawing on the left, model on the right](Finished_Model/detail_full_front.png)
+
+![Current Orc, finished model and Woodland Swordsman 01, all in Idle](Finished_Model/lineup_front.png)
+
+`build.py` opens the master, builds the colored pieces from the measurements and saves [Battle_Orc.blend](Battle_Orc.blend) in this folder. It never saves the master. LOD0 has 5,450 triangles, a little under the 6,000–10,000 standard infantry range. Blending the joints at stage 3 will add some.
+
+| View | Current Orc | Finished model | Minimum |
+|---|---:|---:|---:|
+| Front | 80.06% | 92.20% | 92% |
+| Profile | 82.06% | 95.08% | 95% |
+| Rear | 79.50% | 92.06% | 92% |
+
+The finished model gate is **ready**: 122 checks pass, 9 do not apply, and the 2 failures are the right elbow the owner accepted. The outlines pass narrowly, so score again after any reshaping. [Report](Finished_Model/report.json), [gate](Finished_Model/gate_2b.json), [full sheet](Finished_Model/sheet.png), [game distance](Finished_Model/follow.png).
+
+`review.py` gained one setting. A part can be measured `with` a neighbor, because the drawn axe head box includes its pale edge while the model colors that edge as its own part.
+
+| Detail | Evidence (drawing left, model right) | Differences that remain |
+|---|---|---|
+| Face | [drawing, before and now](Finished_Model/correction_head_facets.png), [six views](Finished_Model/comparison_head_6views.png), [the same in gray](Finished_Model/comparison_head_gray.png), [eyes, mouth and profile up close](Finished_Model/correction_head_details.png), [front and profile](Finished_Model/detail_face.png), [ear](Finished_Model/view_ear.png), [side of the head, last version and now](Finished_Model/correction_head_side.png) | Every plane traced from [the head turnaround](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01-head.png). The crown is 4 cm lower in profile than drawn, as the owner chose. The crown has a slightly sharper middle ridge, and the tongue is flatter. A few small planes remain behind the jaw. |
+| Axe | [front and profile](Finished_Model/detail_axe.png), [alone](Finished_Model/detail_axe_alone.png) | Smaller than the front and rear drawings, as the owner chose. |
+| Hands and grip | [arms](Finished_Model/detail_arms.png), [drawing, before and now](Finished_Model/correction_body_arms.png), [grip from inside](Finished_Model/view_handri.png), [left fist, last version and now](Finished_Model/correction_fist.png) | Four fingers and a thumb per hand, after [the detached turnaround](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01-detached.png). Kept closed (axe grip and fist) for the 21-bone rig. From the front the middle of the gripping fingers is still straighter than drawn. Behind, the hollow of the left fist is shallower than drawn. |
+| Clothing and armor | [waist](Finished_Model/detail_waist.png), [pauldron and strap](Finished_Model/detail_pauldron_strap.png), [boots](Finished_Model/detail_boots.png), [boots from an angle](Finished_Model/view_boot.png), [back](Finished_Model/view_back.png). Drawing, before and now: [waist](Finished_Model/correction_body_waist.png), [torso](Finished_Model/correction_body_torso.png), [armor and axe](Finished_Model/correction_body_armor.png), [legs](Finished_Model/correction_body_legs.png) | The boot splits into two browns in profile. The thighs have fewer and softer bands. |
+| Small parts | the sheets above | The pauldron has four spikes in total: top, side, front and rear. Each drawn view shows three. **Owner kept four on 2027-01-01.** |
+
+An agent that did not build the model reviewed it twice on 2027-01-01. The first time it found three blockers, although the gate already said ready: the left fist, the rear cloth and the right elbow. After the rework it found none. It rates must-match features 1, 4, 5, 6 and 7 as matching. It rates the face (2) and pauldron (3) as partly matching, for the differences above. Its quick remaining points were then changed: fist, strap end, skirt edge, cloth slit, eyes and tusks. It has not seen that last pass, or the new ears and boots.
+
+The owner then asked for closer ears and boots. The ears now have a curved outline with a notch and a deep cup. The boots have lighter, rounded toe planes and two ankle folds. [Drawing, before and now](Finished_Model/correction_ears_boots.png).
+
+After merging the new detached and head turnarounds from `dev`, both hands were rebuilt to match them and have been reshaped since (see below).
+
+On 2027-01-01 the head, brows, nose, teeth and neck were rebuilt as planes traced one by one, in place of stacked rings ([head](Finished_Model/correction_head_facets.png), [profile](Finished_Model/correction_neck.png)). The neck now leaves the skull at a crease about 176 cm up, as in the full-body drawing, and slopes out into the back. The head turnaround shows a longer neck because the head is detached there.
+
+The owner saw that the first traced version had lost small details. Compared up close, the brows sank into the forehead, the eyes were hidden, the nose was flat and the teeth covered the upper lip. Those parts and the ears were traced again ([drawing, ring version, now](Finished_Model/correction_head_details.png)).
+
+The owner accepted the head as good enough to continue, and the body was then traced the same way: chest and stomach plates, shoulder blades, shoulder separate from the upper arm, both hands, thighs, skirt flaps, folded cloths, wider spikes and real belt holes. Each part was compared up close with the drawing and the version before.
+
+An agent that did not build the model reviewed the body three times on 2027-01-01. It first found a blocker the gate had passed: the skirt hem cut the rear cloth in two. That is fixed. In the last round it asked for two small fixes, a raised edge in the left fist and a ragged right thumb. Both were changed afterwards and checked by the builder only. It rated three small things slightly worse than the version before: extra planes on the back, hard folds on the rear skirt, and small pale slivers on the right upper arm from behind.
+
+The owner then asked for all seven listed differences to be fixed: small planes on the back, rear skirt folds, slivers behind the right arm, straight gripping fingers, the straight red band, the fold in the rear cloth, and the brows and eyes. The body sheets above show the drawing, the version the owner saw and the result. The right upper arm is now one piece that ends inside the band, so its lower part has its own name, `biceps right`. The shoulder check still measures the shoulder alone, with the same limit.
+
+A new agent without any history of the model reviewed that work in four rounds and a final spot check. It sent the work back four times, for a thin band, a kinked cloth, a cut-off arm piece, a thumb tip past the fingers and a red patch on the forearm. It ended with "ready to show" and nothing worse than the version the owner saw. It still rates the fingers as better but not exact.
+
+The owner then asked for five more corrections: the left fist, side of the head, feet, thighs and fingers. The left fist is now four fingers that wrap over the knuckles, with the thumb on the inner side. The cheek is one broad plane, the toes and heels have cut corners, and the thighs bulge above a lower band. The gripping fingers lie square to the handle and bend at both ends. A new agent without history reviewed this in three rounds and a spot check. It sent the work back twice, for an open joint in the left fist, a ragged thumb, a dark spike above the red band and a hard crease at the right shoulder. It ended with "ready to show" and nothing required. It rates the head and feet as fixed, and the fist, thighs and fingers as better but not exact. **The owner approved the finished model on 2027-01-01.**
+
+Still open for the next stages:
+
+- Each piece follows one bone. In Idle the right elbow opens into a visible gap, so the elbows and other joints need blended pieces at stage 3.
+- The joints moved, so every action must be checked again.
+- There are no distance versions yet, and Unreal was not opened.
 
 ## Validation checks
 

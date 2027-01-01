@@ -363,7 +363,9 @@ class Unit:
                 return {axis: value, 'height': y}
 
             for number, name in enumerate(self.parts, 1):
-                rows, columns = np.nonzero(code == number)
+                # A drawn box can cover a neighbor too, such as an axe head with its separately colored edge.
+                group = [number] + [list(self.parts).index(n) + 1 for n in config['parts'][name].get('with', [])]
+                rows, columns = np.nonzero(np.isin(code, group))
                 if len(rows):
                     left, right = columns.min() / SCALE + self.left, (columns.max() + 1) / SCALE + self.left
                     top, bottom = rows.min() / SCALE, (rows.max() + 1) / SCALE

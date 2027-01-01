@@ -33,11 +33,12 @@ Boxes and cylinders are only a first block-in. Do not leave them as the final sh
 | Belt, strap, trim, band | `strap` on the finished body, with enough path points to follow it. |
 | Bow, string, horn, tail | A Blender curve with a varying radius, converted to a mesh. |
 | Cloth, skirt, cape | Panels with Solidify, then fitted with Shrinkwrap and a small offset. Overlap them as drawn. |
+| Head, or any part with clear drawn planes | `facets`: read the corners off enlarged views, list each plane by its corners and mirror it. Without planes it makes the convex hull, good for a brow or nose. |
 | Face and hands | Edit the mesh directly: brow, eye sockets, nose, lips, then teeth and tusks as separate pieces. Sculpt only to find the form, then rebuild it with clean faces. |
 | Shoulder, elbow, hip, knee | At least three rings across the joint, following the bend. |
 | Scratches, stitching, small dents | Leave out or use face color. This art style has no baked textures. |
 
-`loft`, `oval`, `plate` and `strap` are in `SourceArt/Armies/shapes.py`. They set the bone, color attribute and part name. `oval` rings are level; write the points yourself for slanted chest or stomach edges. `strap` has square edges and can come out narrower than planned on a faceted body, so measure it. The end of that file has a working example of each. Apply modifiers before checking.
+`loft`, `facets`, `oval`, `plate` and `strap` are in `SourceArt/Armies/shapes.py`. They set the bone, color attribute and part name. `oval` rings are level; write the points yourself for slanted chest or stomach edges. `strap` has square edges and can come out narrower than planned on a faceted body, so measure it. The end of that file has a working example of each. Apply modifiers before checking.
 
 ## Order
 
