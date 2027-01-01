@@ -1,6 +1,6 @@
 # Detached bodies and head studies
 
-Owner review pending. Open any thumbnail at full size. The three Battle Orcs and the Troll are the existing layout references.
+The owner approved all 58 new pairs on 2027-01-01. Open any thumbnail at full size. The three Battle Orcs and the Troll are the existing layout references.
 
 Compare the open palms in front, the hand edges in profile and the backs of the hands from behind. Check the silhouettes and colors against the source. Handheld gear stands separately. Riders stay mounted and their head studies show the rider. The Forge Golem's furnace housing serves as its face.
 
