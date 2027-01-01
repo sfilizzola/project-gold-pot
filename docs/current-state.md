@@ -8,6 +8,8 @@ On branch `art/army-v2`. The owner approved the baseline on 2026-12-31. The [Bat
 
 `SourceArt/Armies/reference.py` turns positions read off a drawing into a [measured specification](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#drawing-specification) and reports where the views disagree. The Orc specification, its must-match features and the answers to those conflicts were approved on 2026-12-31. No modeling has started.
 
+`review.py` now also checks landmarks, widths, equipment, hue and unexpected parts, and `SourceArt/Armies/review_test.py` proves it by damaging copies in memory. All nine deliberate mistakes were caught and the untouched copy had no failures (Blender 5.3.1, 2026-12-31). The current Orc has 67 failed, 50 passed, 7 not applicable and 4 blocked [checks](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#validation-checks). The owner approved the checks on 2026-12-31, with the limits provisional until the quality gates are set.
+
 ## Steam multiplayer and guest rejoin (2026-12-30)
 
 Built on `feature/steam` from the [plan](superpowers/plans/2026-12-30-multiplayer-stage3-steam.md) and [multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md):

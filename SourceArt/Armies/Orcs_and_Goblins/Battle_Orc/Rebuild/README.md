@@ -1,9 +1,9 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 1, drawing, passed. The rough shape waits for the V2 validation checks.
+Stage: 1, drawing, passed. The rough shape has not started.
 Waiting on you: nothing
-Last approved: drawing, must-match features, conflicts and simplifications, 2026-12-31
+Last approved: validation checks with a provisional 4 cm limit, 2026-12-31
 Skipped gates: none
 
 The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum per view and may change anything in the current model to get closer to the drawing. The [current unit](../README.md) stays in the game, unchanged.
@@ -12,7 +12,7 @@ The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodl
 
 ![Landmarks in pink, sections in blue, equipment in green](Reference/annotated.png)
 
-[Measured specification](Reference/spec.json), version 1: 22 landmarks, 16 widths and depths, 21 equipment and surface entries with sizes, bones, materials and drawn colors. The positions were read by hand into [reference.json](reference.json). Each entry is observed, inferred (hidden but implied) or ambiguous. Drawn colors include the painting's shading, so use them as a guide to hue.
+[Measured specification](Reference/spec.json), version 2: 22 landmarks, 16 widths and depths, 21 equipment and surface entries with sizes, bones, materials and drawn colors. The positions were read by hand into [reference.json](reference.json). Each entry is observed, inferred (hidden but implied) or ambiguous. Drawn colors include the painting's shading, so use them as a guide to hue.
 
 | Main size | cm |
 |---|---:|
@@ -53,7 +53,7 @@ These choices limit the best possible profile score. Applying them to the drawin
 | Proposed answers, but with the longer handle from the front | 95.8% |
 | Proposed answers | 96.9% |
 
-The shorter handle costs the front and rear about 1 point each. The profile still has only about 2 points to spare above the 95% minimum.
+The shorter handle also limits the front and rear, to roughly 97–99% depending on where the hand holds it. The profile has only about 2 points to spare above the 95% minimum.
 
 ### Low-poly simplifications (approved 2026-12-31)
 
@@ -61,6 +61,67 @@ The shorter handle costs the front and rear about 1 point each. The profile stil
 - Show muscles as broad planes, as drawn.
 - Close the left fist as one block with finger creases.
 - Color the belt holes instead of cutting them.
+
+## Validation checks
+
+![Rows: drawing, unlit color, distance from the drawing, wireframe](Checks/sheet.png)
+
+In the third row gray is shared, red is missing from the model and blue is extra. The color is darkest at 10 cm or more.
+
+`review.py` compares the model with the drawing and the specification. Each check gives one of four answers: pass, fail, not applicable, or blocked when the settings do not say how to find something. A good result never cancels a bad one.
+
+| Check | Provisional limit | Current Orc: pass / fail / not applicable / blocked |
+|---|---|---:|
+| Outline IoU, per view | at least 95% | 0 / 3 / 0 / 0 |
+| Landmark positions | 4 cm, about 2% of height | 21 / 12 / 3 / 1 |
+| Widths and depths | 4 cm | 10 / 20 / 0 / 1 |
+| Equipment: present, position, visible size | 4 cm | 7 / 28 / 1 / 2 |
+| Hue | 12 degrees | 12 / 3 / 3 / 0 |
+| Parts that are not in the specification | none | 0 / 1 / 0 / 0 |
+
+[Full report](Checks/report.json). The outline scores are 81.21% front, 82.06% profile and 80.69% rear. The profile was 80.34% in the baseline. The gain comes only from raising the arm to the drawn height in that view, as approved.
+
+The outline score is always measured at the real size and place. `iou_if_rescaled` in the report first matches the height and center, and is information only.
+
+### Proof that the checks notice mistakes
+
+`review_test.py` damages copies in memory and compares them with the untouched model. [Results](Checks/deliberate-mistakes.json), 2026-12-31:
+
+| Damage | Lowest outline IoU | Caught by |
+|---|---:|---|
+| None | 100% | nothing failed, as it should |
+| Shoulders 8 cm wider on each side | 91.8% | outline, shoulder width |
+| 5% taller | 88.8% | outline, crown and chin height |
+| Left hand 12 cm lower | 98.6% | fist position |
+| Boots 40% longer | 97.5% | boot length, toe |
+| Feet 8 cm forward | 97.7% | toe, heel |
+| Pauldron 8 cm higher | 98.6% | pauldron position |
+| Buckle missing | 99.4% | buckle |
+| Front cloth painted blue | 100% | cloth hue |
+| Unlisted blue part | 100% | unexpected parts |
+
+Seven of the nine mistakes keep the outline above 95%, so the outline score alone would have accepted them.
+
+### What the checks cannot tell
+
+- Parts are found by bone and color, because the current mesh is joined. Four entries are blocked for that reason: outer shoulder, brow width without ears, axe edge and ears. A rebuilt model with named parts can fill these in.
+- Equipment boxes cover only what is visible, so a neighbor that hides part of an item changes its size.
+- An outline width follows the shape past the drawn window. When two parts touch, such as a fist and the skirt, it includes both. The check fails correctly but the centimeters are too large.
+- A thin strip of floor shadow beside the boots still counts as drawing.
+- The face, facets and overall appeal still need a person to look.
+- `follow.png` imitates the game camera in Blender. It is not an Unreal capture.
+- The limits are provisional until the quality gates are set.
+
+### Outside tools reviewed
+
+Read on 2026-12-31. Nothing was installed or copied.
+
+| Tool | License | Finding |
+|---|---|---|
+| [blender-game-skills](https://github.com/majidmanzarpour/blender-game-skills) `world_gate.py` | MIT | Same fixed-camera method for the outline. No pose, landmark or equipment checks. |
+| The same repository's `validate.py` | MIT | Mesh, weight and triangle checks before export. Worth considering for the quality gates. |
+| [blender-agent-skills](https://github.com/oh-ashen-one/blender-agent-skills/tree/main/concept-target-visual-gate) | MIT | Written method, no script. Its reviewer who did not build the model is worth using. |
+| [blender-character](https://github.com/JCaraballo113/agent-skills/tree/main/skills/blender-character) | none found | Has an animation stretch check. Do not copy without a license. |
 
 ## Baseline
 
@@ -101,17 +162,18 @@ Rows from top: drawing, model color without lighting, outline difference, wirefr
 - Scale is 202 cm over drawing rows 44 to 706, or 0.30514 cm per pixel, from the [height register](../../../../../docs/images/scale/README.md). It is never refitted per view.
 - The floor is row 706. The midpoint between the boots is the shared horizontal origin: columns 446.5, 1038.5 and 1723.
 - The master has no pose matching the drawing. The script starts from the rest pose and moves only the arms and axe, in memory. The targets in [review.json](review.json) were read off the drawing by hand. The axe grip was then moved 3.8 cm forward, because the first reading left the handle behind the drawn one. Legs, torso and head keep their rest pose, so part of the difference there may be stance.
-- The mask keeps drawing pixels with any channel below 84%. In the last 20 rows a pixel must also be colored, which drops the gray floor shadow. Pale highlights leave gaps of up to 226 pixels, about 0.1% of the outline.
+- The mask keeps drawing pixels with any channel below 84%. In the last 20 rows a pixel must also be colored, which drops the gray floor shadow. A thin strip beside the boots remains. Pale highlights leave gaps of up to 226 pixels, about 0.1% of the outline.
 - The three-quarter view has no drawing, so it has no score.
 
-Run from the checkout root. It never saves the master.
+Run from the checkout root. Neither script saves the master. For another unit, pass its own master and `review.json`, with `Reference/spec.json` beside it. The Baseline folder is a record, so write new results elsewhere.
 
 ```sh
 unit=SourceArt/Armies/Orcs_and_Goblins/Battle_Orc
-/Applications/Blender.app/Contents/MacOS/Blender -b $unit/Battle_Orc.blend --python-exit-code 1 -P SourceArt/Armies/review.py -- $unit/Rebuild/review.json $unit/Rebuild/Baseline
+/Applications/Blender.app/Contents/MacOS/Blender -b $unit/Battle_Orc.blend --python-exit-code 1 -P SourceArt/Armies/review.py -- $unit/Rebuild/review.json /tmp/orc-review
+/Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P SourceArt/Armies/review_test.py -- $unit/Battle_Orc.blend $unit/Rebuild/review.json
 ```
 
-Blender 5.3.1 ran this twice on 2026-12-31 and every output file was identical. The existing `verify_orc.py` passed on a temporary copy and reproduced the checked-in measurements exactly. Unreal was not opened.
+Blender 5.3.1 ran the review twice on 2026-12-31 and every output file was identical. The existing `verify_orc.py` passed on a temporary copy and reproduced the checked-in measurements exactly. Unreal was not opened.
 
 The specification comes from a second script, which needs no model:
 

@@ -1,0 +1,252 @@
+[
+ {
+  "damage": "untouched copy",
+  "caught": true,
+  "must_fail": [],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [],
+  "iou": {
+   "front": 1.0,
+   "profile": 1.0,
+   "rear": 1.0
+  }
+ },
+ {
+  "damage": "shoulders 8 cm wider on each side",
+  "caught": true,
+  "must_fail": [
+   "sections: shoulders with pauldron, front",
+   "outline: front"
+  ],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [
+   "outline: front",
+   "outline: rear",
+   "landmarks: fist center right, front",
+   "landmarks: fist center right, profile",
+   "landmarks: fist center right, rear",
+   "landmarks: fist center left, front",
+   "landmarks: fist center left, rear",
+   "sections: shoulders with pauldron, front",
+   "sections: skirt hem, front",
+   "sections: skirt hem, rear",
+   "equipment: axe handle, rear",
+   "equipment: pauldron, front",
+   "equipment: pauldron, rear",
+   "equipment: arm band right, front",
+   "equipment: arm band right, profile",
+   "equipment: arm band right, rear",
+   "equipment: arm band left, front",
+   "equipment: arm band left, rear",
+   "equipment: bracer right, front",
+   "equipment: bracer right, profile",
+   "equipment: bracer left, front",
+   "equipment: bracer left, rear",
+   "equipment: skirt, front"
+  ],
+  "iou": {
+   "front": 0.918,
+   "profile": 0.9859,
+   "rear": 0.918
+  }
+ },
+ {
+  "damage": "height 5% taller",
+  "caught": true,
+  "must_fail": [
+   "landmarks: crown, front",
+   "landmarks: chin, front",
+   "outline: front"
+  ],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [
+   "outline: front",
+   "outline: profile",
+   "outline: rear",
+   "landmarks: crown, front",
+   "landmarks: crown, rear",
+   "landmarks: ear tip right, front",
+   "landmarks: ear tip right, profile",
+   "landmarks: ear tip right, rear",
+   "landmarks: ear tip left, front",
+   "landmarks: ear tip left, rear",
+   "landmarks: eye right, front",
+   "landmarks: eye right, profile",
+   "landmarks: eye left, front",
+   "landmarks: chin, front",
+   "landmarks: belt, top center, front",
+   "landmarks: belt, top center, profile",
+   "landmarks: belt, top center, rear",
+   "sections: cranium, front",
+   "sections: cranium, profile",
+   "sections: cranium, rear",
+   "sections: jaw, front",
+   "sections: chest, back to front, profile",
+   "sections: waist, front",
+   "sections: waist, rear",
+   "sections: skirt hem, front",
+   "sections: skirt hem, rear",
+   "sections: boot cuff right, rear",
+   "sections: boot shaft right, front",
+   "sections: boot shaft right, profile",
+   "sections: boot shaft right, rear",
+   "equipment: pauldron, front",
+   "equipment: pauldron, profile",
+   "equipment: pauldron, rear",
+   "equipment: arm band right, profile",
+   "equipment: arm band left, front",
+   "equipment: arm band left, rear",
+   "equipment: bracer right, profile",
+   "equipment: belt, front",
+   "equipment: belt, profile",
+   "equipment: belt, rear",
+   "equipment: buckle, front",
+   "equipment: eyes, front",
+   "equipment: eyes, profile",
+   "equipment: open mouth, front",
+   "equipment: open mouth, profile"
+  ],
+  "iou": {
+   "front": 0.8974,
+   "profile": 0.8882,
+   "rear": 0.8974
+  }
+ },
+ {
+  "damage": "left forearm and hand 12 cm longer",
+  "caught": true,
+  "must_fail": [
+   "landmarks: fist center left, front"
+  ],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [
+   "landmarks: fist center left, front",
+   "landmarks: fist center left, rear",
+   "sections: skirt hem, front",
+   "sections: skirt hem, rear"
+  ],
+  "iou": {
+   "front": 0.9863,
+   "profile": 1.0,
+   "rear": 0.9863
+  }
+ },
+ {
+  "damage": "boots 40% longer",
+  "caught": true,
+  "must_fail": [
+   "sections: boot foot right, profile",
+   "landmarks: toe, profile"
+  ],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [
+   "landmarks: toe, profile",
+   "landmarks: heel, profile",
+   "sections: boot foot right, profile",
+   "equipment: boot right, profile"
+  ],
+  "iou": {
+   "front": 1.0,
+   "profile": 0.9749,
+   "rear": 1.0
+  }
+ },
+ {
+  "damage": "feet 8 cm too far forward",
+  "caught": true,
+  "must_fail": [
+   "landmarks: toe, profile",
+   "landmarks: heel, profile"
+  ],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [
+   "landmarks: toe, profile",
+   "landmarks: heel, profile",
+   "equipment: boot right, profile"
+  ],
+  "iou": {
+   "front": 1.0,
+   "profile": 0.9765,
+   "rear": 1.0
+  }
+ },
+ {
+  "damage": "pauldron 8 cm too high",
+  "caught": true,
+  "must_fail": [
+   "equipment: pauldron, front",
+   "equipment: pauldron, rear"
+  ],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [
+   "equipment: pauldron, front",
+   "equipment: pauldron, profile",
+   "equipment: pauldron, rear"
+  ],
+  "iou": {
+   "front": 0.9855,
+   "profile": 0.9941,
+   "rear": 0.9855
+  }
+ },
+ {
+  "damage": "buckle missing",
+  "caught": true,
+  "must_fail": [
+   "equipment: buckle"
+  ],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [
+   "equipment: buckle"
+  ],
+  "iou": {
+   "front": 1.0,
+   "profile": 0.9939,
+   "rear": 1.0
+  }
+ },
+ {
+  "damage": "front cloth painted blue",
+  "caught": true,
+  "must_fail": [
+   "color: front cloth"
+  ],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [
+   "color: front cloth"
+  ],
+  "iou": {
+   "front": 1.0,
+   "profile": 1.0,
+   "rear": 1.0
+  }
+ },
+ {
+  "damage": "unlisted blue part",
+  "caught": true,
+  "must_fail": [
+   "unexpected parts: all",
+   "equipment: front cloth"
+  ],
+  "missed": [],
+  "false_alarms": [],
+  "all_failed": [
+   "equipment: front cloth",
+   "unexpected parts: all"
+  ],
+  "iou": {
+   "front": 1.0,
+   "profile": 1.0,
+   "rear": 1.0
+  }
+ }
+]

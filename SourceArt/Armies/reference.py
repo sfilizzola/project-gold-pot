@@ -4,10 +4,13 @@ Blender -b --factory-startup --python-exit-code 1 -P SourceArt/Armies/reference.
 
 review.json holds the calibration. reference.json holds what a person or agent read, in drawing pixels:
   landmarks  name: {status, views: {view: [x, y]}}
-  sections   name: {status, views: {view: [row, left, right]}, edges: outline | read}
+  sections   name: {status, views: {view: [row, left, right]}, edges: outline | gap | read}
              outline: left and right are a search window, and the drawn outline inside it is measured.
+             gap: the empty space around the middle of the window is measured.
              read: left and right are the edges themselves, for parts the outline does not separate.
   equipment  name: {status, count, bone, material, views: {view: [left, top, right, bottom]}, color_at: [view, left, top, right, bottom]}
+Equipment with color_only marks a color sample, whose size means nothing.
+Any item can add settled: {view: [axes]} for differences the owner has decided, which are then not checked.
 status is observed, inferred (hidden but implied) or ambiguous (the views disagree or do not show it).
 """
 import json
@@ -64,7 +67,7 @@ def main(config_path, reference_path, out):
 
     def disagree(kind, name, points):
         for axis, gap in spread(points).items():
-            if gap > LIMIT_CM:
+            if gap > LIMIT_CM:  # settled ones stay listed: the drawing still disagrees with itself
                 spec['conflicts'].append({'item': f'{kind}: {name}', 'axis': axis, 'gap_cm': gap, 'views': {v: p[axis] for v, p in points.items() if axis in p}})
 
     for kind in ('landmarks', 'sections', 'equipment'):
@@ -86,6 +89,9 @@ def main(config_path, reference_path, out):
                         found = np.flatnonzero(mask[row, left:right + 1]) + left
                         assert len(found) and found[0] > left and found[-1] < right, (name, view, 'outline touches the search window')
                         left, right = int(found[0]), int(found[-1]) + 1
+                    elif item['edges'] == 'gap':
+                        filled, middle = np.flatnonzero(mask[row, left:right + 1]) + left, (left + right) / 2
+                        left, right = int(filled[filled < middle][-1]) + 1, int(filled[filled > middle][0])
                     size = (right - left) * cm
                     entry['cm'][view] = {'depth' if view == 'profile' else 'width': round(size, 1), 'height': round((config['floor_row'] - row) * cm, 1),
                                          'height_ratio': round(size / height, 3), 'edges_px': [left, right]}

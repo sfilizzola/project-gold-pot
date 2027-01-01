@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "drawing": "docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png",
  "drawing_sha256": "cfde120846d43369f8323adbaeb32b27eda0a28f76de21a01872782c876e73e3",
  "cm_per_pixel": 0.30514,
@@ -21,6 +21,11 @@
     "rear": [
      1720,
      44
+    ]
+   },
+   "settled": {
+    "profile": [
+     "height"
     ]
    },
    "cm": {
@@ -194,6 +199,11 @@
     "profile": [
      1125,
      220
+    ]
+   },
+   "settled": {
+    "profile": [
+     "height"
     ]
    },
    "cm": {
@@ -382,6 +392,11 @@
     "rear": [
      1519,
      480
+    ]
+   },
+   "settled": {
+    "rear": [
+     "height"
     ]
    },
    "cm": {
@@ -1119,17 +1134,17 @@
   "gap between the boots": {
    "id": "S16",
    "status": "observed",
-   "edges": "read",
+   "edges": "gap",
    "views": {
     "front": [
      680,
-     396,
-     498
+     350,
+     550
     ],
     "rear": [
      680,
-     1671,
-     1776
+     1625,
+     1825
     ]
    },
    "cm": {
@@ -1276,6 +1291,12 @@
     1211,
     245
    ],
+   "settled": {
+    "front": [
+     "tall",
+     "height"
+    ]
+   },
    "cm": {
     "front": {
      "width": 25.6,
@@ -1329,6 +1350,14 @@
     1212,
     408
    ],
+   "settled": {
+    "front": [
+     "height"
+    ],
+    "rear": [
+     "height"
+    ]
+   },
    "cm": {
     "front": {
      "width": 18.0,
@@ -1793,6 +1822,12 @@
     475,
     490
    ],
+   "settled": {
+    "front": [
+     "tall",
+     "height"
+    ]
+   },
    "cm": {
     "front": {
      "width": 30.2,
@@ -1957,6 +1992,7 @@
   "skin": {
    "id": "E18",
    "status": "observed",
+   "color_only": true,
    "count": 1,
    "bone": "all",
    "material": "olive green, broad facets",
