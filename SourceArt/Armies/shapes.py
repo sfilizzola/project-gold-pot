@@ -3,14 +3,20 @@
     sys.path.insert(0, 'SourceArt/Armies'); from shapes import loft, oval, plate, strap
 
 Every piece is a separate object with its bone as a vertex group, the Color attribute the game uses and its name on each face.
-The name survives joining, so review.py can find the part with {"pieces": ["buckle"]}. Units are cm, Z up, facing -Y.
+The name is stored as a number that survives joining, so review.py can find the part with {"pieces": ["buckle"]}. Units are cm, Z up, facing -Y.
 Run this file on its own to test it: Blender -b --factory-startup --python-exit-code 1 -P SourceArt/Armies/shapes.py
 """
 from math import copysign, cos, pi, sin
+from zlib import crc32
 
 import bmesh
 import bpy
 from mathutils import Vector
+
+
+def piece_id(name):
+    """Blender reports internal errors when it joins meshes with text on their faces, so the name is stored as a number."""
+    return crc32(name.encode()) >> 1
 
 
 def oval(center, width, depth, sides=10, square=0.):
@@ -46,9 +52,8 @@ def loft(name, bone, color, rings, metallic=0., closed=False):
     colors = data.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
     for corner in colors.data:
         corner.color_srgb = (*(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)), metallic)
-    names = data.attributes.new('piece', 'STRING', 'FACE')
-    for face in names.data:
-        face.value = name.encode()
+    for face in data.attributes.new('piece', 'INT', 'FACE').data:
+        face.value = piece_id(name)
     return obj
 
 
@@ -90,7 +95,7 @@ if __name__ == '__main__':
     belt = strap('belt', 'pelvis', '#502c22', [(40 * cos(a * pi / 8), 40 * sin(a * pi / 8), 105) for a in range(16)], 8, 2, chest, closed=True)
     for piece in (chest, blade, band, belt):
         assert not problems(piece), (piece.name, problems(piece))
-        assert {bytes(f.value) for f in piece.data.attributes['piece'].data} == {piece.name.encode()}
+        assert {f.value for f in piece.data.attributes['piece'].data} == {piece_id(piece.name)}
         assert piece.vertex_groups and piece.data.color_attributes['Color'].domain == 'CORNER'
     size = blade.dimensions
     assert abs(size.x - 42) < .01 and abs(size.y - 5) < .01 and abs(size.z - 58) < .01, 'a plate keeps its traced outline'

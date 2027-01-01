@@ -1,0 +1,85 @@
+{
+  "drawing": "docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png",
+  "height_cm": 202,
+  "top_row": 44,
+  "floor_row": 706,
+  "center_columns": {
+    "front": 446.5,
+    "profile": 1038.5,
+    "rear": 1723
+  },
+  "origin_cm": [0.0, -5.762],
+  "figure": "Standard infantry",
+  "attacks": ["Chop"],
+  "detail_points": ["eye right", "eye left", "nose tip"],
+  "weapon": "Battleaxe",
+  "fbx": "SourceArt/Armies/Orcs_and_Goblins/FBX/Battle_Orc",
+  "unreal": "Content/Characters/Armies/Orcs_and_Goblins/Battle_Orc",
+  "pose": {
+    "weapon_bone": "axe_r",
+    "shaft": [0.342, 0, 0.94],
+    "edge": [-0.7, -0.7, 0],
+    "grip_r": [-68.5, -52.8, 118],
+    "elbow_r": [-0.5, 0.3, -1],
+    "wrist_l": [58, -4, 82],
+    "elbow_l": [1, 0.3, 0]
+  },
+  "pose_by_view": {
+    "profile": {"shaft": [0.234, 0, 0.972], "grip_r": [-68.5, -52.8, 123.6]}
+  },
+  "limits": {
+    "iou": 0.95,
+    "position_cm": 4,
+    "size_cm": 4,
+    "hue_degrees": 12
+  },
+  "parts": {
+    "axe handle": {"bones": ["axe_r"], "colors": ["#6c1310", "#a61c0e", "#d2361a"]},
+    "axe pommel": {"bones": ["axe_r"], "y": [15, 99]},
+    "axe head": {"bones": ["axe_r"]},
+    "pauldron": {"bones": ["clavicle_l"]},
+    "back strap": {"bones": ["spine_01", "spine_02"], "colors": ["#502c22", "#67351e", "#3e1e17", "#673c28"]},
+    "arm band right": {"bones": ["lowerarm_r"], "colors": ["#6c1310", "#a61c0e", "#d2361a"]},
+    "arm band left": {"bones": ["lowerarm_l"], "colors": ["#6c1310", "#a61c0e", "#d2361a"]},
+    "bracer right": {"bones": ["lowerarm_r"], "colors": ["#502c22", "#67351e", "#3e1e17", "#673c28"]},
+    "bracer left": {"bones": ["lowerarm_l"], "colors": ["#502c22", "#67351e", "#3e1e17", "#673c28"]},
+    "belt": {"bones": ["pelvis"], "colors": ["#502c22", "#67351e", "#3e1e17", "#673c28"], "z": [84, 120]},
+    "buckle": {"bones": ["pelvis"], "colors": ["#d7a147", "#f9ab21"]},
+    "skirt": {"bones": ["pelvis"], "colors": ["#502c22", "#67351e", "#3e1e17", "#673c28"]},
+    "front cloth": {"bones": ["pelvis"], "colors": ["#6c1310", "#a61c0e", "#d2361a"], "y": [-99, 0]},
+    "rear cloth": {"bones": ["pelvis"], "colors": ["#6c1310", "#a61c0e", "#d2361a"], "y": [0, 99]},
+    "boot right": {"bones": ["calf_r", "foot_r"], "colors": ["#502c22", "#67351e", "#3e1e17", "#673c28"]},
+    "boot left": {"bones": ["calf_l", "foot_l"], "colors": ["#502c22", "#67351e", "#3e1e17", "#673c28"]},
+    "eyes": {"bones": ["head"], "colors": ["#ffc113", "#1f0a09"]},
+    "open mouth": {"bones": ["head"], "colors": ["#1f060b", "#8d3323", "#ab3f34", "#f2dfa2", "#fff2bc"]},
+    "skin": {"colors": ["#849414", "#95a120", "#67731c", "#98a528", "#a4b227", "#646520"]}
+  },
+  "points": {
+    "crown": {"bones": ["head"], "at": "top"},
+    "ear tip right": {"bones": ["head"], "at": "right"},
+    "ear tip left": {"bones": ["head"], "at": "left"},
+    "eye right": {"bones": ["head"], "colors": ["#ffc113"], "x": [-99, 0], "at": "center"},
+    "eye left": {"bones": ["head"], "colors": ["#ffc113"], "x": [0, 99], "at": "center"},
+    "nose tip": {"bones": ["head"], "colors": ["#849414"], "at": "front"},
+    "chin": {"bones": ["head"], "at": "bottom"},
+    "shoulder right, center": {"joint": "upperarm_r"},
+    "back, furthest point": {"bones": ["spine_01", "spine_02"], "colors": ["#849414", "#95a120", "#67731c", "#98a528", "#a4b227", "#646520"], "at": "back"},
+    "chest, furthest point": {"bones": ["spine_01", "spine_02"], "colors": ["#849414", "#95a120", "#67731c", "#98a528", "#a4b227", "#646520"], "at": "front"},
+    "elbow right": {"joint": "lowerarm_r"},
+    "elbow left": {"joint": "lowerarm_l"},
+    "fist center right": {"bones": ["hand_r"], "at": "center"},
+    "fist center left": {"bones": ["hand_l"], "at": "center"},
+    "belt, top center": {"bones": ["pelvis"], "colors": ["#502c22", "#67351e", "#3e1e17", "#673c28"], "at": "top"},
+    "knee right": {"joint": "calf_r"},
+    "knee left": {"joint": "calf_l"},
+    "ankle right": {"joint": "foot_r"},
+    "ankle left": {"joint": "foot_l"},
+    "toe": {"bones": ["foot_r"], "z": [-1, 10], "at": "front"},
+    "heel": {"bones": ["foot_r"], "z": [-1, 10], "at": "back"}
+  },
+  "slices": {
+    "chest between the arms": {"bones": ["spine_01", "spine_02"], "colors": ["#849414", "#95a120", "#67731c", "#98a528", "#a4b227", "#646520"]},
+    "skirt hem, back to front": {"bones": ["pelvis"], "colors": ["#502c22", "#67351e", "#3e1e17", "#673c28"]},
+    "thigh right": {"bones": ["thigh_r", "calf_r"], "colors": ["#849414", "#95a120", "#67731c", "#98a528", "#a4b227", "#646520"]}
+  }
+}

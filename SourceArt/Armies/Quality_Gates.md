@@ -8,7 +8,7 @@ From the checkout root, with the unit's own `.blend` and `review.json`. It never
 
 ```sh
 unit=SourceArt/Armies/Orcs_and_Goblins/Battle_Orc
-/Applications/Blender.app/Contents/MacOS/Blender -b $unit/Battle_Orc.blend --python-exit-code 1 -P SourceArt/Armies/gate.py -- 2a $unit/Rebuild/review.json /tmp/orc-gate
+/Applications/Blender.app/Contents/MacOS/Blender -b $unit/Battle_Orc.blend --python-exit-code 1 -P SourceArt/Armies/gate.py -- 2a $unit/Rebuild/review_current.json /tmp/orc-gate
 ```
 
 The stage is `2a`, `2b`, `3`, `5` or `6`. The result is `READY` or `NOT READY`, with every open check, in `gate_<stage>.json`. **READY is not an approval.** It means the automatic part is done and the unit can be shown. Each run also lists what a person must still judge.
@@ -55,7 +55,7 @@ Only the owner can. Record the answer with its date in `review.json`, using the 
 "accepted": {"color: axe handle": "Owner, 2027-01-05: darker on purpose"}
 ```
 
-The gate then lists it as accepted, not as passed. It refuses an entry without a date, an outline score, or a check that could not run. When the drawing disagrees with itself, settle that in `reference.json` instead. Never change the drawing, mask, camera or limits to pass.
+The gate then lists it as accepted, not as passed. It refuses an entry without a date, an outline score, or a check that could not run. An outline minimum changes only when the drawing disagrees with itself and the owner picks a view: set `limits.iou` per view and record the answer in the unit's README, as for the [Battle Orc](Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#rough-shape). When the drawing disagrees with itself, settle that in `reference.json` instead. Never change the drawing, mask, camera or limits to pass.
 
 `detail_points` in `review.json` names landmarks that the gray rough shape does not have yet, such as the eyes. Stage 2a leaves them for later and stage 2b checks them.
 
@@ -68,5 +68,5 @@ Expression, facets and appeal. Grip. Pieces that pass through each other. Deform
 `review_test.py` covers the comparison with the drawing. `gate_test.py` breaks copies in 11 technical ways and checks the decision rules. Run both after changing a script or limit:
 
 ```sh
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P SourceArt/Armies/gate_test.py -- $unit/Battle_Orc.blend $unit/Rebuild/review.json
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P SourceArt/Armies/gate_test.py -- $unit/Battle_Orc.blend $unit/Rebuild/review_current.json
 ```

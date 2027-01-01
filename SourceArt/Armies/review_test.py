@@ -16,6 +16,7 @@ import numpy as np
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from review import Unit, digest, drawn, judge
+from shapes import piece_id
 
 
 def shift(bones, offset):
@@ -82,10 +83,10 @@ def arm(side):
 def named(config, meshes):
     """Name every part as shapes.py does and find them by name alone, as on a rebuilt model."""
     for obj in meshes:
-        names = obj.data.attributes.new('piece', 'STRING', 'FACE')
+        names = obj.data.attributes.new('piece', 'INT', 'FACE')
         for part in PARTS:
             for i in np.flatnonzero(faces(obj, part)):
-                names.data[i].value = part.encode()
+                names.data[i].value = piece_id(part)
     config['parts'] = {part: {'pieces': [part]} for part in config['parts']}
 
 

@@ -25,7 +25,7 @@
     "heel": {"status": "observed", "views": {"profile": [946, 690]}}
   },
   "sections": {
-    "cranium": {"status": "observed", "edges": "outline", "views": {"front": [60, 390, 510], "profile": [47, 980, 1140], "rear": [60, 1660, 1780]}},
+    "cranium": {"settled": {"profile": ["depth"]}, "status": "observed", "edges": "outline", "views": {"front": [60, 390, 510], "profile": [47, 980, 1140], "rear": [60, 1660, 1780]}},
     "head at the brow, without ears": {"status": "observed", "edges": "read", "views": {"front": [97, 394, 503], "profile": [93, 981, 1143]}},
     "jaw": {"status": "observed", "edges": "outline", "views": {"front": [160, 375, 520]}},
     "shoulders with pauldron": {"status": "observed", "edges": "outline", "views": {"front": [240, 275, 670]}},

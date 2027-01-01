@@ -1,12 +1,12 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 2a, rough shape, started
+Stage: 2b, finished model, started
 Waiting on you: nothing
-Last approved: drawing, with a straight axe, and the quality gates, 2026-12-31
+Last approved: rough shape, 2026-12-31
 Skipped gates: none
 
-The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum per view and may change anything in the current model to get closer to the drawing. The [current unit](../README.md) stays in the game, unchanged.
+The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [current unit](../README.md) stays in the game, unchanged.
 
 ## Drawing specification
 
@@ -46,6 +46,8 @@ The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodl
 
 The axe angle was found on 2026-12-31 by an agent testing the modeling skill, after the other answers were approved. The script compares positions, not angles, so it did not report it. Turning only the drawn head in the front view gives a best possible front IoU of 96.0% if it follows the handle and 97.9% at the halfway lean, before the cost of the shorter handle. The rear was not estimated.
 
+**Correction, same day:** that estimate turned the flat drawing and was wrong for a real axe. On the rough shape, leaning 13.5° like the handle scored 91.5% front and 91.0% rear. Leaning 20° scored 89.5% and 89.0%, because the head swings too far out and down. The axe is straight either way. **Owner decided 13.5° on 2026-12-31.**
+
 The tool also reports the left fist and front cloth. Those are not real conflicts: the bracer and buckle hide the top of each in one view.
 
 These choices limit the best possible profile score. Applying them to the drawing's own outline and comparing with the original gave these estimates:
@@ -65,7 +67,39 @@ The shorter handle also limits the front and rear, to roughly 97–99% depending
 - Close the left fist as one block with finger creases.
 - Color the belt holes instead of cutting them.
 
+## Rough shape
+
+![Rows: drawing, outline, distance from the drawing, wireframe](Rough_Shape/sheet.png)
+
+![Current Orc, rough shape and Woodland Swordsman 01, all in Idle](Rough_Shape/lineup_front.png)
+
+`build.py` opens the master, builds gray pieces from the measurements and saves [Battle_Orc.blend](Battle_Orc.blend) in this folder. It never saves the master. The file has LOD0 only, 2,882 triangles.
+
+| View | Current Orc | Rough shape | Minimum |
+|---|---:|---:|---:|
+| Front | 80.06% | 92.19% | 92% |
+| Profile | 82.06% | 95.28% | 95% |
+| Rear | 79.50% | 92.03% | 92% |
+
+The current Orc was scored with the 20° lean and the rough shape with 13.5°. The rough shape gate is **ready**, with the right elbow accepted by the owner. The owner approved the shape on 2026-12-31. Every width and depth that applies passes. [Report](Rough_Shape/report.json), [gate](Rough_Shape/gate_2a.json).
+
+Two conflicts in the drawing, answered by the owner on 2026-12-31:
+
+1. **Axe size.** The axe is drawn about 6 cm taller and wider at the back in front and rear than in profile. No tested axe reached 95% in every view, so the model follows the profile and the front and rear minimum is 92%. Trial scores, before the last small corrections:
+
+   | Axe | Front | Profile | Rear |
+   |---|---:|---:|---:|
+   | Profile size (chosen) | 92.4% | 95.0% | 91.9% |
+   | Between the two | 93.4% | 93.6% | 93.1% |
+   | Front size | 94.6% | 90.9% | 94.2% |
+
+2. **Right arm.** From elbow to fist the right arm is drawn about 63 cm long and the left 43 to 47 cm. Both are built 50 cm long, as the owner chose. The right elbow is therefore 15 cm further forward than drawn and 5 cm further out.
+
+The skeleton copy keeps its bone names, but shoulders, arms, hips, knees and ankles moved to fit the drawing. Idle was looked at on one frame only. The other actions have not been checked on the new joints.
+
 ## Validation checks
+
+This section and the baseline describe the current Orc, whose settings are in [review_current.json](review_current.json). [review.json](review.json) belongs to the rebuild and finds parts by name.
 
 ![Rows: drawing, unlit color, distance from the drawing, wireframe](Checks/sheet.png)
 
@@ -165,7 +199,7 @@ Rows from top: drawing, model color without lighting, outline difference, wirefr
 
 - Scale is 202 cm over drawing rows 44 to 706, or 0.30514 cm per pixel, from the [height register](../../../../../docs/images/scale/README.md). It is never refitted per view.
 - The floor is row 706. The midpoint between the boots is the shared horizontal origin: columns 446.5, 1038.5 and 1723.
-- The master has no pose matching the drawing. The script starts from the rest pose and moves only the arms and axe, in memory. The targets in [review.json](review.json) were read off the drawing by hand. The axe grip was then moved 3.8 cm forward, because the first reading left the handle behind the drawn one. Legs, torso and head keep their rest pose, so part of the difference there may be stance.
+- The master has no pose matching the drawing. The script starts from the rest pose and moves only the arms and axe, in memory. The targets in [review_current.json](review_current.json) were read off the drawing by hand. The axe grip was then moved 3.8 cm forward, because the first reading left the handle behind the drawn one. Legs, torso and head keep their rest pose, so part of the difference there may be stance.
 - The mask keeps drawing pixels with any channel below 84%. In the last 20 rows a pixel must also be colored, which drops the gray floor shadow. A thin strip beside the boots remains. Pale highlights leave gaps of up to 226 pixels, about 0.1% of the outline.
 - The three-quarter view has no drawing, so it has no score.
 
@@ -173,8 +207,8 @@ Run from the checkout root. Neither script saves the master. For another unit, p
 
 ```sh
 unit=SourceArt/Armies/Orcs_and_Goblins/Battle_Orc
-/Applications/Blender.app/Contents/MacOS/Blender -b $unit/Battle_Orc.blend --python-exit-code 1 -P SourceArt/Armies/review.py -- $unit/Rebuild/review.json /tmp/orc-review
-/Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P SourceArt/Armies/review_test.py -- $unit/Battle_Orc.blend $unit/Rebuild/review.json
+/Applications/Blender.app/Contents/MacOS/Blender -b $unit/Battle_Orc.blend --python-exit-code 1 -P SourceArt/Armies/review.py -- $unit/Rebuild/review_current.json /tmp/orc-review
+/Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P SourceArt/Armies/review_test.py -- $unit/Battle_Orc.blend $unit/Rebuild/review_current.json
 ```
 
 Blender 5.3.1 ran the review twice on 2026-12-31 and every output file was identical. The existing `verify_orc.py` passed on a temporary copy and reproduced the checked-in measurements exactly. Unreal was not opened.

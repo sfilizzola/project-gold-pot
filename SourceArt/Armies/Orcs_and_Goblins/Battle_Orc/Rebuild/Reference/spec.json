@@ -578,6 +578,11 @@
  "sections": {
   "cranium": {
    "id": "S1",
+   "settled": {
+    "profile": [
+     "depth"
+    ]
+   },
    "status": "observed",
    "edges": "outline",
    "views": {

@@ -18,6 +18,10 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).parent))
+from shapes import piece_id
+
 ROOT = Path(__file__).resolve().parents[2]
 WIDTH, SCALE = 660, 2  # crop width in drawing pixels, render pixels per drawing pixel
 VIEWS = {'front': Vector((0, -1, 0)), 'profile': Vector((-1, 0, 0)), 'rear': Vector((0, 1, 0)),
@@ -214,8 +218,9 @@ class Unit:
             votes = Counter(max(obj.data.vertices[v].groups, key=lambda g: g.weight).group for v in face.vertices)
             bones.append(obj.vertex_groups[votes.most_common(1)[0][0]].name)
         shades = ['#' + ''.join(f'{round(float(c) * 255):02x}' for c in srgb(colors[f.loop_start].color[:3])) for f in obj.data.polygons]
-        names = obj.data.attributes.get('piece')
-        names = [n.decode() if isinstance(n, bytes) else n for n in (a.value for a in names.data)] if names else [''] * len(bones)
+        known = {0: ''} | {piece_id(n): n for group in ('parts', 'points', 'slices') for rule in self.config[group].values() for n in rule.get('pieces', [])}
+        ids = obj.data.attributes.get('piece')
+        names = [known.get(a.value, f'unlisted piece {a.value}') for a in ids.data] if ids else [''] * len(bones)
         return {'piece': np.array(names), 'bone': np.array(bones), 'color': np.array(shades), 'verts': [list(f.vertices) for f in obj.data.polygons],
                 'center': np.array([coords[list(f.vertices)].mean(0) for f in obj.data.polygons])}
 
@@ -425,7 +430,8 @@ def judge(target, model, spec, config, cm):
         both, either = iou(goal, model['masks'][view])
         distance = gap_map(goal[::SCALE, ::SCALE], model['masks'][view][::SCALE, ::SCALE])
         same = iou(goal, fitted(model['masks'][view], goal))
-        add('outline', view, 'pass' if both / either >= limits['iou'] else 'fail', iou=round(both / either, 4), limit=limits['iou'], intersection_px=both,
+        least = limits['iou'][view] if isinstance(limits['iou'], dict) else limits['iou']
+        add('outline', view, 'pass' if both / either >= least else 'fail', iou=round(both / either, 4), limit=least, intersection_px=both,
             union_px=either, iou_if_rescaled=round(same[0] / same[1], 4), largest_gap_cm=round(float(distance.max()) * cm, 1))
     for kind, limit in (('landmarks', limits['position_cm']), ('sections', limits['size_cm']), ('equipment', None)):
         for name, item in spec[kind].items():
