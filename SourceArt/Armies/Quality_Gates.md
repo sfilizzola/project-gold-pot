@@ -61,7 +61,7 @@ The gate then lists it as accepted, not as passed. It refuses an entry without a
 
 ## Not checked automatically
 
-Expression, facets and appeal. Grip. Pieces that pass through each other. Deformation in extreme poses. Motion quality. The game camera in Unreal. These stay in the guide's review tables.
+Facets: a model can be READY with the wrong ones, so compare them by eye as the guide's [detail review](Army_Art_Standard.md#required-detail-review) asks. The 4 cm limit is for landmarks and sizes, not permission to misplace an edge. Expression and appeal. Grip. Pieces that pass through each other. Deformation in extreme poses. Motion quality. The game camera in Unreal. These stay in the guide's review tables.
 
 ## Tests
 

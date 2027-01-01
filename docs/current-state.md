@@ -148,7 +148,7 @@ Observed: `scripts/ue test` passed 410 tests, two of them new, and the editor bu
 
 ## Dwarf Berserker rebuild (2026-12-29)
 
-The owner approved the [Berserker 01 Stage 2b finished model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md), revision 04 at `43c4242`. The 149 cm draft has 9,836 triangles. Silhouette IoU measured 95.48% front, 95.46% profile and 95.05% rear. Stage 3 rigging and bend tests are next. The live unit is unchanged. The [Stage 2b guide](../SourceArt/Armies/Army_Art_Standard.md#required-detail-review) now requires close-ups of facial features, weapons, grips, clothing, armor, markings and small parts before approval.
+The owner approved the [Berserker 01 Stage 2b finished model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md), revision 04 at `43c4242`. The 149 cm draft has 9,836 triangles. Silhouette IoU measured 95.48% front, 95.46% profile and 95.05% rear. The owner withdrew that approval on 2027-01-01, along with every other 3D model approval, until each model is [rechecked against its new turnaround images](decisions.md#characters-are-rebuilt-facet-by-facet-2027-01-01). Rigging waits for that. The live unit is unchanged. The [Stage 2b guide](../SourceArt/Armies/Army_Art_Standard.md#required-detail-review) now requires close-ups of facial features, weapons, grips, clothing, armor, markings and small parts before approval.
 
 ## Character art guide and export list (2026-12-29)
 

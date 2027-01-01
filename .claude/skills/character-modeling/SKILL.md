@@ -14,6 +14,7 @@ This covers stages 2a and 2b, the rough shape and finished model, of [the art gu
 - Work on the copy in `<Unit>/Rebuild/`. The master in the game is read-only until stage 7.
 - Take sizes from `spec.json`, not from memory or from the old model. Its `x` and `forward` start at the boots' midpoint: model X = `origin_cm[0]` + x, and model Y = `origin_cm[1]` − forward, with `origin_cm` in `review.json`.
 - Model body and weapon in the bind pose, not the drawn pose. Build a weapon straight along its own shaft, then place it on its bone. The checks pose the arms to match the drawing.
+- Rebuild the drawing [facet by facet](../../../SourceArt/Armies/Army_Art_Standard.md#rebuild-the-drawing-facet-by-facet). The methods below give the mass; the drawing decides where the faces and edges go.
 - Build all geometry in Blender. No generated or downloaded meshes.
 - Keep every part a separate, named, closed piece with one bone where it is rigid. Use the equipment names from `spec.json`.
 - Save the modeling script as `Rebuild/build.py`, so a correction is a changed number and not a new model.
@@ -25,7 +26,7 @@ Boxes and cylinders are only a first block-in. Do not leave them as the final sh
 
 | Shape | Method |
 |---|---|
-| Torso, limbs, head mass, boots | `loft` through rings sized from the specification's widths and depths. Put rings at every landmark and change of direction. |
+| Torso, limbs, head mass, boots | `loft` through rings sized from the specification's widths and depths. Put rings at every landmark and change of direction. Rings alone leave an even grid, so for stage 2b move, merge or replace its faces until the edges follow the drawn planes. |
 | Blade, ear, shoulder plate | Trace the outline from the view that shows it flattest, undo the tilt, then `plate`. For a pale cutting edge of uneven width, trace the inner line too and `loft` between the two. |
 | Buckle or any open frame | `loft` with `closed=True` and the rings carried around the opening. `plate` cannot leave a hole. |
 | Spike, tusk, stud | `loft` ending in a ring about 0.3 cm wide. |
@@ -45,7 +46,7 @@ Boxes and cylinders are only a first block-in. Do not leave them as the final sh
 3. **Owner gate:** rough shape. Stop.
 4. **Detail.** Face, hands and grip, armor layers, clothing, small parts.
 5. **Color.** One material. Use the `Color` attribute with pigment in RGB and metal in alpha. Drawn colors contain shading, so match the hue and choose the lighter, cleaner value. Keep materials distinct: skin, leather, cloth and metal must not blend from the game camera.
-6. **Clean and count.** Follow [Clean the mesh](../../../SourceArt/Armies/Army_Art_Technical.md#clean-the-mesh). `problems()` in `shapes.py` finds open edges, inside-out pieces and empty triangles. Keep to the [triangle ranges](../../../SourceArt/Armies/Army_Art_Technical.md#build-distance-versions). Spend triangles on outline, face, hands, weapon and joints. Remove them from flat and hidden areas.
+6. **Clean and count.** Follow [Clean the mesh](../../../SourceArt/Armies/Army_Art_Technical.md#clean-the-mesh). `problems()` in `shapes.py` finds open edges, inside-out pieces and empty triangles. Keep to the [triangle ranges](../../../SourceArt/Armies/Army_Art_Technical.md#build-distance-versions). Spend triangles on outline, face, hands, weapon and joints. Remove them from hidden areas and from inside flat planes, never across a drawn edge.
 7. Validate again, complete the [detail review](../../../SourceArt/Armies/Army_Art_Standard.md#required-detail-review) and stop at the **owner gate:** finished model.
 
 ## When it goes wrong
@@ -53,8 +54,9 @@ Boxes and cylinders are only a first block-in. Do not leave them as the final sh
 | Problem | Do |
 |---|---|
 | The outline passes but it looks wrong | Trust the eye. Compare enlarged crops side by side and check inner shapes, which an outline cannot see. |
+| Drawn edges do not show in gray | The edge is in the wrong place or turns too little. On the Battle Orc's head, half the rear edges turned less than 8° and disappeared. Fix the planes. More triangles or color will not help. |
 | A fix in one view breaks another | The two views disagree. Look in the specification's conflicts before moving anything again. |
 | The same point fails twice | Stop. Keep the best version, say what cannot be reached and offer choices. |
-| Over the triangle range | Reduce hidden and flat areas first. Never drop a must-match feature. |
+| Over the triangle range | Reduce hidden and flat areas first. Never drop a must-match feature. Ask before dropping a drawn facet. |
 
 **Later stages:** rig, animation, distance versions and Unreal follow stages 3 to 7 of the guide and the technical settings. They have no separate skill.

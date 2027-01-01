@@ -41,8 +41,8 @@ Before an owner gate, run [the stage's gate](../../../SourceArt/Armies/Quality_G
 1. Every view must reach 95% on its own. Never average views or quote only the best one. `iou_if_rescaled` is information only.
 2. Look at `sheet.png` and each heatmap. Red is missing from the model, blue is extra, darker is further off.
 3. List the failures from largest to smallest in centimeters and name the part to change. An outline width can include a neighbor that touches it, or a different part at that height. Look at the heatmap before trusting a large one, and prefer the equipment size for the same item.
-4. Compare face, hands, weapon and equipment with the drawing in enlarged crops. The checks cannot judge expression, facets or appeal, or see an extra detail inside a listed part, such as pupils in the eyes.
-5. Before an owner gate, ask a fresh agent that did not build the model to compare the drawing with the current renders. Give it the images and must-match features, not your own opinion.
+4. Compare every part with the drawing in enlarged crops, using the clay and wireframe images for the [facets](../../../SourceArt/Armies/Army_Art_Standard.md#rebuild-the-drawing-facet-by-facet). The checks cannot judge expression, facets or appeal, or see an extra detail inside a listed part, such as pupils in the eyes.
+5. Before an owner gate, ask a fresh agent that did not build the model to compare the drawing with the current renders. Ask whether both could be renders of the same model, and where the facets differ. Give it the images and must-match features, not your own opinion.
 
 ## Report
 

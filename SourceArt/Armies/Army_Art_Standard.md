@@ -28,6 +28,18 @@ Use the [height register and army sheets](../../docs/images/scale/README.md) for
 3. From the checkout root on macOS run `swift SourceArt/Armies/HeightSheets.swift`. The renderer preserves aspect ratio at 3 pixels per centimeter, with grid lines every 25 cm. Expand the grid for taller units while keeping that scale.
 4. Compare the roster with the sheet. Check every label, all feet at zero, height marks, weapon clearance and neighboring silhouettes. Commit the register, source art and both updated PNGs together. Check the combined lineup from shortest to tallest, including army names.
 
+## Rebuild the drawing facet by facet
+
+Treat an approved drawing as a render of a finished 3D model whose Blender file was lost. Rebuild that model. **The drawing and our model should look like two renders of the same asset.** This covers the whole figure: face, hair, hands, clothing, armor, weapons, ornaments and mounts.
+
+- **Reproduce what you can see.** Match each visible face's shape, size and direction, where its corners and edges sit, and how densely the faces are packed. Include bevels, thickness, curves, layers and deliberate asymmetry. Do not swap drawn facets for a simpler shape or an even grid, and do not mirror a side that is drawn differently.
+- **Separate shape from paint.** An edge is where the surface turns. A shadow, highlight or color change alone is not an edge. A light line along an edge may be a bevel or only paint: compare it in other views. Color must not stand in for a missing facet.
+- **Hidden areas** continue the construction of the visible ones and look convincing from every angle.
+- **Exact topology cannot be read from a drawing.** Match the visible result and choose the triangles behind it to suit the joints and the [triangle ranges](Army_Art_Technical.md#build-distance-versions). If a drawn facet does not fit the range or the rig, ask the owner.
+- **Unclear or contradictory facets** that affect the result go to the owner with the other disagreements at stage 1, or at the next owner gate if found later.
+
+Stage 2a judges the large masses only. Facets are judged at stage 2b and preserved in the close version afterwards. Distance versions simplify as before.
+
 ## Rules at every stage
 
 **Starting**
@@ -71,7 +83,7 @@ Use the [height register and army sheets](../../docs/images/scale/README.md) for
 - Check for front, side and back views at one scale on one ground line, with equipment visible. Match the body height, measuring headgear separately. Record the eye line, chin, shoulder width, belt, knees and grips. Keep scale provisional where the drawing gives no dimensions.
 - List where the views disagree and what is hidden. Propose how to settle each and which view guides it.
 - Write five to seven **must-match features**, such as a tall crest or leaf-shaped shoulders.
-- Say what the low-poly model will simplify.
+- Study enlarged crops to see how the [facets](#rebuild-the-drawing-facet-by-facet) are built. List any visible geometry you propose to simplify and why. Anything not on the approved list is reproduced.
 
 **Show:** the drawing, the disagreements, the must-match features and the simplifications.
 
@@ -100,13 +112,14 @@ Use the [height register and army sheets](../../docs/images/scale/README.md) for
 **Do**
 
 - Add the face, equipment and colors. Then [clean the mesh](Army_Art_Technical.md#clean-the-mesh).
-- Repeat the Stage 2a overlays with the same cameras, scale and reference masks. Each view must still reach 95% IoU. This measures the outline only. A bent handle or a misplaced eye can pass that check.
+- Repeat the Stage 2a overlays with the same cameras, scale and reference masks. Each view must still reach 95% IoU. This measures the outline only. A bent handle, a misplaced eye or the wrong facets can pass that check.
 - Review every applicable row below, including visible details outside the Stage 1 must-match list. Compare the drawing on the left with the same crop and angle on the right. Use plain shading to find gaps and intersections and a color render to check the palette and materials.
 
 ### Required detail review
 
 | Area | What to inspect | Evidence to show |
 |---|---|---|
+| Facets, on every part | Compare the shape, size, direction and density of the faces, edge placement and bevels with the [drawing](#rebuild-the-drawing-facet-by-facet). Check that each drawn edge turns sharply enough to show in plain gray. | Plain gray crops beside the drawing at the same camera, pose and scale: head, torso, limbs and each large item, from the front, profile and rear. Overlay the model's edges on the drawing where placement is in doubt. |
 | Face and expression | Eye depth, gaze, brow angles, nose profile, ears, mouth opening, teeth, chin, hair, beard and headgear. Check the equivalent features on a mask, muzzle or mount. | Enlarged front and profile comparisons plus a three-quarter view to reveal depth. |
 | Weapon shape | Check the weapon in isolation. Match length, thickness, shaft shape, head, socket, cutting edge and end cap. If the drawing shows a straight shaft, check that its cross sections line up from end to end. | Two isolated angles and a ready profile. For edged weapons show the sharpened edge facing forward. |
 | Hands and grips | Trace the handle through each gripping hand. Check the palm, opposing thumb and curled fingers from both ends. Check clearance from cuffs, limbs and clothing. A mesh intersection alone cannot show a convincing grip. | Close-ups in hand from the side and underneath, showing where the handle enters and leaves the fist. |
@@ -117,7 +130,7 @@ Use the [height register and army sheets](../../docs/images/scale/README.md) for
 
 For corrections, show the drawing, previous model and revision together at the same scale. Repeat the affected checks and verify that approved parts stayed fixed. See the Berserker [face](Dwarves/Berserker/Rebuild/Previews/Finish02/FacesReview.png), [hatchet in hand](Dwarves/Berserker/Rebuild/Previews/Finish04/HandsReview.png), [isolated handle](Dwarves/Berserker/Rebuild/Previews/Finish04/HatchetReview.png) and [grip from below](Dwarves/Berserker/Rebuild/Previews/Finish04/GripReview.png).
 
-**Passes when** the detail review is complete and the owner approves the finished likeness, colors and equipment, including any remaining differences. Save that revision and its views as the baseline for rigging.
+Fix the differences you can see before showing the model. **Passes when** the detail review is complete and the owner approves the finished likeness, colors and equipment, including any remaining differences. Save that revision and its views as the baseline for rigging.
 
 ## 3. Rig and bend test
 
@@ -208,7 +221,7 @@ Run automated checks again after editing.
 
 ## Existing units
 
-Units made before this guide stay as they are until the owner asks. An unfinished unit continues from its current stage and gets a status block when work resumes. Woodland Swordsman 01's motion is the suggested first trial. After the first unit finishes, revise this guide from its correction rounds and the owner's verdict.
+No existing model is approved under this standard (owner, 2027-01-01). Each one starts again at stage 1 against its new turnaround images when the owner asks, and stays in the game unchanged until then. An unfinished unit continues from its current stage and gets a status block when work resumes. Woodland Swordsman 01's motion is the suggested first trial. After the first unit finishes, revise this guide from its correction rounds and the owner's verdict.
 
 ## Unit status and record
 

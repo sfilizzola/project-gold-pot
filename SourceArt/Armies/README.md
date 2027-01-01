@@ -1,5 +1,7 @@
 # Army models
 
+**No model in any army is approved under the current [art standard](Army_Art_Standard.md).** The owner withdrew the earlier approvals on 2027-01-01. Each model is rechecked against its new turnaround images. Until then it stays in the game as it is.
+
 Open the master in `SourceArt/Armies/<Army>/<Unit>/<Unit>.blend`. Each folder contains review notes and measurements. The four additions share [one verifier](verify_additions.py). Renders and clips live in `Previews/`. The army's `FBX/<Unit>/` folder contains Unreal exports.
 
 For new models and rebuilds, start with the [individual references](../../docs/images/units) and the [stage guide](Army_Art_Standard.md). Only the units below have current masters. The [earlier Berserker studies](../Archive/Berserker) use a different workflow.

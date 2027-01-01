@@ -1,5 +1,11 @@
 # Dwarven Berserker 01 · Stage 2b revision 04
 
+## Status
+Stage: 1, recheck against the new turnaround images
+Waiting on you: the new turnaround images
+Last approved: none under the current standard. The approval of 2b on 2026-12-29 was withdrawn on 2027-01-01.
+Skipped gates: none
+
 The owner requested a full rebuild of the Dwarf Small Group axe thrower. Match the approved drawing as closely as possible in every view. The [current unit](../README.md) supplies the game contract. The owner approved the finished model at commit `43c4242` on 2026-12-29. Preserve revision 04 and its renders for the Stage 3 rig and bend test.
 
 ![Approved front, right side and back](../../../../../docs/images/units/dwarves/turnarounds/berserker-01.png)

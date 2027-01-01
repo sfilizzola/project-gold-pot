@@ -1,5 +1,15 @@
 # Project decisions
 
+## Characters are rebuilt facet by facet (2027-01-01)
+
+The owner asked that an approved drawing be treated as a render of a lost 3D model, and that our model look like another render of it. Visible faces, edges and bevels are now part of the match, not only outline, sizes and colors ([rule](../SourceArt/Armies/Army_Art_Standard.md#rebuild-the-drawing-facet-by-facet)). The Battle Orc rebuild showed why: it passed every automatic check while the back of its head had a grid of shallow faces instead of the drawn planes.
+
+Gates, limits, triangle ranges, materials and rigs stay as they were. Facets are judged by eye at stage 2b, with no new gate or score.
+
+No 3D model in any army counts as approved under this standard, including the Berserker rebuild that had passed stage 2b. Each one is rechecked against its new turnaround images as they arrive. Earlier approvals stay on record as history, and the current units stay in the game until replaced. Approved drawings and heights are not affected.
+
+For the Battle Orc the rule replaces the simplifications approved on 2026-12-31: small teeth, left fist and belt holes are modeled as drawn.
+
 ## Playing over Steam, and a guest who drops (2026-12-30)
 
 Agreed with the owner, not built yet ([plan](superpowers/plans/2026-12-30-multiplayer-stage3-steam.md#agreed-with-the-owner-2026-12-30)).

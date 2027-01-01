@@ -35,7 +35,8 @@ This is stage 1, the drawing, of [the art guide](../../../SourceArt/Armies/Army_
 
 5. Open `Reference/annotated.png` and check every mark against the drawing. Fix the positions and run again.
 6. For each printed `CONFLICT`, decide whether the views really disagree or one view hides part of the item. Propose an answer and say what it costs. If answers move the outline, estimate the best score still possible in each view.
-7. Write the five to seven must-match features and the low-poly simplifications.
+7. Study the [facets](../../../SourceArt/Armies/Army_Art_Standard.md#rebuild-the-drawing-facet-by-facet) in enlarged crops of every part, in every view. Use the head and detached sheets too when the unit has them. Tell edges from shadows and highlights, and add unclear ones to the disagreements.
+8. Write the five to seven must-match features and any simplifications you propose, with the reason for each.
 
 ## Show the owner
 
