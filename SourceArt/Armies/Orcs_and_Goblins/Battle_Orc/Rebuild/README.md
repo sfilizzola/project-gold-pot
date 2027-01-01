@@ -1,9 +1,9 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 4, research and key poses, not started
-Waiting on you: how to handle the existing animations
-Last approved: finished model, 2027-01-01
+Stage: 5, full motion, in progress
+Waiting on you: nothing
+Last approved: key poses, 2027-01-01
 Skipped gates: none
 
 The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [current unit](../README.md) stays in the game, unchanged.
@@ -157,9 +157,25 @@ The skeleton is the one the owner saw at stage 2. LOD0 has 5,434 triangles. In t
 
 Known and accepted by that review: front flaps crumple when a thigh is lifted high, the pauldron flattens a little with the arm straight up, and the right shoulder keeps a step above the biceps. To raise the left arm above the shoulder, an action must lift the collarbone too.
 
+## Key poses
+
+Approved by the owner on 2027-01-01, who chose to design all seven actions again. Research: [axe](../../../Research/Axe.md), [walk and run](../../../Research/Movement.md). [`motion.py`](../../../motion.py) reads the poses from [keys.json](keys.json), sets each boot on the floor and points the blade along the forearm. Each image shows the front, the side and the view from behind. [Measurements](Key_Poses/measured.json).
+
+| Action | Key poses |
+|---|---|
+| [Idle](Key_Poses/Idle.png) | breath out, breath in |
+| [Walk](Key_Poses/Walk.png) | contact and passing, right and left |
+| [Run](Key_Poses/Run.png) | contact and passing, right and left |
+| [Guard](Key_Poses/Guard.png) | braced behind the left bracer |
+| [Chop](Key_Poses/Chop.png) | windup, hit, follow-through, recovery |
+| [Hit](Key_Poses/Hit.png) | recoil, settle |
+| [Death](Key_Poses/Death.png) | struck, on his knees, falling, on the ground |
+
+In all 21 poses the targets are in reach, the axe touches only the hand, and the deepest point below the floor is 1 cm, a boot while falling. From behind, the body hides the axe in the follow-through.
+
 Still open for the next stages:
 
-- The seven actions were made for the old joints. Measured on every second frame, soles sink 2 to 7 cm into the floor and, in Death, part of the action floats. The axe does not touch the body in any of them.
+- The seven actions in the file were made for the old joints. Measured on every second frame, soles sink 2 to 7 cm into the floor and, in Death, part of the action floats. The axe does not touch the body in any of them.
 - In the swing the pauldron rim comes close to the jaw.
 - There are no distance versions yet, and Unreal was not opened.
 

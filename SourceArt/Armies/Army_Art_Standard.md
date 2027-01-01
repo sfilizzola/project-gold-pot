@@ -161,7 +161,7 @@ Fix the differences you can see before showing the model. **Passes when** the de
    2. Real-life videos, if those give no usable example.
    3. Any other video or reference.
 4. Save what you learn in the research notes. Cite only what you have actually seen. If you cannot view a video, say so and find another or ask.
-5. Pose only the key moments of each action. For an attack: windup, hit, follow-through and recovery. For walk and run: both contacts and the passing poses.
+5. Pose only the key moments of each action. For an attack: windup, hit, follow-through and recovery. For walk and run: both contacts and the passing poses. [`motion.py`](motion.py) poses a one-handed unit from a file such as the [Battle Orc's](Orcs_and_Goblins/Battle_Orc/Rebuild/keys.json), and fails if a pose is out of reach, sinks into the floor or puts the weapon through the body.
 
 **Show:** the animation list, and each key pose beside its reference frame. Show reference frames in the chat or from a temporary folder; do not commit them.
 
