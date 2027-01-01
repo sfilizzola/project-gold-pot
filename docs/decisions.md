@@ -1,5 +1,13 @@
 # Project decisions
 
+## Dense forest cover and Brutes (2026-12-30)
+
+Grow connected woodland around reserved terrain while preserving the intended area. Forests replace overlapping obstacles to keep approaches open. Weighting growth by elevation caused a cross-map movement failure, so elevation does not affect the outline. Brutes keep full speed and ranged protection in forests but gain no tree concealment.
+
+## Ground orders use flags and temporary routes (2026-12-30)
+
+A player needs a destination reference after the route fades. Keep a flag at the chosen formation centre and draw a short-lived strip on terrain so trees and figures can cover it. Only the flag shows faintly through scenery. Keep this feedback local so another player cannot see orders through these meshes. See the [design](superpowers/specs/2026-12-30-order-ribbon-design.md).
+
 ## Playing over Steam, and a guest who drops (2026-12-30)
 
 Agreed with the owner, not built yet ([plan](superpowers/plans/2026-12-30-multiplayer-stage3-steam.md#agreed-with-the-owner-2026-12-30)).
@@ -528,4 +536,3 @@ Calls made while building, for the owner to revisit:
 - The forecast sits lower than planned so that a full enemy list does not cover it.
 - The controlled Group's card reads "You" rather than what it is doing.
 - Enemies over heads show their name and a bar, no longer health numbers.
-

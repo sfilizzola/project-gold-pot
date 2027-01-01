@@ -38,8 +38,13 @@ TArray<FSkirmishPine> SkirmishGatherPines(UWorld* World)
 bool SkirmishInTrees(TConstArrayView<FSkirmishPine> Pines, const FVector& From, const FVector& Target, double NearCm)
 {
     const FVector A(From.X, From.Y, 0.0), B(Target.X, Target.Y, 0.0);
+    // Reject distant trees cheaply before the segment test on densely wooded maps.
+    const double MinX = FMath::Min(A.X, B.X - NearCm), MaxX = FMath::Max(A.X, B.X + NearCm);
+    const double MinY = FMath::Min(A.Y, B.Y - NearCm), MaxY = FMath::Max(A.Y, B.Y + NearCm);
     for (const FSkirmishPine& Pine : Pines)
     {
+        if (Pine.At.X < MinX - Pine.RadiusCm || Pine.At.X > MaxX + Pine.RadiusCm ||
+            Pine.At.Y < MinY - Pine.RadiusCm || Pine.At.Y > MaxY + Pine.RadiusCm) { continue; }
         const FVector At(Pine.At.X, Pine.At.Y, 0.0);
         if (FMath::PointDistToSegment(At, A, B) <= Pine.RadiusCm || FVector::Dist(At, B) <= NearCm + Pine.RadiusCm) { return true; }
     }

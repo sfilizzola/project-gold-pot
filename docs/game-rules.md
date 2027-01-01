@@ -188,6 +188,7 @@ Rule:
 - Unseen enemies are simply not drawn; the battlefield itself is not shaded.
 - The minimap is lightly gray over ground none of your Groups has seen this match. Ground is seen when a Group would spot an enemy standing there. Once seen it stays clear until the next match. An enemy shown by the rules above appears over gray ground too.
 - The player is told the first time each enemy Group is seen.
+- Brutes move at full speed through forests and never gain tree concealment. They still receive ranged cover.
 - A Group's card shows "Concealed" when trees hide it, and never whether an enemy has spotted it.
 - An attack on an enemy Group that disappears becomes an Attack-move to where it was last seen, which ends in Attack.
 - A Group on higher ground spots an enemy below from 25% farther.

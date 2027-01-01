@@ -457,6 +457,7 @@ bool FMapIgnoresSlowTest::RunTest(const FString&)
     const auto Speed = [&](int32 Group) { return Skirmish.Controller->GetSelection()->GetGroupAnchor(Group)->GetCharacterMovement()->MaxWalkSpeed; };
     struct FGround { const TCHAR* Name; uint8 Flags; float Brute; float Guards; };
     for (const FGround& Ground : { FGround{ TEXT("dry"), 0, 1.f, 1.f }, FGround{ TEXT("brush"), Cell_Slow, 1.f, .5f },
+        FGround{ TEXT("forest"), Cell_Forest | Cell_Slow, 1.f, .5f },
         FGround{ TEXT("water"), Cell_Water, .5f, .5f }, FGround{ TEXT("brush in water"), Cell_Water | Cell_Slow, .5f, .5f } })
     {
         FMapPlan Plan = Map->GetPlan();

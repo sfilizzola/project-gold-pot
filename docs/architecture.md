@@ -38,6 +38,7 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 | USkirmishViewComponent | Action framing, tactical view and cursor, zoom, recentre and the switch transition. |
 | USkirmishGamepadComponent | The device in use, the trigger order, the selection wheel and the hint text. |
 | USkirmishSelectionComponent | The player's Groups, who is selected, and possession, handing control on after losses. Every given order ends in `OnOrderIssued`, which clears the recipients. |
+| USkirmishGivenOrdersComponent | Local accepted order timestamps and up to two destinations per group for Scout returns. Reset on squad change. No replicated state. |
 | USkirmishOrderInputComponent | Aim resolution and placed orders: `T`/`E`/`V` armed by the first press and placed by the same key or the left button, `C` charge at once, and press, drag, release for the right button and pad. `EffectiveRecipients` says who the next order reaches: the recipients, else in a match the Controlled group. |
 | USkirmishArrangeComponent | Arranging the Groups before a match. |
 | USkirmishTeamBuilderComponent | The player's Team in the team builder. |
@@ -68,6 +69,8 @@ Unreal Engine 5.9, one runtime C++ module (plus the engine's ProceduralMeshCompo
 Sides are absolute, 0 and 1, in rosters, battle, sight and figures. Side 0 starts at -X facing +X. The match component holds the local side, the one played on this machine (default 0): `GetCommands()` is mine and `GetEnemyCommands()` theirs, for reading, while anything that changes the match names the side through `GetSideCommands`. What is drawn, walked round, scouted, announced and read as victory follows the local side (`ResetSight` hands it to sight, the map and every figure). On side 1 the arranging and builder cameras and the minimap are turned half a circle. `-SandboxSide=1` plays it (non-shipping). The unit sandbox always plays side 0. Tests: `Match/Tests/MatchSidesTests.cpp`.
 
 ### Match HUD (UMG)
+
+The HUD owns a separate world actor for non-colliding order meshes. SkirmishRouteRibbon samples terrain under the band. SkirmishOrderFlag reuses a camera-facing mesh per visible marker. Preview positions temporarily replace planted flags in the HUD list. The flag material reduces opacity behind scenery.
 
 `BuildHudState` (UI/SkirmishHudState.h) reads the controller into plain data each frame: a view per Group (name, order, activity, edge, health, hold fire, under fire, distance, destination and route), the lost Groups, the named enemies in view, the alerts, the fight forecast for the aimed enemy (`Combat/SkirmishForecast`), the order bar (for `EffectiveRecipients`: its title, whether nothing is selected, Groups are or an order waits, and per button offered, lit, armed), the scout sightings of the last 5 s and the last-seen markers. The classes in UI/SkirmishHudWidgets.h and UI/SkirmishIntelWidgets.h fill widgets from it; layout, fonts, brushes and the colour properties belong to the assets. `USkirmishAlertComponent` on the controller decides what is worth an alert.
 

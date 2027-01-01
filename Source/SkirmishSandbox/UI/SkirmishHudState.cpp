@@ -1,4 +1,5 @@
 #include "UI/SkirmishHudState.h"
+#include "Player/SkirmishGivenOrdersComponent.h"
 #include "Orders/GroupCommandComponent.h"
 #include "Match/SkirmishMatchComponent.h"
 #include "Sandbox/SandboxTestComponent.h"
@@ -221,6 +222,9 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
     USandboxTestComponent& Sandbox = *Controller.FindComponentByClass<USandboxTestComponent>();
     USkirmishOrderInputComponent& OrderInput = *Controller.FindComponentByClass<USkirmishOrderInputComponent>();
     FSkirmishHudState State;
+    const auto* Given = Controller.FindComponentByClass<USkirmishGivenOrdersComponent>();
+    const FPlacement* Preview = OrderInput.GetPreview();
+    const AGeneratedMap* Terrain = AGeneratedMap::Find(Controller.GetWorld());
     State.Army = Controller.FindComponentByClass<USkirmishTeamBuilderComponent>()->GetArmy();
     State.EnemyArmy = Flow.GetEnemyArmy();
     const UGroupCommandComponent& Commands = *Match.GetCommands();
@@ -262,7 +266,7 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         View.bUnderFire = Commands.GetRoster()->GetSecondsSinceHurt(Group) < FSkirmishHudState::UnderFireSeconds;
         {
             const float NearCm = UArmyRulesSettings::GetRules().Field.TreeNearCm;
-            View.bConcealed = true;
+            View.bConcealed = Anchor->GetWho().Role != EArmyRole::Brute;
             for (const ASkirmishCharacter* Member : Members)
             {
                 const FVector At = Member->GetActorLocation();
@@ -288,6 +292,23 @@ FSkirmishHudState BuildHudState(const APlayerController& Controller)
         const int32 Leader = OrderInput.GetFollowLeader(Group);
         View.FollowNumber = Leader == INDEX_NONE ? 0 : Selection.NumberForGroup(Leader);
         View.Color = ASkirmishCharacter::SlotColor(Anchor->GetSlot());
+        if (const auto Age = Given->LineAge(Group))
+        {
+            View.LineAlpha = FMath::Clamp(1.f - (*Age - State.LineSeconds) / State.LineFadeSeconds, 0.f, 1.f);
+        }
+        View.Flag = Given->FlagFor(Group, Commands.GetOrder(Group), Anchor->GetActorLocation(), Anchor->GetMover()->HasMoveOrder());
+        const FPlacedGroup* Placing = Preview ? Preview->Groups.FindByPredicate(
+            [Group](const FPlacedGroup& P) { return P.Group == Group; }) : nullptr;
+        if (Placing && !Placing->Members.IsEmpty())
+        {
+            FVector2D Centre = FVector2D::ZeroVector;
+            for (const FVector2D& P : Placing->Members) { Centre += P / Placing->Members.Num(); }
+            State.Flags.Add({View.Number, View.Color, Terrain ? Terrain->GroundPoint(Centre) : FVector(Centre, 0.)});
+        }
+        else if (View.Flag)
+        {
+            State.Flags.Add({View.Number, View.Color, *View.Flag});
+        }
 
         if (!Selection.IsCommandTarget(Group)) { continue; }
         bAllHoldFire &= View.bHoldFire;
@@ -477,6 +498,7 @@ TArray<FColor> MinimapPixels(const FMapPlan& Plan, int32 Side)
             if (Flags & Cell_Blocked) { Pixel = FColor(52, 54, 50); }
             else if (Flags & Cell_Water) { Pixel = FColor(58, 112, 140); }
             else if (Flags & Cell_Road) { Pixel = FColor(150, 122, 82); }
+            else if (Flags & Cell_Forest) { Pixel = FColor(33, 75, 38); }
             else if (Flags & Cell_Slow) { Pixel = FColor(96, 84, 56); }
             // Higher ground is lighter.
             const float Light = FMath::Clamp(1.f + Plan.HeightAt(At) / 2000.f, 0.75f, 1.35f);
@@ -484,4 +506,9 @@ TArray<FColor> MinimapPixels(const FMapPlan& Plan, int32 Side)
         }
     }
     return Pixels;
+}
+
+bool NeedsDestinationPlate(const FSkirmishGroupView& Group)
+{
+    return Group.Order == EGroupOrder::AttackTarget && Group.Destination.IsSet();
 }

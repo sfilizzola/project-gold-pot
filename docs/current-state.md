@@ -6,6 +6,14 @@ Last reviewed 2027-01-01. Each verification entry below says what was observed o
 
 The [review gallery](images/units/turnaround-review.md) pairs 56 approved turnarounds and six Human concept drawings with detached equipment and six-angle head sheets. The Troll and three Battle Orcs supplied the existing pairs. The owner approved the 58 new pairs on 2027-01-01. Human side and rear details are interpretations. The gallery links and PNG checksums were checked. All 62 detached sheets measure 2172 × 724 and all 62 head sheets measure 1536 × 1024. Blender and Unreal assets are unchanged.
 
+## Dense forests (2026-12-30)
+
+Approved for dev. Generated maps target 9–14 walkable forests with irregular outlines and occasional clearings. The Windows editor build and all 220 changed-area tests passed. Across 50 seeds, forest coverage ranged from 16.9% to 24.5%. Every tested forest cell had tree cover. The game launched for playtesting.
+
+## Order flags and command lines (2026-12-30)
+
+The owner approved the feature for dev. All 233 changed-area tests passed and the Windows editor build passed with adaptive unity disabled. Normal-camera screenshots on generated terrain showed the routes before the fade and the flags remaining afterward. A tactical screenshot in the flat arena showed groups 1 and 2 with matching ground strips meeting the bases of their numbered flags. Check steep terrain, visibility through trees, and orders placed during arrangement in play.
+
 ## Steam multiplayer and guest rejoin (2026-12-30)
 
 Built on `feature/steam` from the [plan](superpowers/plans/2026-12-30-multiplayer-stage3-steam.md) and [multiplayer design](superpowers/specs/2026-12-28-multiplayer-network-design.md):
@@ -836,7 +844,7 @@ Seen or found in review, and left as they are.
 - The controls are commander-first: 1-7 select groups, a double tap takes control, Tab returns to the Commander, and each group holds one order. See [current controls](game-design.md#controls-implemented).
 - Each dummy is the Fab "Free Pack - Stickman (Rigged)" skeletal mesh (Content/Fab), tinted per slot through its `BaseColorFactor` material parameter. The pack has no animations, so `scripts/create_stickman_anims.py` generates Content/Characters/Stickman/A_Stickman_Walk and A_Stickman_Idle from the skeleton. The dummy plays them in single-node mode: idle when still, walk above 10 cm/s, play rate scaled by speed. The same script generates A_Stickman_Melee (right arm winds up overhead and chops, 0.6 s), A_Stickman_Shoot (both arms point forward with a recoil kick, 0.5 s) and A_Stickman_Defend (forearms folded up in a guard, looping). The dummy picks the sequence in `UpdateAnimation`: an attack in progress (played once when the hit lands or the shot leaves), then walk, then the guard for an AI dummy on Defend, then idle. The state dump reports each dummy's `anim`; `-SandboxDefend` puts the AI groups on Defend, and `-SandboxAttack` sends them attack-moving.
 - Space jumps and hold Left Ctrl crouches (capsule shrinks, mesh squashes).
-- The HUD shows group cards, order buttons, a minimap, destination plates and routes, off-screen arrows, scout sightings, a crosshair and key hints.
+- The HUD shows group cards, order buttons, a minimap, enemy target plates, numbered flags and fading command lines, off-screen arrows, scout sightings, a crosshair and key hints.
 - The default and editor startup map is Content/Maps/SandboxArena.umap. It holds a placed SandboxArena actor (floor, walls, sun, sky light) and four SandboxDummy actors with Slot 0–3, all visible in the editor viewport. With `-SandboxFlatArena` play uses the placed arena; a match replaces the placed dummies with the team.
 - An older editor preview level exists at Content/Maps/SandboxPreview.umap.
 - scripts/create_sandbox_preview.py can create the preview through Unreal's Python plugin when the level does not already exist. It does not overwrite an existing level.

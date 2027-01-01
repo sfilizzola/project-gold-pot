@@ -317,4 +317,30 @@ bool FHudForecastSideTest::RunTest(const FString&)
     return true;
 }
 
+
+ORDER_TEST(FOrderMarksTest, "UI.Hud.OrderMarks")
+bool FOrderMarksTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("team"), SpawnSpread(Skirmish, TEXT("C1,M1,M1")))) { return false; }
+    ASkirmishController* C = Skirmish.Controller;
+    C->GetSelection()->SelectAllForCommand();
+    C->GetOrderInput()->OrderMoveTo(FVector(1800.f, 0.f, 0.f));
+    const auto Group1 = [&]() { return *BuildHudState(*C).Groups.FindByPredicate([](const FSkirmishGroupView& G) { return G.Number == 1; }); };
+    TestEqual(TEXT("full"), Group1().LineAlpha, 1.f);
+    TestEqual(TEXT("two flags"), BuildHudState(*C).Flags.Num(), 2);
+    TestTrue(TEXT("no plate for a place"), !NeedsDestinationPlate(Group1()));
+    Skirmish.Tick(195);   // 3.25 s
+    TestEqual(TEXT("half faded"), Group1().LineAlpha, 0.5f, 0.05f);
+    Skirmish.Tick(30);
+    TestEqual(TEXT("gone"), Group1().LineAlpha, 0.f);
+    TestEqual(TEXT("flags stay"), BuildHudState(*C).Flags.Num(), 2);
+    C->GetSelection()->SelectAllForCommand();
+    C->GetOrderInput()->OrderMoveTo(FVector(1800.f, 0.f, 0.f));
+    TestEqual(TEXT("the same order again shows it again"), Group1().LineAlpha, 1.f);
+    C->GetSelection()->SelectAllForCommand();
+    C->GetOrderInput()->PreviewPlacement(FVector(1000.f, 900.f, 0.f), 0.f);
+    TestEqual(TEXT("the preview's flags replace them"), BuildHudState(*C).Flags.Num(), 2);
+    return true;
+}
 #endif

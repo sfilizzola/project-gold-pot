@@ -9,6 +9,8 @@ namespace MapLayers
     // Fills Heights, Flags, Route and StartZones of a plan whose sizes are already set.
     void PlanTerrain(FMapPlan& Plan, const FMapRules& Rules, FRandomStream& Stream);
 
+    void PlanForests(FMapPlan& Plan, const FMapRules& Rules, FRandomStream& Stream);
+
     // Layers 3-5: blockers, slow patches and decoration. Fills Objects and adds Cell_Blocked and Cell_Slow.
     void PlanObjects(FMapPlan& Plan, const FMapRules& Rules, FRandomStream& Stream);
 

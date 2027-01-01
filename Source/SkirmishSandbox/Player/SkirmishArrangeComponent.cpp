@@ -1,4 +1,5 @@
 #include "Player/SkirmishArrangeComponent.h"
+#include "Player/SkirmishGivenOrdersComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Characters/SkirmishCharacter.h"
@@ -344,6 +345,7 @@ void USkirmishArrangeComponent::EnterArranging()
 void USkirmishArrangeComponent::EnterMatch()
 {
     DropArrangeGesture(true);
+    GetOwner()->FindComponentByClass<USkirmishGivenOrdersComponent>()->Replay();
     KeepLayout();
     OrderInput().DropAll();   // armed for recipients, it would now go to the Controlled group
     OrderInput().DropPreview();

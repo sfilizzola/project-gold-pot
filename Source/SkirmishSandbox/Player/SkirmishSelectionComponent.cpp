@@ -1,4 +1,5 @@
 #include "Player/SkirmishSelectionComponent.h"
+#include "Player/SkirmishGivenOrdersComponent.h"
 #include "Characters/SkirmishCharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "Match/SkirmishMatchComponent.h"
@@ -36,6 +37,7 @@ FString USkirmishSelectionComponent::GroupLabels(const TArray<int32>& Groups) co
 
 void USkirmishSelectionComponent::Clear()
 {
+    GetOwner()->FindComponentByClass<USkirmishGivenOrdersComponent>()->Reset();
     Squad.Reset();
     ActiveSlot = INDEX_NONE;
     ActiveGroupNumber = INDEX_NONE;
@@ -46,6 +48,7 @@ void USkirmishSelectionComponent::Clear()
 
 void USkirmishSelectionComponent::SetSquad(const TArray<ASkirmishCharacter*>& InSquad)
 {
+    GetOwner()->FindComponentByClass<USkirmishGivenOrdersComponent>()->Reset();
     Squad.Reset();
     ActiveSlot = INDEX_NONE;   // a new squad is possessed afresh, whatever slot was controlled before
     for (ASkirmishCharacter* Who : InSquad) { Squad.Add(Who); }

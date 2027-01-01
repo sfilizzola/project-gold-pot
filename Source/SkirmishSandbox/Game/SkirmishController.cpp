@@ -1,4 +1,5 @@
 #include "Game/SkirmishController.h"
+#include "Player/SkirmishGivenOrdersComponent.h"
 #include "Game/SkirmishGameState.h"
 #include "Sandbox/SandboxTestComponent.h"
 #include "UI/SkirmishScreenComponent.h"
@@ -51,6 +52,7 @@ ASkirmishController::ASkirmishController()
     Gamepad = CreateDefaultSubobject<USkirmishGamepadComponent>(TEXT("Gamepad"));
     Selection = CreateDefaultSubobject<USkirmishSelectionComponent>(TEXT("Selection"));
     Notices = CreateDefaultSubobject<USkirmishNoticeComponent>(TEXT("Notices"));
+    CreateDefaultSubobject<USkirmishGivenOrdersComponent>(TEXT("GivenOrders"));
     OrderInput = CreateDefaultSubobject<USkirmishOrderInputComponent>(TEXT("OrderInput"));
     Alerts = CreateDefaultSubobject<USkirmishAlertComponent>(TEXT("Alerts"));
     Arranger = CreateDefaultSubobject<USkirmishArrangeComponent>(TEXT("Arrange"));
