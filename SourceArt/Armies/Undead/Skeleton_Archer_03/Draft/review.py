@@ -49,6 +49,7 @@ def strip(images, name, bg="white"):
 
 print(blender("--python", os.path.join(HERE, "build_model.py")).split("PARTS")[1].split("\n")[0])
 blender(BLEND, "--python", os.path.join(HERE, "render_model.py"))
+print("\n".join(l for l in blender(BLEND, "--python", os.path.join(HERE, "bend.py")).splitlines() if "cm" in l or "BEND" in l))
 
 # the skill's gate assumes metres; these masters are centimetres, so its camera has to stand further off
 cm_gate = f"{TMP}/world_gate_cm.py"
@@ -83,5 +84,7 @@ for name, (v, box, k) in crops.items():
 gray, light = (225, 225, 225), lambda n: on_white(f"{RAW}/{n}.png", (225, 225, 225))
 strip([light(f"color_turn{i}") for i in range(4)], "turnaround.png")
 strip([light("color_head"), light("color_weapon0"), light("color_weapon1")], "detail_angles.png")
+for pose in ("neutral", "crouch", "overhead", "twist", "draw"):
+    strip([on_white(f"{RAW}/{pose}_{v}.png", (225, 225, 225)) for v in "abc"], f"bend_{pose}.png")
 for n in ("follow", "formation"):
     light(n).save(f"{OUT}/{n}.png")

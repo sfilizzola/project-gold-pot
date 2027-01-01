@@ -1,6 +1,6 @@
 """Stage 2b finished model on the approved rough shape. Every number is a pixel read off ref/turn_front.png and ref/turn_side.png.
 Run from the repo root: Blender --background --python <this file>"""
-import bmesh, bpy, math, os
+import bmesh, bpy, math, os, sys
 import numpy as np
 from mathutils import Vector
 
@@ -368,6 +368,10 @@ def join(name, parts):
 
 
 everything = list(bpy.data.collections["LOD0"].objects)
+sys.dont_write_bytecode = True
+sys.path.insert(0, HERE)
+import rig
+rig.skin(everything, P)
 groups = {"String_LOD0": ("BowString",), "Bow_LOD0": ("Bow", "Grip_"), "Arrow_LOD0": ("Arrow",)}
 taken = []
 for name, prefixes in groups.items():
@@ -375,9 +379,10 @@ for name, prefixes in groups.items():
     taken += parts
     join(name, parts)
 join("SK_Skeleton_Archer_03_LOD0", [o for o in bpy.data.collections["LOD0"].objects if o.name not in groups])
+rig.attach(list(bpy.data.collections["LOD0"].objects), P)
 
-bad = [o.name for o in bpy.data.objects if any(p.area < 1e-6 for p in o.data.polygons)]
-tris = {o.name: len(o.data.polygons) for o in bpy.data.objects}
+bad = [o.name for o in bpy.data.collections["LOD0"].objects if any(p.area < 1e-6 for p in o.data.polygons)]
+tris = {o.name: len(o.data.polygons) for o in bpy.data.collections["LOD0"].objects}
 top = max(v.co.z for v in bpy.data.objects["SK_Skeleton_Archer_03_LOD0"].data.vertices if v.co.x > -12 and v.co.x < 12)
 print("PARTS", tris, "TRIS", sum(tris.values()), "TOP", round(top, 1), "DEGENERATE", bad)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "Skeleton_Archer_03.blend"), compress=True)

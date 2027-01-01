@@ -1,8 +1,8 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 2b, finished model, passed
-Waiting on you: nothing; next is stage 3, rig and bend test
+Stage: 3, rig and bend test, passed (agent gate)
+Waiting on you: nothing; next is stage 4, research and key poses
 Last approved: finished model, 2027-01-01, "for now", with the differences listed below. Baseline: the renders in commit `ccc9b6f`
 Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
 
@@ -45,6 +45,24 @@ Also: parts are separate shells inside each mesh, and faint horizontal bands rem
 | 4. Quiver | [quiver](Draft/Previews/fix_quiver_arrows.png) | One straight tube with a rim. |
 | 5. Fingers | [bow hand](Draft/Previews/fix_bow_hand.png), [arrow hand](Draft/Previews/fix_arrow_hand.png) | Thicker with rounded tips; only slightly curled. |
 | 6. Bands | [whole front](Draft/Previews/fix_front.png) | Reduced, still visible. |
+
+## Rig and bend test
+
+`Draft/rig.py` holds the skeleton and weights, called by `build_model.py`. `Draft/bend.py` poses, checks and renders; it saves no poses or actions. The 30 bones follow the [Elf archers](../../Elves/Archery.md), less their cloak, so their shot timing and the exporter's `arrow` handling apply.
+
+Every part follows one bone. Only the spine, cloth, shoulder bar and bow blend, never more than two bones a vertex. The neutral pose is the approved held pose, not the arms-out detached one proposed at the drawing review: the arms already clear the body.
+
+| Pose | Views | Result |
+|---|---|---|
+| Neutral | [sheet](Draft/Previews/bend_neutral.png) | matches the approved model; outline scores unchanged |
+| Deep crouch | [sheet](Draft/Previews/bend_crouch.png) | knees and hips hold |
+| Arms overhead | [sheet](Draft/Previews/bend_overhead.png) | shoulders hold |
+| Twisted torso | [sheet](Draft/Previews/bend_twist.png) | spine blends without tearing |
+| Full bow draw | [sheet](Draft/Previews/bend_draw.png) | string stays on the limb tips; bow, string and arrow cross no body part |
+
+Measured values are in [bend.checks.json](Draft/bend.checks.json). The crossing check covers the bow, string and arrow against the body, not body parts against each other. In the crouch the lowest point is 0.55 cm under the floor.
+
+Open points: the tops of the thigh bones show as flat ends beside the pelvis from angled views (as in the approved model); the fingers are one rigid piece per hand; the cloth follows one bone and will need care in the run.
 
 ## References
 
