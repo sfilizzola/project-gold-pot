@@ -1,5 +1,13 @@
 # Battle Orc · Orcs and Goblins
 
+## Status
+Stage: 7, in Unreal, awaiting approval on `art/army-v2`
+Waiting on you: play with him and approve him in the game
+Last approved: full motion, 2027-01-01
+Skipped gates: none
+
+The master here is now the [rebuild](Rebuild/README.md), which has its own measurements and films. Everything below, with `Previews/`, `Battle_Orc.checks.json` and `verify_orc.py`, describes the former Orc ([Rebuild/Original.blend](Rebuild/Original.blend)) and is replaced once the owner approves the new one.
+
 [Blender master](Battle_Orc.blend) · [Animation reel](Previews/Battle_Orc.mp4) · [Portrait](Previews/Battle_Orc.png) · [Front](Previews/Battle_Orc_Front.png) · [Profile](Previews/Battle_Orc_Profile.png) · [Back](Previews/Battle_Orc_Back.png) · [Rest pose](Previews/Battle_Orc_Bind.png)
 
 ## Review in Blender

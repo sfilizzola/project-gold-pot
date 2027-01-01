@@ -1,12 +1,12 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 7, in Unreal, test import done, not in the game
-Waiting on you: whether to put him in the game on this branch for a play check
+Stage: 7, in Unreal, in the game on `art/army-v2` only, awaiting approval
+Waiting on you: play with him and approve him in the game
 Last approved: full motion, 2027-01-01
 Skipped gates: none
 
-The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [current unit](../README.md) stays in the game, unchanged.
+The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [former unit](../README.md) stays in the game on `dev` until the owner approves this one. Its master is kept here as [Original.blend](Original.blend).
 
 ## Drawing specification
 
@@ -240,7 +240,18 @@ The gray ball is the test project's player marker. Lighting is a plain test scen
 
 ![The four levels side by side, each forced](Unreal/levels.png)
 
-Still open: blends between actions, attacks layered over running, the game's own camera and lighting, and performance with a full army.
+### In the game on this branch
+
+Done on 2027-01-01, after merging the latest `dev`. Awaiting approval.
+
+- The master, FBX files and Unreal assets are replaced under the same names. The skeleton asset and animation blueprint stay. No code changed.
+- Every bone in every frame is within 0.001 cm of Blender. `verify_armies.py` passed for all 113 sequences. The editor build, 17 character tests and 16 army tests passed.
+- The skeleton asset keeps the former rest pose, up to 5 cm from the new one. Every action drives every bone, so it is not visible. Delete and re-import the skeleton if an action is ever retargeted from it.
+- Screenshots show him standing, walking and fighting Dwarf Warriors in the sandbox.
+- The chop lands at frame 15 of 33 instead of 22 to 24, so it reads closer to the moment the game deals damage.
+- Frame time with seven Groups of Warriors on both sides, 1920 x 1080, 3,600 frames, two runs each: median 8.9 and 8.4 ms, against 8.5 and 8.7 ms with the former Orc. No measurable difference on this Mac.
+
+Still open: the owner's play check, blends between actions and attacks while running seen in motion, and the full test suite, which belongs to a release.
 
 ## Validation checks
 
