@@ -1,6 +1,10 @@
 # Current state
 
-Last reviewed 2026-12-30. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+Last reviewed 2027-01-01. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+
+## Detached turnarounds and head studies (2027-01-01)
+
+The [review gallery](images/units/turnaround-review.md) pairs 56 approved turnarounds and six Human concept drawings with detached equipment and six-angle head sheets. The Troll and three Battle Orcs supplied the existing pairs. The other 58 pairs await owner approval. Human side and rear details are interpretations. The gallery links and PNG checksums were checked. All 62 detached sheets measure 2172 × 724 and all 62 head sheets measure 1536 × 1024. Blender and Unreal assets are unchanged.
 
 ## Steam multiplayer and guest rejoin (2026-12-30)
 
