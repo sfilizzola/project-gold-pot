@@ -196,6 +196,8 @@ Run automated checks again after editing.
 
 **Do:** make three simpler copies with the ranges and priorities in [Build distance versions](Army_Art_Technical.md#build-distance-versions). Name the meshes of all four levels, the close one included, as [Files and names](Army_Art_Technical.md#files-and-names) says.
 
+[`distance.py`](distance.py) makes them from a model built with `shapes.py`. It simplifies each named piece where the change shows least, and fails when a level sinks into the floor or the weapon cuts the body in any action. In `review.json`, `keep_until` lists the pieces that may not vanish and `importance` the ones that matter most. It does not see gaps or lost features, so look at its `switch_1` to `switch_3` sheets.
+
 **Save:** triangle counts, a comparison in the same pose and at intended screen sizes, and the motion checks at every level.
 
 **Passes when** all four levels have the required meshes and names, the checks pass at every level and the approved features stay recognizable at the intended distance.

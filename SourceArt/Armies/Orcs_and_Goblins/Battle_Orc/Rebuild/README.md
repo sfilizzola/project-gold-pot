@@ -1,7 +1,7 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 6, distance versions, in progress
+Stage: 7, in Unreal, not started
 Waiting on you: nothing
 Last approved: full motion, 2027-01-01
 Skipped gates: none
@@ -193,9 +193,28 @@ Changes to approved key poses, made for the motion: the passing boot in the run 
 
 An agent without history reviewed the motion three times and asked for fixes twice, in the run, the chop and the death. Its last verdict: all seven pass. It worked from still frames.
 
-`build.py` starts from the old master, so after running it, run `animate.py` with `--save` again.
+`build.py` starts from the old master, so after running it, run `animate.py` and then [`distance.py`](../../../distance.py), both with `--save`.
 
-Still open for the next stages: distance versions, and everything in Unreal, including blends between actions and the real camera.
+## Distance versions
+
+Passed on 2027-01-01. This is an agent gate, so the owner has not judged these.
+
+| Level | Triangles | Range | Judged at a figure height of |
+|---|---:|---:|---:|
+| LOD0 | 5,434 | 6,000–10,000, lighter is allowed | |
+| LOD1 | 2,980 | 2,000–3,000 | 435 px |
+| LOD2 | 1,390 | 800–1,400 | 220 px |
+| LOD3 | 596 | 300–600 | 110 px |
+
+![Columns: the four levels; rows: reference, side and game direction](Distance/levels.png)
+
+Each pair beside its switch, in guard, run and chop, from the front, left, behind and the game's direction: [1](Distance/switch_1.png), [2](Distance/switch_2.png), [3](Distance/switch_3.png). The heights are for 1080 lines and assume Unreal's default switch sizes. Nobody has confirmed them in the engine.
+
+Every frame of all seven actions was checked at every level: the axe touches only the right hand, and the lowest point is 0.9 cm below the floor ([measurements](Distance/distance.json)). All checks of the stage 6 gate pass, apart from the right elbow the owner accepted. The close model and skeleton did not change, compared by checksum.
+
+An agent without history reviewed the levels four times and asked for fixes three times: the buckle, eyes, cloth, left hand and a gap at the hip. Its last verdict: all three pass. Left as they are: LOD2 fills the buckle's opening, and LOD3 has a plain black mouth, an angular axe edge and a short back strap.
+
+Still open for stage 7: everything in Unreal, including the real switch sizes, blends between actions and the game camera.
 
 ## Validation checks
 

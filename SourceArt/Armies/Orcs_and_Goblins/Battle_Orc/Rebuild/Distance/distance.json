@@ -1,0 +1,238 @@
+{
+ "LOD0": {
+  "triangles": 5434,
+  "range": [
+   6000,
+   10000
+  ],
+  "meshes": {
+   "Battleaxe_LOD0": 382,
+   "SK_Battle_Orc_LOD0": 5052
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Death": {
+    "lowest_cm": -0.9,
+    "axe_meets": []
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Run": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Walk": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   }
+  },
+  "dropped": []
+ },
+ "LOD1": {
+  "triangles": 2980,
+  "range": [
+   2000,
+   3000
+  ],
+  "meshes": {
+   "Battleaxe_LOD1": 248,
+   "SK_Battle_Orc_LOD1": 2732
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Death": {
+    "lowest_cm": -0.2,
+    "axe_meets": []
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Run": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Walk": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   }
+  },
+  "dropped": [
+   "nostril right",
+   "bracer stud right",
+   "buckle peg",
+   "bracer ring back right",
+   "nostril left",
+   "buckle prong"
+  ]
+ },
+ "LOD2": {
+  "triangles": 1390,
+  "range": [
+   800,
+   1400
+  ],
+  "meshes": {
+   "Battleaxe_LOD2": 146,
+   "SK_Battle_Orc_LOD2": 1244
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Death": {
+    "lowest_cm": -0.9,
+    "axe_meets": []
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Run": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Walk": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   }
+  },
+  "dropped": [
+   "finger right 2",
+   "axe stud",
+   "nostril right",
+   "pauldron stud front",
+   "bracer stud right",
+   "lower teeth right",
+   "buckle peg",
+   "strap stud",
+   "small fang left",
+   "finger right 3",
+   "fang left",
+   "fang right",
+   "finger right 1",
+   "lower teeth left",
+   "bracer ring back right",
+   "upper teeth right",
+   "nostril left",
+   "buckle prong",
+   "pauldron stud back",
+   "finger right 4",
+   "small fang right",
+   "upper teeth left",
+   "strap patch"
+  ]
+ },
+ "LOD3": {
+  "triangles": 596,
+  "range": [
+   300,
+   600
+  ],
+  "meshes": {
+   "Battleaxe_LOD3": 60,
+   "SK_Battle_Orc_LOD3": 536
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Death": {
+    "lowest_cm": -0.8,
+    "axe_meets": []
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "axe_meets": []
+   },
+   "Run": {
+    "lowest_cm": 0.0,
+    "axe_meets": []
+   },
+   "Walk": {
+    "lowest_cm": 0.0,
+    "axe_meets": []
+   }
+  },
+  "dropped": [
+   "finger right 2",
+   "axe stud",
+   "nostril right",
+   "pauldron stud front",
+   "thumb left",
+   "finger left 2",
+   "bracer stud right",
+   "lower teeth right",
+   "buckle peg",
+   "finger left 3",
+   "strap stud",
+   "small fang left",
+   "arm band right",
+   "finger right 3",
+   "thumb right",
+   "nose",
+   "fang left",
+   "fang right",
+   "brow left",
+   "finger right 1",
+   "lower teeth left",
+   "bracer ring back right",
+   "finger left 1",
+   "bracer ring front right",
+   "brow right",
+   "upper teeth right",
+   "tongue",
+   "finger left 4",
+   "nostril left",
+   "buckle prong",
+   "pauldron stud back",
+   "finger right 4",
+   "small fang right",
+   "upper teeth left",
+   "wrist right",
+   "strap patch"
+  ]
+ }
+}
