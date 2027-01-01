@@ -442,6 +442,9 @@ def judge(target, model, spec, config, cm):
                 add(kind, name, 'blocked', reason='the settings do not say how to find it on this model')
                 continue
             for view, goal in target[kind].get(name, {}).items():
+                if kind == 'landmarks' and not found.get(view):
+                    add(kind, f'{name}, {view}', 'fail', reason='its faces are not on the model')
+                    continue
                 settled = item.get('settled', {}).get(view, [])
                 if kind == 'equipment' and view not in found:
                     add(kind, f'{name}, {view}', 'fail', reason='not visible in this view')
@@ -521,6 +524,7 @@ def main(config_path, out):
     for c in checks:
         print('CHECK', c['state'].upper(), c['check'], '|', c['item'], '|', json.dumps({k: v for k, v in c.items() if k not in ('state', 'check', 'item')}))
     print('TOTAL', dict(totals))
+    return checks
 
 
 # Self-check: identical shapes score 1, and a 10% taller shape must not.

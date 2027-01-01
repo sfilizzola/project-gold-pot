@@ -27,6 +27,8 @@ $blender -b --python-exit-code 1 -P SourceArt/Armies/review_test.py -- $unit/Bat
 
 Setting up a new unit: [settings.md](settings.md). After changing `reference.json`, run `reference.py` again first. Mesh, weight and motion checks belong to the unit's own `verify` script. It overwrites its saved results, so run it on a copy in `/tmp`.
 
+Before an owner gate, run [the stage's gate](../../../SourceArt/Armies/Quality_Gates.md) instead. It includes this review and adds the mesh, weight, triangle and action checks.
+
 ## Read the result
 
 | Answer | Meaning |

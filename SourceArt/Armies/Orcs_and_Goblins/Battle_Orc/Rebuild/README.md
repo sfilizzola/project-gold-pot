@@ -1,9 +1,9 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 1, drawing, passed. The rough shape has not started.
+Stage: 2a, rough shape, started
 Waiting on you: nothing
-Last approved: agent skills and a straight axe, 2026-12-31
+Last approved: drawing, with a straight axe, and the quality gates, 2026-12-31
 Skipped gates: none
 
 The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum per view and may change anything in the current model to get closer to the drawing. The [current unit](../README.md) stays in the game, unchanged.
@@ -114,7 +114,7 @@ Seven of the nine mistakes keep the outline above 95%, so the outline score alon
 - A thin strip of floor shadow beside the boots still counts as drawing.
 - The face, facets and overall appeal still need a person to look.
 - `follow.png` imitates the game camera in Blender. It is not an Unreal capture.
-- The limits are provisional until the quality gates are set.
+- The limits and the command for each stage are in [Quality gates](../../../Quality_Gates.md). The hue limit is still provisional. On 2026-12-31 the current Orc was not ready for the rough shape gate (37 open checks) or the finished model gate (71 open). Its mesh, weights, actions and triangle maximums pass.
 
 ### Outside tools reviewed
 
@@ -123,7 +123,7 @@ Read on 2026-12-31. Nothing was installed or copied.
 | Tool | License | Finding |
 |---|---|---|
 | [blender-game-skills](https://github.com/majidmanzarpour/blender-game-skills) `world_gate.py` | MIT | Same fixed-camera method for the outline. No pose, landmark or equipment checks. |
-| The same repository's `validate.py` | MIT | Mesh, weight and triangle checks before export. Worth considering for the quality gates. |
+| The same repository's `validate.py` | MIT | Mesh, weight and triangle checks before export. The quality gates check the same kinds of defect with our own code. |
 | [blender-agent-skills](https://github.com/oh-ashen-one/blender-agent-skills/tree/main/concept-target-visual-gate) | MIT | Written method, no script. Its reviewer who did not build the model is worth using. |
 | [blender-character](https://github.com/JCaraballo113/agent-skills/tree/main/skills/blender-character) | none found | Has an animation stretch check. Do not copy without a license. |
 

@@ -9,6 +9,9 @@
     "rear": 1723
   },
   "origin_cm": [0.0, -5.762],
+  "figure": "Standard infantry",
+  "attacks": ["Chop"],
+  "detail_points": ["eye right", "eye left", "nose tip"],
   "weapon": "Battleaxe",
   "fbx": "SourceArt/Armies/Orcs_and_Goblins/FBX/Battle_Orc",
   "unreal": "Content/Characters/Armies/Orcs_and_Goblins/Battle_Orc",

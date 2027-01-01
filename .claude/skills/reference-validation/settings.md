@@ -12,6 +12,9 @@ Start from the [Battle Orc file](../../../SourceArt/Armies/Orcs_and_Goblins/Batt
 | `pose` | Arm and weapon targets that match the drawing. Read them from the drawing, not from the score. |
 | `pose_by_view` | Changes to the pose for one view, only for a difference the owner settled |
 | `limits` | `iou`, `position_cm`, `size_cm`, `hue_degrees` |
+| `figure`, `attacks` | Row in the triangle table, and the attack actions the unit needs |
+| `detail_points` | Landmarks the gray rough shape does not have yet |
+| `accepted` | Differences the owner accepted, with the date. See [the gates](../../../SourceArt/Armies/Quality_Gates.md#accept-a-difference). |
 | `parts` | How to find each equipment item. Names match `spec.json`. |
 | `points` | How to find each landmark |
 | `slices` | Faces to cut for widths marked `read`, which the outline does not show |
