@@ -1,8 +1,8 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 7, in Unreal, not started
-Waiting on you: nothing
+Stage: 7, in Unreal, test import done, not in the game
+Waiting on you: whether to put him in the game on this branch for a play check
 Last approved: full motion, 2027-01-01
 Skipped gates: none
 
@@ -208,13 +208,39 @@ Passed on 2027-01-01. This is an agent gate, so the owner has not judged these.
 
 ![Columns: the four levels; rows: reference, side and game direction](Distance/levels.png)
 
-Each pair beside its switch, in guard, run and chop, from the front, left, behind and the game's direction: [1](Distance/switch_1.png), [2](Distance/switch_2.png), [3](Distance/switch_3.png). The heights are for 1080 lines and assume Unreal's default switch sizes. Nobody has confirmed them in the engine.
+Each pair beside its switch, in guard, run and chop, from the front, left, behind and the game's direction: [1](Distance/switch_1.png), [2](Distance/switch_2.png), [3](Distance/switch_3.png). The heights are for 1080 lines and assumed 435, 220 and 110 px. Unreal switches later, at about 270, 141 and 71 px ([measured](#unreal-test-import)), so each change is smaller on screen than in these images.
 
 Every frame of all seven actions was checked at every level: the axe touches only the right hand, and the lowest point is 0.9 cm below the floor ([measurements](Distance/distance.json)). All checks of the stage 6 gate pass, apart from the right elbow the owner accepted. The close model and skeleton did not change, compared by checksum.
 
 An agent without history reviewed the levels four times and asked for fixes three times: the buckle, eyes, cloth, left hand and a gap at the hip. Its last verdict: all three pass. Left as they are: LOD2 fills the buckle's opening, and LOD3 has a plain black mouth, an angular axe edge and a short back strap.
 
-Still open for stage 7: everything in Unreal, including the real switch sizes, blends between actions and the game camera.
+Still open for stage 7: see the end of the next section.
+
+## Unreal test import
+
+Done on 2027-01-01 in an empty Unreal 5.9 project outside the repository, beside the current Orc. Nothing in the game changed.
+
+- Import: 21 bones, four levels, one material, vertex colors and all seven actions. `verify_armies.py` passed for both Orcs.
+- Every bone in every frame is within 0.015 cm of Blender. Height is 202.0 cm.
+- Automatic switching, run as a game at 1920 x 1080 with a 90 degree view:
+
+| Level | New Orc from | Figure height | Current Orc from |
+|---|---:|---:|---:|
+| 1 | 650 cm | 270 px | 625 cm |
+| 2 | 1,250 cm | 141 px | 1,200 cm |
+| 3 | 2,475 cm | 71 px | 2,375 cm |
+
+- Distances were sampled every 25 cm. By default the lone camera (420 cm) shows level 0, the formation camera (650 cm) level 1 and the tactical camera (1,500 cm) level 2.
+- Cost: 13,314 / 8,157 / 4,084 / 1,774 vertices after import, against 7,135 / 3,214 / 1,538 / 728 for the current Orc. Frame time was not measured.
+- Unreal logs "Getting valid bind pose failed", then recreates it successfully, for the new Orc only. Bones and axe line up, so it looks harmless.
+
+![New and current Orc at the lone, formation and tactical distances](Unreal/distances.png)
+
+The gray ball is the test project's player marker. Lighting is a plain test scene, not the game's.
+
+![The four levels side by side, each forced](Unreal/levels.png)
+
+Still open: blends between actions, attacks layered over running, the game's own camera and lighting, and performance with a full army.
 
 ## Validation checks
 
