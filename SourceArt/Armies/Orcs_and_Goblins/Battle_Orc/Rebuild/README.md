@@ -1,8 +1,8 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 3, joints and weights, in progress
-Waiting on you: nothing
+Stage: 4, research and key poses, not started
+Waiting on you: how to handle the existing animations
 Last approved: finished model, 2027-01-01
 Skipped gates: none
 
@@ -140,10 +140,27 @@ A new agent without any history of the model reviewed that work in four rounds a
 
 The owner then asked for five more corrections: the left fist, side of the head, feet, thighs and fingers. The left fist is now four fingers that wrap over the knuckles, with the thumb on the inner side. The cheek is one broad plane, the toes and heels have cut corners, and the thighs bulge above a lower band. The gripping fingers lie square to the handle and bend at both ends. A new agent without history reviewed this in three rounds and a spot check. It sent the work back twice, for an open joint in the left fist, a ragged thumb, a dark spike above the red band and a hard crease at the right shoulder. It ended with "ready to show" and nothing required. It rates the head and feet as fixed, and the fist, thighs and fingers as better but not exact. **The owner approved the finished model on 2027-01-01.**
 
+## Rig and bend test
+
+![Nine poses from the front and the back: drawn, crouch, overhead, twist, four moments of the swing and two of the run](Bend_Test/sheet.png)
+
+Passed on 2027-01-01. [`bend.py`](../../../bend.py) poses the model and lists pieces that come apart or start to touch. [Measurements](Bend_Test/bend.json), [gate](Bend_Test/gate_3.json). Close views, four directions per row: [shoulder](Bend_Test/shoulder.png), [hips](Bend_Test/hips.png), [right elbow](Bend_Test/elbow.png), [waist](Bend_Test/waist.png).
+
+| Joint | Before | Now |
+|---|---|---|
+| Right elbow | Upper arm and red band parted by up to 11 cm | One continuous skin. The band follows both bones by half. |
+| Left shoulder | The arm broke through the pauldron | The skin follows the collarbone near the top. The pauldron follows the arm by 40%, and the strap follows the pauldron. |
+| Hips | The thighs came through the skirt | Thigh tops and skirt share one blend, so the flaps fold up over a raised leg. |
+| Waist | The belly came through the buckle in a crouch | The waist stays with the hips behind the belt. |
+
+The skeleton is the one the owner saw at stage 2. LOD0 has 5,434 triangles. In the drawn pose every check gives the approved result, except that the red band is 1.5 cm shorter in profile, within the limit. An agent without history reviewed the test three times and sent it back twice. Afterwards the pauldron was shifted by 1–2 pixels, back to its approved place, and only the builder checked that.
+
+Known and accepted by that review: front flaps crumple when a thigh is lifted high, the pauldron flattens a little with the arm straight up, and the right shoulder keeps a step above the biceps. To raise the left arm above the shoulder, an action must lift the collarbone too.
+
 Still open for the next stages:
 
-- Each piece follows one bone. In Idle the right elbow opens into a visible gap, so the elbows and other joints need blended pieces at stage 3.
-- The joints moved, so every action must be checked again.
+- The seven actions were made for the old joints. Measured on every second frame, soles sink 2 to 7 cm into the floor and, in Death, part of the action floats. The axe does not touch the body in any of them.
+- In the swing the pauldron rim comes close to the jaw.
 - There are no distance versions yet, and Unreal was not opened.
 
 ## Validation checks

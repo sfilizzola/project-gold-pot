@@ -64,11 +64,11 @@ def turn(bone, rotation, head):
     bpy.context.view_layer.update()
 
 
-def reach(rig, side, wrist, pole):
-    """Bend one arm in memory so that its wrist lands on the target."""
-    upper, lower = (rig.pose.bones[f'{name}_{side}'] for name in ('upperarm', 'lowerarm'))
+def reach(rig, side, wrist, pole, names=('upperarm', 'lowerarm', 'hand')):
+    """Bend one arm in memory so that its wrist lands on the target. names can give a leg instead."""
+    upper, lower, hand = (rig.pose.bones[f'{name}_{side}'] for name in names)
     shoulder = upper.head.copy()
-    a, b = upper.bone.length, (rig.data.bones[f'hand_{side}'].head_local - lower.bone.head_local).length
+    a, b = upper.bone.length, (hand.bone.head_local - lower.bone.head_local).length
     line = wrist - shoulder
     distance = min(line.length, a + b - .01)
     line.normalize()
@@ -78,7 +78,7 @@ def reach(rig, side, wrist, pole):
     end = shoulder + line * distance
     rest = lower.bone.head_local - upper.bone.head_local
     turn(upper, rest.rotation_difference(elbow - shoulder).to_matrix(), shoulder)
-    rest = rig.data.bones[f'hand_{side}'].head_local - lower.bone.head_local
+    rest = hand.bone.head_local - lower.bone.head_local
     turn(lower, rest.rotation_difference(end - elbow).to_matrix(), elbow)
     return (end - wrist).length
 

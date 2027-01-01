@@ -21,7 +21,7 @@ The stage is `2a`, `2b`, `3`, `5` or `6`. The result is `READY` or `NOT READY`, 
 | B. Body, C. main shape | 2a | outline, landmarks, widths and depths | **Owner** |
 | D. Equipment, E. materials and likeness | 2b | the above, equipment, hue, unexpected parts, mesh surface, one material, LOD0 triangles | **Owner** |
 | F. Mesh and distance versions | 2b and 6 | surface and material at every level, triangles per level | Agent |
-| G. Rig and animation | 3, 4 and 5 | bone weights, action list, then the unit's own motion verifier | Agent at 3, **owner** at 4 and 5 |
+| G. Rig and animation | 3, 4 and 5 | bone weights, action list, the poses of `bend.py` at 3, then the unit's own motion verifier | Agent at 3, **owner** at 4 and 5 |
 | H. Unreal | 7 | `scripts/ue py scripts/verify_armies.py` after the import | **Owner**, in the game |
 
 Later gates repeat the earlier checks, so a rig or distance version cannot quietly change an approved shape. Stages 1, 4 and 7 have no `gate.py` command.

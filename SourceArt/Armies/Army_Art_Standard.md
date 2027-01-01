@@ -139,7 +139,7 @@ Fix the differences you can see before showing the model. **Passes when** the de
 **Do**
 
 - Build the neutral pose and [skeleton](Army_Art_Technical.md#skeleton).
-- Pose a deep crouch, an arm overhead, a twisted torso and the full weapon swing. Mounted units also test the mount's longest stride.
+- Run [`bend.py`](bend.py), which poses a deep crouch, an arm overhead, a twisted torso, the full weapon swing and the run. It needs the standard skeleton and actions in the file. Look at every pose, because it measures gaps and contacts but cannot tell which ones show. Pieces that lie on each other need the same blend between bones. Mounted units also test the mount's longest stride.
 
 **Save:** an image of each pose from two sides, in the README.
 

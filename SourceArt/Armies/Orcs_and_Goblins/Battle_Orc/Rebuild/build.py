@@ -189,6 +189,18 @@ def arm(name, bone, color, rings):
     return solid(name, bone, color, [[carry[bone] @ Vector(p) for p in r] for r in rings])
 
 
+def blended(name, upper, lower, color, rings, shares):
+    """Skin across a joint. Each ring follows the lower bone by its share, and still has its drawn shape in the drawn pose."""
+    mix = [carry[upper].inverted() * (1 - s) + carry[lower].inverted() * s for s in shares]
+    obj = solid(name, lower, color, [[m.inverted() @ Vector(p) for p in r] for m, r in zip(mix, rings)])
+    obj.vertex_groups.new(name=upper)
+    for i, s in enumerate(shares):
+        points = range(i * len(rings[0]), (i + 1) * len(rings[0]))
+        for bone, weight in ((lower, s), (upper, 1 - s)):
+            obj.vertex_groups[bone].add(points, weight, 'REPLACE') if weight else obj.vertex_groups[bone].remove(points)
+    return obj
+
+
 def posed(obj, bone):
     """Carry a piece made in the drawn pose back to the bind pose."""
     obj.data.transform(carry[bone])
@@ -225,16 +237,16 @@ body = [
         ((-26, 11.4, 148), (-37.4, 11.4, 146), (-46.4, 5.5, 146), (-48, -9.5, 146), (-42.4, -21.5, 146), (-30, -25.6, 148), (-16, -12, 149), (-16, 2, 149)),
         ((-28, 12, 137), (-38, 12, 137), (-48.6, 5.4, 137), (-50.3, -8.6, 137), (-45, -21.5, 137), (-32, -27.2, 137), (-18, -14, 136), (-18, 4, 137)),
         ((-28, 11, 129), (-37, 11, 129), (-47.4, 4.6, 129), (-48.8, -8.2, 129), (-43.6, -20.4, 129), (-32, -25.8, 129), (-20, -13, 131), (-20, 3, 132)))]),
-    arm('biceps right', 'upperarm_r', SKIN, [level(139, -44, -28, -20, 8), level(131, -47, -27.5, -24.5, 8.4), ring(at(-43.8, -4.8, 121.4), BAND - UP, ACROSS, 22.5, 26.5), ring(CUFF - BAND * 6, BAND, ACROSS, 23.5, 25.5), ring(CUFF - BAND * 2, BAND, ACROSS, 23.5, 25.5)]),
-    arm('forearm right', 'lowerarm_r', SKIN, [ring(CUFF - BAND * 3.5, BAND, ACROSS, 23, 25), ring(CUFF + BAND * 7.4, BAND, ACROSS, 24.6, 27), ring((CUFF + BAND * 7.4).lerp(SLEEVE.lerp(F, .17), .5) + Vector((-1, -1, 1)), BAND + (F - SLEEVE).normalized(), ACROSS, 22, 26), ring(SLEEVE.lerp(F, .17) + UP * .4, F - SLEEVE, ACROSS, 18.6, 23.4), ring(SLEEVE.lerp(F, .25), F - SLEEVE, ACROSS, 17, 21)]),
+    blended('biceps right', 'upperarm_r', 'lowerarm_r', SKIN, [level(139, -44, -28, -20, 8), level(131, -47, -27.5, -24.5, 8.4), ring(at(-43.8, -4.8, 121.4), BAND - UP, ACROSS, 22.5, 26.5), ring(CUFF - BAND * 6, BAND, ACROSS, 23.5, 25.5), ring(CUFF, BAND, ACROSS, 23.5, 25.5),
+                                                                ring(CUFF + BAND * 7.4, BAND, ACROSS, 24.6, 27), ring((CUFF + BAND * 7.4).lerp(SLEEVE.lerp(F, .17), .5) + Vector((-1, -1, 1)), BAND + (F - SLEEVE).normalized(), ACROSS, 22, 26), ring(SLEEVE.lerp(F, .17) + UP * .4, F - SLEEVE, ACROSS, 18.6, 23.4), ring(SLEEVE.lerp(F, .25), F - SLEEVE, ACROSS, 17, 21)], (0, 0, .15, .35, .5, .65, .85, 1, 1)),
     tube('wrist right', 'lowerarm_r', SKIN, SLEEVE, F, ((.3, 22, 16), (.82, 20.5, 17)), UP),
-    arm('arm band right', 'lowerarm_r', CLOTH, [ring(CUFF + BAND * s, BAND, ACROSS, 27 + g, 29 + g) for s, g in ((-6, -1), (-5.2, 1.6), (0, 2.8), (5.2, 1.6), (6, -1))]),
+    blended('arm band right', 'upperarm_r', 'lowerarm_r', CLOTH, [ring(CUFF + BAND * s, BAND, ACROSS, 27 + g, 29 + g) for s, g in ((-6, -1), (-5.2, 1.6), (0, 2.8), (5.2, 1.6), (6, -1))], (.5,) * 5),
     tube('bracer right', 'lowerarm_r', LEATHER, SLEEVE, F - UP * 1.2, ((.12, 22, 18), (.13, 24.4, 19.5), (.5, 24.4, 19.5), (.77, 22, 19.5), (.78, 18, 17)), UP),
     tube('bracer ring back right', 'lowerarm_r', TRIM, SLEEVE, F - UP * 1.2, ((.12, 24, 20), (.14, 26.6, 21.6), (.25, 26.6, 21.6), (.27, 24.4, 20)), UP),
     tube('bracer ring front right', 'lowerarm_r', TRIM, SLEEVE, F - UP * 1.2, ((.65, 24, 19), (.67, 27, 23), (.78, 26.4, 23), (.8, 23.5, 19)), UP),
     arm('hand right', 'hand_r', SKIN, [ring(F + lean * s + Vector((x, 3.6, 0)), lean, ACROSS, w, d, 8, .5) for s, x, w, d in ((-14.5, .2, 19, 13), (-10.5, -.6, 27, 18.4), (3, -1, 28, 19), (9.5, -.4, 26.6, 18), (14.4, .6, 21.5, 14))]),
-    arm('upper arm left', 'upperarm_l', SKIN, [slab(*r, 10) for r in (
-        (156, 24, 38, -17, 1), (147, 27, 49, -20, 5), (136, 29, 56, -21, 7), (128, 27.5, 61, -20.5, 6), (120, 31.5, 65.8, -21.5, 5), (113, 37, 69.5, -19, 5), (105, 44, 69, -14, 6))]),
+    blended('upper arm left', 'clavicle_l', 'upperarm_l', SKIN, [slab(*r, 10) for r in (
+        (156, 24, 38, -17, 1), (147, 27, 49, -20, 5), (136, 29, 56, -21, 7), (128, 27.5, 61, -20.5, 6), (120, 31.5, 65.8, -21.5, 5), (113, 37, 69.5, -19, 5), (105, 44, 69, -14, 6))], (.1, .25, .45, .65, .9, 1, 1)),
     arm('arm band left', 'lowerarm_l', CLOTH, [cuff(*r) for r in ((56, -7, 112.2, 30, 26), (56.4, -6.5, 110.5, 33, 29), (58.2, -2, 101.5, 37, 31), (58.5, -1.5, 100, 33, 27))]),
     arm('bracer left', 'lowerarm_l', LEATHER, [cuff(*r) for r in ((59, -1, 100.3, 33, 28), (61, 4, 90.5, 31, 26), (62.5, 7.5, 84, 29, 24))]),
     arm('bracer ring left', 'lowerarm_l', TRIM, [cuff(*r) for r in ((61.7, 4, 90.6, 31, 26), (62, 5, 88.8, 34, 29), (63.5, 8.5, 82.5, 34, 28), (63.8, 9.2, 80.8, 30, 25))]),
@@ -245,6 +257,7 @@ body = [
         (22.4, ((60, 79.5), (70, 80), (73.6, 77), (73.6, 69), (71, 66.6), (69.4, 67), (60, 72.4), (60, 76.5))))]),
     arm('hand left', 'hand_l', SKIN, [[at(x, f, h) for x, h in ((55, 85), (63, 85), (64, 70), (57, 66), (50.5, 68), (50, 78))] for f in (8, 16.5)]),
 ]
+paint(next(o for o in body if o.name == 'biceps right'), 'forearm right', SKIN, lambda f: min(f.vertices) >= 40)
 flank = (F - E).cross(UP).normalized()
 flank *= -1 if flank.x > 0 else 1
 stud = F.lerp(E, .58) + UP * 2 + flank * 9
@@ -297,6 +310,11 @@ torso, names = mirrored('torso', 'spine_02', SKIN, dict(
 waist = [i for i, (k, _) in enumerate(names) if k[0] in 'wl' or k in ('u2', 'u3', 's3', 'v3')]
 torso.vertex_groups.new(name='spine_01').add(waist, 1, 'REPLACE')
 torso.vertex_groups['spine_02'].remove(waist)
+hidden = [i for i, (k, _) in enumerate(names) if k[0] == 'w']  # behind the belt, so it stays there
+torso.vertex_groups['spine_01'].add(waist, .55, 'REPLACE')
+torso.vertex_groups['spine_01'].remove(hidden)
+torso.vertex_groups.new(name='pelvis').add(waist, .45, 'REPLACE')
+torso.vertex_groups['pelvis'].add(hidden, 1, 'REPLACE')
 
 
 def collar(*half):
@@ -500,6 +518,34 @@ for name, out in (('front', 1), ('back', -1)):
     big, small = (shell.ray_cast(at(x, out * 60, h), Vector((0, out, 0)))[1] - Vector((0, out * .8, 0)) for x, h in ((46.2, 148.8), (31.5, 147)))
     body += [spike(f'pauldron spike {name}', 'clavicle_l', STEEL, big + Vector((0, out if out > 0 else 0, 0)), big - Vector((0, out * (7.5 if out > 0 else 4.5), -.6)), 14.5, 6),
              spike(f'pauldron stud {name}', 'clavicle_l', STEEL, small + Vector((0, out, 0)), small - Vector((0, out * 2, 0)), 4.8, 5, 1.5)]
+
+
+
+def follow(piece, main, other, share):
+    """Let part of a piece follow a second bone; share says how much at each corner."""
+    groups = [piece.vertex_groups.get(n) or piece.vertex_groups.new(name=n) for n in (main, other)]
+    for v in piece.data.vertices:
+        part = min(1, max(0, share(v.co)))
+        if part:
+            groups[0].add([v.index], 1 - part, 'REPLACE')
+            groups[1].add([v.index], part, 'REPLACE')
+
+
+# neighbors share one blend, so they bend together and stay in the same order
+named = {o.name: o for o in body}
+for side, sign in (('right', -1), ('left', 1)):
+    def leg(p):
+        return float(np.interp(p.z, (54, 62, 74, 84, 95), (1, .9, .6, .3, 0)))
+    follow(named[f'thigh {side}'], 'pelvis', f'thigh_{side[0]}', leg)
+    for piece in (o for n, o in named.items() if n.startswith('skirt')):
+        follow(piece, 'pelvis', f'thigh_{side[0]}', lambda p: leg(p) * ((p.x - X0) * sign - 4) / 14)
+for n, piece in named.items():
+    if n.startswith('pauldron'):
+        follow(piece, 'clavicle_l', 'upperarm_l', lambda p: .4)
+        drawn_as = carry['clavicle_l'].inverted()  # keeps the approved place in the drawn pose
+        piece.data.transform((drawn_as * .6 + carry['upperarm_l'].inverted() * .4).inverted() @ drawn_as)
+    if 'strap' in n:
+        follow(piece, 'spine_02', 'clavicle_l', lambda p: (p.x - X0 - 4) / 22)
 
 rig.data.pose_position = 'POSE'
 join(body, 'SK_Battle_Orc_LOD0')
