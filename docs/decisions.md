@@ -536,3 +536,7 @@ Calls made while building, for the owner to revisit:
 - The forecast sits lower than planned so that a full enemy list does not cover it.
 - The controlled Group's card reads "You" rather than what it is doing.
 - Enemies over heads show their name and a bar, no longer health numbers.
+
+## 2027-01-01: Skeleton Archer 03 rough shape
+
+The owner approved the silhouette and proportions. The front and profile drawings rule; the rear drawing does not mirror them, so its 95% overlap gate is waived for this unit.

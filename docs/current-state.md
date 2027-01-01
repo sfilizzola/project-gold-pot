@@ -2,6 +2,10 @@
 
 Last reviewed 2027-01-01. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Skeleton Archer 03 draft (2027-01-01)
+
+First Undead unit, on `art/skeleton-archer-03`: rough shape approved, finished model awaiting approval. Blender only; not rigged or in Unreal. See its [review](../SourceArt/Armies/Undead/Skeleton_Archer_03/README.md).
+
 ## Detached turnarounds and head studies (2027-01-01)
 
 The [review gallery](images/units/turnaround-review.md) pairs 56 approved turnarounds and six Human concept drawings with detached equipment and six-angle head sheets. The Troll and three Battle Orcs supplied the existing pairs. The owner approved the 58 new pairs on 2027-01-01. Human side and rear details are interpretations. The gallery links and PNG checksums were checked. All 62 detached sheets measure 2172 × 724 and all 62 head sheets measure 1536 × 1024. Blender and Unreal assets are unchanged.

@@ -1,30 +1,39 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 2a, rough shape
-Waiting on you: approve silhouette and proportions, and decide how to treat the back view
-Last approved: drawing review, 2027-01-01
-Skipped gates: none
+Stage: 2b, finished model
+Waiting on you: approve the finished likeness, colors and equipment
+Last approved: rough shape, 2027-01-01 (silhouette and proportions; front and profile drawings rule)
+Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
 
 Draft. Built as a trial of the `blender-image-to-3d` skill, inside the [army art standard](../../Army_Art_Standard.md).
 
-## Rough shape
+## Finished model
 
-Master: `Draft/Skeleton_Archer_03.blend`, written by `Draft/build_blockout.py`; `Draft/render_blockout.py` makes the gray renders.
+Master: `Draft/Skeleton_Archer_03.blend`, written by `Draft/build_model.py`; `Draft/render_model.py` makes the renders. `python3 Draft/review.py` (needs Pillow and numpy) rebuilds, scores and writes every sheet below.
+
+9,776 triangles (budget 6,000–10,000), 175.0 cm, one material with a `Color` attribute, body, bow, string and arrow as separate meshes.
 
 | View | IoU | Gate (95%) |
 |---|---:|---|
-| Front | 95.3% | pass |
-| Profile | 96.7% | pass |
-| Rear | 71.3% | **fail** |
+| Front | 95.02% | pass, barely |
+| Profile | 95.12% | pass, barely |
+| Rear | 71.5% | waived |
 
-Method: the skill's `world_gate.py` (camera fixed to the drawing's pixel window, nothing re-centred), run from a copy with its camera moved out for centimetre units. Front axis column 176.5, side 150, rear 243, ground row 754, 0.2384 cm/px. Masks: pixels more than 40 from white (sum of RGB), with the pale contact shadow under the soles dropped. Cross-sections are traced from the front and profile drawings, then snapped to the drawn edge within 6 px (1.4 cm).
+Method: the skill's `world_gate.py` with its camera moved out for centimetre units, camera fixed to the drawing's pixel window. Front axis column 176.5, side 150, rear 243, ground row 754, 0.2384 cm/px. Masks: pixels more than 40 from white (sum of RGB), without the contact shadow under the soles.
 
-Why the rear fails: the front and rear drawings do not mirror each other. At their best alignment they overlap only about 73%; the rear shows the bow about 22 px (5 cm) further out, and the arms and quiver differ too. Moving just the drawn bow side in by 22 px would give 82%.
+Evidence: [overlays](Draft/Previews/overlays.png) · color [front](Draft/Previews/color_front.png), [profile](Draft/Previews/color_side.png), [rear](Draft/Previews/color_back.png) · [angled views](Draft/Previews/turnaround.png) · [formation](Draft/Previews/formation.png) · [follow view](Draft/Previews/follow.png)
 
-Evidence: [overlays](Draft/Previews/overlays.png) · [front](Draft/Previews/compare_front.png) · [profile](Draft/Previews/compare_side.png) · [rear](Draft/Previews/compare_back.png) · [angled views](Draft/Previews/turnaround.png) · [formation](Draft/Previews/formation.png) (Ranger 02, Goblin Spearman) · [follow view](Draft/Previews/follow.png)
+| Detail | Drawing beside model | Differences |
+|---|---|---|
+| Face (must-match 1, 2) | [front](Draft/Previews/detail_head.png), [three-quarter](Draft/Previews/detail_angles.png) | Skull is smoother: no cheekbones or separate jaw line. Eyes are flat, less recessed. |
+| Scarf (3) | [front](Draft/Previews/detail_head.png) | Folds read as strips laid on, not wrapped cloth. |
+| Ribs, feet (4) | [chest](Draft/Previews/detail_chest.png), [feet](Draft/Previews/detail_feet.png) | Ribs are simple bars; gaps are narrower than drawn from behind. |
+| Quiver, strap (5) | [quiver](Draft/Previews/detail_quiver.png), [rear](Draft/Previews/color_back.png) | Quiver tapers, the drawing's is a straight tube. Fletching is four rounded blobs, not flat vanes. |
+| Bracers, hands (6) | [arrow hand](Draft/Previews/detail_hand_arrow.png), [bow hand](Draft/Previews/detail_hand_bow.png) | Fewer studs visible on the bow arm; fingers are straighter than drawn. |
+| Weapons (7) | [two angles](Draft/Previews/detail_angles.png) | Arrow in hand has one vane shape only. |
 
-Known defects, for the finished model: ribcage is a solid mass without gaps between ribs; no toes or fingers; faint ridges from the snapping; 14,268 triangles, over the 6,000–10,000 budget; parts are separate and unwelded.
+Also: parts are separate shells inside each mesh, and faint horizontal bands show on the skull and limbs.
 
 ## References
 

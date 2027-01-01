@@ -1,4 +1,4 @@
-"""Gray review renders of the rough shape. Blender --background <blend> --python <this file>"""
+"""Gray and color review renders of the finished model. Blender --background <blend> --python <this file>"""
 import bpy, math, os
 from mathutils import Vector
 
@@ -41,6 +41,35 @@ for i, az in enumerate((35, 125, 215, 305)):
     a = math.radians(az)
     shot(f"turn{i}", (700*math.sin(a), -700*math.cos(a), 190), (0, 0, 92), 500, 800, ortho=230)
 shot("follow", (60, 420, 330), (0, -60, 95), 900, 800)
+
+# color: same cameras as the overlays, then a three-quarter head and the weapons alone
+scene.render.engine = "BLENDER_EEVEE"
+world = scene.world = bpy.data.worlds.new("w")
+world.use_nodes = True
+world.node_tree.nodes["Background"].inputs["Color"].default_value = (1, 1, 1, 1)
+world.node_tree.nodes["Background"].inputs["Strength"].default_value = .55
+sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+sun.data.energy = 2.2
+sun.rotation_euler = (math.radians(45), 0, math.radians(-30))
+scene.collection.objects.link(sun)
+for name, az, axis, width in (("front", 0, 176.5, 398), ("side", 270, 150, 395), ("back", 180, 243, 425)):
+    a = math.radians(az)
+    right, back = Vector((math.cos(a), math.sin(a), 0)), Vector((math.sin(a), -math.cos(a), 0))
+    centre = right * ((width / 2 - axis) * K) + Vector((0, 0, (754 - 382) * K))
+    sun.rotation_euler.z = math.radians(az - 30)
+    shot("color_" + name, centre + back * 1000, centre, width * 2, 764 * 2, ortho=764 * K)
+for i, az in enumerate((35, 125, 215, 305)):
+    a = math.radians(az)
+    shot(f"color_turn{i}", (700*math.sin(a), -700*math.cos(a), 190), (0, 0, 92), 500, 800, ortho=230)
+sun.rotation_euler.z = math.radians(-30)
+shot("color_head", (-170, -260, 185), (0, 0, 155), 700, 700, ortho=52)
+body = bpy.data.objects["SK_Skeleton_Archer_03_LOD0"]
+body.hide_render = True
+for i, az in enumerate((20, 75)):
+    a = math.radians(az)
+    shot(f"color_weapon{i}", (700*math.sin(a), -700*math.cos(a), 150), (0, 0, 95), 700, 900, ortho=200)
+body.hide_render = False
+scene.render.engine = "BLENDER_WORKBENCH"
 
 # formation beside existing masters
 x = 110
