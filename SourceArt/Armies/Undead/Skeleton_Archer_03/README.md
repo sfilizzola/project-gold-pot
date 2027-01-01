@@ -12,13 +12,13 @@ Draft. Built as a trial of the `blender-image-to-3d` skill, inside the [army art
 
 Master: `Draft/Skeleton_Archer_03.blend`, written by `Draft/build_model.py`; `Draft/render_model.py` makes the renders. `python3 Draft/review.py` (needs Pillow and numpy) rebuilds, scores and writes every sheet below.
 
-9,776 triangles (budget 6,000–10,000), 175.0 cm, one material with a `Color` attribute, body, bow, string and arrow as separate meshes.
+8,900 triangles (budget 6,000–10,000), 175.0 cm, one material with a `Color` attribute, body, bow, string and arrow as separate meshes.
 
 | View | IoU | Gate (95%) |
 |---|---:|---|
-| Front | 95.02% | pass, barely |
-| Profile | 95.12% | pass, barely |
-| Rear | 71.5% | waived |
+| Front | 95.10% | pass, barely |
+| Profile | 95.27% | pass, barely |
+| Rear | 71.7% | waived |
 
 Method: the skill's `world_gate.py` with its camera moved out for centimetre units, camera fixed to the drawing's pixel window. Front axis column 176.5, side 150, rear 243, ground row 754, 0.2384 cm/px. Masks: pixels more than 40 from white (sum of RGB), without the contact shadow under the soles.
 
@@ -26,14 +26,25 @@ Evidence: [overlays](Draft/Previews/overlays.png) · color [front](Draft/Preview
 
 | Detail | Drawing beside model | Differences |
 |---|---|---|
-| Face (must-match 1, 2) | [front](Draft/Previews/detail_head.png), [three-quarter](Draft/Previews/detail_angles.png) | Skull is smoother: no cheekbones or separate jaw line. Eyes are flat, less recessed. |
-| Scarf (3) | [front](Draft/Previews/detail_head.png) | Folds read as strips laid on, not wrapped cloth. |
+| Face (must-match 1, 2) | [front](Draft/Previews/detail_head.png), [three-quarter](Draft/Previews/detail_angles.png) | Cheekbones and jaw line are simpler than drawn; the jaw line is a painted strip. Brows are lighter. |
+| Scarf (3) | [front](Draft/Previews/detail_head.png) | Two wraps with straighter, harder folds and a less open collar. |
 | Ribs, feet (4) | [chest](Draft/Previews/detail_chest.png), [feet](Draft/Previews/detail_feet.png) | Ribs are simple bars; gaps are narrower than drawn from behind. |
-| Quiver, strap (5) | [quiver](Draft/Previews/detail_quiver.png), [rear](Draft/Previews/color_back.png) | Quiver tapers, the drawing's is a straight tube. Fletching is four rounded blobs, not flat vanes. |
-| Bracers, hands (6) | [arrow hand](Draft/Previews/detail_hand_arrow.png), [bow hand](Draft/Previews/detail_hand_bow.png) | Fewer studs visible on the bow arm; fingers are straighter than drawn. |
-| Weapons (7) | [two angles](Draft/Previews/detail_angles.png) | Arrow in hand has one vane shape only. |
+| Quiver, strap (5) | [quiver](Draft/Previews/detail_quiver.png), [rear](Draft/Previews/color_back.png) | Feathers overlap more than drawn. |
+| Bracers, hands (6) | [arrow hand](Draft/Previews/detail_hand_arrow.png), [bow hand](Draft/Previews/detail_hand_bow.png) | Fewer studs visible on the bow arm; fingers are straight bars with rounded tips. |
+| Weapons (7) | [two angles](Draft/Previews/detail_angles.png) | Bow grip wraps are plain bands. |
 
-Also: parts are separate shells inside each mesh, and faint horizontal bands show on the skull and limbs.
+Also: parts are separate shells inside each mesh, and faint horizontal bands remain on the skull and limbs. Removing them fully drops the outline below 95%.
+
+### Fixes after the first review, 2027-01-01
+
+| Asked for | Drawing, before, after | Result |
+|---|---|---|
+| 1. Face | [head](Draft/Previews/fix_face_scarf.png) | Eye sockets are cut into the skull; cheekbones and jaw lines added. |
+| 2. Scarf | [head](Draft/Previews/fix_face_scarf.png) | Rebuilt as two wraps of cloth. |
+| 3. Fletching | [quiver](Draft/Previews/fix_quiver_arrows.png), [held arrow](Draft/Previews/fix_arrow_hand.png) | Flat vanes. |
+| 4. Quiver | [quiver](Draft/Previews/fix_quiver_arrows.png) | One straight tube with a rim. |
+| 5. Fingers | [bow hand](Draft/Previews/fix_bow_hand.png), [arrow hand](Draft/Previews/fix_arrow_hand.png) | Thicker with rounded tips; only slightly curled. |
+| 6. Bands | [whole front](Draft/Previews/fix_front.png) | Reduced, still visible. |
 
 ## References
 

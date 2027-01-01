@@ -7,7 +7,8 @@ from mathutils import Vector
 K = 175 / 734                  # cm per drawing pixel: skull top row 20, soles row 754
 GROUND, FRONT_AXIS, SIDE_AXIS = 754, 176.5, 150
 EDGE, SNAP = .4, 6
-SPACING = 10                  # drawing pixels between cross-sections; keeps the triangle budget
+FLATTEN = math.radians(3)     # facets closer than this become one, so snapping leaves no bands
+SPACING = 6                   # drawing pixels between cross-sections
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -69,7 +70,10 @@ def make(name, verts, faces, color):
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     me.validate()
-    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if name != "BowString":  # keeps its cross-sections, so it can be drawn back when rigged
+        bmesh.ops.dissolve_limit(bm, angle_limit=FLATTEN, verts=bm.verts, edges=bm.edges)
+    bm.to_mesh(me); bm.free()
     rgb, metal = COLORS[color]
     layer = me.color_attributes.new("Color", "BYTE_COLOR", "CORNER")
     for d in layer.data:
@@ -114,6 +118,52 @@ def tube(name, pts, sides=8, color="bone", fit=True):
         rings.append([p + (u * math.cos(k) + v * math.sin(k)) * (q[3] + EDGE) * K
                       for k in (2*math.pi*j/sides for j in range(sides))])
     return mesh(name, rings, color, fit)
+
+
+def carve(target, outline, depth, color="dark"):
+    """Cut a recess into `target` from the front; the new walls and floor take `color`."""
+    n = len(outline)
+    front = [on(target, a, b, 0) for a, b in outline]
+    verts = [p + Vector((0, d, 0)) for d in (-4, depth) for p in front]
+    faces = [(i, (i+1) % n, (i+1) % n + n, i + n) for i in range(n)] + [tuple(range(n)), tuple(range(n, 2*n))]
+    cutter = make("cutter", verts, faces, color)
+    mod = target.modifiers.new("carve", "BOOLEAN")
+    mod.object, mod.solver, mod.operation = cutter, "EXACT", "DIFFERENCE"
+    bpy.context.view_layer.objects.active = target
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(cutter)
+
+
+def wrap(name, stations, color):
+    """A closed band of cloth. stations: (front x, side x, top row, bottom row) of its outer face."""
+    verts = []
+    for fx, sx, top, bottom in stations:
+        # pull towards the neck axis for the inner face, push out for the belly of the fold
+        d = Vector((fx - 176, sx - 160)).normalized()
+        at = lambda out, y: P(fx + d.x * out, sx + d.y * out, y)
+        verts += [at(-3, top), at(3, top + (bottom - top) * .55), at(-2, bottom), at(-14, bottom - 4), at(-14, top + 3)]
+    n = len(stations)
+    faces = [(i*5+j, i*5+(j+1) % 5, (i+1) % n*5+(j+1) % 5, (i+1) % n*5+j) for i in range(n) for j in range(5)]
+    return make(name, verts, faces, color)
+
+
+def vane(name, outline, color="fletch", thick=.35):
+    """Flat feather: a thin plate through the (front x, side x, row) points."""
+    pts = [P(*p) for p in outline]
+    normal = (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalized() * thick
+    n = len(pts)
+    verts = [p + normal for p in pts] + [p - normal for p in pts]
+    faces = [tuple(range(n)), tuple(range(n, 2*n))] + [(i, (i+1) % n, (i+1) % n + n, i + n) for i in range(n)]
+    return make(name, verts, faces, color)
+
+
+def fletch(name, nock, tail, width):
+    """Four chevron vanes around the shaft between `nock` and `tail`, each (front x, side x, row)."""
+    at = lambda t, dx=0, ds=0: (nock[0] + (tail[0]-nock[0])*t + dx, nock[1] + (tail[1]-nock[1])*t + ds,
+                                nock[2] + (tail[2]-nock[2])*t)
+    for i, (dx, ds) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+        dx, ds = dx * width, ds * width
+        vane(f"{name}_{i}", [at(.1), at(.25, dx, ds), at(.95, dx, ds), at(.8)])
 
 
 def on(target, fx, y, lift, view="front"):
@@ -171,14 +221,18 @@ skull = loft("Skull", [(20,165,183,143,170),(30,143,205,119,192),(45,133,216,106
 jaw = loft("Jaw", [(100,142,209,156,205),(115,143,208,157,212),(126,147,204,163,209),(137,160,193,182,207),(141,166,186,192,204)])
 tube("Neck", [(175,148,95,15),(176,145,160,15)], color="shade")
 
-for s, xs in (("R", (142, 152, 168, 170, 160, 147)), ("L", (208, 198, 182, 180, 190, 203))):
-    decal(f"Socket_{s}", skull, list(zip(xs, (80, 82, 88, 96, 99, 94))), "dark", .9)
-    decal(f"Eye_{s}", skull, list(zip((xs[0]+(5 if s == "R" else -5), xs[1], xs[2]-(1 if s == "R" else -1), xs[4]),
-                                      (86, 87, 93, 97))), "eye", 1.3)
-    decal(f"Glint_{s}", skull, [(xs[1]-2, 89), (xs[1]+3, 90), (xs[1]+2, 93), (xs[1]-3, 92)], "glint", 1.6)
-decal("Brow_R", skull, [(134,68),(152,71),(173,83),(171,89),(152,81),(137,77)], "bone", 1.7)
-decal("Brow_L", skull, [(216,68),(198,71),(177,83),(179,89),(198,81),(213,77)], "bone", 1.7)
+for s, xs in (("R", (142, 152, 168, 171, 160, 146)), ("L", (210, 200, 184, 181, 192, 206))):
+    carve(skull, list(zip(xs, (80, 82, 88, 96, 100, 95))), 4.2)
+    mid, k = (158, 1) if s == "R" else (194, -1)  # k mirrors, so both top lids fall towards the nose
+    decal(f"Eye_{s}", skull, [(mid+k*x, y) for x, y in ((-9, 86), (0, 88), (9, 94), (2, 97), (-6, 94))], "eye", .9)
+    decal(f"Glint_{s}", skull, [(mid+k*x, y) for x, y in ((-4, 89), (2, 91), (1, 94), (-4, 92))], "glint", 1.3)
+decal("Brow_R", skull, [(134,66),(152,71),(175,84),(172,90),(152,81),(137,77)], "bone", 1.6)
+decal("Brow_L", skull, [(218,66),(200,71),(177,84),(180,90),(200,81),(215,77)], "bone", 1.6)
+decal("Cheek_R", skull, [(136,92),(143,98),(158,100),(163,104),(148,104),(140,101)], "bone", 1.2)
+decal("Cheek_L", skull, [(216,92),(209,98),(194,100),(189,104),(204,104),(212,101)], "bone", 1.2)
 decal("Nose", jaw, [(177,101),(184,115),(179,116),(176,111),(172,116),(168,114)], "dark")
+line("Jaw_R", jaw, [(145,109),(150,118),(152,128),(161,135)], .45, "shade")
+line("Jaw_L", jaw, [(207,109),(202,118),(200,128),(191,135)], .45, "shade")
 line("Mouth", jaw, [(157,119),(167,123),(177,124),(187,123),(196,119)], .38)
 for i, x in enumerate((163, 170, 185, 191)):
     line(f"Tooth_{i}", jaw, [(x,119),(x,124),(x,130)], .25, "shade")
@@ -191,13 +245,19 @@ line("Crack_top", skull, [(151,158),(147,150),(149,135),(146,122)], .6, view="to
 line("Crack_back", skull, [(176.5-(bx-243), y) for bx, y in ((274,46),(262,50),(248,56),(236,64),(222,65),(211,71),(203,78))], .6, view="back")
 line("Crack_back_fork", skull, [(176.5-(bx-243), y) for bx, y in ((222,65),(226,73),(229,80))], .4, view="back")
 
-loft("Scarf", [(124,142,205,104,135),(134,125,222,102,168),(148,118,231,100,195),(160,102,247,99,212),
-    (172,103,244,100,208),(185,117,231,100,212),(200,138,214,101,218),(205,154,200,165,218),(215,174,186,198,213)], "teal")
-scarf = bpy.data.objects["Scarf"]
-for i, crease in enumerate((((138,147),(156,160),(176,171),(196,160),(214,147)),
-                            ((120,165),(145,185),(176,204),(207,185),(230,165)))):
-    line(f"Fold_{i}", scarf, [(x, y-6) for x, y in crease], 1.4, "teal")
-    line(f"Crease_{i}", scarf, crease, .7, "teal2")
+loft("Scarf_core", [(134,140,204,112,160),(148,132,218,106,192),(160,116,232,106,204),(175,120,230,108,204),(190,140,214,115,215),(205,164,190,180,214)], "teal2", fit=False)
+
+
+def ring(name, front, quarter, side, rear, back, color):
+    """Mirrored stations (x offset from centre, side x, top, bottom) from front round to back."""
+    half = [quarter, side, rear]
+    wrap(name, [(176, *front)] + [(176 + x, s, t, b) for x, s, t, b in half] + [(176, *back)]
+         + [(176 - x, s, t, b) for x, s, t, b in half[::-1]], color)
+
+
+ring("Wrap_low", (212, 188, 214), (38, 206, 173, 199), (65, 165, 150, 177), (46, 116, 146, 178), (101, 146, 188), "teal")
+ring("Wrap_high", (207, 161, 188), (29, 207, 150, 173), (49, 165, 132, 161), (37, 124, 124, 156), (108, 126, 158), "teal")
+
 loft("Yoke", [(190,130,222,118,188),(200,114,240,114,200),(214,120,234,118,196)])
 for i, (y, xr, xl, front) in enumerate(((224,116,236,213),(243,113,239,214),(261,115,237,206),(277,128,232,194))):
     for s, edge_x, mid in (("R", xr + 7, 170), ("L", xl - 7, 184)):
@@ -209,7 +269,7 @@ vertebrae = [(179,176,265,13),(179,182,272,18),(179,182,286,18),(179,181,291,12)
              (179,179,314,12),(179,179,320,17),(179,179,334,18),(179,179,345,15)]
 SPACING = 40          # keep the notches between vertebrae sharp
 tube("Spine", vertebrae, 8, fit=False)
-SPACING = 10
+SPACING = 6
 loft("Pelvis_R", [(308,128,142,150,180),(320,121,150,148,205),(335,125,160,148,215),(345,130,180,150,218),(360,138,181,150,218),(375,150,182,162,204)])
 loft("Pelvis_L", [(308,218,232,150,180),(320,209,238,148,205),(335,198,237,148,215),(345,178,235,150,218),(360,177,230,150,218),(375,176,215,162,204)])
 loft("Cloth", [(280,124,222,115,160),(305,124,222,110,155),(340,138,218,103,150),(380,143,213,100,140),(422,143,213,97,132),
@@ -218,17 +278,18 @@ loft("Cloth_tip_R", [(420,143,165,100,130),(438,146,158,98,125),(452,150,153,110
 loft("Cloth_tip_L", [(415,198,214,110,130),(440,208,212,115,120)], "teal2")
 
 tube("Shoulders", [(100,143,190,10),(176,140,185,10),(250,152,190,10)])
-tube("UpperArm_R", [(100,145,178,9),(99,143,194,19),(94,140,218,13),(70,124,270,14),(66,124,284,23),(58,127,306,19)])
+tube("UpperArm_R", [(100,145,178,9),(100,143,194,18),(96,140,218,12),(72,124,270,13),(66,124,284,20),(60,127,306,18)])
 bracer_r = tube("Bracer_R", [(61,128,303,19),(55,129,314,27),(46,132,345,26),(35,140,385,24),(29,142,398,22),(30,142,410,14)], color="leather")
 loft("Hand_R", [(394,13,50,122,160),(410,12,58,122,162),(420,13,62,123,170),(440,12,62,122,169),(455,20,60,135,168),(470,36,58,145,165)])
 for i, (y, x0, x1) in enumerate(((420,34,71),(435,28,73),(449,30,71),(462,37,63))):
-    tube(f"Finger_R{i}", [(x0-8,158,y-6,7.5),(x0+6,174,y,8),(x1-14,175,y+2,7.5),(x1-6,162,y+3,6)], 6, fit=False)
-tube("UpperArm_L", [(247,152,178,9),(251,158,196,18),(258,182,230,13),(275,212,274,14),(282,228,292,21),(292,238,300,18)])
-bracer_l = tube("Bracer_L", [(287,245,299,19),(293,253,298,23),(315,295,296,20),(345,338,296,19)], color="leather")
+    tube(f"Finger_R{i}", [(x0-6,158,y-6,8),(x0+6,174,y-1,9),(x0+(x1-x0)*.6,178,y+1,8.5),(x1-7,171,y+3,7.5),
+                          (x1-3,163,y+2,4.5)], 8, fit=False)
+tube("UpperArm_L", [(247,152,178,9),(249,158,196,17),(256,182,230,12),(274,212,274,13),(282,228,291,18),(292,238,300,18)])
+bracer_l = tube("Bracer_L", [(287,245,299,19),(293,253,298,23),(315,295,295,19),(345,338,295,18)], color="leather")
 loft("Hand_L", [(259,325,355,328,362),(270,323,372,322,370),(285,325,374,322,372),(300,330,372,322,370),(315,338,370,335,370),(321,345,366,345,368)])
-for i, y in enumerate((273,288,302,314)):
-    tube(f"Finger_L{i}", [(338,372,y,6),(362,378,y,6.5),(381-2*(i == 3),368,y,6),(374,352,y,5)], 6, fit=False)
-tube("Thumb_L", [(340,345,272,8),(330,362,262,7),(343,372,258,5)], 6, fit=False)
+for i, y in enumerate((270,287,302,314)):
+    tube(f"Finger_L{i}", [(338,370,y,6),(350,377,y-1,7.5),(368,377,y,7),(378,369,y+1,6.5),(378,360,y+1,4)], 8, fit=False)
+tube("Thumb_L", [(336,350,284,8),(332,366,268,8.5),(342,376,266,7),(351,374,273,6),(355,370,278,3.5)], 8, fit=False)
 
 for side, thigh, knee, shin, ankle, sh, sm, sk, sk2, sa in (
         ("R", ((124,362,19),(125,395,14.5),(121,440,16),(119,475,20),(118,500,29),(118,515,23),(117,522,18)), 113, 1, 100, 170,166,162,150,144),
@@ -238,39 +299,40 @@ for side, thigh, knee, shin, ankle, sh, sm, sk, sk2, sa in (
     m = (knee + ankle) / 2
     tube(f"Shin_{side}", [(knee,sk2,522,20),(knee,sk2,532,28),(knee-shin,sk2,547,29),(m+shin,(sk2+sa)/2,578,19),
         (m-2*shin,sa,620,18),(m-4*shin,sa,650,20),(ankle,sa,676,29),(ankle,sa,688,25),(ankle,sa,697,19)])
-loft("Foot_R", [(692,82,118,122,170),(702,75,125,115,185),(712,68,127,112,198),(722,62,129,108,210),(732,58,131,105,215),(742,58,130,108,214),(752,60,126,116,212)])
-loft("Foot_L", [(692,232,268,122,170),(702,228,278,115,185),(712,224,287,112,198),(722,221,292,108,210),(732,220,294,105,215),(742,221,294,108,214),(752,229,290,116,212)])
+loft("Foot_R", [(692,82,118,122,170),(702,75,125,115,185),(712,68,127,112,204),(722,62,129,108,224),(732,58,131,105,236),(742,58,130,108,236),(752,60,126,116,220)])
+loft("Foot_L", [(692,232,268,122,170),(702,228,278,115,185),(712,224,287,112,204),(722,221,292,108,224),(732,220,294,105,236),(742,221,294,108,236),(752,229,290,116,220)])
 for s, toes in (("R", ((52,724,8,225),(76,721,11,238),(101,720,11.5,245),(124,721,10.5,241))),
-                ("L", ((245,721,12,241),(272,720,11.5,245),(292,721,10,238),(309,724,8,225)))):
+                ("L", ((244,721,11,241),(270,720,10.5,245),(289,721,9,238),(305,724,7,225)))):
     for i, (x, y, r, tip) in enumerate(toes):
         tube(f"Toe_{s}{i}", [(x+(4 if s == "R" else -4),196,y+6,r*.9),(x,218,y+9,r),(x-(3 if s == "R" else -3),tip,754-r*.8,r*.8)], 6, fit=False)
 
-SPACING = 16          # the bow rows are already close together
+SPACING = 12          # the bow rows are already close together
 loft("Bow", [(12,318,330,325,337),(20,308,332,315,340),(30,298,322,305,326),(45,290,312,298,318),(60,289,313,297,320),
     (75,292,321,300,326),(100,308,335,314,341),(120,320,346,327,354),(140,331,362,337,367),(160,338,371,345,374),
     (195,341,380,346,381),(222,332,367,337,369),(240,338,369,340,369),(340,338,369,340,369),(355,336,371,336,370),
     (375,343,387,346,384),(400,344,382,343,381),(420,340,377,340,377),(440,332,368,332,368),(470,318,347,319,348),
     (500,302,328,303,330),(520,294,319,297,320),(545,294,320,298,323),(560,300,340,305,343)], "wood")
-loft("BowTip", [(560,300,340,305,343),(570,308,340,315,338),(576,312,336,324,336),(583,320,330,327,335)], "wood")
+loft("BowTip", [(560,300,340,305,343),(570,308,340,320,338),(576,312,336,324,336),(579,320,330,327,335)], "wood")
 tube("BowString", [(292,299,62,2.4),(293,292,180,2.4),(294,286,280,2.4),(295.5,290,400,2.4),(298,299,518,2.4)], 4, "leather2")
-SPACING = 10
-loft("Quiver", [(130,94,119,78,94),(145,50,121,45,98),(160,40,116,32,102),(190,58,108,40,112),(230,72,108,52,122),
-    (280,89,118,68,130),(320,102,130,82,138),(355,115,142,97,142),(375,127,143,110,136)], "leather")
-for i, (tf, ts, ty, bf, bs) in enumerate(((20,18,72,57,52),(45,33,60,68,62),(73,47,56,80,72),(93,60,58,90,80))):
-    at = lambda t: (tf+(bf-tf)*t, ts+(bs-ts)*t, ty+(145-ty)*t)
-    tube(f"QuiverShaft_{i}", [at(0)+(2,), at(1)+(3.5,)], 6, "leather2")
-tube("Fletch_0", [(16,18,82,5),(24,22,97,15),(38,34,116,14),(47,42,130,4)], 4, "fletch")
-tube("Fletch_1", [(40,34,64,5),(47,42,88,13),(62,54,112,8)], 4, "fletch")
-tube("Fletch_2", [(64,50,60,5),(71,56,84,13),(78,64,108,6)], 4, "fletch")
-tube("Fletch_3", [(93,66,60,5),(92,70,84,12),(88,72,112,5)], 4, "fletch")
+SPACING = 6
+QUIVER = [(77,66,142,38),(144,122,366,22)]
+tube("Quiver", QUIVER, 10, "leather", fit=False)
+tube("QuiverRim", [(80,64,134,36),(86,70,158,35)], 10, "leather2", fit=False)
+tube("QuiverFoot", [(139,116,342,25),(145,123,368,23)], 10, "leather2", fit=False)
+tube("QuiverMouth", [(80,64,133,29),(81,65,136,29)], 10, "dark", fit=False)
+for i, (tf, ts, ty, bf, bs) in enumerate(((20,16,72,60,53),(44,30,60,72,59),(70,43,56,84,65),(89,55,58,94,71))):
+    nock, mouth = (tf, ts, ty), (bf, bs, 142)
+    at = lambda t: tuple(a + (b - a) * t for a, b in zip(nock, mouth))
+    tube(f"QuiverShaft_{i}", [at(-.08)+(1,), at(.02)+(3,), at(1)+(3,)], 5, "leather2", fit=False)
+    fletch(f"Fletch_{i}", nock, at(.86), 17 if i == 0 else 15)
 tube("Strap", [(224,196,188,8),(205,215,222,9),(176,217,246,9),(148,208,264,9),(124,168,280,8)], 4, "leather", fit=False)
 tube("Strap_back", [(224,196,188,7),(204,121,214,6),(176,116,246,6),(146,121,270,6),(124,168,280,7)], 4, "leather", fit=False)
-tube("Arrow", [(57,172,365,4),(48,165,470,6),(48,164,592,6)], 6, "leather2")
+tube("Arrow", [(71,172,362,3),(57,172,428,4),(48,165,470,6),(48,164,592,6)], 6, "leather2")
 tube("ArrowHead", [(48,164,587,8),(48,164,594,16),(48,164,632,.5)], 4, "metal")
-tube("ArrowFletch", [(70,170,366,4),(69,170,388,14),(57,167,420,4)], 4, "fletch")
+fletch("ArrowFletch", (71,172,366), (59,172,422), 13)
 
 
-def band(name, pts, y, h, color="leather2", grow=2.0, sides=8):
+def band(name, pts, y, h, color="leather2", grow=1.0, sides=8):
     """Rim around a tapered part: pts are the part's (front x, side x, y, radius)."""
     ys = [p[2] for p in pts]
     at = lambda v, i: float(np.interp(v, ys, [p[i] for p in pts]))
@@ -284,7 +346,7 @@ for x, y in ((33,318),(59,320),(79,328),(24,378),(46,380),(22,392)):
     make(f"Stud_{x}_{y}", [p + Vector(v) for v in ((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1))],
          [(a, b, c) for a in (0, 1) for b in (2, 3) for c in (4, 5)], "metal")
 for i, x in enumerate((297, 326)):
-    at = lambda u: (x+u, 253+(x+u-293)*(295-253)/22 if x < 315 else 295+(x+u-315)*43/30, 298, 27 if x < 315 else 23)
+    at = lambda u: (x+u, 253+(x+u-293)*(295-253)/22 if x < 315 else 295+(x+u-315)*43/30, 297, 22 if x < 315 else 20)
     tube(f"Rim_L{i}", [at(-4), at(4)], 8, "leather2", fit=False)
     for y in (285, 308):
         p = on(bracer_l, x, y, .5)
@@ -293,10 +355,6 @@ for i, x in enumerate((297, 326)):
 for name, y0, y1 in (("Grip_wrap", 240, 262), ("Grip_wrap_low", 318, 340)):
     # same octagon as the bow, a pixel proud of it
     loft(name, [(y, 336.5, 370.5, 338.5, 370.5) for y in (y0, y1)], "leather", fit=False)
-for i, (x, sx, y, r) in enumerate(((80,71,140,36),(91,85,222,27),(122,123,362,19))):
-    tube(f"Quiver_band_{i}", [(x,sx,y,r),(x+4,sx+5,y+11,r)], 8, "leather2", fit=False)
-
-
 def join(name, parts):
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts:
