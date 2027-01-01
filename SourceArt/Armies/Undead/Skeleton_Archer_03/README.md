@@ -1,9 +1,9 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 4, research and key poses
-Waiting on you: approve the key poses and the shot timing
-Last approved: finished model, 2027-01-01, "for now", with the differences listed below. Baseline: the renders in commit `ccc9b6f`
+Stage: 4, research and key poses, approved
+Waiting on you: nothing; next is stage 5, full motion
+Last approved: key poses with the Elf shot timing, 2027-01-01. Baseline: the `keys_*` sheets. Before that: finished model, "for now", with the differences listed below (commit `ccc9b6f`)
 Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
 
 Draft. Built as a trial of the `blender-image-to-3d` skill, inside the [army art standard](../../Army_Art_Standard.md).
@@ -76,14 +76,14 @@ Every animation this unit needs: idle, walk, run, guard, hit, death and the shot
 | Guard | 1, 31 | [side](Draft/Previews/keys_Guard_side.png), [game angle](Draft/Previews/keys_Guard_game.png) |
 | Hit | 1, 6, 13 | [side](Draft/Previews/keys_Hit_side.png), [game angle](Draft/Previews/keys_Hit_game.png) |
 | Death | 8, 18, 28, 47 | [side](Draft/Previews/keys_Death_side.png), [game angle](Draft/Previews/keys_Death_game.png) |
-| Shoot | ready 1, nock 15, anchor 29, release 37, reach 52, ready 66 | [side](Draft/Previews/keys_Shoot_side.png), [game angle](Draft/Previews/keys_Shoot_game.png) |
+| Shoot | ready 1, nock 36, anchor 50, hold 57, release 58, reach 65, ready 80 | [side](Draft/Previews/keys_Shoot_side.png), [game angle](Draft/Previews/keys_Shoot_game.png) |
 
-Choices to approve:
+Approved by the owner, 2027-01-01:
+- The shot uses the [Elf archers' timing](../../Elves/Archery.md): 80 frames, release at 58, so Unreal's arrow frames apply unchanged.
 - The right hand keeps an arrow, point down, outside the shot, as drawn.
-- The shot is shorter than the Elves': 66 frames against 80, release at 37 against 58. Unreal currently hides and fires the arrow on the Elf frame numbers, so this timing needs a code change at stage 7.
 - The movement is the Ranger's, with no separate undead manner.
 
-Open points: the run poses between steps keep a foot on the floor; the fingers do not open on release. Measured values are in [keys.checks.json](Draft/keys.checks.json). Its one crossing, `spine_02` at Shoot 52, is the arrow's point inside the quiver.
+Open points: the run poses between steps keep a foot on the floor; the fingers do not open on release. Measured values are in [keys.checks.json](Draft/keys.checks.json). Its one crossing, `spine_02` at Shoot 65, is the arrow's point inside the quiver.
 
 ## References
 

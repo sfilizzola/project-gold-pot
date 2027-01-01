@@ -27,9 +27,10 @@ KEYS = {
     "Hit": (("before", 1, "Hit", 1), ("impact", 6, "Hit", 6), ("recover", 13, "Hit", 13)),
     "Death": (("struck", 8, "Death", 8), ("buckling", 18, "Death", 18), ("falling", 28, "Death", 28),
               ("down", 47, "Death", 47)),
-    # the arrow starts in the fist, as drawn, and is fetched from the quiver after the shot
-    "Shoot": (("ready", 1, "Idle", 1), ("nock", 15, "Shoot", 36), ("anchor", 29, "Shoot", 50),
-              ("release", 37, "Shoot", 59), ("reach", 52, "Shoot", 13), ("ready", 66, "Idle", 1)),
+    # the Elf archers' timing, which Unreal already hides and fires the arrow on; the arrow starts in the fist
+    "Shoot": (("ready", 1, "Idle", 1), ("nock", 36, "Shoot", 36), ("anchor", 50, "Shoot", 50),
+              ("hold", 57, "Shoot", 57), ("release", 58, "Shoot", 58), ("reach", 65, "Shoot", 13),
+              ("ready", 80, "Idle", 1)),
 }
 
 with bpy.data.libraries.load(os.path.join(HERE, "../../../Elves/Ranger_02/Ranger_02.blend")) as (src, dst):
@@ -108,7 +109,7 @@ def pose(action, label):
                         carried("limb_base", rest_tail["string_base"]), carried("bow_l", rest_head["string_top"]))
         turn("hand_l", (want @ now.inverted()).to_quaternion())
     grip, top, base, nock = ref_bow()
-    drawn = label in ("nock", "anchor")
+    drawn = label in ("nock", "anchor", "hold")
     if drawn:
         bent = max(0, (nock - grip).length - (RB["string_top"].head_local - RB["bow_l"].head_local).length)
         across = want.col[0]

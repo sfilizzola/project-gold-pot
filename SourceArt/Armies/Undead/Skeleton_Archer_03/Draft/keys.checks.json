@@ -119,25 +119,31 @@
     "string_through": [],
     "arrow_through": []
   },
-  "Shoot 15 nock": {
+  "Shoot 36 nock": {
     "lowest_point_cm": 0.3,
     "bow_through": [],
     "string_through": [],
     "arrow_through": []
   },
-  "Shoot 29 anchor": {
+  "Shoot 50 anchor": {
     "lowest_point_cm": 0.3,
     "bow_through": [],
     "string_through": [],
     "arrow_through": []
   },
-  "Shoot 37 release": {
+  "Shoot 57 hold": {
     "lowest_point_cm": 0.3,
     "bow_through": [],
     "string_through": [],
     "arrow_through": []
   },
-  "Shoot 52 reach": {
+  "Shoot 58 release": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Shoot 65 reach": {
     "lowest_point_cm": 0.3,
     "bow_through": [],
     "string_through": [],
@@ -145,7 +151,7 @@
       "spine_02"
     ]
   },
-  "Shoot 66 ready": {
+  "Shoot 80 ready": {
     "lowest_point_cm": 0.3,
     "bow_through": [],
     "string_through": [],
