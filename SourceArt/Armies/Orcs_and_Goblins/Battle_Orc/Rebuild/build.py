@@ -1,6 +1,6 @@
 """Build the Battle Orc from its measured drawing. Writes Rebuild/Battle_Orc.blend and never touches the master.
 
-Blender -b SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Battle_Orc.blend --python-exit-code 1 -P <this file> -- [output].blend
+Blender -b SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/Original.blend --python-exit-code 1 -P <this file> -- [output].blend
 
 Numbers are cm from the drawing: x to the character's left, f forward of the boots' midpoint, h above the floor.
 Arms are shaped in the drawn pose and carried back to the bind pose, so both match the drawing when the checks pose them.
@@ -550,7 +550,7 @@ for n, piece in named.items():
 rig.data.pose_position = 'POSE'
 join(body, 'SK_Battle_Orc_LOD0')
 target = Path(sys.argv[sys.argv.index('--') + 1]).resolve() if '--' in sys.argv else HERE / 'Battle_Orc.blend'
-assert target != (HERE.parent / 'Battle_Orc.blend'), 'the master in the game stays as it is'
+assert target != (HERE.parent / 'Battle_Orc.blend') and target.name != 'Original.blend', 'the master in the game and the original stay as they are'
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(target), copy=True)
 print('BUILT', target, {k: [round(v.x - X0, 1), round(Y0 - v.y, 1), round(v.z, 1)] for k, v in joint.items()}, 'left fist', [round(M.x, 1), round(Y0 - M.y, 1), round(M.z, 1)])

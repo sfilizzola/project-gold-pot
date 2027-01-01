@@ -100,7 +100,7 @@ The skeleton copy keeps its bone names, but shoulders, arms, hips, knees and ank
 
 ![Current Orc, finished model and Woodland Swordsman 01, all in Idle](Finished_Model/lineup_front.png)
 
-`build.py` opens the master, builds the colored pieces from the measurements and saves [Battle_Orc.blend](Battle_Orc.blend) in this folder. It never saves the master. LOD0 has 5,450 triangles, a little under the 6,000–10,000 standard infantry range. Blending the joints at stage 3 will add some.
+`build.py` opens the former master ([Original.blend](Original.blend)), builds the colored pieces from the measurements and saves [Battle_Orc.blend](Battle_Orc.blend) in this folder. It never saves the master. LOD0 has 5,450 triangles, a little under the 6,000–10,000 standard infantry range. Blending the joints at stage 3 will add some.
 
 | View | Current Orc | Finished model | Minimum |
 |---|---:|---:|---:|
@@ -352,8 +352,8 @@ Run from the checkout root. Neither script saves the master. For another unit, p
 
 ```sh
 unit=SourceArt/Armies/Orcs_and_Goblins/Battle_Orc
-/Applications/Blender.app/Contents/MacOS/Blender -b $unit/Battle_Orc.blend --python-exit-code 1 -P SourceArt/Armies/review.py -- $unit/Rebuild/review_current.json /tmp/orc-review
-/Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P SourceArt/Armies/review_test.py -- $unit/Battle_Orc.blend $unit/Rebuild/review_current.json
+/Applications/Blender.app/Contents/MacOS/Blender -b $unit/Rebuild/Original.blend --python-exit-code 1 -P SourceArt/Armies/review.py -- $unit/Rebuild/review_current.json /tmp/orc-review
+/Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P SourceArt/Armies/review_test.py -- $unit/Rebuild/Original.blend $unit/Rebuild/review_current.json
 ```
 
 Blender 5.3.1 ran the review twice on 2026-12-31 and every output file was identical. The existing `verify_orc.py` passed on a temporary copy and reproduced the checked-in measurements exactly. Unreal was not opened.

@@ -14,7 +14,7 @@ From the checkout root, with full paths for the unit. It never saves the `.blend
 ```sh
 blender=/Applications/Blender.app/Contents/MacOS/Blender
 unit=SourceArt/Armies/Orcs_and_Goblins/Battle_Orc
-$blender -b $unit/Battle_Orc.blend --python-exit-code 1 -P SourceArt/Armies/review.py -- $unit/Rebuild/review_current.json /tmp/orc-review
+$blender -b $unit/Rebuild/Original.blend --python-exit-code 1 -P SourceArt/Armies/review.py -- $unit/Rebuild/review_current.json /tmp/orc-review
 ```
 
 It writes `report.json`, `sheet.png`, and per view an overlay, a heatmap, and material, clay, wireframe and silhouette images. For a rebuild, open `$unit/Rebuild/<Unit>.blend` instead. A finished run is not a pass: read the report. Save the results shown to the owner in `Rebuild/Checks/`. Never overwrite `Rebuild/Baseline/`.
@@ -22,7 +22,7 @@ It writes `report.json`, `sheet.png`, and per view an overlay, a heatmap, and ma
 After changing `review.py`, or `parts`, `points` or `limits` in `review.json`, prove that the checks still notice mistakes. The damage list in the script is written for the Battle Orc:
 
 ```sh
-$blender -b --python-exit-code 1 -P SourceArt/Armies/review_test.py -- $unit/Battle_Orc.blend $unit/Rebuild/review_current.json
+$blender -b --python-exit-code 1 -P SourceArt/Armies/review_test.py -- $unit/Rebuild/Original.blend $unit/Rebuild/review_current.json
 ```
 
 Setting up a new unit: [settings.md](settings.md). After changing `reference.json`, run `reference.py` again first. Mesh, weight and motion checks belong to the unit's own `verify` script. It overwrites its saved results, so run it on a copy in `/tmp`.
