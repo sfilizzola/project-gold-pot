@@ -220,6 +220,7 @@ Run automated checks again after editing.
 - Copy the master to `<Unit>/Rebuild/<Unit>.blend` and work there. Keep the draft's previews, measurements and verifier in `Rebuild/` too. The current unit stays in the game.
 - Keep the unit's name, folder and the action names the game already uses. The Dwarf Commander's attack is `Chop`.
 - If height, run speed, throw release or rearm timing, or a weapon bone's name changes, or the unit needs a new skeleton, tell the owner before stage 7. The game may need a code change.
+- At stage 7, keep the former master as `Rebuild/Original.blend` if the rebuild script starts from it, and run [`compare.py`](compare.py) to show former and new side by side.
 - At stage 7, replace the master, its measurements and previews with the draft. Git keeps the old ones. If the unit fails in the game, restore from git the master and its files, the unit's `FBX/<Unit>/` folder, its assets under `Content/Characters/Armies` and any script or code changes.
 - A request for part of a unit, such as only its animations, starts at the first affected stage. Earlier stages count as passed as they stand; say so in the status block.
 

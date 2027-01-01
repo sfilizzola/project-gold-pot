@@ -1,12 +1,12 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 7, in Unreal, in the game on `art/army-v2` only, awaiting approval
-Waiting on you: play with him and approve him in the game
-Last approved: full motion, 2027-01-01
+Stage: 7, in Unreal, approved. In the game on `art/army-v2`, not yet in `dev`
+Waiting on you: merge into `dev`
+Last approved: in the game, 2027-01-01
 Skipped gates: none
 
-The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [former unit](../README.md) stays in the game on `dev` until the owner approves this one. Its master is kept here as [Original.blend](Original.blend).
+The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [former unit](../README.md) stays in the game on `dev` until this branch is merged. Its master is kept here as [Original.blend](Original.blend).
 
 ## Drawing specification
 
@@ -242,7 +242,7 @@ The gray ball is the test project's player marker. Lighting is a plain test scen
 
 ### In the game on this branch
 
-Done on 2027-01-01, after merging the latest `dev`. Awaiting approval.
+Done on 2027-01-01, after merging the latest `dev`. The owner approved him in the game the same day.
 
 - The master, FBX files and Unreal assets are replaced under the same names. The skeleton asset and animation blueprint stay. No code changed.
 - Every bone in every frame is within 0.001 cm of Blender. `verify_armies.py` passed for all 113 sequences. The editor build, 17 character tests and 16 army tests passed.
@@ -251,7 +251,45 @@ Done on 2027-01-01, after merging the latest `dev`. Awaiting approval.
 - The chop lands at frame 15 of 33 instead of 22 to 24, so it reads closer to the moment the game deals damage.
 - Frame time with seven Groups of Warriors on both sides, 1920 x 1080, 3,600 frames, two runs each: median 8.9 and 8.4 ms, against 8.5 and 8.7 ms with the former Orc. No measurable difference on this Mac.
 
-Still open: the owner's play check, blends between actions and attacks while running seen in motion, and the full test suite, which belongs to a release.
+Still open: the full test suite, which belongs to a release.
+
+## Former and new compared
+
+The pilot's technical report, 2027-01-01. Made by [`compare.py`](../../../compare.py) from the two final Blender files, with the same cameras and light. Each model stands in its own approved drawing pose. [All numbers](Comparison/numbers.json).
+
+![Rows: drawing, former, new; columns: front, profile, rear, three-quarter](Comparison/views.png)
+
+![Columns: drawing, former, new; rows: head, side of the head, weapon arm, waist, back, boots](Comparison/details.png)
+
+More: [facets and wireframe](Comparison/facets.png) (thin lines at the spikes are an artifact of the wireframe), [walk and run](Comparison/actions_movement.png), [chop](Comparison/actions_combat.png), [idle, guard, hit and death](Comparison/actions_other.png), [in Unreal](Unreal/distances.png).
+
+| | Former | New |
+|---|---:|---:|
+| Outline match: front / profile / rear | 80.1 / 82.1 / 79.5% | 92.2 / 95.1 / 92.1% |
+| Landmarks within 4 cm | 21 of 34 | 32 of 34 |
+| Widths and depths within 4 cm | 10 of 30 | 31 of 31 |
+| Equipment checks passed | 7 of 37 | 38 of 38 |
+| Color checks passed | 12 of 15 | 17 of 17 |
+| Triangles, LOD0 to LOD3 | 2,984 / 1,322 / 674 / 300 | 5,434 / 2,980 / 1,390 / 596 |
+| Vertices in Unreal | 7,135 / 3,214 / 1,538 / 728 | 13,314 / 8,157 / 4,084 / 1,774 |
+| Mesh and weight defects | 0 | 0 |
+| Bones, bones per vertex, materials | 21, 2, 1 | the same names, 2, 1 |
+| Frames: Chop / Death, the others equal | 33 / 43 | 33 / 51 |
+| Frame time, 7 Groups a side, two runs | 8.5 and 8.7 ms | 8.9 and 8.4 ms |
+
+The counts differ because some checks do not apply to one of the models. The new Orc's two missed landmarks are the right elbow the owner accepted. Lower limits for its front and rear outline (92%) were the owner's choice because of the axe; the former Orc misses those too.
+
+An agent without history compared both with the drawing. Verdict: replace the former, no blocker. It rated the new one better in silhouette, face, hands and axe, torso, clothing, boots, colors, facets, chop, hit and death, and equal in walk and run. What it found worse or still different:
+
+| Point | Finding |
+|---|---|
+| The former Orc stands out more at 15 m | True. Its pale blade and bright green contrast with the ground. The new colors come from the drawing. |
+| The blade is nearly black in Unreal | True. The stored color matches the drawing, but full metal reflects little in a plain scene. A lighter or less metallic blade would fix it. |
+| The mouth is narrower, its inside grayish, and the buckle brownish | Small, open. |
+| An opening at the right bracer | Not a gap. Checked in the [close views](Bend_Test/elbow.png) and by the mesh check. |
+| Death sinks 7.7 cm into the floor | The loincloth, which has no bones. The body sinks at most 0.9 cm. |
+
+**Recommendation:** keep the new Orc and the new workflow. The one change worth making is a lighter blade.
 
 ## Validation checks
 
