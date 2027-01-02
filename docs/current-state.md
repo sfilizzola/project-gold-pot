@@ -4,7 +4,7 @@ Last reviewed 2027-01-02. Each verification entry below says what was observed o
 
 ## Boar Rider rebuild from a Meshy model (2027-01-02)
 
-On branch `art/boar-rider-01`, as a test of the workflow. The owner supplied the finished model. It is cut into boar, rider and hammer, rigged, and passed the bend test. The owner approved the key poses on 2027-01-02. All seven actions are in the draft and await review and the owner. There are no distance versions or Unreal import yet, and the current unit is unchanged. See its [status](../SourceArt/Armies/Dwarves/Boar_Rider/Rebuild/README.md).
+On branch `art/boar-rider-01`, as a test of the workflow. The owner supplied the finished model. It is cut into boar, rider and hammer, rigged, and passed the bend test. The owner approved the key poses on 2027-01-02. The owner approved the full motion on 2027-01-02. The distance versions are made and the new model is imported into Unreal on this branch, where it replaces the former one: the army check and the 18 Characters tests pass, and it was seen standing, walking and fighting in game sessions. It awaits the owner's play test; `dev` still has the former unit. See its [status](../SourceArt/Armies/Dwarves/Boar_Rider/Rebuild/README.md).
 
 ## Skeleton Archer 03 draft (2027-01-01)
 
