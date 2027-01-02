@@ -2,8 +2,8 @@
 
 ## Status
 Stage: 7, in Unreal, approved. In the game on `art/army-v2`, not yet in `dev`
-Waiting on you: approve the lighter blade
-Last approved: in the game, 2027-01-01
+Waiting on you: merge into `dev`
+Last approved: in the game with the lighter blade, 2027-01-01
 Skipped gates: none
 
 The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [former unit](../README.md) stays in the game on `dev` until this branch is merged. Its master is kept here as [Original.blend](Original.blend).
@@ -297,7 +297,7 @@ An agent without history compared both with the drawing. Verdict: replace the fo
 
 The owner asked for a lighter blade on 2027-01-01. Full metal mirrors its surroundings, so a large flat blade took the color of the dark ground. The blade and its edge are now 30% metal with the same drawn colors. Lighter paint was tried too and left out, because it moves away from the drawing. The pauldron, studs, socket and pommel are still full metal.
 
-Blender rebuilt the model through `build.py`, `animate.py` and `distance.py`. Points, faces, weights, colors, skeleton and every frame are identical to the approved model at all four levels; only the blade's metal value differs. The stage 6 gate is ready and the Unreal checks pass again. **Awaiting the owner's approval.**
+Blender rebuilt the model through `build.py`, `animate.py` and `distance.py`. Points, faces, weights, colors, skeleton and every frame are identical to the approved model at all four levels; only the blade's metal value differs. The stage 6 gate is ready and the Unreal checks pass again. **The owner approved it on 2027-01-01.**
 
 ## Validation checks
 

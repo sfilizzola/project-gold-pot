@@ -2,8 +2,8 @@
 
 ## Status
 Stage: 7, in Unreal, approved. In the game on `art/army-v2`, not yet in `dev`
-Waiting on you: approve the lighter blade
-Last approved: in the game, 2027-01-01
+Waiting on you: merge into `dev`
+Last approved: in the game with the lighter blade, 2027-01-01
 Skipped gates: none
 
 [Blender master](Battle_Orc.blend) · [Film of all actions](Rebuild/Motion/Battle_Orc.mp4) · [Record of the rebuild](Rebuild/README.md) · [Former and new compared](Rebuild/README.md#former-and-new-compared)
