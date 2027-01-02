@@ -44,6 +44,12 @@ ASkirmishHighArcher::ASkirmishHighArcher()
     GetThrow()->Equip(TEXT("/Game/Weapons/Projectiles/SM_ElfArrow.SM_ElfArrow"), TEXT("arrow"), 57, 76, false, TEXT("hand_l"));
 }
 
+ASkirmishSkeletonArcher::ASkirmishSkeletonArcher()
+{
+    Dress(TEXT("Undead"), TEXT("Skeleton_Archer_03"), 88.f, Infantry, 293.f, TEXT("Shoot"), TEXT("Shoot"));
+    GetThrow()->Equip(TEXT("/Game/Weapons/Projectiles/SM_SkeletonArrow.SM_SkeletonArrow"), TEXT("arrow"), 57, 76, false, TEXT("hand_l"));
+}
+
 const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role)
 {
     if (Army == ESkirmishArmy::Dwarves)

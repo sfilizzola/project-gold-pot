@@ -550,3 +550,25 @@ Calls made while building, for the owner to revisit:
 - The forecast sits lower than planned so that a full enemy list does not cover it.
 - The controlled Group's card reads "You" rather than what it is doing.
 - Enemies over heads show their name and a bar, no longer health numbers.
+
+## 2027-01-01: Skeleton Archer 03 rough shape
+
+The owner approved the silhouette and proportions. The front and profile drawings rule; the rear drawing does not mirror them, so its 95% overlap gate is waived for this unit.
+
+The owner passed the finished model "for now" the same day. The differences in the unit README (jaw line, brows, straight fingers, faint bands) are accepted and may be revisited.
+
+## 2027-01-01: Skeleton Archer 03 key poses
+
+The owner approved the key poses and chose the Elf archers' shot timing (80 frames, release at frame 58) over a shorter one, so the existing arrow hide and fire frames in Unreal apply.
+
+## 2027-01-01: Skeleton Archer 03 motion
+
+The owner passed the full motion "for now". Known at approval: the string crosses the drawing forearm at Shoot frames 33 to 35, and the fingers open as one stiff piece.
+
+## 2027-01-02: Skeleton Archer 03 in Unreal
+
+The owner started stage 7 with this model as the Undead archer. The game has no Undead army, so the class exists without an army role; adding the army (rules, menu button, emblem, portraits) is a separate decision still open.
+
+## 2027-01-02: Skeleton Archer 03 merged as it is
+
+The owner asked to finish and merge the unit as it is, without an Undead army or a temporary way to play it. The stage 7 play test was not done.

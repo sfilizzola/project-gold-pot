@@ -1,0 +1,42 @@
+{
+  "neutral": {
+    "lowest_point_cm": 0.3,
+    "string_off_limb_tip_cm": 0.0,
+    "bow_off_hand_cm": 0.0,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "crouch": {
+    "lowest_point_cm": -0.55,
+    "string_off_limb_tip_cm": 0.0,
+    "bow_off_hand_cm": 0.0,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "overhead": {
+    "lowest_point_cm": 0.3,
+    "string_off_limb_tip_cm": 0.0,
+    "bow_off_hand_cm": 0.0,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "twist": {
+    "lowest_point_cm": 0.3,
+    "string_off_limb_tip_cm": 0.0,
+    "bow_off_hand_cm": 0.0,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "draw": {
+    "lowest_point_cm": 0.3,
+    "string_off_limb_tip_cm": 0.0,
+    "bow_off_hand_cm": 0.0,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  }
+}

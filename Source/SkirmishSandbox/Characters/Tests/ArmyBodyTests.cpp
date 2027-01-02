@@ -1,3 +1,4 @@
+#include "Characters/SkirmishArmyBodies.h"
 #include "Match/SkirmishFieldComponent.h"
 #include "TestSupport/SkirmishOrderTestHelpers.h"
 #include "Animation/AnimInstance.h"
@@ -72,6 +73,21 @@ bool FSkirmishElfBodiesTest::RunTest(const FString&)
         TestEqual(Model + TEXT(" feet at capsule bottom"), Body->GetRelativeLocation().Z,
             -double(Figure->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), 0.1);
     }
+    return true;
+}
+
+ORDER_TEST(FSkirmishUndeadBodiesTest, "Characters.Field.UndeadModelLoads")
+bool FSkirmishUndeadBodiesTest::RunTest(const FString&)
+{
+    FSkirmishTestWorld Skirmish;
+    if (!TestTrue(TEXT("ready"), Skirmish.IsReady())) { return false; }
+    const ASkirmishSkeletonArcher* Figure = Skirmish.World->SpawnActor<ASkirmishSkeletonArcher>(FVector(0, 0, 500), FRotator::ZeroRotator);
+    if (!TestNotNull(TEXT("spawned"), Figure)) { return false; }
+    Skirmish.Tick(5);
+    const USkeletalMeshComponent* Body = Figure->GetMesh();
+    TestNotNull(TEXT("mesh"), Body->GetSkeletalMeshAsset());
+    const UAnimInstance* Anim = Body->GetAnimInstance();
+    TestEqual(TEXT("animation blueprint"), Anim ? Anim->GetClass()->GetName() : FString(), TEXT("ABP_Skeleton_Archer_03_C"));
     return true;
 }
 

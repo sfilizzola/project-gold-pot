@@ -1,0 +1,160 @@
+{
+  "Idle 1 rest": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Idle 31 breath in": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Walk 1 contact L": {
+    "lowest_point_cm": 0.28,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Walk 9 passing": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Walk 17 contact R": {
+    "lowest_point_cm": 0.27,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Walk 25 passing": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Run 1 contact L": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Run 9 flight": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Run 11 contact R": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Run 19 flight": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Guard 1 low": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Guard 31 breath": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Hit 1 before": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Hit 6 impact": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Hit 13 recover": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Death 8 struck": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Death 18 buckling": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Death 28 falling": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Death 47 down": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Shoot 1 ready": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Shoot 36 nock": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Shoot 50 anchor": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Shoot 57 hold": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Shoot 58 release": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  },
+  "Shoot 65 reach": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": [
+      "spine_02"
+    ]
+  },
+  "Shoot 80 ready": {
+    "lowest_point_cm": 0.3,
+    "bow_through": [],
+    "string_through": [],
+    "arrow_through": []
+  }
+}
