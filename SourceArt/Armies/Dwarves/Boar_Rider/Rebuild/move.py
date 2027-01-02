@@ -324,7 +324,7 @@ def main(out, *flags):
             for frame in range(1, last + 1):
                 bpy.context.scene.frame_set(frame)
                 for view, spot in (('side', SIDE.get(action, 'left')), ('game', 'game')):
-                    camera.location, camera.data.ortho_scale = pose.VIEWS[spot], 330
+                    camera.location, camera.data.ortho_scale = pose.VIEWS[spot], 450 if action == 'Death' else 330  # lies off to one side
                     camera.rotation_euler = (Vector((0, 0, 115)) - pose.VIEWS[spot]).to_track_quat('-Z', 'Y').to_euler()
                     bpy.context.scene.render.filepath = str(out / 'frames' / f'{action}_{frame:03}_{view}.png')
                     bpy.ops.render.render(write_still=True)
