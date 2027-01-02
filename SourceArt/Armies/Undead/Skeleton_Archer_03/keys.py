@@ -34,7 +34,7 @@ KEYS = {
               ("ready", 80, "Idle", 1)),
 }
 
-with bpy.data.libraries.load(os.path.join(HERE, "../../../Elves/Ranger_02/Ranger_02.blend")) as (src, dst):
+with bpy.data.libraries.load(os.path.join(HERE, "../../Elves/Ranger_02/Ranger_02.blend")) as (src, dst):
     dst.objects = src.objects
     dst.actions = src.actions
 ref_objects = [o for o in dst.objects if o]

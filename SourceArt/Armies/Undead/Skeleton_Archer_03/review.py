@@ -5,10 +5,10 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REF, OUT = os.path.join(HERE, "..", "ref"), os.path.join(HERE, "Previews")
+REF, OUT = os.path.join(HERE, "ref"), os.path.join(HERE, "Previews")
 RAW = os.path.join(OUT, "raw")
 BLENDER = os.environ.get("BLENDER_BIN", "/Applications/Blender.app/Contents/MacOS/Blender")
-GATE = os.path.join(HERE, "../../../../../.claude/skills/blender-image-to-3d/scripts/world_gate.py")
+GATE = os.path.join(HERE, "../../../../.claude/skills/blender-image-to-3d/scripts/world_gate.py")
 BLEND = os.path.join(HERE, "Skeleton_Archer_03.blend")
 TMP = tempfile.mkdtemp()
 

@@ -26,7 +26,7 @@ COLORS = {  # sRGB pigment, metallic
 
 def drawn(view):
     """Filled pixels of a reference view, without the pale contact shadow under the soles."""
-    img = bpy.data.images.load(os.path.join(HERE, "..", "ref", f"turn_{view}.png"))
+    img = bpy.data.images.load(os.path.join(HERE, "ref", f"turn_{view}.png"))
     w, h = img.size
     a = np.array(img.pixels[:], np.float32).reshape(h, w, 4)[::-1, :, :3] * 255
     bpy.data.images.remove(img)

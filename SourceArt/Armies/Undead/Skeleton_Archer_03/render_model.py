@@ -74,7 +74,7 @@ scene.render.engine = "BLENDER_WORKBENCH"
 # formation beside existing masters
 x = 110
 for path in ("Elves/Ranger_02/Ranger_02.blend", "Orcs_and_Goblins/Goblin_Spearman/Goblin_Spearman.blend"):
-    blend = os.path.join(HERE, "..", "..", "..", path)
+    blend = os.path.join(HERE, "..", "..", path)
     with bpy.data.libraries.load(blend) as (src, dst):
         dst.objects = src.objects
     top = [o for o in dst.objects if o]

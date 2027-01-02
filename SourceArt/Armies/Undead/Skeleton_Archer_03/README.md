@@ -10,7 +10,7 @@ Draft. Built as a trial of the `blender-image-to-3d` skill, inside the [army art
 
 ## Finished model
 
-Master: `Draft/Skeleton_Archer_03.blend`, written by `Draft/build_model.py`; `Draft/render_model.py` makes the renders. `python3 Draft/review.py` (needs Pillow and numpy) rebuilds, scores and writes every sheet below.
+Master: `Skeleton_Archer_03.blend`, written by `build_model.py`; `render_model.py` makes the renders. `python3 review.py` (needs Pillow and numpy) rebuilds, scores and writes every sheet below.
 
 8,900 triangles (budget 6,000–10,000), 175.0 cm, one material with a `Color` attribute, body, bow, string and arrow as separate meshes.
 
@@ -22,16 +22,16 @@ Master: `Draft/Skeleton_Archer_03.blend`, written by `Draft/build_model.py`; `Dr
 
 Method: the skill's `world_gate.py` with its camera moved out for centimetre units, camera fixed to the drawing's pixel window. Front axis column 176.5, side 150, rear 243, ground row 754, 0.2384 cm/px. Masks: pixels more than 40 from white (sum of RGB), without the contact shadow under the soles.
 
-Evidence: [overlays](Draft/Previews/overlays.png) · color [front](Draft/Previews/color_front.png), [profile](Draft/Previews/color_side.png), [rear](Draft/Previews/color_back.png) · [angled views](Draft/Previews/turnaround.png) · [formation](Draft/Previews/formation.png) · [follow view](Draft/Previews/follow.png)
+Evidence: [overlays](Previews/overlays.png) · color [front](Previews/color_front.png), [profile](Previews/color_side.png), [rear](Previews/color_back.png) · [angled views](Previews/turnaround.png) · [formation](Previews/formation.png) · [follow view](Previews/follow.png)
 
 | Detail | Drawing beside model | Differences |
 |---|---|---|
-| Face (must-match 1, 2) | [front](Draft/Previews/detail_head.png), [three-quarter](Draft/Previews/detail_angles.png) | Cheekbones and jaw line are simpler than drawn; the jaw line is a painted strip. Brows are lighter. |
-| Scarf (3) | [front](Draft/Previews/detail_head.png) | Two wraps with straighter, harder folds and a less open collar. |
-| Ribs, feet (4) | [chest](Draft/Previews/detail_chest.png), [feet](Draft/Previews/detail_feet.png) | Ribs are simple bars; gaps are narrower than drawn from behind. |
-| Quiver, strap (5) | [quiver](Draft/Previews/detail_quiver.png), [rear](Draft/Previews/color_back.png) | Feathers overlap more than drawn. |
-| Bracers, hands (6) | [arrow hand](Draft/Previews/detail_hand_arrow.png), [bow hand](Draft/Previews/detail_hand_bow.png) | Fewer studs visible on the bow arm; fingers are straight bars with rounded tips. |
-| Weapons (7) | [two angles](Draft/Previews/detail_angles.png) | Bow grip wraps are plain bands. |
+| Face (must-match 1, 2) | [front](Previews/detail_head.png), [three-quarter](Previews/detail_angles.png) | Cheekbones and jaw line are simpler than drawn; the jaw line is a painted strip. Brows are lighter. |
+| Scarf (3) | [front](Previews/detail_head.png) | Two wraps with straighter, harder folds and a less open collar. |
+| Ribs, feet (4) | [chest](Previews/detail_chest.png), [feet](Previews/detail_feet.png) | Ribs are simple bars; gaps are narrower than drawn from behind. |
+| Quiver, strap (5) | [quiver](Previews/detail_quiver.png), [rear](Previews/color_back.png) | Feathers overlap more than drawn. |
+| Bracers, hands (6) | [arrow hand](Previews/detail_hand_arrow.png), [bow hand](Previews/detail_hand_bow.png) | Fewer studs visible on the bow arm; fingers are straight bars with rounded tips. |
+| Weapons (7) | [two angles](Previews/detail_angles.png) | Bow grip wraps are plain bands. |
 
 Also: parts are separate shells inside each mesh, and faint horizontal bands remain on the skull and limbs. Removing them fully drops the outline below 95%.
 
@@ -39,62 +39,62 @@ Also: parts are separate shells inside each mesh, and faint horizontal bands rem
 
 | Asked for | Drawing, before, after | Result |
 |---|---|---|
-| 1. Face | [head](Draft/Previews/fix_face_scarf.png) | Eye sockets are cut into the skull; cheekbones and jaw lines added. |
-| 2. Scarf | [head](Draft/Previews/fix_face_scarf.png) | Rebuilt as two wraps of cloth. |
-| 3. Fletching | [quiver](Draft/Previews/fix_quiver_arrows.png), [held arrow](Draft/Previews/fix_arrow_hand.png) | Flat vanes. |
-| 4. Quiver | [quiver](Draft/Previews/fix_quiver_arrows.png) | One straight tube with a rim. |
-| 5. Fingers | [bow hand](Draft/Previews/fix_bow_hand.png), [arrow hand](Draft/Previews/fix_arrow_hand.png) | Thicker with rounded tips; only slightly curled. |
-| 6. Bands | [whole front](Draft/Previews/fix_front.png) | Reduced, still visible. |
+| 1. Face | [head](Previews/fix_face_scarf.png) | Eye sockets are cut into the skull; cheekbones and jaw lines added. |
+| 2. Scarf | [head](Previews/fix_face_scarf.png) | Rebuilt as two wraps of cloth. |
+| 3. Fletching | [quiver](Previews/fix_quiver_arrows.png), [held arrow](Previews/fix_arrow_hand.png) | Flat vanes. |
+| 4. Quiver | [quiver](Previews/fix_quiver_arrows.png) | One straight tube with a rim. |
+| 5. Fingers | [bow hand](Previews/fix_bow_hand.png), [arrow hand](Previews/fix_arrow_hand.png) | Thicker with rounded tips; only slightly curled. |
+| 6. Bands | [whole front](Previews/fix_front.png) | Reduced, still visible. |
 
 ## Rig and bend test
 
-`Draft/rig.py` holds the skeleton and weights, called by `build_model.py`. `Draft/bend.py` poses, checks and renders; it saves no poses or actions. The 30 bones follow the [Elf archers](../../Elves/Archery.md), less their cloak, so their shot timing and the exporter's `arrow` handling apply.
+`rig.py` holds the skeleton and weights, called by `build_model.py`. `bend.py` poses, checks and renders; it saves no poses or actions. The 30 bones follow the [Elf archers](../../Elves/Archery.md), less their cloak, so their shot timing and the exporter's `arrow` handling apply.
 
 Every part follows one bone. Only the spine, cloth, shoulder bar and bow blend, never more than two bones a vertex. The neutral pose is the approved held pose, not the arms-out detached one proposed at the drawing review: the arms already clear the body.
 
 | Pose | Views | Result |
 |---|---|---|
-| Neutral | [sheet](Draft/Previews/bend_neutral.png) | matches the approved model; outline scores unchanged |
-| Deep crouch | [sheet](Draft/Previews/bend_crouch.png) | knees and hips hold |
-| Arms overhead | [sheet](Draft/Previews/bend_overhead.png) | shoulders hold |
-| Twisted torso | [sheet](Draft/Previews/bend_twist.png) | spine blends without tearing |
-| Full bow draw | [sheet](Draft/Previews/bend_draw.png) | string stays on the limb tips; bow, string and arrow cross no body part |
+| Neutral | [sheet](Previews/bend_neutral.png) | matches the approved model; outline scores unchanged |
+| Deep crouch | [sheet](Previews/bend_crouch.png) | knees and hips hold |
+| Arms overhead | [sheet](Previews/bend_overhead.png) | shoulders hold |
+| Twisted torso | [sheet](Previews/bend_twist.png) | spine blends without tearing |
+| Full bow draw | [sheet](Previews/bend_draw.png) | string stays on the limb tips; bow, string and arrow cross no body part |
 
-Measured values are in [bend.checks.json](Draft/bend.checks.json). The crossing check covers the bow, string and arrow against the body, not body parts against each other. In the crouch the lowest point is 0.55 cm under the floor.
+Measured values are in [bend.checks.json](bend.checks.json). The crossing check covers the bow, string and arrow against the body, not body parts against each other. In the crouch the lowest point is 0.55 cm under the floor.
 
 Open points: the tops of the thigh bones show as flat ends beside the pelvis from angled views (as in the approved model); the fingers are one rigid piece per hand; the cloth follows one bone and will need care in the run.
 
 ## Key poses
 
-Every animation this unit needs: idle, walk, run, guard, hit, death and the shot (draw, aim and release, in one `Shoot` action). `Draft/keys.py` follows Ranger 02. Research: [bow](../../Research/Bow.md), [movement](../../Research/Movement.md).
+Every animation this unit needs: idle, walk, run, guard, hit, death and the shot (draw, aim and release, in one `Shoot` action). `keys.py` follows Ranger 02. Research: [bow](../../Research/Bow.md), [movement](../../Research/Movement.md).
 
 | Action | Key frames at 30 fps | Poses |
 |---|---|---|
-| Idle | 1, 31 | [side](Draft/Previews/keys_Idle_side.png), [game angle](Draft/Previews/keys_Idle_game.png) |
-| Walk | 1, 9, 17, 25 | [side](Draft/Previews/keys_Walk_side.png), [game angle](Draft/Previews/keys_Walk_game.png) |
-| Run | 1, 9, 11, 19 | [side](Draft/Previews/keys_Run_side.png), [game angle](Draft/Previews/keys_Run_game.png) |
-| Guard | 1, 31 | [side](Draft/Previews/keys_Guard_side.png), [game angle](Draft/Previews/keys_Guard_game.png) |
-| Hit | 1, 6, 13 | [side](Draft/Previews/keys_Hit_side.png), [game angle](Draft/Previews/keys_Hit_game.png) |
-| Death | 8, 18, 28, 47 | [side](Draft/Previews/keys_Death_side.png), [game angle](Draft/Previews/keys_Death_game.png) |
-| Shoot | ready 1, nock 36, anchor 50, hold 57, release 58, reach 65, ready 80 | [side](Draft/Previews/keys_Shoot_side.png), [game angle](Draft/Previews/keys_Shoot_game.png) |
+| Idle | 1, 31 | [side](Previews/keys_Idle_side.png), [game angle](Previews/keys_Idle_game.png) |
+| Walk | 1, 9, 17, 25 | [side](Previews/keys_Walk_side.png), [game angle](Previews/keys_Walk_game.png) |
+| Run | 1, 9, 11, 19 | [side](Previews/keys_Run_side.png), [game angle](Previews/keys_Run_game.png) |
+| Guard | 1, 31 | [side](Previews/keys_Guard_side.png), [game angle](Previews/keys_Guard_game.png) |
+| Hit | 1, 6, 13 | [side](Previews/keys_Hit_side.png), [game angle](Previews/keys_Hit_game.png) |
+| Death | 8, 18, 28, 47 | [side](Previews/keys_Death_side.png), [game angle](Previews/keys_Death_game.png) |
+| Shoot | ready 1, nock 36, anchor 50, hold 57, release 58, reach 65, ready 80 | [side](Previews/keys_Shoot_side.png), [game angle](Previews/keys_Shoot_game.png) |
 
 Approved by the owner, 2027-01-01:
 - The shot uses the [Elf archers' timing](../../Elves/Archery.md): 80 frames, release at 58, so Unreal's arrow frames apply unchanged.
 - The right hand keeps an arrow, point down, outside the shot, as drawn.
 - The movement is the Ranger's, with no separate undead manner.
 
-Measured values at the key poses are in [keys.checks.json](Draft/keys.checks.json).
+Measured values at the key poses are in [keys.checks.json](keys.checks.json).
 
 ## Full motion
 
 All seven actions are in the master as `A_Skeleton_Archer_03_<Action>` at 30 fps: Idle 61 frames, Walk 33, Run 21, Guard 61, Hit 22, Death 47, Shoot 80. Videos beside Ranger 02, side and game angle, real speed and 0.4×:
 
 ```sh
-MOTION=<frames folder> python3 Draft/review.py
-python3 Draft/videos.py <frames folder> <video folder>
+MOTION=<frames folder> python3 review.py
+python3 videos.py <frames folder> <video folder>
 ```
 
-| Check ([motion.checks.json](Draft/motion.checks.json)) | Result |
+| Check ([motion.checks.json](motion.checks.json)) | Result |
 |---|---|
 | Walk | 124 cm/s (Elves 130), no frame with both feet off the floor, planted slide under 0.25 cm a frame |
 | Run | 293 cm/s (Elves 300), both feet off the floor at frames 10 and 20, planted slide under 0.02 cm a frame |
@@ -107,7 +107,7 @@ Open points: the fingers open as one piece; foot slide is measured, velocity acr
 
 ## Distance versions
 
-`Draft/lods.py` (run by `review.py`) collapses LOD0 into LOD1–3, keeping the sole points, and checks every action at every level. [Comparison](Draft/Previews/lods.png): three poses per level, then the same at 200, 100 and 50 px frame height. These sizes are a proposal; switching distances are chosen in Unreal.
+`lods.py` (run by `review.py`) collapses LOD0 into LOD1–3, keeping the sole points, and checks every action at every level. [Comparison](Previews/lods.png): three poses per level, then the same at 200, 100 and 50 px frame height. These sizes are a proposal; switching distances are chosen in Unreal.
 
 | Level | Body | Bow | String | Arrow | Total | Range |
 |---|---:|---:|---:|---:|---:|---|
@@ -116,7 +116,7 @@ Open points: the fingers open as one piece; foot slide is measured, velocity acr
 | LOD2 | 900 | 120 | 48 | 40 | 1,108 | 800–1,400 |
 | LOD3 | 400 | 110 | 40 | 24 | 574 | 300–600 |
 
-At every level ([lods.checks.json](Draft/lods.checks.json)): walk support and run airtime as at LOD0, planted slide under 0.25 cm a frame, lowest point within 0.1 cm under the floor, and the only crossing is the accepted one at Shoot 33–35 or 34–35.
+At every level ([lods.checks.json](lods.checks.json)): walk support and run airtime as at LOD0, planted slide under 0.25 cm a frame, lowest point within 0.1 cm under the floor, and the only crossing is the accepted one at Shoot 33–35 or 34–35.
 
 Seen up close: the mint eyes are gone from LOD2; LOD3 has gaps in the limbs and loose bow tips. Mesh watertightness was not checked.
 
