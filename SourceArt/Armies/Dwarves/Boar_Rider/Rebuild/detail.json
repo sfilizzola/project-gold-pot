@@ -1,0 +1,287 @@
+{
+ "LOD0": {
+  "triangles": 18044,
+  "meshes": {
+   "SK_Boar_LOD0": 8322,
+   "SK_Rider_LOD0": 8744,
+   "Hammer_LOD0": 978
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {
+     "16": {
+      "rider": [
+       "upperarm_r"
+      ]
+     },
+     "20": {
+      "rider": [
+       "upperarm_r"
+      ]
+     },
+     "21": {
+      "rider": [
+       "upperarm_r"
+      ]
+     }
+    }
+   },
+   "Death": {
+    "lowest_cm": -0.8,
+    "hammer_meets": {}
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Run": {
+    "lowest_cm": 0.0,
+    "hammer_meets": {}
+   },
+   "Walk": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   }
+  }
+ },
+ "LOD1": {
+  "triangles": 8986,
+  "meshes": {
+   "SK_Boar_LOD1": 4076,
+   "SK_Rider_LOD1": 4190,
+   "Hammer_LOD1": 720
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {
+     "16": {
+      "rider": [
+       "upperarm_r"
+      ]
+     },
+     "20": {
+      "rider": [
+       "upperarm_r"
+      ]
+     },
+     "21": {
+      "rider": [
+       "upperarm_r"
+      ]
+     }
+    }
+   },
+   "Death": {
+    "lowest_cm": -0.6,
+    "hammer_meets": {
+     "18": {
+      "rider": [
+       "pelvis"
+      ]
+     },
+     "24": {
+      "rider": [
+       "head"
+      ]
+     }
+    }
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Run": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Walk": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   }
+  }
+ },
+ "LOD2": {
+  "triangles": 3790,
+  "meshes": {
+   "SK_Boar_LOD2": 1684,
+   "SK_Rider_LOD2": 1766,
+   "Hammer_LOD2": 340
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Death": {
+    "lowest_cm": -1.8,
+    "hammer_meets": {
+     "16": {
+      "rider": [
+       "clavicle_r",
+       "spine_01"
+      ]
+     },
+     "17": {
+      "rider": [
+       "clavicle_r",
+       "spine_01"
+      ]
+     },
+     "18": {
+      "rider": [
+       "pelvis"
+      ]
+     },
+     "24": {
+      "rider": [
+       "head"
+      ]
+     }
+    }
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Run": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Walk": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   }
+  }
+ },
+ "LOD3": {
+  "triangles": 1988,
+  "meshes": {
+   "SK_Boar_LOD3": 856,
+   "SK_Rider_LOD3": 950,
+   "Hammer_LOD3": 182
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {
+     "16": {
+      "rider": [
+       "clavicle_r",
+       "lowerarm_r",
+       "spine_01",
+       "upperarm_r"
+      ]
+     },
+     "17": {
+      "rider": [
+       "clavicle_r",
+       "lowerarm_r",
+       "spine_01",
+       "upperarm_r"
+      ]
+     },
+     "18": {
+      "rider": [
+       "upperarm_r"
+      ]
+     },
+     "19": {
+      "rider": [
+       "clavicle_r",
+       "lowerarm_r",
+       "spine_01",
+       "upperarm_r"
+      ]
+     },
+     "20": {
+      "rider": [
+       "clavicle_r",
+       "lowerarm_r",
+       "spine_01",
+       "upperarm_r"
+      ]
+     },
+     "21": {
+      "rider": [
+       "clavicle_r",
+       "lowerarm_r",
+       "spine_01",
+       "upperarm_r"
+      ]
+     }
+    }
+   },
+   "Death": {
+    "lowest_cm": -1.8,
+    "hammer_meets": {
+     "16": {
+      "rider": [
+       "pelvis"
+      ]
+     },
+     "17": {
+      "rider": [
+       "pelvis"
+      ]
+     },
+     "18": {
+      "rider": [
+       "pelvis"
+      ]
+     },
+     "20": {
+      "boar": [
+       "barrel"
+      ]
+     }
+    }
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Run": {
+    "lowest_cm": -0.8,
+    "hammer_meets": {}
+   },
+   "Walk": {
+    "lowest_cm": -0.4,
+    "hammer_meets": {}
+   }
+  }
+ }
+}

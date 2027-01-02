@@ -1,9 +1,9 @@
 # Boar Rider rebuild from a Meshy model
 
 ## Status
-Stage: 5, full motion
-Waiting on you: approve the full motion
-Last approved: key poses, 2027-01-02
+Stage: 7, in Unreal
+Waiting on you: nothing yet
+Last approved: full motion, 2027-01-02
 Skipped gates: drawing, rough shape and finished model checks; the owner supplied the model and asked to start after modeling
 
 **Exception to the art standard.** The standard forbids generated meshes. The owner made this model with Meshy and asked on 2027-01-02 to use it as a test of the workflow. This applies to this unit only.
@@ -16,11 +16,12 @@ The current Boar Rider stays in the game until the last stage.
 |---|---|
 | `Meshy.blend` | The owner's model, unchanged |
 | `split.py`, `build.py` | Cut it into boar, rider and hammer, close the cuts and the fists, add both rigs and weights. Write `Boar_Rider.blend` |
-| `Boar_Rider.blend` | The rigged draft, LOD0 only, with all fourteen actions and a timeline of them in a row |
+| `Boar_Rider.blend` | The rigged draft, LOD0 only, LOD0 to LOD3, with all fourteen actions and a timeline of them in a row |
 | `keys.py`, `keys.json` | The key poses |
 | `bend.json` | The bend test poses |
 | `move.py` | Moves between the key poses, bakes both rigs, plays the actions back and measures every frame |
 | [`Previews/Motion.mp4`](Previews/Motion.mp4) | All seven actions, side and game camera |
+| `detail.py`, `detail.json` | Colors each face from the texture, makes LOD1 to LOD3, plays every action on every level |
 | `pose.py` | Poses both rigs, measures hooves, reach and hammer contacts, draws the sheets |
 
 From `Dwarves/Boar_Rider`, with `$blender` as in the [toolkit](../../../Toolkit.md):
@@ -31,6 +32,7 @@ python3 Rebuild/keys.py
 $blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/pose.py -- Rebuild/keys.json /tmp/Boar_Rider/keys
 $blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/pose.py -- Rebuild/bend.json /tmp/Boar_Rider/bend
 $blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/move.py -- /tmp/Boar_Rider/motion --save
+$blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/detail.py -- /tmp/Boar_Rider/lod --save
 ```
 
 The shared `bend.py`, `motion.py`, `animate.py` and `distance.py` handle one figure, not a rider on a mount, so this unit has its own scripts.
@@ -58,8 +60,8 @@ References: [mounted rider and boar](../../../Research/Mount.md).
 | Differences from the drawing | Hammer about 126 cm long, about 77 cm in the drawing (estimate). No rein: the left fist rests on the neck strap |
 | Height, facing and grip axes | 221 cm, faces −Y, hammer in `hand_r` |
 | Skeleton family and bind compatibility | `Boar` 19 bones and `Rider` 21 bones, same names as the current unit. Joints moved to fit this body, so old clips do not fit |
-| Material, color channels and UVs | Meshy's packed 2048 texture, and a `Color` attribute sampled from it. The game material reads `Color` only: open question for stage 7 |
-| Triangles | LOD0 7,252: boar 3,078, rider 3,950, hammer 224. The mounted range is 16,000–28,000, so it is well under |
+| Material, color channels and UVs | One color per face in `Color`, sampled from Meshy's packed 2048 texture, which the game does not read. Alpha 0, not metallic ([texture against colors](Previews/Paint.png)) |
+| Triangles | LOD0 17,984, LOD1 8,990, LOD2 3,792, LOD3 1,990, all inside the mounted ranges. The shape is 7,252; LOD0 splits triangles where the paint changes |
 | Bend test, 2027-01-02 | Passed by the agent: [body and hammer](Previews/Bend.png), [legs](Previews/Stride.png), [seat](Previews/Seat.png). No hammer contact in any pose |
 | Mesh check, 2027-01-02 | `validate.py`: 0 warnings, 0 failures. No open edges |
 | Key pose numbers, 2027-01-02 | Hammer touches neither body in any of the 20 poses. Carrying hooves within 0.3 cm of the floor |
@@ -70,4 +72,5 @@ References: [mounted rider and boar](../../../Research/Mount.md).
 | Changes since the approved key poses | Front legs slide forward in the collapse instead of folding through the cloth; the left hand flies further out in the hit; the fall has a buckling pose and a bounce, and legs fold where the floor is; gallop hooves tip onto their toes earlier and the right fore lands 6 cm further back; Run keys 2 and 20 moved to 3 and 19; chop steps one hoof at a time; the guard breathes more; hammer in-betweens (`BREAKS` in `keys.py`) |
 | Motion checks, 2027-01-02 | Every frame played back: no hammer contact, planted hooves slide under 0.2 cm a frame, loops close exactly. No joint turns more than 45° in a frame except the arm as the pair hits the ground (69°) |
 | Separate review of the motion, 2027-01-02 | Found the fall lifting and clipping, a jolt in the gallop, floating hooves in the chop, a still guard and the left hand in the shoulder plate. All changed; the changes were checked by the builder, not by a second reviewer |
-| Distance versions, Unreal | Not started |
+| Distance versions, 2027-01-02 | Passed by the agent: [levels](Previews/Levels.png), switches to [LOD1](Previews/Switch_1.png), [LOD2](Previews/Switch_2.png), [LOD3](Previews/Switch_3.png), [every action on every level](detail.json). Hooves at most 1.8 cm under the floor. The hammer touches the rider in the chop and fall: 0.1 cm or less on LOD0 to LOD2, 1.5 cm on LOD3 |
+| Unreal | Not started |

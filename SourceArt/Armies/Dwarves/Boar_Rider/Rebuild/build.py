@@ -315,15 +315,6 @@ def nearest_owner(obj, mesh, owner):
     return [owner[tree.find(v.co)[1]] for v in obj.data.vertices]
 
 
-def paint(obj):
-    """The exporter needs a Color attribute. Alpha is how metallic the face is: none here, until the material is decided."""
-    colors = split.face_colors(obj.data)
-    layer = obj.data.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER')
-    for p in obj.data.polygons:
-        for i in p.loop_indices:
-            layer.data[i].color = (*colors[p.index], 0)
-
-
 def main():
     scene = bpy.context.scene
     for obj in [o for o in bpy.data.objects if o.name != 'Mesh_0']:
@@ -360,7 +351,6 @@ def main():
     for key, obj in objects.items():
         level.objects.link(obj)
         obj.parent = mount if key == 'boar' else man
-        paint(obj)
     man.parent, man.parent_type, man.parent_bone = mount, 'BONE', 'seat'
     bpy.context.view_layer.update()
     man.matrix_world = Matrix.Identity(4)
