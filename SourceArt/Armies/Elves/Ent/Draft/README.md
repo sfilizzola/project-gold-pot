@@ -1,9 +1,9 @@
 # Ent from a Meshy model
 
 ## Status
-Stage: 4, research and key poses
-Waiting on you: approve the key poses
-Last approved: finished model and texture, supplied by the owner, 2027-01-02
+Stage: 5, full motion
+Waiting on you: approve the full motion
+Last approved: key poses, 2027-01-02. The owner also accepted his arms brushing his own leaves
 Skipped gates: drawing and rough shape; the owner supplied the finished model and asked to do the remaining steps
 
 **Exception to the art standard.** The standard forbids generated meshes. The owner supplied this Meshy model as approved on 2027-01-02. This applies to this unit only.
@@ -16,11 +16,13 @@ The owner allowed a third worktree for this unit on 2027-01-02, as an exception 
 |---|---|
 | `Meshy.blend` | The owner's model, unchanged |
 | `build.py` | Scales it to 400 cm, adds the skeleton, weights and `Color`. Writes `Ent.blend` |
-| `Ent.blend` | The rigged draft, LOD0 only, no actions yet |
+| `Ent.blend` | The rigged draft, LOD0 only, with the seven actions in a row on the timeline |
 | `pose.py` | Poses the Ent, measures soles, hands and contacts, draws the sheets |
 | `bend.json` | The bend test poses |
 | `keys.py`, `keys.json` | The key poses |
-| [`Previews/Keys.png`](Previews/Keys.png), [`Keys_Game.png`](Previews/Keys_Game.png) | The key poses from the front and from the game camera |
+| `move.py` | Moves between the key poses, bakes the actions, plays them back and checks every frame |
+| [`Previews/Motion.mp4`](Previews/Motion.mp4) | Every action from three sides, at real speed and then at a third |
+| [`Previews/Keys.png`](Previews/Keys.png), [`Keys_Game.png`](Previews/Keys_Game.png) | The key poses as approved, before the stage 5 changes to Run and Hit |
 
 From `Elves/Ent`, with `$blender` as in the [toolkit](../../../Toolkit.md):
 
@@ -29,23 +31,40 @@ $blender -b Draft/Meshy.blend --python-exit-code 1 -P Draft/build.py
 $blender -b Draft/Ent.blend --python-exit-code 1 -P Draft/pose.py -- Draft/bend.json /tmp/Ent/bend
 python3 Draft/keys.py
 $blender -b Draft/Ent.blend --python-exit-code 1 -P Draft/pose.py -- Draft/keys.json /tmp/Ent/keys
+$blender -b Draft/Ent.blend --python-exit-code 1 -P Draft/move.py -- /tmp/Ent/motion --render --save
 ```
 
 The shared `bend.py` and `motion.py` need a weapon in the right hand and a model built with `shapes.py`, so this unit has its own script.
 
 ## Key poses
 
-| Action | Key poses (frame at 30 fps, provisional) |
+| Action | Key poses (frame at 30 fps) |
 |---|---|
 | Idle | breath out 1, breath in 46 |
 | Walk | right lands 1, left passes 17, left lands 33, right passes 49 |
 | Run | right lands 1, left drives 9, left lands 17, right drives 25 |
 | Guard | ready 1 |
 | Smash | windup 20, hit 29, follow-through 34, recovery 48 |
-| Hit | struck 6, settling 15 |
-| Death | struck 8, sways 26, topples 42, down 56 |
+| Hit | struck 8, settling 17 |
+| Death | struck 8, sways 26, topples about 47, trunk lands 54 |
 
 References: [Ents and other walking trees](../../../Research/Ent.md).
+
+## Full motion
+
+| Action | Frames | Notes |
+|---|---|---|
+| Idle | 91, loop | |
+| Walk | 65, loop | 102 cm/s |
+| Run | 33, loop | 277.5 cm/s |
+| Guard | 61, loop | |
+| Smash | 66 | hit at 29 |
+| Hit | 32 | |
+| Death | 72 | trunk lands at 54 |
+
+Checked on every frame of the baked actions: all targets in reach, nothing below the floor, loops close, arms touch only his leaves, the two feet never touch each other, and a planted foot slips at most 0.7 cm. In the fall the left heel moves about 25 cm as the feet fall apart.
+
+A fresh reviewer failed the first Run (arms almost still) and Hit (raised open hand read as a wave from behind). Both key poses changed after the owner's approval: the arms now swing in Run, and the left hand stays at shoulder height in Hit. The second review passed Run, Hit, Death, Idle and Guard; Walk and Smash passed the first and did not change. Left as they are: the feet tip as rigid plates, and Idle and Guard nearly stop at each end of the breath.
 
 ## Record
 

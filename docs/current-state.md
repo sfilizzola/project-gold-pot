@@ -4,7 +4,7 @@ Last reviewed 2027-01-02. Each verification entry below says what was observed o
 
 ## Ent draft from a Meshy model (2027-01-02)
 
-On branch `art/ent`. The owner supplied the finished model. It is rigged and passed the bend test in Blender. The key poses await the owner. There is no full motion, distance version or Unreal import yet. See its [status](../SourceArt/Armies/Elves/Ent/Draft/README.md).
+On branch `art/ent`. The owner supplied the finished model. It is rigged and passed the bend test in Blender. The key poses are approved. All seven actions are animated and checked in Blender, and await the owner. There is no distance version or Unreal import yet. See its [status](../SourceArt/Armies/Elves/Ent/Draft/README.md).
 
 ## Meshy drawing review (2027-01-02)
 
