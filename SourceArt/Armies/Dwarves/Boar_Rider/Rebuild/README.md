@@ -2,13 +2,13 @@
 
 ## Status
 Stage: 7, in Unreal
-Waiting on you: play it and approve it in game
-Last approved: full motion, 2027-01-02
+Waiting on you: nothing; approved
+Last approved: in Unreal, 2027-01-02
 Skipped gates: drawing, rough shape and finished model checks; the owner supplied the model and asked to start after modeling
 
 **Exception to the art standard.** The standard forbids generated meshes. The owner made this model with Meshy and asked on 2027-01-02 to use it as a test of the workflow. This applies to this unit only.
 
-On branch `art/boar-rider-01` this model is the one in the game. The former one is kept as `Original.blend` and stays on `dev` until the owner approves.
+This model is the one in the game. The former master is kept as `Original.blend`.
 
 ## Files
 
@@ -70,6 +70,7 @@ References: [mounted rider and boar](../../../Research/Mount.md).
 | Key pose numbers, 2027-01-02 | Hammer touches neither body in any of the 20 poses. Carrying hooves within 0.3 cm of the floor |
 | Separate review of the key poses, 2027-01-02 | Found ten faults. Changed: last death pose now rests on the ground, windup visible from the game camera, gallop leans with the hammer trailing, struck pose no longer copies the hit or cuts the beard, hammer drops in the collapse, higher gallop flight, larger breath. Gallop poses were paired again with matching reference frames. The changes were checked by the builder, not by a second reviewer |
 | Separate review in Unreal, 2027-01-02 | Seen on the earlier per-face-color import. Jagged and broken emblems: the texture replaced those colors. Left for the owner: hooves slide at riding speed (Riders move at 12.5 m/s, the gallop plays at most 7.6 m/s; the former unit had the same setting), the unit reads darker and smoother than its flat-faceted army, and the hammer blow lands low on the boar's right. Game-wide: Hit, Death and Walk are not played, and an attack moves only the rider's upper body |
+| Owner approval | In Unreal, 2027-01-02, and merged into `dev` |
 | Known differences | The boar's short legs stay fairly straight when it lies dead. Its head lifts a little off the floor as it rolls. Nothing mounted was found to compare idle and guard with |
 | Actions | Idle 61, Walk 33, Run 21, Guard 61, Chop 33, Hit 19, Death 43 frames at 30 fps, each as `A_Boar_…` and `A_Rider_…` |
 | Timing and speed | Walk 45 cm/s, Run 190 cm/s (the game's `RunClipSpeed` for the unit is 189). Chop: windup 11, hit 16, follow-through 20 |
