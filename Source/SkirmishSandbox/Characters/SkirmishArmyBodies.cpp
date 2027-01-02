@@ -43,6 +43,7 @@ ASkirmishHighArcher::ASkirmishHighArcher()
     Dress(ElfFolder, TEXT("High_Archer"), 96.f, Infantry, 319.8f, TEXT("Shoot"), TEXT("Shoot"));
     GetThrow()->Equip(TEXT("/Game/Weapons/Projectiles/SM_ElfArrow.SM_ElfArrow"), TEXT("arrow"), 57, 76, false, TEXT("hand_l"));
 }
+ASkirmishEnt::ASkirmishEnt() { Dress(ElfFolder, TEXT("Ent"), 200.f, Huge, 277.5f, TEXT("Smash"), TEXT("Smash")); }
 
 ASkirmishSkeletonArcher::ASkirmishSkeletonArcher()
 {
@@ -85,6 +86,7 @@ const ASkirmishCharacter* SkirmishBodyFor(ESkirmishArmy Army, EArmyRole Role)
         case EArmyRole::Commander: return GetDefault<ASkirmishHighArcher>();
         case EArmyRole::Warriors: return GetDefault<ASkirmishWoodlandSwordsman>();
         case EArmyRole::Archers: return GetDefault<ASkirmishElfRanger>();
+        case EArmyRole::Brute: return GetDefault<ASkirmishEnt>();
         default: break;
         }
     }

@@ -1,0 +1,54 @@
+{
+ "LOD0": {
+  "triangles": 8892,
+  "defects": {},
+  "lowest_cm": {
+   "Death": -0.0,
+   "Guard": -0.0,
+   "Hit": -0.0,
+   "Idle": -0.0,
+   "Run": -0.0,
+   "Smash": -0.01,
+   "Walk": -0.0
+  }
+ },
+ "LOD1": {
+  "triangles": 4400,
+  "defects": {},
+  "lowest_cm": {
+   "Death": -0.0,
+   "Guard": 0.0,
+   "Hit": 0.0,
+   "Idle": 0.0,
+   "Run": -0.01,
+   "Smash": -0.01,
+   "Walk": -0.01
+  }
+ },
+ "LOD2": {
+  "triangles": 2200,
+  "defects": {},
+  "lowest_cm": {
+   "Death": -0.0,
+   "Guard": -0.0,
+   "Hit": -0.0,
+   "Idle": -0.0,
+   "Run": -0.0,
+   "Smash": -1.08,
+   "Walk": -0.0
+  }
+ },
+ "LOD3": {
+  "triangles": 1100,
+  "defects": {},
+  "lowest_cm": {
+   "Death": -0.16,
+   "Guard": -0.0,
+   "Hit": -0.0,
+   "Idle": -0.0,
+   "Run": -0.0,
+   "Smash": -0.32,
+   "Walk": -0.0
+  }
+ }
+}

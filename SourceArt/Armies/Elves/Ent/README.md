@@ -1,9 +1,9 @@
 # Ent from a Meshy model
 
 ## Status
-Stage: 5, full motion
-Waiting on you: approve the full motion
-Last approved: key poses, 2027-01-02. The owner also accepted his arms brushing his own leaves
+Stage: 7, in Unreal, **awaiting approval**
+Waiting on you: play with him and approve
+Last approved: full motion, 2027-01-02. The owner also accepted his arms brushing his own leaves
 Skipped gates: drawing and rough shape; the owner supplied the finished model and asked to do the remaining steps
 
 **Exception to the art standard.** The standard forbids generated meshes. The owner supplied this Meshy model as approved on 2027-01-02. This applies to this unit only.
@@ -16,7 +16,9 @@ The owner allowed a third worktree for this unit on 2027-01-02, as an exception 
 |---|---|
 | `Meshy.blend` | The owner's model, unchanged |
 | `build.py` | Scales it to 400 cm, adds the skeleton, weights and `Color`. Writes `Ent.blend` |
-| `Ent.blend` | The rigged draft, LOD0 only, with the seven actions in a row on the timeline |
+| `Ent.blend` | The master: four distance levels and the seven actions in a row on the timeline |
+| `lods.py`, `distance.json` | Makes LOD1 to LOD3 and checks every action at every level |
+| [`Previews/Levels.png`](Previews/Levels.png) | The four levels side by side |
 | `pose.py` | Poses the Ent, measures soles, hands and contacts, draws the sheets |
 | `bend.json` | The bend test poses |
 | `keys.py`, `keys.json` | The key poses |
@@ -27,11 +29,12 @@ The owner allowed a third worktree for this unit on 2027-01-02, as an exception 
 From `Elves/Ent`, with `$blender` as in the [toolkit](../../../Toolkit.md):
 
 ```sh
-$blender -b Draft/Meshy.blend --python-exit-code 1 -P Draft/build.py
-$blender -b Draft/Ent.blend --python-exit-code 1 -P Draft/pose.py -- Draft/bend.json /tmp/Ent/bend
-python3 Draft/keys.py
-$blender -b Draft/Ent.blend --python-exit-code 1 -P Draft/pose.py -- Draft/keys.json /tmp/Ent/keys
-$blender -b Draft/Ent.blend --python-exit-code 1 -P Draft/move.py -- /tmp/Ent/motion --render --save
+$blender -b Meshy.blend --python-exit-code 1 -P build.py
+$blender -b Ent.blend --python-exit-code 1 -P pose.py -- bend.json /tmp/Ent/bend
+python3 keys.py
+$blender -b Ent.blend --python-exit-code 1 -P pose.py -- keys.json /tmp/Ent/keys
+$blender -b Ent.blend --python-exit-code 1 -P move.py -- /tmp/Ent/motion --render --save
+$blender -b Ent.blend --python-exit-code 1 -P lods.py -- /tmp/Ent/lods --save
 ```
 
 The shared `bend.py` and `motion.py` need a weapon in the right hand and a model built with `shapes.py`, so this unit has its own script.
@@ -75,11 +78,14 @@ A fresh reviewer failed the first Run (arms almost still) and Hit (raised open h
 | Differences from the drawing | Five spread fingers with palms forward; the drawing has three curled fingers and a thumb. Accepted with the supplied model |
 | Height, facing | 400 cm, faces −Y, no weapon |
 | Skeleton family | `Ent`, 43 bones: the standard names, two bones in each digit, `bough_r`, `bough_l` and `crown` for the branches |
-| Material, color channels and UVs | Meshy's packed textures, and a `Color` attribute sampled from them. The game material reads `Color` only: open question for stage 7 |
-| Triangles | LOD0 8,892. The large-creature range is 16,000–30,000, so it is under |
+| Material, color channels and UVs | Meshy's UVs and base color texture. In Unreal he has his own material, `M_Ent`, which shows that texture; Meshy's other two textures are not used. The `Color` attribute sampled from it stays, for the exporter |
+| Triangles | 8,892 / 4,400 / 2,200 / 1,100. Below the large-creature ranges, which the table treats as a reference with no minimum |
 | Required animations | Idle, Walk, Run, Guard, Smash, Hit, Death. `Smash` and the 202 cm/s run follow the Troll and Forge Golem |
 | Mesh check, 2027-01-02 | `validate.py`: 0 warnings, 0 failures. No open edges. At most four weights per point, adding up to 1 |
 | Bend test, 2027-01-02 | Passed by the agent: [seven poses from three sides](Previews/Bend.png). No collapsed joint. Raised arms brush the leaves |
 | Key pose numbers, 2027-01-02 | Standing soles on the floor and every limb in reach in all 21 poses. No arm passes through the trunk or legs. Arms still touch the leaves or boughs in Guard, Smash, Hit and the topple |
 | Separate review of the key poses, 2027-01-02 | Ten points, all acted on: smash fists visible from the game camera, run leans more and steps longer than the walk, recovery, settling and sway no longer look alike, one knee gives in the death, fallen arms rest on the ground. The changes were checked by the builder, not by a second reviewer |
-| Remaining issues | The exporter expects at least two meshes per level; this unit has one. Settle at stage 7 |
+| Distance versions, 2027-01-02 | Passed by the agent: closed surfaces, no action sinks more than 1.1 cm at any level, outline, face and leaves hold at the switch sizes. Blender pictures only; the switches were not watched in the game |
+| In the game | Elves' Brute, named Ent, 400 cm capsule, same radius as the other large units. The run clip plays at 400 cm/s, 1.44 times as fast as approved. The smash is listed from `pelvis`, so the whole body plays it. The Walk clip is imported but the game never asks for it |
+| Engine import, play check and profile | PLAY |
+| Remaining issues | Damage lands when a swing starts, before the fists arrive, as with every unit. Swinging while moving would show the smash's legs. Hit and Death are imported but the game does not play them |

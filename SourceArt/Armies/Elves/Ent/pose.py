@@ -1,6 +1,6 @@
 """Pose the Ent from a file, measure the floor and the hands against the body, and draw it. Never saves the master.
 
-Blender -b Draft/Ent.blend --python-exit-code 1 -P Draft/pose.py -- <poses.json> <output folder> [action ...]
+Blender -b Ent.blend --python-exit-code 1 -P pose.py -- <poses.json> <output folder> [action ...]
 
 Every triple is (toward the left hand, forward, up) in cm, or (lean forward, tilt left, turn left) in degrees from standing straight.
   hips    move from rest, then angles         chest, head   angles

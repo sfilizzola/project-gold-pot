@@ -1,0 +1,19 @@
+{
+  "bones": 43,
+  "triangles": [
+    8892,
+    4400,
+    2200,
+    1100
+  ],
+  "clips": {
+    "Death": 71,
+    "Guard": 60,
+    "Hit": 31,
+    "Idle": 90,
+    "Run": 32,
+    "Smash": 65,
+    "Walk": 64
+  },
+  "texture": "T_Ent.jpg"
+}

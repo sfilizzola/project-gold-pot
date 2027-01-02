@@ -25,6 +25,27 @@ def material():
     return mat
 
 
+def textured(path, dest, unit):
+    """A material of its own for a unit that brings a texture."""
+    task = u.AssetImportTask()
+    task.filename, task.destination_path, task.destination_name = str(path), dest, path.stem
+    task.automated = task.replace_existing = task.save = True
+    TOOLS.import_asset_tasks([task])
+    name = 'M_'+unit
+    # It points at the texture just imported, so it is built only once. Rebuilding its graph crashes the editor.
+    if ASSETS.does_asset_exist(dest+'/'+name):
+        return ASSETS.load_asset(dest+'/'+name)
+    texture = ASSETS.load_asset(dest+'/'+path.stem)
+    mat = TOOLS.create_asset(name, dest, u.Material, u.MaterialFactoryNew())
+    edit = u.MaterialEditingLibrary
+    sample = edit.create_material_expression(mat, u.MaterialExpressionTextureSample, -380, 0)
+    sample.set_editor_property('texture', texture)
+    assert edit.connect_material_property(sample, 'RGB', u.MaterialProperty.MP_BASE_COLOR)
+    edit.set_material_usage(mat, u.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+    assert ASSETS.save_loaded_asset(mat, False)
+    return mat
+
+
 def read(path, dest, skeleton=None):
     task = u.AssetImportTask()
     task.filename = str(path)
@@ -75,7 +96,7 @@ def build(path, mat):
     for i in range(1,4):
         assert SK.import_lod(mesh, i, str(path.with_name(stem+'_LOD'+str(i)+'.fbx'))) == i
     print('LEVELS', [SK.get_num_verts(mesh, i) for i in range(4)])
-    assign_material(mesh, mat)
+    assign_material(mesh, textured(path.with_name(info['texture']), dest, unit) if 'texture' in info else mat)
     assert ASSETS.save_loaded_asset(mesh.get_editor_property('skeleton'), False)
     assert ASSETS.save_loaded_asset(mesh, False)
     for move, frames in info['clips'].items():

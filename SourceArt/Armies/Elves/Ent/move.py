@@ -1,6 +1,6 @@
 """Stage 5: move between the approved key poses, bake the actions, play them back and check every frame.
 
-Blender -b Draft/Ent.blend --python-exit-code 1 -P Draft/move.py -- <output folder> [--save] [--render] [action ...]
+Blender -b Ent.blend --python-exit-code 1 -P move.py -- <output folder> [--save] [--render] [action ...]
 
 --save stores the actions in the draft. --render writes a side, a three-quarter and a game picture of every frame.
 """
@@ -15,7 +15,7 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
-sys.path[:0] = [str(HERE), str(HERE.parents[2])]
+sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 import pose
 from animate import curve
 

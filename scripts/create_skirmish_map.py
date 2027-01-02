@@ -16,7 +16,7 @@ TAG = "EditorLineup"
 LINEUP = [
     ("Dwarves", "DWARVES", ["Commander", "Warrior", "Berserker", "Gate_Warden", "Boar_Rider", "Forge_Golem"], 0, -1),
     ("Orcs_and_Goblins", "ORCS & GOBLINS", ["Worg_Commander", "Battle_Orc", "Goblin_Spearman", "Tuskwall_Orc", "Goblin_Wolf_Rider", "Troll"], 0, 1),
-    ("Elves", "ELVES", ["High_Archer", "Woodland_Swordsman_01", "Ranger_02"], -600, 0),
+    ("Elves", "ELVES", ["High_Archer", "Woodland_Swordsman_01", "Ranger_02", "Ent"], -600, 0),
     ("Undead", "UNDEAD", ["Skeleton_Archer_03"], 600, 0),
 ]
 SPACING = 360

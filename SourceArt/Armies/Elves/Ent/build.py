@@ -1,6 +1,6 @@
 """Stage 3: scale the supplied Ent to 400 cm, add its skeleton and weights. Writes Ent.blend beside this file.
 
-Blender -b Draft/Meshy.blend --python-exit-code 1 -P Draft/build.py
+Blender -b Meshy.blend --python-exit-code 1 -P build.py
 """
 from pathlib import Path
 
