@@ -1,6 +1,6 @@
 ---
 name: meshy-units
-description: Generates army unit models and textures with Meshy from the approved drawings and saves each as a new _meshy.blend. Use when asked to generate, model or texture units with Meshy, whether named units or the unapproved units of an army. Not for modeling by hand in Blender.
+description: Generates army unit models and textures with Meshy from the approved drawings and saves each as a new _Meshy.blend. Use when asked to generate, model or texture units with Meshy, whether named units or the unapproved units of an army. Not for modeling by hand in Blender.
 ---
 
 # Meshy units

@@ -23,11 +23,11 @@ Trial, 2027-01-02: the Dwarf Commander from front, left and back cost 30 credits
 1. Resolves the request to unit folders in `docs/images/units/meshy/`.
 2. Lists the units and the total cost, checks the balance and waits for a yes before spending.
 3. Per unit, calls Meshy multi-image with `front`, `left`, `back`: `meshy-7.1`, texture `meshy-7` at 2K with PBR, remesh to 9,000 triangles.
-4. Imports the result into a new `SourceArt/Armies/<Army>/<Unit>/<Unit>_meshy.blend` with textures packed. Never overwrites a file.
+4. Imports the result into a new `SourceArt/Armies/<Army>/<Unit>/<Unit>_Meshy.blend` with textures packed. Never overwrites a file.
 5. Renders front, side and back beside the drawings and reports triangles, credits and visible faults.
 6. Stops for the owner's review. A failed or rejected unit is not retried without a yes.
 
-"Unapproved" means a drawn unit with no `_meshy.blend` and no model in the game. The list in step 2 lets the owner correct it.
+"Unapproved" means a drawn unit with no `_Meshy.blend` and no model in the game. The list in step 2 lets the owner correct it.
 
 ## Triangles
 

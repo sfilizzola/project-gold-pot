@@ -28,7 +28,7 @@ class MeshyUnits(unittest.TestCase):
         [u] = resolve(self.root, ["Dwarves/Commander"], None, False)
         self.assertEqual((u["unit"], u["status"]), ("commander", "in_game"))
         self.assertEqual([Path(v).name for v in u["views"]], ["front.png", "left.png", "back.png"])
-        self.assertTrue(u["out"].endswith("Dwarves/Commander/Commander_meshy.blend"))
+        self.assertTrue(u["out"].endswith("Dwarves/Commander/Commander_Meshy.blend"))
 
     def test_unnumbered_name_selects_variants_once(self):
         got = resolve(self.root, ["warrior", "Warrior 01"], None, False)
@@ -40,7 +40,7 @@ class MeshyUnits(unittest.TestCase):
     def test_existing_meshy_file_is_not_reused(self):
         [u] = resolve(self.root, ["ent"], None, False)
         self.assertEqual(u["status"], "has_meshy")
-        self.assertTrue(u["out"].endswith("Ent_meshy_2.blend"))
+        self.assertTrue(u["out"].endswith("Ent_Meshy_2.blend"))
 
     def test_meshy_file_of_another_session_counts(self):
         self.touch("SourceArt/Armies/Elves/Oak_Sentinel/Draft/Meshy.blend")
