@@ -21,6 +21,7 @@ import pose
 from animate import curve
 
 K, FPS = keys.KEYS, 30
+IMPACT = 31  # the frame of the death on which the pair lands on its side
 REST = K['Idle']['breath out']
 DEFAULT = {'barrel': [[0, 0, 0], [0, 0, 0]], 'head': [0, 0, 0], 'tail': [0, 0, 0], 'rider_head': [0, 0, 0], 'chest': [0, 0, 0],
            'hips': [[0, 0, 0], [0, 0, 0]], 'raise': [0, 0], 'hammer': keys.CARRY}
@@ -32,7 +33,13 @@ SIDE = {'Chop': 'side', 'Hit': 'side'}  # the weapon side; the others are seen f
 def actions():
     """Per action: last frame and the keys as (frame, pose)."""
     ready, lie = K['Guard']['ready'], K['Death']['on its side']
-    breath = {**ready, 'barrel': [[0, -2, -4.4], [2.6, 0, 0]], 'head': [9, 0, 0], 'chest': [11, 0, -16]}
+    breath = {**ready, 'barrel': [[0, -2, -3.2], [1.5, 0, 0]], 'head': [4, 0, 9], 'tail': [-20, 0, 16], 'chest': [8, 0, -16], 'rider_head': [-11, 0, 9],
+              'hammer': [[-25.5, 13.5, 16], *ready['hammer'][1:]]}
+    # the fall: the hind legs give way first, it rolls faster and faster, bounces once and lies still
+    tucked = {leg: lie['hooves'][leg] for leg in ('fore_r', 'fore_l')}
+    sag = {**lie, 'body_only': True, 'barrel': [[14, 6, -8], [9, 45, 0]], 'hooves': {**tucked, 'hind_r': [[0, -4, 18], 20], 'hind_l': [[2, 2, 18], 20]},
+           'boots': {'l': [-5, 6, 15]}, 'head': [0, 3, 6], 'chest': [30, 16, 0], 'rider_head': [18, 10, 0]}
+    bounce = {**lie, 'body_only': True, 'barrel': [[30, 4, 0], [0, 89, 0]], 'head': [15, 14, 0], 'rider_head': [16, 12, 0]}
     named = lambda action: [(p['frame'], p) for p in K[action].values()]
     return {
         'Idle': (61, named('Idle')),
@@ -41,8 +48,8 @@ def actions():
         'Guard': (61, [(1, ready), (31, breath)]),
         'Chop': (33, [(1, REST), *named('Chop'), (33, REST)]),
         'Hit': (19, [(1, REST), *named('Hit'), (19, REST)]),
-        'Death': (43, [(1, REST), *[k for k in named('Death') if not k[1].get('lying')], (31, lie),
-                       (37, {**lie, 'head': [10, 10, 0], 'tail': [-6, 0, 0], 'rider_head': [26, 22, 0]})]),
+        'Death': (43, [(1, REST), *[k for k in named('Death') if not k[1].get('lying')],
+                       (24, sag), (IMPACT, lie), (34, bounce), (38, {**lie, 'head': [10, 10, 0], 'tail': [-6, 0, 0], 'rider_head': [26, 22, 0]})]),
     }
 
 
@@ -74,6 +81,8 @@ def between(action, last, poses, frame):
     channels = {}
     for at, key in poses:
         for path, value in leaves(full(key)):
+            if key.get('body_only') and path[0] in ('hammer', 'strap', 'at', 'hint'):
+                continue
             channels.setdefault(path, []).append((at, value))
     for at, part in keys.BREAKS.get(action, {}).items():
         if 'hammer' in part:
@@ -87,13 +96,15 @@ def between(action, last, poses, frame):
         spot[path[-1]] = curve(*zip(*points), frame, period)
     if action in GAIT:
         made['hooves'] = GAIT[action][0]((frame - 1) / period)
-    else:  # a hoof that changes place is lifted there, not dragged
+    elif action in ('Chop', 'Hit'):  # a hoof that changes place is lifted there, the right one first, not dragged
         for (a, one), (b, two) in zip(poses, poses[1:]):
             if a < frame < b:
                 for leg in pose.LEGS:
-                    (x, y, _), (u, v, _) = (full(k)['hooves'][leg][0] for k in (one, two))
-                    share = (frame - a) / (b - a)
-                    made['hooves'][leg][0][2] += min(8, hypot(u - x, v - y) * .6) * 4 * share * (1 - share)
+                    p, q = (full(k)['hooves'][leg][0] for k in (one, two))
+                    if hypot(q[0] - p[0], q[1] - p[1]) > 1:
+                        s = min(1, max(0, ((frame - a) / (b - a) - (.35 if leg.endswith('l') else 0)) / .65))
+                        made['hooves'][leg][0] = [u + (v - u) * s * s * (3 - 2 * s) for u, v in zip(p, q)]
+                        made['hooves'][leg][0][2] += min(4, hypot(q[0] - p[0], q[1] - p[1]) * .35) * 4 * s * (1 - s)
     made['left'] = [made.pop('at'), made.pop('hint')]
     return made
 
@@ -131,6 +142,32 @@ def swing(pair, hammer, start=None):
     pair.fist('r', pair.world(pair.man, 'upperarm_r').to_translation() + grip, hint, shaft, strike)
 
 
+def parts(pair):
+    """World points of the boar and rider: each leg of the boar on its own, and everything else as the body."""
+    found, names = pair.surfaces(), [g.name for g in pair.objects[0].vertex_groups]
+    legs, body = {leg: [] for leg in pose.LEGS}, list(found[1][0])
+    for point, v in zip(found[0][0], pair.objects[0].data.vertices):
+        bone = names[max(v.groups, key=lambda g: g.weight).group]
+        legs.get(bone.split('_', 1)[-1], body).append(point)
+    return legs, body
+
+
+def sink(pair, clearance):
+    """Set the body's lowest point, and fold any leg that would then go through the floor."""
+    low = min(p.z for p in parts(pair)[1])
+    pair.put(pair.boar, 'root', Matrix.Translation((0, 0, clearance - low)) @ pair.world(pair.boar, 'root'))
+    for leg in pose.LEGS:
+        for _ in range(3):  # raising the ankle does not raise the whole hoof by as much
+            low = min(p.z for p in parts(pair)[0][leg])
+            if low > -.5:
+                break
+            foot = pair.world(pair.boar, f'hoof_{leg}')
+            ankle = foot.to_translation() - Vector((0, 0, low))
+            pair.limb(pair.boar, f'thigh_{leg}', f'shin_{leg}', ankle, Vector((0, -1 if leg.startswith('fore') else 1, 0)))
+            foot.translation = pair.world(pair.boar, f'shin_{leg}') @ Vector((0, pair.boar.data.bones[f'shin_{leg}'].length, 0))
+            pair.put(pair.boar, f'hoof_{leg}', foot)
+
+
 def solve(pair, action, last, poses, seen=None):
     """Bone transforms per frame, and the frames on which something could not be reached."""
     baked, missed = [], {}
@@ -143,17 +180,31 @@ def solve(pair, action, last, poses, seen=None):
         for at, key in lying:
             pair.pose(key)
             down.append((at, read(pair)))
+        clearances = []  # of the body at the start of the fall and on impact
+        for state in (down[0][1], next(s for at, s in down if at == IMPACT)):
+            write(state)
+            clearances.append(min(p.z for p in parts(pair)[1]))
     for frame in range(1, last + 1):
         pair.before = None
         if lying and frame > fall:
             i = next((i for i in range(1, len(down)) if frame <= down[i][0]), len(down) - 1)
             (a, one), (b, two) = down[i - 1], down[i]
-            share = min(1, (frame - a) / (b - a))
-            write(blend(one, two, share ** 1.6 if i == 1 else share * share * (3 - 2 * share)))  # the fall speeds up
-            ground(pair)
-            if frame not in [at for at, _ in lying]:  # those are poses of their own, already solved
+            if frame <= IMPACT:  # one accelerating fall through all the poses on the way down
+                eased = lambda f: ((f - fall) / (IMPACT - fall)) ** 1.7
+                share = (eased(frame) - eased(a)) / (eased(b) - eased(a))
+            else:
+                share = min(1, (frame - a) / (b - a))
+                share = share * share * (3 - 2 * share)
+            write(blend(one, two, share))
+            if frame < IMPACT:
+                top, end = clearances
+                sink(pair, top + (end - top) * eased(frame))  # the body only goes down, whatever the legs do
+            else:
+                ground(pair)
+            # Blended arms alone take the hammer through the body; the full poses are already solved.
+            if frame not in [at for at, k in lying if not k.get('body_only')]:
                 pair.before = read(pair)
-                swing(pair, between(action, last, poses, frame)['hammer'], pair.before)  # blended arms alone take the hammer through the body
+                swing(pair, between(action, last, poses, frame)['hammer'], pair.before)
         else:
             key = between(action, last, standing, frame)
             if lying:
@@ -223,7 +274,7 @@ def check(pair, action, last):
                 starts = keys.WALK if action == 'Walk' else keys.RUN
                 for leg, start in starts.items():
                     phases = [((f - 1) / (last - 1) - start) % 1 for f in (frame - 1, frame)]
-                    if phases[0] < phases[1] < stance * .7:  # flat on the floor, before it rolls off its toe
+                    if phases[0] < phases[1] < stance * (keys.ROLL if action == 'Run' else .7):  # flat on the floor, before it rolls off its toe
                         slip = max((b - a - step).xy.length for a, b in zip(before[0][leg], now[0][leg]))
                         found['slip_cm'] = max(found['slip_cm'], slip)
         before = now

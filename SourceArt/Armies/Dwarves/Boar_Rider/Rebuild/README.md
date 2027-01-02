@@ -2,7 +2,7 @@
 
 ## Status
 Stage: 5, full motion
-Waiting on you: nothing yet; the motion is being reviewed
+Waiting on you: approve the full motion
 Last approved: key poses, 2027-01-02
 Skipped gates: drawing, rough shape and finished model checks; the owner supplied the model and asked to start after modeling
 
@@ -64,9 +64,10 @@ References: [mounted rider and boar](../../../Research/Mount.md).
 | Mesh check, 2027-01-02 | `validate.py`: 0 warnings, 0 failures. No open edges |
 | Key pose numbers, 2027-01-02 | Hammer touches neither body in any of the 20 poses. Carrying hooves within 0.3 cm of the floor |
 | Separate review of the key poses, 2027-01-02 | Found ten faults. Changed: last death pose now rests on the ground, windup visible from the game camera, gallop leans with the hammer trailing, struck pose no longer copies the hit or cuts the beard, hammer drops in the collapse, higher gallop flight, larger breath. Gallop poses were paired again with matching reference frames. The changes were checked by the builder, not by a second reviewer |
-| Known differences | The boar's short legs stay fairly straight when it lies dead. Its folded forelegs are hard to see in the collapse |
+| Known differences | The boar's short legs stay fairly straight when it lies dead. Its head lifts a little off the floor as it rolls. Nothing mounted was found to compare idle and guard with |
 | Actions | Idle 61, Walk 33, Run 21, Guard 61, Chop 33, Hit 19, Death 43 frames at 30 fps, each as `A_Boar_…` and `A_Rider_…` |
 | Timing and speed | Walk 45 cm/s, Run 190 cm/s (the game moves the unit at 189). Chop: windup 11, hit 16, follow-through 20 |
-| Changes since the approved key poses | Run keys 2 and 20 moved to 3 and 19 to keep the gallop even; the chest dips at Run 10 so the right fore reaches the floor; hammer in-betweens in Chop and Death (`BREAKS` in `keys.py`) |
-| Motion checks, 2027-01-02 | Every frame played back: no hammer contact, no joint turning more than 45° in a frame, planted hooves slide under 0.2 cm a frame, loops close exactly |
+| Changes since the approved key poses | Front legs slide forward in the collapse instead of folding through the cloth; the left hand flies further out in the hit; the fall has a buckling pose and a bounce, and legs fold where the floor is; gallop hooves tip onto their toes earlier and the right fore lands 6 cm further back; Run keys 2 and 20 moved to 3 and 19; chop steps one hoof at a time; the guard breathes more; hammer in-betweens (`BREAKS` in `keys.py`) |
+| Motion checks, 2027-01-02 | Every frame played back: no hammer contact, planted hooves slide under 0.2 cm a frame, loops close exactly. No joint turns more than 45° in a frame except the arm as the pair hits the ground (69°) |
+| Separate review of the motion, 2027-01-02 | Found the fall lifting and clipping, a jolt in the gallop, floating hooves in the chop, a still guard and the left hand in the shoulder plate. All changed; the changes were checked by the builder, not by a second reviewer |
 | Distance versions, Unreal | Not started |
