@@ -5,6 +5,7 @@ Blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/pose.py -- <
 Every triple is (toward the left, forward, up) in cm, or (lean forward, tilt left, turn left) in degrees. Missing entries stay at rest.
   barrel   move, then angles                head, tail, rider_head   angles
   hooves   per leg: move of the sole from rest, then toe-down angle
+  boots    per side: how far the boot has slipped from its place on the boar, in the boar's own directions
   hips     rider's move on the seat, then angles           chest   angles, split over both spine bones
   hammer   grip from the rider's right shoulder, shaft direction, elbow hint, strike direction
   left     'strap' (rest the fist on the neck strap) or fist center from the left shoulder, then elbow hint
@@ -120,7 +121,7 @@ class Pair:
         move, turned = key.get('hips', [(0, 0, 0), (0, 0, 0)])
         self.turn(man, 'pelvis', angles(*turned), scene(move))
         for s in 'rl':
-            boot = carried @ self.rest(man, f'foot_{s}')
+            boot = carried @ Matrix.Translation(scene(key.get('boots', {}).get(s, (0, 0, 0)))) @ self.rest(man, f'foot_{s}')
             missed[f'boot_{s}'] = self.limb(man, f'thigh_{s}', f'calf_{s}', boot.to_translation(), carried.to_3x3() @ Vector((-.5 if s == 'r' else .5, -1, .5)))
             self.put(man, f'foot_{s}', boot)
         lean = [a / 2 for a in key.get('chest', (0, 0, 0))]

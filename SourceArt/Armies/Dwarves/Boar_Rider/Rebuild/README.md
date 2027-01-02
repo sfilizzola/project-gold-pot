@@ -1,9 +1,9 @@
 # Boar Rider rebuild from a Meshy model
 
 ## Status
-Stage: 4, research and key poses
-Waiting on you: approve the key poses
-Last approved: finished model, 2027-01-02, as supplied by the owner
+Stage: 5, full motion
+Waiting on you: nothing yet; the motion is being built
+Last approved: key poses, 2027-01-02
 Skipped gates: drawing, rough shape and finished model checks; the owner supplied the model and asked to start after modeling
 
 **Exception to the art standard.** The standard forbids generated meshes. The owner made this model with Meshy and asked on 2027-01-02 to use it as a test of the workflow. This applies to this unit only.
@@ -60,4 +60,6 @@ References: [mounted rider and boar](../../../Research/Mount.md).
 | Bend test, 2027-01-02 | Passed by the agent: [body and hammer](Previews/Bend.png), [legs](Previews/Stride.png), [seat](Previews/Seat.png). No hammer contact in any pose |
 | Mesh check, 2027-01-02 | `validate.py`: 0 warnings, 0 failures. No open edges |
 | Key pose numbers, 2027-01-02 | Hammer touches neither body in any of the 20 poses. Carrying hooves within 0.3 cm of the floor |
+| Separate review of the key poses, 2027-01-02 | Found ten faults. Changed: last death pose now rests on the ground, windup visible from the game camera, gallop leans with the hammer trailing, struck pose no longer copies the hit or cuts the beard, hammer drops in the collapse, higher gallop flight, larger breath. Gallop poses were paired again with matching reference frames. The changes were checked by the builder, not by a second reviewer |
+| Known differences | The boar's short legs stay fairly straight when it lies dead. Its folded forelegs are hard to see in the collapse |
 | Full motion, distance versions, Unreal | Not started |
