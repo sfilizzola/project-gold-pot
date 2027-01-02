@@ -16,7 +16,7 @@ The current Boar Rider stays in the game until the last stage.
 |---|---|
 | `Meshy.blend` | The owner's model, unchanged |
 | `split.py`, `build.py` | Cut it into boar, rider and hammer, close the cuts and the fists, add both rigs and weights. Write `Boar_Rider.blend` |
-| `Boar_Rider.blend` | The rigged draft, LOD0 only, LOD0 to LOD3, with all fourteen actions and a timeline of them in a row |
+| `Boar_Rider.blend` | The rigged draft, LOD0 to LOD3, with all fourteen actions and a timeline of them in a row |
 | `keys.py`, `keys.json` | The key poses |
 | `bend.json` | The bend test poses |
 | `move.py` | Moves between the key poses, bakes both rigs, plays the actions back and measures every frame |
