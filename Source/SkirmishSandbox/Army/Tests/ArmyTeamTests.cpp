@@ -100,7 +100,7 @@ bool FArmyOfferedTest::RunTest(const FString&)
     };
     TestEqual(TEXT("dwarves"), Offered(ESkirmishArmy::Dwarves), FString(TEXT("Guards,Warriors,Berserkers,Marksmen,Pathfinders,Riders,Brute")));
     TestEqual(TEXT("orcs"), Offered(ESkirmishArmy::OrcsAndGoblins), FString(TEXT("Guards,Warriors,Archers,Marksmen,Pathfinders,Riders,Brute")));
-    TestEqual(TEXT("elves"), Offered(ESkirmishArmy::Elves), FString(TEXT("Warriors,Archers,Marksmen,Pathfinders")));
+    TestEqual(TEXT("elves"), Offered(ESkirmishArmy::Elves), FString(TEXT("Warriors,Archers,Marksmen,Pathfinders,Brute")));
     return true;
 }
 

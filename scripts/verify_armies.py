@@ -27,7 +27,8 @@ for manifest in sorted(root.glob('*/FBX/*/manifest.json')):
     vertices = [sk.get_num_verts(mesh, i) for i in range(4)]
     assert vertices[0] > vertices[1] > vertices[2] > vertices[3] > 0
     slots = mesh.get_editor_property('materials')
-    assert len(slots) == 1 and slots[0].get_editor_property('material_interface') == material
+    wanted = u.load_asset(dest+'M_'+unit) if 'texture' in data else material
+    assert wanted and len(slots) == 1 and slots[0].get_editor_property('material_interface') == wanted
     print('CHECK', unit, vertices)
     for move, frames in data['clips'].items():
         seq = u.load_asset(dest+'A_'+unit+'_'+move)

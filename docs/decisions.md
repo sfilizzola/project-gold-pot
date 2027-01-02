@@ -572,3 +572,7 @@ The owner started stage 7 with this model as the Undead archer. The game has no 
 ## 2027-01-02: Skeleton Archer 03 merged as it is
 
 The owner asked to finish and merge the unit as it is, without an Undead army or a temporary way to play it. The stage 7 play test was not done.
+
+## 2027-01-02: The Ent is the Elves' Brute
+
+The owner supplied a finished Meshy model as approved, then approved its key poses and full motion, with arms brushing his own leaves accepted. For him only, the art standard's ban on generated meshes is lifted and a third worktree was allowed. In the game he needed three things other units do not: his own textured material, because face colors lost his eyes; his attack layered from `pelvis`, because the smash drops the hips; and an exporter that accepts a unit with no separate gear. Play approval is pending.

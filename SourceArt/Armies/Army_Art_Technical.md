@@ -10,7 +10,7 @@ Use the same quality checks for every faction. A dwarf, an elf and a boar can sh
 - Until stage 7, in Unreal, work in a subfolder: `<Unit>/Draft/<Unit>.blend` for a new unit, `<Unit>/Rebuild/<Unit>.blend` for a rebuild. Keep the draft's verifier, measurements and `Previews/` in that subfolder too.
 - `SourceArt/Armies/units.json` lists the masters that `scripts/export_armies.py` exports and `scripts/create_army_animbps.py` builds blueprints for. Unlisted drafts are skipped.
 - Name actions `A_<Unit>_<Action>`. A unit with two rigs uses the rig name in place of `<Unit>`. Keep underscores out of the action name itself: the exporter reads only what follows the last one. It exports every action in the file, so before stage 7 delete bend-test, key-pose and other scratch actions. Only the unit's listed actions remain, each present for every rig.
-- At every distance level, the close one included, the exporter needs at least one mesh more than there are rigs (for example body + weapon, or body + bow + string + arrow). Their names end in `_LOD0`, `_LOD1`, `_LOD2` and `_LOD3`. `LOD1_Body` is not found; `Body_LOD1` is.
+- At every distance level, the close one included, the exporter needs at least as many meshes as there are rigs (a body, plus any gear such as bow + string + arrow). Their names end in `_LOD0`, `_LOD1`, `_LOD2` and `_LOD3`. `LOD1_Body` is not found; `Body_LOD1` is.
 - Name the colour attribute `Color`.
 
 ## Clean the mesh
@@ -58,7 +58,7 @@ Keep joint centers, sole contact points, attachment axes and silhouette landmark
 ## Export and Unreal
 
 - The commands are in [Rebuilding the library](README.md#rebuilding-the-library). Close the Unreal project first. The import replaces generated assets, so check for local edits.
-- Ask the owner which army role a new unit fills. Every Dwarf and Orc & Goblin role already has a model; Elves have Commander (`High_Archer`), Warriors (`Woodland_Swordsman_01`) and Archers/Marksmen/Pathfinders (`Ranger_02`), while Elf Guards, Riders and Brute still await models.
+- Ask the owner which army role a new unit fills. Every Dwarf and Orc & Goblin role already has a model; Elves have Commander (`High_Archer`), Warriors (`Woodland_Swordsman_01`) Archers/Marksmen/Pathfinders (`Ranger_02`) and Brute (`Ent`), while Elf Guards and Riders still await models.
 - Add a new unit by hand to:
   - `SourceArt/Armies/units.json`, with the bone where the upper body starts: `spine_01`, or `rider_spine_01` when mounted. Both `scripts/export_armies.py` and `scripts/create_army_animbps.py` read it. Set `ARMY_UNITS=<name>` to export, import or build blueprints for named units only.
   - `scripts/create_skirmish_map.py`, the startup lineup. Dwarves stand on the left (`X 0`), Orcs & Goblins on the right (`X 0`), and Elves centred in front (`X -600`).

@@ -52,15 +52,15 @@ bool FSkirmishElfBodiesTest::RunTest(const FString&)
     ASkirmishController* C = Skirmish.Controller;
     const FArmyRules& Rules = UArmyRulesSettings::GetRules();
     FArmyTeam Elves, Orcs;
-    if (!TestTrue(TEXT("elves parse"), FArmyTeam::Parse(TEXT("Elves:Warriors,Archers,Marksmen,Pathfinders"), Rules, Elves))) { return false; }
+    if (!TestTrue(TEXT("elves parse"), FArmyTeam::Parse(TEXT("Elves:Warriors,Archers,Marksmen,Pathfinders,Brute"), Rules, Elves))) { return false; }
     if (!TestTrue(TEXT("orcs parse"), FArmyTeam::Parse(TEXT("Orcs:Warriors"), Rules, Orcs))) { return false; }
     USkirmishFieldComponent::Find(Skirmish.World)->SpawnTeams(*C->GetMatch(), Elves, Orcs);
     Skirmish.Tick(5);
 
-    const TCHAR* Models[] = { TEXT("High_Archer"), TEXT("Woodland_Swordsman_01"), TEXT("Ranger_02"), TEXT("Ranger_02"), TEXT("Ranger_02") };
+    const TCHAR* Models[] = { TEXT("High_Archer"), TEXT("Woodland_Swordsman_01"), TEXT("Ranger_02"), TEXT("Ranger_02"), TEXT("Ranger_02"), TEXT("Ent") };
     const UGroupCommandComponent* Commands = C->GetMatch()->GetCommands();
-    if (!TestEqual(TEXT("five Groups"), Commands->GetRoster()->GetGroupCount(), 5)) { return false; }
-    for (int32 i = 0; i < 5; ++i)
+    if (!TestEqual(TEXT("six Groups"), Commands->GetRoster()->GetGroupCount(), 6)) { return false; }
+    for (int32 i = 0; i < 6; ++i)
     {
         const FString Model = Models[i];
         const ASkirmishCharacter* Figure = Commands->GetRoster()->GetAnchor(i);

@@ -99,7 +99,7 @@ def export(master):
 
     for level in range(4):
         parts = [o for o in scene.objects if o.type == 'MESH' and o.name.endswith('_LOD'+str(level))]
-        assert len(parts) >= len(rigs)+1
+        assert len(parts) >= len(rigs)
         for part in parts:
             rig = part.parent
             world = part.matrix_world.copy()
@@ -111,6 +111,12 @@ def export(master):
         select(*parts)
         bpy.ops.object.join()
         mesh = parts[0]
+        # A unit painted by a texture, not by face colors, brings the texture with it.
+        paint = mesh.active_material and next((l.from_node.image for l in mesh.active_material.node_tree.links
+                                               if l.to_socket.name == 'Base Color' and l.from_node.type == 'TEX_IMAGE'), None)
+        if paint and not level:
+            info['texture'] = 'T_'+unit+('.jpg' if paint.file_format == 'JPEG' else '.png')
+            paint.save(filepath=str(out / info['texture']))
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         mesh.parent = target
         mesh.modifiers.new('Skin', 'ARMATURE').object = target
