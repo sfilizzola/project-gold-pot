@@ -2,7 +2,7 @@
 
 ## Status
 Stage: 5, full motion
-Waiting on you: nothing yet; the motion is being built
+Waiting on you: nothing yet; the motion is being reviewed
 Last approved: key poses, 2027-01-02
 Skipped gates: drawing, rough shape and finished model checks; the owner supplied the model and asked to start after modeling
 
@@ -16,9 +16,11 @@ The current Boar Rider stays in the game until the last stage.
 |---|---|
 | `Meshy.blend` | The owner's model, unchanged |
 | `split.py`, `build.py` | Cut it into boar, rider and hammer, close the cuts and the fists, add both rigs and weights. Write `Boar_Rider.blend` |
-| `Boar_Rider.blend` | The rigged draft, LOD0 only, no actions yet |
+| `Boar_Rider.blend` | The rigged draft, LOD0 only, with all fourteen actions and a timeline of them in a row |
 | `keys.py`, `keys.json` | The key poses |
 | `bend.json` | The bend test poses |
+| `move.py` | Moves between the key poses, bakes both rigs, plays the actions back and measures every frame |
+| [`Previews/Motion.mp4`](Previews/Motion.mp4) | All seven actions, side and game camera |
 | `pose.py` | Poses both rigs, measures hooves, reach and hammer contacts, draws the sheets |
 
 From `Dwarves/Boar_Rider`, with `$blender` as in the [toolkit](../../../Toolkit.md):
@@ -28,6 +30,7 @@ $blender -b Rebuild/Meshy.blend --python-exit-code 1 -P Rebuild/build.py
 python3 Rebuild/keys.py
 $blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/pose.py -- Rebuild/keys.json /tmp/Boar_Rider/keys
 $blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/pose.py -- Rebuild/bend.json /tmp/Boar_Rider/bend
+$blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/move.py -- /tmp/Boar_Rider/motion --save
 ```
 
 The shared `bend.py`, `motion.py`, `animate.py` and `distance.py` handle one figure, not a rider on a mount, so this unit has its own scripts.
@@ -38,7 +41,7 @@ The shared `bend.py`, `motion.py`, `animate.py` and `distance.py` handle one fig
 |---|---|
 | Idle | breath out 1, breath in 31 |
 | Walk | left hind lands 1, left fore 9, right hind 17, right fore 25 |
-| Run | hinds land 2, stretched out 9, fores carry 14, gathered in the air 20 |
+| Run | hinds land 3, stretched out 9, fores carry 14, gathered in the air 19 |
 | Guard | ready 1 |
 | Chop | windup 11, hit 16, follow-through 20, recovery 27 |
 | Hit | thrown back 5, settling 11 |
@@ -62,4 +65,8 @@ References: [mounted rider and boar](../../../Research/Mount.md).
 | Key pose numbers, 2027-01-02 | Hammer touches neither body in any of the 20 poses. Carrying hooves within 0.3 cm of the floor |
 | Separate review of the key poses, 2027-01-02 | Found ten faults. Changed: last death pose now rests on the ground, windup visible from the game camera, gallop leans with the hammer trailing, struck pose no longer copies the hit or cuts the beard, hammer drops in the collapse, higher gallop flight, larger breath. Gallop poses were paired again with matching reference frames. The changes were checked by the builder, not by a second reviewer |
 | Known differences | The boar's short legs stay fairly straight when it lies dead. Its folded forelegs are hard to see in the collapse |
-| Full motion, distance versions, Unreal | Not started |
+| Actions | Idle 61, Walk 33, Run 21, Guard 61, Chop 33, Hit 19, Death 43 frames at 30 fps, each as `A_Boar_…` and `A_Rider_…` |
+| Timing and speed | Walk 45 cm/s, Run 190 cm/s (the game moves the unit at 189). Chop: windup 11, hit 16, follow-through 20 |
+| Changes since the approved key poses | Run keys 2 and 20 moved to 3 and 19 to keep the gallop even; the chest dips at Run 10 so the right fore reaches the floor; hammer in-betweens in Chop and Death (`BREAKS` in `keys.py`) |
+| Motion checks, 2027-01-02 | Every frame played back: no hammer contact, no joint turning more than 45° in a frame, planted hooves slide under 0.2 cm a frame, loops close exactly |
+| Distance versions, Unreal | Not started |

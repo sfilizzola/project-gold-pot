@@ -4,7 +4,7 @@ Everything here was seen on 2027-01-02 as still pictures or single frames, never
 
 ## Walk
 - Source: Muybridge, Animal Locomotion, plate 673, "Sow walking" (public domain, Wikimedia Commons).
-- What I saw: 12 photographs from the side and some from the front.
+- What I saw: 12 photographs from the side and some from the front. Time runs with the printed numbers, which go right to left on the plate. Left hind lands near 6, left fore near 9, right hind near 12, right fore near 3.
 - Footfalls: one hoof at a time, hind before fore on each side. Two or three hooves always carry. The back stays nearly level and the hooves barely lift.
 - Use for our unit: same order, legs shorter, hooves lifted a little higher so the step reads from the game camera.
 - Used by: Boar Rider rebuild

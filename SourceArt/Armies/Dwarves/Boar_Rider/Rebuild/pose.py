@@ -135,12 +135,13 @@ class Pair:
             grip, shaft, hint, strike = (scene(v) for v in key['hammer'])
             missed['right'] = self.fist('r', self.world(man, 'upperarm_r').to_translation() + grip, hint, shaft, strike)
         if 'left' in key:
-            if key['left'][0] == 'strap':
-                # Handle lies along the strap, across the neck; the knuckles face forward and down.
-                spot, shaft, strike = carried @ STRAP, carried.to_3x3() @ Vector((-.93, 0, .36)), carried.to_3x3() @ Vector((0, -1, -.35))
-            else:
-                spot, shaft, strike = self.world(man, 'upperarm_l').to_translation() + scene(key['left'][0]), Vector((-.5, -.2, .8)), Vector((0, -1, -.2))
-            missed['left'] = self.fist('l', spot, scene(key['left'][1]), shaft, strike)
+            at, hint = key['left']
+            share = key.get('strap', int(at == 'strap'))  # 1 on the neck strap, 0 free, between while it lets go or takes hold
+            free = self.world(man, 'upperarm_l').to_translation() + scene((0, 0, 0) if at == 'strap' else at), Vector((-.5, -.2, .8)), Vector((0, -1, -.2))
+            # Handle lies along the strap, across the neck; the knuckles face forward and down.
+            held = carried @ STRAP, carried.to_3x3() @ Vector((-.93, 0, .36)), carried.to_3x3() @ Vector((0, -1, -.35))
+            spot, shaft, strike = (a.lerp(b, share) for a, b in zip(free, held))
+            missed['left'] = self.fist('l', spot, scene(hint), shaft, strike)
             self.put(boar, 'grip', Matrix.Translation(spot))
         return {k: round(v, 1) for k, v in missed.items() if v > .3}
 
