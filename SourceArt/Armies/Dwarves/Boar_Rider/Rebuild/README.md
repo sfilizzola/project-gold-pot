@@ -1,0 +1,63 @@
+# Boar Rider rebuild from a Meshy model
+
+## Status
+Stage: 4, research and key poses
+Waiting on you: approve the key poses
+Last approved: finished model, 2027-01-02, as supplied by the owner
+Skipped gates: drawing, rough shape and finished model checks; the owner supplied the model and asked to start after modeling
+
+**Exception to the art standard.** The standard forbids generated meshes. The owner made this model with Meshy and asked on 2027-01-02 to use it as a test of the workflow. This applies to this unit only.
+
+The current Boar Rider stays in the game until the last stage.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `Meshy.blend` | The owner's model, unchanged |
+| `split.py`, `build.py` | Cut it into boar, rider and hammer, close the cuts and the fists, add both rigs and weights. Write `Boar_Rider.blend` |
+| `Boar_Rider.blend` | The rigged draft, LOD0 only, no actions yet |
+| `keys.py`, `keys.json` | The key poses |
+| `bend.json` | The bend test poses |
+| `pose.py` | Poses both rigs, measures hooves, reach and hammer contacts, draws the sheets |
+
+From `Dwarves/Boar_Rider`, with `$blender` as in the [toolkit](../../../Toolkit.md):
+
+```sh
+$blender -b Rebuild/Meshy.blend --python-exit-code 1 -P Rebuild/build.py
+python3 Rebuild/keys.py
+$blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/pose.py -- Rebuild/keys.json /tmp/Boar_Rider/keys
+$blender -b Rebuild/Boar_Rider.blend --python-exit-code 1 -P Rebuild/pose.py -- Rebuild/bend.json /tmp/Boar_Rider/bend
+```
+
+The shared `bend.py`, `motion.py`, `animate.py` and `distance.py` handle one figure, not a rider on a mount, so this unit has its own scripts.
+
+## Key poses
+
+| Action | Key poses (frame at 30 fps) |
+|---|---|
+| Idle | breath out 1, breath in 31 |
+| Walk | left hind lands 1, left fore 9, right hind 17, right fore 25 |
+| Run | hinds land 2, stretched out 9, fores carry 14, gathered in the air 20 |
+| Guard | ready 1 |
+| Chop | windup 11, hit 16, follow-through 20, recovery 27 |
+| Hit | thrown back 5, settling 11 |
+| Death | struck 6, front collapses 17, on its side 31 |
+
+References: [mounted rider and boar](../../../Research/Mount.md).
+
+## Record
+
+| Review item | Record |
+|---|---|
+| Faction, role, owner and version | Dwarves, heavy mounted melee, first rebuild |
+| Changes to the supplied model | Cut into three meshes; open hands closed into fists; soles leveled. Shape otherwise as supplied |
+| Differences from the drawing | Hammer about 126 cm long, about 77 cm in the drawing (estimate). No rein: the left fist rests on the neck strap |
+| Height, facing and grip axes | 221 cm, faces −Y, hammer in `hand_r` |
+| Skeleton family and bind compatibility | `Boar` 19 bones and `Rider` 21 bones, same names as the current unit. Joints moved to fit this body, so old clips do not fit |
+| Material, color channels and UVs | Meshy's packed 2048 texture, and a `Color` attribute sampled from it. The game material reads `Color` only: open question for stage 7 |
+| Triangles | LOD0 7,252: boar 3,078, rider 3,950, hammer 224. The mounted range is 16,000–28,000, so it is well under |
+| Bend test, 2027-01-02 | Passed by the agent: [body and hammer](Previews/Bend.png), [legs](Previews/Stride.png), [seat](Previews/Seat.png). No hammer contact in any pose |
+| Mesh check, 2027-01-02 | `validate.py`: 0 warnings, 0 failures. No open edges |
+| Key pose numbers, 2027-01-02 | Hammer touches neither body in any of the 20 poses. Carrying hooves within 0.3 cm of the floor |
+| Full motion, distance versions, Unreal | Not started |

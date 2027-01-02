@@ -1,6 +1,10 @@
 # Current state
 
-Last reviewed 2027-01-01. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+Last reviewed 2027-01-02. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
+
+## Boar Rider rebuild from a Meshy model (2027-01-02)
+
+On branch `art/boar-rider-01`, as a test of the workflow. The owner supplied the finished model. It is cut into boar, rider and hammer, rigged, and passed the bend test. Key poses await the owner. There is no motion, distance versions or Unreal import yet, and the current unit is unchanged. See its [status](../SourceArt/Armies/Dwarves/Boar_Rider/Rebuild/README.md).
 
 ## Skeleton Archer 03 draft (2027-01-01)
 

@@ -1,5 +1,7 @@
 # Dwarven Boar Rider
 
+A [rebuild from a Meshy model](Rebuild/README.md) is in progress. This page describes the unit in the game.
+
 [Blender master](Boar_Rider.blend) · [Motion reel](Previews/Boar_Rider.mp4) · [Portrait](Previews/Boar_Rider.png) · [Hammer side](Previews/Boar_Rider_Hammer.png) · [Front](Previews/Boar_Rider_Front.png) · [Profile](Previews/Boar_Rider_Profile.png) · [Rear](Previews/Boar_Rider_Back.png)
 
 ## Review both rigs together

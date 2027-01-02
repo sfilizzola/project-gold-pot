@@ -572,3 +572,7 @@ The owner started stage 7 with this model as the Undead archer. The game has no 
 ## 2027-01-02: Skeleton Archer 03 merged as it is
 
 The owner asked to finish and merge the unit as it is, without an Undead army or a temporary way to play it. The stage 7 play test was not done.
+
+## 2027-01-02: Boar Rider from a Meshy model
+
+The owner made the Boar Rider model with Meshy, counts its modeling as approved and asked to run the remaining stages on it as a test. This is an exception to the art standard's rule against generated meshes, for this unit only.
