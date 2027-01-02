@@ -1,9 +1,9 @@
 # Ent from a Meshy model
 
 ## Status
-Stage: 7, in Unreal, **awaiting approval**
-Waiting on you: play with him and approve
-Last approved: full motion, 2027-01-02. The owner also accepted his arms brushing his own leaves
+Stage: 7, in Unreal, **approved** 2027-01-02
+Waiting on you: nothing
+Last approved: the character in the game, 2027-01-02. The owner also accepted his arms brushing his own leaves
 Skipped gates: drawing and rough shape; the owner supplied the finished model and asked to do the remaining steps
 
 **Exception to the art standard.** The standard forbids generated meshes. The owner supplied this Meshy model as approved on 2027-01-02. This applies to this unit only.

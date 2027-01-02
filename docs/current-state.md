@@ -4,7 +4,7 @@ Last reviewed 2027-01-02. Each verification entry below says what was observed o
 
 ## Ent from a Meshy model (2027-01-02)
 
-On branch `art/ent`, **awaiting the owner's play approval**. The owner supplied the finished model and approved the full motion. He has four distance levels, is in Unreal and is the Elves' Brute, offered in the team builder and the sandbox. Observed 2027-01-02: editor build (also with `-DisableAdaptiveUnity`), `scripts/ue test --changed` 124 passed, and screenshots of him textured, advancing, attacking and on his own portrait card. Not checked: foot sliding in motion, the distance switches, performance. Left for the full run: `Config/DefaultGame.ini` and the changed `Content/` files. See his [status](../SourceArt/Armies/Elves/Ent/README.md).
+**Approved by the owner** on 2027-01-02 and merged into `dev`. The owner supplied the finished model and approved the full motion. He has four distance levels, is in Unreal and is the Elves' Brute, offered in the team builder and the sandbox. Observed 2027-01-02: editor build (also with `-DisableAdaptiveUnity`), `scripts/ue test --changed` 124 passed, and screenshots of him textured, advancing, attacking and on his own portrait card. Not checked: foot sliding in motion, the distance switches, performance. Left for the full run: `Config/DefaultGame.ini` and the changed `Content/` files. See his [status](../SourceArt/Armies/Elves/Ent/README.md).
 
 ## Meshy unit skill (2027-01-02)
 
