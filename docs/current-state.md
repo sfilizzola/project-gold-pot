@@ -2,6 +2,10 @@
 
 Last reviewed 2027-01-02. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Five Elven Meshy models (2027-01-02)
+
+**Approved by the owner** on 2027-01-02: [High Archer](../SourceArt/Armies/Elves/High_Archer/High_Archer_Meshy_2.blend), [Ranger 02](../SourceArt/Armies/Elves/Ranger_02/Ranger_02_Meshy_2.blend), [Woodland Swordsman 01](../SourceArt/Armies/Elves/Woodland_Swordsman_01/Woodland_Swordsman_01_Meshy.blend), [Stag Rider 02](../SourceArt/Armies/Elves/Stag_Rider/Stag_Rider_02_Meshy_2.blend), [Oak Sentinel 01](../SourceArt/Armies/Elves/Oak_Sentinel/Oak_Sentinel_01_Meshy_4.blend). Approval covers these model files. Weapons and shields are separate objects beside each character. The High Archer and Ranger 02 bows and arrows come from their current masters; the Stag Rider saber and the Oak Sentinel spear and shield were built from the drawings. Oak Sentinel 01 came out right only when its gear was cropped out of the input pictures. Not done: fitting the gear into hands, scaling to roster height, cutting the rider from the stag, rigging, distance versions, Unreal import. The files are not committed.
+
 ## Boar Rider rebuild from a Meshy model (2027-01-02)
 
 **Approved by the owner** on 2027-01-02 and merged into `dev`, as a test of the workflow. The owner supplied the finished model. It is cut into boar, rider and hammer, rigged, and passed the bend test. The owner approved the key poses on 2027-01-02. The owner approved the full motion on 2027-01-02. The distance versions are made and the new model is imported into Unreal on this branch, where it replaces the former one: it keeps Meshy's texture, the army check and the 18 Characters tests pass, and game screenshots show it. Known: its hooves slide at riding speed, as the former unit's did. Left for the full run: its `Content/` files. See its [status](../SourceArt/Armies/Dwarves/Boar_Rider/Rebuild/README.md).

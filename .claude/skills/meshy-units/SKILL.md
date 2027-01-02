@@ -7,6 +7,10 @@ description: Generates army unit models and textures with Meshy from the approve
 
 Meshy models and textures; this skill stops at a Blender file the owner has seen. Run from the checkout root.
 
+## Where the images are
+
+Every unit that needs a model has its own folder, `docs/images/units/meshy/<army>/<unit>/`, with `front`, `left`, `back`, `right`, `top` and `bottom` PNGs. **Always look for Meshy's input images there**, and nowhere else. If a unit's folder or a view is missing, say so and stop.
+
 ## 1. Pick and price
 
 ```sh
