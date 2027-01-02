@@ -19,7 +19,7 @@ Paths below say `Rebuild/`. A new unit uses `Draft/` instead.
 - Take sizes from `spec.json`, not from memory or from the old model. Its `x` and `forward` start at the boots' midpoint: model X = `origin_cm[0]` + x, and model Y = `origin_cm[1]` − forward, with `origin_cm` in `review.json`.
 - Model body and weapon in the bind pose, not the drawn pose. Build a weapon straight along its own shaft, then place it on its bone. The checks pose the arms to match the drawing.
 - Rebuild the drawing [facet by facet](../../../SourceArt/Armies/Army_Art_Standard.md#rebuild-the-drawing-facet-by-facet). The methods below give the mass; the drawing decides where the faces and edges go.
-- Build all geometry in Blender. No generated or downloaded meshes.
+- Build all geometry in Blender. No generated or downloaded meshes. The one exception is a unit made with [meshy-units](../meshy-units/SKILL.md).
 - Keep every part a separate, named, closed piece with one bone where it is rigid. Use the equipment names from `spec.json`.
 - Save the modeling script as `Rebuild/build.py`, so a correction is a changed number and not a new model.
 - Change only what a failed check or an owner's note points to. Approved parts stay as they are.

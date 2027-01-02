@@ -2,6 +2,10 @@
 
 Last reviewed 2027-01-02. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Meshy unit skill (2027-01-02)
+
+On `feature/meshy-units`. The [meshy-units skill](../.claude/skills/meshy-units/SKILL.md) generates units with Meshy from their drawings. Its unit and import tests passed (Blender 5.3.1). A Dwarf Commander trial cost 30 credits and came out at 5,000 triangles; the 9,000 target has not been tried. Unreal import of textured units is not supported yet.
+
 ## Meshy drawing review (2027-01-02)
 
 The owner approved the [six-view gallery](images/units/meshy/README.md) on 2027-01-02. It replaces the separate five-view sets. Each unit has front, left, right, back, top and bottom drawings with loose gear beside the character at the corresponding angle. All 372 PNGs decoded at 1024 × 1024. The silhouette check found at least 30 pixels of clearance between objects. All gallery links resolved. Some underside views are angled. No Meshy import or Unreal play check was performed.
