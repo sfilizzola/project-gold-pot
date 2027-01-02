@@ -24,7 +24,7 @@ Show each unit, its status, the total credits (30 each) and the balance. **Wait 
 
 ## 3. Generate, one unit at a time
 
-First check `meshy_list_tasks` for a task from this request that is unfinished or not yet imported, and use it instead of paying again. Otherwise call `meshy_multi_image_to_3d` with:
+First read [the task log](../../../SourceArt/Armies/meshy_tasks.md) and `meshy_list_tasks`. If the unit already has a paid task, use it instead of paying again. Meshy lists tasks as "Untitled": for one missing from the log, compare its thumbnail or ask the owner, and never submit while it may be this unit's. Otherwise call `meshy_multi_image_to_3d` with:
 
 | Setting | Value |
 |---|---|
@@ -37,7 +37,7 @@ First check `meshy_list_tasks` for a task from this request that is unfinished o
 | `target_polycount` | `9000` |
 | `target_formats` | `["glb"]` |
 
-Write down the task id. Then `meshy_get_task_status`, and `meshy_download_model` (`format` `glb`, `save_to` a temporary folder).
+**Add the unit and task id to the task log before doing anything else**, and add the saved file once imported. Then `meshy_get_task_status`, and `meshy_download_model` (`format` `glb`, `save_to` a temporary folder).
 
 ## 4. Import
 
@@ -55,4 +55,4 @@ Look at `sheet.png` (drawings above, model below) and show it. Report triangles,
 
 Any triangle count under the [table](../../../SourceArt/Armies/Army_Art_Technical.md#build-distance-versions) is fine.
 
-**Stop for the owner's review.** Do not retry, scale, rig, separate parts or import into Unreal. A retry costs 30 credits and needs a new yes.
+**After the last unit of the approved request, stop for the owner's review.** Do not retry, scale, rig, separate parts or import into Unreal. A retry costs 30 credits and needs a new yes.

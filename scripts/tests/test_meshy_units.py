@@ -46,6 +46,32 @@ class MeshyUnits(unittest.TestCase):
         self.touch("SourceArt/Armies/Elves/Oak_Sentinel/Draft/Meshy.blend")
         self.assertEqual(resolve(self.root, [], "elves", True), [])
 
+    def test_meshy_file_in_an_open_worktree_counts(self):
+        self.touch("worktrees/oak/SourceArt/Armies/Elves/Oak_Sentinel/Meshy.blend")
+        [u] = resolve(self.root, ["oak-sentinel-01"], None, False)
+        self.assertEqual(u["status"], "has_meshy")
+        self.assertNotIn("worktrees", u["out"])
+
+    def test_named_unit_outside_the_army_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "commander"):
+            resolve(self.root, ["commander", "ent"], "elves", False)
+
+    def test_army_settles_an_ambiguous_name(self):
+        for view in ("front", "left", "back"):
+            self.touch(f"docs/images/units/meshy/humans/commander/{view}.png")
+        [u] = resolve(self.root, ["commander"], "humans", False)
+        self.assertEqual(u["army"], "humans")
+
+    def test_named_units_are_kept_with_unapproved(self):
+        self.assertEqual(len(resolve(self.root, ["commander"], None, True)), 1)
+
+    def test_run_from_a_worktree_sees_the_others(self):
+        here = self.root / "worktrees/mine"
+        shutil.copytree(self.root / "docs", here / "docs")
+        self.touch("worktrees/oak/SourceArt/Armies/Elves/Oak_Sentinel/Meshy.blend")
+        [u] = resolve(here, ["oak-sentinel-01"], None, False)
+        self.assertEqual(u["status"], "has_meshy")
+
     def test_unknown_name(self):
         with self.assertRaisesRegex(ValueError, "comander"):
             resolve(self.root, ["comander"], None, False)

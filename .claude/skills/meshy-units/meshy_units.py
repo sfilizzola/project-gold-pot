@@ -20,10 +20,14 @@ def describe(root, army, slug):
     folder = units / name
     if not folder.is_dir():
         folder = units / re.sub(r"_\d+$", "", name)
-    # Rebuild/ and Draft/Meshy.blend are how hand-made Meshy imports are filed.
     files = [f.name.lower() for f in folder.glob("*.blend")]
-    has_meshy = any(f.startswith(f"{name.lower()}_meshy") for f in files) \
-        or any(folder.glob("*/Meshy.blend"))
+    # Open worktrees too: a model on an unmerged branch is already paid for.
+    # Meshy.blend, directly or under Draft/ or Rebuild/, is how hand imports are filed.
+    main = root.parents[1] if root.parent.name == "worktrees" else root
+    copies = [folder] + [c / folder.relative_to(root) for c in [main, *main.glob("worktrees/*")]]
+    has_meshy = any(
+        f.name.lower() == "meshy.blend" or f.name.lower().startswith(f"{name.lower()}_meshy")
+        for copy in copies for f in [*copy.glob("*.blend"), *copy.glob("*/Meshy.blend")])
     out, n = folder / f"{name}_meshy.blend", 1
     while out.name.lower() in files:
         n += 1
@@ -41,16 +45,16 @@ def resolve(root, names, army, unapproved):
     for name in names:
         wanted_army, _, slug = normal(name).rpartition("/")
         hits = [(a, u) for a, u in drawn
-                if (not wanted_army or a == wanted_army) and slug in (u, re.sub(r"-\d+$", "", u))]
+                if (not wanted_army or a == wanted_army) and (not army or a == army) and slug in (u, re.sub(r"-\d+$", "", u))]
         if not hits:
             raise ValueError(f"no drawing for '{name}'")
         if len({a for a, _ in hits}) > 1:
             raise ValueError(f"'{name}' is in two armies: " + ", ".join(f"{a}/{u}" for a, u in hits))
         picked += hits
     if not names and (army or unapproved):
-        picked = drawn
-    units = [describe(root, a, u) for a, u in dict.fromkeys(picked) if not army or a == army]
-    if unapproved:
+        picked = [(a, u) for a, u in drawn if not army or a == army]
+    units = [describe(root, a, u) for a, u in dict.fromkeys(picked)]
+    if unapproved and not names:
         units = [u for u in units if u["status"] == "new"]
     for unit in units:
         for view in unit["views"]:
