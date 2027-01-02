@@ -1,6 +1,6 @@
 # Meshy unit skill
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2027-01-02.
 
 ## Intent
 
