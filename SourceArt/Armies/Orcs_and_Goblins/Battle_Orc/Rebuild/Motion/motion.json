@@ -1,0 +1,58 @@
+{
+  "Idle": {
+    "frames": 61,
+    "lowest_cm": -0.0,
+    "largest_slip_cm_per_frame": 0.0,
+    "frames_in_the_air": 0,
+    "loop_seam_cm": 0.0,
+    "speed_cm_s": 0
+  },
+  "Walk": {
+    "frames": 33,
+    "lowest_cm": 0.0,
+    "largest_slip_cm_per_frame": 0.0,
+    "frames_in_the_air": 0,
+    "loop_seam_cm": 0.0,
+    "speed_cm_s": 100
+  },
+  "Run": {
+    "frames": 21,
+    "lowest_cm": 0.0,
+    "largest_slip_cm_per_frame": 0.01,
+    "frames_in_the_air": 4,
+    "loop_seam_cm": 0.0,
+    "speed_cm_s": 189
+  },
+  "Guard": {
+    "frames": 61,
+    "lowest_cm": -0.0,
+    "largest_slip_cm_per_frame": 0.0,
+    "frames_in_the_air": 0,
+    "loop_seam_cm": 0.0,
+    "speed_cm_s": 0
+  },
+  "Chop": {
+    "frames": 33,
+    "lowest_cm": -0.0,
+    "largest_slip_cm_per_frame": 0.0,
+    "frames_in_the_air": 0,
+    "loop_seam_cm": null,
+    "speed_cm_s": 0
+  },
+  "Hit": {
+    "frames": 19,
+    "lowest_cm": -0.0,
+    "largest_slip_cm_per_frame": 0.0,
+    "frames_in_the_air": 0,
+    "loop_seam_cm": null,
+    "speed_cm_s": 0
+  },
+  "Death": {
+    "frames": 51,
+    "lowest_cm": -0.9,
+    "largest_slip_cm_per_frame": 0.0,
+    "frames_in_the_air": 37,
+    "loop_seam_cm": null,
+    "speed_cm_s": 0
+  }
+}

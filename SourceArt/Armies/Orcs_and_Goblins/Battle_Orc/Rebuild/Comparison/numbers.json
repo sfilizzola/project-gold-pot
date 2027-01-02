@@ -1,0 +1,237 @@
+{
+ "former": {
+  "outline": {
+   "front": 0.8006,
+   "profile": 0.8206,
+   "rear": 0.795
+  },
+  "checks": {
+   "outline": {
+    "pass": 0,
+    "fail": 3,
+    "blocked": 0
+   },
+   "landmarks": {
+    "pass": 21,
+    "fail": 12,
+    "blocked": 1
+   },
+   "sections": {
+    "pass": 10,
+    "fail": 19,
+    "blocked": 1
+   },
+   "equipment": {
+    "pass": 7,
+    "fail": 28,
+    "blocked": 2
+   },
+   "color": {
+    "pass": 12,
+    "fail": 3,
+    "blocked": 0
+   },
+   "unexpected parts": {
+    "pass": 0,
+    "fail": 1,
+    "blocked": 0
+   }
+  },
+  "largest position error cm": 17.0,
+  "triangles": [
+   2984,
+   1322,
+   674,
+   300
+  ],
+  "vertices": [
+   1712,
+   751,
+   401,
+   198
+  ],
+  "influences": 2,
+  "bones": [
+   "axe_r",
+   "calf_l",
+   "calf_r",
+   "clavicle_l",
+   "clavicle_r",
+   "foot_l",
+   "foot_r",
+   "hand_l",
+   "hand_r",
+   "head",
+   "lowerarm_l",
+   "lowerarm_r",
+   "neck_01",
+   "pelvis",
+   "root",
+   "spine_01",
+   "spine_02",
+   "thigh_l",
+   "thigh_r",
+   "upperarm_l",
+   "upperarm_r"
+  ],
+  "materials": [
+   "Forged | RGB pigment \u2022 A metal"
+  ],
+  "defects": [],
+  "actions": {
+   "Idle": {
+    "frames": 61,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Walk": {
+    "frames": 33,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Run": {
+    "frames": 21,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Guard": {
+    "frames": 61,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Hit": {
+    "frames": 19,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Death": {
+    "frames": 43,
+    "lowest cm": -0.0,
+    "first to last cm": 217.27
+   },
+   "Chop": {
+    "frames": 33,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   }
+  }
+ },
+ "new": {
+  "outline": {
+   "front": 0.922,
+   "profile": 0.9508,
+   "rear": 0.9206
+  },
+  "checks": {
+   "outline": {
+    "pass": 3,
+    "fail": 0,
+    "blocked": 0
+   },
+   "landmarks": {
+    "pass": 32,
+    "fail": 2,
+    "blocked": 0
+   },
+   "sections": {
+    "pass": 31,
+    "fail": 0,
+    "blocked": 0
+   },
+   "equipment": {
+    "pass": 38,
+    "fail": 0,
+    "blocked": 0
+   },
+   "color": {
+    "pass": 17,
+    "fail": 0,
+    "blocked": 0
+   },
+   "unexpected parts": {
+    "pass": 1,
+    "fail": 0,
+    "blocked": 0
+   }
+  },
+  "largest position error cm": 14.9,
+  "triangles": [
+   5434,
+   2980,
+   1390,
+   596
+  ],
+  "vertices": [
+   2905,
+   1660,
+   817,
+   392
+  ],
+  "influences": 2,
+  "bones": [
+   "axe_r",
+   "calf_l",
+   "calf_r",
+   "clavicle_l",
+   "clavicle_r",
+   "foot_l",
+   "foot_r",
+   "hand_l",
+   "hand_r",
+   "head",
+   "lowerarm_l",
+   "lowerarm_r",
+   "neck_01",
+   "pelvis",
+   "root",
+   "spine_01",
+   "spine_02",
+   "thigh_l",
+   "thigh_r",
+   "upperarm_l",
+   "upperarm_r"
+  ],
+  "materials": [
+   "Forged | RGB pigment \u2022 A metal"
+  ],
+  "defects": [],
+  "actions": {
+   "Idle": {
+    "frames": 61,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Walk": {
+    "frames": 33,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Run": {
+    "frames": 21,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Guard": {
+    "frames": 61,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Hit": {
+    "frames": 19,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   },
+   "Death": {
+    "frames": 51,
+    "lowest cm": -7.74,
+    "first to last cm": 176.1
+   },
+   "Chop": {
+    "frames": 33,
+    "lowest cm": -0.0,
+    "first to last cm": 0.0
+   }
+  }
+ },
+ "same bones": true
+}

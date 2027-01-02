@@ -1,10 +1,10 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 7, in Unreal, awaiting approval
-Waiting on you: play the unit and approve it, and decide how the Undead get into matches
+Stage: 7, in Unreal, merged into `dev` without a play test
+Waiting on you: nothing. Playing it needs an Undead army, which is not planned
 Last approved: full motion, 2027-01-01, "for now", with the open points under Full motion. Baseline: commit `6c2de60`
-Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
+Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front; the stage 7 play test, the owner asked on 2027-01-02 to merge it as it is
 
 Built as a trial of the `blender-image-to-3d` skill, inside the [army art standard](../../Army_Art_Standard.md).
 

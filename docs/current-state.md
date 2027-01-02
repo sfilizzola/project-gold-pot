@@ -4,7 +4,7 @@ Last reviewed 2027-01-01. Each verification entry below says what was observed o
 
 ## Skeleton Archer 03 draft (2027-01-01)
 
-First Undead unit, Skeleton Archer 03, on `art/skeleton-archer-03`: Blender stages passed; imported into Unreal and in the editor lineup, awaiting owner approval. There is no Undead army, so no match fields it. See its [review](../SourceArt/Armies/Undead/Skeleton_Archer_03/README.md).
+First Undead unit, Skeleton Archer 03, is merged into `dev`: Blender stages passed; imported into Unreal and in the editor lineup, not play-tested. There is no Undead army, so no match fields it. See its [review](../SourceArt/Armies/Undead/Skeleton_Archer_03/README.md).
 
 ## Detached turnarounds and head studies (2027-01-01)
 
@@ -17,6 +17,22 @@ Approved for dev. Generated maps target 9–14 walkable forests with irregular o
 ## Order flags and command lines (2026-12-30)
 
 The owner approved the feature for dev. All 233 changed-area tests passed and the Windows editor build passed with adaptive unity disabled. Normal-camera screenshots on generated terrain showed the routes before the fade and the flags remaining afterward. A tactical screenshot in the flat arena showed groups 1 and 2 with matching ground strips meeting the bases of their numbered flags. Check steep terrain, visibility through trees, and orders placed during arrangement in play.
+
+## Battle Orc baseline for Army Production V2 (2026-12-31)
+
+On branch `art/army-v2`. The owner approved the baseline on 2026-12-31. The [Battle Orc rebuild](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md) is the pilot for a more faithful drawing-to-model process. A new Blender script, `SourceArt/Armies/review.py`, renders a unit from fixed cameras beside its drawing and measures the outline match. The current Orc scores 81.21% front, 80.34% profile and 80.69% rear against the 95% minimum. Blender 5.3.1 ran the script twice with identical output, and `verify_orc.py` passed on a temporary copy. The master, FBX files and Unreal assets are unchanged. Unreal was not opened.
+
+`SourceArt/Armies/reference.py` turns positions read off a drawing into a [measured specification](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#drawing-specification) and reports where the views disagree. The Orc specification, its must-match features and the answers to those conflicts were approved on 2026-12-31. No modeling has started.
+
+`review.py` now also checks landmarks, widths, equipment, hue and unexpected parts, and `SourceArt/Armies/review_test.py` proves it by damaging copies in memory. All nine deliberate mistakes were caught and the untouched copy had no failures (Blender 5.3.1, 2026-12-31). The current Orc has 67 failed, 50 passed, 7 not applicable and 4 blocked [checks](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#validation-checks). The owner approved the checks on 2026-12-31, with the limits provisional until the quality gates are set.
+
+The rebuild's gray [rough shape](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#rough-shape) was approved on 2027-01-01 and is built on a copy. The drawing shows two axe sizes, so the owner chose the profile's and set the front and rear minimum to 92% for this unit. The [finished model](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#finished-model) is rebuilt to the [facet rule](../SourceArt/Armies/Army_Art_Standard.md#rebuild-the-drawing-facet-by-facet). The owner approved it on 2027-01-01, and the rig and bend test passed the same day. The key poses and full motion of seven new actions are approved. Three distance versions (2,980, 1,390 and 596 triangles) passed the agent gate. Outlines are 92.2% front, 95.1% profile and 92.1% rear (5,434 triangles). An [import into an empty test project](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#unreal-test-import) passed on 2027-01-01: bones, colors, actions and automatic switching work. He is now [in the game](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#in-the-game-on-this-branch), approved by the owner on 2027-01-01 and [compared with the former Orc](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/README.md#former-and-new-compared). The build and the character and army tests passed, and frame time did not change measurably.
+
+Three project skills in `.claude/skills/` cover [reading the drawing](../.claude/skills/character-reference-analysis/SKILL.md), [modeling](../.claude/skills/character-modeling/SKILL.md) and [checking against the drawing](../.claude/skills/reference-validation/SKILL.md). `SourceArt/Armies/shapes.py` builds named, closed pieces and passes its own test. On 2026-12-31 two fresh agents were given ordinary requests and pointed at this branch. Both found the skills through AGENTS.md and finished their trial. Automatic listing of the skills in a new session has not been tested. The owner approved the skills on 2026-12-31.
+
+`SourceArt/Armies/gate.py` runs the automatic checks for a stage of the art guide and keeps the gate closed while anything is open. [Quality gates](../SourceArt/Armies/Quality_Gates.md) lists the limits and their reasons. `gate_test.py` broke copies in 11 ways and each one tripped only the right check (Blender 5.3.1, 2026-12-31). The owner approved the gates and their limits on 2026-12-31.
+
+The [army art guide](../SourceArt/Armies/Army_Art_Standard.md) is at version 2, with a [toolkit page](../SourceArt/Armies/Toolkit.md) for commands, resuming, diagnosing, the `blender-image-to-3d` skill and a proposed rollout. The owner approved it on 2027-01-01, with no next unit chosen yet. Every command in it up to the Unreal import was run on the Battle Orc on 2027-01-01 (Blender 5.3.1). That run found and fixed three faults: `gate_test.py` failed on the renamed `Original.blend`, one of its deliberate mistakes did nothing on the new Orc, and `motion.py` would have skipped the weapon check for anything not named "axe". The Orc's results did not change.
 
 ## Steam multiplayer and guest rejoin (2026-12-30)
 
@@ -150,7 +166,7 @@ Observed: `scripts/ue test` passed 410 tests, two of them new, and the editor bu
 
 ## Dwarf Berserker rebuild (2026-12-29)
 
-The owner approved the [Berserker 01 Stage 2b finished model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md), revision 04 at `43c4242`. The 149 cm draft has 9,836 triangles. Silhouette IoU measured 95.48% front, 95.46% profile and 95.05% rear. Stage 3 rigging and bend tests are next. The live unit is unchanged. The [Stage 2b guide](../SourceArt/Armies/Army_Art_Standard.md#required-detail-review) now requires close-ups of facial features, weapons, grips, clothing, armor, markings and small parts before approval.
+The owner approved the [Berserker 01 Stage 2b finished model](../SourceArt/Armies/Dwarves/Berserker/Rebuild/README.md), revision 04 at `43c4242`. The 149 cm draft has 9,836 triangles. Silhouette IoU measured 95.48% front, 95.46% profile and 95.05% rear. The owner withdrew that approval on 2027-01-01, along with every other 3D model approval, until each model is [rechecked against its new turnaround images](decisions.md#characters-are-rebuilt-facet-by-facet-2027-01-01). Rigging waits for that. The live unit is unchanged. The [Stage 2b guide](../SourceArt/Armies/Army_Art_Standard.md#required-detail-review) now requires close-ups of facial features, weapons, grips, clothing, armor, markings and small parts before approval.
 
 ## Character art guide and export list (2026-12-29)
 

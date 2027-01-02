@@ -1,12 +1,9 @@
 # Dwarven Berserker
 
 ## Status
-Stage: 3, rig and bend test pending\
-Waiting on you: nothing at this stage\
-Last approved: Berserker 01 Stage 2b finished model, revision 04, 2026-12-29\
-Skipped gates: none
+The rebuild is at stage 1. See its [status](Rebuild/README.md#status).
 
-The owner requested a full rebuild for the closest possible likeness to [Berserker 01](../../../../docs/images/units/dwarves/turnarounds/berserker-01.png). [Stage 2b review and measurements](Rebuild/README.md) · [Draft](Rebuild/Berserker.blend). Revision 04 is the approved visual baseline for the rebuild. All checks and action timings below describe the current unit.
+The owner requested a full rebuild for the closest possible likeness to [Berserker 01](../../../../docs/images/units/dwarves/turnarounds/berserker-01.png). [Stage 2b review and measurements](Rebuild/README.md) · [Draft](Rebuild/Berserker.blend). Revision 04 is a draft; its approval was withdrawn on 2027-01-01. All checks and action timings below describe the current unit.
 
 ## Current master
 
