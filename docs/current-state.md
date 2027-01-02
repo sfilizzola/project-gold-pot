@@ -4,7 +4,7 @@ Last reviewed 2027-01-01. Each verification entry below says what was observed o
 
 ## Skeleton Archer 03 draft (2027-01-01)
 
-First Undead unit, on `art/skeleton-archer-03`: finished model approved for now (baseline `ccc9b6f`); rig and bend test passed; key poses approved with the Elf shot timing; full motion approved for now (baseline `6c2de60`); distance versions passed their checks; Unreal is next. Blender only; not rigged or in Unreal. See its [review](../SourceArt/Armies/Undead/Skeleton_Archer_03/README.md).
+First Undead unit, Skeleton Archer 03, on `art/skeleton-archer-03`: Blender stages passed; imported into Unreal and in the editor lineup, awaiting owner approval. There is no Undead army, so no match fields it. See its [review](../SourceArt/Armies/Undead/Skeleton_Archer_03/README.md).
 
 ## Detached turnarounds and head studies (2027-01-01)
 

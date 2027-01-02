@@ -27,6 +27,10 @@ All three Elven masters below are exported, imported into Unreal with four dista
 
 [Ranger 02](Elves/Ranger_02/README.md) and the [High Archer](Elves/High_Archer/README.md) share the [archery review](Elves/Archery.md) and [gait reel](Elves/Previews/Elves_Gait.mp4).
 
+## Undead units
+
+[Skeleton Archer 03](Undead/Skeleton_Archer_03/README.md) is in Unreal, awaiting owner approval. The game has no Undead army yet, so it appears only in the editor lineup or by console `summon`.
+
 ## Blender review
 
 All fifteen masters (six Dwarves, six Orcs & Goblins, three Elves) are in Unreal and in the editor lineup. The older comparison images cover the original roster. Dwarf Guards use Gate Wardens and their Brute uses the Forge Golem. Orcs & Goblins field Tuskwall Orcs as Guards and Goblin Wolf Riders as Riders. Elves field High Archer as Commander, Woodland Swordsman 01 as Warriors, and Ranger 02 as Archers, Marksmen and Pathfinders (awaiting owner approval in Unreal).

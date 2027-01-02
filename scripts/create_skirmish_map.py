@@ -3,7 +3,7 @@
 Run in a headless or open editor after building the SkirmishSandbox module:
     scripts/ue py scripts/create_skirmish_map.py
 The map holds one SkirmishArena actor (floor, walls, sun, sky light) and the lineup: each model standing in its
-idle pose, Dwarves on the left, Orcs & Goblins on the right, and Elves in front of them. The lineup is for looking
+idle pose, Dwarves on the left, Orcs & Goblins on the right, Elves in front of them and Undead behind. The lineup is for looking
 at only; the game removes it when play starts. An existing map keeps everything else and gets the lineup placed again.
 """
 import unreal
@@ -17,6 +17,7 @@ LINEUP = [
     ("Dwarves", "DWARVES", ["Commander", "Warrior", "Berserker", "Gate_Warden", "Boar_Rider", "Forge_Golem"], 0, -1),
     ("Orcs_and_Goblins", "ORCS & GOBLINS", ["Worg_Commander", "Battle_Orc", "Goblin_Spearman", "Tuskwall_Orc", "Goblin_Wolf_Rider", "Troll"], 0, 1),
     ("Elves", "ELVES", ["High_Archer", "Woodland_Swordsman_01", "Ranger_02"], -600, 0),
+    ("Undead", "UNDEAD", ["Skeleton_Archer_03"], 600, 0),
 ]
 SPACING = 360
 # From the middle of the arena to the first model of each army.

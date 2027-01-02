@@ -161,7 +161,7 @@ def pose(action, label):
     else:
         restring()
         if label == "release":
-            PB["arrow"].scale = (0, 0, 0)       # it has left; the game throws its own
+            PB["arrow"].scale = (.001, .001, .001)  # zero imports into Unreal as infinite       # it has left; the game throws its own
         else:
             hold_arrow()
     if action in ("Walk", "Run"):             # the wrist gives, so the held arrow stays point down
@@ -356,7 +356,7 @@ def shoot(frame):
             bow_out(right[2])                   # the hand goes round the skull, not through it
         rel = shoot_keys[65][1].lerp(shoot_keys[80][1], smooth(frame, 65, 80))
     if 58 <= frame < 77:                        # loosed; the game hides the arrow until frame 77 too
-        PB["arrow"].scale = (0, 0, 0)
+        PB["arrow"].scale = (.001, .001, .001)  # zero imports into Unreal as infinite
     else:
         PB["arrow"].matrix = PB["hand_r"].matrix @ rel
     if 58 <= frame < 65:                        # the fingers open on release

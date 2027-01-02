@@ -1,12 +1,24 @@
 # Skeleton Archer 03 · fractured skull and high scarf
 
 ## Status
-Stage: 6, distance versions, passed (agent gate)
-Waiting on you: nothing; next is stage 7, in Unreal
+Stage: 7, in Unreal, awaiting approval
+Waiting on you: play the unit and approve it, and decide how the Undead get into matches
 Last approved: full motion, 2027-01-01, "for now", with the open points under Full motion. Baseline: commit `6c2de60`
 Skipped gates: the 95% rear overlap, waived by the owner because the rear drawing does not mirror the front
 
-Draft. Built as a trial of the `blender-image-to-3d` skill, inside the [army art standard](../../Army_Art_Standard.md).
+Built as a trial of the `blender-image-to-3d` skill, inside the [army art standard](../../Army_Art_Standard.md).
+
+## In Unreal
+
+Assets: `Content/Characters/Armies/Undead/Skeleton_Archer_03` (mesh with four levels, seven clips, `ABP_Skeleton_Archer_03`) and `Content/Weapons/Projectiles/SM_SkeletonArrow`. Class: `ASkirmishSkeletonArcher`, half height 88, radius 42, run 293 cm/s, arrow hidden and fired at Shoot frame 57, shown at 76. It stands behind the Elves in the editor lineup.
+
+The game has no Undead army, so no match fields it. In a running game the console command `summon /Script/SkirmishSandbox.SkirmishSkeletonArcher` places one.
+
+Checked: `scripts/verify_armies.py` (bones, detail levels, colors, clip lengths, moving poses), the `Characters.Field` tests, and a game screenshot with the unit temporarily swapped in as the Elf commander.
+
+Not checked: foot locking on the moving actor, the arrow shot, transitions and the distance switch in play, and the editor lineup by eye. An offline Unreal capture drew Ranger 02 but not this model; the running game draws it. The reason was not found.
+
+Changed at this stage: the draft moved from `Draft/` to this folder, and the hidden arrow bone is scaled to 0.001, since Unreal imports zero scale as an infinite value.
 
 ## Finished model
 

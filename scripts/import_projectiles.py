@@ -39,7 +39,7 @@ def import_weapon(name):
 
 
 u.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
-WEAPONS = ('SM_ThrowingAxe', 'SM_ThrowingSpear', 'SM_ElfArrow')
+WEAPONS = ('SM_ThrowingAxe', 'SM_ThrowingSpear', 'SM_ElfArrow', 'SM_SkeletonArrow')
 only = [x.strip() for x in os.environ.get('ARMY_PROJECTILES', '').split(',') if x.strip()]
 if only:
     unknown = [x for x in only if x not in WEAPONS]

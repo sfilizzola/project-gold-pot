@@ -76,6 +76,7 @@ WEAPONS = [
     ('Dwarves/Berserker', 'Hatchet_LOD0', 'SM_ThrowingAxe', 6, None),
     ('Orcs_and_Goblins/Goblin_Spearman', 'Spear_LOD0', 'SM_ThrowingSpear', 7, None),
     ('Elves/Ranger_02', 'Ranger_02_Arrow_LOD0', 'SM_ElfArrow', 0, 301),
+    ('Undead/Skeleton_Archer_03', 'Arrow_LOD0', 'SM_SkeletonArrow', 0, 1),
 ]
 only = [x.strip() for x in os.environ.get('ARMY_PROJECTILES', '').split(',') if x.strip()]
 if only:

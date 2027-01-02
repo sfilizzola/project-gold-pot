@@ -141,3 +141,13 @@ class SKIRMISHSANDBOX_API ASkirmishHighArcher : public ASkirmishCharacter
 public:
     ASkirmishHighArcher();
 };
+
+// No Undead Army yet, so SkirmishBodyFor has no role that fields it.
+UCLASS()
+class SKIRMISHSANDBOX_API ASkirmishSkeletonArcher : public ASkirmishCharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASkirmishSkeletonArcher();
+};

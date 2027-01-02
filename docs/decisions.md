@@ -550,3 +550,7 @@ The owner approved the key poses and chose the Elf archers' shot timing (80 fram
 ## 2027-01-01: Skeleton Archer 03 motion
 
 The owner passed the full motion "for now". Known at approval: the string crosses the drawing forearm at Shoot frames 33 to 35, and the fingers open as one stiff piece.
+
+## 2027-01-02: Skeleton Archer 03 in Unreal
+
+The owner started stage 7 with this model as the Undead archer. The game has no Undead army, so the class exists without an army role; adding the army (rules, menu button, emblem, portraits) is a separate decision still open.
