@@ -1,12 +1,12 @@
 # Battle Orc 01 · rebuild
 
 ## Status
-Stage: 7, in Unreal, approved. In the game on `art/army-v2`, not yet in `dev`
-Waiting on you: merge into `dev`
+Stage: 7, in Unreal, approved. Merged into `dev` on 2027-01-01
+Waiting on you: nothing
 Last approved: in the game with the lighter blade, 2027-01-01
 Skipped gates: none
 
-The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The [former unit](../README.md) stays in the game on `dev` until this branch is merged. Its master is kept here as [Original.blend](Original.blend).
+The owner chose the Battle Orc as the Army Production V2 pilot in place of Woodland Swordsman 01. The rebuild follows [drawing 01](../../../../../docs/images/units/orcs-goblins/turnarounds/battle-orc-01.png), keeps the 95% IoU minimum in profile, with 92% in front and rear because of the drawn axe (see [Rough shape](#rough-shape)), and may change anything in the current model to get closer to the drawing. The master of the former unit is kept here as [Original.blend](Original.blend).
 
 ## Drawing specification
 

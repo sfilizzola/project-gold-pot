@@ -96,6 +96,18 @@ def strap(name, bone, color, path, width, thickness, onto, closed=False):
     return loft(name, bone, color, rings, closed=closed)
 
 
+def adopt(name, bone, color, source, metallic=0.):
+    """Turn any modeled object, such as one from the blender-image-to-3d helpers, into a piece. Applies modifiers, closes open ends and removes the source."""
+    bpy.context.view_layer.update()
+    mesh = bmesh.new()
+    mesh.from_mesh(source.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh())
+    mesh.transform(source.matrix_world)
+    bmesh.ops.remove_doubles(mesh, verts=mesh.verts[:], dist=.001)  # Blender does not join the caps of a tube to its side
+    bmesh.ops.holes_fill(mesh, edges=[e for e in mesh.edges if len(e.link_faces) == 1])
+    bpy.data.objects.remove(source)
+    return finish(name, bone, color, mesh, metallic)
+
+
 def problems(obj):
     """Open edges, inside-out surfaces and empty triangles."""
     mesh = bmesh.new()
@@ -123,4 +135,17 @@ if __name__ == '__main__':
     fork = loft('fork', 'pelvis', '#c03a26', [[(x, y, z) for x, z in ((0, 0), (5, 20), (10, 0), (15, 20), (20, 0), (20, 40), (0, 40))] for y in (0, 2)])
     area = sum(f.area for f in fork.data.polygons if abs(f.normal.y) > .9) / 2
     assert abs(area - 600) < .01, 'notches stay open'
+    curve = bpy.data.curves.new('horn', 'CURVE')
+    curve.dimensions, curve.bevel_depth, curve.bevel_resolution = '3D', 2, 1
+    line = curve.splines.new('POLY')
+    line.points.add(2)
+    for point, (x, y, z, size) in zip(line.points, ((0, 0, 0, 1), (0, 3, 6, .7), (0, 2, 12, .2))):
+        point.co, point.radius = (x, y, z, 1), size
+    for caps in (False, True):
+        curve.use_fill_caps = caps
+        source = bpy.data.objects.new('horn source', curve)
+        source.location.x = 30
+        bpy.context.scene.collection.objects.link(source)
+        horn = adopt(f'horn {caps}', 'head', '#d8cfa8', source)
+        assert not problems(horn) and min(v.co.x for v in horn.data.vertices) > 27, 'a tube is closed and stays in place'
     print('SHAPES OK')

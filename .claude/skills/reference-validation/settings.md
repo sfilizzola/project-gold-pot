@@ -1,12 +1,12 @@
 # Settings in review.json
 
-Start from the [Battle Orc file](../../../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/review.json). Distances are in cm, Z up, the character facing -Y, `_r` on its own right (negative X).
+Start from the [Battle Orc file](../../../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Rebuild/review.json). Stage 1 needs only `drawing`, `height_cm`, `top_row`, `floor_row` and `center_columns`. Distances are in cm, Z up, the character facing -Y, `_r` on its own right (negative X).
 
 | Setting | Meaning |
 |---|---|
 | `drawing`, `fbx`, `unreal` | Paths from the checkout root. The files are only fingerprinted and never changed. |
 | `height_cm`, `top_row`, `floor_row` | Approved height and the drawing rows of its top and floor. They set the only scale. |
-| `center_columns` | Drawing column of the midpoint between the boots, per view |
+| `center_columns` | Drawing column of the midpoint between the boots, per view. In profile, the middle of the boots from heel to toe. |
 | `origin_cm` | Where that midpoint sits in the model, as X and Y. It is fixed, so a wrong boot cannot shift the comparison. |
 | `weapon` | Start of the weapon mesh's name. The other `_LOD0` mesh is the body. |
 | `pose` | Arm and weapon targets that match the drawing. Read them from the drawing, not from the score. |
@@ -18,6 +18,7 @@ Start from the [Battle Orc file](../../../SourceArt/Armies/Orcs_and_Goblins/Batt
 | `parts` | How to find each equipment item. Names match `spec.json`. |
 | `points` | How to find each landmark |
 | `slices` | Faces to cut for widths marked `read`, which the outline does not show |
+| `keep_until`, `importance` | Stage 6 only: pieces that may not vanish in distance versions, and the ones that matter most |
 
 ## Finding parts
 

@@ -1,6 +1,6 @@
 # Army art guide: from drawing to Unreal
 
-Follow this for every 3D character, new or rebuilt. Go through the stages in order.
+Version 2, 2027-01-01. Follow this for every 3D character, new or rebuilt. Go through the stages in order.
 
 | Stage | What the owner sees | Who passes it |
 |---|---|---|
@@ -12,6 +12,8 @@ Follow this for every 3D character, new or rebuilt. Go through the stages in ord
 | 5. Full motion | Video of every action beside its reference | **Owner** |
 | 6. Distance versions | Evidence in the unit's README | Agent |
 | 7. In Unreal | The unit in the game | **Owner** |
+
+The [toolkit](Toolkit.md) has every command, how to [start](Toolkit.md#start-a-character) or [resume](Toolkit.md#resume-interrupted-work) a unit, what to do [when a check fails](Toolkit.md#when-a-check-fails) and the [rollout order](Toolkit.md#rollout). Use the [`blender-image-to-3d` skill](Toolkit.md#use-the-blender-image-to-3d-skill) for techniques at each stage. Where it differs from this guide, this guide decides.
 
 Also read: [technical settings](Army_Art_Technical.md) before opening Blender, [ranged, large and mounted units](Army_Art_Special_Units.md) when one applies, and the [research notes](Research/README.md) before animating.
 
@@ -49,6 +51,7 @@ Stage 2a judges the large masses only. Facets are judged at stage 2b and preserv
 
 **At an owner gate**
 
+- First let a fresh agent that did not build the work compare it with the drawing or reference, and fix what it finds. Give it the images and must-match features, not your opinion. On the Battle Orc, a wrong fist and a cloth cut by the skirt passed every automatic check.
 - Show the required views, list the differences and defects you can see yourself, and stop.
 - Name the stage when you ask, and show what you are asking about. Do not expect the owner to remember stage numbers.
 - Only a clear yes passes a gate, and only for what was shown. "Better" or "carry on" is not a yes: ask.
@@ -61,14 +64,14 @@ Stage 2a judges the large masses only. Facets are judged at stage 2b and preserv
 
 **Corrections**
 
-- Turn the owner's notes into a numbered list. Answer every item with a before and after view.
+- Turn the owner's notes into a numbered list. Answer every item with the drawing, the version before and the version after in one image. A fix can lose a detail that was right before.
 - Check that approved parts did not change.
 - If the same point fails twice, stop. Say what cannot be achieved and offer choices.
 - If a request changes something approved at an earlier stage, reopen that stage. Say what later work must be redone and ask before redoing it. Set the status block back to that stage.
 
 **Evidence**
 
-- Keep full-body views, close comparisons, formation, follow view, measurements and unresolved differences together. Mark the cameras on the review timeline and include a preview reel.
+- Keep full-body views, close comparisons, formation, follow view, measurements and unresolved differences together. From stage 5, include a preview reel.
 - Record which version the owner approved. Keep its renders as the baseline and repeat the same views after each later stage. Flag visible changes to approved features.
 - An agent gate passes on evidence saved in the unit's folder and linked from its README.
 - Report only checks you ran. A Blender pass covers authoring only.
@@ -77,11 +80,13 @@ Stage 2a judges the large masses only. Facets are judged at stage 2b and preserv
 
 **Needs:** a drawing of the unit.
 
-**Do**
+**Do:** follow [character-reference-analysis](../../.claude/skills/character-reference-analysis/SKILL.md), which measures the drawing with `reference.py`.
 
 - Collect the roster description, side and rear details, colors and role-defining equipment. Record any correction to misleading perspective in the reference.
+- Open all three sheets: the full turnaround, the detached body and equipment, and the head. The turnaround sets sizes. The other two show hands, equipment and head planes that it hides. Using them late cost the Battle Orc several correction rounds.
 - Check for front, side and back views at one scale on one ground line, with equipment visible. Match the body height, measuring headgear separately. Record the eye line, chin, shoulder width, belt, knees and grips. Keep scale provisional where the drawing gives no dimensions.
-- List where the views disagree and what is hidden. Propose how to settle each and which view guides it.
+- List where the views disagree and what is hidden. Propose how to settle each and which view guides it. Compare the size of each large item across views: the Orc's axe was drawn in two sizes, and the owner had to choose.
+- Do not read the lean of a weapon from a flat view alone. Test it on the rough shape.
 - Write five to seven **must-match features**, such as a tall crest or leaf-shaped shoulders.
 - Study enlarged crops to see how the [facets](#rebuild-the-drawing-facet-by-facet) are built. List any visible geometry you propose to simplify and why. Anything not on the approved list is reproduced.
 
@@ -96,6 +101,7 @@ Stage 2a judges the large masses only. Facets are judged at stage 2b and preserv
 **Do**
 
 - Block in major masses, equipment and negative spaces in plain gray. No detail yet.
+- Use the skeleton of the current unit or of the closest body family from the start, because the comparison poses the arms with it. Joint centers may still move. Weights and bending are finished at stage 3.
 - Use the [High Archer comparisons](Elves/High_Archer/README.md) as the example of drawing and model side by side.
 - Overlay orthographic renders on each drawing at the same scale. Correct width in front, depth in profile and gear placement from behind. Keep cameras fixed while revising the mesh.
 - Measure silhouette intersection over union (IoU) separately for front, profile and rear. Divide the number of pixels inside both silhouettes by the number inside either. Include equipment and preserve gaps. Use the same reference masks, ground line, scale and camera alignment across revisions. Document how the masks were made and report each score with the overlays.
@@ -111,6 +117,8 @@ Stage 2a judges the large masses only. Facets are judged at stage 2b and preserv
 
 **Do**
 
+- Trace the drawn planes one by one for the head, hands and torso. Stacked rings leave an even grid that looks nothing like the drawing.
+- Check the neck in profile: head and torso must read as two parts.
 - Add the face, equipment and colors. Then [clean the mesh](Army_Art_Technical.md#clean-the-mesh).
 - Repeat the Stage 2a overlays with the same cameras, scale and reference masks. Each view must still reach 95% IoU. This measures the outline only. A bent handle, a misplaced eye or the wrong facets can pass that check.
 - Review every applicable row below, including visible details outside the Stage 1 must-match list. Compare the drawing on the left with the same crop and angle on the right. Use plain shading to find gaps and intersections and a color render to check the palette and materials.
@@ -206,7 +214,7 @@ Run automated checks again after editing.
 
 **Needs:** stage 6, distance versions, passed.
 
-**Do:** read [Export and Unreal](Army_Art_Technical.md#export-and-unreal) before changing anything. Commit the working state. Move the draft to the unit folder, export, import, add a new unit to the lists and run the Unreal check. Verify foot locking again with the moving actor. Until the owner approves, say "awaiting approval" in the status block and commit messages.
+**Do:** read [Export and Unreal](Army_Art_Technical.md#export-and-unreal) before changing anything. Commit the working state. Import into an empty test project first, and check size, facing, colors, metal and the distance switch there before replacing anything. Move the draft to the unit folder, export, import, add a new unit to the lists and run the Unreal check. Verify foot locking again with the moving actor. Until the owner approves, say "awaiting approval" in the status block and commit messages.
 
 **Show:** tell the owner how to see the unit in the game and what to look at: walk and run against the feet, when the hit lands, transitions, size beside other units and the distance switch. Say what you could not check.
 
@@ -216,21 +224,21 @@ Run automated checks again after editing.
 
 "Rebuild the Dwarf Commander" runs the same stages on an existing unit.
 
-- Start at stage 1 with the approved turnaround sheet in `docs/images/units/<army>/turnarounds`, not the older single picture. If there are several variants, ask which one. Ask what is wrong with the current unit.
-- Copy the master to `<Unit>/Rebuild/<Unit>.blend` and work there. Keep the draft's previews, measurements and verifier in `Rebuild/` too. The current unit stays in the game.
+- Start at stage 1 with the approved turnaround sheet in `docs/images/units/<army>/turnarounds`, not the older single picture. If there are several variants, ask which one, unless the unit's rebuild README already names it. Ask what is wrong with the current unit.
+- If `Rebuild/<Unit>.blend` already exists, it is earlier work: check it first and never overwrite it. Otherwise copy the master to `<Unit>/Rebuild/Original.blend`, which stays unchanged, and let the build script write `<Unit>/Rebuild/<Unit>.blend`. Work there. Keep the draft's previews, measurements and verifier in `Rebuild/` too. The current unit stays in the game.
 - Keep the unit's name, folder and the action names the game already uses. The Dwarf Commander's attack is `Chop`.
 - If height, run speed, throw release or rearm timing, or a weapon bone's name changes, or the unit needs a new skeleton, tell the owner before stage 7. The game may need a code change.
-- At stage 7, keep the former master as `Rebuild/Original.blend` if the rebuild script starts from it, and run [`compare.py`](compare.py) to show former and new side by side.
+- At stage 7, run [`compare.py`](compare.py) to show former and new side by side.
 - At stage 7, replace the master, its measurements and previews with the draft. Git keeps the old ones. If the unit fails in the game, restore from git the master and its files, the unit's `FBX/<Unit>/` folder, its assets under `Content/Characters/Armies` and any script or code changes.
 - A request for part of a unit, such as only its animations, starts at the first affected stage. Earlier stages count as passed as they stand; say so in the status block.
 
 ## Existing units
 
-No existing model is approved under this standard (owner, 2027-01-01). Each one starts again at stage 1 against its new turnaround images when the owner asks, and stays in the game unchanged until then. An unfinished unit continues from its current stage and gets a status block when work resumes. Woodland Swordsman 01's motion is the suggested first trial. After the first unit finishes, revise this guide from its correction rounds and the owner's verdict.
+Only the rebuilt Battle Orc is approved under this standard (owner, 2027-01-01). Every other model starts again at stage 1 against its new turnaround images when the owner asks, and stays in the game unchanged until then. An unfinished unit continues from its current stage and gets a status block when work resumes. The Battle Orc was rebuilt first, and this version includes what he taught. The [rollout](Toolkit.md#rollout) proposes who comes next.
 
 ## Unit status and record
 
-Put this at the top of each unit README and keep it current:
+Put this at the top of each unit README and keep it current. During a rebuild the block lives in `Rebuild/README.md`, and the unit's own README only links to it:
 
 ```markdown
 ## Status

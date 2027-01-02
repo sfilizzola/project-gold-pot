@@ -1,8 +1,8 @@
 # Battle Orc · Orcs and Goblins
 
 ## Status
-Stage: 7, in Unreal, approved. In the game on `art/army-v2`, not yet in `dev`
-Waiting on you: merge into `dev`
+Stage: 7, in Unreal, approved. Merged into `dev` on 2027-01-01
+Waiting on you: nothing
 Last approved: in the game with the lighter blade, 2027-01-01
 Skipped gates: none
 

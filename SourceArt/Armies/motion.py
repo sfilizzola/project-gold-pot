@@ -46,7 +46,8 @@ class Body:
         self.names = {piece_id(n): n for g in ('parts', 'points', 'slices') for r in config[g].values() for n in r.get('pieces', [])}
         self.names |= {piece_id(n): n for n in config.get('other_pieces', [])}
         weapon = next(o for o in self.objects if o.name.startswith(config['weapon']))
-        grip = self.rig.data.bones[config['pose']['weapon_bone']]
+        self.weapon = config['pose']['weapon_bone']
+        grip = self.rig.data.bones[self.weapon]
         shaft = grip.matrix_local.to_3x3().col[1].copy()
         points = [weapon.matrix_world @ v.co - grip.head_local for v in weapon.data.vertices]
         self.held = frame(shaft, max((p - shaft * p.dot(shaft) for p in points), key=lambda p: p.length))
@@ -106,11 +107,12 @@ class Body:
 
     def measure(self):
         found = pieces(self.objects, self.names)
-        weapon = [n for n in found if n.startswith('axe')]
+        weapon = [n for n in found if found[n][0] == self.weapon]
+        assert weapon, f'no piece follows {self.weapon}, so the weapon cannot be checked'
         low = {n: min(p.z for p in found[n][1]) for n in found if 'cloth' not in n}  # cloth folds on the floor, it cannot carry the body
-        hits = sorted({m for n in weapon for m in found if m not in weapon and found[m][0] not in ('hand_r', 'axe_r') and found[n][2].overlap(found[m][2])})
+        hits = sorted({m for n in weapon for m in found if m not in weapon and found[m][0] != 'hand_r' and found[n][2].overlap(found[m][2])})
         soles = {s: round(min(low[n] for n in low if found[n][0] == f'foot_{s}'), 1) for s in 'rl'}
-        arm, hand, grip = (self.rig.pose.bones[n] for n in ('lowerarm_r', 'hand_r', 'axe_r'))
+        arm, hand, grip = (self.rig.pose.bones[n] for n in ('lowerarm_r', 'hand_r', self.weapon))
         wrist = (hand.head - arm.head).angle(grip.matrix.to_3x3().col[1])
         return {'shaft_to_forearm_degrees': round(degrees(wrist)), 'lowest_cm': round(min(low.values()), 1), 'lowest': min(low, key=low.get), 'soles_cm': soles, 'axe_meets': hits}
 

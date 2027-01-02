@@ -1,5 +1,9 @@
 # Project decisions
 
+## The image-to-3D skill is part of the army guide (2027-01-01)
+
+The owner added the `blender-image-to-3d` skill while the new army process was being built, and asked for the process to use it without losing our own findings. Each stage now names the techniques to take from it ([how](../SourceArt/Armies/Toolkit.md#use-the-blender-image-to-3d-skill)). Our stages, owner gates, 95% outline, facet rule, centimeter scale, vertex colors, bone names and export stay, because they come from owner decisions or tests in the game. Two of its scripts are used; the others expect meters, Pillow or its own file format. The skill itself is not edited, so it can be updated.
+
 ## Characters are rebuilt facet by facet (2027-01-01)
 
 The owner asked that an approved drawing be treated as a render of a lost 3D model, and that our model look like another render of it. Visible faces, edges and bevels are now part of the match, not only outline, sizes and colors ([rule](../SourceArt/Armies/Army_Art_Standard.md#rebuild-the-drawing-facet-by-facet)). The Battle Orc rebuild showed why: it passed every automatic check while the back of its head had a grid of shallow faces instead of the drawn planes.

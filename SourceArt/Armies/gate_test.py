@@ -50,19 +50,20 @@ DAMAGE = {  # name: (damage, the only kinds of check that may fail)
     'one piece inside out': (edit(flip_piece), {'surface'}),
     'loose point': (edit(lambda m: m.verts.new((0, 0, 0))), {'surface', 'weights'}),
     'too many triangles': (edit(lambda m: bmesh.ops.subdivide_edges(m, edges=m.edges[:], cuts=1, use_grid_fill=True)), {'triangles'}),
-    'weights not adding up': (lambda body: body.vertex_groups[0].add([0], .4, 'ADD'), {'weights'}),
+    'weights not adding up': (lambda body: setattr(body.data.vertices[0].groups[0], 'weight', body.data.vertices[0].groups[0].weight / 2), {'weights'}),
     'five bones on one point': (fifth_bone, {'weights'}),
     'second material': (lambda body: body.data.materials.append(bpy.data.materials.new('Extra')), {'material'}),
     'no color attribute': (lambda body: body.data.color_attributes.remove(body.data.color_attributes['Color']), {'material'}),
-    'Walk missing': (lambda body: bpy.data.actions.remove(bpy.data.actions[f'A_{master.stem}_Walk']), {'actions'}),
+    'Walk missing': (lambda body: bpy.data.actions.remove(bpy.data.actions[f'A_{unit}_Walk']), {'actions'}),
     'scratch action left in': (lambda body: bpy.data.actions.new('BendTest'), {'actions'}),
     'far version missing': (lambda body: [bpy.data.objects.remove(o) for o in list(bpy.context.scene.objects) if o.name.endswith('_LOD3')], {'levels'}),
 }
 wrong = []
 for name, (damage, expected) in DAMAGE.items():
     bpy.ops.wm.open_mainfile(filepath=str(master))
+    unit = next(a.name for a in bpy.data.actions if a.name.endswith('_Walk'))[2:-5]  # a kept former master is called Original.blend
     damage(next(o for o in bpy.context.scene.objects if o.type == 'MESH' and o.name.endswith('_LOD0') and not o.name.startswith(config['weapon'])))
-    failed = {c['check'] for c in technical(config, master.stem) if c['state'] == 'fail'}
+    failed = {c['check'] for c in technical(config, unit) if c['state'] == 'fail'}
     print('DAMAGE', 'OK' if failed == expected else 'WRONG', name, sorted(failed))
     wrong += [name] * (failed != expected)
 assert not wrong, wrong
