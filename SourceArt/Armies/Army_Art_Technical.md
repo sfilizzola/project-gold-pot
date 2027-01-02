@@ -1,6 +1,6 @@
 # Army art: technical settings
 
-Reference for the [stage guide](Army_Art_Standard.md). Blender 5.3 · First example [Dwarven Warrior](Dwarves/Warrior/README.md)
+Reference for the [stage guide](Army_Art_Standard.md). Blender 5.3 · Worked example [Battle Orc](Orcs_and_Goblins/Battle_Orc/Rebuild/README.md)
 
 Use the same quality checks for every faction. A dwarf, an elf and a boar can share them without sharing proportions or a bind pose.
 
@@ -67,5 +67,15 @@ Keep joint centers, sole contact points, attachment axes and silhouette landmark
 - For Unreal, export one skeletal level at a time in the bind pose with the intended armature, centimeter conversion once, face smoothing, fixed triangles and no added leaf bones. Bake actions individually at 30 fps. Check that the import preserves normals, color alpha, weapon attachment and bone hierarchy.
 - Confirm facing and height against a measured actor before reusing a yaw correction. Test animation events, transitions, foot sliding, shadows and LOD changes.
 - Profile a representative formation for sections, draw calls, skinning, frame time and memory. Record hardware, troop count and view distance before setting final budgets.
+
+### What the pilot found in Unreal
+
+Measured with the Battle Orc (202 cm) in a game session at 1920×1080 with a 90° view, 2027-01-01.
+
+- **Metal.** Full metal (alpha 1.0) on a large flat face reflects the dark ground and looks black. On the axe blade, 0.3 kept the drawn color. Small parts can take more. Judge it in Unreal before calling the finished model final.
+- **Distance switch.** With switch sizes 1.0, 0.5, 0.25 and 0.125, he changed level at 650, 1,250 and 2,475 cm, when he was about 270, 141 and 71 pixels tall. Judge the levels at those sizes. The sheets of `distance.py` assume 435, 220 and 110, which is stricter.
+- **Real switching needs a game session.** Editor viewports and scene captures always show the close level.
+- **Skeleton asset.** Reimporting does not update the rest pose stored in an existing skeleton (up to 5 cm off for the Orc). It does not show, because every action moves every bone. Check bones in a playing action.
+- **Cost.** With seven Groups a side, 5,434 triangles instead of 2,984 made no measurable difference to frame time.
 
 Epic references · [Skeletal mesh FBX pipeline](https://dev.epicgames.com/documentation/unreal-engine/fbx-skeletal-mesh-pipeline-in-unreal-engine) · [Skeletal mesh rendering](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine)

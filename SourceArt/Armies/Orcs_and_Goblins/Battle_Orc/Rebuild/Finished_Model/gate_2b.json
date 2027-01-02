@@ -1,0 +1,1271 @@
+{
+ "stage": "2b",
+ "open": [],
+ "accepted": {
+  "landmarks: elbow right, front": "Owner, 2027-01-01: equal arms, although the drawn right arm is longer",
+  "landmarks: elbow right, profile": "Owner, 2027-01-01: equal arms, although the drawn right arm is longer"
+ },
+ "left_for_later": [],
+ "did_not_run": [],
+ "for_people": [
+  "detail review table in the guide",
+  "each must-match feature",
+  "review by an agent that did not build the model",
+  "owner approves the finished likeness"
+ ],
+ "accepted_but_not_failing": [],
+ "result": "READY",
+ "checks": [
+  {
+   "check": "surface",
+   "item": "Battleaxe_LOD0",
+   "state": "pass"
+  },
+  {
+   "check": "weights",
+   "item": "Battleaxe_LOD0",
+   "state": "pass",
+   "not adding up to 1": 0,
+   "over 4 bones": 0,
+   "unknown_bones": []
+  },
+  {
+   "check": "surface",
+   "item": "SK_Battle_Orc_LOD0",
+   "state": "pass"
+  },
+  {
+   "check": "weights",
+   "item": "SK_Battle_Orc_LOD0",
+   "state": "pass",
+   "not adding up to 1": 0,
+   "over 4 bones": 0,
+   "unknown_bones": []
+  },
+  {
+   "check": "material",
+   "item": "all",
+   "state": "pass",
+   "materials": [
+    "Forged | RGB pigment \u2022 A metal"
+   ]
+  },
+  {
+   "check": "triangles",
+   "item": "LOD0",
+   "state": "pass",
+   "triangles": 5450,
+   "range": [
+    6000,
+    10000
+   ],
+   "note": "below the range"
+  },
+  {
+   "check": "levels",
+   "item": "LOD1",
+   "state": "fail",
+   "triangles": 0,
+   "range": [
+    2000,
+    3000
+   ],
+   "note": "below the range"
+  },
+  {
+   "check": "levels",
+   "item": "LOD2",
+   "state": "fail",
+   "triangles": 0,
+   "range": [
+    800,
+    1400
+   ],
+   "note": "below the range"
+  },
+  {
+   "check": "levels",
+   "item": "LOD3",
+   "state": "fail",
+   "triangles": 0,
+   "range": [
+    300,
+    600
+   ],
+   "note": "below the range"
+  },
+  {
+   "check": "levels",
+   "item": "each simpler than the last",
+   "state": "fail",
+   "triangles": [
+    5450,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "check": "actions",
+   "item": "all",
+   "state": "pass",
+   "missing": [],
+   "not_listed": [],
+   "fps": 30
+  },
+  {
+   "check": "outline",
+   "item": "front",
+   "state": "pass",
+   "iou": 0.922,
+   "limit": 0.92,
+   "intersection_px": 874286,
+   "union_px": 948257,
+   "iou_if_rescaled": 0.8732,
+   "largest_gap_cm": 10.4
+  },
+  {
+   "check": "outline",
+   "item": "profile",
+   "state": "pass",
+   "iou": 0.9508,
+   "limit": 0.95,
+   "intersection_px": 568677,
+   "union_px": 598108,
+   "iou_if_rescaled": 0.946,
+   "largest_gap_cm": 4.3
+  },
+  {
+   "check": "outline",
+   "item": "rear",
+   "state": "pass",
+   "iou": 0.9206,
+   "limit": 0.92,
+   "intersection_px": 872227,
+   "union_px": 947449,
+   "iou_if_rescaled": 0.871,
+   "largest_gap_cm": 15.6
+  },
+  {
+   "check": "landmarks",
+   "item": "crown, front",
+   "state": "pass",
+   "error_cm": {
+    "height": 0.0
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "crown, profile",
+   "state": "not_applicable",
+   "reason": "settled by the owner"
+  },
+  {
+   "check": "landmarks",
+   "item": "crown, rear",
+   "state": "pass",
+   "error_cm": {
+    "height": 0.0
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "ear tip right, front",
+   "state": "pass",
+   "error_cm": {
+    "x": -0.7,
+    "height": -0.6
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "ear tip right, profile",
+   "state": "pass",
+   "error_cm": {
+    "height": -1.5
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "ear tip right, rear",
+   "state": "pass",
+   "error_cm": {
+    "x": -1.4,
+    "height": -0.6
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "ear tip left, front",
+   "state": "pass",
+   "error_cm": {
+    "x": 1.1,
+    "height": -0.6
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "ear tip left, rear",
+   "state": "pass",
+   "error_cm": {
+    "x": -0.0,
+    "height": -0.6
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "eye right, front",
+   "state": "pass",
+   "error_cm": {
+    "x": 0.2,
+    "height": -1.0
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "eye right, profile",
+   "state": "pass",
+   "error_cm": {
+    "forward": -3.6,
+    "height": -2.8
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "eye left, front",
+   "state": "pass",
+   "error_cm": {
+    "x": -0.1,
+    "height": -1.0
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "nose tip, front",
+   "state": "not_applicable",
+   "reason": "this view does not show it"
+  },
+  {
+   "check": "landmarks",
+   "item": "nose tip, profile",
+   "state": "pass",
+   "error_cm": {
+    "forward": 1.3
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "chin, front",
+   "state": "pass",
+   "error_cm": {
+    "height": 1.3
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "chin, profile",
+   "state": "not_applicable",
+   "reason": "settled by the owner"
+  },
+  {
+   "check": "landmarks",
+   "item": "shoulder right, outer, front",
+   "state": "pass",
+   "error_cm": {
+    "x": -1.6,
+    "height": -3.4
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "shoulder right, center, profile",
+   "state": "pass",
+   "error_cm": {
+    "forward": 0.6,
+    "height": -0.8
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "back, furthest point, profile",
+   "state": "pass",
+   "error_cm": {
+    "forward": 1.1
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "chest, furthest point, profile",
+   "state": "pass",
+   "error_cm": {
+    "forward": 0.4
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "elbow right, front",
+   "state": "fail",
+   "error_cm": {
+    "x": -5.0,
+    "height": -0.2
+   },
+   "over_limit": [
+    "x"
+   ]
+  },
+  {
+   "check": "landmarks",
+   "item": "elbow right, profile",
+   "state": "fail",
+   "error_cm": {
+    "forward": 14.9,
+    "height": -0.0
+   },
+   "over_limit": [
+    "forward"
+   ]
+  },
+  {
+   "check": "landmarks",
+   "item": "elbow left, front",
+   "state": "pass",
+   "error_cm": {
+    "x": 1.2,
+    "height": -0.1
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "fist center right, front",
+   "state": "pass",
+   "error_cm": {
+    "x": -1.1,
+    "height": 0.3
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "fist center right, profile",
+   "state": "pass",
+   "error_cm": {
+    "forward": 0.0,
+    "height": 0.1
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "fist center right, rear",
+   "state": "pass",
+   "error_cm": {
+    "x": 2.1,
+    "height": 0.6
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "fist center left, front",
+   "state": "pass",
+   "error_cm": {
+    "x": 2.4,
+    "height": -0.7
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "fist center left, rear",
+   "state": "pass",
+   "error_cm": {
+    "x": 1.1
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "belt, top center, front",
+   "state": "pass",
+   "error_cm": {
+    "height": 0.2
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "belt, top center, profile",
+   "state": "pass",
+   "error_cm": {
+    "height": 0.5
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "belt, top center, rear",
+   "state": "pass",
+   "error_cm": {
+    "height": -0.2
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "knee right, front",
+   "state": "pass",
+   "error_cm": {
+    "x": 0.0,
+    "height": -0.0
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "knee left, front",
+   "state": "pass",
+   "error_cm": {
+    "x": 0.0,
+    "height": -0.0
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "ankle right, front",
+   "state": "pass",
+   "error_cm": {
+    "x": -0.0,
+    "height": -0.0
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "ankle right, profile",
+   "state": "pass",
+   "error_cm": {
+    "forward": -0.0,
+    "height": -0.0
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "ankle left, front",
+   "state": "pass",
+   "error_cm": {
+    "x": 0.3,
+    "height": -0.0
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "toe, profile",
+   "state": "pass",
+   "error_cm": {
+    "forward": 0.4
+   }
+  },
+  {
+   "check": "landmarks",
+   "item": "heel, profile",
+   "state": "pass",
+   "error_cm": {
+    "forward": -0.5
+   }
+  },
+  {
+   "check": "sections",
+   "item": "cranium, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.3
+   }
+  },
+  {
+   "check": "sections",
+   "item": "cranium, profile",
+   "state": "not_applicable",
+   "reason": "settled by the owner"
+  },
+  {
+   "check": "sections",
+   "item": "cranium, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.9
+   }
+  },
+  {
+   "check": "sections",
+   "item": "head at the brow, without ears, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.9
+   }
+  },
+  {
+   "check": "sections",
+   "item": "head at the brow, without ears, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.2
+   }
+  },
+  {
+   "check": "sections",
+   "item": "jaw, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.0
+   }
+  },
+  {
+   "check": "sections",
+   "item": "shoulders with pauldron, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.6
+   }
+  },
+  {
+   "check": "sections",
+   "item": "chest between the arms, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 2.5
+   }
+  },
+  {
+   "check": "sections",
+   "item": "chest, back to front, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.0
+   }
+  },
+  {
+   "check": "sections",
+   "item": "waist, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 3.7
+   }
+  },
+  {
+   "check": "sections",
+   "item": "waist, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 4.0
+   }
+  },
+  {
+   "check": "sections",
+   "item": "belt, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.0
+   }
+  },
+  {
+   "check": "sections",
+   "item": "belt, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.6
+   }
+  },
+  {
+   "check": "sections",
+   "item": "belt, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.3
+   }
+  },
+  {
+   "check": "sections",
+   "item": "skirt hem, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.9
+   }
+  },
+  {
+   "check": "sections",
+   "item": "skirt hem, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.9
+   }
+  },
+  {
+   "check": "sections",
+   "item": "skirt hem, back to front, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": -2.2
+   }
+  },
+  {
+   "check": "sections",
+   "item": "thigh right, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -1.3
+   }
+  },
+  {
+   "check": "sections",
+   "item": "thigh right, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": -0.2
+   }
+  },
+  {
+   "check": "sections",
+   "item": "boot cuff right, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -1.4
+   }
+  },
+  {
+   "check": "sections",
+   "item": "boot cuff right, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.3
+   }
+  },
+  {
+   "check": "sections",
+   "item": "boot cuff right, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.8
+   }
+  },
+  {
+   "check": "sections",
+   "item": "boot shaft right, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -1.4
+   }
+  },
+  {
+   "check": "sections",
+   "item": "boot shaft right, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": -0.5
+   }
+  },
+  {
+   "check": "sections",
+   "item": "boot shaft right, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.4
+   }
+  },
+  {
+   "check": "sections",
+   "item": "boot foot right, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.4
+   }
+  },
+  {
+   "check": "sections",
+   "item": "boot foot right, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.5
+   }
+  },
+  {
+   "check": "sections",
+   "item": "boot foot right, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.2
+   }
+  },
+  {
+   "check": "sections",
+   "item": "stance, outside of the boots, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.0
+   }
+  },
+  {
+   "check": "sections",
+   "item": "stance, outside of the boots, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.3
+   }
+  },
+  {
+   "check": "sections",
+   "item": "gap between the boots, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.9
+   }
+  },
+  {
+   "check": "sections",
+   "item": "gap between the boots, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.0
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "axe head, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -3.3,
+    "tall": -3.2,
+    "x": -2.3,
+    "height": -3.9
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "axe head, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 1.5,
+    "tall": -0.5,
+    "forward": -0.3,
+    "height": 1.8
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "axe head, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": -1.8,
+    "tall": -3.2,
+    "x": -2.9,
+    "height": -3.9
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "axe edge bevel, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.6,
+    "tall": -0.5,
+    "forward": 0.2,
+    "height": 1.8
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "axe handle, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -1.8,
+    "x": 0.3
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "axe handle, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.1,
+    "tall": 1.5,
+    "forward": 0.1,
+    "height": 1.4
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "axe pommel, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.1,
+    "tall": 0.3,
+    "x": 0.6
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "axe pommel, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.3,
+    "tall": 2.5,
+    "forward": 0.0,
+    "height": -0.0
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "axe pommel, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.1,
+    "tall": -0.0,
+    "x": -0.5
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "pauldron, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.7,
+    "tall": -0.9,
+    "x": 0.9,
+    "height": 1.2
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "pauldron, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": -2.1,
+    "tall": -0.8,
+    "x": 1.7,
+    "height": 1.2
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "back strap, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 3.1,
+    "tall": 0.3,
+    "x": 0.6,
+    "height": 0.3
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "arm band right, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -2.9,
+    "tall": 0.2,
+    "x": 3.5,
+    "height": -1.2
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "arm band right, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 2.4,
+    "tall": -1.2,
+    "forward": 2.4,
+    "height": 0.9
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "arm band left, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.4,
+    "tall": 1.8,
+    "x": 0.5,
+    "height": 1.2
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "arm band left, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": -1.0,
+    "tall": 0.9,
+    "x": 1.0,
+    "height": 0.9
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "bracer right, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": -1.5,
+    "tall": 1.9,
+    "forward": 2.0,
+    "height": 0.7
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "bracer left, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.6,
+    "tall": 2.3,
+    "x": 0.8,
+    "height": -0.7
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "bracer left, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 1.4,
+    "tall": -0.9,
+    "x": -0.1,
+    "height": -2.9
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "belt, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.0,
+    "tall": -0.0,
+    "x": 0.0,
+    "height": 0.2
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "belt, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": -3.7,
+    "tall": -0.3,
+    "forward": -2.0,
+    "height": 0.6
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "belt, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.0,
+    "tall": -0.9,
+    "x": -0.8,
+    "height": 0.3
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "buckle, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.0,
+    "tall": -0.0,
+    "x": -0.0,
+    "height": -0.1
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "skirt, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.6,
+    "tall": 0.9,
+    "x": 0.2,
+    "height": 0.3
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "skirt, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.7,
+    "tall": 3.2,
+    "forward": 1.3,
+    "height": -0.0
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "skirt, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.6,
+    "tall": -0.5,
+    "x": -0.3,
+    "height": 1.5
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "front cloth, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.3,
+    "x": -0.4
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "front cloth, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": 0.0,
+    "tall": 0.3,
+    "forward": 0.2,
+    "height": -1.4
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "rear cloth, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.2,
+    "tall": -0.1,
+    "x": -0.1,
+    "height": 0.2
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "boot right, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.4,
+    "tall": -0.2,
+    "x": -0.3,
+    "height": -0.7
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "boot right, profile",
+   "state": "pass",
+   "error_cm": {
+    "depth": -0.2,
+    "tall": 1.1,
+    "forward": 0.1,
+    "height": -0.1
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "boot right, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.4,
+    "tall": -0.2,
+    "x": -0.4,
+    "height": -0.7
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "boot left, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -0.4,
+    "tall": -0.2,
+    "x": 0.3,
+    "height": -0.7
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "boot left, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.5,
+    "tall": -0.2,
+    "x": -0.1,
+    "height": -0.7
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "skin",
+   "state": "not_applicable",
+   "reason": "color sample, not a whole part"
+  },
+  {
+   "check": "equipment",
+   "item": "ears, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 1.7,
+    "tall": -0.1,
+    "x": 0.2,
+    "height": 0.0
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "ears, rear",
+   "state": "pass",
+   "error_cm": {
+    "width": 1.4,
+    "tall": -0.1,
+    "x": -0.7,
+    "height": 0.0
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "eyes, front",
+   "state": "pass",
+   "error_cm": {
+    "width": -2.0,
+    "tall": -0.6,
+    "x": 0.2,
+    "height": -1.1
+   }
+  },
+  {
+   "check": "equipment",
+   "item": "open mouth, front",
+   "state": "pass",
+   "error_cm": {
+    "width": 0.0,
+    "tall": 1.7,
+    "x": -0.5,
+    "height": -0.4
+   }
+  },
+  {
+   "check": "color",
+   "item": "axe head",
+   "state": "not_applicable",
+   "hue_error_degrees": null
+  },
+  {
+   "check": "color",
+   "item": "axe edge bevel",
+   "state": "not_applicable",
+   "hue_error_degrees": null
+  },
+  {
+   "check": "color",
+   "item": "axe handle",
+   "state": "pass",
+   "hue_error_degrees": 0.2
+  },
+  {
+   "check": "color",
+   "item": "axe pommel",
+   "state": "not_applicable",
+   "hue_error_degrees": null
+  },
+  {
+   "check": "color",
+   "item": "pauldron",
+   "state": "not_applicable",
+   "hue_error_degrees": null
+  },
+  {
+   "check": "color",
+   "item": "back strap",
+   "state": "pass",
+   "hue_error_degrees": -0.4
+  },
+  {
+   "check": "color",
+   "item": "arm band right",
+   "state": "pass",
+   "hue_error_degrees": -0.2
+  },
+  {
+   "check": "color",
+   "item": "arm band left",
+   "state": "pass",
+   "hue_error_degrees": -1.2
+  },
+  {
+   "check": "color",
+   "item": "bracer right",
+   "state": "pass",
+   "hue_error_degrees": -0.8
+  },
+  {
+   "check": "color",
+   "item": "bracer left",
+   "state": "pass",
+   "hue_error_degrees": 0.9
+  },
+  {
+   "check": "color",
+   "item": "belt",
+   "state": "pass",
+   "hue_error_degrees": 0.3
+  },
+  {
+   "check": "color",
+   "item": "buckle",
+   "state": "pass",
+   "hue_error_degrees": 3.6
+  },
+  {
+   "check": "color",
+   "item": "skirt",
+   "state": "pass",
+   "hue_error_degrees": -0.6
+  },
+  {
+   "check": "color",
+   "item": "front cloth",
+   "state": "pass",
+   "hue_error_degrees": -0.3
+  },
+  {
+   "check": "color",
+   "item": "rear cloth",
+   "state": "pass",
+   "hue_error_degrees": -0.3
+  },
+  {
+   "check": "color",
+   "item": "boot right",
+   "state": "pass",
+   "hue_error_degrees": 1.2
+  },
+  {
+   "check": "color",
+   "item": "boot left",
+   "state": "pass",
+   "hue_error_degrees": 1.6
+  },
+  {
+   "check": "color",
+   "item": "skin",
+   "state": "pass",
+   "hue_error_degrees": 1.3
+  },
+  {
+   "check": "color",
+   "item": "ears",
+   "state": "pass",
+   "hue_error_degrees": 1.8
+  },
+  {
+   "check": "color",
+   "item": "eyes",
+   "state": "pass",
+   "hue_error_degrees": 0.0
+  },
+  {
+   "check": "color",
+   "item": "open mouth",
+   "state": "pass",
+   "hue_error_degrees": 8.1
+  },
+  {
+   "check": "unexpected parts",
+   "item": "all",
+   "state": "pass",
+   "bone_and_color": []
+  }
+ ]
+}

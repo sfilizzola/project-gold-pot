@@ -1,5 +1,19 @@
 # Project decisions
 
+## The image-to-3D skill is part of the army guide (2027-01-01)
+
+The owner added the `blender-image-to-3d` skill while the new army process was being built, and asked for the process to use it without losing our own findings. Each stage now names the techniques to take from it ([how](../SourceArt/Armies/Toolkit.md#use-the-blender-image-to-3d-skill)). Our stages, owner gates, 95% outline, facet rule, centimeter scale, vertex colors, bone names and export stay, because they come from owner decisions or tests in the game. Two of its scripts are used; the others expect meters, Pillow or its own file format. The skill itself is not edited, so it can be updated.
+
+## Characters are rebuilt facet by facet (2027-01-01)
+
+The owner asked that an approved drawing be treated as a render of a lost 3D model, and that our model look like another render of it. Visible faces, edges and bevels are now part of the match, not only outline, sizes and colors ([rule](../SourceArt/Armies/Army_Art_Standard.md#rebuild-the-drawing-facet-by-facet)). The Battle Orc rebuild showed why: it passed every automatic check while the back of its head had a grid of shallow faces instead of the drawn planes.
+
+Gates, limits, triangle ranges, materials and rigs stay as they were. Facets are judged by eye at stage 2b, with no new gate or score.
+
+No 3D model in any army counts as approved under this standard, including the Berserker rebuild that had passed stage 2b. Each one is rechecked against its new turnaround images as they arrive. Earlier approvals stay on record as history, and the current units stay in the game until replaced. Approved drawings and heights are not affected.
+
+For the Battle Orc the rule replaces the simplifications approved on 2026-12-31: small teeth, left fist and belt holes are modeled as drawn.
+
 ## Dense forest cover and Brutes (2026-12-30)
 
 Grow connected woodland around reserved terrain while preserving the intended area. Forests replace overlapping obstacles to keep approaches open. Weighting growth by elevation caused a cross-map movement failure, so elevation does not affect the outline. Brutes keep full speed and ranged protection in forests but gain no tree concealment.
