@@ -18,3 +18,8 @@ Every paid generation, so no unit is paid for twice. The [meshy-units skill](../
 | 2027-01-02 | undead/skeleton-archer-02 (body only, gear cropped off; 8,500) | `01a2d79a-badb-74ca-a86a-0d5329c08b45` | `Undead/Skeleton_Archer/Skeleton_Archer_02_Meshy.blend` |
 | 2027-01-02 | undead/ghoul-02 (9,000) | `01a2d79b-f464-7722-b2ad-e572032a2eac` | `Undead/Ghoul/Ghoul_02_Meshy.blend` |
 | 2027-01-02 | undead/flesh-golem (20,000) | `01a2d79d-6707-7091-9feb-1fed955a92a8` | `Undead/Flesh_Golem/Flesh_Golem_Meshy.blend` |
+| 2027-01-02 | orcs-goblins/battle-orc-01 (body only, gear cropped off; 9,000) | `01a2d7b1-da26-77ed-a7dd-fb47cd2133e1` | `Orcs_and_Goblins/Battle_Orc/Battle_Orc_01_Meshy.blend` |
+| 2027-01-02 | orcs-goblins/goblin-wolf-rider-01 (body only, gear cropped off; 20,000) | `01a2d7b2-0081-7464-ac70-bf34b15b7cec` | `Orcs_and_Goblins/Goblin_Wolf_Rider/Goblin_Wolf_Rider_01_Meshy.blend` |
+| 2027-01-02 | orcs-goblins/troll (body only, gear cropped off; 20,000) | `01a2d7b2-29e4-760f-b7f3-6572ac1fc925` | `Orcs_and_Goblins/Troll/Troll_Meshy.blend` |
+| 2027-01-02 | orcs-goblins/tuskwall-orc-01 (body only, gear cropped off; 9,000) | `01a2d7b2-4e76-70ad-a701-53b833ff870b` | `Orcs_and_Goblins/Tuskwall_Orc/Tuskwall_Orc_01_Meshy.blend` |
+| 2027-01-02 | orcs-goblins/worg-commander (body only, gear cropped off; 20,000) | `01a2d7b2-7799-71f7-a5b8-0d0c82bcdb3b` | `Orcs_and_Goblins/Worg_Commander/Worg_Commander_Meshy.blend` |
