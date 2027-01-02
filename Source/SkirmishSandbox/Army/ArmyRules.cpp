@@ -47,7 +47,8 @@ namespace
                 if (Unit.Id == TEXT("Guards")) { Unit.Name = TEXT("Tuskwall Orcs"); }
                 if (Unit.Id == TEXT("Riders")) { Unit.Name = TEXT("Goblin Wolf Riders"); }
             }
-            const bool bElfReady = Unit.Role == EArmyRole::Warriors || Unit.Role == EArmyRole::Archers;
+            else if (Unit.Id == TEXT("Brute")) { Unit.Name = TEXT("Ent"); }
+            const bool bElfReady = Unit.Role == EArmyRole::Warriors || Unit.Role == EArmyRole::Archers || Unit.Role == EArmyRole::Brute;
             Unit.bInGame = (Army != ESkirmishArmy::Elves || bElfReady) && !Unit.Id.ToString().StartsWith(TEXT("Elite"));
         }
         List.Commanders = { Commander };

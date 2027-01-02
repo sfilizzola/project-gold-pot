@@ -6,6 +6,18 @@ Last reviewed 2027-01-02. Each verification entry below says what was observed o
 
 On branch `art/boar-rider-01`, as a test of the workflow. The owner supplied the finished model. It is cut into boar, rider and hammer, rigged, and passed the bend test. The owner approved the key poses on 2027-01-02. The owner approved the full motion on 2027-01-02. The distance versions are made and the new model is imported into Unreal on this branch, where it replaces the former one: the army check and the 18 Characters tests pass, and it was seen standing, walking and fighting in game sessions. It awaits the owner's play test; `dev` still has the former unit. See its [status](../SourceArt/Armies/Dwarves/Boar_Rider/Rebuild/README.md).
 
+## Ent from a Meshy model (2027-01-02)
+
+**Approved by the owner** on 2027-01-02 and merged into `dev`. The owner supplied the finished model and approved the full motion. He has four distance levels, is in Unreal and is the Elves' Brute, offered in the team builder and the sandbox. Observed 2027-01-02: editor build (also with `-DisableAdaptiveUnity`), `scripts/ue test --changed` 124 passed, and screenshots of him textured, advancing, attacking and on his own portrait card. Not checked: foot sliding in motion, the distance switches, performance. Left for the full run: `Config/DefaultGame.ini` and the changed `Content/` files. See his [status](../SourceArt/Armies/Elves/Ent/README.md).
+
+## Meshy unit skill (2027-01-02)
+
+On `feature/meshy-units`. The [meshy-units skill](../.claude/skills/meshy-units/SKILL.md) generates units with Meshy from their drawings. Its unit and import tests passed (Blender 5.3.1). A Dwarf Commander trial cost 30 credits and came out at 5,000 triangles; the 9,000 target has not been tried. Unreal import of textured units is not supported yet.
+
+## Meshy drawing review (2027-01-02)
+
+The owner approved the [six-view gallery](images/units/meshy/README.md) on 2027-01-02. It replaces the separate five-view sets. Each unit has front, left, right, back, top and bottom drawings with loose gear beside the character at the corresponding angle. All 372 PNGs decoded at 1024 × 1024. The silhouette check found at least 30 pixels of clearance between objects. All gallery links resolved. Some underside views are angled. No Meshy import or Unreal play check was performed.
+
 ## Skeleton Archer 03 draft (2027-01-01)
 
 First Undead unit, Skeleton Archer 03, is merged into `dev`: Blender stages passed; imported into Unreal and in the editor lineup, not play-tested. There is no Undead army, so no match fields it. See its [review](../SourceArt/Armies/Undead/Skeleton_Archer_03/README.md).

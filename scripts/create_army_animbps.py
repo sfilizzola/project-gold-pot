@@ -3,6 +3,7 @@
     scripts/ue py scripts/create_army_animbps.py -EnablePlugins=AnimBlueprintToolset
 
 The graph: blend by gait, then attacks (the DefaultSlot montages) layered over the upper body. Mounted attacks start at the rider's spine. The biting wolf also uses the attack pose for its head and jaw.
+An attack that drops the hips (the Ent's) starts at the pelvis, so it takes the whole body.
 """
 import json
 import os

@@ -25,6 +25,7 @@ All three Elven masters below are exported, imported into Unreal with four dista
 |---|---|---|---|
 | Elves | [High Archer](Elves/High_Archer/High_Archer.blend) | [High Archer](Elves/High_Archer/README.md) | [PNG](../../docs/images/units/elves/high-archer.png) |
 | Elves | [Woodland Swordsman 01](Elves/Woodland_Swordsman_01/Woodland_Swordsman_01.blend) | [Woodland Swordsman 01](Elves/Woodland_Swordsman_01/README.md) | [PNG](../../docs/images/units/elves/woodland-swordsman.png) |
+| Elves | [Ent](Elves/Ent/Ent.blend) | [Ent](Elves/Ent/README.md) (approved 2027-01-02) | [PNG](../../docs/images/units/elves/ent.png) |
 | Elves | [Ranger 02](Elves/Ranger_02/Ranger_02.blend) | [Ranger 02](Elves/Ranger_02/README.md) | [PNG](../../docs/images/units/elves/ranger.png) |
 
 [Ranger 02](Elves/Ranger_02/README.md) and the [High Archer](Elves/High_Archer/README.md) share the [archery review](Elves/Archery.md) and [gait reel](Elves/Previews/Elves_Gait.mp4).

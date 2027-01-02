@@ -576,3 +576,7 @@ The owner asked to finish and merge the unit as it is, without an Undead army or
 ## 2027-01-02: Boar Rider from a Meshy model
 
 The owner made the Boar Rider model with Meshy, counts its modeling as approved and asked to run the remaining stages on it as a test. This is an exception to the art standard's rule against generated meshes, for this unit only.
+
+## 2027-01-02: The Ent is the Elves' Brute
+
+The owner supplied a finished Meshy model as approved, then approved its key poses and full motion, with arms brushing his own leaves accepted. For him only, the art standard's ban on generated meshes is lifted and a third worktree was allowed. In the game he needed three things other units do not: his own textured material, because face colors lost his eyes; his attack layered from `pelvis`, because the smash drops the hips; and an exporter that accepts a unit with no separate gear. Play approval is pending.
