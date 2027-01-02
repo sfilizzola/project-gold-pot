@@ -1,6 +1,6 @@
 """Stage 3: turn the fused Meshy figure into a rider, a boar and a hammer on two fitted skeletons. Writes Boar_Rider.blend beside this file.
 
-Blender -b Rebuild/Meshy.blend --python-exit-code 1 -P Rebuild/build.py
+Blender -b Rebuild/Boar_Rider_Meshy.blend --python-exit-code 1 -P Rebuild/build.py
 """
 import sys
 from math import cos, radians, sin

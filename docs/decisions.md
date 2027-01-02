@@ -575,7 +575,7 @@ The owner asked to finish and merge the unit as it is, without an Undead army or
 
 ## 2027-01-02: Boar Rider from a Meshy model
 
-The owner made the Boar Rider model with Meshy, counts its modeling as approved and asked to run the remaining stages on it as a test. This is an exception to the art standard's rule against generated meshes, for this unit only.
+The owner made the Boar Rider model with Meshy, counts its modeling as approved and asked to run the remaining stages on it as a test. This is an exception to the art standard's rule against generated meshes, for this unit only. In the game it keeps Meshy's texture in a material of its own, as the Ent does: one color per face broke up the rune emblems unless the triangles were more than doubled, and still left them jagged. Play approval is pending.
 
 ## 2027-01-02: The Ent is the Elves' Brute
 

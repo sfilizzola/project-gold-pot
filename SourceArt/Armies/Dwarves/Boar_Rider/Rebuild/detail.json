@@ -1,31 +1,15 @@
 {
  "LOD0": {
-  "triangles": 18044,
+  "triangles": 7252,
   "meshes": {
-   "SK_Boar_LOD0": 8322,
-   "SK_Rider_LOD0": 8744,
-   "Hammer_LOD0": 978
+   "SK_Boar_LOD0": 3078,
+   "SK_Rider_LOD0": 3950,
+   "Hammer_LOD0": 224
   },
   "actions": {
    "Chop": {
     "lowest_cm": -0.0,
-    "hammer_meets": {
-     "16": {
-      "rider": [
-       "upperarm_r"
-      ]
-     },
-     "20": {
-      "rider": [
-       "upperarm_r"
-      ]
-     },
-     "21": {
-      "rider": [
-       "upperarm_r"
-      ]
-     }
-    }
+    "hammer_meets": {}
    },
    "Death": {
     "lowest_cm": -0.8,
@@ -54,44 +38,23 @@
   }
  },
  "LOD1": {
-  "triangles": 8986,
+  "triangles": 4216,
   "meshes": {
-   "SK_Boar_LOD1": 4076,
-   "SK_Rider_LOD1": 4190,
-   "Hammer_LOD1": 720
+   "SK_Boar_LOD1": 1612,
+   "SK_Rider_LOD1": 2380,
+   "Hammer_LOD1": 224
   },
   "actions": {
    "Chop": {
     "lowest_cm": -0.0,
-    "hammer_meets": {
-     "16": {
-      "rider": [
-       "upperarm_r"
-      ]
-     },
-     "20": {
-      "rider": [
-       "upperarm_r"
-      ]
-     },
-     "21": {
-      "rider": [
-       "upperarm_r"
-      ]
-     }
-    }
+    "hammer_meets": {}
    },
    "Death": {
-    "lowest_cm": -0.6,
+    "lowest_cm": -0.7,
     "hammer_meets": {
      "18": {
       "rider": [
        "pelvis"
-      ]
-     },
-     "24": {
-      "rider": [
-       "head"
       ]
      }
     }
@@ -119,30 +82,42 @@
   }
  },
  "LOD2": {
-  "triangles": 3790,
+  "triangles": 2026,
   "meshes": {
-   "SK_Boar_LOD2": 1684,
-   "SK_Rider_LOD2": 1766,
-   "Hammer_LOD2": 340
+   "SK_Boar_LOD2": 762,
+   "SK_Rider_LOD2": 1126,
+   "Hammer_LOD2": 138
   },
   "actions": {
    "Chop": {
     "lowest_cm": -0.0,
-    "hammer_meets": {}
+    "hammer_meets": {
+     "12": {
+      "rider": [
+       "clavicle_r"
+      ]
+     }
+    }
    },
    "Death": {
     "lowest_cm": -1.8,
     "hammer_meets": {
+     "15": {
+      "rider": [
+       "spine_01",
+       "upperarm_r"
+      ]
+     },
      "16": {
       "rider": [
-       "clavicle_r",
-       "spine_01"
+       "spine_01",
+       "upperarm_r"
       ]
      },
      "17": {
       "rider": [
-       "clavicle_r",
-       "spine_01"
+       "spine_01",
+       "upperarm_r"
       ]
      },
      "18": {
@@ -150,9 +125,24 @@
        "pelvis"
       ]
      },
-     "24": {
+     "20": {
+      "boar": [
+       "barrel"
+      ]
+     },
+     "22": {
+      "boar": [
+       "barrel"
+      ]
+     },
+     "31": {
       "rider": [
-       "head"
+       "clavicle_r"
+      ]
+     },
+     "38": {
+      "rider": [
+       "clavicle_r"
       ]
      }
     }
@@ -170,7 +160,7 @@
     "hammer_meets": {}
    },
    "Run": {
-    "lowest_cm": -0.0,
+    "lowest_cm": 0.0,
     "hammer_meets": {}
    },
    "Walk": {
@@ -180,59 +170,30 @@
   }
  },
  "LOD3": {
-  "triangles": 1988,
+  "triangles": 1010,
   "meshes": {
-   "SK_Boar_LOD3": 856,
-   "SK_Rider_LOD3": 950,
-   "Hammer_LOD3": 182
+   "SK_Boar_LOD3": 380,
+   "SK_Rider_LOD3": 562,
+   "Hammer_LOD3": 68
   },
   "actions": {
    "Chop": {
-    "lowest_cm": -0.0,
+    "lowest_cm": 0.0,
     "hammer_meets": {
-     "16": {
+     "11": {
       "rider": [
        "clavicle_r",
-       "lowerarm_r",
-       "spine_01",
-       "upperarm_r"
+       "head"
       ]
      },
-     "17": {
+     "12": {
       "rider": [
-       "clavicle_r",
-       "lowerarm_r",
-       "spine_01",
-       "upperarm_r"
+       "lowerarm_r"
       ]
      },
-     "18": {
+     "13": {
       "rider": [
-       "upperarm_r"
-      ]
-     },
-     "19": {
-      "rider": [
-       "clavicle_r",
-       "lowerarm_r",
-       "spine_01",
-       "upperarm_r"
-      ]
-     },
-     "20": {
-      "rider": [
-       "clavicle_r",
-       "lowerarm_r",
-       "spine_01",
-       "upperarm_r"
-      ]
-     },
-     "21": {
-      "rider": [
-       "clavicle_r",
-       "lowerarm_r",
-       "spine_01",
-       "upperarm_r"
+       "lowerarm_r"
       ]
      }
     }
@@ -240,8 +201,14 @@
    "Death": {
     "lowest_cm": -1.8,
     "hammer_meets": {
+     "15": {
+      "rider": [
+       "pelvis"
+      ]
+     },
      "16": {
       "rider": [
+       "lowerarm_r",
        "pelvis"
       ]
      },
@@ -250,28 +217,53 @@
        "pelvis"
       ]
      },
-     "18": {
-      "rider": [
-       "pelvis"
-      ]
-     },
-     "20": {
+     "21": {
       "boar": [
        "barrel"
+      ]
+     },
+     "31": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "34": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "35": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "36": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "37": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "38": {
+      "rider": [
+       "clavicle_r"
       ]
      }
     }
    },
    "Guard": {
-    "lowest_cm": -0.0,
+    "lowest_cm": 0.0,
     "hammer_meets": {}
    },
    "Hit": {
-    "lowest_cm": -0.0,
+    "lowest_cm": 0.0,
     "hammer_meets": {}
    },
    "Idle": {
-    "lowest_cm": -0.0,
+    "lowest_cm": 0.0,
     "hammer_meets": {}
    },
    "Run": {

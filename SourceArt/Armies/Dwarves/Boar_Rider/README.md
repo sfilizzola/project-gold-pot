@@ -6,7 +6,7 @@
 
 ## Rigs and moves
 
-Two skeletons: `Boar` (19 bones) and `Rider` (21 bones), which follows the boar's `seat` bone. The hammer follows `axe_r`. Both face −Y in Blender, in centimeters. There is no rein: the left fist rests on the neck strap. The meshes share the army's vertex color material.
+Two skeletons: `Boar` (19 bones) and `Rider` (21 bones), which follows the boar's `seat` bone. The hammer follows `axe_r`. Both face −Y in Blender, in centimeters. There is no rein: the left fist rests on the neck strap. The unit is painted by Meshy's texture, in a material of its own (`M_Boar_Rider`), like the Ent.
 
 Seven pairs of actions at 30 fps, `A_Boar_<Move>` and `A_Rider_<Move>`. The master's timeline plays them in a row, with a marker at the start of each.
 
@@ -24,9 +24,9 @@ Seven pairs of actions at 30 fps, `A_Boar_<Move>` and `A_Rider_<Move>`. The mast
 
 | Level | Boar | Rider | Hammer | Total triangles |
 |---|---:|---:|---:|---:|
-| 0 | 8,322 | 8,744 | 978 | 18,044 |
-| 1 | 4,076 | 4,190 | 720 | 8,986 |
-| 2 | 1,684 | 1,766 | 340 | 3,790 |
-| 3 | 856 | 950 | 182 | 1,988 |
+| 0 | 3,078 | 3,950 | 224 | 7,252 |
+| 1 | 1,612 | 2,380 | 224 | 4,216 |
+| 2 | 762 | 1,126 | 138 | 2,026 |
+| 3 | 380 | 562 | 68 | 1,010 |
 
 [Levels](Rebuild/Previews/Levels.png) · [Checks of every move on every level](Rebuild/detail.json)
