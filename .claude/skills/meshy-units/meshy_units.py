@@ -28,10 +28,10 @@ def describe(root, army, slug):
     has_meshy = any(
         f.name.lower() == "meshy.blend" or f.name.lower().startswith(f"{name.lower()}_meshy")
         for copy in copies for f in [*copy.glob("*.blend"), *copy.glob("*/Meshy.blend")])
-    out, n = folder / f"{name}_meshy.blend", 1
+    out, n = folder / f"{name}_Meshy.blend", 1
     while out.name.lower() in files:
         n += 1
-        out = folder / f"{name}_meshy_{n}.blend"
+        out = folder / f"{name}_Meshy_{n}.blend"
     status = "has_meshy" if has_meshy else "in_game" if f"{folder.name.lower()}.blend" in files else "new"
     return {"army": army, "unit": slug, "status": status,
             "views": [str(drawings / f"{v}.png") for v in VIEWS], "out": str(out)}

@@ -14,7 +14,7 @@ The owner allowed a third worktree for this unit on 2027-01-02, as an exception 
 
 | File | What it is |
 |---|---|
-| `Meshy.blend` | The owner's model, unchanged |
+| `Ent_Meshy.blend` | The owner's model, unchanged |
 | `build.py` | Scales it to 400 cm, adds the skeleton, weights and `Color`. Writes `Ent.blend` |
 | `Ent.blend` | The master: four distance levels and the seven actions in a row on the timeline |
 | `lods.py`, `distance.json` | Makes LOD1 to LOD3 and checks every action at every level |
@@ -29,7 +29,7 @@ The owner allowed a third worktree for this unit on 2027-01-02, as an exception 
 From `Elves/Ent`, with `$blender` as in the [toolkit](../../../Toolkit.md):
 
 ```sh
-$blender -b Meshy.blend --python-exit-code 1 -P build.py
+$blender -b Ent_Meshy.blend --python-exit-code 1 -P build.py
 $blender -b Ent.blend --python-exit-code 1 -P pose.py -- bend.json /tmp/Ent/bend
 python3 keys.py
 $blender -b Ent.blend --python-exit-code 1 -P pose.py -- keys.json /tmp/Ent/keys
