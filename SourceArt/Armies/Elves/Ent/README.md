@@ -80,12 +80,13 @@ A fresh reviewer failed the first Run (arms almost still) and Hit (raised open h
 | Skeleton family | `Ent`, 43 bones: the standard names, two bones in each digit, `bough_r`, `bough_l` and `crown` for the branches |
 | Material, color channels and UVs | Meshy's UVs and base color texture. In Unreal he has his own material, `M_Ent`, which shows that texture; Meshy's other two textures are not used. The `Color` attribute sampled from it stays, for the exporter |
 | Triangles | 8,892 / 4,400 / 2,200 / 1,100. Below the large-creature ranges, which the table treats as a reference with no minimum |
-| Required animations | Idle, Walk, Run, Guard, Smash, Hit, Death. `Smash` and the 202 cm/s run follow the Troll and Forge Golem |
+| Required animations | Idle, Walk, Run, Guard, Smash, Hit, Death. `Smash` follows the Troll and Forge Golem; the run is authored at 277.5 cm/s |
 | Mesh check, 2027-01-02 | `validate.py`: 0 warnings, 0 failures. No open edges. At most four weights per point, adding up to 1 |
 | Bend test, 2027-01-02 | Passed by the agent: [seven poses from three sides](Previews/Bend.png). No collapsed joint. Raised arms brush the leaves |
 | Key pose numbers, 2027-01-02 | Standing soles on the floor and every limb in reach in all 21 poses. No arm passes through the trunk or legs. Arms still touch the leaves or boughs in Guard, Smash, Hit and the topple |
 | Separate review of the key poses, 2027-01-02 | Ten points, all acted on: smash fists visible from the game camera, run leans more and steps longer than the walk, recovery, settling and sway no longer look alike, one knee gives in the death, fallen arms rest on the ground. The changes were checked by the builder, not by a second reviewer |
 | Distance versions, 2027-01-02 | Passed by the agent: closed surfaces, no action sinks more than 1.1 cm at any level, outline, face and leaves hold at the switch sizes. Blender pictures only; the switches were not watched in the game |
 | In the game | Elves' Brute, named Ent, 400 cm capsule, same radius as the other large units. The run clip plays at 400 cm/s, 1.44 times as fast as approved. The smash is listed from `pelvis`, so the whole body plays it. The Walk clip is imported but the game never asks for it |
-| Engine import, play check and profile | PLAY |
+| Engine import, play check, 2027-01-02 | Import, animation blueprint and `verify_armies.py` pass. In screenshots he shows his texture at about twice a Warrior's height, advances on the enemy, faces them, lands blows in the fight log, and has his own portrait card in an Elf team. Not checked: foot sliding in motion, the distance switches, import into an empty test project |
+| Profile | Not run |
 | Remaining issues | Damage lands when a swing starts, before the fists arrive, as with every unit. Swinging while moving would show the smash's legs. Hit and Death are imported but the game does not play them |
