@@ -1,0 +1,279 @@
+{
+ "LOD0": {
+  "triangles": 7252,
+  "meshes": {
+   "SK_Boar_LOD0": 3078,
+   "SK_Rider_LOD0": 3950,
+   "Hammer_LOD0": 224
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Death": {
+    "lowest_cm": -0.8,
+    "hammer_meets": {}
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Run": {
+    "lowest_cm": 0.0,
+    "hammer_meets": {}
+   },
+   "Walk": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   }
+  }
+ },
+ "LOD1": {
+  "triangles": 4216,
+  "meshes": {
+   "SK_Boar_LOD1": 1612,
+   "SK_Rider_LOD1": 2380,
+   "Hammer_LOD1": 224
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Death": {
+    "lowest_cm": -0.7,
+    "hammer_meets": {
+     "18": {
+      "rider": [
+       "pelvis"
+      ]
+     }
+    }
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Run": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Walk": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   }
+  }
+ },
+ "LOD2": {
+  "triangles": 2026,
+  "meshes": {
+   "SK_Boar_LOD2": 762,
+   "SK_Rider_LOD2": 1126,
+   "Hammer_LOD2": 138
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {
+     "12": {
+      "rider": [
+       "clavicle_r"
+      ]
+     }
+    }
+   },
+   "Death": {
+    "lowest_cm": -1.8,
+    "hammer_meets": {
+     "15": {
+      "rider": [
+       "spine_01",
+       "upperarm_r"
+      ]
+     },
+     "16": {
+      "rider": [
+       "spine_01",
+       "upperarm_r"
+      ]
+     },
+     "17": {
+      "rider": [
+       "spine_01",
+       "upperarm_r"
+      ]
+     },
+     "18": {
+      "rider": [
+       "pelvis"
+      ]
+     },
+     "20": {
+      "boar": [
+       "barrel"
+      ]
+     },
+     "22": {
+      "boar": [
+       "barrel"
+      ]
+     },
+     "31": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "38": {
+      "rider": [
+       "clavicle_r"
+      ]
+     }
+    }
+   },
+   "Guard": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Hit": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Idle": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   },
+   "Run": {
+    "lowest_cm": 0.0,
+    "hammer_meets": {}
+   },
+   "Walk": {
+    "lowest_cm": -0.0,
+    "hammer_meets": {}
+   }
+  }
+ },
+ "LOD3": {
+  "triangles": 1010,
+  "meshes": {
+   "SK_Boar_LOD3": 380,
+   "SK_Rider_LOD3": 562,
+   "Hammer_LOD3": 68
+  },
+  "actions": {
+   "Chop": {
+    "lowest_cm": 0.0,
+    "hammer_meets": {
+     "11": {
+      "rider": [
+       "clavicle_r",
+       "head"
+      ]
+     },
+     "12": {
+      "rider": [
+       "lowerarm_r"
+      ]
+     },
+     "13": {
+      "rider": [
+       "lowerarm_r"
+      ]
+     }
+    }
+   },
+   "Death": {
+    "lowest_cm": -1.8,
+    "hammer_meets": {
+     "15": {
+      "rider": [
+       "pelvis"
+      ]
+     },
+     "16": {
+      "rider": [
+       "lowerarm_r",
+       "pelvis"
+      ]
+     },
+     "17": {
+      "rider": [
+       "pelvis"
+      ]
+     },
+     "21": {
+      "boar": [
+       "barrel"
+      ]
+     },
+     "31": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "34": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "35": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "36": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "37": {
+      "rider": [
+       "clavicle_r"
+      ]
+     },
+     "38": {
+      "rider": [
+       "clavicle_r"
+      ]
+     }
+    }
+   },
+   "Guard": {
+    "lowest_cm": 0.0,
+    "hammer_meets": {}
+   },
+   "Hit": {
+    "lowest_cm": 0.0,
+    "hammer_meets": {}
+   },
+   "Idle": {
+    "lowest_cm": 0.0,
+    "hammer_meets": {}
+   },
+   "Run": {
+    "lowest_cm": -0.8,
+    "hammer_meets": {}
+   },
+   "Walk": {
+    "lowest_cm": -0.4,
+    "hammer_meets": {}
+   }
+  }
+ }
+}

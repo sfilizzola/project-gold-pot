@@ -2,6 +2,10 @@
 
 Last reviewed 2027-01-02. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Boar Rider rebuild from a Meshy model (2027-01-02)
+
+**Approved by the owner** on 2027-01-02 and merged into `dev`, as a test of the workflow. The owner supplied the finished model. It is cut into boar, rider and hammer, rigged, and passed the bend test. The owner approved the key poses on 2027-01-02. The owner approved the full motion on 2027-01-02. The distance versions are made and the new model is imported into Unreal on this branch, where it replaces the former one: it keeps Meshy's texture, the army check and the 18 Characters tests pass, and game screenshots show it. Known: its hooves slide at riding speed, as the former unit's did. Left for the full run: its `Content/` files. See its [status](../SourceArt/Armies/Dwarves/Boar_Rider/Rebuild/README.md).
+
 ## Ent from a Meshy model (2027-01-02)
 
 **Approved by the owner** on 2027-01-02 and merged into `dev`. The owner supplied the finished model and approved the full motion. He has four distance levels, is in Unreal and is the Elves' Brute, offered in the team builder and the sandbox. Observed 2027-01-02: editor build (also with `-DisableAdaptiveUnity`), `scripts/ue test --changed` 124 passed, and screenshots of him textured, advancing, attacking and on his own portrait card. Not checked: foot sliding in motion, the distance switches, performance. Left for the full run: `Config/DefaultGame.ini` and the changed `Content/` files. See his [status](../SourceArt/Armies/Elves/Ent/README.md).
