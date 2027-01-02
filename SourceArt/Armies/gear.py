@@ -1,8 +1,8 @@
 """Blender: build a unit's loose gear into its _Meshy.blend, traced from the front drawing.
 
-Blender -b <unit>_Meshy.blend --factory-startup --python-exit-code 1 -P gear.py -- <unit folder name>
+Blender -b <unit>_Meshy.blend --factory-startup --python-exit-code 1 -P SourceArt/Armies/gear.py -- <unit folder name>
 
-All numbers are pixels in docs/images/units/meshy/undead/<unit>/front.png (y down).
+All numbers are pixels in docs/images/units/meshy/<army>/<unit>/front.png (y down).
 shortcut: traced by eye from one unit per design; re-measure if a variant's gear differs.
 """
 import sys
@@ -12,23 +12,26 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-# unit: (body left, right, top, bottom) in the drawing, and the most triangles its role allows.
+# unit: army, (body left, right, top, bottom) in the drawing, and the most triangles its role allows.
 UNITS = {
-    "crypt-guard-01": ((57, 567, 155, 869), 10000),
-    "dread-rider-01": ((202, 665, 122, 900), 28000),
-    "necromancer": ((48, 747, 93, 930), 24000),
-    "skeleton-archer-02": ((49, 679, 78, 944), 10000),
+    "crypt-guard-01": ("undead", (57, 567, 155, 869), 10000),
+    "dread-rider-01": ("undead", (202, 665, 122, 900), 28000),
+    "necromancer": ("undead", (48, 747, 93, 930), 24000),
+    "skeleton-archer-02": ("undead", (49, 679, 78, 944), 10000),
+    "warrior-02": ("dwarves", (48, 761, 135, 889), 10000),
+    "berserker-03": ("dwarves", (50, 774, 85, 938), 10000),
+    "gate-warden-04": ("dwarves", (62, 524, 245, 778), 14000),
 }
 unit = sys.argv[sys.argv.index("--") + 1]
-(left, right, top, bottom), budget = UNITS[unit]
+army, (left, right, top, bottom), budget = UNITS[unit]
 
 body = [o for o in bpy.data.objects if o.type == "MESH"]
 corners = [o.matrix_world @ Vector(c) for o in body for c in o.bound_box]
 low, high = Vector(map(min, zip(*corners))), Vector(map(max, zip(*corners)))
 S = (high.z - low.z) / (bottom - top)  # metres per drawing pixel
 
-root = Path(__file__).resolve().parents[3]
-drawing = bpy.data.images.load(str(root / f"docs/images/units/meshy/undead/{unit}/front.png"))
+root = Path(__file__).resolve().parents[2]
+drawing = bpy.data.images.load(str(root / f"docs/images/units/meshy/{army}/{unit}/front.png"))
 width, height = drawing.size
 pixels = list(drawing.pixels)
 
@@ -210,10 +213,103 @@ def bow_and_arrow():
     join("Arrow", parts, (943, 570))
 
 
-assert not any(bpy.data.objects.get(n) for n in ("Spear", "Shield", "Sword", "Staff", "Bow", "Arrow")), \
+def dwarf(ox, oy):
+    """Points read off a 2x crop of the front drawing whose corner is at (ox, oy)."""
+    return lambda x, y, w=None: (ox + x / 2, oy + y / 2) if w is None else (ox + x / 2, oy + y / 2, w / 4)  # w is a full width
+
+
+def edge(pairs, mat, half):
+    """Bevelled cutting edge: [(inner point, outer point)] along the blade."""
+    return loft([[point(*i, -half), point(*o, -2), point(*o, 2), point(*i, half)] for i, o in pairs], mat)
+
+
+def warrior_axe():
+    at = dwarf(801, 338)
+    wood = material("Gear_Wood", 855, 640)
+    iron, steel = material("Gear_Iron", 840, 450), material("Gear_Steel", 958, 450)
+    head = [(20, 188), (40, 178), (125, 158), (170, 110), (204, 52), (245, 100), (268, 150), (277, 215),
+            (270, 270), (245, 320), (208, 362), (185, 330), (150, 295), (40, 292), (20, 280)]
+    bevel = [((204, 52), (213, 17)), ((245, 100), (282, 62)), ((268, 150), (325, 120)),
+             ((277, 215), (348, 215)), ((270, 270), (338, 305)), ((245, 320), (292, 382)),
+             ((208, 362), (226, 436))]
+    join("Axe", [
+        slab([at(*p) for p in head], iron, -14, 14),
+        edge([(at(*i), at(*o)) for i, o in bevel], steel, 14),
+        sweep([at(113, y, w) for y, w in ((270, 86), (950, 86), (975, 60))], wood, 8),
+    ], at(113, 800))
+
+
+def hatchet():
+    at = dwarf(820, 453)
+    wrap, gold = material("Gear_Leather", 864, 680), material("Gear_Gold", 863, 613)
+    iron, steel = material("Gear_Iron", 860, 545), material("Gear_Steel", 960, 545)
+    head = [(20, 152), (48, 125), (118, 125), (160, 108), (188, 55), (208, 55), (245, 110), (260, 185),
+            (245, 260), (215, 310), (180, 285), (120, 262), (48, 262), (20, 232)]
+    bevel = [((188, 55), (230, 17)), ((227, 82), (268, 62)), ((250, 125), (295, 120)),
+             ((260, 185), (305, 188)), ((248, 250), (292, 262)), ((215, 310), (248, 340))]
+    grip = [(262, 76), (286, 76)]
+    for y in range(350, 670, 60):
+        grip += [(y, 70), (y + 8, 80), (y + 52, 80)]
+    join("Hatchet", [
+        slab([at(*p) for p in head], iron, -14, 14),
+        edge([(at(*i), at(*o)) for i, o in bevel], steel, 14),
+        sweep([at(88, y, w) for y, w in grip + [(672, 80)]], wrap, 8),
+        sweep([at(88, y, w) for y, w in ((286, 88), (292, 96), (346, 96), (352, 88))], gold, 8),
+        sweep([at(88, y, w) for y, w in ((668, 90), (684, 106), (718, 106), (746, 56))], iron, 8),
+    ], at(88, 540))
+
+
+def axe_and_shield():
+    at = dwarf(551, 250)
+    wood, gold = material("Gear_Wood", 661, 530), material("Gear_Gold", 811, 570)
+    iron, steel = material("Gear_Iron", 615, 325), material("Gear_Steel", 566, 325)
+    blue, gem = material("Gear_Blue", 840, 500), material("Gear_Gem", 657, 330)
+    leather = material("Gear_Leather", 650, 700)
+    parts = []
+    for side in (1, -1):  # two mirrored blades around the haft at x = 219
+        m = lambda x, y: at(219 + side * (x - 219), y)
+        cheek = [(190, 112), (150, 108), (120, 80), (92, 55), (66, 100), (55, 150), (62, 200),
+                 (100, 262), (120, 225), (150, 195), (190, 185)]
+        bevel = [((92, 55), (130, 18)), ((75, 80), (60, 45)), ((62, 110), (25, 100)),
+                 ((55, 150), (17, 160)), ((62, 200), (30, 230)), ((80, 235), (68, 275)),
+                 ((100, 262), (121, 299))]
+        parts.append(slab([m(*p) for p in cheek], iron, -10, 10))
+        parts.append(edge([(m(*i), m(*o)) for i, o in bevel], steel, 10))
+    parts += [
+        sweep([at(220, y, w) for y, w in ((215, 62), (1035, 62), (1046, 48))], wood, 8),
+        sweep([at(219, y, w) for y, w in ((98, 82), (218, 82))], gold, 4, depth=18),
+        sweep([at(219, y, w) for y, w in ((48, 2), (96, 62))], gold, 4),
+        sweep([at(220, y, w) for y, w in ((916, 70), (928, 86), (968, 86), (978, 70))], gold, 8),
+        slab([at(*p) for p in ((160, 155), (219, 98), (277, 155), (219, 212))], gold, -24, 24),
+        slab([at(*p) for p in ((185, 155), (219, 122), (253, 155), (219, 190))], gem, -28, 28),
+    ]
+    join("Axe", parts, at(220, 750))
+
+    outline = [(560, 347), (753, 347), (818, 418), (818, 875), (753, 950), (560, 950), (492, 875), (492, 418)]
+    centre = Vector((655, 648))
+    inner = [tuple(centre + (Vector(p) - centre) * Vector((0.7, 0.8))) for p in outline]
+    face = [at(*(centre + (Vector(p) - centre) * 0.93)) for p in outline]
+    parts = [slab(face, blue, -6, 0), slab(face, leather, 0, 8)]
+    for i in range(8):
+        j = (i + 1) % 8
+        parts.append(slab([at(*p) for p in (outline[i], outline[j], inner[j], inner[i])], gold, -14, 14))
+    for x, y in ((546, 428), (765, 428), (546, 866), (765, 866)):  # corner studs
+        square = lambda r, d: [point(*at(*p), d) for p in ((x - r, y), (x, y - r), (x + r, y), (x, y + r))]
+        parts.append(loft([square(34, -12), square(2, -30)], gold))
+    rune = [(655, 481), (726, 564), (672, 625), (727, 685), (655, 778), (583, 685), (638, 625), (583, 564)]
+    for a, b in ((0, 1), (1, 2), (2, 6), (6, 7), (7, 0), (2, 3), (3, 4), (4, 5), (5, 6)):
+        parts.append(sweep([at(*rune[a], 30), at(*rune[b], 30)], gold, 4, depth=8))
+        bmesh.ops.translate(parts[-1][0], vec=(0, -10 * S, 0), verts=parts[-1][0].verts)
+    for y in (500, 745):  # hand straps on the back
+        parts.append(slab([at(*p) for p in ((545, y), (765, y), (765, y + 40), (545, y + 40))], gold, 8, 22))
+    join("Shield", parts, at(655, 648))
+
+
+assert not any(bpy.data.objects.get(n) for n in ("Spear", "Shield", "Sword", "Staff", "Bow", "Arrow", "Axe", "Hatchet")), \
     "gear is already built"
 {"crypt-guard-01": spear_and_shield, "dread-rider-01": sword,
- "necromancer": staff, "skeleton-archer-02": bow_and_arrow}[unit]()
+ "necromancer": staff, "skeleton-archer-02": bow_and_arrow, "warrior-02": warrior_axe,
+ "berserker-03": hatchet, "gate-warden-04": axe_and_shield}[unit]()
 
 bpy.data.images.remove(drawing)
 triangles = 0

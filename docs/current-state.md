@@ -2,13 +2,17 @@
 
 Last reviewed 2027-01-02. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Dwarf Meshy models (2027-01-02)
+
+The owner reports the Boar Rider and the Commander as done and approved. Warrior 02, Berserker 03, Gate Warden 04 and the Forge Golem were generated with Meshy (120 credits, [task log](../SourceArt/Armies/meshy_tasks.md)) and saved as new `_Meshy.blend` files, **approved by the owner** as static models. Their weapons and shield are built by [gear.py](../SourceArt/Armies/gear.py). Not rigged and not imported into Unreal.
+
 ## Orc and Goblin Meshy models (2027-01-02, approved)
 
 **Approved by the owner** on 2027-01-02 as static models: [Battle Orc 01](../SourceArt/Armies/Orcs_and_Goblins/Battle_Orc/Battle_Orc_01_Meshy.blend) (9,342 triangles with axe), [Goblin Wolf Rider 01](../SourceArt/Armies/Orcs_and_Goblins/Goblin_Wolf_Rider/Goblin_Wolf_Rider_01_Meshy.blend) (20,502 with blade), [Troll](../SourceArt/Armies/Orcs_and_Goblins/Troll/Troll_Meshy.blend) (20,460 with club), [Tuskwall Orc 01](../SourceArt/Armies/Orcs_and_Goblins/Tuskwall_Orc/Tuskwall_Orc_01_Meshy.blend) (10,212 with shield and polearm), [Worg Commander](../SourceArt/Armies/Orcs_and_Goblins/Worg_Commander/Worg_Commander_Meshy.blend) (21,681 with mace), 30 credits each. Weapons were cropped from the Meshy input images, built in Blender and painted from the front drawings; their sides and the back of the shield are flat colour. Repaired in Blender without Meshy: faces on the Battle Orc, Tuskwall Orc and Worg Commander, new hands for the Worg Commander (separate objects), and small texture faults. Known: thin slits at the sides of the Battle Orc's mouth and faint lines on the Tuskwall tusks. Checked in Blender: files reopen and textures are packed. Not rigged, scaled or imported into Unreal.
 
 ## Undead Meshy models (2027-01-02, approved)
 
-**Approved by the owner** on 2027-01-02 as static models. Six static `_Meshy.blend` files under `SourceArt/Armies/Undead/`, 30 credits each: Crypt Guard 01 (9,048 triangles with spear and shield), Dread Rider 01 (20,232 with sword), Necromancer (18,494 with staff; six-digit hands fixed in Blender with four new fingers per hand traced from front.png), Skeleton Archer 02 (8,984 with bow and arrow), Ghoul 02 (9,000), Flesh Golem (20,000). Weapons were cropped from the Meshy input images and built by [gear.py](../SourceArt/Armies/Undead/gear.py). Checked in Blender: files reopen, counts are within the role budgets, textures are packed. Not rigged, scaled or imported into Unreal.
+**Approved by the owner** on 2027-01-02 as static models. Six static `_Meshy.blend` files under `SourceArt/Armies/Undead/`, 30 credits each: Crypt Guard 01 (9,048 triangles with spear and shield), Dread Rider 01 (20,232 with sword), Necromancer (18,494 with staff; six-digit hands fixed in Blender with four new fingers per hand traced from front.png), Skeleton Archer 02 (8,984 with bow and arrow), Ghoul 02 (9,000), Flesh Golem (20,000). Weapons were cropped from the Meshy input images and built by [gear.py](../SourceArt/Armies/gear.py). Checked in Blender: files reopen, counts are within the role budgets, textures are packed. Not rigged, scaled or imported into Unreal.
 
 ## Five Elven Meshy models (2027-01-02)
 

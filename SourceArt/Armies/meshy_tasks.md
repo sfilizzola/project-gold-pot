@@ -4,7 +4,7 @@ Every paid generation, so no unit is paid for twice. The [meshy-units skill](../
 
 | Date | Unit | Task id | Saved as |
 |---|---|---|---|
-| 2027-01-02 | dwarves/commander (trial, 5,000 triangles) | `01a2d754-9a60-77fc-91b7-1b834d3daa59` | `Dwarves/Commander/Commander_Meshy.blend`, untracked in the main checkout |
+| 2027-01-02 | dwarves/commander (trial, 5,000 triangles) | `01a2d754-9a60-77fc-91b7-1b834d3daa59` | `Dwarves/Commander/Commander_Meshy.blend` |
 | 2027-01-02 | elves/high-archer | `01a2d77b-7efd-72c0-9f93-b866bb529faf` | `Elves/High_Archer/High_Archer_Meshy.blend` |
 | 2027-01-02 | elves/ranger-02 | `01a2d77d-2597-7236-a475-374cfe2753a8` | `Elves/Ranger_02/Ranger_02_Meshy.blend` |
 | 2027-01-02 | elves/woodland-swordsman-01 | `01a2d77e-7866-773c-8e7e-a65f72e82c5e` | `Elves/Woodland_Swordsman_01/Woodland_Swordsman_01_Meshy.blend` |
@@ -23,3 +23,7 @@ Every paid generation, so no unit is paid for twice. The [meshy-units skill](../
 | 2027-01-02 | orcs-goblins/troll (body only, gear cropped off; 20,000) | `01a2d7b2-29e4-760f-b7f3-6572ac1fc925` | `Orcs_and_Goblins/Troll/Troll_Meshy.blend` |
 | 2027-01-02 | orcs-goblins/tuskwall-orc-01 (body only, gear cropped off; 9,000) | `01a2d7b2-4e76-70ad-a701-53b833ff870b` | `Orcs_and_Goblins/Tuskwall_Orc/Tuskwall_Orc_01_Meshy.blend` |
 | 2027-01-02 | orcs-goblins/worg-commander (body only, gear cropped off; 20,000) | `01a2d7b2-7799-71f7-a5b8-0d0c82bcdb3b` | `Orcs_and_Goblins/Worg_Commander/Worg_Commander_Meshy.blend` |
+| 2027-01-02 | dwarves/warrior-02 (body only, gear cropped off; 8,500) | `01a2d7d1-7fd2-75cc-8c85-1023fc9c311a` | `Dwarves/Warrior/Warrior_02_Meshy.blend` |
+| 2027-01-02 | dwarves/berserker-03 (body only, gear cropped off; 8,500) | `01a2d7d1-8f1c-714f-9c61-2e853f527ea7` | `Dwarves/Berserker/Berserker_03_Meshy.blend` |
+| 2027-01-02 | dwarves/gate-warden-04 (body only, gear cropped off; 8,500) | `01a2d7d1-a002-7696-9c51-920a8eabf298` | `Dwarves/Gate_Warden/Gate_Warden_04_Meshy.blend` |
+| 2027-01-02 | dwarves/forge-golem (20,000) | `01a2d7d1-acb5-741a-9eda-5691f8987d26` | `Dwarves/Forge_Golem/Forge_Golem_Meshy.blend` |
