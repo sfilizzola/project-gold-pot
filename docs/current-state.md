@@ -6,6 +6,10 @@ Last reviewed 2027-01-02. Each verification entry below says what was observed o
 
 On branch `art/ent`, **awaiting the owner's play approval**. The owner supplied the finished model and approved the full motion. He has four distance levels, is in Unreal and is the Elves' Brute, offered in the team builder and the sandbox. Observed 2027-01-02: editor build (also with `-DisableAdaptiveUnity`), `scripts/ue test --changed` 124 passed, and screenshots of him textured, advancing, attacking and on his own portrait card. Not checked: foot sliding in motion, the distance switches, performance. Left for the full run: `Config/DefaultGame.ini` and the changed `Content/` files. See his [status](../SourceArt/Armies/Elves/Ent/README.md).
 
+## Meshy unit skill (2027-01-02)
+
+On `feature/meshy-units`. The [meshy-units skill](../.claude/skills/meshy-units/SKILL.md) generates units with Meshy from their drawings. Its unit and import tests passed (Blender 5.3.1). A Dwarf Commander trial cost 30 credits and came out at 5,000 triangles; the 9,000 target has not been tried. Unreal import of textured units is not supported yet.
+
 ## Meshy drawing review (2027-01-02)
 
 The owner approved the [six-view gallery](images/units/meshy/README.md) on 2027-01-02. It replaces the separate five-view sets. Each unit has front, left, right, back, top and bottom drawings with loose gear beside the character at the corresponding angle. All 372 PNGs decoded at 1024 × 1024. The silhouette check found at least 30 pixels of clearance between objects. All gallery links resolved. Some underside views are angled. No Meshy import or Unreal play check was performed.

@@ -18,7 +18,7 @@ Use the same quality checks for every faction. A dwarf, an elf and a boar can sh
 - Work in centimeters, with one Blender unit equal to one centimeter, metric scale 0.01, Z up and the face toward −Y. Put the root on the floor between the feet. Check applied scale and rotation before binding.
 - Spend triangles on silhouette, joint shapes and equipment. Merge continuous bands and remove buried caps where safe. Weld only within a continuous surface. Keep independently moving armor parts separate even when stored in a single mesh.
 - Recalculate outward normals on closed pieces. Inspect thin surfaces, coplanar faces, isolated vertices, duplicate faces and internal intersections. Check manifold edges per shell, positive triangle area and stable triangulation before the armature modifier. Closed pieces can still intersect.
-- Share one material per unit; the import accepts exactly one. In this palette, use a face-corner Color attribute with RGB pigment and alpha metallic. Preserve the flat facets. Document any texture UVs separately. No unique baking UVs are required for these solid colors.
+- Share one material per unit; the import accepts exactly one. In this palette, use a face-corner Color attribute with RGB pigment and alpha metallic. Preserve the flat facets. Document any texture UVs separately. No unique baking UVs are required for these solid colors. A unit from the [meshy-units skill](../../.claude/skills/meshy-units/SKILL.md) uses one textured material instead; Unreal import of such units is not supported yet.
 - Check the weapon's grip pivot, wrist axis and blade travel through the striking arc. Keep the weapon separable.
 
 ## Skeleton
