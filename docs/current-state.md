@@ -4,7 +4,7 @@ Last reviewed 2027-01-02. Each verification entry below says what was observed o
 
 ## Meshy drawing review (2027-01-02)
 
-The [five-view gallery](images/units/meshy/README.md) is awaiting owner approval. All 62 characters and 80 loose equipment items have separate five-view sets. All 710 PNGs decoded as squares and all gallery links resolved. Hand placement was reviewed, including six front views with overlapping gear and five mounted profile pairs. Angles are interpreted and some small end views have limited detail. No Meshy import or Unreal play check was performed.
+The owner approved the [five-view gallery](images/units/meshy/README.md) on 2027-01-02. All 62 characters and 80 loose equipment items have separate five-view sets. All 710 PNGs decoded as squares and all gallery links resolved. Hand placement was reviewed, including six front views with overlapping gear and five mounted profile pairs. Angles are interpreted and some small end views have limited detail. No Meshy import or Unreal play check was performed.
 
 ## Skeleton Archer 03 draft (2027-01-01)
 

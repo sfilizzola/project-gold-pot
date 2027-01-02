@@ -1,6 +1,6 @@
 # Meshy drawing review
 
-62 characters · 80 equipment sets · 710 separate PNGs · Awaiting owner approval
+62 characters · 80 equipment sets · 710 separate PNGs · Approved by the owner on 2027-01-02
 
 Each row is one Meshy input set. Open a thumbnail for the full file. Each unit folder contains five character PNGs. Each loose item has a named subfolder with its own five PNGs. Riders stay mounted and worn equipment stays on the character.
 
