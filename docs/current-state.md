@@ -2,6 +2,10 @@
 
 Last reviewed 2027-01-02. Each verification entry below says what was observed on its date; older entries describe the source as it was then.
 
+## Undead Meshy models (2027-01-02, approved)
+
+**Approved by the owner** on 2027-01-02 as static models. Six static `_Meshy.blend` files under `SourceArt/Armies/Undead/`, 30 credits each: Crypt Guard 01 (9,048 triangles with spear and shield), Dread Rider 01 (20,232 with sword), Necromancer (18,494 with staff; six-digit hands fixed in Blender with four new fingers per hand traced from front.png), Skeleton Archer 02 (8,984 with bow and arrow), Ghoul 02 (9,000), Flesh Golem (20,000). Weapons were cropped from the Meshy input images and built by [gear.py](../SourceArt/Armies/Undead/gear.py). Checked in Blender: files reopen, counts are within the role budgets, textures are packed. Not rigged, scaled or imported into Unreal.
+
 ## Five Elven Meshy models (2027-01-02)
 
 **Approved by the owner** on 2027-01-02: [High Archer](../SourceArt/Armies/Elves/High_Archer/High_Archer_Meshy_2.blend), [Ranger 02](../SourceArt/Armies/Elves/Ranger_02/Ranger_02_Meshy_2.blend), [Woodland Swordsman 01](../SourceArt/Armies/Elves/Woodland_Swordsman_01/Woodland_Swordsman_01_Meshy.blend), [Stag Rider 02](../SourceArt/Armies/Elves/Stag_Rider/Stag_Rider_02_Meshy_2.blend), [Oak Sentinel 01](../SourceArt/Armies/Elves/Oak_Sentinel/Oak_Sentinel_01_Meshy_4.blend). Approval covers these model files. Weapons and shields are separate objects beside each character. The High Archer and Ranger 02 bows and arrows come from their current masters; the Stag Rider saber and the Oak Sentinel spear and shield were built from the drawings. Oak Sentinel 01 came out right only when its gear was cropped out of the input pictures. Not done: fitting the gear into hands, scaling to roster height, cutting the rider from the stag, rigging, distance versions, Unreal import. The files are not committed.

@@ -12,3 +12,9 @@ Every paid generation, so no unit is paid for twice. The [meshy-units skill](../
 | 2027-01-02 | elves/stag-rider-02 | `01a2d781-25bc-7602-8e53-76189c670d05` | `Elves/Stag_Rider/Stag_Rider_02_Meshy.blend` |
 | 2027-01-02 | elves/oak-sentinel-01 (retry: adds the right view; first try came out flat; this one holds only the spear) | `01a2d785-ee9a-74bf-adcd-e5c032cc5eac` | `Elves/Oak_Sentinel/Oak_Sentinel_01_Meshy_2.blend` |
 | 2027-01-02 | elves/oak-sentinel-01 (body only, from crops without gear) | `01a2d78a-f753-76b1-a629-8aa11119e555` | `Elves/Oak_Sentinel/Oak_Sentinel_01_Meshy_3.blend` |
+| 2027-01-02 | undead/crypt-guard-01 (body only, gear cropped off; 8,500) | `01a2d796-7554-7340-b544-380ceba43e01` | `Undead/Crypt_Guard/Crypt_Guard_01_Meshy.blend` |
+| 2027-01-02 | undead/dread-rider-01 (body only, gear cropped off; 20,000) | `01a2d797-d334-74ee-8e9b-54c53f1fc50a` | `Undead/Dread_Rider/Dread_Rider_01_Meshy.blend` |
+| 2027-01-02 | undead/necromancer (body only, gear cropped off; 18,000) | `01a2d799-312d-710b-b19f-72ecd18027aa` | `Undead/Necromancer/Necromancer_Meshy.blend` |
+| 2027-01-02 | undead/skeleton-archer-02 (body only, gear cropped off; 8,500) | `01a2d79a-badb-74ca-a86a-0d5329c08b45` | `Undead/Skeleton_Archer/Skeleton_Archer_02_Meshy.blend` |
+| 2027-01-02 | undead/ghoul-02 (9,000) | `01a2d79b-f464-7722-b2ad-e572032a2eac` | `Undead/Ghoul/Ghoul_02_Meshy.blend` |
+| 2027-01-02 | undead/flesh-golem (20,000) | `01a2d79d-6707-7091-9feb-1fed955a92a8` | `Undead/Flesh_Golem/Flesh_Golem_Meshy.blend` |
