@@ -1,6 +1,6 @@
 # Meshy six-view drawing review
 
-62 units · 372 combined PNGs · Awaiting owner approval
+62 units · 372 combined PNGs · Approved by the owner on 2027-01-02
 
 Use the six files in one unit folder together. Each image shows the character with any loose equipment on the right, separated from the hands. Each item turns in place with the character. Riders stay mounted.
 

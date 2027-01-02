@@ -4,7 +4,7 @@ Last reviewed 2027-01-02. Each verification entry below says what was observed o
 
 ## Meshy drawing review (2027-01-02)
 
-The [six-view gallery](images/units/meshy/README.md) awaits owner approval. It replaces the separate five-view sets. Each unit has front, left, right, back, top and bottom drawings with loose gear beside the character at the corresponding angle. All 372 PNGs decoded at 1024 × 1024. The silhouette check found at least 30 pixels of clearance between objects. All gallery links resolved. Some underside views are angled. No Meshy import or Unreal play check was performed.
+The owner approved the [six-view gallery](images/units/meshy/README.md) on 2027-01-02. It replaces the separate five-view sets. Each unit has front, left, right, back, top and bottom drawings with loose gear beside the character at the corresponding angle. All 372 PNGs decoded at 1024 × 1024. The silhouette check found at least 30 pixels of clearance between objects. All gallery links resolved. Some underside views are angled. No Meshy import or Unreal play check was performed.
 
 ## Skeleton Archer 03 draft (2027-01-01)
 

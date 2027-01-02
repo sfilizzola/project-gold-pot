@@ -1,6 +1,6 @@
 # Detached bodies and head studies
 
-[Review the six combined Meshy views per unit](meshy/README.md) · Awaiting owner approval.
+[Review the six combined Meshy views per unit](meshy/README.md) · Approved by the owner on 2027-01-02.
 
 The owner approved all 58 new pairs on 2027-01-01. Open any thumbnail at full size. The three Battle Orcs and the Troll are the existing layout references.
 
