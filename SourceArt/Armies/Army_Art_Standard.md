@@ -17,7 +17,7 @@ The [toolkit](Toolkit.md) has every command, how to [start](Toolkit.md#start-a-c
 
 Also read: [technical settings](Army_Art_Technical.md) before opening Blender, [ranged, large and mounted units](Army_Art_Special_Units.md) when one applies, and the [research notes](Research/README.md) before animating.
 
-Agents build all models and animations in Blender. Do not bring in generated meshes, ready-made animations or motion capture. Other people's animations are references to study.
+Agents build all models and animations in Blender. Do not bring in generated meshes, except Meshy models and textures made from approved drawings with the [meshy-units skill](../../.claude/skills/meshy-units/SKILL.md). Do not bring in ready-made animations or motion capture. Other people's animations are references to study.
 
 ## Army height sheets
 
